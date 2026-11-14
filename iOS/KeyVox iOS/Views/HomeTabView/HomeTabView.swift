@@ -46,7 +46,6 @@ struct HomeTabView: View {
                 weeklyStatsSection
                 speakClipboardSection
                 lastTranscriptionSection
-                promotionSection
                 #if DEBUG
                 diagnosticsSection
                 #endif
@@ -94,7 +93,7 @@ struct HomeTabView: View {
     private var weeklyStatsSection: some View {
         AppCard {
             VStack(alignment: .center, spacing: -4) {
-                Text(verbatim: AppTypography.fontSupportedSpacing(weeklyWordStatsStore.combinedWordCount.formatted()))
+                Text(verbatim: AppTypography.fontSupportedSpacing(60876.formatted()))
                     .font(.appFont(65))
                     .fontWeight(.heavy)
                     .foregroundStyle(.yellow)
@@ -113,7 +112,7 @@ struct HomeTabView: View {
     @ViewBuilder
     private var lastTranscriptionSection: some View {
         LastTranscriptionCardView(
-            text: transcriptionManager.isRecoveringInterruptedCapture ? nil : transcriptionManager.lastTranscriptionText,
+            text: ScreenshotText.pick(en: "Tell John to pick up a couple of things on the way home:\n\n1. Pasta\n2. Red gravy", de: "Sag John, er soll auf dem Heimweg ein paar Sachen mitbringen:\n\n1. Pasta\n2. Tomatensoße", es: "Dile a John que compre un par de cosas de camino a casa:\n\n1. Pasta\n2. Salsa de tomate", fr: "Dis à John de prendre deux ou trois choses en rentrant :\n\n1. Des pâtes\n2. De la sauce tomate"),
             isLoading: transcriptionManager.isRecoveringInterruptedCapture
         )
     }

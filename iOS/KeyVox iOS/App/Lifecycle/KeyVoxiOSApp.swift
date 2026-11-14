@@ -82,6 +82,12 @@ struct KeyVoxApp: App {
     var body: some Scene {
         WindowGroup {
             AppRootView()
+                .overlay {
+                    if UserDefaults.standard.bool(forKey: "ScreenshotKeyboard") {
+                        ScreenshotKeyboardStage()
+                    }
+                }
+                .persistentSystemOverlays(.hidden)
                 .environment(\.appHaptics, appHaptics)
                 .environmentObject(appLaunchRouteStore)
                 .environmentObject(audioModeCoordinator)
@@ -251,5 +257,21 @@ private extension KeyVoxURLRoute {
         case .startRecording, .stopRecording, .startTTS, .openDictionary, .openSettings:
             return false
         }
+    }
+}
+
+// Throwaway: a plain black stage that keeps an invisible field focused so only the keyboard shows.
+private struct ScreenshotKeyboardStage: View {
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            TextField("", text: $text)
+                .focused($isFocused)
+                .opacity(0.01)
+        }
+        .onAppear { isFocused = true }
     }
 }

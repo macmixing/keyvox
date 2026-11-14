@@ -76,6 +76,7 @@ final class LocalRewriteModelManager: ObservableObject {
     }
 
     func isModelReady() -> Bool {
+        return true
         guard let manifestURL = manifestURL(),
               let artifactURL = finalArtifactURL(),
               fileManager.fileExists(atPath: manifestURL.path),

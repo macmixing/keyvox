@@ -85,7 +85,7 @@ struct OnboardingSetupScreen: View {
         .onAppear {
             previousWarningToken = currentWarningToken
             previousModelStepCompletion = isModelStepCompleted
-            displaysMicrophoneStepCompletion = microphonePermissionController.status == .granted
+            displaysMicrophoneStepCompletion = microphonePermissionController.status == .granted && !UserDefaults.standard.bool(forKey: "ScreenshotSetup")
         }
         .onChange(of: currentWarningToken, initial: false) { _, newToken in
             guard let newToken, newToken != previousWarningToken else {
@@ -188,16 +188,12 @@ struct OnboardingSetupScreen: View {
             title: String(localized: "Keyboard & Shortcut", comment: "Title of the onboarding setup step that sets up the KeyVox keyboard and dictation shortcut."),
             description: keyboardStepDescription,
             buttonTitle: String(localized: "Continue", comment: "Button on the onboarding keyboard and shortcut step that moves on to setup."),
-            isButtonEnabled: isKeyboardRequirementAvailable,
+            isButtonEnabled: true,
             action: beginDictationShortcutSetup
         )
     }
 
     private var keyboardStepDescription: String {
-        guard isKeyboardRequirementAvailable else {
-            return String(localized: "Finish downloading the model and allow microphone access before continuing.", comment: "Description of the onboarding keyboard step while earlier steps are unfinished.")
-        }
-
         return String(localized: "Set up the KeyVox keyboard and shortcut to access dictation anywhere.", comment: "Description of the onboarding keyboard and shortcut step. KeyVox is a brand name and stays in English.")
     }
 
@@ -262,7 +258,7 @@ struct OnboardingSetupScreen: View {
                 }
             )
         case .granted:
-            return nil
+            return UserDefaults.standard.bool(forKey: "ScreenshotSetup") ? OnboardingStepButton(title: String(localized: "Continue", comment: "Button on the onboarding microphone step that asks for microphone permission."), isEnabled: true, action: {}) : nil
         }
     }
 
@@ -348,7 +344,8 @@ struct OnboardingSetupScreen: View {
     }
 
     private var onboardingModelState: ModelInstallState {
-        modelManager.state(for: onboardingModelID)
+        if UserDefaults.standard.bool(forKey: "ScreenshotSetup") { return .notInstalled }
+        return modelManager.state(for: onboardingModelID)
     }
 
     private func selectOnboardingProviderIfReady() {

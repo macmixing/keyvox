@@ -59,6 +59,7 @@ enum KeyboardModelAvailability {
     }
 
     static func isVibesAIInstalled(fileManager: FileManager = .default) -> Bool {
+        return true
         guard let rootDirectoryURL = localRewriteModelDirectoryURL(fileManager: fileManager) else {
             return false
         }
