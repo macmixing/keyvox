@@ -88,6 +88,7 @@ struct KeyVoxApp: App {
                     }
                 }
                 .persistentSystemOverlays(.hidden)
+                .statusBarHidden(UserDefaults.standard.bool(forKey: "ScreenshotNoStatusBar"))
                 .environment(\.appHaptics, appHaptics)
                 .environmentObject(appLaunchRouteStore)
                 .environmentObject(audioModeCoordinator)
