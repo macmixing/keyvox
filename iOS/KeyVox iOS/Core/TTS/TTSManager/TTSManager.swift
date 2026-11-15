@@ -249,7 +249,9 @@ enum ScreenshotText {
         switch Bundle.main.preferredLocalizations.first?.prefix(2) {
         case "de": return de
         case "es": return es
-        case "fr": return fr
+        case "fr":
+            guard Bundle.main.preferredLocalizations.first == "fr-CA" else { return fr }
+            return fr.replacingOccurrences(of: "[ \u{00A0}\u{202F}]([?!])", with: "$1", options: .regularExpression)
         default: return en
         }
     }
