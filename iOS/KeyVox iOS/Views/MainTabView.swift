@@ -184,13 +184,14 @@ struct MainTabView: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
+            .opacity(UserDefaults.standard.bool(forKey: "ScreenshotBlankContent") ? 0 : 1)
             .overlay(alignment: .leading) {
                 edgeSwipeCatcher(for: .leading)
             }
             .overlay(alignment: .trailing) {
                 edgeSwipeCatcher(for: .trailing)
             }
-            .navigationTitle(tab == .home ? "" : tab.title)
+            .navigationTitle(tab == .home || UserDefaults.standard.bool(forKey: "ScreenshotBlankContent") ? "" : tab.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 AppToolbarContent(selectedTab: tab)
