@@ -51,7 +51,14 @@ enum ContainingAppTab: Hashable {
 
 @MainActor
 final class AppTabRouter: ObservableObject {
-    @Published var selectedTab: ContainingAppTab = .home
+    @Published var selectedTab: ContainingAppTab = {
+        switch UserDefaults.standard.string(forKey: "ScreenshotTab") {
+        case "dictionary": return .dictionary
+        case "style": return .style
+        case "settings": return .settings
+        default: return .home
+        }
+    }()
     @Published private(set) var settingsModelSectionExpansionRequestID: UUID?
 
     private var shouldSuppressNextSelectionHaptic = false

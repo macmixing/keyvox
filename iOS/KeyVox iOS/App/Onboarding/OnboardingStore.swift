@@ -138,8 +138,8 @@ final class OnboardingStore: ObservableObject {
         hasPendingDictationShortcutSetup = runtimeFlags.forceOnboarding
             ? false
             : persistedPendingDictationShortcutSetup
-        hasPassedWelcomeScreenThisLaunch = runtimeFlags.forceDictationShortcutSetup
-        hasPassedLanguageSelectionThisLaunch = runtimeFlags.forceDictationShortcutSetup
+        hasPassedWelcomeScreenThisLaunch = runtimeFlags.forceDictationShortcutSetup || UserDefaults.standard.bool(forKey: "ScreenshotSetup")
+        hasPassedLanguageSelectionThisLaunch = runtimeFlags.forceDictationShortcutSetup || UserDefaults.standard.bool(forKey: "ScreenshotSetup")
         isPendingKeyboardTourRouteArmed = false
         isIgnoringPersistedPendingKeyboardTourThisLaunch = runtimeFlags.forceOnboarding
         hasCompletedOnboardingThisLaunch = false
