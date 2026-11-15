@@ -270,7 +270,7 @@ extension TTSManager {
     }
 
     func restoreReplayablePlaybackIfNeeded() {
-        guard let snapshot = replayCache.load() else {
+        guard UserDefaults.standard.bool(forKey: "ScreenshotNoReplay") == false, let snapshot = replayCache.load() else {
             hasReplayablePlayback = false
             return
         }
