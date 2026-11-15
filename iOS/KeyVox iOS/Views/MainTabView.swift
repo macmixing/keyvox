@@ -184,7 +184,11 @@ struct MainTabView: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         content()
-            .opacity(UserDefaults.standard.bool(forKey: "ScreenshotBlankContent") ? 0 : 1)
+            .overlay {
+                if UserDefaults.standard.bool(forKey: "ScreenshotBlankContent") {
+                    AppTheme.screenBackground.ignoresSafeArea()
+                }
+            }
             .overlay(alignment: .leading) {
                 edgeSwipeCatcher(for: .leading)
             }
