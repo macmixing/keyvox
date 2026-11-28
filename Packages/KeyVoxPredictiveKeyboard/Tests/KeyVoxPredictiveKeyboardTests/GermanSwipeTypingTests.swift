@@ -26,6 +26,13 @@ final class GermanSwipeTypingTests: XCTestCase {
         XCTAssertEqual(try SwipedWord.best(swiping: "schön", in: .german), "schön")
     }
 
+    func testASwipedWordIsWrittenWithTheLanguagesApostrophe() throws {
+        // The data spells "geht's" with a straight apostrophe; the keyboard writes German's.
+        let german = TypingLanguage.german
+        XCTAssertEqual(try SwipedWord.best(swiping: "gehts", in: german), german.writingApostrophes("geht's"))
+        XCTAssertNotEqual(german.writingApostrophes("geht's"), "geht's")
+    }
+
     func testOnALayoutWithoutUmlautKeysTheVowelsKeyGivesTheWordWithTheUmlaut() throws {
         let german = TypingLanguage.german
         for identifier in german.alternativeLetterLayouts {
