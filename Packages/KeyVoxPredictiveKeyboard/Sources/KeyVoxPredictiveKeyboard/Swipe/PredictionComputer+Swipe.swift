@@ -1,12 +1,14 @@
 import Foundation
 
 /// Swipe typing: the words a swipe across the letter keys may have been, from the bundled
-/// lexicon and the user's own words, written the way typing writes them.
+/// lexicon and the user's own words, written the way typing writes them, apostrophes and all
+/// (`TypingLanguage.writingApostrophes`).
 extension PredictionComputer {
     /// The words `path` may have been swiped as, best first and at most `limit`, ready to
     /// insert: a text replacement shortcut expands, the user's words are written their way,
     /// a learned word or a dictionary word the user gives capitals takes them, a name keeps its
-    /// capitals, and `wordCase` carries the shift state as it would for typed letters.
+    /// capitals, `wordCase` carries the shift state as it would for typed letters, and apostrophes
+    /// take the language's written mark as typed words' do (`TypingLanguage.writingApostrophes`).
     /// - Parameters:
     ///   - path: The finger's samples from landing to lifting, in the key frames' coordinates.
     ///   - previousWords: Earlier words in the sentence, newest first.
@@ -20,12 +22,12 @@ extension PredictionComputer {
         var words: [String] = []
         var seen: Set<String> = []
         for candidate in try swipeCandidates(for: path, previousWords: previousWords) where words.count < limit {
-            let word = try written(
+            let word = engine.language.writingApostrophes(try written(
                 candidate.spelling,
                 wordCase: wordCase,
                 previousWords: previousWords,
                 state: (state.vocabulary, state.forms, state.learned)
-            )
+            ))
             if seen.insert(word).inserted {
                 words.append(word)
             }
