@@ -69,8 +69,10 @@ final class SwipeWordDecoder: @unchecked Sendable {
         guard swipeKeys.isOneKeyPerLetter == false else { return emissions }
         // Each model letter takes the score of the key it lies on.
         let keyCount = swipeKeys.letters.count + 1
-        return (0..<emissions.count / keyCount).flatMap { frame in
-            [emissions[frame * keyCount]] + swipeKeys.keyOfLetter.map { emissions[frame * keyCount + $0 + 1] }
+        return (0..<emissions.count / keyCount).flatMap { (frame: Int) -> [Float] in
+            let start: Int = frame * keyCount
+            let letterScores: [Float] = swipeKeys.keyOfLetter.map { (key: Int) -> Float in emissions[start + key + 1] }
+            return [emissions[start]] + letterScores
         }
     }
 
