@@ -189,6 +189,8 @@ Supported flags:
 - `KVX_DEBUG_LOG_RAW_TEXT`: enables raw final text in debug transformation logs when set to `1`
 - `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST`: debug-only; makes `PromotionCenter` read the bundled campaign manifest instead of the remote manifest, using the preview defaults namespace
 - `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID`: debug-only; shows the campaign with that ID whenever it targets macOS, ignoring its date window and minimum app version, using the preview defaults namespace without persisting a selection
+- `KEYVOX_PROMOTION_SHOW_USED`: debug-only; shows campaigns whose button was used without forgetting that they were
+- `KEYVOX_PROMOTION_RESET_USED`: debug-only; forgets that the campaigns it names, separated by commas, or `all` of them, were used
 - `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL`: debug-only; makes dictionary bootstrap seed the initial `KeyVox` entry, merged into existing local entries, regardless of local or shared installation history
 
 ## Mac Vibes Trigger-Key Contract
@@ -316,6 +318,7 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
 - `KeyVoxPromotions` owns manifest decoding, remote retrieval, cached and bundled fallback, platform/version/date eligibility, deterministic fixed or rotating selection, and persisted selection state.
 - The manifest is read leniently: a campaign that cannot be read or fails validation drops alone, and unreadable optional parts (icon, sharing, one language's translation, rotation settings) fall back instead of dropping the campaign; a `showWhile` that cannot be read drops its campaign.
 - A campaign's button is a web page or a named app screen, and a campaign shows only while its `showWhile` facts hold. The Mac reports no app screens or facts, so only web campaigns without conditions reach it.
+- A campaign with `hideAfterAction` stops showing once its button is used; `MacPromotionCard` reports the use through `MacPromotionCarousel` to `PromotionCenter.recordAction(forCampaignID:)`.
 - `PromotionCenter.campaigns` lists every campaign the user can browse and `PromotionCenter.currentCampaign` is the scheduled one. `MacPromotionCarousel` shows them, opening on the scheduled campaign, and views do not duplicate campaign selection rules.
 - A refresh updates the repository cache for a later center initialization; the current center keeps the campaign selected from its startup manifest.
 - Preview configuration uses a separate defaults namespace so preview selection does not mutate production campaign state.

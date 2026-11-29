@@ -5,6 +5,8 @@ import SwiftUI
 
 struct MacPromotionCard: View {
     let campaign: PromotionCampaign
+    /// Called when the campaign's button is used.
+    var onAction: () -> Void = {}
 
     /// The campaign wording in the language the app is showing.
     private var copy: PromotionCopy {
@@ -45,6 +47,7 @@ struct MacPromotionCard: View {
                             minWidth: 96
                         ) {
                             // The Mac opens no screens from promotions, so only web campaigns reach it.
+                            onAction()
                             if case .web(let url) = action {
                                 NSWorkspace.shared.open(url)
                             }

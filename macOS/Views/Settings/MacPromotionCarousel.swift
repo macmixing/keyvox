@@ -15,14 +15,18 @@ struct MacPromotionCarousel: View {
     /// Each card's own height, by campaign ID.
     @State private var cardHeights: [String: CGFloat] = [:]
 
-    init(campaigns: [PromotionCampaign], scheduledCampaignID: String?) {
+    /// Called with a campaign's ID when its button is used.
+    let onAction: (String) -> Void
+
+    init(campaigns: [PromotionCampaign], scheduledCampaignID: String?, onAction: @escaping (String) -> Void) {
         self.campaigns = campaigns
+        self.onAction = onAction
         _selectedCampaignID = State(initialValue: scheduledCampaignID ?? campaigns.first?.id)
     }
 
     var body: some View {
         if campaigns.count == 1, let campaign = campaigns.first {
-            MacPromotionCard(campaign: campaign)
+            MacPromotionCard(campaign: campaign) { onAction(campaign.id) }
         } else {
             VStack(spacing: 4) {
                 if #available(macOS 15.0, *) {
@@ -89,7 +93,7 @@ struct MacPromotionCarousel: View {
 
     /// A card at its own height, reporting that height for the carousel.
     private func measuredCard(_ campaign: PromotionCampaign) -> some View {
-        MacPromotionCard(campaign: campaign)
+        MacPromotionCard(campaign: campaign) { onAction(campaign.id) }
             .fixedSize(horizontal: false, vertical: true)
             .background(
                 GeometryReader { proxy in

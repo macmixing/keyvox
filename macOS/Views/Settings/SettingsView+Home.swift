@@ -43,7 +43,9 @@ extension SettingsView {
             MacPromotionCarousel(
                 campaigns: promotionCenter.campaigns,
                 scheduledCampaignID: promotionCenter.currentCampaign?.id
-            )
+            ) { campaignID in
+                promotionCenter.recordAction(forCampaignID: campaignID)
+            }
             .transition(.opacity)
         }
     }

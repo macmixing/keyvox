@@ -205,6 +205,7 @@ KeyVox/
 │   │       ├── PromotionEligibility.swift
 │   │       ├── PromotionSelection.swift
 │   │       ├── PromotionStateStore.swift
+│   │       ├── PromotionUsedCampaignOptions.swift
 │   │       └── Resources/campaigns.json
 │   ├── KeyVoxVoiceActivity/
 │   │   └── Sources/
@@ -357,7 +358,7 @@ KeyVox/
   - Hosts the separate first-dictation flow after setup onboarding completes, animates intro-to-practice resizing from a centered frame, and opens Settings when the user completes or skips the flow.
 - `App/MacRuntimeFlags.swift`
   - Centralized macOS environment flag parser for forcing setup onboarding, first-dictation onboarding, the debug microphone picker, debug model-download preview errors, raw-text debug logs, and the KeyVox Vibes intro without clearing persisted defaults.
-  - Also parses the debug-only bundled promotion manifest, promotion preview campaign, and forced fresh-dictionary-install flags.
+  - Also parses the debug-only bundled promotion manifest, promotion preview campaign, used-promotion show and reset, and forced fresh-dictionary-install flags.
 - `App/AppSettingsStore.swift`
   - Centralized persisted user-preference owner (`triggerBinding`, `autoParagraphsEnabled`, `listFormattingEnabled`, sound settings, onboarding, first-dictation outcome flags, selected microphone, selected Vibe, Vibes trigger-key interactions, hide Dock icon preference, update prompt timestamps, active dictation provider, Whisper dictation language).
   - Single in-memory observable source consumed by settings UI and runtime managers.
@@ -1076,7 +1077,7 @@ KeyVox/
 - `Views/Settings/MacPageIndicator.swift`
   - Yellow page dots for the Mac; clicking a dot jumps to its page, with VoiceOver adjustable actions.
 - `Views/Settings/MacPromotionCard.swift`
-  - Renders one campaign for the Mac Home surface and opens its web button; the Mac opens no app screens from promotions, so only web campaigns reach it. It does not duplicate manifest selection or eligibility rules.
+  - Renders one campaign for the Mac Home surface and opens its web button, reporting the button's use for campaigns that hide after it; the Mac opens no app screens from promotions, so only web campaigns reach it. It does not duplicate manifest selection or eligibility rules.
 - `Views/Settings/SettingsView+Dictionary.swift`
   - Dictionary tab container and English-only support footer text.
 - `Views/Settings/SettingsView+DictionarySection.swift`
