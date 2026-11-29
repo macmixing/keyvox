@@ -1301,7 +1301,7 @@ Packages/
 - `KeyVox iOS/App/iCloud/KeyVoxPlaybackVoice.swift`
   - Dependency-free shared playback-voice catalog used by both `AppSettingsStore` and the share extension when resolving canonical TTS voice IDs and display names.
 - `KeyVox iOS/App/Integration/TranscriptionAUContract.swift`
-  - The message contract between the keyboard and the Transcription AU extension: channel name, component description, commands, outcomes, and keys.
+  - The message contract between the keyboard and the Transcription AU extension: channel name, component description, commands, outcomes, and keys; audio goes as an ordered list of capture chunks.
 - `KeyVox iOS/App/Integration/KeyVoxKeyboardBridge.swift`
   - App-side IPC endpoint for start/stop/cancel/disable-session/style-rewrite commands and extension-facing state publishing.
   - Publishes each ready transcription with its utterance ID and selected style identifier.
@@ -1569,7 +1569,7 @@ Packages/
 - `KeyVox Transcription AU/App/TranscriptionAUServiceRegistry.swift`
   - Composition root for the extension's process: builds the app's dictation services on the shared container, applies the saved dictation settings, rereads the dictionary per dictation, builds the post-processor off the main thread, and unloads the dictation models on request.
 - `KeyVox Transcription AU/Core/TranscriptionAUMessageChannel.swift`
-  - Turns the keyboard's messages into session and restyle calls on the main thread and answers with their results.
+  - Turns the keyboard's messages into session and restyle calls on the main thread and answers with their results; a message carrying several capture chunks adds them to the session one by one, in order.
 - `KeyVox Transcription AU/Core/TranscriptionAURestyle.swift`
   - Runs the keyboard's restyle of an inserted dictation with the extension's Vibes model while the containing app's session is not running; a new restyle replaces one still running.
 - `KeyVox Transcription AU/Core/TranscriptionAUSession.swift`
@@ -1878,7 +1878,7 @@ Packages/
 - `KeyVox Keyboard/Core/Dictation/Standalone/MicrophoneCapture.html`
   - The page that captures the microphone and posts its audio to the keyboard.
 - `KeyVox Keyboard/Core/Dictation/Standalone/KeyboardTranscriptionAUClient.swift`
-  - Hosts the Transcription AU extension out of process, can start it ahead of a dictation, and exchanges `TranscriptionAUContract` messages with it on its own queue, reporting back on the main queue; a cancel or disconnect stops a wait for a transcript instead of queueing behind it. The keyboard's dictation and its restyles share one client, and a cancel or disconnect also stops a wait for a restyle.
+  - Hosts the Transcription AU extension out of process, can start it ahead of a dictation, and exchanges `TranscriptionAUContract` messages with it on its own queue, reporting back on the main queue. Capture chunks given while the queue is still busy with earlier audio or a command, such as one waiting for the extension's answer, join one batch sent in the next message, each chunk kept whole, so a slow extension leaves one growing message waiting rather than a queued message for every chunk; any other command closes the batch, keeping audio and commands in order. A cancel or disconnect stops a wait for a transcript instead of queueing behind it. The keyboard's dictation and its restyles share one client, and a cancel or disconnect also stops a wait for a restyle.
 - `KeyVox Keyboard/Core/Transport/KeyVoxIPCLiveMeterSignalState+AudioIndicator.swift`
   - Maps the shared live-meter signal state to the indicator's signal state.
 - `KeyVox Keyboard/InfoPlist.xcstrings`

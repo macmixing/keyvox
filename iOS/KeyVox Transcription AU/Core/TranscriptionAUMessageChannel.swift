@@ -8,7 +8,7 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
 
     private enum Request: Sendable {
         case begin(styleIdentifier: String?)
-        case appendAudio(Data, sampleRate: Double)
+        case appendAudio([Data], sampleRate: Double)
         case finish(styleIdentifier: String?)
         case poll
         case cancel
@@ -47,11 +47,11 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
         case .begin:
             return .begin(styleIdentifier: message[Key.styleIdentifier] as? String)
         case .appendAudio:
-            guard let audio = message[Key.audio] as? Data,
+            guard let chunks = message[Key.audio] as? [Data], !chunks.isEmpty,
                   let sampleRate = message[Key.sampleRate] as? Double else {
                 return nil
             }
-            return .appendAudio(audio, sampleRate: sampleRate)
+            return .appendAudio(chunks, sampleRate: sampleRate)
         case .finish:
             return .finish(styleIdentifier: message[Key.styleIdentifier] as? String)
         case .poll:
@@ -86,10 +86,16 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
         switch request {
         case .begin(let styleIdentifier):
             return .accepted(session.begin(styleIdentifier: styleIdentifier))
-        case .appendAudio(let audio, let sampleRate):
-            guard let meter = session.append(audio: audio, sampleRate: sampleRate) else {
-                return .accepted(false)
+        case .appendAudio(let chunks, let sampleRate):
+            // Chunk by chunk, as captured, so the session measures each one on its own.
+            var meter: CaptureMeterUpdate?
+            for chunk in chunks {
+                guard let chunkMeter = session.append(audio: chunk, sampleRate: sampleRate) else {
+                    return .accepted(false)
+                }
+                meter = chunkMeter
             }
+            guard let meter else { return .accepted(false) }
             return .meter(level: meter.level, signalState: meter.signalState.ipcSignalState)
         case .finish(let styleIdentifier):
             session.finish(styleIdentifier: styleIdentifier)
