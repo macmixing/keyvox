@@ -76,6 +76,14 @@ struct IOSPromotionCarousel: View {
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .frame(height: displayedHeight)
+            // Clips only the sides, at the screen's margin past the carousel, so a waiting card never
+            // shows where more of the screen lies on one side, such as beside a sidebar; the cards'
+            // own heights never reach past the top or bottom.
+            .mask {
+                Rectangle()
+                    .padding(.horizontal, -(pageSpacing - Self.offScreenAllowance))
+                    .padding(.vertical, -(cardHeights.values.max() ?? 0))
+            }
             .onScrollGeometryChange(for: CGRect.self) { geometry in
                 geometry.visibleRect
             } action: { _, rect in
