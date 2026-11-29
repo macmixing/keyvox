@@ -6469,6 +6469,47 @@
         }
       }
     },
+    "Page %lld of %lld" : {
+      "comment" : "VoiceOver label for the page dots. The first number is the current page and the second is the total number of pages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seite %1$lld von %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Página %1$lld de %2$lld"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Página %1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Page %lld sur %lld"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Page %lld sur %lld"
+          }
+        }
+      }
+    },
     "Paragraph" : {
       "comment" : "Text in the floating pill shown when the paragraph formatting shortcut is used.",
       "localizations" : {

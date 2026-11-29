@@ -39,9 +39,12 @@ extension SettingsView {
 
     @ViewBuilder
     private var promotionCard: some View {
-        if let campaign = promotionCenter.currentCampaign {
-            MacPromotionCard(campaign: campaign)
-                .transition(.opacity)
+        if !promotionCenter.campaigns.isEmpty {
+            MacPromotionCarousel(
+                campaigns: promotionCenter.campaigns,
+                scheduledCampaignID: promotionCenter.currentCampaign?.id
+            )
+            .transition(.opacity)
         }
     }
 }

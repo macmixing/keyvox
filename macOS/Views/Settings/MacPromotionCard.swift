@@ -49,6 +49,8 @@ struct MacPromotionCard: View {
                     }
                 }
             }
+            // In the carousel, every card takes the tallest card's height.
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .animation(.easeInOut(duration: 0.2), value: campaign.id)
     }
