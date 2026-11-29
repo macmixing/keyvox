@@ -24,6 +24,9 @@
         "kind": "screen",
         "screen": "keyboard-languages"
       },
+      "showWhile": [
+        "keyboard-one-typing-language"
+      ],
       "hideAfterAction": true,
       "localizations": {
         "de": {

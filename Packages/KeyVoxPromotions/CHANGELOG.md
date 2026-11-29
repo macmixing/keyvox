@@ -23,7 +23,7 @@ Campaigns can open a screen in the app, show only while they still apply, and be
 - Added the screens and facts a host reports to `PromotionAudience`, the browsable `PromotionCenter.campaigns`, and `PromotionCenter.updateFacts(_:)`, which re-selects when the facts change.
 - When the scheduled campaign stops applying, rotation moves on to the next campaign in manifest order instead of starting over at the first.
 - Gave every iOS campaign a button: the languages, Classic theme, keyboard settings, and Compact Keys campaigns open Keyboard settings or Keyboard languages, and the text replacement campaign opens the iPhone Settings app.
-- Showed the Classic theme and Compact Keys campaigns only while they still apply, and hid the languages, keyboard settings, and text replacement campaigns once their button is used.
+- Showed the languages, Classic theme, and Compact Keys campaigns only while they still apply, and hid the languages, keyboard settings, and text replacement campaigns once their button is used.
 - Retitled the iOS languages campaign "Type and swipe in your voice" and translated the new title and every new button title into German, Spanish, and French.
 
 ## [1.2.0] - 2026-11-11
