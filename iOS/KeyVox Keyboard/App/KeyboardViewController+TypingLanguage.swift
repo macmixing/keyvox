@@ -13,7 +13,7 @@ extension KeyboardViewController {
         if KeyboardTypingLanguage.selection.identifiers != previousLanguages {
             applyUserVocabulary()
         }
-        rootContainerView?.keyGridView.allowsSpaceLanguageSlide = KeyboardTypingLanguage.selection.languages.count > 1
+        rootContainerView?.keyGridView.allowsSpaceLanguageSlide = KeyboardTypingLanguage.selection.switchesLanguages
         showLanguageCode()
         guard changed else { return }
         applyTypingLanguage()
@@ -33,7 +33,7 @@ extension KeyboardViewController {
     /// keyboard has more than one language, as Apple's keyboard does, and none with one.
     private func showLanguageCode() {
         let selection = KeyboardTypingLanguage.selection
-        guard selection.languages.count > 1 else {
+        guard selection.switchesLanguages else {
             rootContainerView?.keyGridView.languageCode = nil
             return
         }

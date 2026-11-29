@@ -56,6 +56,11 @@ nonisolated struct KeyboardTypingLanguageSelection: Equatable {
         languages.map(\.identifier)
     }
 
+    /// Whether a swipe across the space bar switches languages: with more than one selected.
+    var switchesLanguages: Bool {
+        languages.count > 1
+    }
+
     /// The language the keyboard types in: `lastUsed` while it is still selected, else the first
     /// selected language.
     func activeLanguage(lastUsed: String?) -> Language? {
