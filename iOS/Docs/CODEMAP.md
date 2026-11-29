@@ -296,6 +296,8 @@ iOS/
 │   │   ├── Kanit-Light.ttf
 │   │   ├── Kanit-Medium.ttf
 │   │   ├── KeyVoxProducts.storekit
+│   │   ├── KeyboardLanguages/
+│   │   │   └── LanguageSwitchHint.mov
 │   │   ├── Localizable.xcstrings
 │   │   ├── Onboarding/
 │   │   │   ├── EnableKeyboard.mov
@@ -319,6 +321,7 @@ iOS/
 │   │   │   ├── DictationSettingsView+General.swift
 │   │   │   ├── DictationSettingsView+Model.swift
 │   │   │   ├── DictationSettingsView.swift
+│   │   │   ├── KeyboardLanguageSwitchVideo.swift
 │   │   │   ├── KeyboardLanguagesCard.swift
 │   │   │   ├── KeyboardLanguagesScreen.swift
 │   │   │   ├── KeyboardLanguagesSettingsCopy.swift
@@ -1306,7 +1309,7 @@ Packages/
 - `KeyVox iOS/App/Integration/KeyboardTypingMemoryLocation.swift`
   - Single source of truth for where each typing language's memory lives in the App Group: English, the language the keyboard typed in before it had languages, keeps the original `Keyboard/typing-memory.json`, and every other language has `Keyboard/typing-memory-<language>.json` beside it. Compiled into the containing app, keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardTypingLanguageSelection.swift`
-  - Resolves the keyboard's typing languages from the saved languages and layouts and the bundled catalog: saved order kept, languages the keyboard does not bundle dropped, a saved layout used only when the language offers it, and, when nothing saved is bundled, the bundled language the app was written in (its development localization), else the first bundled language; the keyboard types in the last language it used while that one is still selected, else the first (`activeLanguage(lastUsed:)`). Compiled into the containing app, the keyboard extension, and tests.
+  - Resolves the keyboard's typing languages from the saved languages and layouts and the bundled catalog: saved order kept, languages the keyboard does not bundle dropped, a saved layout used only when the language offers it, and, when nothing saved is bundled, the bundled language the app was written in (its development localization), else the first bundled language; the keyboard types in the last language it used while that one is still selected, else the first (`activeLanguage(lastUsed:)`); a swipe across the space bar switches languages only with more than one selected (`switchesLanguages`), which the keyboard and the Languages settings' switch note both follow. Compiled into the containing app, the keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/AppSettingsStore+KeyboardTypingLanguages.swift`
   - The containing app's resolved typing languages and layouts (`keyboardTypingLanguageSelection`): the saved languages and layouts resolved against the bundled catalog, for every settings view that shows them.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledTypingLanguages.swift`
@@ -1715,7 +1718,9 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLayoutsCard.swift`
   - The Layout card of the keyboard's Languages settings, with one Change menu: one language shows its layout and the menu lists the layouts it offers in Apple's order, default first, with no menu when it offers one layout; several languages show a description in place of the layouts, and the menu lists every language in space-bar order with its layout under its name, each opening its layouts unless it offers only one. Layouts show by the name the system's settings show for them (`KeyboardLetterLayoutName`).
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsView.swift`
-  - The keyboard's Languages settings screen, opened from the Languages row of Keyboard settings: the Languages card, then the Layout card. Owns the full-screen keyboard language list presentation.
+  - The keyboard's Languages settings screen, opened from the Languages row of Keyboard settings: the Languages card, then the Layout card; while more than one language is selected, the language switch video sits above them and the centered yellow warning line saying how to switch (`InlineWarningRow`) below them, following the languages checked in the open language list so they are in place before it closes. Owns the full-screen keyboard language list presentation.
+- `KeyVox iOS/Views/SettingsTabView/KeyboardLanguageSwitchVideo.swift`
+  - The looping `LanguageSwitchHint.mov` above the cards of the keyboard's Languages settings while more than one language is selected, with no card of its own: a swipe across the space bar flipping the keys to the next language, sized so the keyboard's panel takes the cards' width and its clear margin reaches past them, with a VoiceOver description and no caption.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsCopy.swift`
   - Copy owner for the keyboard's Languages settings screen and the Keyboard settings row that opens it.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesScreen.swift`
