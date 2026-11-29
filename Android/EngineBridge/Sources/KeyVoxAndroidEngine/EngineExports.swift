@@ -105,6 +105,12 @@ public func recordPromotionAction(_ campaignID: UnsafePointer<CChar>) {
     Task { @MainActor in AndroidPromotionCoordinator.shared?.recordAction(forCampaignID: campaignID) }
 }
 
+@_cdecl("keyvox_promotions_dismiss")
+public func dismissPromotion(_ campaignID: UnsafePointer<CChar>) {
+    let campaignID = String(cString: campaignID)
+    Task { @MainActor in AndroidPromotionCoordinator.shared?.dismissCampaign(withID: campaignID) }
+}
+
 @_cdecl("keyvox_promotions_set_language")
 public func setPromotionLanguage(_ languageCode: UnsafePointer<CChar>) {
     let languageCode = String(cString: languageCode)

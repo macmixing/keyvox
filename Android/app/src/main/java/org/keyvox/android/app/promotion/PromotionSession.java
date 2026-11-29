@@ -80,6 +80,8 @@ public final class PromotionSession {
 
     /** Records that a campaign's button was used, so a campaign that hides after it stops showing. */
     public void recordAction(String campaignID) { NativeEngine.recordPromotionAction(campaignID); }
+    /** Hides a campaign for good when its card's close button is used. */
+    public void dismiss(String campaignID) { NativeEngine.dismissPromotion(campaignID); }
 
     public void refresh() { NativeEngine.refreshPromotions(); }
 

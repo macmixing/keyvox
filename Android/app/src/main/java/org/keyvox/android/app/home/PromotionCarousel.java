@@ -38,7 +38,8 @@ final class PromotionCarousel extends LinearLayout {
         Context context,
         List<PromotionCampaign> campaigns,
         String scheduledCampaignID,
-        Consumer<String> onCampaignAction
+        Consumer<String> onCampaignAction,
+        Consumer<String> onCampaignDismiss
     ) {
         super(context);
         setOrientation(VERTICAL);
@@ -54,7 +55,7 @@ final class PromotionCarousel extends LinearLayout {
         for (PromotionCampaign campaign : campaigns) {
             FrameLayout page = new FrameLayout(context);
             page.setPadding(margin, 0, margin, 0);
-            page.addView(new PromotionCard(context, campaign, onCampaignAction), new FrameLayout.LayoutParams(
+            page.addView(new PromotionCard(context, campaign, onCampaignAction, onCampaignDismiss), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ));

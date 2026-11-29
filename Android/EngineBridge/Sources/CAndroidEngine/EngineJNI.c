@@ -86,6 +86,13 @@ JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_recordPromoti
     keyvox_promotions_record_action(campaign);
     (*env)->ReleaseStringUTFChars(env, campaign_id, campaign);
 }
+JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_dismissPromotion(
+    JNIEnv *env, jclass type, jstring campaign_id) {
+    const char *campaign = (*env)->GetStringUTFChars(env, campaign_id, 0);
+    if (!campaign) return;
+    keyvox_promotions_dismiss(campaign);
+    (*env)->ReleaseStringUTFChars(env, campaign_id, campaign);
+}
 JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_setPromotionLanguage(
     JNIEnv *env, jclass type, jstring language_code) {
     const char *language = (*env)->GetStringUTFChars(env, language_code, 0);

@@ -46,6 +46,7 @@ public final class NativeEngine {
         String resetUsedCampaigns
     );
     public static native void recordPromotionAction(String campaignID);
+    public static native void dismissPromotion(String campaignID);
     public static native void setPromotionLanguage(String languageCode);
     public static native void refreshPromotions();
     public static native void dictionaryList(long request);

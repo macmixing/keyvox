@@ -35,7 +35,7 @@ public final class KeyVoxActivity extends Activity {
         super.onCreate(state);
         promotions = KeyVoxApplication.promotions(this);
         promotions.setLanguage(getString(R.string.app_language_code));
-        homeView = new HomeTabView(this, promotions::recordAction);
+        homeView = new HomeTabView(this, promotions::recordAction, promotions::dismiss);
         setupView = new KeyVoxSetupView(
             this,
             () -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)),

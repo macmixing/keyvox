@@ -13,6 +13,8 @@ public final class PromotionCampaign {
     public final String actionURL;
     public final String sharingURL;
     public final String sharingTitle;
+    /** Whether the card offers a close button that hides the campaign for good. */
+    public final boolean dismissible;
 
     private PromotionCampaign(
         String id,
@@ -23,7 +25,8 @@ public final class PromotionCampaign {
         String buttonTitle,
         String actionURL,
         String sharingURL,
-        String sharingTitle
+        String sharingTitle,
+        boolean dismissible
     ) {
         this.id = id;
         this.iconKind = iconKind;
@@ -34,6 +37,7 @@ public final class PromotionCampaign {
         this.actionURL = actionURL;
         this.sharingURL = sharingURL;
         this.sharingTitle = sharingTitle;
+        this.dismissible = dismissible;
     }
 
     /**
@@ -56,7 +60,8 @@ public final class PromotionCampaign {
             actionURL == null ? null : copy.optString("buttonTitle", null),
             actionURL,
             sharing == null ? null : sharing.getString("url"),
-            sharing == null ? null : copy.optString("sharingTitle", null)
+            sharing == null ? null : copy.optString("sharingTitle", null),
+            value.optBoolean("dismissible", false)
         );
     }
 }

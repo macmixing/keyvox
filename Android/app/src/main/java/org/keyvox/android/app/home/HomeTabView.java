@@ -18,11 +18,16 @@ public final class HomeTabView extends ScrollView {
     private View promotion;
     private List<PromotionCampaign> shownCampaigns;
     private final Consumer<String> onCampaignAction;
+    private final Consumer<String> onCampaignDismiss;
 
-    /** `onCampaignAction` receives a campaign's ID when its button is used. */
-    public HomeTabView(Context context, Consumer<String> onCampaignAction) {
+    /**
+     * `onCampaignAction` receives a campaign's ID when its button is used, and `onCampaignDismiss`
+     * when its card's close button is.
+     */
+    public HomeTabView(Context context, Consumer<String> onCampaignAction, Consumer<String> onCampaignDismiss) {
         super(context);
         this.onCampaignAction = onCampaignAction;
+        this.onCampaignDismiss = onCampaignDismiss;
         setFillViewport(true);
         setClipToPadding(false);
         setVerticalScrollBarEnabled(false);
@@ -55,14 +60,15 @@ public final class HomeTabView extends ScrollView {
         if (promotion != null) page.removeView(promotion);
         promotion = null;
         if (campaigns.size() == 1) {
-            promotion = new PromotionCard(getContext(), campaigns.get(0), onCampaignAction);
+            promotion = new PromotionCard(getContext(), campaigns.get(0), onCampaignAction, onCampaignDismiss);
             page.addView(promotion, sectionParams(true));
         } else if (campaigns.size() > 1) {
             promotion = new PromotionCarousel(
                 getContext(),
                 campaigns,
                 scheduledCampaign == null ? null : scheduledCampaign.id,
-                onCampaignAction
+                onCampaignAction,
+                onCampaignDismiss
             );
             // The carousel spans the screen's full width; its cards sit inside the margin.
             LinearLayout.LayoutParams params = sectionParams(true);

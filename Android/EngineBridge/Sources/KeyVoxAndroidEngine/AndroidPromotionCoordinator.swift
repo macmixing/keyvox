@@ -75,6 +75,12 @@ final class AndroidPromotionCoordinator {
         publishCurrentCampaign()
     }
 
+    /// Hides a campaign whose card's close button was used and sends the campaigns that still show.
+    func dismissCampaign(withID campaignID: String) {
+        center.dismissCampaign(withID: campaignID)
+        publishCurrentCampaign()
+    }
+
     /// Sends the scheduled campaign and every campaign the user can browse, in the app's language.
     private func publishCurrentCampaign() {
         let campaign = center.currentCampaign
