@@ -8,8 +8,8 @@ enum IOSPromotionFact: String, CaseIterable {
     case keyboardHasOneTypingLanguage = "keyboard-one-typing-language"
     /// The keyboard uses its default theme.
     case keyboardUsesDefaultTheme = "keyboard-default-theme"
-    /// Compact Keys is turned on.
-    case compactKeysOn = "compact-keys-on"
+    /// Compact Keys is turned off; it is on by default.
+    case compactKeysOff = "compact-keys-off"
 
     /// The facts that hold for these settings.
     @MainActor
@@ -36,8 +36,8 @@ enum IOSPromotionFact: String, CaseIterable {
             return !settingsStore.keyboardTypingLanguageSelection.switchesLanguages
         case .keyboardUsesDefaultTheme:
             return settingsStore.keyboardTheme == .keyVox
-        case .compactKeysOn:
-            return settingsStore.compactKeysEnabled
+        case .compactKeysOff:
+            return !settingsStore.compactKeysEnabled
         }
     }
 }

@@ -1145,7 +1145,7 @@ Packages/
 - `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`
   - Opens a promotion screen: Settings pages through `AppTabRouter.openSettings(path:)`, and the iPhone Settings app through `DictationShortcutSettingsOpener`.
 - `KeyVox iOS/App/Promotions/IOSPromotionFact.swift`
-  - The facts campaigns can show while, read from `AppSettingsStore`: the keyboard types in one language, uses its default theme, or has Compact Keys on; publishes them whenever the settings change.
+  - The facts campaigns can show while, read from `AppSettingsStore`: the keyboard types in one language, uses its default theme, or has Compact Keys off; publishes them whenever the settings change.
 - `KeyVox iOS/App/Composition/AppServiceRegistry.swift`
   - Main composition root.
   - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.

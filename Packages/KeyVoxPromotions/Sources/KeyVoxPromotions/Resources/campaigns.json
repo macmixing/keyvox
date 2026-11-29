@@ -219,7 +219,7 @@
         "screen": "keyboard-compact-keys"
       },
       "showWhile": [
-        "compact-keys-on"
+        "compact-keys-off"
       ],
       "localizations": {
         "de": {
