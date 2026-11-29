@@ -94,13 +94,12 @@ final class PromotionCarousel extends LinearLayout {
         }
 
         /**
-         * A height-only change is the carousel resizing to its page; the stock handling would scroll
-         * back to a focused view on the page it left, so only a width change goes through it.
+         * Lines the selected page up after a width change. The stock handling, which scrolls to a
+         * focused view instead, is skipped: it would pull the carousel off its page, both when the
+         * carousel resizes its height to a page and when a focused view sits on another page.
          */
         @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-            if (width == oldWidth) return;
-            super.onSizeChanged(width, height, oldWidth, oldHeight);
-            post(() -> scrollTo(selectedIndex * width, 0));
+            if (width != oldWidth) post(() -> scrollTo(selectedIndex * width, 0));
         }
 
         /** Takes the shown page's height once laid out, unless a resize is already sliding to it. */
@@ -185,25 +184,24 @@ final class PromotionCarousel extends LinearLayout {
         }
 
         /**
-         * Arrow keys move focus to the next page's control when there is one, which selects that
-         * page through `requestChildFocus`; with nothing to focus there, they move one page and
-         * focus the page dots.
+         * Left and right arrows move focus within the shown page when it has a control that way;
+         * otherwise they move one page, focusing that page's control, or the page dots when it has
+         * none. The stock handling would scroll only half a page toward a control further away.
          */
         @Override public boolean executeKeyEvent(KeyEvent event) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                int direction = event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT ? FOCUS_RIGHT
-                    : event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT ? FOCUS_LEFT
-                    : 0;
-                View focused = findFocus();
-                if (direction != 0
-                        && FocusFinder.getInstance().findNextFocus(this, focused, direction) == null
-                        && selectRelative(direction == FOCUS_RIGHT ? 1 : -1)) {
-                    // Focus would otherwise stay on a control of the page that slid away.
-                    if (focused != null) dots.requestFocus();
-                    return true;
-                }
-            }
-            return super.executeKeyEvent(event);
+            int direction = event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT ? FOCUS_RIGHT
+                : event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT ? FOCUS_LEFT
+                : 0;
+            if (event.getAction() != KeyEvent.ACTION_DOWN || direction == 0) return super.executeKeyEvent(event);
+            View focused = findFocus();
+            View next = FocusFinder.getInstance().findNextFocus(this, focused, direction);
+            if (next != null && pageIndexOf(next) == selectedIndex) return super.executeKeyEvent(event);
+            int target = selectedIndex + (direction == FOCUS_RIGHT ? 1 : -1);
+            if (target < 0 || target >= pageCount) return false;
+            select(target);
+            // Focus would otherwise stay on a control of the page that slid away.
+            if (focused != null && !strip.getChildAt(target).requestFocus(direction)) dots.requestFocus();
+            return true;
         }
 
         /**
