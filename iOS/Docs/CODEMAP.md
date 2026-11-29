@@ -940,6 +940,7 @@ Packages/
 │   │   ├── PromotionResources.swift
 │   │   ├── PromotionSelection.swift
 │   │   ├── PromotionStateStore.swift
+│   │   ├── PromotionUsedCampaignOptions.swift
 │   │   ├── PromotionVersion.swift
 │   │   └── Resources/campaigns.json
 │   └── Tests/KeyVoxPromotionsTests/
@@ -1085,6 +1086,7 @@ Packages/
   - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, deterministic startup selection/rotation, persisted selection state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` and `PromotionCenter.campaigns` values.
   - Reads the manifest leniently: a campaign that cannot be read, fails `PromotionCampaignValidator`, or repeats an earlier ID drops alone; an unreadable icon becomes the app icon; unreadable sharing, translations for one language, and rotation settings fall back instead of dropping the campaign.
   - A campaign's button opens a web page or a named app screen, and its `showWhile` facts must all hold; the host's `PromotionAudience` lists the screens it can open and the facts that hold, and `PromotionCenter.updateFacts` re-selects when the facts change.
+  - A campaign with `hideAfterAction` stops showing once `PromotionCenter.recordAction(forCampaignID:)` reports its button used; `PromotionStateStore` remembers used campaigns per namespace, in user defaults or, for Android, in a file, and `PromotionUsedCampaignOptions` shows used campaigns or forgets them for debugging.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxVoiceActivity/`
   - Owns the shared VAD protocol, standard configuration, Silero resource, actor-isolated detector, and speech-segment results used by Whisper and Parakeet, plus the live detector that follows speech probability window by window, and the whisper.cpp console filter it installs, for the iOS live meter.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxSpeechRuntime/SpeechRuntime.swift`
@@ -1145,13 +1147,13 @@ Packages/
 - `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`
   - Opens a promotion screen: Settings pages through `AppTabRouter.openSettings(path:)`, and the iPhone Settings app through `DictationShortcutSettingsOpener`.
 - `KeyVox iOS/App/Promotions/IOSPromotionFact.swift`
-  - The facts campaigns can show while, read from `AppSettingsStore`: the keyboard types in one language, uses its default theme, or has Compact Keys off; publishes them whenever the settings change.
+  - The facts campaigns can show while, read from `AppSettingsStore`: the keyboard uses its default theme or has Compact Keys off; publishes them whenever the settings change.
 - `KeyVox iOS/App/Composition/AppServiceRegistry.swift`
   - Main composition root.
   - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
   - Applies the persisted Whisper language when the service is created and keeps later device-local language changes synchronized with `WhisperService`.
   - Creates one health-routed linguistic analyzer from containing-app resources and injects it into Whisper continuation analysis, `TranscriptionPostProcessor`, the local Vibes transformer, and `PocketTTSEngine`.
-  - Creates the iOS `PromotionCenter` with the current app version, iOS audience, the screens in `IOSPromotionScreen`, the facts from `IOSPromotionFact`, App Group defaults, and runtime-selected bundled or remote manifest source, and updates the facts whenever the settings change.
+  - Creates the iOS `PromotionCenter` with the current app version, iOS audience, the screens in `IOSPromotionScreen`, the facts from `IOSPromotionFact`, the debug options for used promotions, App Group defaults, and runtime-selected bundled or remote manifest source, and updates the facts whenever the settings change.
   - Creates `OnboardingStore` with the current protected-data availability, and tells `CloudSyncCoordinator` to treat the install as existing while onboarding state is still unresolved so an unreadable launch is never seeded as a fresh dictionary install.
   - Normalizes the persisted active provider back to a ready model when install state changes.
   - Normalizes copied-text playback voice selection when PocketTTS install state changes, but does not prewarm PocketTTS; playback owns runtime preparation and teardown.
@@ -1294,7 +1296,7 @@ Packages/
 - `KeyVox iOS/App/Onboarding/OnboardingDownloadNetworkMonitor.swift`
   - Cellular vs non-cellular detection for onboarding download copy.
 - `KeyVox iOS/App/Onboarding/RuntimeFlags.swift`
-  - Reads `KEYVOX_FORCE_ONBOARDING`, `KEYVOX_FORCE_DICTATION_SHORTCUT_SETUP`, copied-text playback/Vibes development flags, promotion-preview flags, and the debug-only `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL` flag from the process environment.
+  - Reads `KEYVOX_FORCE_ONBOARDING`, `KEYVOX_FORCE_DICTATION_SHORTCUT_SETUP`, copied-text playback/Vibes development flags, promotion preview flags and the flags that show or forget used promotions, and the debug-only `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL` flag from the process environment.
 
 ### Shared State, IPC, and Session Surfaces
 
@@ -1666,7 +1668,7 @@ Packages/
   - Filesystem-grouped Home feature surface.
   - `HomeTabView.swift` owns the weekly stats card, promotion carousel placement, last transcription card, Home-level state, and debug-only diagnostics.
   - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height with the carousel resizing to the card it settles on, and the shown card is kept when campaigns are added or removed. It shows a single campaign as a plain card.
-  - `IOSPromotionCard.swift` renders one campaign supplied by `PromotionCenter` and performs its button: a web action opens the page, a screen action goes through `IOSPromotionScreenOpener`; it does not perform manifest selection or eligibility checks.
+  - `IOSPromotionCard.swift` renders one campaign supplied by `PromotionCenter` and performs its button, reporting its use to `PromotionCenter.recordAction(forCampaignID:)` first: a web action opens the page, a screen action goes through `IOSPromotionScreenOpener`; it does not perform manifest selection or eligibility checks.
   - `KeyVox iOS/Views/Components/App/AppTintedScrollView.swift`, `KeyVox iOS/Views/Components/App/AppScrollMetrics.swift`, and `KeyVox iOS/Views/Components/App/AppTintedScrollIndicator.swift` own the reusable hidden-native-scroll-indicator wrapper and custom tinted scroll thumb used by Home scrollable text surfaces.
   - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.

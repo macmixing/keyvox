@@ -376,7 +376,11 @@ final class AppServiceRegistry {
             usesBundledManifest: runtimeFlags.useLocalPromotionManifest,
             previewCampaignID: runtimeFlags.promotionPreviewCampaignID,
             screens: IOSPromotionScreen.names,
-            facts: IOSPromotionFact.facts(from: settingsStore)
+            facts: IOSPromotionFact.facts(from: settingsStore),
+            usedCampaignOptions: PromotionUsedCampaignOptions(
+                showsUsedCampaigns: runtimeFlags.showUsedPromotions,
+                resetValue: runtimeFlags.resetUsedPromotions
+            )
         )
         keyboardBridge.isWarmStartAvailable = { [weak transcriptionManager, weak settingsStore, weak ttsManager] in
             KeyboardWarmStartPolicy.isWarmStartAvailable(

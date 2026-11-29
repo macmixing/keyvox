@@ -371,6 +371,8 @@ The supported runtime flags are:
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO`
 - `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST`
 - `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID`
+- `KEYVOX_PROMOTION_SHOW_USED`
+- `KEYVOX_PROMOTION_RESET_USED`
 - `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL`
 
 ### Force Onboarding Runtime Flag
@@ -402,7 +404,7 @@ Behavior:
 - it bypasses welcome and language selection for that launch without changing the user's stored language
 - completing or returning from the forced guide clears the forced route through `OnboardingStore`
 
-The promotion flags are debug presentation tools: `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST` selects the bundled local manifest, while `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID` selects a non-empty campaign identifier. Production builds ignore both values.
+The promotion flags are debug presentation tools: `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST` selects the bundled local manifest, while `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID` selects a non-empty campaign identifier. `KEYVOX_PROMOTION_SHOW_USED` shows campaigns whose button was used without forgetting that they were, and `KEYVOX_PROMOTION_RESET_USED` forgets that the campaigns it names, separated by commas, or `all` of them, were used. Production builds ignore all four values.
 
 `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL` accepts the same truthy values in debug builds and makes `CloudSyncCoordinator` bootstrap the dictionary as a fresh install by seeding the initial `KeyVox` entry into the local entries. Production builds ignore it.
 
@@ -1415,7 +1417,8 @@ Important force-quit nuance:
 - `KeyVoxPromotions` owns campaign manifest decoding, remote retrieval, cached and bundled fallback, platform/version/date eligibility, deterministic fixed or rotating selection, and persisted selection state.
 - The manifest is read leniently so later additions never break app versions already shipped: a campaign that cannot be read, fails validation, or repeats an earlier ID drops alone, never the whole manifest. An unreadable icon becomes the app icon; unreadable sharing is left out, along with any translation's share title; a translation that cannot be read drops that language alone; and an unreadable or missing rotation setting shows campaigns without rotating. A `showWhile` that cannot be read drops its campaign, so an unknown condition never lets a campaign show. A manifest is rejected only when its `schemaVersion` is missing or differs or its campaign list cannot be read; additions keep the version.
 - A campaign's button is a web page or a named app screen. `IOSPromotionScreen` lists the screens the iPhone app opens (Keyboard settings, Keyboard settings at Classic Theme or Compact Keys, Keyboard languages, and the iPhone Settings app), and a campaign naming any other screen is not shown. `IOSPromotionScreenOpener` opens Settings pages through `AppTabRouter.openSettings(path:)`; a Keyboard settings page opened at a section scrolls it up once the screen has appeared and glows it once.
-- A campaign shows only while every fact in its `showWhile` holds. `IOSPromotionFact` reports the iPhone facts from `AppSettingsStore` (one typing language, the default keyboard theme, Compact Keys off), and `AppServiceRegistry` passes each change to `PromotionCenter.updateFacts`, which re-selects without a relaunch.
+- A campaign shows only while every fact in its `showWhile` holds. `IOSPromotionFact` reports the iPhone facts from `AppSettingsStore` (the default keyboard theme, Compact Keys off), and `AppServiceRegistry` passes each change to `PromotionCenter.updateFacts`, which re-selects without a relaunch.
+- A campaign with `hideAfterAction` stops showing once its button is used: `IOSPromotionCard` reports the use to `PromotionCenter.recordAction(forCampaignID:)`, which remembers it in `PromotionStateStore` for that namespace. The debug flags above can show used campaigns again or forget their use.
 - `PromotionCenter.campaigns` lists every campaign the user can browse in manifest order and `PromotionCenter.currentCampaign` is the scheduled one; both are injected into the app environment. `HomeTabView` shows them in `IOSPromotionCarousel`, which opens on the scheduled campaign and lets the user swipe or tap a page dot, without duplicating campaign selection rules.
 - App activation requests a manifest refresh. The repository caches a successful remote response for a later center initialization; the current center keeps the campaign selected from its startup manifest.
 - Preview configuration uses a separate defaults namespace so preview selection does not mutate production campaign state.

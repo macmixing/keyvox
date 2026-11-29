@@ -6,6 +6,7 @@ struct IOSPromotionCard: View {
     let campaign: PromotionCampaign
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var appTabRouter: AppTabRouter
+    @EnvironmentObject private var promotionCenter: PromotionCenter
 
     /// The campaign wording in the language the app is showing.
     private var copy: PromotionCopy {
@@ -56,6 +57,7 @@ struct IOSPromotionCard: View {
     }
 
     private func perform(_ action: PromotionAction) {
+        promotionCenter.recordAction(forCampaignID: campaign.id)
         switch action {
         case .web(let url):
             openURL(url)
