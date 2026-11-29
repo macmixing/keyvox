@@ -247,7 +247,7 @@ final class TranscriptionManager: ObservableObject {
 
     func performStartRecordingCommand(isFromURL: Bool = false) async -> TranscriptionStartCommandResult {
         guard state == .idle, captureMonitoring != .releasing else { return .alreadyInProgress }
-        KeyVoxIPCBridge.removeTranscription()
+        KeyVoxIPCBridge.markTranscriptionFromEarlierDictation()
         state = .recording
         lastErrorMessage = nil
         pendingPipelineOutputText = nil

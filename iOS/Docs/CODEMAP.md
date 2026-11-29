@@ -1277,7 +1277,7 @@ Packages/
 ### Shared State, IPC, and Session Surfaces
 
 - `KeyVox iOS/App/Integration/KeyVoxIPCBridge.swift`
-  - Source of truth for App Group defaults keys, the latest published transcription with its utterance ID and selected style identifier, TTS playback state and request state, language-preserving style rewrite IPC request/response storage, replay-related shared request storage, shortcut-staged pending route storage, keyboard onboarding presentation/access timestamps, shared live-meter file transport, keyboard settings-change signaling, and Darwin notification names.
+  - Source of truth for App Group defaults keys, the latest published transcription with its utterance ID and selected style identifier (kept until a new one replaces it, and marked as an earlier dictation's when a new dictation starts so keyboard reads of the current result skip it), TTS playback state and request state, language-preserving style rewrite IPC request/response storage, replay-related shared request storage, shortcut-staged pending route storage, keyboard onboarding presentation/access timestamps, shared live-meter file transport, keyboard settings-change signaling, and Darwin notification names.
   - Does not carry app-update state; required updates stay inside the containing app and do not change keyboard dictation availability.
 - `KeyVox iOS/App/Integration/KeyVoxTTSRequest.swift`
   - Dependency-free shared copied-text playback request model and enums used by both the containing app and share extension to keep the JSON handoff contract compile-time safe.
@@ -1573,7 +1573,7 @@ Packages/
 - `KeyVox Transcription AU/Core/TranscriptionAURestyle.swift`
   - Runs the keyboard's restyle of an inserted dictation with the extension's Vibes model while the containing app's session is not running; a new restyle replaces one still running.
 - `KeyVox Transcription AU/Core/TranscriptionAUSession.swift`
-  - Runs one keyboard dictation: accumulates the audio with the recorder's accumulator, runs stop-time processing and the shared dictation pipeline in `TranscriptionManager`'s order, records the latest artifact, and publishes the transcript record.
+  - Runs one keyboard dictation: marks the latest transcription as an earlier dictation's without removing it, accumulates the audio with the recorder's accumulator, runs stop-time processing and the shared dictation pipeline in `TranscriptionManager`'s order, records the latest artifact, and publishes the transcript record.
 - `KeyVox Transcription AU/Core/TranscriptionAUSelectedVibe.swift`
   - Holds the Vibe the keyboard sent with the current dictation's `begin`, replaced by the one it sends with `finish`.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperService+TranscriptionCore.swift`
@@ -1608,7 +1608,7 @@ Packages/
   - iOS-local transcription-service abstraction used by the runtime manager.
 - `KeyVox iOS/Core/Transcription/TranscriptionManager.swift`
   - Primary iOS runtime state machine and dictation owner.
-  - Exposes typed start/stop command results used by keyboard, URL, and App Shortcut entry points; a new recording clears the previously published IPC transcript before capture begins.
+  - Exposes typed start/stop command results used by keyboard, URL, and App Shortcut entry points; a new recording marks the previously published IPC transcript as an earlier dictation's before capture begins, keeping it as the latest transcription.
   - Passes each utterance ID into `DictationPipeline`, receives output through the pipeline's delivery handler, publishes it only when the delivery matches the active utterance, and publishes the utterance ID and selected style identifier with the transcript; interrupted-capture recovery reuses the recovery ID as its utterance ID.
   - When immediate microphone release is requested, preserves transcription after an initial shutdown failure, retries shutdown after output completes, and restores the configured idle timeout if that retry also fails.
   - Starts loading the dictation model when a recording starts, so it loads while the user speaks.
@@ -1884,7 +1884,7 @@ Packages/
 - `KeyVox Keyboard/InfoPlist.xcstrings`
   - The keyboard's localized microphone usage description.
 - `KeyVox Keyboard/Core/Transport/KeyboardIPCManager.swift`
-  - Extension-side App Group/Darwin client plus stale shared-state reconciliation.
+  - Extension-side App Group/Darwin client plus stale shared-state reconciliation; reads a dictation's result only from a transcription published since the dictation started.
   - Preserves fresh recording/transcribing state across short heartbeat gaps, but treats a cold state with an expired or missing recording timestamp as stale.
 - `KeyVox Keyboard/Core/Settings/KeyboardAppSettingsStore.swift`
   - Keyboard-local App Group settings bridge for controls that mirror containing-app settings.
