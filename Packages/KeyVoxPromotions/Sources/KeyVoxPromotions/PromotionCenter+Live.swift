@@ -19,7 +19,7 @@ public extension PromotionCenter {
             ? PromotionDefaults.previewStateNamespace
             : PromotionDefaults.productionStateNamespace
         let stateStore = stateDirectory.map {
-            PromotionStateStore(fileURL: $0.appendingPathComponent("\(namespace).json"))
+            PromotionStateStore.shared(fileURL: $0.appendingPathComponent("\(namespace).json"))
         } ?? PromotionStateStore(defaults: defaults, namespace: namespace)
         let source: PromotionManifestSource = usesBundledManifest
             ? .bundled

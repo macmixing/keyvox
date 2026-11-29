@@ -19,7 +19,7 @@ Campaigns can open a screen in the app, show only while they still apply, and be
 - Changed `PromotionAction` to a web page (`.web`) or a named app screen (`.screen`); a campaign whose screen the host does not list is not shown.
 - Added `showWhile` to campaigns, facts that must all hold for the campaign to show.
 - Added `hideAfterAction` to campaigns and `PromotionCenter.recordAction(forCampaignID:)`, so a campaign stops showing once its button is used; `PromotionUsedCampaignOptions` shows used campaigns again or forgets some or all of them for debugging.
-- Added a file-backed `PromotionStateStore` and a `stateDirectory` for `PromotionCenter`, for platforms such as Android whose user defaults are not saved to disk.
+- Added a file-backed `PromotionStateStore`, shared per file through `PromotionStateStore.shared(fileURL:)`, and a `stateDirectory` for `PromotionCenter`, for platforms such as Android whose user defaults are not saved to disk.
 - Added the screens and facts a host reports to `PromotionAudience`, the browsable `PromotionCenter.campaigns`, and `PromotionCenter.updateFacts(_:)`, which re-selects when the facts change.
 - When the scheduled campaign stops applying, rotation moves on to the next campaign in manifest order instead of starting over at the first.
 - Gave every iOS campaign a button: the languages, Classic theme, keyboard settings, and Compact Keys campaigns open Keyboard settings or Keyboard languages, and the text replacement campaign opens the iPhone Settings app.

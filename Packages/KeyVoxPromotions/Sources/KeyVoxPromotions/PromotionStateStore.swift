@@ -33,6 +33,21 @@ public final class PromotionStateStore: @unchecked Sendable {
         }
     }
 
+    private static let sharedFileStoresLock = NSLock()
+    nonisolated(unsafe) private static var sharedFileStores: [URL: PromotionStateStore] = [:]
+
+    /// The process's one store for `fileURL`, so centers that replace each other share its values
+    /// and never write outdated ones over the file.
+    public static func shared(fileURL: URL) -> PromotionStateStore {
+        let key = fileURL.standardizedFileURL
+        sharedFileStoresLock.lock()
+        defer { sharedFileStoresLock.unlock() }
+        if let store = sharedFileStores[key] { return store }
+        let store = PromotionStateStore(fileURL: key)
+        sharedFileStores[key] = store
+        return store
+    }
+
     func cachedManifestData() -> Data? {
         data(forKey: Key.cachedManifestData)
     }
@@ -83,11 +98,11 @@ public final class PromotionStateStore: @unchecked Sendable {
                 defaults.removeObject(forKey: "\(namespace).\(key)")
             }
         case .file(let fileURL):
+            // Written under the lock, so a slower writer never replaces newer values on disk.
             lock.lock()
+            defer { lock.unlock() }
             fileValues[key] = data
-            let values = fileValues
-            lock.unlock()
-            guard let encoded = try? JSONEncoder().encode(values) else { return }
+            guard let encoded = try? JSONEncoder().encode(fileValues) else { return }
             try? FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true
