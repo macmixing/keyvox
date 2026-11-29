@@ -13,7 +13,8 @@ struct KeyboardLanguagesSettingsView: View {
 
     var body: some View {
         let selection = settingsStore.keyboardTypingLanguageSelection
-        let showsSwitchHint = languagesInList.map { $0.count > 1 } ?? selection.switchesLanguages
+        let showsSwitchHint = languagesInList.map { KeyboardTypingLanguageSelection.switchesLanguages(languageCount: $0.count) }
+            ?? selection.switchesLanguages
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 if showsSwitchHint {
