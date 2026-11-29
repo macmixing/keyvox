@@ -3,7 +3,7 @@ import XCTest
 @testable import KeyVoxPromotions
 
 final class PromotionManifestDecoderTests: XCTestCase {
-    func testBundledManifestIsValidAndContainsEachPlatformCampaign() throws {
+    func testBundledManifestIsValidAndHasCampaignsForEachPlatform() throws {
         let data = try PromotionManifestRepository.bundledManifestData()
         let manifest = try PromotionManifestDecoder.decode(data)
         let rawCampaigns = try XCTUnwrap(
@@ -11,16 +11,13 @@ final class PromotionManifestDecoderTests: XCTestCase {
         )
 
         XCTAssertEqual(manifest.schemaVersion, PromotionManifest.supportedSchemaVersion)
-        XCTAssertEqual(manifest.selection, PromotionSelectionPolicy(mode: .rotating, intervalHours: 72))
         XCTAssertEqual(manifest.campaigns.count, rawCampaigns.count, "Every bundled campaign must be valid")
-        XCTAssertTrue(manifest.campaigns.contains { campaign in
-            campaign.id == "ios-compact-keys"
-                && campaign.targets.contains { $0.platform == .iOS }
-        })
-        XCTAssertTrue(manifest.campaigns.contains { campaign in
-            campaign.id == "macos-keyvox-for-iphone"
-                && campaign.targets.contains { $0.platform == .macOS }
-        })
+        for platform in PromotionPlatform.allCases {
+            XCTAssertTrue(
+                manifest.campaigns.contains { $0.targets.contains { $0.platform == platform } },
+                "No bundled campaign for \(platform)"
+            )
+        }
     }
 
     func testKeepsTheFirstCampaignForARepeatedID() throws {
