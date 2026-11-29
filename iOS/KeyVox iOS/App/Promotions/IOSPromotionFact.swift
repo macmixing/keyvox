@@ -4,6 +4,8 @@ import KeyVoxKeyboardThemes
 
 /// Facts about the user that campaigns can show while, by the names campaigns use.
 enum IOSPromotionFact: String, CaseIterable {
+    /// The keyboard types in only one language.
+    case keyboardHasOneTypingLanguage = "keyboard-one-typing-language"
     /// The keyboard uses its default theme.
     case keyboardUsesDefaultTheme = "keyboard-default-theme"
     /// Compact Keys is turned off; it is on by default.
@@ -30,6 +32,8 @@ enum IOSPromotionFact: String, CaseIterable {
     @MainActor
     private func holds(in settingsStore: AppSettingsStore) -> Bool {
         switch self {
+        case .keyboardHasOneTypingLanguage:
+            return !settingsStore.keyboardTypingLanguageSelection.switchesLanguages
         case .keyboardUsesDefaultTheme:
             return settingsStore.keyboardTheme == .keyVox
         case .compactKeysOff:
