@@ -123,6 +123,10 @@ iOS/
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakIntroController.swift
 │   │   │   └── TTSPurchaseController.swift
+│   │   ├── Promotions/
+│   │   │   ├── IOSPromotionFact.swift
+│   │   │   ├── IOSPromotionScreen.swift
+│   │   │   └── IOSPromotionScreenOpener.swift
 │   │   ├── KeyVoxVibes/
 │   │   │   ├── KeyVoxVibesAccessMatrix.swift
 │   │   │   ├── KeyVoxVibesIntroController.swift
@@ -328,6 +332,7 @@ iOS/
 │   │   │   ├── KeyboardLanguagesSettingsView.swift
 │   │   │   ├── KeyboardLayoutsCard.swift
 │   │   │   ├── KeyboardSettingsCopy.swift
+│   │   │   ├── KeyboardSettingsSection.swift
 │   │   │   ├── KeyboardSettingsView.swift
 │   │   │   ├── KeyVoxSpeakSettingsCopy.swift
 │   │   │   ├── KeyVoxSpeakSettingsView+Timeout.swift
@@ -347,6 +352,7 @@ iOS/
 │   │   │   ├── App/
 │   │   │   │   ├── AppActionButton.swift
 │   │   │   │   ├── AppCard.swift
+│   │   │   │   ├── AppHighlightGlow.swift
 │   │   │   │   ├── AppIconTile.swift
 │   │   │   │   ├── AppPageIndicator.swift
 │   │   │   │   ├── AppReadableWidth.swift
@@ -357,7 +363,8 @@ iOS/
 │   │   │   │   ├── AppTintedScrollIndicator.swift
 │   │   │   │   ├── AppTintedScrollView.swift
 │   │   │   │   ├── AppToolbarContent.swift
-│   │   │   │   └── SetupVideoCaptionView.swift
+│   │   │   │   ├── SetupVideoCaptionView.swift
+│   │   │   │   └── ViewDidAppearObserver.swift
 │   │   │   ├── AppUpdatePrompt.swift
 │   │   │   ├── AutoFocusTextField.swift
 │   │   │   ├── DeletionConfirmation.swift
@@ -389,6 +396,7 @@ iOS/
 │   │   ├── HomeTabView/
 │   │   │   ├── HomeTabView.swift
 │   │   │   ├── IOSPromotionCard.swift
+│   │   │   ├── IOSPromotionCarousel.swift
 │   │   │   ├── LastTranscriptionCardView.swift
 │   │   │   └── TTS/
 │   │   │       ├── HomeTabView+TTS.swift
@@ -920,11 +928,13 @@ Packages/
 │   ├── Sources/KeyVoxPromotions/
 │   │   ├── PromotionCampaign.swift
 │   │   ├── PromotionCampaign+Copy.swift
+│   │   ├── PromotionCampaignValidator.swift
 │   │   ├── PromotionCenter*.swift
 │   │   ├── PromotionContent.swift
 │   │   ├── PromotionDefaults.swift
 │   │   ├── PromotionEligibility.swift
 │   │   ├── PromotionLocalizedCopy.swift
+│   │   ├── PromotionLossyList.swift
 │   │   ├── PromotionManifest*.swift
 │   │   ├── PromotionPlatform.swift
 │   │   ├── PromotionResources.swift
@@ -1072,7 +1082,9 @@ Packages/
 - `Packages/KeyVoxState/Sources/KeyVoxState/StateValue.swift`
   - Keeps shared service state portable while mapping directly to `Published` and `ObservableObject` on Apple platforms; `WhisperService`, `ParakeetService`, `DictionaryStore`, and `PromotionCenter` use this boundary.
 - `Packages/KeyVoxPromotions/Sources/KeyVoxPromotions/`
-  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, deterministic startup selection/rotation, persisted selection state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` value.
+  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, deterministic startup selection/rotation, persisted selection state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` and `PromotionCenter.campaigns` values.
+  - Reads the manifest leniently: a campaign that cannot be read, fails `PromotionCampaignValidator`, or repeats an earlier ID drops alone; an unreadable icon becomes the app icon; unreadable sharing, translations for one language, and rotation settings fall back instead of dropping the campaign.
+  - A campaign's button opens a web page or a named app screen, and its `showWhile` facts must all hold; the host's `PromotionAudience` lists the screens it can open and the facts that hold, and `PromotionCenter.updateFacts` re-selects when the facts change.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxVoiceActivity/`
   - Owns the shared VAD protocol, standard configuration, Silero resource, actor-isolated detector, and speech-segment results used by Whisper and Parakeet, plus the live detector that follows speech probability window by window, and the whisper.cpp console filter it installs, for the iOS live meter.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxSpeechRuntime/SpeechRuntime.swift`
@@ -1128,12 +1140,18 @@ Packages/
 - `KeyVox iOS/App/Routing/KeyVoxURLRouter.swift`
   - App-owned URL parsing and route dispatch owner for record, TTS, KeyVox Speak setup, locked Vibes, Vibes trial-start, model recovery, and return-to-host flows.
   - Answers `keyvoxios://tts/setup` with the same KeyVox Speak help presentation the Home screen uses, chosen from whether Speak assets are installed.
+- `KeyVox iOS/App/Promotions/IOSPromotionScreen.swift`
+  - The app screens a promotion's button can open, by the names campaigns use: Keyboard settings, Keyboard settings at the Classic Theme or Compact Keys setting, Keyboard languages, and the iPhone Settings app.
+- `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`
+  - Opens a promotion screen: Settings pages through `AppTabRouter.openSettings(path:)`, and the iPhone Settings app through `DictationShortcutSettingsOpener`.
+- `KeyVox iOS/App/Promotions/IOSPromotionFact.swift`
+  - The facts campaigns can show while, read from `AppSettingsStore`: the keyboard types in one language, uses its default theme, or has Compact Keys on; publishes them whenever the settings change.
 - `KeyVox iOS/App/Composition/AppServiceRegistry.swift`
   - Main composition root.
   - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
   - Applies the persisted Whisper language when the service is created and keeps later device-local language changes synchronized with `WhisperService`.
   - Creates one health-routed linguistic analyzer from containing-app resources and injects it into Whisper continuation analysis, `TranscriptionPostProcessor`, the local Vibes transformer, and `PocketTTSEngine`.
-  - Creates the iOS `PromotionCenter` with the current app version, iOS audience, App Group defaults, and runtime-selected bundled or remote manifest source.
+  - Creates the iOS `PromotionCenter` with the current app version, iOS audience, the screens in `IOSPromotionScreen`, the facts from `IOSPromotionFact`, App Group defaults, and runtime-selected bundled or remote manifest source, and updates the facts whenever the settings change.
   - Creates `OnboardingStore` with the current protected-data availability, and tells `CloudSyncCoordinator` to treat the install as existing while onboarding state is still unresolved so an unreadable launch is never seeded as a fresh dictionary install.
   - Normalizes the persisted active provider back to a ready model when install state changes.
   - Normalizes copied-text playback voice selection when PocketTTS install state changes, but does not prewarm PocketTTS; playback owns runtime preparation and teardown.
@@ -1241,7 +1259,11 @@ Packages/
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupVideoView.swift`
   - Active-page looping playback wrapper for the transparent Shortcut/Action Button instructional media.
 - `KeyVox iOS/Views/Components/App/AppPageIndicator.swift`
-  - Shared page-count/selection presentation with optional one-page previous/next navigation and VoiceOver adjustable actions.
+  - Shared page-count/selection presentation with optional one-page previous/next navigation, or with page selection where tapping a dot jumps to its page, and VoiceOver adjustable actions.
+- `KeyVox iOS/Views/Components/App/AppHighlightGlow.swift`
+  - A soft yellow outline and glow around a card, shown while active, to point the user at it.
+- `KeyVox iOS/Views/Components/App/ViewDidAppearObserver.swift`
+  - Calls an action each time its screen finishes appearing, after any push animation ends, for work a screen cannot do while it slides in.
 - `KeyVox iOS/Views/Components/LoopingVideoPlayer.swift`
   - Reusable bundled-video player with readiness binding and explicit play/pause control.
   - Pauses and seeks inactive pages to the start, restarts when they become active, and resumes active playback after app activation.
@@ -1634,15 +1656,17 @@ Packages/
 - `KeyVox iOS/Views/MainTabView.swift`
   - Four-tab container: Home, Dictionary, Style, Settings. The `TabView` is the outermost container, and each tab owns its own `NavigationStack`.
   - Gives each tab root its title, the Home-only `AppToolbarContent`, and the edge-swipe tab navigation areas, and owns unlock-sheet presentation surfaces for KeyVox Speak and KeyVox Vibes monetization flows.
-  - Owns the Settings stack path, clearing it when the selected tab leaves Settings.
+  - Owns the Settings stack path, clearing it when the selected tab leaves Settings and replacing it with the pages an `AppTabRouter` Settings request asks for.
   - Owns the app-shell download confirmation overlay for Home and Settings model downloads so tab bar and toolbar controls are covered while confirmation is active.
   - Performs confirmed Settings deletions, including the learned-words reset through `KeyboardTypingMemoryReset`, for every language or the one picked.
 - `KeyVox iOS/Views/ContainingAppTab.swift`
   - Source of truth for app-tab ordering, titles, and previous/next navigation.
+  - `AppTabRouter` also opens the Settings tab at a page stack through `openSettings(path:)`, which `MainTabView` applies to the Settings navigation path.
 - `KeyVox iOS/Views/HomeTabView/`
   - Filesystem-grouped Home feature surface.
-  - `HomeTabView.swift` owns the weekly stats card, current promotion placement, last transcription card, Home-level state, and debug-only diagnostics.
-  - `IOSPromotionCard.swift` renders the selected campaign supplied by `PromotionCenter`; it does not perform manifest selection or eligibility checks.
+  - `HomeTabView.swift` owns the weekly stats card, promotion carousel placement, last transcription card, Home-level state, and debug-only diagnostics.
+  - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height with the carousel resizing to the card it settles on, and the shown card is kept when campaigns are added or removed. It shows a single campaign as a plain card.
+  - `IOSPromotionCard.swift` renders one campaign supplied by `PromotionCenter` and performs its button: a web action opens the page, a screen action goes through `IOSPromotionScreenOpener`; it does not perform manifest selection or eligibility checks.
   - `KeyVox iOS/Views/Components/App/AppTintedScrollView.swift`, `KeyVox iOS/Views/Components/App/AppScrollMetrics.swift`, and `KeyVox iOS/Views/Components/App/AppTintedScrollIndicator.swift` own the reusable hidden-native-scroll-indicator wrapper and custom tinted scroll thumb used by Home scrollable text surfaces.
   - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.
@@ -1695,9 +1719,11 @@ Packages/
   - Keeps selected Vibe displayed as `None` until both Vibes access and local Vibes AI readiness are active, and exposes an install entry point when the model is missing.
 - `KeyVox iOS/Views/SettingsTabView/SettingsTabView.swift`
   - Top-level settings composition: the Dictation, Keyboard, and KeyVox Speak rows, the KeyVox Vibes AI card, then the About sections.
-  - Owns the deletion- and download-confirmation request bindings, third-party notices sheet presentation, and the single navigation destination for the Dictation, Keyboard, keyboard Languages, and KeyVox Speak screens, which hides the tab bar on each; an `AppTabRouter` model-section request opens the Dictation screen with its dictation model card expanded.
+  - Owns the deletion- and download-confirmation request bindings, third-party notices sheet presentation, and the single navigation destination for the Dictation, Keyboard (also opened at a section), keyboard Languages, and KeyVox Speak screens, which hides the tab bar on each; an `AppTabRouter` model-section request opens the Dictation screen with its dictation model card expanded.
 - `KeyVox iOS/Views/SettingsTabView/SettingsDestination.swift`
-  - The Dictation, Keyboard, keyboard Languages, and KeyVox Speak screens the Settings tab pushes onto its navigation stack.
+  - The Dictation, Keyboard, keyboard Languages, and KeyVox Speak screens the Settings tab pushes onto its navigation stack, including Keyboard settings opened at one of its sections.
+- `KeyVox iOS/Views/SettingsTabView/KeyboardSettingsSection.swift`
+  - The Keyboard settings sections another screen can bring into view: Classic Theme and Compact Keys.
 - `KeyVox Keyboard/Core/KeyboardToolbarMode.swift`
   - Central warning-priority resolver for the keyboard toolbar: dictation model missing, dictation model action required, Full Access missing, microphone permission missing, then branded.
   - Required app updates are not a keyboard toolbar mode, so dictation stays available from the keyboard while the containing app shows its forced-update prompt.
@@ -1713,6 +1739,7 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/KeyboardSettingsView.swift`
   - Keyboard settings screen: single-line typing toggles for keyboard haptics (hidden on iPad), auto-capitalization, auto-correction, caps lock, predictive text, swipe typing, the emoji keyboard, and the period shortcut, then the Languages row that opens `KeyboardLanguagesSettingsView`, then Classic Theme, Compact Keys, Open on 123, and Left-Handed Layout with descriptions, then Reset Learned Words through the shared deletion confirmation.
   - The Classic Theme toggle switches the saved keyboard theme between Classic and KeyVox.
+  - Opened through `SettingsDestination.keyboardSection`, it scrolls that `KeyboardSettingsSection` as high on screen as it can go once the screen has finished appearing, then glows it once with `appHighlightGlow`.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesCard.swift`
   - The Languages card of the keyboard's Languages settings: the typing language by name when there is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen` full screen.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLayoutsCard.swift`
