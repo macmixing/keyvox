@@ -64,6 +64,48 @@ final class PromotionCenterTests: XCTestCase {
     }
 
     @MainActor
+    func testUpdatingFactsShowsAndHidesConditionalCampaigns() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        let manifest = PromotionManifest(
+            selection: PromotionSelectionPolicy(mode: .static),
+            campaigns: [
+                PromotionCampaign(
+                    id: "while-off",
+                    targets: [PromotionTarget(platform: .iOS)],
+                    icon: PromotionIcon(kind: .systemImage, name: "star"),
+                    title: "Conditional",
+                    message: "Conditional",
+                    showWhile: ["setting-off"]
+                ),
+                PromotionCampaign(
+                    id: "always",
+                    targets: [PromotionTarget(platform: .iOS)],
+                    icon: PromotionIcon(kind: .systemImage, name: "star"),
+                    title: "Always",
+                    message: "Always"
+                ),
+            ]
+        )
+        let center = PromotionCenter(
+            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+            stateStore: stateStore,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0", facts: ["setting-off"]),
+            initialManifest: manifest
+        )
+
+        XCTAssertEqual(center.campaigns.map(\.id), ["while-off", "always"])
+        XCTAssertEqual(center.currentCampaign?.id, "while-off")
+
+        center.updateFacts([])
+
+        XCTAssertEqual(center.campaigns.map(\.id), ["always"])
+        XCTAssertEqual(center.currentCampaign?.id, "always")
+    }
+
+    @MainActor
     private func waitForCachedCampaign(
         id: String,
         stateStore: PromotionStateStore
@@ -99,7 +141,7 @@ private final class UpdatedManifestURLProtocol: URLProtocol, @unchecked Sendable
     private static let responseData = Data(
         """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "selection": { "mode": "static" },
           "campaigns": [
             {

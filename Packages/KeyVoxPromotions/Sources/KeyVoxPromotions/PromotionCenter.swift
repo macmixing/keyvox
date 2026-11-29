@@ -10,8 +10,9 @@ public final class PromotionCenter: StatePublishing {
 
     private let repository: PromotionManifestRepository
     private let stateStore: PromotionStateStore
-    private let audience: PromotionAudience
+    private var audience: PromotionAudience
     private let previewCampaignID: String?
+    private let manifest: PromotionManifest?
     private let nowProvider: @Sendable () -> Date
     private var refreshTask: Task<Void, Never>?
 
@@ -27,30 +28,16 @@ public final class PromotionCenter: StatePublishing {
         self.stateStore = stateStore
         self.audience = audience
         self.previewCampaignID = previewCampaignID
+        self.manifest = initialManifest
         self.nowProvider = nowProvider
+        select()
+    }
 
-        let now = nowProvider()
-        let initialSelection = initialManifest.map {
-            PromotionSelector.select(
-                manifest: $0,
-                audience: audience,
-                now: now,
-                previousState: stateStore.selectionState(),
-                previewCampaignID: previewCampaignID
-            )
-        }
-        currentCampaign = initialSelection?.campaign
-        campaigns = initialManifest.map {
-            PromotionSelector.campaigns(
-                manifest: $0,
-                audience: audience,
-                now: now,
-                previewCampaignID: previewCampaignID
-            )
-        } ?? []
-        if previewCampaignID == nil {
-            stateStore.setSelectionState(initialSelection?.state)
-        }
+    /// Replaces the facts about the user, showing or hiding campaigns whose `showWhile` changed.
+    public func updateFacts(_ facts: Set<String>) {
+        guard facts != audience.facts else { return }
+        audience.facts = facts
+        select()
     }
 
     deinit {
@@ -62,6 +49,32 @@ public final class PromotionCenter: StatePublishing {
         refreshTask = Task { [weak self] in
             guard let self else { return }
             _ = try? await repository.loadManifest()
+        }
+    }
+
+    private func select() {
+        guard let manifest else {
+            currentCampaign = nil
+            campaigns = []
+            return
+        }
+        let now = nowProvider()
+        let selection = PromotionSelector.select(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            previousState: stateStore.selectionState(),
+            previewCampaignID: previewCampaignID
+        )
+        currentCampaign = selection.campaign
+        campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            previewCampaignID: previewCampaignID
+        )
+        if previewCampaignID == nil {
+            stateStore.setSelectionState(selection.state)
         }
     }
 }

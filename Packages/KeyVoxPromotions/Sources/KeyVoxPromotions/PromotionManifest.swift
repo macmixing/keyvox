@@ -1,7 +1,7 @@
 import Foundation
 
 public struct PromotionManifest: Codable, Equatable, Sendable {
-    public static let supportedSchemaVersion = 1
+    public static let supportedSchemaVersion = 2
 
     public let schemaVersion: Int
     public let selection: PromotionSelectionPolicy
@@ -16,12 +16,28 @@ public struct PromotionManifest: Codable, Equatable, Sendable {
         self.selection = selection
         self.campaigns = campaigns
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, selection, campaigns
+    }
+
+    /// Reads campaigns one by one, so a campaign this package cannot read drops only itself.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        selection = try container.decode(PromotionSelectionPolicy.self, forKey: .selection)
+        campaigns = try container.decode(PromotionLossyList<PromotionCampaign>.self, forKey: .campaigns).elements
+    }
 }
 
 public struct PromotionSelectionPolicy: Codable, Equatable, Sendable {
     public enum Mode: String, Codable, Sendable {
         case `static`
         case rotating
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case mode, intervalHours
     }
 
     public let mode: Mode
@@ -32,7 +48,16 @@ public struct PromotionSelectionPolicy: Codable, Equatable, Sendable {
         self.intervalHours = intervalHours
     }
 
+    /// A mode this package does not know shows campaigns without rotating them.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        mode = (try? container.decode(Mode.self, forKey: .mode)) ?? .static
+        intervalHours = try? container.decodeIfPresent(Double.self, forKey: .intervalHours)
+    }
+
+    /// The rotation interval, or nil when the manifest gives none that is positive.
     var interval: TimeInterval? {
-        intervalHours.map { $0 * 60 * 60 }
+        guard let intervalHours, intervalHours > 0 else { return nil }
+        return intervalHours * 60 * 60
     }
 }

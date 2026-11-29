@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The Home page's promotions, one card at a time: it opens on the scheduled campaign, swipes
 /// between campaigns, and jumps to one through its page dots. Cards slide out of view at the
-/// edges of the page they sit in.
+/// edges of the page they sit in. Each card keeps its own height, and the carousel resizes to the
+/// card it settles on.
 struct MacPromotionCarousel: View {
     private static let pageSpacing: CGFloat = 16
 
@@ -11,6 +12,8 @@ struct MacPromotionCarousel: View {
     @State private var selectedCampaignID: String?
     /// The width of one card, for sliding pages on systems without paged scrolling.
     @State private var pageWidth: CGFloat = 0
+    /// Each card's own height, by campaign ID.
+    @State private var cardHeights: [String: CGFloat] = [:]
 
     init(campaigns: [PromotionCampaign], scheduledCampaignID: String?) {
         self.campaigns = campaigns
@@ -42,27 +45,30 @@ struct MacPromotionCarousel: View {
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: Self.pageSpacing) {
                 ForEach(campaigns) { campaign in
-                    MacPromotionCard(campaign: campaign)
+                    measuredCard(campaign)
                         .containerRelativeFrame(.horizontal)
                         .id(campaign.id)
                 }
             }
             .scrollTargetLayout()
+            // Pins the cards to the top, so a taller neighbor only overflows at the bottom.
+            .frame(height: selectedCardHeight, alignment: .top)
         }
         .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
         .scrollPosition(id: $selectedCampaignID)
         .scrollIndicators(.never)
+        .frame(height: selectedCardHeight)
+        .animation(.easeInOut(duration: 0.25), value: selectedCardHeight)
     }
 
     /// Slides to the card a page dot picks.
     private var slidingPages: some View {
         HStack(alignment: .top, spacing: Self.pageSpacing) {
             ForEach(campaigns) { campaign in
-                MacPromotionCard(campaign: campaign)
+                measuredCard(campaign)
                     .frame(width: pageWidth)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
         .offset(x: -CGFloat(selectedIndex) * (pageWidth + Self.pageSpacing))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
@@ -74,7 +80,28 @@ struct MacPromotionCarousel: View {
                     }
             }
         )
+        .frame(height: selectedCardHeight, alignment: .top)
         .clipped()
+        .animation(.easeInOut(duration: 0.25), value: selectedCardHeight)
+    }
+
+    /// A card at its own height, reporting that height for the carousel.
+    private func measuredCard(_ campaign: PromotionCampaign) -> some View {
+        MacPromotionCard(campaign: campaign)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { cardHeights[campaign.id] = proxy.size.height }
+                        .onChange(of: proxy.size.height) { height in
+                            cardHeights[campaign.id] = height
+                        }
+                }
+            )
+    }
+
+    private var selectedCardHeight: CGFloat? {
+        selectedCampaignID.flatMap { cardHeights[$0] }
     }
 
     private var selectedIndex: Int {

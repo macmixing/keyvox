@@ -6,7 +6,9 @@ public extension PromotionCenter {
         appVersion: String,
         defaults: UserDefaults,
         usesBundledManifest: Bool,
-        previewCampaignID: String?
+        previewCampaignID: String?,
+        screens: Set<String> = [],
+        facts: Set<String> = []
     ) {
         let isPreview = usesBundledManifest || previewCampaignID != nil
         let stateStore = PromotionStateStore(
@@ -29,7 +31,12 @@ public extension PromotionCenter {
         self.init(
             repository: repository,
             stateStore: stateStore,
-            audience: PromotionAudience(platform: platform, appVersion: appVersion),
+            audience: PromotionAudience(
+                platform: platform,
+                appVersion: appVersion,
+                screens: screens,
+                facts: facts
+            ),
             previewCampaignID: previewCampaignID,
             initialManifest: initialManifest
         )

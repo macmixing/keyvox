@@ -166,6 +166,46 @@ final class PromotionSelectionTests: XCTestCase {
         XCTAssertEqual(campaigns.map(\.id), ["future"])
     }
 
+    func testScreenActionsNeedAScreenTheAppCanOpen() {
+        let manifest = PromotionManifest(
+            selection: PromotionSelectionPolicy(mode: .static),
+            campaigns: [
+                makeCampaign(id: "known", action: .screen("settings")),
+                makeCampaign(id: "unknown", action: .screen("future-screen")),
+                makeCampaign(id: "web", action: .web(URL(string: "https://example.com")!)),
+            ]
+        )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.4.0", screens: ["settings"]),
+            now: now,
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["known", "web"])
+    }
+
+    func testCampaignsShowOnlyWhileEveryConditionHolds() {
+        let manifest = PromotionManifest(
+            selection: PromotionSelectionPolicy(mode: .static),
+            campaigns: [
+                makeCampaign(id: "always"),
+                makeCampaign(id: "while-off", showWhile: ["setting-off"]),
+                makeCampaign(id: "while-both", showWhile: ["setting-off", "other-fact"]),
+            ]
+        )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.4.0", facts: ["setting-off"]),
+            now: now,
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["always", "while-off"])
+    }
+
     private func makeManifest() -> PromotionManifest {
         PromotionManifest(
             selection: PromotionSelectionPolicy(mode: .rotating, intervalHours: 72),
@@ -176,14 +216,19 @@ final class PromotionSelectionTests: XCTestCase {
     private func makeCampaign(
         id: String,
         platform: PromotionPlatform = .iOS,
-        minimumAppVersion: String? = nil
+        minimumAppVersion: String? = nil,
+        action: PromotionAction? = nil,
+        showWhile: [String] = []
     ) -> PromotionCampaign {
         PromotionCampaign(
             id: id,
             targets: [PromotionTarget(platform: platform, minimumAppVersion: minimumAppVersion)],
             icon: PromotionIcon(kind: .systemImage, name: "star"),
             title: id,
-            message: id
+            message: id,
+            buttonTitle: action == nil ? nil : "Open",
+            action: action,
+            showWhile: showWhile
         )
     }
 }

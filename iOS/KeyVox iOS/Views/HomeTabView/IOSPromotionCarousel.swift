@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The Home tab's promotions, one card at a time: it opens on the scheduled campaign, swipes
 /// between campaigns, and jumps to one through its page dots. While sliding, a card travels past
-/// the screen's margin to its edge; a settled card sits in the margin like the other cards.
+/// the screen's margin to its edge; a settled card sits in the margin like the other cards. Each
+/// card keeps its own height, and the carousel resizes to the card it settles on.
 struct IOSPromotionCarousel: View {
     let campaigns: [PromotionCampaign]
     @State private var selectedCampaignID: String?
@@ -13,6 +14,8 @@ struct IOSPromotionCarousel: View {
     /// The distance from the carousel to the screen's edge, so a neighboring card waits just
     /// off-screen instead of peeking into the margin.
     @State private var pageSpacing: CGFloat = AppTheme.screenPadding + offScreenAllowance
+    /// Each card's own height, by campaign ID.
+    @State private var cardHeights: [String: CGFloat] = [:]
 
     init(campaigns: [PromotionCampaign], scheduledCampaignID: String?) {
         self.campaigns = campaigns
@@ -35,25 +38,68 @@ struct IOSPromotionCarousel: View {
     }
 
     private var pages: some View {
-        ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: pageSpacing) {
-                ForEach(campaigns) { campaign in
-                    IOSPromotionCard(campaign: campaign)
-                        .containerRelativeFrame(.horizontal)
-                        .id(campaign.id)
+        ScrollViewReader { scroller in
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: pageSpacing) {
+                    ForEach(campaigns) { campaign in
+                        IOSPromotionCard(campaign: campaign)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGFloat.self) { proxy in
+                                proxy.size.height
+                            } action: { height in
+                                cardHeights[campaign.id] = height
+                            }
+                            .containerRelativeFrame(.horizontal)
+                            .id(campaign.id)
+                    }
                 }
+                .scrollTargetLayout()
+                // Pins the cards to the top, so a taller neighbor only overflows at the bottom.
+                .frame(height: selectedCardHeight, alignment: .top)
             }
-            .scrollTargetLayout()
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
+            .scrollPosition(id: $selectedCampaignID)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            .frame(height: selectedCardHeight)
+            // Clips a taller neighbor at the carousel's bottom while it slides past, but not at the sides.
+            .mask {
+                Rectangle().padding(.horizontal, -pageSpacing * 2)
+            }
+            .animation(.easeInOut(duration: 0.25), value: selectedCardHeight)
+            .onAppear {
+                showSelectedCard(with: scroller)
+            }
+            .onChange(of: campaigns.map(\.id)) { oldIDs, newIDs in
+                keepSelection(from: oldIDs, to: newIDs)
+                showSelectedCard(with: scroller)
+            }
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .global).minX
+            } action: { distanceToScreenEdge in
+                pageSpacing = max(distanceToScreenEdge, AppTheme.screenPadding) + Self.offScreenAllowance
+            }
         }
-        .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
-        .scrollPosition(id: $selectedCampaignID)
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
-        .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.frame(in: .global).minX
-        } action: { distanceToScreenEdge in
-            pageSpacing = max(distanceToScreenEdge, AppTheme.screenPadding) + Self.offScreenAllowance
+    }
+
+    /// Scrolls to the selected card once the cards are laid out, since a campaign added or removed
+    /// before it moves it while the scroll offset stays put.
+    private func showSelectedCard(with scroller: ScrollViewProxy) {
+        guard let selectedCampaignID else { return }
+        DispatchQueue.main.async {
+            scroller.scrollTo(selectedCampaignID, anchor: .leading)
         }
+    }
+
+    /// When the shown campaign stops applying, selects the campaign that takes its place.
+    private func keepSelection(from oldIDs: [String], to newIDs: [String]) {
+        guard let selectedCampaignID, !newIDs.contains(selectedCampaignID), !newIDs.isEmpty else { return }
+        let oldIndex = oldIDs.firstIndex(of: selectedCampaignID) ?? 0
+        self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
+    }
+
+    private var selectedCardHeight: CGFloat? {
+        selectedCampaignID.flatMap { cardHeights[$0] }
     }
 
     private var selectedIndex: Int {

@@ -5,6 +5,7 @@ import SwiftUI
 struct IOSPromotionCard: View {
     let campaign: PromotionCampaign
     @Environment(\.openURL) private var openURL
+    @EnvironmentObject private var appTabRouter: AppTabRouter
 
     /// The campaign wording in the language the app is showing.
     private var copy: PromotionCopy {
@@ -38,12 +39,10 @@ struct IOSPromotionCard: View {
                     style: .primary,
                     fillsWidth: true
                 ) {
-                    openURL(action.url)
+                    perform(action)
                 }
             }
         }
-        // In the carousel, every card takes the tallest card's height.
-        .frame(maxHeight: .infinity, alignment: .top)
         .padding(AppTheme.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)
@@ -54,6 +53,16 @@ struct IOSPromotionCard: View {
                 )
         )
         .animation(.easeInOut(duration: 0.2), value: campaign.id)
+    }
+
+    private func perform(_ action: PromotionAction) {
+        switch action {
+        case .web(let url):
+            openURL(url)
+        case .screen(let name):
+            guard let screen = IOSPromotionScreen(rawValue: name) else { return }
+            IOSPromotionScreenOpener.open(screen, appTabRouter: appTabRouter)
+        }
     }
 
     @ViewBuilder

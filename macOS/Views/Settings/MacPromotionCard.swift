@@ -44,13 +44,14 @@ struct MacPromotionCard: View {
                             style: .primary,
                             minWidth: 96
                         ) {
-                            NSWorkspace.shared.open(action.url)
+                            // The Mac opens no screens from promotions, so only web campaigns reach it.
+                            if case .web(let url) = action {
+                                NSWorkspace.shared.open(url)
+                            }
                         }
                     }
                 }
             }
-            // In the carousel, every card takes the tallest card's height.
-            .frame(maxHeight: .infinity, alignment: .top)
         }
         .animation(.easeInOut(duration: 0.2), value: campaign.id)
     }
