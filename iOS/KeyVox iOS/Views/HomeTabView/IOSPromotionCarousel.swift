@@ -16,6 +16,8 @@ struct IOSPromotionCarousel: View {
     @State private var pageSpacing: CGFloat = AppTheme.screenPadding + offScreenAllowance
     /// Each card's own height, by campaign ID.
     @State private var cardHeights: [String: CGFloat] = [:]
+    /// The carousel's height, following the shown card's.
+    @State private var displayedHeight: CGFloat?
 
     init(campaigns: [PromotionCampaign], scheduledCampaignID: String?) {
         self.campaigns = campaigns
@@ -35,10 +37,9 @@ struct IOSPromotionCarousel: View {
                         onSelectPage: select
                     )
                 }
-                // Keeps the carousel's footprint at its tallest card, so resizing to a shorter card
-                // never shrinks the Home screen and pulls everything down when scrolled to the end.
-                .padding(.bottom, reservedSpaceBelowDots)
-                .animation(.easeInOut(duration: 0.25), value: reservedSpaceBelowDots)
+                // The dots' tap area sits evenly around them; this trims the space it adds before the
+                // next section, so the dots sit about as far from the card below as from their card.
+                .padding(.bottom, -8)
             }
         }
         // Kept here rather than on the pages, so the selection follows while one card shows alone.
@@ -65,18 +66,20 @@ struct IOSPromotionCarousel: View {
                 }
                 .scrollTargetLayout()
                 // Pins the cards to the top, so a taller neighbor only overflows at the bottom.
-                .frame(height: selectedCardHeight, alignment: .top)
+                .frame(height: displayedHeight, alignment: .top)
             }
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
             .scrollPosition(id: $selectedCampaignID)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
-            .frame(height: selectedCardHeight)
+            .frame(height: displayedHeight)
             // Clips a taller neighbor at the carousel's bottom while it slides past, but not at the sides.
             .mask {
                 Rectangle().padding(.horizontal, -pageSpacing * 2)
             }
-            .animation(.easeInOut(duration: 0.25), value: selectedCardHeight)
+            .onChange(of: selectedCardHeight, initial: true) { _, height in
+                resize(to: height)
+            }
             .onAppear {
                 showSelectedCard(with: scroller)
             }
@@ -108,10 +111,16 @@ struct IOSPromotionCarousel: View {
         self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
     }
 
-    /// The difference between the tallest card and the shown one.
-    private var reservedSpaceBelowDots: CGFloat {
-        guard let tallest = cardHeights.values.max(), let selectedCardHeight else { return 0 }
-        return max(tallest - selectedCardHeight, 0)
+    /// Resizes in one animated change, so the Home screen moves with the carousel; when scrolled to
+    /// the end, a shorter card pulls the screen down, which then eases instead of jumping.
+    private func resize(to height: CGFloat?) {
+        guard displayedHeight != nil else {
+            displayedHeight = height
+            return
+        }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            displayedHeight = height
+        }
     }
 
     private var selectedCardHeight: CGFloat? {
