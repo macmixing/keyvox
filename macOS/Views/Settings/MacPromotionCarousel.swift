@@ -25,22 +25,36 @@ struct MacPromotionCarousel: View {
     }
 
     var body: some View {
-        if campaigns.count == 1, let campaign = campaigns.first {
-            MacPromotionCard(campaign: campaign) { onAction(campaign.id) }
-        } else {
-            VStack(spacing: 4) {
-                if #available(macOS 15.0, *) {
-                    scrollingPages
-                } else {
-                    slidingPages
+        Group {
+            if campaigns.count == 1, let campaign = campaigns.first {
+                MacPromotionCard(campaign: campaign) { onAction(campaign.id) }
+            } else {
+                VStack(spacing: 4) {
+                    if #available(macOS 15.0, *) {
+                        scrollingPages
+                    } else {
+                        slidingPages
+                    }
+                    MacPageIndicator(
+                        pageCount: campaigns.count,
+                        selectedIndex: selectedIndex,
+                        onSelectPage: select
+                    )
                 }
-                MacPageIndicator(
-                    pageCount: campaigns.count,
-                    selectedIndex: selectedIndex,
-                    onSelectPage: select
-                )
             }
         }
+        // Kept here rather than on the pages, so the selection follows while one card shows alone.
+        // The capture holds the IDs from before the change.
+        .onChange(of: campaigns.map(\.id)) { [oldIDs = campaigns.map(\.id)] newIDs in
+            keepSelection(from: oldIDs, to: newIDs)
+        }
+    }
+
+    /// Moves to the neighboring card when the shown one stops showing.
+    private func keepSelection(from oldIDs: [String], to newIDs: [String]) {
+        guard let selectedCampaignID, !newIDs.contains(selectedCampaignID), !newIDs.isEmpty else { return }
+        let oldIndex = oldIDs.firstIndex(of: selectedCampaignID) ?? 0
+        self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
     }
 
     /// Swipes with the trackpad and settles on one card at a time.
