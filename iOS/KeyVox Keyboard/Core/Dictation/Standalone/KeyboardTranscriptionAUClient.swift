@@ -28,10 +28,16 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// `queue` stops and lets it through instead of holding it until the transcript is done.
     private let abandonLock = NSLock()
     private var isAbandonRequested = false
+    /// Audio given while the queue is still busy with earlier audio or a command, such as one
+    /// waiting for the extension's answer, joins the batch not yet sent, so a slow answer leaves
+    /// one growing message waiting instead of a queued message for every capture chunk. Any other command closes the batch, keeping audio
+    /// and commands in order.
+    private let batchLock = NSLock()
+    private var openAudioBatch: AudioBatch?
 
     /// Starts the extension if it is not running, without beginning a dictation.
     func prepare() {
-        queue.async { [self] in
+        enqueue { [self] in
             _ = connect()
         }
     }
@@ -39,7 +45,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// Starts the extension if it is not running and begins a dictation in it. Reports whether
     /// the extension took the dictation.
     func begin(styleIdentifier: String, completion: @escaping @MainActor (Bool) -> Void) {
-        queue.async { [self] in
+        enqueue { [self] in
             let accepted = connect()
                 && send(.begin, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
             DispatchQueue.main.async {
@@ -48,11 +54,32 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         }
     }
 
-    /// Adds audio to the dictation. Reports the live meter for it, or nil when the extension
-    /// did not take it.
+    /// Adds a capture chunk to the dictation, sent in one message with any chunks still waiting
+    /// to be sent, each kept whole. Reports the live meter after the message's last chunk, or nil
+    /// when the extension did not take it; when several chunks go in one message, only the
+    /// latest one's completion runs.
     func append(audio: Data, sampleRate: Double, completion: @escaping @MainActor (LiveMeter?) -> Void) {
+        batchLock.lock()
+        if let batch = openAudioBatch, batch.sampleRate == sampleRate {
+            batch.chunks.append(audio)
+            batch.completion = completion
+            batchLock.unlock()
+            return
+        }
+        let batch = AudioBatch(audio: audio, sampleRate: sampleRate, completion: completion)
+        openAudioBatch = batch
+        batchLock.unlock()
+
         queue.async { [self] in
-            let meter = liveMeter(from: send(.appendAudio, [Key.audio: audio, Key.sampleRate: sampleRate]))
+            batchLock.lock()
+            if openAudioBatch === batch {
+                openAudioBatch = nil
+            }
+            let chunks = batch.chunks
+            let completion = batch.completion
+            batchLock.unlock()
+
+            let meter = liveMeter(from: send(.appendAudio, [Key.audio: chunks, Key.sampleRate: batch.sampleRate]))
             DispatchQueue.main.async {
                 completion(meter)
             }
@@ -62,7 +89,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// Ends the dictation's audio with the Vibe selected now and reports what the extension made
     /// of it.
     func finish(styleIdentifier: String, completion: @escaping @MainActor (Outcome) -> Void) {
-        queue.async { [self] in
+        enqueue { [self] in
             let accepted = send(.finish, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
             let outcome = accepted ? awaitOutcome() : .failed
             DispatchQueue.main.async {
@@ -74,7 +101,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// Abandons the dictation in the extension.
     func cancel() {
         setAbandonRequested(true)
-        queue.async { [self] in
+        enqueue { [self] in
             _ = send(.cancel)
             setAbandonRequested(false)
         }
@@ -89,7 +116,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         completion: @escaping @MainActor (KeyVoxStyleRewriteIPCResponse?) -> Void
     ) {
         let deadline = Date().addingTimeInterval(timeout)
-        queue.async { [self] in
+        enqueue { [self] in
             let response = performRestyle(request, deadline: deadline)
             DispatchQueue.main.async {
                 completion(response)
@@ -100,7 +127,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// Abandons the dictation, has the extension free its models, and lets go of it.
     func disconnect() {
         setAbandonRequested(true)
-        queue.async { [self] in
+        enqueue { [self] in
             _ = send(.releaseModels)
             messageChannel = nil
             audioUnit = nil
@@ -111,10 +138,19 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// Lets go of the extension without having it free its models, which another keyboard's
     /// dictation is using.
     func releaseConnection() {
-        queue.async { [self] in
+        enqueue { [self] in
             messageChannel = nil
             audioUnit = nil
         }
+    }
+
+    /// Runs a command other than adding audio after everything asked for before it, closing the
+    /// audio batch so later audio is sent after the command.
+    private func enqueue(_ work: @escaping @Sendable () -> Void) {
+        batchLock.lock()
+        openAudioBatch = nil
+        batchLock.unlock()
+        queue.async(execute: work)
     }
 
     private func setAbandonRequested(_ isRequested: Bool) {
@@ -227,5 +263,22 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
             return nil
         }
         return audioUnit
+    }
+}
+
+/// Capture chunks waiting to be sent in one message. Changed only under the client's batch lock.
+private final class AudioBatch: @unchecked Sendable {
+    let sampleRate: Double
+    var chunks: [Data]
+    var completion: @MainActor (KeyboardTranscriptionAUClient.LiveMeter?) -> Void
+
+    init(
+        audio: Data,
+        sampleRate: Double,
+        completion: @escaping @MainActor (KeyboardTranscriptionAUClient.LiveMeter?) -> Void
+    ) {
+        chunks = [audio]
+        self.sampleRate = sampleRate
+        self.completion = completion
     }
 }
