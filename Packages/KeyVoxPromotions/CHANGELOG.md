@@ -13,6 +13,7 @@ Campaigns can open a screen in the app, show only while they still apply, and be
 ### Includes
 
 - Raised the manifest `schemaVersion` to `2`. Hosts that read version `1` keep their cached or bundled campaigns until they update.
+- Moved production state to a new namespace, so every install starts its rotation over at the first campaign.
 - Read campaigns one by one: a campaign that cannot be read, fails `PromotionCampaignValidator`, or repeats an earlier ID is dropped alone instead of rejecting the manifest.
 - Let optional parts fall back instead of dropping a campaign: an unreadable icon becomes the app icon, unreadable sharing is left out along with each translation's share title, an unreadable or invalid translation drops only that language, and a missing or unusable rotation setting shows campaigns without rotating. A `showWhile` that cannot be read drops its campaign, so an unknown condition never lets it show.
 - Skipped targets for platforms the package does not know instead of dropping the campaign.
