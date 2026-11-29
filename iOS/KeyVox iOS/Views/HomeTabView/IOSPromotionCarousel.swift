@@ -4,7 +4,8 @@ import SwiftUI
 /// The Home tab's promotions, one card at a time: it opens on the scheduled campaign, swipes
 /// between campaigns, and jumps to one through its page dots. While sliding, a card travels past
 /// the screen's margin to its edge; a settled card sits in the margin like the other cards. Each
-/// card keeps its own height, and the carousel resizes to the card it settles on.
+/// card keeps its own height, and the carousel is as tall as the tallest card in view, so no card
+/// is ever cut off.
 struct IOSPromotionCarousel: View {
     let campaigns: [PromotionCampaign]
     @State private var selectedCampaignID: String?
@@ -16,8 +17,10 @@ struct IOSPromotionCarousel: View {
     @State private var pageSpacing: CGFloat = AppTheme.screenPadding + offScreenAllowance
     /// Each card's own height, by campaign ID.
     @State private var cardHeights: [String: CGFloat] = [:]
-    /// The carousel's height, following the shown card's.
+    /// The carousel's height, following the tallest card in view.
     @State private var displayedHeight: CGFloat?
+    /// The part of the row of cards inside the carousel, from its scroll position.
+    @State private var visibleRect: CGRect = .zero
 
     init(campaigns: [PromotionCampaign], scheduledCampaignID: String?) {
         self.campaigns = campaigns
@@ -33,7 +36,7 @@ struct IOSPromotionCarousel: View {
                     pages
                     AppPageIndicator(
                         pageCount: campaigns.count,
-                        selectedIndex: selectedIndex,
+                        selectedIndex: shownIndex,
                         onSelectPage: select
                     )
                 }
@@ -73,11 +76,12 @@ struct IOSPromotionCarousel: View {
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .frame(height: displayedHeight)
-            // Clips a taller neighbor at the carousel's bottom while it slides past, but not at the sides.
-            .mask {
-                Rectangle().padding(.horizontal, -pageSpacing * 2)
+            .onScrollGeometryChange(for: CGRect.self) { geometry in
+                geometry.visibleRect
+            } action: { _, rect in
+                visibleRect = rect
             }
-            .onChange(of: selectedCardHeight, initial: true) { _, height in
+            .onChange(of: heightInView, initial: true) { _, height in
                 resize(to: height)
             }
             .onAppear {
@@ -123,8 +127,33 @@ struct IOSPromotionCarousel: View {
         }
     }
 
-    private var selectedCardHeight: CGFloat? {
-        selectedCampaignID.flatMap { cardHeights[$0] }
+    /// The distance from one card's leading edge to the next one's.
+    private var pageStride: CGFloat {
+        visibleRect.width + pageSpacing
+    }
+
+    /// The cards on screen, including the screen's margins where a sliding card shows past the
+    /// carousel; before the carousel is laid out, the selected card.
+    private var indicesInView: [Int] {
+        guard visibleRect.width > 0 else { return [selectedIndex] }
+        let screenMinX = visibleRect.minX - pageSpacing
+        let screenMaxX = visibleRect.maxX + pageSpacing
+        return campaigns.indices.filter { index in
+            let cardMinX = CGFloat(index) * pageStride
+            return cardMinX < screenMaxX && cardMinX + visibleRect.width > screenMinX
+        }
+    }
+
+    /// The height of the tallest card on screen, once measured.
+    private var heightInView: CGFloat? {
+        indicesInView.compactMap { cardHeights[campaigns[$0].id] }.max()
+    }
+
+    /// The card that fills most of the carousel, for the page dots.
+    private var shownIndex: Int {
+        guard visibleRect.width > 0, !campaigns.isEmpty else { return selectedIndex }
+        let index = Int((visibleRect.minX / pageStride).rounded())
+        return min(max(index, 0), campaigns.count - 1)
     }
 
     private var selectedIndex: Int {
