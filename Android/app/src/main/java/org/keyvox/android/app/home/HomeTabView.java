@@ -6,6 +6,7 @@ import android.widget.LinearLayout;
 import android.view.View;
 import android.widget.ScrollView;
 import java.util.List;
+import java.util.function.Consumer;
 import org.keyvox.android.R;
 import org.keyvox.android.app.promotion.PromotionCampaign;
 
@@ -16,9 +17,12 @@ public final class HomeTabView extends ScrollView {
     private final LastTranscriptionCard lastTranscription;
     private View promotion;
     private List<PromotionCampaign> shownCampaigns;
+    private final Consumer<String> onCampaignAction;
 
-    public HomeTabView(Context context) {
+    /** `onCampaignAction` receives a campaign's ID when its button is used. */
+    public HomeTabView(Context context, Consumer<String> onCampaignAction) {
         super(context);
+        this.onCampaignAction = onCampaignAction;
         setFillViewport(true);
         setClipToPadding(false);
         setVerticalScrollBarEnabled(false);
@@ -51,13 +55,14 @@ public final class HomeTabView extends ScrollView {
         if (promotion != null) page.removeView(promotion);
         promotion = null;
         if (campaigns.size() == 1) {
-            promotion = new PromotionCard(getContext(), campaigns.get(0));
+            promotion = new PromotionCard(getContext(), campaigns.get(0), onCampaignAction);
             page.addView(promotion, sectionParams(true));
         } else if (campaigns.size() > 1) {
             promotion = new PromotionCarousel(
                 getContext(),
                 campaigns,
-                scheduledCampaign == null ? null : scheduledCampaign.id
+                scheduledCampaign == null ? null : scheduledCampaign.id,
+                onCampaignAction
             );
             // The carousel spans the screen's full width; its cards sit inside the margin.
             LinearLayout.LayoutParams params = sectionParams(true);

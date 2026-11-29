@@ -39,7 +39,9 @@ public final class PromotionSession {
                 NativeEngine.configurePromotions(
                     preview.appVersion,
                     preview.usesBundledManifest,
-                    preview.campaignID
+                    preview.campaignID,
+                    preview.showsUsedCampaigns,
+                    preview.resetUsedCampaigns
                 );
                 return;
             }
@@ -56,13 +58,28 @@ public final class PromotionSession {
         }
     }
 
-    public void configurePreview(String appVersion, boolean usesBundledManifest, String campaignID) {
+    /**
+     * Shows the bundled manifest or one previewed campaign, or shows or forgets campaigns whose
+     * button was used; `resetUsedCampaigns` is `all` or campaign IDs separated by commas.
+     */
+    public void configurePreview(
+        String appVersion,
+        boolean usesBundledManifest,
+        String campaignID,
+        boolean showsUsedCampaigns,
+        String resetUsedCampaigns
+    ) {
         if (engineReady) {
-            NativeEngine.configurePromotions(appVersion, usesBundledManifest, campaignID);
+            NativeEngine.configurePromotions(
+                appVersion, usesBundledManifest, campaignID, showsUsedCampaigns, resetUsedCampaigns);
         } else {
-            pendingPreview = new PreviewRequest(appVersion, usesBundledManifest, campaignID);
+            pendingPreview = new PreviewRequest(
+                appVersion, usesBundledManifest, campaignID, showsUsedCampaigns, resetUsedCampaigns);
         }
     }
+
+    /** Records that a campaign's button was used, so a campaign that hides after it stops showing. */
+    public void recordAction(String campaignID) { NativeEngine.recordPromotionAction(campaignID); }
 
     public void refresh() { NativeEngine.refreshPromotions(); }
 
@@ -87,11 +104,21 @@ public final class PromotionSession {
         final String appVersion;
         final boolean usesBundledManifest;
         final String campaignID;
+        final boolean showsUsedCampaigns;
+        final String resetUsedCampaigns;
 
-        PreviewRequest(String appVersion, boolean usesBundledManifest, String campaignID) {
+        PreviewRequest(
+            String appVersion,
+            boolean usesBundledManifest,
+            String campaignID,
+            boolean showsUsedCampaigns,
+            String resetUsedCampaigns
+        ) {
             this.appVersion = appVersion;
             this.usesBundledManifest = usesBundledManifest;
             this.campaignID = campaignID;
+            this.showsUsedCampaigns = showsUsedCampaigns;
+            this.resetUsedCampaigns = resetUsedCampaigns;
         }
     }
 }

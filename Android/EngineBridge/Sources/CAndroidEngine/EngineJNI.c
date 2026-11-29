@@ -17,7 +17,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *value, void *reserved) {
 
 JNIEXPORT jboolean JNICALL Java_org_keyvox_android_engine_NativeEngine_initialize(
     JNIEnv *env, jclass type, jstring resources, jstring models, jstring dictionary,
-    jstring runtime, jstring soc, jstring app_version, jboolean auto_paragraphs_enabled,
+    jstring promotions, jstring runtime, jstring soc, jstring app_version, jboolean auto_paragraphs_enabled,
     jboolean list_formatting_enabled) {
     if (!keyvox_install_main_loop()) return JNI_FALSE;
     if (!keyvox_archive_bridge_initialize(env, vm, type)) return JNI_FALSE;
@@ -30,16 +30,18 @@ JNIEXPORT jboolean JNICALL Java_org_keyvox_android_engine_NativeEngine_initializ
     const char *r = (*env)->GetStringUTFChars(env, resources, 0);
     const char *m = r ? (*env)->GetStringUTFChars(env, models, 0) : 0;
     const char *d = m ? (*env)->GetStringUTFChars(env, dictionary, 0) : 0;
-    const char *n = d ? (*env)->GetStringUTFChars(env, runtime, 0) : 0;
+    const char *p = d ? (*env)->GetStringUTFChars(env, promotions, 0) : 0;
+    const char *n = p ? (*env)->GetStringUTFChars(env, runtime, 0) : 0;
     const char *s = n ? (*env)->GetStringUTFChars(env, soc, 0) : 0;
     const char *v = s ? (*env)->GetStringUTFChars(env, app_version, 0) : 0;
     if (v) keyvox_engine_configure(
-        r, m, d, n, s, v,
+        r, m, d, p, n, s, v,
         auto_paragraphs_enabled == JNI_TRUE,
         list_formatting_enabled == JNI_TRUE);
     if (r) (*env)->ReleaseStringUTFChars(env, resources, r);
     if (m) (*env)->ReleaseStringUTFChars(env, models, m);
     if (d) (*env)->ReleaseStringUTFChars(env, dictionary, d);
+    if (p) (*env)->ReleaseStringUTFChars(env, promotions, p);
     if (n) (*env)->ReleaseStringUTFChars(env, runtime, n);
     if (s) (*env)->ReleaseStringUTFChars(env, soc, s);
     if (v) (*env)->ReleaseStringUTFChars(env, app_version, v);
@@ -60,14 +62,29 @@ JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_setAppSetting
         list_formatting_enabled == JNI_TRUE);
 }
 JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_configurePromotions(
-    JNIEnv *env, jclass type, jstring app_version, jboolean uses_bundled_manifest, jstring preview_campaign_id) {
+    JNIEnv *env, jclass type, jstring app_version, jboolean uses_bundled_manifest, jstring preview_campaign_id,
+    jboolean shows_used_campaigns, jstring reset_used_campaigns) {
     const char *version = (*env)->GetStringUTFChars(env, app_version, 0);
     const char *campaign = preview_campaign_id
         ? (*env)->GetStringUTFChars(env, preview_campaign_id, 0)
         : 0;
-    if (version) keyvox_promotions_configure(version, uses_bundled_manifest == JNI_TRUE, campaign);
+    const char *reset = reset_used_campaigns
+        ? (*env)->GetStringUTFChars(env, reset_used_campaigns, 0)
+        : 0;
+    if (version) {
+        keyvox_promotions_configure(
+            version, uses_bundled_manifest == JNI_TRUE, campaign, shows_used_campaigns == JNI_TRUE, reset);
+    }
     if (version) (*env)->ReleaseStringUTFChars(env, app_version, version);
     if (campaign) (*env)->ReleaseStringUTFChars(env, preview_campaign_id, campaign);
+    if (reset) (*env)->ReleaseStringUTFChars(env, reset_used_campaigns, reset);
+}
+JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_recordPromotionAction(
+    JNIEnv *env, jclass type, jstring campaign_id) {
+    const char *campaign = (*env)->GetStringUTFChars(env, campaign_id, 0);
+    if (!campaign) return;
+    keyvox_promotions_record_action(campaign);
+    (*env)->ReleaseStringUTFChars(env, campaign_id, campaign);
 }
 JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_setPromotionLanguage(
     JNIEnv *env, jclass type, jstring language_code) {

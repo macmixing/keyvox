@@ -24,6 +24,7 @@ public final class NativeEngine {
         String resources,
         String models,
         String dictionary,
+        String promotions,
         String runtime,
         String soc,
         String appVersion,
@@ -37,7 +38,14 @@ public final class NativeEngine {
     public static native void transcribe(String path, long request);
     public static native void cancel();
     public static native void download();
-    public static native void configurePromotions(String appVersion, boolean usesBundledManifest, String previewCampaignID);
+    public static native void configurePromotions(
+        String appVersion,
+        boolean usesBundledManifest,
+        String previewCampaignID,
+        boolean showsUsedCampaigns,
+        String resetUsedCampaigns
+    );
+    public static native void recordPromotionAction(String campaignID);
     public static native void setPromotionLanguage(String languageCode);
     public static native void refreshPromotions();
     public static native void dictionaryList(long request);

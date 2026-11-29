@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import java.util.List;
+import java.util.function.Consumer;
 import org.keyvox.android.R;
 import org.keyvox.android.app.promotion.PromotionCampaign;
 
@@ -33,7 +34,12 @@ final class PromotionCarousel extends LinearLayout {
     private final int pageCount;
     private int selectedIndex;
 
-    PromotionCarousel(Context context, List<PromotionCampaign> campaigns, String scheduledCampaignID) {
+    PromotionCarousel(
+        Context context,
+        List<PromotionCampaign> campaigns,
+        String scheduledCampaignID,
+        Consumer<String> onCampaignAction
+    ) {
         super(context);
         setOrientation(VERTICAL);
         pageCount = campaigns.size();
@@ -48,7 +54,7 @@ final class PromotionCarousel extends LinearLayout {
         for (PromotionCampaign campaign : campaigns) {
             FrameLayout page = new FrameLayout(context);
             page.setPadding(margin, 0, margin, 0);
-            page.addView(new PromotionCard(context, campaign), new FrameLayout.LayoutParams(
+            page.addView(new PromotionCard(context, campaign, onCampaignAction), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ));

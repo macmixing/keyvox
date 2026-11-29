@@ -16,11 +16,13 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.keyvox.android.R;
+import java.util.function.Consumer;
 import org.keyvox.android.app.promotion.PromotionCampaign;
 
 /** Renders shared campaign content with Android-native actions. */
 final class PromotionCard extends LinearLayout {
-    PromotionCard(Context context, PromotionCampaign campaign) {
+    /** `onAction` receives the campaign's ID when its button is used. */
+    PromotionCard(Context context, PromotionCampaign campaign, Consumer<String> onAction) {
         super(context);
         setOrientation(VERTICAL);
         int padding = dimension(R.dimen.app_card_padding);
@@ -71,7 +73,10 @@ final class PromotionCard extends LinearLayout {
             action.setTypeface(getResources().getFont(R.font.kanit_medium), Typeface.NORMAL);
             action.setTextColor(Color.BLACK);
             action.setBackgroundResource(R.drawable.app_primary_button_background);
-            action.setOnClickListener(view -> open(campaign.actionURL));
+            action.setOnClickListener(view -> {
+                onAction.accept(campaign.id);
+                open(campaign.actionURL);
+            });
             LayoutParams actionParams = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dimension(R.dimen.app_regular_button_height)
