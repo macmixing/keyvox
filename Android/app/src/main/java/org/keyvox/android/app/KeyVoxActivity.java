@@ -69,7 +69,7 @@ public final class KeyVoxActivity extends Activity {
         });
         setContentView(tabHost);
 
-        configurePromotionPreviewIfRequested();
+        configurePromotionPreviewIfRequested(state == null);
 
         if (state != null) {
             String restored = state.getString(SELECTED_TAB_KEY);
@@ -134,7 +134,11 @@ public final class KeyVoxActivity extends Activity {
         );
     }
 
-    private void configurePromotionPreviewIfRequested() {
+    /**
+     * Applies the debug promotion extras. Used campaigns are only forgotten on a fresh launch, since
+     * a rebuilt activity keeps its launch extras and would otherwise forget them again.
+     */
+    private void configurePromotionPreviewIfRequested(boolean isFreshLaunch) {
         boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         if (!isDebuggable) return;
         Intent intent = getIntent();
@@ -147,7 +151,7 @@ public final class KeyVoxActivity extends Activity {
             intent.getBooleanExtra("KEYVOX_USE_LOCAL_PROMOTION_MANIFEST", false),
             intent.getStringExtra("KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID"),
             intent.getBooleanExtra("KEYVOX_PROMOTION_SHOW_USED", false),
-            intent.getStringExtra("KEYVOX_PROMOTION_RESET_USED")
+            isFreshLaunch ? intent.getStringExtra("KEYVOX_PROMOTION_RESET_USED") : null
         );
     }
 }
