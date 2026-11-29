@@ -70,7 +70,9 @@ struct MacPromotionCarousel: View {
             }
         }
         .offset(x: -CGFloat(selectedIndex) * (pageWidth + Self.pageSpacing))
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // A minimum keeps the frame at the offered width rather than the whole strip's width,
+        // which the width reader would otherwise feed back into an ever wider page.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .background(
             GeometryReader { proxy in
                 Color.clear
