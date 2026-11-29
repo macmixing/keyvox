@@ -23,17 +23,23 @@ struct IOSPromotionCarousel: View {
     }
 
     var body: some View {
-        if campaigns.count == 1, let campaign = campaigns.first {
-            IOSPromotionCard(campaign: campaign)
-        } else {
-            VStack(spacing: 4) {
-                pages
-                AppPageIndicator(
-                    pageCount: campaigns.count,
-                    selectedIndex: selectedIndex,
-                    onSelectPage: select
-                )
+        Group {
+            if campaigns.count == 1, let campaign = campaigns.first {
+                IOSPromotionCard(campaign: campaign)
+            } else {
+                VStack(spacing: 4) {
+                    pages
+                    AppPageIndicator(
+                        pageCount: campaigns.count,
+                        selectedIndex: selectedIndex,
+                        onSelectPage: select
+                    )
+                }
             }
+        }
+        // Kept here rather than on the pages, so the selection follows while one card shows alone.
+        .onChange(of: campaigns.map(\.id)) { oldIDs, newIDs in
+            keepSelection(from: oldIDs, to: newIDs)
         }
     }
 
@@ -70,8 +76,7 @@ struct IOSPromotionCarousel: View {
             .onAppear {
                 showSelectedCard(with: scroller)
             }
-            .onChange(of: campaigns.map(\.id)) { oldIDs, newIDs in
-                keepSelection(from: oldIDs, to: newIDs)
+            .onChange(of: campaigns.map(\.id)) { _, _ in
                 showSelectedCard(with: scroller)
             }
             .onGeometryChange(for: CGFloat.self) { proxy in
