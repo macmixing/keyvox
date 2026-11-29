@@ -42,6 +42,8 @@ struct IOSPromotionCard: View {
                 }
             }
         }
+        // In the carousel, every card takes the tallest card's height.
+        .frame(maxHeight: .infinity, alignment: .top)
         .padding(AppTheme.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius)

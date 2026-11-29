@@ -120,9 +120,12 @@ struct HomeTabView: View {
 
     @ViewBuilder
     private var promotionSection: some View {
-        if let campaign = promotionCenter.currentCampaign {
-            IOSPromotionCard(campaign: campaign)
-                .transition(.opacity)
+        if !promotionCenter.campaigns.isEmpty {
+            IOSPromotionCarousel(
+                campaigns: promotionCenter.campaigns,
+                scheduledCampaignID: promotionCenter.currentCampaign?.id
+            )
+            .transition(.opacity)
         }
     }
 
