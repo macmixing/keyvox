@@ -90,8 +90,9 @@ struct IOSPromotionCarousel: View {
     /// Scrolls to the selected card once the cards are laid out, since a campaign added or removed
     /// before it moves it while the scroll offset stays put.
     private func showSelectedCard(with scroller: ScrollViewProxy) {
-        guard let selectedCampaignID else { return }
+        // Read when it runs, after any change to the selection made for the same update.
         DispatchQueue.main.async {
+            guard let selectedCampaignID else { return }
             scroller.scrollTo(selectedCampaignID, anchor: .leading)
         }
     }
