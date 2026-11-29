@@ -2,6 +2,10 @@ package org.keyvox.android.app.home;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Rect;
+import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -160,6 +164,59 @@ final class PromotionCarousel extends LinearLayout {
 
         /** Paging replaces free flinging. */
         @Override public void fling(int velocityX) {}
+
+        /** TalkBack's scroll actions move one page through the carousel's selection. */
+        @Override public boolean performAccessibilityAction(int action, Bundle arguments) {
+            if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                    || action == android.R.id.accessibilityActionScrollRight) {
+                return selectRelative(1);
+            }
+            if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+                    || action == android.R.id.accessibilityActionScrollLeft) {
+                return selectRelative(-1);
+            }
+            return super.performAccessibilityAction(action, arguments);
+        }
+
+        /** Arrow keys move one page through the carousel's selection. */
+        @Override public boolean executeKeyEvent(KeyEvent event) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT && selectRelative(1)) return true;
+                if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT && selectRelative(-1)) return true;
+            }
+            return super.executeKeyEvent(event);
+        }
+
+        /** Bringing a view on another page into sight, as TalkBack does, selects that page. */
+        @Override public boolean requestChildRectangleOnScreen(View child, Rect rectangle, boolean immediate) {
+            int index = pageIndexOf(child);
+            if (index < 0) return super.requestChildRectangleOnScreen(child, rectangle, immediate);
+            if (index != selectedIndex) select(index);
+            return true;
+        }
+
+        /** Focus moving to a view on another page selects that page. */
+        @Override public void requestChildFocus(View child, View focused) {
+            super.requestChildFocus(child, focused);
+            int index = pageIndexOf(focused);
+            if (index >= 0 && index != selectedIndex) select(index);
+        }
+
+        private boolean selectRelative(int offset) {
+            int target = selectedIndex + offset;
+            if (target < 0 || target >= pageCount) return false;
+            select(target);
+            return true;
+        }
+
+        /** The page holding `view`, or -1 when it sits on none. */
+        private int pageIndexOf(View view) {
+            View current = view;
+            while (current != null && current.getParent() != strip) {
+                current = current.getParent() instanceof View ? (View) current.getParent() : null;
+            }
+            return current == null ? -1 : strip.indexOfChild(current);
+        }
 
         private void track(MotionEvent event) {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
