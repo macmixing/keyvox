@@ -35,6 +35,10 @@ struct IOSPromotionCarousel: View {
                         onSelectPage: select
                     )
                 }
+                // Keeps the carousel's footprint at its tallest card, so resizing to a shorter card
+                // never shrinks the Home screen and pulls everything down when scrolled to the end.
+                .padding(.bottom, reservedSpaceBelowDots)
+                .animation(.easeInOut(duration: 0.25), value: reservedSpaceBelowDots)
             }
         }
         // Kept here rather than on the pages, so the selection follows while one card shows alone.
@@ -102,6 +106,12 @@ struct IOSPromotionCarousel: View {
         guard let selectedCampaignID, !newIDs.contains(selectedCampaignID), !newIDs.isEmpty else { return }
         let oldIndex = oldIDs.firstIndex(of: selectedCampaignID) ?? 0
         self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
+    }
+
+    /// The difference between the tallest card and the shown one.
+    private var reservedSpaceBelowDots: CGFloat {
+        guard let tallest = cardHeights.values.max(), let selectedCardHeight else { return 0 }
+        return max(tallest - selectedCardHeight, 0)
     }
 
     private var selectedCardHeight: CGFloat? {
