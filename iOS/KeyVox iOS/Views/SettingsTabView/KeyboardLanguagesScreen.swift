@@ -9,6 +9,8 @@ struct KeyboardLanguagesScreen: View {
     @FocusState private var isSearchFocused: Bool
     @State private var selected: [String] = []
     let selection: KeyboardTypingLanguageSelection
+    /// Called with the checked languages each time they change, before Done saves them.
+    var onSelectionChange: ([String]) -> Void = { _ in }
     let onDone: () -> Void
 
     var body: some View {
@@ -31,6 +33,9 @@ struct KeyboardLanguagesScreen: View {
         }
         .onAppear {
             selected = selection.identifiers
+        }
+        .onChange(of: selected) { _, languages in
+            onSelectionChange(languages)
         }
     }
 
