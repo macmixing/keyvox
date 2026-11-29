@@ -36,10 +36,16 @@ public final class PromotionCampaign {
         this.sharingTitle = sharingTitle;
     }
 
-    /** Decodes the campaign with the wording the engine chose for the app's language. */
+    /**
+     * Decodes the campaign with the wording the engine chose for the app's language. Android opens
+     * only web pages from a button, so any other action leaves the campaign without one.
+     */
     static PromotionCampaign decode(JSONObject value, JSONObject copy) throws Exception {
         JSONObject icon = value.getJSONObject("icon");
         JSONObject action = value.optJSONObject("action");
+        String actionURL = action != null && "web".equals(action.optString("kind"))
+            ? action.optString("url", null)
+            : null;
         JSONObject sharing = value.optJSONObject("sharing");
         return new PromotionCampaign(
             value.getString("id"),
@@ -47,8 +53,8 @@ public final class PromotionCampaign {
             icon.optString("name", null),
             copy.getString("title"),
             copy.getString("message"),
-            copy.optString("buttonTitle", null),
-            action == null ? null : action.getString("url"),
+            actionURL == null ? null : copy.optString("buttonTitle", null),
+            actionURL,
             sharing == null ? null : sharing.getString("url"),
             sharing == null ? null : copy.optString("sharingTitle", null)
         );

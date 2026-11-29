@@ -129,6 +129,7 @@ public final class KeyVoxActivity extends Activity {
         homeView.render(
             KeyVoxApplication.weeklyWordStats(this).wordCount(),
             KeyVoxApplication.lastTranscription(this).text(),
+            promotions.campaigns(),
             promotions.currentCampaign()
         );
     }

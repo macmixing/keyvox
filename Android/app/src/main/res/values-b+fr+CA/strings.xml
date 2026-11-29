@@ -51,6 +51,7 @@
     <string name="home_empty_transcription">Votre dernière transcription apparaîtra ici dès que vous aurez dicté sur cet appareil.</string>
     <string name="copy">Copier</string>
     <string name="share_campaign">Partager %1$s</string>
+    <string name="page_indicator">Page %1$d sur %2$d</string>
     <string name="dictionary_sort_alphabetical">A–Z</string>
     <string name="dictionary_sort_recent">Ajouts récents</string>
     <string name="dictionary_empty_title">Aucun mot personnalisé pour l’instant.</string>

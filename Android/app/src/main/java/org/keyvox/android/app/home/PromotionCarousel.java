@@ -1,0 +1,195 @@
+package org.keyvox.android.app.home;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.VelocityTracker;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import java.util.List;
+import org.keyvox.android.R;
+import org.keyvox.android.app.promotion.PromotionCampaign;
+
+/**
+ * The Home tab's promotions, one card at a time: it opens on the scheduled campaign, swipes between
+ * campaigns, and jumps to one through its page dots. It spans the full screen width with each card
+ * inside the screen margin, so a sliding card travels past the margin to the screen's edge. Each
+ * card keeps its own height, and the carousel resizes to the card it settles on.
+ */
+final class PromotionCarousel extends LinearLayout {
+    private final PageScroller pages;
+    private final LinearLayout strip;
+    private final PromotionPageIndicator dots;
+    private final int pageCount;
+    private int selectedIndex;
+
+    PromotionCarousel(Context context, List<PromotionCampaign> campaigns, String scheduledCampaignID) {
+        super(context);
+        setOrientation(VERTICAL);
+        pageCount = campaigns.size();
+        for (int index = 0; index < pageCount; index++) {
+            if (campaigns.get(index).id.equals(scheduledCampaignID)) selectedIndex = index;
+        }
+
+        pages = new PageScroller(context);
+        strip = new LinearLayout(context);
+        strip.setOrientation(HORIZONTAL);
+        int margin = getResources().getDimensionPixelSize(R.dimen.app_screen_padding);
+        for (PromotionCampaign campaign : campaigns) {
+            FrameLayout page = new FrameLayout(context);
+            page.setPadding(margin, 0, margin, 0);
+            page.addView(new PromotionCard(context, campaign), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+            // Pinned to the top, so a taller neighbor only overflows at the bottom, where the pager clips it.
+            strip.addView(page, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0f));
+        }
+        pages.addView(strip, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+        addView(pages, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // A page's height is known once the pages are laid out at the carousel's width.
+        strip.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+            pages.syncHeightAfterLayout());
+
+        dots = new PromotionPageIndicator(context, this::select);
+        dots.render(pageCount, selectedIndex);
+        LayoutParams dotParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dotParams.gravity = Gravity.CENTER_HORIZONTAL;
+        dotParams.topMargin = Math.round(4 * getResources().getDisplayMetrics().density);
+        addView(dots, dotParams);
+    }
+
+    private void select(int index) {
+        selectedIndex = index;
+        dots.render(pageCount, index);
+        pages.smoothScrollTo(index * pages.getWidth(), 0);
+        pages.resizeToSelectedPage(true);
+    }
+
+    /** Settles on one page after each drag, moving at most one page from where the drag began. */
+    private final class PageScroller extends HorizontalScrollView {
+        private final int flingVelocity;
+        private VelocityTracker velocity;
+        private int dragStartIndex;
+        private ValueAnimator heightAnimator;
+
+        PageScroller(Context context) {
+            super(context);
+            setHorizontalScrollBarEnabled(false);
+            setOverScrollMode(OVER_SCROLL_NEVER);
+            flingVelocity = ViewConfiguration.get(context).getScaledMinimumFlingVelocity() * 4;
+        }
+
+        @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            super.onSizeChanged(width, height, oldWidth, oldHeight);
+            if (width != oldWidth) post(() -> scrollTo(selectedIndex * width, 0));
+        }
+
+        /** Takes the shown page's height once laid out, unless a resize is already sliding to it. */
+        void syncHeightAfterLayout() {
+            if (heightAnimator != null && heightAnimator.isRunning()) return;
+            if (selectedIndex >= strip.getChildCount()) return;
+            int target = strip.getChildAt(selectedIndex).getMeasuredHeight();
+            if (target > 0 && getLayoutParams().height != target) post(() -> resizeToSelectedPage(false));
+        }
+
+        /** Takes the height of the page the carousel shows, sliding to it when `animated`. */
+        void resizeToSelectedPage(boolean animated) {
+            if (selectedIndex >= strip.getChildCount()) return;
+            int target = strip.getChildAt(selectedIndex).getMeasuredHeight();
+            if (target == 0) return;
+            ViewGroup.LayoutParams params = getLayoutParams();
+            int current = params.height > 0 ? params.height : getHeight();
+            if (heightAnimator != null) heightAnimator.cancel();
+            if (!animated || current == 0) {
+                params.height = target;
+                setLayoutParams(params);
+                return;
+            }
+            heightAnimator = ValueAnimator.ofInt(current, target);
+            heightAnimator.setDuration(250);
+            heightAnimator.addUpdateListener(animation -> {
+                params.height = (int) animation.getAnimatedValue();
+                setLayoutParams(params);
+            });
+            heightAnimator.start();
+        }
+
+        @Override public boolean onInterceptTouchEvent(MotionEvent event) {
+            track(event);
+            return super.onInterceptTouchEvent(event);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            track(event);
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                super.onTouchEvent(event);
+                settle();
+                return true;
+            }
+            return super.onTouchEvent(event);
+        }
+
+        /**
+         * Measures each page at the carousel's width and its own height rather than the carousel's
+         * current height, so a taller page keeps its full height and the carousel can grow to it.
+         */
+        @Override protected void measureChildWithMargins(
+            View child,
+            int parentWidthMeasureSpec,
+            int widthUsed,
+            int parentHeightMeasureSpec,
+            int heightUsed
+        ) {
+            int pageWidth = MeasureSpec.getSize(parentWidthMeasureSpec);
+            for (int index = 0; index < strip.getChildCount(); index++) {
+                strip.getChildAt(index).getLayoutParams().width = pageWidth;
+            }
+            int unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            child.measure(unspecified, unspecified);
+        }
+
+        /** Paging replaces free flinging. */
+        @Override public void fling(int velocityX) {}
+
+        private void track(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                dragStartIndex = selectedIndex;
+                if (velocity != null) velocity.recycle();
+                velocity = VelocityTracker.obtain();
+            }
+            if (velocity != null) velocity.addMovement(event);
+        }
+
+        private void settle() {
+            int width = getWidth();
+            if (width == 0) return;
+            float speed = 0;
+            if (velocity != null) {
+                velocity.computeCurrentVelocity(1000);
+                speed = velocity.getXVelocity();
+                velocity.recycle();
+                velocity = null;
+            }
+            int target;
+            if (speed <= -flingVelocity) {
+                target = dragStartIndex + 1;
+            } else if (speed >= flingVelocity) {
+                target = dragStartIndex - 1;
+            } else {
+                target = Math.round((float) getScrollX() / width);
+            }
+            target = Math.max(dragStartIndex - 1, Math.min(dragStartIndex + 1, target));
+            select(Math.max(0, Math.min(pageCount - 1, target)));
+        }
+    }
+}

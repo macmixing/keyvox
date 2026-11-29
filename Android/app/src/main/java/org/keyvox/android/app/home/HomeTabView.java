@@ -3,7 +3,9 @@ package org.keyvox.android.app.home;
 import android.content.Context;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.view.View;
 import android.widget.ScrollView;
+import java.util.List;
 import org.keyvox.android.R;
 import org.keyvox.android.app.promotion.PromotionCampaign;
 
@@ -12,8 +14,8 @@ public final class HomeTabView extends ScrollView {
     private final LinearLayout page;
     private final WeeklyWordStatsCard weeklyStats;
     private final LastTranscriptionCard lastTranscription;
-    private PromotionCard promotion;
-    private PromotionCampaign shownCampaign;
+    private View promotion;
+    private List<PromotionCampaign> shownCampaigns;
 
     public HomeTabView(Context context) {
         super(context);
@@ -35,15 +37,35 @@ public final class HomeTabView extends ScrollView {
         page.addView(lastTranscription, sectionParams(true));
     }
 
-    public void render(int wordCount, String transcription, PromotionCampaign campaign) {
+    public void render(
+        int wordCount,
+        String transcription,
+        List<PromotionCampaign> campaigns,
+        PromotionCampaign scheduledCampaign
+    ) {
         weeklyStats.render(wordCount);
         lastTranscription.render(transcription);
-        // Each engine update is a new campaign object, so wording changes for the same campaign redraw the card.
-        if (shownCampaign == campaign) return;
-        shownCampaign = campaign;
+        // Each engine update is a new list of new campaign objects, so wording changes redraw the cards.
+        if (shownCampaigns == campaigns) return;
+        shownCampaigns = campaigns;
         if (promotion != null) page.removeView(promotion);
-        promotion = campaign == null ? null : new PromotionCard(getContext(), campaign);
-        if (promotion != null) page.addView(promotion, sectionParams(true));
+        promotion = null;
+        if (campaigns.size() == 1) {
+            promotion = new PromotionCard(getContext(), campaigns.get(0));
+            page.addView(promotion, sectionParams(true));
+        } else if (campaigns.size() > 1) {
+            promotion = new PromotionCarousel(
+                getContext(),
+                campaigns,
+                scheduledCampaign == null ? null : scheduledCampaign.id
+            );
+            // The carousel spans the screen's full width; its cards sit inside the margin.
+            LinearLayout.LayoutParams params = sectionParams(true);
+            int screenPadding = dimension(R.dimen.app_screen_padding);
+            params.leftMargin = -screenPadding;
+            params.rightMargin = -screenPadding;
+            page.addView(promotion, params);
+        }
     }
 
     private LinearLayout.LayoutParams sectionParams(boolean hasTopMargin) {

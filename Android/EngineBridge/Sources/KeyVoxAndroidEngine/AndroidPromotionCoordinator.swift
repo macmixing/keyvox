@@ -59,12 +59,16 @@ final class AndroidPromotionCoordinator {
         center.refresh()
     }
 
+    /// Sends the scheduled campaign and every campaign the user can browse, in the app's language.
     private func publishCurrentCampaign() {
         let campaign = center.currentCampaign
         EngineEvent(
             kind: .promotionConfigured,
             campaign: campaign,
-            campaignCopy: campaign.map { AndroidPromotionCopy($0.copy(forLanguage: Self.languageCode)) }
+            campaignCopy: campaign.map { AndroidPromotionCopy($0.copy(forLanguage: Self.languageCode)) },
+            campaigns: center.campaigns.map {
+                AndroidPromotionPage(campaign: $0, copy: AndroidPromotionCopy($0.copy(forLanguage: Self.languageCode)))
+            }
         ).send()
     }
 }
