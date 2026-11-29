@@ -4,6 +4,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.view.FocusFinder;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.Gravity;
@@ -92,9 +93,14 @@ final class PromotionCarousel extends LinearLayout {
             flingVelocity = ViewConfiguration.get(context).getScaledMinimumFlingVelocity() * 4;
         }
 
+        /**
+         * A height-only change is the carousel resizing to its page; the stock handling would scroll
+         * back to a focused view on the page it left, so only a width change goes through it.
+         */
         @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            if (width == oldWidth) return;
             super.onSizeChanged(width, height, oldWidth, oldHeight);
-            if (width != oldWidth) post(() -> scrollTo(selectedIndex * width, 0));
+            post(() -> scrollTo(selectedIndex * width, 0));
         }
 
         /** Takes the shown page's height once laid out, unless a resize is already sliding to it. */
@@ -178,20 +184,39 @@ final class PromotionCarousel extends LinearLayout {
             return super.performAccessibilityAction(action, arguments);
         }
 
-        /** Arrow keys move one page through the carousel's selection. */
+        /**
+         * Arrow keys move focus to the next page's control when there is one, which selects that
+         * page through `requestChildFocus`; with nothing to focus there, they move one page and
+         * focus the page dots.
+         */
         @Override public boolean executeKeyEvent(KeyEvent event) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT && selectRelative(1)) return true;
-                if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT && selectRelative(-1)) return true;
+                int direction = event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT ? FOCUS_RIGHT
+                    : event.getKeyCode() == KeyEvent.KEYCODE_DPAD_LEFT ? FOCUS_LEFT
+                    : 0;
+                View focused = findFocus();
+                if (direction != 0
+                        && FocusFinder.getInstance().findNextFocus(this, focused, direction) == null
+                        && selectRelative(direction == FOCUS_RIGHT ? 1 : -1)) {
+                    // Focus would otherwise stay on a control of the page that slid away.
+                    if (focused != null) dots.requestFocus();
+                    return true;
+                }
             }
             return super.executeKeyEvent(event);
         }
 
-        /** Bringing a view on another page into sight, as TalkBack does, selects that page. */
+        /**
+         * Bringing part of a page into sight, as TalkBack does, selects that page. Android passes the
+         * strip of pages here with the rectangle in its coordinates, so the page comes from the
+         * rectangle's position.
+         */
         @Override public boolean requestChildRectangleOnScreen(View child, Rect rectangle, boolean immediate) {
-            int index = pageIndexOf(child);
-            if (index < 0) return super.requestChildRectangleOnScreen(child, rectangle, immediate);
-            if (index != selectedIndex) select(index);
+            int width = getWidth();
+            if (child != strip || width == 0) return super.requestChildRectangleOnScreen(child, rectangle, immediate);
+            int index = Math.max(0, Math.min(pageCount - 1, rectangle.centerX() / width));
+            if (index == selectedIndex) return false;
+            select(index);
             return true;
         }
 
