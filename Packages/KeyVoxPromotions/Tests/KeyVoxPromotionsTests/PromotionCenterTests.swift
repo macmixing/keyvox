@@ -39,6 +39,7 @@ final class PromotionCenterTests: XCTestCase {
         )
 
         XCTAssertEqual(center.currentCampaign?.id, "cached")
+        XCTAssertEqual(center.campaigns.map(\.id), ["cached"])
 
         center.refresh()
         let refreshedManifest = try await waitForCachedCampaign(

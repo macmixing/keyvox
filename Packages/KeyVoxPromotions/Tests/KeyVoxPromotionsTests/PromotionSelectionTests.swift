@@ -126,6 +126,46 @@ final class PromotionSelectionTests: XCTestCase {
         XCTAssertEqual(selection.campaign?.id, "android")
     }
 
+    func testBrowsableCampaignsAreTheEligibleOnesInManifestOrder() {
+        let manifest = PromotionManifest(
+            selection: PromotionSelectionPolicy(mode: .rotating, intervalHours: 72),
+            campaigns: [
+                makeCampaign(id: "first"),
+                makeCampaign(id: "mac", platform: .macOS),
+                makeCampaign(id: "newer", minimumAppVersion: "1.4.1"),
+                makeCampaign(id: "second"),
+            ]
+        )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["first", "second"])
+    }
+
+    func testBrowsableCampaignsWhilePreviewingAreOnlyThePreviewedOne() {
+        let manifest = PromotionManifest(
+            selection: PromotionSelectionPolicy(mode: .rotating, intervalHours: 72),
+            campaigns: [
+                makeCampaign(id: "first"),
+                makeCampaign(id: "future", minimumAppVersion: "99.0.0"),
+            ]
+        )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            previewCampaignID: "future"
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["future"])
+    }
+
     private func makeManifest() -> PromotionManifest {
         PromotionManifest(
             selection: PromotionSelectionPolicy(mode: .rotating, intervalHours: 72),

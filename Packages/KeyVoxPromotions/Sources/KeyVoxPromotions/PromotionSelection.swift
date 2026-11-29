@@ -11,6 +11,23 @@ public struct PromotionSelectionState: Codable, Equatable, Sendable {
 }
 
 enum PromotionSelector {
+    /// Every campaign the audience can browse, in manifest order: the eligible campaigns, or
+    /// only the previewed one while previewing.
+    static func campaigns(
+        manifest: PromotionManifest,
+        audience: PromotionAudience,
+        now: Date,
+        previewCampaignID: String?
+    ) -> [PromotionCampaign] {
+        if let previewCampaignID {
+            return manifest.campaigns.filter {
+                $0.id == previewCampaignID
+                    && PromotionEligibility.isEligible($0, audience: audience, now: now, ignoresAvailability: true)
+            }
+        }
+        return PromotionEligibility.eligibleCampaigns(in: manifest, audience: audience, now: now)
+    }
+
     static func select(
         manifest: PromotionManifest,
         audience: PromotionAudience,
