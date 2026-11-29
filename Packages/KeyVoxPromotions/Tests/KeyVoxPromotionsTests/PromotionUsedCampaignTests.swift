@@ -31,6 +31,43 @@ final class PromotionUsedCampaignTests: XCTestCase {
         XCTAssertEqual(manifest.campaigns.map(\.hideAfterAction), [true, false])
     }
 
+    func testDecodesDismissibleLeniently() throws {
+        let data = Data("""
+        {
+          "schemaVersion": 2,
+          "selection": { "mode": "static" },
+          "campaigns": [
+            { "id": "closes", "targets": [{ "platform": "ios" }], "title": "T", "message": "M", "dismissible": true },
+            { "id": "unreadable", "targets": [{ "platform": "ios" }], "title": "T", "message": "M", "dismissible": "yes" },
+            { "id": "missing", "targets": [{ "platform": "ios" }], "title": "T", "message": "M" }
+          ]
+        }
+        """.utf8)
+
+        let manifest = try PromotionManifestDecoder.decode(data)
+
+        XCTAssertEqual(manifest.campaigns.map(\.id), ["closes", "unreadable", "missing"])
+        XCTAssertEqual(manifest.campaigns.map(\.dismissible), [true, false, false])
+    }
+
+    @MainActor
+    func testClosingHidesOnlyCampaignsThatOfferIt() throws {
+        let (_, stateStore) = try makeCenter()
+        let campaigns = [
+            makeCampaign(id: "hides", hideAfterAction: true),
+            makeCampaign(id: "closes", hideAfterAction: false, dismissible: true),
+            makeCampaign(id: "stays", hideAfterAction: false),
+        ]
+        let center = makeCenter(stateStore: stateStore, options: PromotionUsedCampaignOptions(), campaigns: campaigns)
+
+        center.dismissCampaign(withID: "hides")
+        center.dismissCampaign(withID: "closes")
+        let relaunched = makeCenter(stateStore: stateStore, options: PromotionUsedCampaignOptions(), campaigns: campaigns)
+
+        XCTAssertEqual(center.campaigns.map(\.id), ["hides", "stays"])
+        XCTAssertEqual(relaunched.campaigns.map(\.id), ["hides", "stays"])
+    }
+
     @MainActor
     func testUsingAButtonHidesOnlyCampaignsThatHideAfterIt() throws {
         let (center, _) = try makeCenter()
@@ -87,14 +124,18 @@ final class PromotionUsedCampaignTests: XCTestCase {
     }
 
     @MainActor
-    private func makeCenter(stateStore: PromotionStateStore, options: PromotionUsedCampaignOptions) -> PromotionCenter {
+    private func makeCenter(
+        stateStore: PromotionStateStore,
+        options: PromotionUsedCampaignOptions,
+        campaigns: [PromotionCampaign]? = nil
+    ) -> PromotionCenter {
         PromotionCenter(
             repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
             stateStore: stateStore,
             audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
             initialManifest: PromotionManifest(
                 selection: PromotionSelectionPolicy(mode: .static),
-                campaigns: [
+                campaigns: campaigns ?? [
                     makeCampaign(id: "hides", hideAfterAction: true),
                     makeCampaign(id: "stays", hideAfterAction: false),
                 ]
@@ -103,7 +144,7 @@ final class PromotionUsedCampaignTests: XCTestCase {
         )
     }
 
-    private func makeCampaign(id: String, hideAfterAction: Bool) -> PromotionCampaign {
+    private func makeCampaign(id: String, hideAfterAction: Bool, dismissible: Bool = false) -> PromotionCampaign {
         PromotionCampaign(
             id: id,
             targets: [PromotionTarget(platform: .iOS)],
@@ -112,7 +153,8 @@ final class PromotionUsedCampaignTests: XCTestCase {
             message: id,
             buttonTitle: "Open",
             action: .web(URL(string: "https://example.com")!),
-            hideAfterAction: hideAfterAction
+            hideAfterAction: hideAfterAction,
+            dismissible: dismissible
         )
     }
 }

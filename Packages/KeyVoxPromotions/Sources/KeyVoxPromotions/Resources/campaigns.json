@@ -28,6 +28,7 @@
         "keyboard-one-typing-language"
       ],
       "hideAfterAction": true,
+      "dismissible": true,
       "localizations": {
         "de": {
           "title": "Tippe und wische in deiner Sprache",
@@ -126,6 +127,7 @@
         "screen": "keyboard-settings"
       },
       "hideAfterAction": true,
+      "dismissible": true,
       "localizations": {
         "de": {
           "title": "Mach die Tastatur zu deiner",
@@ -174,6 +176,7 @@
         "screen": "ios-settings"
       },
       "hideAfterAction": true,
+      "dismissible": true,
       "localizations": {
         "de": {
           "title": "Deine Textersetzungen funktionieren hier",

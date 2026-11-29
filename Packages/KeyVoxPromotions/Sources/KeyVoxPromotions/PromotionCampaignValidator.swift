@@ -85,7 +85,8 @@ public enum PromotionCampaignValidator {
             endsAt: campaign.endsAt,
             localizations: valid.isEmpty ? nil : valid,
             showWhile: campaign.showWhile,
-            hideAfterAction: campaign.hideAfterAction
+            hideAfterAction: campaign.hideAfterAction,
+            dismissible: campaign.dismissible
         )
     }
 

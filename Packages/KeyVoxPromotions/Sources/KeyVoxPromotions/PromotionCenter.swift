@@ -51,6 +51,13 @@ public final class PromotionCenter: StatePublishing {
         select()
     }
 
+    /// Hides a campaign whose card offers a close button, for good, as its button would.
+    public func dismissCampaign(withID campaignID: String) {
+        guard manifest?.campaigns.first(where: { $0.id == campaignID })?.dismissible == true else { return }
+        stateStore.setUsedCampaignIDs(stateStore.usedCampaignIDs().union([campaignID]))
+        select()
+    }
+
     /// Replaces the facts about the user, showing or hiding campaigns whose `showWhile` changed.
     public func updateFacts(_ facts: Set<String>) {
         guard facts != audience.facts else { return }

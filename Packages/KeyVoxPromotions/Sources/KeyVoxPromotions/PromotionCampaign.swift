@@ -17,6 +17,8 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
     public let showWhile: [String]
     /// Whether the campaign stops showing once its button has been used.
     public let hideAfterAction: Bool
+    /// Whether the card offers a close button that hides the campaign for good.
+    public let dismissible: Bool
 
     public init(
         id: String,
@@ -31,7 +33,8 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
         endsAt: Date? = nil,
         localizations: [String: PromotionLocalizedCopy]? = nil,
         showWhile: [String] = [],
-        hideAfterAction: Bool = false
+        hideAfterAction: Bool = false,
+        dismissible: Bool = false
     ) {
         self.id = id
         self.targets = targets
@@ -46,11 +49,12 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
         self.localizations = localizations
         self.showWhile = showWhile
         self.hideAfterAction = hideAfterAction
+        self.dismissible = dismissible
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, targets, icon, title, message, buttonTitle, action, sharing, startsAt, endsAt, localizations, showWhile
-        case hideAfterAction
+        case hideAfterAction, dismissible
     }
 
     /// Reads leniently, so only what the campaign cannot show without drops it: its ID, title,
@@ -76,6 +80,7 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
         ))?.flatMap { $0.values.isEmpty ? nil : $0.values }
         showWhile = try container.decodeIfPresent([String].self, forKey: .showWhile) ?? []
         hideAfterAction = (try? container.decodeIfPresent(Bool.self, forKey: .hideAfterAction)) ?? false
+        dismissible = (try? container.decodeIfPresent(Bool.self, forKey: .dismissible)) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -96,6 +101,9 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
         }
         if hideAfterAction {
             try container.encode(hideAfterAction, forKey: .hideAfterAction)
+        }
+        if dismissible {
+            try container.encode(dismissible, forKey: .dismissible)
         }
     }
 }
