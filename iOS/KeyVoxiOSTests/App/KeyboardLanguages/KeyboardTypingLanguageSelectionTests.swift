@@ -50,6 +50,22 @@ struct KeyboardTypingLanguageSelectionTests {
         #expect(fallback(nil) == ["en"])
     }
 
+    @Test func switchesLanguagesOnlyWithMoreThanOneSelected() {
+        func selection(_ saved: [String]) -> KeyboardTypingLanguageSelection {
+            KeyboardTypingLanguageSelection(
+                savedLanguages: saved,
+                savedLetterLayouts: [:],
+                catalog: catalog,
+                fallbackLanguage: "en"
+            )
+        }
+
+        #expect(selection(["fr"]).switchesLanguages == false)
+        #expect(selection(["fr", "xx", "fr"]).switchesLanguages == false)
+        #expect(selection(["fr", "en"]).switchesLanguages)
+        #expect(selection(["fr", "en", "fr-CA"]).switchesLanguages)
+    }
+
     @Test func typesInTheLastLanguageUsedWhileItIsSelectedElseTheFirstSelected() {
         let selection = KeyboardTypingLanguageSelection(
             savedLanguages: ["fr", "en"],

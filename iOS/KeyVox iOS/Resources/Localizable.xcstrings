@@ -12235,6 +12235,41 @@
         }
       }
     },
+    "Slide across the space bar to switch languages." : {
+      "comment" : "Yellow warning line under the cards of the keyboard Languages settings screen, shown when the keyboard has several typing languages, telling how to change the language the keyboard types in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wische über die Leertaste, um die Sprache zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue."
+          }
+        }
+      }
+    },
     "Slide across the space bar to switch languages. Drag a selected language to change the order." : {
       "comment" : "Advice on the keyboard languages screen: sliding a finger sideways on the space bar switches to the next language, and the handle on a selected language reorders it.",
       "localizations" : {
@@ -13742,6 +13777,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Le bundle Core ML extrait était vide après l’installation."
+          }
+        }
+      }
+    },
+    "The yellow dot slides across the space bar and the keys flip to the next language." : {
+      "comment" : "VoiceOver label for the looping video above the cards of the keyboard Languages settings screen. The video shows a yellow dot, standing for a finger, sliding across the keyboard's space bar while the keys flip over to the next language's layout.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der gelbe Punkt gleitet über die Leertaste, und die Tasten drehen sich zur nächsten Sprache."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El punto amarillo se desliza por la barra espaciadora y las teclas giran al siguiente idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El punto amarillo se desliza por la barra espaciadora y las teclas giran al siguiente idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le point jaune glisse sur la barre d’espace et les touches pivotent vers la langue suivante."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le point jaune glisse sur la barre d’espace et les touches pivotent vers la langue suivante."
           }
         }
       }
