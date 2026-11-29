@@ -626,6 +626,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `latestTranscription`
 - `latestTranscriptionID`
 - `latestTranscriptionStyleIdentifier`
+- `latestTranscriptionIsFromEarlierDictation`
 - `session_timestamp`
 - `sessionHasBluetoothAudioRoute`
 - `recentTTSPlayback_timestamp`
@@ -642,7 +643,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.StyleRewrite.PendingRequestData`
 - `KeyVox.StyleRewrite.PendingResponseData`
 
-`latestTranscriptionID` and `latestTranscriptionStyleIdentifier` are written and cleared together with `latestTranscription`; the ID is the utterance ID that also identifies the latest dictation artifact.
+`latestTranscriptionID` and `latestTranscriptionStyleIdentifier` are written together with `latestTranscription`; the ID is the utterance ID that also identifies the latest dictation artifact. The latest transcription is never cleared: it stays until a new one replaces it, so the app shows the last real dictation after one that heard no speech, failed, or was cancelled. Starting any dictation sets `latestTranscriptionIsFromEarlierDictation`, and publishing a transcription clears it; while it is set, `currentDictationTranscription()` answers nil, so the keyboard never takes an earlier dictation's transcript as the new one's result.
 
 ### App Group Settings Keys
 
@@ -935,7 +936,7 @@ The signed workflow can run from Shortcuts and can be assigned by the user to sy
 - A completed stop returns the final processed transcript.
 - Busy and operational failures become App Intent errors rather than text output.
 - The signed workflow checks whether the intent returned a value before running completion actions; completed text is copied to the clipboard, included in the notification, and followed by completion vibration.
-- If the KeyVox keyboard is visible, it observes the same `transcribingStarted` and `transcriptionReady` IPC events and inserts the current result through the existing keyboard composition pipeline. Starting any new recording clears the previously published IPC transcript so reconciliation cannot insert an older result.
+- If the KeyVox keyboard is visible, it observes the same `transcribingStarted` and `transcriptionReady` IPC events and inserts the current result through the existing keyboard composition pipeline. Starting any new recording marks the previously published IPC transcript as an earlier dictation's, so reconciliation cannot insert an older result while the app still shows it as the latest transcription.
 
 ### Optional Immediate Microphone Release
 
