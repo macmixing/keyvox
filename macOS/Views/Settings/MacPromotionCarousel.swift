@@ -17,17 +17,25 @@ struct MacPromotionCarousel: View {
 
     /// Called with a campaign's ID when its button is used.
     let onAction: (String) -> Void
+    /// Called with a campaign's ID when its card's close button is used.
+    let onDismiss: (String) -> Void
 
-    init(campaigns: [PromotionCampaign], scheduledCampaignID: String?, onAction: @escaping (String) -> Void) {
+    init(
+        campaigns: [PromotionCampaign],
+        scheduledCampaignID: String?,
+        onAction: @escaping (String) -> Void,
+        onDismiss: @escaping (String) -> Void
+    ) {
         self.campaigns = campaigns
         self.onAction = onAction
+        self.onDismiss = onDismiss
         _selectedCampaignID = State(initialValue: scheduledCampaignID ?? campaigns.first?.id)
     }
 
     var body: some View {
         Group {
             if campaigns.count == 1, let campaign = campaigns.first {
-                MacPromotionCard(campaign: campaign) { onAction(campaign.id) }
+                card(campaign)
             } else {
                 VStack(spacing: 4) {
                     if #available(macOS 15.0, *) {
@@ -107,7 +115,7 @@ struct MacPromotionCarousel: View {
 
     /// A card at its own height, reporting that height for the carousel.
     private func measuredCard(_ campaign: PromotionCampaign) -> some View {
-        MacPromotionCard(campaign: campaign) { onAction(campaign.id) }
+        card(campaign)
             .fixedSize(horizontal: false, vertical: true)
             .background(
                 GeometryReader { proxy in
@@ -118,6 +126,14 @@ struct MacPromotionCarousel: View {
                         }
                 }
             )
+    }
+
+    private func card(_ campaign: PromotionCampaign) -> MacPromotionCard {
+        MacPromotionCard(
+            campaign: campaign,
+            onAction: { onAction(campaign.id) },
+            onDismiss: { onDismiss(campaign.id) }
+        )
     }
 
     private var selectedCardHeight: CGFloat? {

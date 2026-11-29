@@ -1077,7 +1077,7 @@ KeyVox/
 - `Views/Settings/MacPageIndicator.swift`
   - Yellow page dots for the Mac; clicking a dot jumps to its page, with VoiceOver adjustable actions.
 - `Views/Settings/MacPromotionCard.swift`
-  - Renders one campaign for the Mac Home surface and opens its web button, reporting the button's use for campaigns that hide after it; the Mac opens no app screens from promotions, so only web campaigns reach it. It does not duplicate manifest selection or eligibility rules.
+  - Renders one campaign for the Mac Home surface and opens its web button, reporting the button's use for campaigns that hide after it, and shows a close button in its corner for a `dismissible` campaign; the Mac opens no app screens from promotions, so only web campaigns reach it. It does not duplicate manifest selection or eligibility rules.
 - `Views/Settings/SettingsView+Dictionary.swift`
   - Dictionary tab container and English-only support footer text.
 - `Views/Settings/SettingsView+DictionarySection.swift`

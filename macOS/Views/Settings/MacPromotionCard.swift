@@ -4,9 +4,17 @@ import KeyVoxPromotions
 import SwiftUI
 
 struct MacPromotionCard: View {
+    /// The close button's size and its distance from the card's top and trailing edges, as on sheets.
+    private static let closeButtonSize: CGFloat = 36
+    private static let closeButtonInset: CGFloat = 7
+    /// The space inside the card's edges.
+    private static let cardPadding: CGFloat = 16
+
     let campaign: PromotionCampaign
     /// Called when the campaign's button is used.
     var onAction: () -> Void = {}
+    /// Called when the card's close button is used.
+    var onDismiss: () -> Void = {}
 
     /// The campaign wording in the language the app is showing.
     private var copy: PromotionCopy {
@@ -26,6 +34,13 @@ struct MacPromotionCard: View {
                         .font(.appFont(16))
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        // Ends before the close button.
+                        .padding(
+                            .trailing,
+                            campaign.dismissible
+                                ? Self.closeButtonSize + Self.closeButtonInset - Self.cardPadding
+                                : 0
+                        )
 
                     if let sharing = campaign.sharing {
                         shareButton(for: sharing)
@@ -56,7 +71,26 @@ struct MacPromotionCard: View {
                 }
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if campaign.dismissible {
+                closeButton
+            }
+        }
         .animation(.easeInOut(duration: 0.2), value: campaign.id)
+    }
+
+    private var closeButton: some View {
+        Button(action: onDismiss) {
+            Image(systemName: "xmark")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.58))
+                .frame(width: Self.closeButtonSize, height: Self.closeButtonSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Close", comment: "VoiceOver label for the button that closes a promotion card in Settings for good."))
+        .padding(.top, Self.closeButtonInset)
+        .padding(.trailing, Self.closeButtonInset)
     }
 
     @ViewBuilder
