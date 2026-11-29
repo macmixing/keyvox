@@ -6,6 +6,43 @@
   },
   "campaigns": [
     {
+      "id": "ios-keyboard-languages",
+      "targets": [
+        {
+          "platform": "ios",
+          "minimumAppVersion": "1.7.2"
+        }
+      ],
+      "icon": {
+        "kind": "systemImage",
+        "name": "globe"
+      },
+      "title": "Type in four languages",
+      "message": "The KeyVox keyboard now types and swipes in English, German, Spanish, and French. Add them in Settings > Keyboard > Languages.",
+      "localizations": {
+        "de": {
+          "title": "Tippe in vier Sprachen",
+          "message": "Mit der KeyVox-Tastatur kannst du jetzt auf Englisch, Deutsch, Spanisch und Französisch tippen, auch durch Wischen. Füge die Sprachen unter Einstellungen > Tastatur > Sprachen hinzu."
+        },
+        "es": {
+          "title": "Escribe en cuatro idiomas",
+          "message": "El teclado de KeyVox ahora permite escribir, también deslizando, en inglés, alemán, español y francés. Añádelos en Ajustes > Teclado > Idiomas."
+        },
+        "es-419": {
+          "title": "Escribe en cuatro idiomas",
+          "message": "El teclado de KeyVox ahora permite escribir, también deslizando, en inglés, alemán, español y francés. Agrégalos en Configuración > Teclado > Idiomas."
+        },
+        "fr": {
+          "title": "Tapez en quatre langues",
+          "message": "Le clavier KeyVox permet désormais de taper et de saisir par glissement en anglais, en allemand, en espagnol et en français. Ajoutez-les dans Réglages > Clavier > Langues."
+        },
+        "fr-CA": {
+          "title": "Tapez en quatre langues",
+          "message": "Le clavier KeyVox permet désormais de taper et de saisir par glissement en anglais, en allemand, en espagnol et en français. Ajoutez-les dans Réglages > Clavier > Langues."
+        }
+      }
+    },
+    {
       "id": "ios-classic-theme",
       "targets": [
         {
