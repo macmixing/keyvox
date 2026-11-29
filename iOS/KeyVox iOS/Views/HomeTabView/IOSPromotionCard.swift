@@ -3,6 +3,10 @@ import KeyVoxPromotions
 import SwiftUI
 
 struct IOSPromotionCard: View {
+    /// The close button's size and its distance from the card's top and trailing edges, as on sheets.
+    private static let closeButtonSize: CGFloat = 36
+    private static let closeButtonInset: CGFloat = 7
+
     let campaign: PromotionCampaign
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var appTabRouter: AppTabRouter
@@ -22,6 +26,13 @@ struct IOSPromotionCard: View {
                     .font(.appFont(18))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // Wraps before the close button.
+                    .padding(
+                        .trailing,
+                        campaign.dismissible
+                            ? Self.closeButtonSize + Self.closeButtonInset - AppTheme.cardPadding
+                            : 0
+                    )
 
                 if let sharing = campaign.sharing {
                     shareButton(for: sharing)
@@ -53,6 +64,11 @@ struct IOSPromotionCard: View {
                         .stroke(Color.yellow.opacity(0.32), lineWidth: 1)
                 )
         )
+        .overlay(alignment: .topTrailing) {
+            if campaign.dismissible {
+                closeButton
+            }
+        }
         .animation(.easeInOut(duration: 0.2), value: campaign.id)
     }
 
@@ -65,6 +81,22 @@ struct IOSPromotionCard: View {
             guard let screen = IOSPromotionScreen(rawValue: name) else { return }
             IOSPromotionScreenOpener.open(screen, appTabRouter: appTabRouter)
         }
+    }
+
+    private var closeButton: some View {
+        Button {
+            promotionCenter.dismissCampaign(withID: campaign.id)
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.58))
+                .frame(width: Self.closeButtonSize, height: Self.closeButtonSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Close", comment: "VoiceOver label for the button that closes a promotion card on the Home tab for good."))
+        .padding(.top, Self.closeButtonInset)
+        .padding(.trailing, Self.closeButtonInset)
     }
 
     @ViewBuilder
