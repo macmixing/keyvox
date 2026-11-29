@@ -1,6 +1,8 @@
 import Foundation
 
 public extension PromotionCenter {
+    /// Keeps the state in `defaults`, or, given a `stateDirectory`, in a file there for each
+    /// namespace, for platforms whose user defaults are not saved to disk.
     convenience init(
         platform: PromotionPlatform,
         appVersion: String,
@@ -8,15 +10,17 @@ public extension PromotionCenter {
         usesBundledManifest: Bool,
         previewCampaignID: String?,
         screens: Set<String> = [],
-        facts: Set<String> = []
+        facts: Set<String> = [],
+        usedCampaignOptions: PromotionUsedCampaignOptions = PromotionUsedCampaignOptions(),
+        stateDirectory: URL? = nil
     ) {
         let isPreview = usesBundledManifest || previewCampaignID != nil
-        let stateStore = PromotionStateStore(
-            defaults: defaults,
-            namespace: isPreview
-                ? PromotionDefaults.previewStateNamespace
-                : PromotionDefaults.productionStateNamespace
-        )
+        let namespace = isPreview
+            ? PromotionDefaults.previewStateNamespace
+            : PromotionDefaults.productionStateNamespace
+        let stateStore = stateDirectory.map {
+            PromotionStateStore(fileURL: $0.appendingPathComponent("\(namespace).json"))
+        } ?? PromotionStateStore(defaults: defaults, namespace: namespace)
         let source: PromotionManifestSource = usesBundledManifest
             ? .bundled
             : .remote(PromotionDefaults.manifestURL)
@@ -38,7 +42,8 @@ public extension PromotionCenter {
                 facts: facts
             ),
             previewCampaignID: previewCampaignID,
-            initialManifest: initialManifest
+            initialManifest: initialManifest,
+            usedCampaignOptions: usedCampaignOptions
         )
     }
 }

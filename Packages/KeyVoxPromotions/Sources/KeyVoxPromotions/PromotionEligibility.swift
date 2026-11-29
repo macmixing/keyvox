@@ -22,12 +22,17 @@ public struct PromotionAudience: Equatable, Sendable {
 }
 
 enum PromotionEligibility {
+    /// The campaigns the audience can see, leaving out `hiddenCampaignIDs`, the used campaigns
+    /// that hide after their button.
     static func eligibleCampaigns(
         in manifest: PromotionManifest,
         audience: PromotionAudience,
-        now: Date
+        now: Date,
+        hiddenCampaignIDs: Set<String> = []
     ) -> [PromotionCampaign] {
-        manifest.campaigns.filter { isEligible($0, audience: audience, now: now) }
+        manifest.campaigns.filter {
+            !hiddenCampaignIDs.contains($0.id) && isEligible($0, audience: audience, now: now)
+        }
     }
 
     static func isEligible(

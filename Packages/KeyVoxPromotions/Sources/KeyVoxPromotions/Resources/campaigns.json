@@ -24,9 +24,7 @@
         "kind": "screen",
         "screen": "keyboard-languages"
       },
-      "showWhile": [
-        "keyboard-one-typing-language"
-      ],
+      "hideAfterAction": true,
       "localizations": {
         "de": {
           "title": "Tippe und wische in deiner Sprache",
@@ -124,6 +122,7 @@
         "kind": "screen",
         "screen": "keyboard-settings"
       },
+      "hideAfterAction": true,
       "localizations": {
         "de": {
           "title": "Mach die Tastatur zu deiner",
@@ -171,6 +170,7 @@
         "kind": "screen",
         "screen": "ios-settings"
       },
+      "hideAfterAction": true,
       "localizations": {
         "de": {
           "title": "Deine Textersetzungen funktionieren hier",

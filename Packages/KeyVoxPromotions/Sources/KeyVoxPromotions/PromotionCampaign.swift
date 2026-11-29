@@ -15,6 +15,8 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
     /// Facts about the user that must all hold for the campaign to show, such as a setting still
     /// being off; a host shows the campaign only while it reports every one of them.
     public let showWhile: [String]
+    /// Whether the campaign stops showing once its button has been used.
+    public let hideAfterAction: Bool
 
     public init(
         id: String,
@@ -28,7 +30,8 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
         startsAt: Date? = nil,
         endsAt: Date? = nil,
         localizations: [String: PromotionLocalizedCopy]? = nil,
-        showWhile: [String] = []
+        showWhile: [String] = [],
+        hideAfterAction: Bool = false
     ) {
         self.id = id
         self.targets = targets
@@ -42,10 +45,12 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
         self.endsAt = endsAt
         self.localizations = localizations
         self.showWhile = showWhile
+        self.hideAfterAction = hideAfterAction
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, targets, icon, title, message, buttonTitle, action, sharing, startsAt, endsAt, localizations, showWhile
+        case hideAfterAction
     }
 
     /// Reads leniently, so only what the campaign cannot show without drops it: its ID, title,
@@ -70,6 +75,7 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
             forKey: .localizations
         ))?.flatMap { $0.values.isEmpty ? nil : $0.values }
         showWhile = try container.decodeIfPresent([String].self, forKey: .showWhile) ?? []
+        hideAfterAction = (try? container.decodeIfPresent(Bool.self, forKey: .hideAfterAction)) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -87,6 +93,9 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
         try container.encodeIfPresent(localizations, forKey: .localizations)
         if !showWhile.isEmpty {
             try container.encode(showWhile, forKey: .showWhile)
+        }
+        if hideAfterAction {
+            try container.encode(hideAfterAction, forKey: .hideAfterAction)
         }
     }
 }

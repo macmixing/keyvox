@@ -17,7 +17,8 @@ enum PromotionSelector {
         manifest: PromotionManifest,
         audience: PromotionAudience,
         now: Date,
-        previewCampaignID: String?
+        previewCampaignID: String?,
+        hiddenCampaignIDs: Set<String> = []
     ) -> [PromotionCampaign] {
         if let previewCampaignID {
             return manifest.campaigns.filter {
@@ -25,7 +26,12 @@ enum PromotionSelector {
                     && PromotionEligibility.isEligible($0, audience: audience, now: now, ignoresAvailability: true)
             }
         }
-        return PromotionEligibility.eligibleCampaigns(in: manifest, audience: audience, now: now)
+        return PromotionEligibility.eligibleCampaigns(
+            in: manifest,
+            audience: audience,
+            now: now,
+            hiddenCampaignIDs: hiddenCampaignIDs
+        )
     }
 
     static func select(
@@ -33,7 +39,8 @@ enum PromotionSelector {
         audience: PromotionAudience,
         now: Date,
         previousState: PromotionSelectionState?,
-        previewCampaignID: String?
+        previewCampaignID: String?,
+        hiddenCampaignIDs: Set<String> = []
     ) -> (campaign: PromotionCampaign?, state: PromotionSelectionState?) {
         if let previewCampaignID {
             let preview = manifest.campaigns.first {
@@ -46,7 +53,8 @@ enum PromotionSelector {
         let eligibleCampaigns = PromotionEligibility.eligibleCampaigns(
             in: manifest,
             audience: audience,
-            now: now
+            now: now,
+            hiddenCampaignIDs: hiddenCampaignIDs
         )
         guard let firstCampaign = eligibleCampaigns.first else {
             return (nil, nil)

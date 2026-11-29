@@ -13,6 +13,7 @@ public final class PromotionCenter: StatePublishing {
     private var audience: PromotionAudience
     private let previewCampaignID: String?
     private let manifest: PromotionManifest?
+    private let usedCampaignOptions: PromotionUsedCampaignOptions
     private let nowProvider: @Sendable () -> Date
     private var refreshTask: Task<Void, Never>?
 
@@ -22,6 +23,7 @@ public final class PromotionCenter: StatePublishing {
         audience: PromotionAudience,
         previewCampaignID: String? = nil,
         initialManifest: PromotionManifest? = nil,
+        usedCampaignOptions: PromotionUsedCampaignOptions = PromotionUsedCampaignOptions(),
         nowProvider: @escaping @Sendable () -> Date = Date.init
     ) {
         self.repository = repository
@@ -29,7 +31,23 @@ public final class PromotionCenter: StatePublishing {
         self.audience = audience
         self.previewCampaignID = previewCampaignID
         self.manifest = initialManifest
+        self.usedCampaignOptions = usedCampaignOptions
         self.nowProvider = nowProvider
+        switch usedCampaignOptions.forgetting {
+        case .none:
+            break
+        case .all:
+            stateStore.setUsedCampaignIDs([])
+        case .campaigns(let campaignIDs):
+            stateStore.setUsedCampaignIDs(stateStore.usedCampaignIDs().subtracting(campaignIDs))
+        }
+        select()
+    }
+
+    /// Records that a campaign's button was used; a campaign that hides after it stops showing.
+    public func recordAction(forCampaignID campaignID: String) {
+        guard manifest?.campaigns.first(where: { $0.id == campaignID })?.hideAfterAction == true else { return }
+        stateStore.setUsedCampaignIDs(stateStore.usedCampaignIDs().union([campaignID]))
         select()
     }
 
@@ -59,19 +77,22 @@ public final class PromotionCenter: StatePublishing {
             return
         }
         let now = nowProvider()
+        let hiddenCampaignIDs = usedCampaignOptions.showsUsedCampaigns ? [] : stateStore.usedCampaignIDs()
         let selection = PromotionSelector.select(
             manifest: manifest,
             audience: audience,
             now: now,
             previousState: stateStore.selectionState(),
-            previewCampaignID: previewCampaignID
+            previewCampaignID: previewCampaignID,
+            hiddenCampaignIDs: hiddenCampaignIDs
         )
         currentCampaign = selection.campaign
         campaigns = PromotionSelector.campaigns(
             manifest: manifest,
             audience: audience,
             now: now,
-            previewCampaignID: previewCampaignID
+            previewCampaignID: previewCampaignID,
+            hiddenCampaignIDs: hiddenCampaignIDs
         )
         if previewCampaignID == nil {
             stateStore.setSelectionState(selection.state)
