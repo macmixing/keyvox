@@ -166,6 +166,29 @@ final class PromotionSelectionTests: XCTestCase {
         XCTAssertEqual(campaigns.map(\.id), ["future"])
     }
 
+    func testMovesOnFromAScheduledCampaignThatStoppedApplying() {
+        let manifest = PromotionManifest(
+            selection: PromotionSelectionPolicy(mode: .rotating, intervalHours: 72),
+            campaigns: [
+                makeCampaign(id: "first"),
+                makeCampaign(id: "conditional", showWhile: ["setting-off"]),
+                makeCampaign(id: "third"),
+            ]
+        )
+        let previousState = PromotionSelectionState(campaignID: "conditional", selectedAt: now)
+
+        let selection = PromotionSelector.select(
+            manifest: manifest,
+            audience: audience,
+            now: now.addingTimeInterval(60),
+            previousState: previousState,
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(selection.campaign?.id, "third")
+        XCTAssertEqual(selection.state?.campaignID, "third")
+    }
+
     func testScreenActionsNeedAScreenTheAppCanOpen() {
         let manifest = PromotionManifest(
             selection: PromotionSelectionPolicy(mode: .static),

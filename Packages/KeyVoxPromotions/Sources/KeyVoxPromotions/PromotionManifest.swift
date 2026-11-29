@@ -21,11 +21,13 @@ public struct PromotionManifest: Codable, Equatable, Sendable {
         case schemaVersion, selection, campaigns
     }
 
-    /// Reads campaigns one by one, so a campaign this package cannot read drops only itself.
+    /// Reads campaigns one by one, so a campaign this package cannot read drops only itself, and
+    /// shows campaigns without rotating when the selection cannot be read.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
-        selection = try container.decode(PromotionSelectionPolicy.self, forKey: .selection)
+        selection = (try? container.decodeIfPresent(PromotionSelectionPolicy.self, forKey: .selection))
+            ?? PromotionSelectionPolicy(mode: .static)
         campaigns = try container.decode(PromotionLossyList<PromotionCampaign>.self, forKey: .campaigns).elements
     }
 }

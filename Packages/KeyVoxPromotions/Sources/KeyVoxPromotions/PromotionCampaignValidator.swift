@@ -61,11 +61,17 @@ public enum PromotionCampaignValidator {
         }
     }
 
-    /// The campaign with only the languages whose wording is valid.
+    /// The campaign with only the languages whose wording is valid. A share title is left out of
+    /// each language when the campaign has no sharing, so that language's wording still shows.
     static func keepingValidLocalizations(_ campaign: PromotionCampaign) -> PromotionCampaign {
         guard let localizations = campaign.localizations else { return campaign }
-        let valid = localizations.filter { isValid($0.value, in: campaign) }
-        guard valid.count != localizations.count else { return campaign }
+        let fitted = localizations.mapValues { copy in
+            campaign.sharing == nil && copy.sharingTitle != nil
+                ? PromotionLocalizedCopy(title: copy.title, message: copy.message, buttonTitle: copy.buttonTitle)
+                : copy
+        }
+        let valid = fitted.filter { isValid($0.value, in: campaign) }
+        guard valid != localizations else { return campaign }
         return PromotionCampaign(
             id: campaign.id,
             targets: campaign.targets,

@@ -47,9 +47,8 @@ final class PromotionManifestDecoderTests: XCTestCase {
     func testKeepsACampaignWhoseOptionalPartsItCannotRead() throws {
         let optionalParts = """
         "sharing": { "url": 42 },
-        "showWhile": ["known-fact", 7],
         "localizations": {
-          "de": { "title": "Titel", "message": "Nachricht" },
+          "de": { "title": "Titel", "message": "Nachricht", "sharingTitle": "Teilen" },
           "fr": { "title": 3 },
           "es": { "title": " ", "message": "Mensaje" }
         }
@@ -61,8 +60,18 @@ final class PromotionManifestDecoderTests: XCTestCase {
         let campaign = try XCTUnwrap(manifest.campaigns.first)
         XCTAssertEqual(campaign.icon, PromotionIcon(kind: .appBundleIcon))
         XCTAssertNil(campaign.sharing)
-        XCTAssertEqual(campaign.showWhile, ["known-fact"])
         XCTAssertEqual(campaign.localizations.map { Set($0.keys) }, ["de"])
+        XCTAssertNil(campaign.localizations?["de"]?.sharingTitle)
+    }
+
+    func testDropsACampaignWhoseConditionsItCannotRead() throws {
+        let manifest = try PromotionManifestDecoder.decode(manifestData(campaigns: [
+            campaignJSON(id: "text-condition", extra: #""showWhile": "setting-off""#),
+            campaignJSON(id: "number-condition", extra: #""showWhile": ["setting-off", 7]"#),
+            campaignJSON(id: "readable", extra: #""showWhile": ["setting-off"]"#),
+        ]))
+
+        XCTAssertEqual(manifest.campaigns.map(\.id), ["readable"])
     }
 
     func testRotationItCannotUseShowsCampaignsWithoutRotating() throws {
@@ -71,7 +80,10 @@ final class PromotionManifestDecoderTests: XCTestCase {
             #"{ "schemaVersion": 2, "selection": { "mode": "rotating", "intervalHours": 0 }, "campaigns": [] }"#.utf8
         )
 
+        let missingSelection = Data(#"{ "schemaVersion": 2, "campaigns": [] }"#.utf8)
+
         XCTAssertEqual(try PromotionManifestDecoder.decode(unknownMode).selection.mode, .static)
+        XCTAssertEqual(try PromotionManifestDecoder.decode(missingSelection).selection.mode, .static)
         XCTAssertNil(try PromotionManifestDecoder.decode(badInterval).selection.interval)
     }
 

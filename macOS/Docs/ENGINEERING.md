@@ -314,7 +314,7 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
 
 - `AppServiceRegistry` creates `PromotionCenter` with the Mac audience, current app version, shared defaults, and runtime-selected bundled or remote manifest source.
 - `KeyVoxPromotions` owns manifest decoding, remote retrieval, cached and bundled fallback, platform/version/date eligibility, deterministic fixed or rotating selection, and persisted selection state.
-- The manifest is read leniently: a campaign that cannot be read or fails validation drops alone, and unreadable optional parts (icon, sharing, one language's translation, rotation settings) fall back instead of dropping the campaign.
+- The manifest is read leniently: a campaign that cannot be read or fails validation drops alone, and unreadable optional parts (icon, sharing, one language's translation, rotation settings) fall back instead of dropping the campaign; a `showWhile` that cannot be read drops its campaign.
 - A campaign's button is a web page or a named app screen, and a campaign shows only while its `showWhile` facts hold. The Mac reports no app screens or facts, so only web campaigns without conditions reach it.
 - `PromotionCenter.campaigns` lists every campaign the user can browse and `PromotionCenter.currentCampaign` is the scheduled one. `MacPromotionCarousel` shows them, opening on the scheduled campaign, and views do not duplicate campaign selection rules.
 - A refresh updates the repository cache for a later center initialization; the current center keeps the campaign selected from its startup manifest.

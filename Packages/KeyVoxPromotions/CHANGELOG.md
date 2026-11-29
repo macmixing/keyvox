@@ -14,11 +14,12 @@ Campaigns can open a screen in the app, show only while they still apply, and be
 
 - Raised the manifest `schemaVersion` to `2`. Hosts that read version `1` keep their cached or bundled campaigns until they update.
 - Read campaigns one by one: a campaign that cannot be read, fails `PromotionCampaignValidator`, or repeats an earlier ID is dropped alone instead of rejecting the manifest.
-- Let optional parts fall back instead of dropping a campaign: an unreadable icon becomes the app icon, unreadable sharing is left out, an unreadable or invalid translation drops only that language, unreadable `showWhile` entries are skipped, and a rotation mode or interval that cannot be used shows campaigns without rotating.
+- Let optional parts fall back instead of dropping a campaign: an unreadable icon becomes the app icon, unreadable sharing is left out along with each translation's share title, an unreadable or invalid translation drops only that language, and a missing or unusable rotation setting shows campaigns without rotating. A `showWhile` that cannot be read drops its campaign, so an unknown condition never lets it show.
 - Skipped targets for platforms the package does not know instead of dropping the campaign.
 - Changed `PromotionAction` to a web page (`.web`) or a named app screen (`.screen`); a campaign whose screen the host does not list is not shown.
 - Added `showWhile` to campaigns, facts that must all hold for the campaign to show.
 - Added the screens and facts a host reports to `PromotionAudience`, the browsable `PromotionCenter.campaigns`, and `PromotionCenter.updateFacts(_:)`, which re-selects when the facts change.
+- When the scheduled campaign stops applying, rotation moves on to the next campaign in manifest order instead of starting over at the first.
 - Gave every iOS campaign a button: the languages, Classic theme, keyboard settings, and Compact Keys campaigns open Keyboard settings or Keyboard languages, and the text replacement campaign opens the iPhone Settings app.
 - Showed the languages, Classic theme, and Compact Keys campaigns only while they still apply.
 - Retitled the iOS languages campaign "Type and swipe in your voice" and translated the new title and every new button title into German, Spanish, and French.

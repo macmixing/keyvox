@@ -49,9 +49,10 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
     }
 
     /// Reads leniently, so only what the campaign cannot show without drops it: its ID, title,
-    /// message, button, and dates. A platform this package does not know is skipped, an icon it
-    /// cannot read becomes the app icon, sharing it cannot read is left out, and wording for a
-    /// language it cannot read is left out for that language alone.
+    /// message, button, dates, and conditions, since a condition it cannot read must not let the
+    /// campaign show. A platform this package does not know is skipped, an icon it cannot read
+    /// becomes the app icon, sharing it cannot read is left out, and wording for a language it
+    /// cannot read is left out for that language alone.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
@@ -68,8 +69,7 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
             PromotionLossyDictionary<PromotionLocalizedCopy>.self,
             forKey: .localizations
         ))?.flatMap { $0.values.isEmpty ? nil : $0.values }
-        showWhile = (try? container.decodeIfPresent(PromotionLossyList<String>.self, forKey: .showWhile))?
-            .elements ?? []
+        showWhile = try container.decodeIfPresent([String].self, forKey: .showWhile) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
