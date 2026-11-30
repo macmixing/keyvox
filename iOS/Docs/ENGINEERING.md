@@ -553,7 +553,7 @@ Shared rules:
 - Add Shortcut invokes `DictationShortcutInstaller`; after the first request, the guided CTA becomes Next so returning from Shortcuts does not reopen installation automatically
 - Open Settings invokes `DictationShortcutSettingsOpener`; after the first request, the guided CTA becomes Next so returning from Settings preserves progress
 - onboarding Skip and the final page's Set Up Keyboard action both clear the pending Shortcut route and record the pending keyboard language step; on iPad, Add Shortcut becomes Set Up Keyboard after installation was requested
-- returning from the keyboard language step reopens the final page with its step already done
+- returning from the keyboard language step shows the guide on the page the user left it: the final page after finishing the guide, or the page Skip was tapped on; after a relaunch the guide reopens on the final page with its step already done
 - page indicator navigation moves only one page per action and exposes VoiceOver adjustable previous/next behavior
 - the onboarding and browsing presentations use an inline navigation title; browsing pages span the full screen width with safe-area padding inside each page so neighboring pages never show beside the current one
 - on iPad the intro page's content and the bottom action area sit in the app's readable-width column, and each video is kept no taller than its page
@@ -571,7 +571,7 @@ Shared rules:
 - `OnboardingKeyboardLanguagesScreen` comes after the Shortcut guide and before keyboard enablement, so the keyboard already types in the user's languages and layouts when it is first turned on
 - it shows the same keyboard language settings as the Languages settings screen through the shared `KeyboardLanguagesSettingsContent`: the Languages and Layout cards, the full-screen keyboard language list, and, while more than one language is selected, the language switch video and the warning line saying how to switch
 - choices save as they are made, exactly as in Settings; Continue only moves on to keyboard enablement
-- Back returns to the guide's final page (Action Button Demo Handoff on iPhone, Add Shortcut on iPad)
+- Back returns to the Shortcut guide on the page the user left it, or on its final page (Action Button Demo Handoff on iPhone, Add Shortcut on iPad) with its step already done after a relaunch
 
 ### Keyboard Enablement Contract
 

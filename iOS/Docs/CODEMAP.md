@@ -1235,7 +1235,7 @@ Packages/
   - Persisted onboarding state for welcome, language selection, the Dictation Shortcut setup handoff, the keyboard language step, keyboard setup/tour continuation, and full completion.
   - Owns the selected onboarding language separately from completion so returning to the picker restores the exact checkmark.
   - Also owns launch-scoped route flags, forced onboarding/Shortcut setup entry, pending keyboard, keyboard language, and Shortcut setup state, and post-completion suppression.
-  - Records the keyboard-tour handoff after the guided Shortcut pages and arms it when the KeyVox keyboard becomes enabled in system settings.
+  - Records the keyboard-tour handoff when the keyboard language step continues to keyboard enablement and arms it when the KeyVox keyboard becomes enabled in system settings.
   - Publishes `hasResolvedPersistentState`: when protected data is unavailable at launch and no completion value can be read, it defers to a later resolution that rereads the persisted onboarding values without writing them back.
 - `KeyVox iOS/Views/Onboarding/OnboardingFlowView.swift`
   - Stack-based onboarding router: welcome -> language -> setup -> Dictation Shortcut setup -> keyboard languages -> keyboard enablement -> keyboard tour.
@@ -1274,7 +1274,7 @@ Packages/
   - Reusable bundled-video player with readiness binding and explicit play/pause control.
   - Pauses and seeks inactive pages to the start, restarts when they become active, and resumes active playback after app activation.
 - `KeyVox iOS/Views/Onboarding/OnboardingKeyboardLanguagesScreen.swift`
-  - Onboarding step between the Shortcut guide and keyboard enablement: a title and instructions over the shared keyboard language settings (`KeyboardLanguagesSettingsContent`), with Continue moving on to keyboard enablement and Back returning to the guide's final step.
+  - Onboarding step between the Shortcut guide and keyboard enablement: a title and instructions over the shared keyboard language settings (`KeyboardLanguagesSettingsContent`), with Continue moving on to keyboard enablement and Back returning to the Shortcut guide on the page the user left it.
 - `KeyVox iOS/Views/Onboarding/OnboardingEnableKeyboardScreen.swift`
   - Dedicated screen after the keyboard language step that demonstrates enabling the KeyVox keyboard and Full Access, opens app keyboard settings, resumes into the keyboard tour when enablement is detected, and returns to the keyboard language step from Back.
   - In a translated app, shows a caption under the video that names the Keyboards and Allow Full Access steps in the user's language.
