@@ -92,6 +92,47 @@
       }
     },
     {
+      "id": "ios-split-keyboard",
+      "targets": [
+        {
+          "platform": "ios",
+          "minimumAppVersion": "1.7.2"
+        }
+      ],
+      "icon": {
+        "kind": "systemImage",
+        "name": "rectangle.split.2x1"
+      },
+      "title": "Split the keyboard",
+      "message": "Unfold your iPhone and turn it sideways, then spread two fingers on the keys to type with your thumbs. Pinch to bring them back together.",
+      "showWhile": [
+        "device-has-hinge"
+      ],
+      "dismissible": true,
+      "localizations": {
+        "de": {
+          "title": "Teile die Tastatur in zwei Hälften",
+          "message": "Öffne dein iPhone, drehe es ins Querformat und ziehe zwei Finger auf den Tasten auseinander, um mit den Daumen zu tippen. Ziehe die Finger zusammen, um die Tastatur wieder zusammenzuführen."
+        },
+        "es": {
+          "title": "Divide el teclado",
+          "message": "Abre tu iPhone y ponlo en horizontal. Separa dos dedos sobre las teclas para escribir con los pulgares. Júntalos para volver a unir el teclado."
+        },
+        "es-419": {
+          "title": "Separa el teclado",
+          "message": "Abre tu iPhone y ponlo en posición horizontal. Separa dos dedos sobre las teclas para escribir con los pulgares. Júntalos para volver a unir el teclado."
+        },
+        "fr": {
+          "title": "Dissociez le clavier",
+          "message": "Ouvrez votre iPhone et placez-le en mode paysage, puis écartez deux doigts sur les touches pour taper avec les pouces. Resserrez-les pour réunir le clavier."
+        },
+        "fr-CA": {
+          "title": "Dissociez le clavier",
+          "message": "Ouvrez votre iPhone et tenez-le en orientation paysage, puis écartez deux doigts sur les touches pour taper avec les pouces. Pincez pour réunir le clavier."
+        }
+      }
+    },
+    {
       "id": "ios-classic-theme",
       "targets": [
         {
