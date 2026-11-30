@@ -121,6 +121,8 @@ extension KeyboardViewController {
         case let .character(value):
             return applyPickedWordSpace(value, typesExactly: activation.isHeldKeyChoice)
                 ?? applySwipedWordSpace(activation)
+        case .delete where activation.isRepeat == false:
+            return deleteSwipedWord()
         default:
             return nil
         }
