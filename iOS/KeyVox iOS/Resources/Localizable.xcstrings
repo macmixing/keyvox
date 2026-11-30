@@ -7566,41 +7566,6 @@
         }
       }
     },
-    "KeyVox is now ready, anywhere you type." : {
-      "comment" : "Message on the last page of the onboarding keyboard tour. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ist jetzt bereit – überall, wo du tippst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ya está listo allí donde escribas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ya está listo allí donde escribas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox est prêt, partout où vous tapez."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox est prêt, partout où vous tapez."
-          }
-        }
-      }
-    },
     "KeyVox is preparing to speak..." : {
       "comment" : "Status on the Home tab Speak Copied Text card while audio is being generated. KeyVox is a brand name and stays in English.",
       "localizations" : {

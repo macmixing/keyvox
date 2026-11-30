@@ -42,19 +42,10 @@ struct OnboardingKeyboardTourSceneAView: View {
     }
 
     struct GuidanceView: View {
-        private enum Metrics {
-            static let fontSize: CGFloat = 17
-            static let lineSpacing: CGFloat = 1
-        }
-
         var body: some View {
-            Text("Tap & hold the Globe, \n then select KeyVox.", comment: "Instruction in the onboarding keyboard tour for switching to the KeyVox keyboard; keep the line break. Globe is the keyboard switch key, use Apple's official name for it in this language. KeyVox is a brand name and stays in English.")
-                .font(.appFont(Metrics.fontSize, variant: .light))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .lineSpacing(Metrics.lineSpacing)
-                .lineLimit(2)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+            OnboardingKeyboardTourGuidanceText(
+                text: Text("Tap & hold the Globe, \n then select KeyVox.", comment: "Instruction in the onboarding keyboard tour for switching to the KeyVox keyboard; keep the line break. Globe is the keyboard switch key, use Apple's official name for it in this language. KeyVox is a brand name and stays in English.")
+            )
         }
     }
 

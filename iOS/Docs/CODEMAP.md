@@ -442,6 +442,7 @@ iOS/
 │   │   │   ├── OnboardingStepRow.swift
 │   │   │   ├── OnboardingWelcomeScreen.swift
 │   │   │   └── Tour/
+│   │   │       ├── OnboardingKeyboardTourGuidanceText.swift
 │   │   │       ├── OnboardingKeyboardTourSceneAView.swift
 │   │   │       ├── OnboardingKeyboardTourSceneBView.swift
 │   │   │       ├── OnboardingKeyboardTourSceneCView.swift

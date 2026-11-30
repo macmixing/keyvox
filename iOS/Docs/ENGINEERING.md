@@ -610,6 +610,10 @@ Rules:
 - on iPad the input keeps to the app's readable content width
 - it is driven by `OnboardingKeyboardTourState` scene progression (`a` -> `b` -> `c`)
 - scene A uses the bundled `Resources/Onboarding/KeyVoxKeyboardSelection.mov` animation; the removed keyboard-menu image sequence is not part of the current flow
+- each scene keeps its own bottom padding, so a scene's area does not change while it slides out; scenes B and C fill the whole space between the bottom of the top bar and the top of the text box, using the text box's measured height
+- scene B centers the animated logo in that space with "Tap the microphone & speak." above it; a hidden copy of the instruction below the logo keeps the logo centered while the instruction keeps its place
+- in scene B, "Tap again to transcribe." sits inside the text box, as scene A's Globe instruction does, and leaves the moment any text lands in the box
+- scene C centers the check mark and "You're all set" in that space
 - the final completion action is disabled until the user has both shown the KeyVox keyboard and completed a first non-empty transcription while the tour is active
 - stale old keyboard-ready state must not be enough to finish onboarding
 - completing the keyboard tour clears the pending keyboard-tour handoff and completes onboarding directly

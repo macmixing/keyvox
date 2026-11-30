@@ -25,6 +25,7 @@ struct OnboardingKeyboardTourScreen: View {
     @State private var tourState = OnboardingKeyboardTourState()
     @State private var previousScene = OnboardingKeyboardTourState.Scene.a
     @State private var isInputBarVisible = true
+    @State private var inputBarHeight: CGFloat = 0
     @StateObject private var keyboardObserver = KeyboardObserver()
     @StateObject private var keyboardAccessProbe: OnboardingKeyboardAccessProbe
 
@@ -41,11 +42,10 @@ struct OnboardingKeyboardTourScreen: View {
                 .overlay {
                     // Keep scene content on its own overlay layer so it cannot
                     // participate in the input bar's layout when scene copy grows.
-                    sceneContent
+                    sceneContent(for: geometry)
                         .dynamicTypeSize(...Metrics.maximumDynamicTypeSize)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                         .padding(.horizontal, AppTheme.screenPadding)
-                        .padding(.bottom, sceneBottomPadding(for: geometry))
                 }
                 .overlay(alignment: .bottom) {
                     if isInputBarVisible {
@@ -128,15 +128,21 @@ struct OnboardingKeyboardTourScreen: View {
         }
     }
 
-    private var sceneContent: some View {
+    /// Each scene keeps its own bottom padding, so a scene's area doesn't change while it slides
+    /// out. The dictation and success scenes fill the whole space between the top bar and the
+    /// text box.
+    private func sceneContent(for geometry: GeometryProxy) -> some View {
         Group {
             switch tourState.scene {
             case .a:
                 OnboardingKeyboardTourSceneAView()
+                    .padding(.bottom, sceneABottomPadding(for: geometry))
             case .b:
                 OnboardingKeyboardTourSceneBView()
+                    .padding(.bottom, inputBarClearance(for: geometry))
             case .c:
                 OnboardingKeyboardTourSceneCView()
+                    .padding(.bottom, inputBarClearance(for: geometry))
             }
         }
         .id(tourState.scene)
@@ -196,9 +202,19 @@ struct OnboardingKeyboardTourScreen: View {
                         .padding(.leading, 20)
                 }
                 .allowsHitTesting(false)
+            } else if tourState.scene == .b, text.isEmpty {
+                // Leaves the moment dictated text lands in the box.
+                OnboardingKeyboardTourSceneBView.GuidanceView()
+                    .padding(.horizontal, AppTheme.cardPadding)
+                    .allowsHitTesting(false)
             }
         }
         .frame(width: inputBarWidth(for: geometry))
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            inputBarHeight = height
+        }
     }
 
     /// The window's width less the screen padding, kept to the readable content width on iPad.
@@ -215,11 +231,18 @@ struct OnboardingKeyboardTourScreen: View {
         return max(0, keyboardObserver.keyboardHeight - geometry.safeAreaInsets.bottom)
     }
 
-    private func sceneBottomPadding(for geometry: GeometryProxy) -> CGFloat {
+    private func sceneABottomPadding(for geometry: GeometryProxy) -> CGFloat {
         keyboardLift(for: geometry)
             + Metrics.inputBarHeight
             + Metrics.inputBarBottomSpacing
             + Metrics.sceneBottomSpacing
+    }
+
+    /// The distance from the bottom of the screen to the top of the text box.
+    private func inputBarClearance(for geometry: GeometryProxy) -> CGFloat {
+        keyboardLift(for: geometry)
+            + Metrics.inputBarBottomSpacing
+            + inputBarHeight
     }
 
     private func refreshAfterKeyboardPresentation() {
