@@ -7,6 +7,7 @@ enum KeyboardLanguagesSettingsCopy {
     static func languageCount(_ count: Int) -> String {
         String(localized: "\(count) Languages", comment: "Value of the keyboard Languages setting when the keyboard types in several languages. %lld is how many; use plural forms.")
     }
+    static let languagesDescription = String(localized: "Choose more than one to switch between them from the keyboard anytime.", comment: "Description under the keyboard Languages setting, shown in the KeyVox app's keyboard Languages settings and during onboarding: choosing several typing languages lets the user switch between them from the KeyVox keyboard whenever they want. \"them\" refers to the languages.")
     static let changeLanguagesTitle = String(localized: "Change", comment: "Button on the keyboard Languages setting that opens the list of keyboard languages.")
     static let layoutTitle = String(localized: "Layout", comment: "Title of the keyboard setting showing the letter layout, such as QWERTY, of the keyboard's only language.")
     static let layoutsTitle = String(localized: "Layouts", comment: "Title of the keyboard setting that chooses the letter layout, such as QWERTY, of each language when the keyboard has several languages.")

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The Languages card of the keyboard's Languages settings: the typing language by name when there
-/// is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen`.
+/// is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen`, and a
+/// description saying that several languages can be switched between from the keyboard.
 struct KeyboardLanguagesCard: View {
     @Environment(\.appHaptics) private var appHaptics
     let selection: KeyboardTypingLanguageSelection
@@ -12,7 +13,8 @@ struct KeyboardLanguagesCard: View {
             SettingsValueRow(
                 icon: "globe",
                 title: KeyboardLanguagesSettingsCopy.screenTitle,
-                value: value
+                value: value,
+                description: KeyboardLanguagesSettingsCopy.languagesDescription
             ) {
                 Button {
                     appHaptics.light()

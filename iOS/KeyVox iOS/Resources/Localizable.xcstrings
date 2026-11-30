@@ -2537,6 +2537,41 @@
         }
       }
     },
+    "Choose more than one to switch between them from the keyboard anytime." : {
+      "comment" : "Description under the keyboard Languages setting, shown in the KeyVox app's keyboard Languages settings and during onboarding: choosing several typing languages lets the user switch between them from the KeyVox keyboard whenever they want. \"them\" refers to the languages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle mehrere Sprachen aus, um die Sprache jederzeit über die Tastatur zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige más de uno para cambiar de idioma desde el teclado cuando quieras."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige más de uno para cambiar de idioma desde el teclado cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez-en plusieurs pour passer de l’une à l’autre depuis le clavier à tout moment."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez-en plusieurs pour passer de l’une à l’autre depuis le clavier à tout moment."
+          }
+        }
+      }
+    },
     "Choose the language KeyVox uses for dictation." : {
       "comment" : "Description under the dictation Language setting when Whisper is the active model. KeyVox is a brand name and stays in English.",
       "localizations" : {
