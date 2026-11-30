@@ -936,6 +936,14 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(matcher.apply(to: input).text, input)
     }
 
+    func testDoesNotJoinSpacedLetterWhosePronunciationDiffersFromEntryHead() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Cueboard")])
+        let input = "I used K board."
+
+        XCTAssertEqual(matcher.apply(to: input).text, input)
+    }
+
     func testDoesNotReplaceKeyboardWithDictionaryBrandWhenWordAlreadyLexiconKnown() async {
         let matcher = DictionaryMatcher(
             lexicon: PronunciationLexicon.shared,
