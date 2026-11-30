@@ -437,6 +437,7 @@ iOS/
 │   │   │   ├── OnboardingKeyboardLanguagesScreen.swift
 │   │   │   ├── OnboardingLanguageScreen.swift
 │   │   │   ├── OnboardingLogoPopInSequence.swift
+│   │   │   ├── OnboardingNavigationStack.swift
 │   │   │   ├── OnboardingSetupScreen.swift
 │   │   │   ├── OnboardingStepRow.swift
 │   │   │   ├── OnboardingWelcomeScreen.swift

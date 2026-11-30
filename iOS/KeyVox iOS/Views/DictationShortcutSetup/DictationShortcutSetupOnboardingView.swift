@@ -36,7 +36,7 @@ struct DictationShortcutSetupOnboardingView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        OnboardingNavigationStack {
             ZStack {
                 AppTheme.screenBackground
                     .ignoresSafeArea()

@@ -36,7 +36,7 @@ struct OnboardingSetupScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        OnboardingNavigationStack {
             AppScrollScreen {
                 VStack(alignment: .center, spacing: 16) {
                     VStack(spacing: 4) {

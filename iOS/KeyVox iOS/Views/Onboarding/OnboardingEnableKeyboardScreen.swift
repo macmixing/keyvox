@@ -17,7 +17,7 @@ struct OnboardingEnableKeyboardScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        OnboardingNavigationStack {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {

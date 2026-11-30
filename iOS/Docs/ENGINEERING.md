@@ -512,6 +512,8 @@ Current onboarding order is:
 6. keyboard enablement
 7. keyboard tour
 
+`OnboardingFlowView` slides each new screen in from the trailing edge over the one before it. The screens with a navigation bar (setup, the Shortcut guide, keyboard languages, and keyboard enablement) wrap their content in `OnboardingNavigationStack` rather than a plain `NavigationStack`: a sliding navigation stack works out its side safe areas from where it sits on screen at that moment, so on a display with a side safe area, such as the folded iPhone Duo's status column, its content would get narrower or wider while it moves and its text would re-wrap during the slide. `OnboardingNavigationStack` lays the content out at the width the screen settles at, measured outside the navigation stack, so the width stays the same for the whole slide.
+
 ### Language Selection Contract
 
 - onboarding lists the Whisper Base language catalog plus Auto Detect before model download
