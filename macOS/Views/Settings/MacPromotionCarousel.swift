@@ -9,8 +9,6 @@ struct MacPromotionCarousel: View {
     private static let pageSpacing: CGFloat = 16
 
     let campaigns: [PromotionCampaign]
-    /// The campaign that leads; the carousel opens on it and moves to it when only it changes.
-    let leadingCampaignID: String?
     @State private var selectedCampaignID: String?
     /// The width of one card, for sliding pages on systems without paged scrolling.
     @State private var pageWidth: CGFloat = 0
@@ -29,7 +27,6 @@ struct MacPromotionCarousel: View {
         onDismiss: @escaping (String) -> Void
     ) {
         self.campaigns = campaigns
-        self.leadingCampaignID = leadingCampaignID
         self.onAction = onAction
         self.onDismiss = onDismiss
         _selectedCampaignID = State(initialValue: leadingCampaignID ?? campaigns.first?.id)
@@ -58,13 +55,6 @@ struct MacPromotionCarousel: View {
         // The capture holds the IDs from before the change.
         .onChange(of: campaigns.map(\.id)) { [oldIDs = campaigns.map(\.id)] newIDs in
             keepSelection(from: oldIDs, to: newIDs)
-        }
-        // Only the leading campaign changed, as when the app comes back to the front: open on it. A
-        // changed list keeps the shown card instead.
-        .onChange(of: PromotionLead(campaignIDs: campaigns.map(\.id), leadingID: leadingCampaignID)) {
-            [old = PromotionLead(campaignIDs: campaigns.map(\.id), leadingID: leadingCampaignID)] new in
-            guard old.changesOnlyLead(to: new) else { return }
-            selectedCampaignID = new.leadingID
         }
     }
 

@@ -200,7 +200,6 @@ KeyVox/
 │   │   └── Sources/KeyVoxPromotions/
 │   │       ├── PromotionCampaignValidator.swift
 │   │       ├── PromotionCenter*.swift
-│   │       ├── PromotionLead.swift
 │   │       ├── PromotionLossyList.swift
 │   │       ├── PromotionManifest*.swift
 │   │       ├── PromotionEligibility.swift
@@ -325,7 +324,7 @@ KeyVox/
 - `Packages/KeyVoxState/Sources/KeyVoxState/StateValue.swift`
   - Keeps shared service state portable while mapping directly to `Published` and `ObservableObject` on Apple platforms; `WhisperService`, `ParakeetService`, `DictionaryStore`, and `PromotionCenter` use this boundary.
 - `Packages/KeyVoxPromotions/Sources/KeyVoxPromotions/`
-  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, choosing the leading campaign and passing lasting campaigns' turns as the app comes back from the background, persisted state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` and `PromotionCenter.campaigns` values.
+  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, choosing the leading campaign and passing lasting campaigns' turns on each cold launch, persisted state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` and `PromotionCenter.campaigns` values.
   - Reads the manifest leniently, so a campaign it cannot read drops alone and unreadable optional parts fall back; a campaign's button opens a web page or a named app screen, and it shows only while its `showWhile` facts hold for the host's `PromotionAudience`.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxVoiceActivity/`
   - Owns the shared VAD protocol, standard configuration, Silero resource, actor-isolated detector, and speech-segment results used by Whisper and Parakeet, plus the live detector that follows speech probability window by window, and the whisper.cpp console filter it installs, for the live meter.
@@ -1074,7 +1073,7 @@ KeyVox/
 - `Views/Settings/SettingsView+Home.swift`
   - Home tab container with Words per week, promotion carousel, and last transcription cards; campaign selection remains owned by `PromotionCenter`.
 - `Views/Settings/MacPromotionCarousel.swift`
-  - Shows `PromotionCenter.campaigns` one card at a time with page dots, opening on `PromotionCenter.currentCampaign` and moving to it when only the lead changes; cards slide out of view at the Home page's column edges, keep their own heights, and the carousel resizes to the card it settles on, moving to the neighboring card when the shown one stops showing. It swipes with the trackpad on macOS 15 and later and slides to the card a dot picks on earlier systems, and shows a single campaign as a plain card.
+  - Shows `PromotionCenter.campaigns` one card at a time with page dots, opening on `PromotionCenter.currentCampaign`; cards slide out of view at the Home page's column edges, keep their own heights, and the carousel resizes to the card it settles on, moving to the neighboring card when the shown one stops showing. It swipes with the trackpad on macOS 15 and later and slides to the card a dot picks on earlier systems, and shows a single campaign as a plain card.
 - `Views/Settings/MacPageIndicator.swift`
   - Yellow page dots for the Mac; clicking a dot jumps to its page, with VoiceOver adjustable actions.
 - `Views/Settings/MacPromotionCard.swift`

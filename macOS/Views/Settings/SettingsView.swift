@@ -153,10 +153,7 @@ struct SettingsView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            promotionCenter.appDidBecomeActive()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
-            promotionCenter.appDidEnterBackground()
+            promotionCenter.refresh()
         }
         .onDisappear {
             if hasVisitedDictionaryTab {
