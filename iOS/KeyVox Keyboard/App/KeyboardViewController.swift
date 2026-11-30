@@ -598,6 +598,7 @@ final class KeyboardViewController: UIInputViewController {
     func handleMicTap() {
         // A dictation waits until a restyle or other change to the latest one has landed.
         guard !dictationChangeController.isApplyingChange else { return }
+        finishPendingSwipe()
         endSwipedWordDeletion()
         interactionHaptics.emitMediumIfEnabled()
         switch keyboardState {
