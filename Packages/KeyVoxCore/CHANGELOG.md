@@ -14,8 +14,8 @@ A spoken letter followed by a word no longer turns into a dictionary entry that 
 
 - Stopped a single letter and the word after it from joining into an entry when the letter is pronounced differently from the part of the entry before that word, such as `G board` or `K board` becoming `Cueboard`. A letter pronounced the same still joins, so `Q Board` still becomes `Cueboard`, and entries that start with the letter itself still join, such as `X code` becoming `Xcode`.
 - Added regression coverage for spaced letters pronounced differently from the entry and for entries that start with the spoken letter.
-- Removed the hyphens from laughter that a model writes with them, so `ha-ha` becomes `haha` and longer runs such as `ha-ha-ha` follow the same cleanup as their spaced versions. Words that only contain those letters, such as `aha-ha` or `ha-hat`, keep their hyphens.
-- Added regression coverage for hyphenated laughter and for hyphenated words that are not laughter.
+- Removed the hyphens from laughter that a model writes with them, so `ha-ha` becomes `haha` and longer runs such as `ha-ha-ha` follow the same cleanup as their spaced versions. Words that only contain those letters, such as `aha-ha`, `ha-hat`, or `mwa-ha-ha`, and laughter inside email and web addresses keep their hyphens.
+- Added regression coverage for hyphenated laughter, hyphenated words that are not laughter, and addresses that contain laughter.
 
 ### Notes
 
