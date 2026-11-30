@@ -1,6 +1,10 @@
 import Foundation
 
 public struct LaughterNormalizer {
+    private static let hyphenatedLaughterRegex = try? NSRegularExpression(
+        pattern: #"\b(?:ha)+(?:-(?:ha)+)+\b"#,
+        options: [.caseInsensitive]
+    )
     private static let laughterPairRegex = try? NSRegularExpression(
         pattern: #"\bha\s+ha\b"#,
         options: [.caseInsensitive]
@@ -24,10 +28,27 @@ public struct LaughterNormalizer {
     public func normalize(in text: String) -> String {
         guard !text.isEmpty else { return text }
 
-        let pairNormalized = normalizeLaughterPairs(in: text)
+        let hyphensRemoved = removeLaughterHyphens(in: text)
+        let pairNormalized = normalizeLaughterPairs(in: hyphensRemoved)
         let spamCollapsed = collapseLaughterSpam(in: pairNormalized)
         let tripletExpanded = expandTripletShorthand(in: spamCollapsed)
         return normalizeUppercaseReactionTokens(in: tripletExpanded)
+    }
+
+    private func removeLaughterHyphens(in text: String) -> String {
+        guard let regex = Self.hyphenatedLaughterRegex else { return text }
+
+        let nsText = text as NSString
+        let fullRange = NSRange(location: 0, length: nsText.length)
+        let matches = regex.matches(in: text, options: [], range: fullRange)
+        guard !matches.isEmpty else { return text }
+
+        let mutable = NSMutableString(string: text)
+        for match in matches.reversed() {
+            let run = nsText.substring(with: match.range)
+            mutable.replaceCharacters(in: match.range, with: run.replacingOccurrences(of: "-", with: " "))
+        }
+        return mutable as String
     }
 
     private func normalizeLaughterPairs(in text: String) -> String {
