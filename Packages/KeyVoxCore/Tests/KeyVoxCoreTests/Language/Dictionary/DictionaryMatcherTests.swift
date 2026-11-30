@@ -944,6 +944,20 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(matcher.apply(to: input).text, input)
     }
 
+    func testJoinsSpacedLetterIntoEntryThatStartsWithThatLetter() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Xcode")])
+
+        XCTAssertEqual(matcher.apply(to: "Open X code now.").text, "Open Xcode now.")
+    }
+
+    func testJoinsHyphenatedLetterIntoEntryThatStartsWithThatLetter() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "FDroid")])
+
+        XCTAssertEqual(matcher.apply(to: "Install F-droid now.").text, "Install FDroid now.")
+    }
+
     func testDoesNotReplaceKeyboardWithDictionaryBrandWhenWordAlreadyLexiconKnown() async {
         let matcher = DictionaryMatcher(
             lexicon: PronunciationLexicon.shared,
