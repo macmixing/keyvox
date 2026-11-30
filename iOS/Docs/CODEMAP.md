@@ -397,6 +397,7 @@ iOS/
 │   │   │   ├── HomeTabView.swift
 │   │   │   ├── IOSPromotionCard.swift
 │   │   │   ├── IOSPromotionCarousel.swift
+│   │   │   ├── IOSPromotionPageTargetBehavior.swift
 │   │   │   ├── LastTranscriptionCardView.swift
 │   │   │   └── TTS/
 │   │   │       ├── HomeTabView+TTS.swift
@@ -1147,7 +1148,7 @@ Packages/
 - `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`
   - Opens a promotion screen: Settings pages through `AppTabRouter.openSettings(path:)`, and the iPhone Settings app through `DictationShortcutSettingsOpener`.
 - `KeyVox iOS/App/Promotions/IOSPromotionFact.swift`
-  - The facts campaigns can show while, read from `AppSettingsStore`: the keyboard uses its default theme or has Compact Keys off; publishes them whenever the settings change.
+  - The facts campaigns can show while, read from `AppSettingsStore`: the keyboard types in one language, uses its default theme, or has Compact Keys off; publishes them whenever the settings change.
 - `KeyVox iOS/App/Composition/AppServiceRegistry.swift`
   - Main composition root.
   - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
@@ -1667,7 +1668,8 @@ Packages/
 - `KeyVox iOS/Views/HomeTabView/`
   - Filesystem-grouped Home feature surface.
   - `HomeTabView.swift` owns the weekly stats card, promotion carousel placement, last transcription card, Home-level state, and debug-only diagnostics.
-  - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height and the carousel is as tall as the tallest card on screen, measured from its scroll position, so no card is ever cut off, the page dots follow the card that fills the carousel, and the shown card is kept when campaigns are added or removed. It shows a single campaign as a plain card.
+  - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height and the carousel is as tall as the tallest card on screen, measured from its scroll position, so no card is ever cut off, taking the height of the card a released swipe or tapped dot is heading to as soon as it is known, the page dots follow the card that fills the carousel, and the shown card is kept when campaigns are added or removed. It shows a single campaign as a plain card.
+  - `IOSPromotionPageTargetBehavior.swift` pages the carousel one card at a time, lining a released swipe up with a card and keeping it within one card of where it began, and reports the card it settles on so the carousel can size to it before the scroll ends.
   - `IOSPromotionCard.swift` renders one campaign supplied by `PromotionCenter` and performs its button, reporting its use to `PromotionCenter.recordAction(forCampaignID:)` first: a web action opens the page, a screen action goes through `IOSPromotionScreenOpener`. A `dismissible` campaign gets a close button in the card's corner, as on sheets, which hides it through `PromotionCenter.dismissCampaign(withID:)`, and its title wraps before that button; the card does not perform manifest selection or eligibility checks.
   - `KeyVox iOS/Views/Components/App/AppTintedScrollView.swift`, `KeyVox iOS/Views/Components/App/AppScrollMetrics.swift`, and `KeyVox iOS/Views/Components/App/AppTintedScrollIndicator.swift` own the reusable hidden-native-scroll-indicator wrapper and custom tinted scroll thumb used by Home scrollable text surfaces.
   - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
