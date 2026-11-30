@@ -66,6 +66,11 @@ struct AnimatedWaveHeader<Trailing: View>: View {
 }
 
 // MARK: - Settings Card
+/// The space inside a `SettingsCard`'s edges.
+enum SettingsCardMetrics {
+    static let contentPadding: CGFloat = 16
+}
+
 struct SettingsCard<Content: View>: View {
     let content: Content
     let fillColor: Color
@@ -83,7 +88,7 @@ struct SettingsCard<Content: View>: View {
     
     var body: some View {
         content
-            .padding(16)
+            .padding(SettingsCardMetrics.contentPadding)
             .background(
                 RoundedRectangle(cornerRadius: 16)
                     .fill(fillColor)

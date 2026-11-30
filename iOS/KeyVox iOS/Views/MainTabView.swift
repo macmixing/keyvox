@@ -114,6 +114,10 @@ struct MainTabView: View {
                 settingsPath = []
             }
         }
+        .onChange(of: appTabRouter.settingsPathRequest) { _, request in
+            guard let request else { return }
+            settingsPath = request.path
+        }
         .onChange(of: selectedTab, initial: false) { oldTab, newTab in
             guard appTabRouter.consumeShouldSuppressNextSelectionHaptic() == false else {
                 return

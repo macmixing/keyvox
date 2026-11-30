@@ -6,43 +6,72 @@ final class PromotionSelectionTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_000_000)
     private let audience = PromotionAudience(platform: .iOS, appVersion: "1.4.0")
 
-    func testSelectsFirstEligibleCampaignAndKeepsItWithinInterval() {
-        let manifest = makeManifest()
+    func testTheFirstCampaignThatCanGoAwayLeads() {
+        let manifest = PromotionManifest(campaigns: [
+            makeCampaign(id: "lasting"),
+            makeCampaign(id: "closes", dismissible: true),
+            makeCampaign(id: "hides", hideAfterAction: true),
+        ])
 
-        let initial = PromotionSelector.select(
+        let leading = PromotionSelector.select(
             manifest: manifest,
             audience: audience,
             now: now,
-            previousState: nil,
+            turnCampaignID: "lasting",
             previewCampaignID: nil
         )
-        let retained = PromotionSelector.select(
+        let afterClosing = PromotionSelector.select(
             manifest: manifest,
             audience: audience,
-            now: now.addingTimeInterval(71 * 60 * 60),
-            previousState: initial.state,
-            previewCampaignID: nil
+            now: now,
+            turnCampaignID: "lasting",
+            previewCampaignID: nil,
+            hiddenCampaignIDs: ["closes"]
         )
 
-        XCTAssertEqual(initial.campaign?.id, "first")
-        XCTAssertEqual(retained.campaign?.id, "first")
-        XCTAssertEqual(retained.state, initial.state)
+        XCTAssertEqual(leading?.id, "closes")
+        XCTAssertEqual(afterClosing?.id, "hides")
     }
 
-    func testAdvancesInManifestOrderAfterInterval() {
-        let manifest = makeManifest()
-        let previousState = PromotionSelectionState(campaignID: "first", selectedAt: now)
+    func testOnceOnlyLastingCampaignsAreLeftTheOneWhoseTurnItIsLeads() {
+        let manifest = PromotionManifest(campaigns: [
+            makeCampaign(id: "closes", dismissible: true),
+            makeCampaign(id: "first"),
+            makeCampaign(id: "second"),
+        ])
 
-        let selection = PromotionSelector.select(
-            manifest: manifest,
-            audience: audience,
-            now: now.addingTimeInterval(72 * 60 * 60),
-            previousState: previousState,
-            previewCampaignID: nil
-        )
+        func leading(turn: String?) -> String? {
+            PromotionSelector.select(
+                manifest: manifest,
+                audience: audience,
+                now: now,
+                turnCampaignID: turn,
+                previewCampaignID: nil,
+                hiddenCampaignIDs: ["closes"]
+            )?.id
+        }
 
-        XCTAssertEqual(selection.campaign?.id, "second")
-        XCTAssertEqual(selection.state?.selectedAt, now.addingTimeInterval(72 * 60 * 60))
+        XCTAssertEqual(leading(turn: nil), "first")
+        XCTAssertEqual(leading(turn: "second"), "second")
+    }
+
+    func testTheTurnPassesInManifestOrderAndWrapsAround() {
+        let manifest = PromotionManifest(campaigns: [makeCampaign(id: "first"), makeCampaign(id: "second")])
+
+        let afterFirst = PromotionSelector.nextTurn(after: "first", manifest: manifest, audience: audience, now: now)
+        let afterSecond = PromotionSelector.nextTurn(after: "second", manifest: manifest, audience: audience, now: now)
+
+        XCTAssertEqual(afterFirst?.id, "second")
+        XCTAssertEqual(afterSecond?.id, "first")
+    }
+
+    func testTheTurnStaysWhileACampaignThatCanGoAwayLeads() {
+        let manifest = PromotionManifest(campaigns: [
+            makeCampaign(id: "lasting"),
+            makeCampaign(id: "closes", dismissible: true),
+        ])
+
+        XCTAssertNil(PromotionSelector.nextTurn(after: "closes", manifest: manifest, audience: audience, now: now))
     }
 
     func testPreviewIDBypassesDateAndMinimumVersionButNotPlatform() {
@@ -62,7 +91,6 @@ final class PromotionSelectionTests: XCTestCase {
             message: "Mac"
         )
         let manifest = PromotionManifest(
-            selection: PromotionSelectionPolicy(mode: .static),
             campaigns: [unavailable, wrongPlatform]
         )
 
@@ -70,24 +98,23 @@ final class PromotionSelectionTests: XCTestCase {
             manifest: manifest,
             audience: audience,
             now: now,
-            previousState: nil,
+            turnCampaignID: nil,
             previewCampaignID: "future-ios"
         )
         let wrongPlatformPreview = PromotionSelector.select(
             manifest: manifest,
             audience: audience,
             now: now,
-            previousState: nil,
+            turnCampaignID: nil,
             previewCampaignID: "mac-only"
         )
 
-        XCTAssertEqual(preview.campaign?.id, "future-ios")
-        XCTAssertNil(wrongPlatformPreview.campaign)
+        XCTAssertEqual(preview?.id, "future-ios")
+        XCTAssertNil(wrongPlatformPreview)
     }
 
     func testFiltersDatesVersionsAndPlatforms() {
         let manifest = PromotionManifest(
-            selection: PromotionSelectionPolicy(mode: .static),
             campaigns: [
                 makeCampaign(id: "mac", platform: .macOS),
                 makeCampaign(id: "newer", minimumAppVersion: "1.4.1"),
@@ -99,16 +126,15 @@ final class PromotionSelectionTests: XCTestCase {
             manifest: manifest,
             audience: audience,
             now: now,
-            previousState: nil,
+            turnCampaignID: nil,
             previewCampaignID: nil
         )
 
-        XCTAssertEqual(selection.campaign?.id, "eligible")
+        XCTAssertEqual(selection?.id, "eligible")
     }
 
     func testSelectsAndroidCampaignForAndroidAudience() {
         let manifest = PromotionManifest(
-            selection: PromotionSelectionPolicy(mode: .static),
             campaigns: [
                 makeCampaign(id: "ios", platform: .iOS),
                 makeCampaign(id: "android", platform: .android),
@@ -119,31 +145,127 @@ final class PromotionSelectionTests: XCTestCase {
             manifest: manifest,
             audience: PromotionAudience(platform: .android, appVersion: "0.1"),
             now: now,
-            previousState: nil,
+            turnCampaignID: nil,
             previewCampaignID: nil
         )
 
-        XCTAssertEqual(selection.campaign?.id, "android")
+        XCTAssertEqual(selection?.id, "android")
     }
 
-    private func makeManifest() -> PromotionManifest {
-        PromotionManifest(
-            selection: PromotionSelectionPolicy(mode: .rotating, intervalHours: 72),
-            campaigns: [makeCampaign(id: "first"), makeCampaign(id: "second")]
+    func testBrowsableCampaignsAreTheEligibleOnesInManifestOrder() {
+        let manifest = PromotionManifest(
+            campaigns: [
+                makeCampaign(id: "first"),
+                makeCampaign(id: "mac", platform: .macOS),
+                makeCampaign(id: "newer", minimumAppVersion: "1.4.1"),
+                makeCampaign(id: "second"),
+            ]
         )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["first", "second"])
+    }
+
+    func testBrowsableCampaignsWhilePreviewingAreOnlyThePreviewedOne() {
+        let manifest = PromotionManifest(
+            campaigns: [
+                makeCampaign(id: "first"),
+                makeCampaign(id: "future", minimumAppVersion: "99.0.0"),
+            ]
+        )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            previewCampaignID: "future"
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["future"])
+    }
+
+    func testMovesOnFromALastingCampaignThatStoppedApplying() {
+        let manifest = PromotionManifest(campaigns: [
+            makeCampaign(id: "first"),
+            makeCampaign(id: "conditional", showWhile: ["setting-off"]),
+            makeCampaign(id: "third"),
+        ])
+
+        let leading = PromotionSelector.select(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            turnCampaignID: "conditional",
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(leading?.id, "third")
+    }
+
+    func testScreenActionsNeedAScreenTheAppCanOpen() {
+        let manifest = PromotionManifest(
+            campaigns: [
+                makeCampaign(id: "known", action: .screen("settings")),
+                makeCampaign(id: "unknown", action: .screen("future-screen")),
+                makeCampaign(id: "web", action: .web(URL(string: "https://example.com")!)),
+            ]
+        )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.4.0", screens: ["settings"]),
+            now: now,
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["known", "web"])
+    }
+
+    func testCampaignsShowOnlyWhileEveryConditionHolds() {
+        let manifest = PromotionManifest(
+            campaigns: [
+                makeCampaign(id: "always"),
+                makeCampaign(id: "while-off", showWhile: ["setting-off"]),
+                makeCampaign(id: "while-both", showWhile: ["setting-off", "other-fact"]),
+            ]
+        )
+
+        let campaigns = PromotionSelector.campaigns(
+            manifest: manifest,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.4.0", facts: ["setting-off"]),
+            now: now,
+            previewCampaignID: nil
+        )
+
+        XCTAssertEqual(campaigns.map(\.id), ["always", "while-off"])
     }
 
     private func makeCampaign(
         id: String,
         platform: PromotionPlatform = .iOS,
-        minimumAppVersion: String? = nil
+        minimumAppVersion: String? = nil,
+        action: PromotionAction? = nil,
+        showWhile: [String] = [],
+        dismissible: Bool = false,
+        hideAfterAction: Bool = false
     ) -> PromotionCampaign {
         PromotionCampaign(
             id: id,
             targets: [PromotionTarget(platform: platform, minimumAppVersion: minimumAppVersion)],
             icon: PromotionIcon(kind: .systemImage, name: "star"),
             title: id,
-            message: id
+            message: id,
+            buttonTitle: action == nil ? nil : "Open",
+            action: action,
+            showWhile: showWhile,
+            hideAfterAction: hideAfterAction,
+            dismissible: dismissible
         )
     }
 }

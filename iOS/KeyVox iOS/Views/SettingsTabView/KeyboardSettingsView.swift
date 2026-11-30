@@ -8,21 +8,56 @@ import SwiftUI
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
+    /// The section to bring as high on screen as it can go once the screen has appeared.
+    var initialSection: KeyboardSettingsSection?
+    @State private var hasShownInitialSection = false
+    /// The section glowing for a moment after the screen brought it into view.
+    @State private var glowingSection: KeyboardSettingsSection?
 
     var body: some View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
-            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
-                typingSection
-                languagesSection
-                classicThemeSection
-                compactKeysSection
-                openOnNumberPageSection
-                leftHandedLayoutSection
-                resetLearnedWordsSection
+            ScrollViewReader { scroller in
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                    typingSection
+                    languagesSection
+                    classicThemeSection
+                        .appHighlightGlow(isActive: glowingSection == .classicTheme)
+                        .id(KeyboardSettingsSection.classicTheme)
+                    compactKeysSection
+                        .appHighlightGlow(isActive: glowingSection == .compactKeys)
+                        .id(KeyboardSettingsSection.compactKeys)
+                    openOnNumberPageSection
+                    leftHandedLayoutSection
+                    resetLearnedWordsSection
+                }
+                // A scroll asked for while the screen slides in is undone as it settles, so the
+                // section is shown once the screen has finished appearing.
+                .background(
+                    ViewDidAppearObserver {
+                        guard let initialSection, !hasShownInitialSection else { return }
+                        hasShownInitialSection = true
+                        withAnimation {
+                            scroller.scrollTo(initialSection, anchor: .top)
+                        } completion: {
+                            pulseGlow(on: initialSection)
+                        }
+                    }
+                )
             }
         }
         .navigationTitle(KeyboardSettingsCopy.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Glows the section in and out once, so the user sees which setting the screen opened for.
+    private func pulseGlow(on section: KeyboardSettingsSection) {
+        withAnimation(.easeOut(duration: 0.35)) {
+            glowingSection = section
+        } completion: {
+            withAnimation(.easeIn(duration: 0.8)) {
+                glowingSection = nil
+            }
+        }
     }
 
     private var languagesSection: some View {
