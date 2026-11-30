@@ -8,8 +8,6 @@ import SwiftUI
 /// is ever cut off and no card reaches the page dots.
 struct IOSPromotionCarousel: View {
     let campaigns: [PromotionCampaign]
-    /// The campaign that leads; the carousel opens on it and moves to it when only it changes.
-    let leadingCampaignID: String?
     /// When given, the carousel reports its height here and takes its displayed height from here,
     /// so the screen around it can change in the same update.
     let height: Binding<CGFloat?>?
@@ -33,7 +31,6 @@ struct IOSPromotionCarousel: View {
         height: Binding<CGFloat?>? = nil
     ) {
         self.campaigns = campaigns
-        self.leadingCampaignID = leadingCampaignID
         self.height = height
         _selectedCampaignID = State(initialValue: leadingCampaignID ?? campaigns.first?.id)
     }
@@ -114,13 +111,6 @@ struct IOSPromotionCarousel: View {
                 showSelectedCard(with: scroller)
             }
             .onChange(of: campaigns.map(\.id)) { _, _ in
-                showSelectedCard(with: scroller)
-            }
-            .onChange(of: PromotionLead(campaignIDs: campaigns.map(\.id), leadingID: leadingCampaignID)) { old, new in
-                // Only the leading campaign changed, as when the app comes back to the front: open on
-                // it. A changed list keeps the shown card instead.
-                guard old.changesOnlyLead(to: new) else { return }
-                selectedCampaignID = new.leadingID
                 showSelectedCard(with: scroller)
             }
             .onGeometryChange(for: CGFloat.self) { proxy in
