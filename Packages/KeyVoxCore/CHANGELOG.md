@@ -6,6 +6,21 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.16] - 2026-11-29
+
+A spoken letter followed by a word no longer turns into a dictionary entry that only shares the word's spelling.
+
+### Includes
+
+- Stopped a single letter and the word after it from joining into an entry when the letter's name sounds different from the entry's start, such as `G board` becoming `Cueboard`. A letter whose name does match still joins, so `Q Board` still becomes `Cueboard`.
+- Added regression coverage for a spaced letter whose name sounds different from the entry.
+
+### Notes
+
+- `1.3.16` tracks the spaced-letter dictionary matching fix.
+
+---
+
 ## [1.3.15] - 2026-11-17
 
 Dictionary messages, the `Auto Detect` language option, and the fallback microphone name are now translatable, including Latin American Spanish and Canadian French versions.
