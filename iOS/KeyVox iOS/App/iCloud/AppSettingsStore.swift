@@ -239,6 +239,17 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Whether the keyboard may split on an open foldable's inner display; turning it on shows the
+    /// keyboard split again even if the user had pinched it together.
+    @Published var splitKeyboardEnabled: Bool {
+        didSet {
+            defaults.set(splitKeyboardEnabled, forKey: UserDefaultsKeys.splitKeyboardEnabled)
+            if splitKeyboardEnabled, oldValue == false {
+                defaults.set(true, forKey: UserDefaultsKeys.splitKeyboardActive)
+            }
+        }
+    }
+
     @Published var autoCapitalizationEnabled: Bool {
         didSet {
             defaults.set(autoCapitalizationEnabled, forKey: UserDefaultsKeys.autoCapitalizationEnabled)
@@ -379,6 +390,7 @@ final class AppSettingsStore: ObservableObject {
         if restoredCompactKeysEnabled == false {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
+        splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
         autoCapitalizationEnabled = defaults.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
         autoCorrectionEnabled = defaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true

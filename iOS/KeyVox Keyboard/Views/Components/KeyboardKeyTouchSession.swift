@@ -11,6 +11,9 @@ final class KeyboardKeyTouchSession {
     var timestamp: TimeInterval
     /// A character already typed because another finger landed first (rollover).
     var hasTyped = false
+    /// Whether the finger's key looks pressed; not once the finger has split or joined the
+    /// keyboard and stays down, as the globe's finger does for the system to follow.
+    var showsPressed = true
     /// Every sample of the finger since it landed, kept while the swipe gate may still make it a
     /// swipe and once it has; empty for a finger that can never swipe.
     var swipePath: [SwipeTouchSample] = []

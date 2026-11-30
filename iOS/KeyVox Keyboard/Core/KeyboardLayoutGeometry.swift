@@ -42,17 +42,21 @@ enum KeyboardLayoutGeometry {
 
     final class ThirdRowLayout: RowLayout {
         func update(isLandscape _: Bool) {
-            guard let keyGridView else { return }
+            guard let keyGridView, let targetWidths = Self.widths(rowWidth: keyGridView.bounds.width) else { return }
+            applyLayout(expectedKeyCount: targetWidths.count, targetWidths: targetWidths)
+        }
 
+        /// The widths of the third row of the number and symbol pages across `rowWidth`, or nil
+        /// when the row is too narrow.
+        static func widths(rowWidth: CGFloat) -> [CGFloat]? {
             let spacing = KeyboardStyle.keySpacing
-            let rowWidth = keyGridView.bounds.width
             let topRowKeyWidth = (rowWidth - (spacing * 9)) / 10
             let specialKeyWidth = (topRowKeyWidth * 1.5) + (spacing * 0.5)
             let middleKeyWidth = (rowWidth - (specialKeyWidth * 2) - (spacing * 6)) / 5
 
-            guard specialKeyWidth > 0, middleKeyWidth > 0 else { return }
+            guard specialKeyWidth > 0, middleKeyWidth > 0 else { return nil }
 
-            let targetWidths = [
+            return [
                 specialKeyWidth,
                 middleKeyWidth,
                 middleKeyWidth,
@@ -61,8 +65,6 @@ enum KeyboardLayoutGeometry {
                 middleKeyWidth,
                 specialKeyWidth,
             ]
-
-            applyLayout(expectedKeyCount: 7, targetWidths: targetWidths)
         }
     }
 
@@ -80,30 +82,50 @@ enum KeyboardLayoutGeometry {
         }
 
         func update() {
-            guard let keyGridView, let rowStack else { return }
-
-            let spacing = KeyboardStyle.keySpacing
-            let rowWidth = keyGridView.bounds.width
-            let letterKeyWidth = (rowWidth - (spacing * (layoutWidth - 1))) / layoutWidth
-            guard letterKeyWidth > 0 else { return }
-            let keyPitch = letterKeyWidth + spacing
+            guard let keyGridView, let rowStack,
+                  let metrics = Self.metrics(of: row, layoutWidth: layoutWidth, rowWidth: keyGridView.bounds.width) else {
+                return
+            }
 
             if row.leadingInset > 0 || row.trailingInset > 0 {
                 rowStack.isLayoutMarginsRelativeArrangement = true
                 rowStack.directionalLayoutMargins = NSDirectionalEdgeInsets(
                     top: 0,
-                    leading: keyPitch * row.leadingInset,
+                    leading: metrics.leadingInset,
                     bottom: 0,
-                    trailing: keyPitch * row.trailingInset
+                    trailing: metrics.trailingInset
                 )
             }
-            for (keyView, extraSpacing) in zip(rowStack.arrangedSubviews, row.extraSpacing) where extraSpacing > 0 {
-                rowStack.setCustomSpacing(spacing + (keyPitch * extraSpacing), after: keyView)
+            for (keyView, extraSpacing) in zip(rowStack.arrangedSubviews, metrics.extraSpacing) where extraSpacing > 0 {
+                rowStack.setCustomSpacing(KeyboardStyle.keySpacing + extraSpacing, after: keyView)
             }
-            let targetWidths = row.keys.map { key in
-                (letterKeyWidth * key.widthUnits) + (spacing * (key.widthUnits - 1))
-            }
-            applyLayout(expectedKeyCount: row.keys.count, targetWidths: targetWidths)
+            applyLayout(expectedKeyCount: row.keys.count, targetWidths: metrics.widths)
+        }
+
+        /// A letter row's sizes in points across `rowWidth`.
+        struct Metrics {
+            let widths: [CGFloat]
+            let leadingInset: CGFloat
+            let trailingInset: CGFloat
+            /// Empty space after each key, beyond the usual gap between keys.
+            let extraSpacing: [CGFloat]
+        }
+
+        /// The sizes of `row`, of a layout `layoutWidth` letter keys wide, across `rowWidth`, or
+        /// nil when the row is too narrow.
+        static func metrics(of row: KeyboardLetterRows.Row, layoutWidth: CGFloat, rowWidth: CGFloat) -> Metrics? {
+            let spacing = KeyboardStyle.keySpacing
+            let letterKeyWidth = (rowWidth - (spacing * (layoutWidth - 1))) / layoutWidth
+            guard letterKeyWidth > 0 else { return nil }
+            let keyPitch = letterKeyWidth + spacing
+            return Metrics(
+                widths: row.keys.map { key in
+                    (letterKeyWidth * key.widthUnits) + (spacing * (key.widthUnits - 1))
+                },
+                leadingInset: keyPitch * row.leadingInset,
+                trailingInset: keyPitch * row.trailingInset,
+                extraSpacing: row.extraSpacing.map { keyPitch * $0 }
+            )
         }
     }
 
@@ -195,7 +217,7 @@ enum KeyboardLayoutGeometry {
         }
 
         /// How many keys `bottomRow` puts in the space bar's and the return key's places.
-        private static func trailingKeyCount(of bottomRow: KeyboardFieldKeys.BottomRow) -> Int {
+        static func trailingKeyCount(of bottomRow: KeyboardFieldKeys.BottomRow) -> Int {
             switch bottomRow {
             case .standard:
                 return 2

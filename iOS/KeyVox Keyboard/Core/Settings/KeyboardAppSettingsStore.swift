@@ -152,6 +152,19 @@ final class KeyboardAppSettingsStore {
         defaults?.set(active, forKey: UserDefaultsKeys.compactKeysActive)
     }
 
+    var isSplitKeyboardEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
+    }
+
+    /// Whether the keyboard is split where it may split; split until the user pinches it together.
+    var isSplitKeyboardActive: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.splitKeyboardActive) as? Bool ?? true
+    }
+
+    func setSplitKeyboardActive(_ active: Bool) {
+        defaults?.set(active, forKey: UserDefaultsKeys.splitKeyboardActive)
+    }
+
     var isAutoCapitalizationEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
     }
