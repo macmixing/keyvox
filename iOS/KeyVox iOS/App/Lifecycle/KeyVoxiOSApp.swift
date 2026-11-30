@@ -274,7 +274,7 @@ private struct ScreenshotKeyboardStage: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color(red: 0.106, green: 0.094, blue: 0.255).ignoresSafeArea()
+            (UserDefaults.standard.bool(forKey: "ScreenshotBlackStage") ? Color.black : Color(red: 0.106, green: 0.094, blue: 0.255)).ignoresSafeArea()
             if UserDefaults.standard.bool(forKey: "ScreenshotComposeHeader") {
                 VStack(spacing: 28) {
                     Text(verbatim: "New Message")

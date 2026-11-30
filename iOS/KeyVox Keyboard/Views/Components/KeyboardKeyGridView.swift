@@ -319,6 +319,104 @@ final class KeyboardKeyGridView: UIView {
         )
         layoutTopRowReferences()
         reportCharacterGeometryIfNeeded()
+        applyScreenshotRigsIfNeeded()
+    }
+
+    private static var lastRigDumpKey: String?
+    private static var lastRigSwipeKey: String?
+
+    private func applyScreenshotRigsIfNeeded() {
+        guard bounds.width > 0, let defaults = UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID) else { return }
+        if let word = defaults.string(forKey: "ScreenshotSwipeWord"), word.isEmpty == false {
+            let key = "\(word)-\(Int(bounds.width))-\(Int(bounds.height))"
+            if Self.lastRigSwipeKey != key || swipeTrailView.isShowing == false {
+                if let path = screenshotSwipePath(for: word) {
+                    Self.lastRigSwipeKey = key
+                    bringSubviewToFront(swipeTrailView)
+                    swipeTrailView.cancel()
+                    swipeTrailView.begin(with: path)
+                    swipeTrailView.freeze()
+                }
+            }
+        }
+        if defaults.bool(forKey: "ScreenshotDumpKeys") {
+            let dumpKey = "dump-\(Int(bounds.width))-\(Int(bounds.height))"
+            if Self.lastRigDumpKey != dumpKey,
+               let groupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyVoxIPCBridge.appGroupID) {
+                let validKeys = keyViews.filter { $0.bounds.width > 10 && $0.bounds.height > 10 }
+                if validKeys.count >= 26 {
+                    Self.lastRigDumpKey = dumpKey
+                    let dir = groupURL.appendingPathComponent("keycaps", isDirectory: true)
+                    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    let format = UIGraphicsImageRendererFormat()
+                    format.scale = 9.0
+                    format.opaque = false
+                    for (idx, kv) in validKeys.enumerated() {
+                        let pad: CGFloat = 10
+                        let size = CGSize(width: kv.bounds.width + pad * 2, height: kv.bounds.height + pad * 2)
+                        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+                        let img = renderer.image { ctx in
+                            ctx.cgContext.translateBy(x: pad, y: pad)
+                            kv.layer.render(in: ctx.cgContext)
+                        }
+                        let rawName: String
+                        switch kv.model.kind {
+                        case .character(let ch):
+                            rawName = "char_\(ch)"
+                        case .shift:
+                            rawName = "shift"
+                        case .delete:
+                            rawName = "backspace"
+                        case .space:
+                            rawName = "space"
+                        case .returnKey:
+                            rawName = "return"
+                        case .numberSymbols:
+                            rawName = "symbols"
+                        case .emoji:
+                            rawName = "emoji"
+                        default:
+                            rawName = "key_\(idx)"
+                        }
+                        let safe = rawName.replacingOccurrences(of: "/", with: "_")
+                        if let data = img.pngData() {
+                            try? data.write(to: dir.appendingPathComponent("\(safe).png"))
+                        }
+                    }
+                    // Also render the real KeyVox globe (.nextKeyboard) key using the exact same KeyboardKeyView & 9x renderer
+                    let emojiSize = validKeys.first(where: { $0.model.kind == .emoji })?.bounds.size
+                    let letterSize = validKeys.first(where: { if case .character = $0.model.kind { return true }; return false })?.bounds.size
+                    let globeVariants: [(String, CGSize?)] = [
+                        ("globe", emojiSize),
+                        ("globe_letter", letterSize),
+                    ]
+                    for (name, optSize) in globeVariants {
+                        guard let keySize = optSize else { continue }
+                        let globeModel = KeyboardKeyModel(
+                            kind: .nextKeyboard,
+                            widthUnits: KeyboardSymbolLayout.HomeButtonRowMeasured.nextKeyboardWidth
+                        )
+                        let globeView = KeyboardKeyView(model: globeModel)
+                        globeView.frame = CGRect(origin: .zero, size: keySize)
+                        addSubview(globeView)
+                        globeView.apply(model: globeModel, state: .normal, animated: false)
+                        globeView.setNeedsLayout()
+                        globeView.layoutIfNeeded()
+                        let pad: CGFloat = 10
+                        let size = CGSize(width: globeView.bounds.width + pad * 2, height: globeView.bounds.height + pad * 2)
+                        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+                        let img = renderer.image { ctx in
+                            ctx.cgContext.translateBy(x: pad, y: pad)
+                            globeView.layer.render(in: ctx.cgContext)
+                        }
+                        globeView.removeFromSuperview()
+                        if let data = img.pngData() {
+                            try? data.write(to: dir.appendingPathComponent("\(name).png"))
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// How far outside its bounds the grid still takes touches: the gap up to the toolbar

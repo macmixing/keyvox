@@ -1,3 +1,4 @@
+import KeyVoxPredictiveKeyboard
 import Foundation
 import KeyVoxStyleRewrite
 import UIKit
@@ -328,9 +329,10 @@ final class KeyboardRootView: UIView {
         // page that shows the toolbar, Compact Keys included, whatever the field holds; off the
         // full keyboard's letter page the bar shows only the rescued dictation, never predictions.
         let showsPredictions = keysMode == .full && symbolPage == .letters && offersPredictions
+        let hasRiggedSuggestions = (UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID)?.stringArray(forKey: "ScreenshotSuggestions")?.count ?? 0) == 3
         let showsSuggestionBar = showsBrandedToolbar
             && !shouldShowCancel
-            && (showsPredictions || showsRescuedDictation)
+            && (showsPredictions || showsRescuedDictation || hasRiggedSuggestions)
         let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar
         let shouldShowVibes = showsToolbarAccessories && isVibesAvailable
         let wasVibesButtonHidden = vibesButton.isHidden
@@ -386,6 +388,9 @@ final class KeyboardRootView: UIView {
         suggestionBarView.isHidden = !showsSuggestionBar
         suggestionBarView.isUserInteractionEnabled = showsSuggestionBar && !isTrackpadModeActive
         suggestionBarView.isTrackpadModeActive = isTrackpadModeActive
+        if hasRiggedSuggestions {
+            suggestionBarView.apply(.empty)
+        }
         vibesButton.isTrackpadModeActive = isTrackpadModeActive
         vibesButton.isEnabled = shouldShowVibes && !isTrackpadModeActive
         vibesButton.isHidden = !shouldShowVibes

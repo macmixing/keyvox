@@ -195,7 +195,7 @@ extension KeyboardKeyGridView {
         onSwipeEnded?(session.swipePath, nil)
     }
 
-    private func screenshotSwipePath(for word: String) -> [SwipeTouchSample]? {
+    func screenshotSwipePath(for word: String) -> [SwipeTouchSample]? {
         let centers = word.lowercased().compactMap { letter -> CGPoint? in
             keyViews.first { keyView in
                 if case let .character(value) = keyView.model.kind { return value.lowercased() == String(letter) }
@@ -224,7 +224,7 @@ extension KeyboardKeyGridView {
             }
         }
         let end = ProcessInfo.processInfo.systemUptime
-        let duration = 0.5
+        let duration = 0.40
         return line.enumerated().map { index, point in
             SwipeTouchSample(location: point, timestamp: end - duration * Double(line.count - 1 - index) / Double(line.count - 1))
         }

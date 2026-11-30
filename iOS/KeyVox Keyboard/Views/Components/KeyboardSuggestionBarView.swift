@@ -141,6 +141,17 @@ final class KeyboardSuggestionBarView: UIView {
     }
 
     func apply(_ bar: SuggestionBar) {
+        let bar: SuggestionBar = {
+            if let rigged = UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID)?.stringArray(forKey: "ScreenshotSuggestions"),
+               rigged.count == 3 {
+                return SuggestionBar(
+                    primary: SuggestionBar.Item(text: rigged[1], kind: .suggestion),
+                    leading: SuggestionBar.Item(text: rigged[0], kind: .suggestion),
+                    trailing: SuggestionBar.Item(text: rigged[2], kind: .suggestion)
+                )
+            }
+            return bar
+        }()
         let emoji = bar.emoji.prefix(Self.emojiSlots)
         let newItems = [bar.leading, bar.primary, bar.trailing]
             + (0..<Self.emojiSlots).map { emoji.indices.contains($0) ? emoji[$0] : nil }
