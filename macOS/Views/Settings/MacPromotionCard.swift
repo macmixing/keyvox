@@ -7,8 +7,6 @@ struct MacPromotionCard: View {
     /// The close button's size and its distance from the card's top and trailing edges, as on sheets.
     private static let closeButtonSize: CGFloat = 36
     private static let closeButtonInset: CGFloat = 7
-    /// The space inside the card's edges.
-    private static let cardPadding: CGFloat = 16
 
     let campaign: PromotionCampaign
     /// Called when the campaign's button is used.
@@ -38,7 +36,7 @@ struct MacPromotionCard: View {
                         .padding(
                             .trailing,
                             campaign.dismissible
-                                ? Self.closeButtonSize + Self.closeButtonInset - Self.cardPadding
+                                ? Self.closeButtonSize + Self.closeButtonInset - SettingsCardMetrics.contentPadding
                                 : 0
                         )
 

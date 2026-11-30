@@ -1073,7 +1073,7 @@ KeyVox/
 - `Views/Settings/SettingsView+Home.swift`
   - Home tab container with Words per week, promotion carousel, and last transcription cards; campaign selection remains owned by `PromotionCenter`.
 - `Views/Settings/MacPromotionCarousel.swift`
-  - Shows `PromotionCenter.campaigns` one card at a time with page dots, opening on `PromotionCenter.currentCampaign`; cards slide out of view at the Home page's column edges, keep their own heights, and the carousel resizes to the card it settles on. It swipes with the trackpad on macOS 15 and later and slides to the card a dot picks on earlier systems, and shows a single campaign as a plain card.
+  - Shows `PromotionCenter.campaigns` one card at a time with page dots, opening on `PromotionCenter.currentCampaign`; cards slide out of view at the Home page's column edges, keep their own heights, and the carousel resizes to the card it settles on, moving to the neighboring card when the shown one stops showing. It swipes with the trackpad on macOS 15 and later and slides to the card a dot picks on earlier systems, and shows a single campaign as a plain card.
 - `Views/Settings/MacPageIndicator.swift`
   - Yellow page dots for the Mac; clicking a dot jumps to its page, with VoiceOver adjustable actions.
 - `Views/Settings/MacPromotionCard.swift`
