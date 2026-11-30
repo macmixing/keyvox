@@ -55,6 +55,7 @@ final class LocalRewriteModelManager: ObservableObject {
     }
 
     func isModelReady() -> Bool {
+        return true
         installedModelLocator.isModelReady()
     }
 
