@@ -512,6 +512,8 @@ Current onboarding order is:
 6. keyboard enablement
 7. keyboard tour
 
+`OnboardingFlowView` slides each new screen in from the trailing edge over the one before it. The screens with a navigation bar (setup, the Shortcut guide, keyboard languages, and keyboard enablement) wrap their content in `OnboardingNavigationStack` rather than a plain `NavigationStack`: a sliding navigation stack works out its side safe areas from where it sits on screen at that moment, so on a display with a side safe area, such as the folded iPhone Duo's status column, its content would get narrower or wider while it moves and its text would re-wrap during the slide. `OnboardingNavigationStack` lays the content out at the width the screen settles at, measured outside the navigation stack, so the width stays the same for the whole slide.
+
 ### Language Selection Contract
 
 - onboarding lists the Whisper Base language catalog plus Auto Detect before model download
@@ -608,6 +610,12 @@ Rules:
 - on iPad the input keeps to the app's readable content width
 - it is driven by `OnboardingKeyboardTourState` scene progression (`a` -> `b` -> `c`)
 - scene A uses the bundled `Resources/Onboarding/KeyVoxKeyboardSelection.mov` animation; the removed keyboard-menu image sequence is not part of the current flow
+- each scene keeps its own bottom padding, so a scene's area does not change while it slides out; scenes B and C fill the whole space between the bottom of the top bar and the top of the text box, using the text box's measured height, and scene A's area ends 20 points above the text box
+- scene A's video keeps its full size where that area is tall enough and shrinks to fit on shorter screens, so it never sits under the top bar
+- the top bar title stays centered while it fits beside Finish; at text sizes where it would not, it centers in the room left of Finish so the two never touch
+- scene B centers the animated logo in that space with "Tap the microphone & speak." above it; a hidden copy of the instruction below the logo keeps the logo centered while the instruction keeps its place
+- in scene B, "Tap again to transcribe." sits inside the text box, as scene A's Globe instruction does; it stays hidden until the keyboard comes up, then fades in quickly, and leaves the moment any text lands in the box
+- scene C centers the check mark and "You're all set" in that space
 - the final completion action is disabled until the user has both shown the KeyVox keyboard and completed a first non-empty transcription while the tour is active
 - stale old keyboard-ready state must not be enough to finish onboarding
 - completing the keyboard tour clears the pending keyboard-tour handoff and completes onboarding directly

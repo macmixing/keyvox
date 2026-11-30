@@ -8,7 +8,7 @@ struct OnboardingKeyboardLanguagesScreen: View {
     @EnvironmentObject private var onboardingStore: OnboardingStore
 
     var body: some View {
-        NavigationStack {
+        OnboardingNavigationStack {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
