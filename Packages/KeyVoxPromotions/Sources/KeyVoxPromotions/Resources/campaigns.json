@@ -6,6 +6,44 @@
   },
   "campaigns": [
     {
+      "id": "ios-swipe-typing",
+      "targets": [
+        {
+          "platform": "ios",
+          "minimumAppVersion": "1.7.2"
+        }
+      ],
+      "icon": {
+        "kind": "systemImage",
+        "name": "hand.draw"
+      },
+      "title": "Swipe typing is here",
+      "message": "Tap to talk. Swipe to type. Along with dictation, you can glide your finger from letter to letter and lift to finish each word.",
+      "dismissible": true,
+      "localizations": {
+        "de": {
+          "title": "Wischen zum Tippen ist da",
+          "message": "Tippe zum Sprechen. Wische zum Schreiben. Neben dem Diktieren kannst du mit dem Finger von Buchstabe zu Buchstabe gleiten und ihn anheben, um jedes Wort abzuschließen."
+        },
+        "es": {
+          "title": "Ya puedes escribir deslizando",
+          "message": "Toca para hablar. Desliza para escribir. Además del dictado, puedes deslizar el dedo de letra en letra y levantarlo para terminar cada palabra."
+        },
+        "es-419": {
+          "title": "Ya puedes escribir deslizando",
+          "message": "Toca para hablar. Desliza para escribir. Además del dictado, puedes deslizar el dedo de letra en letra y levantarlo para terminar cada palabra."
+        },
+        "fr": {
+          "title": "La saisie par glissement est là",
+          "message": "Touchez pour parler. Glissez pour écrire. En plus de la dictée, vous pouvez faire glisser votre doigt d’une lettre à l’autre et le lever pour terminer chaque mot."
+        },
+        "fr-CA": {
+          "title": "La saisie par glissement est là",
+          "message": "Touchez pour parler. Glissez pour écrire. En plus de la dictée, vous pouvez faire glisser votre doigt d’une lettre à l’autre et le lever pour terminer chaque mot."
+        }
+      }
+    },
+    {
       "id": "ios-keyboard-languages",
       "targets": [
         {
