@@ -4,7 +4,6 @@ struct OnboardingKeyboardTourSceneAView: View {
     private enum Metrics {
         static let videoWidth: CGFloat = 200
         static let videoHeight: CGFloat = 300
-        static let menuArtworkOffset: CGFloat = 20
         static let captionSpacing: CGFloat = 12
     }
 
@@ -26,9 +25,10 @@ struct OnboardingKeyboardTourSceneAView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
+            // The video gives up height when the screen is short, so it stays below the top bar.
             video
-                .frame(width: Metrics.videoWidth, height: Metrics.videoHeight)
-                .offset(y: Metrics.menuArtworkOffset)
+                .frame(maxWidth: Metrics.videoWidth, maxHeight: Metrics.videoHeight)
+                .aspectRatio(Metrics.videoWidth / Metrics.videoHeight, contentMode: .fit)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

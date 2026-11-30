@@ -610,7 +610,9 @@ Rules:
 - on iPad the input keeps to the app's readable content width
 - it is driven by `OnboardingKeyboardTourState` scene progression (`a` -> `b` -> `c`)
 - scene A uses the bundled `Resources/Onboarding/KeyVoxKeyboardSelection.mov` animation; the removed keyboard-menu image sequence is not part of the current flow
-- each scene keeps its own bottom padding, so a scene's area does not change while it slides out; scenes B and C fill the whole space between the bottom of the top bar and the top of the text box, using the text box's measured height
+- each scene keeps its own bottom padding, so a scene's area does not change while it slides out; scenes B and C fill the whole space between the bottom of the top bar and the top of the text box, using the text box's measured height, and scene A's area ends 20 points above the text box
+- scene A's video keeps its full size where that area is tall enough and shrinks to fit on shorter screens, so it never sits under the top bar
+- the top bar title stays centered while it fits beside Finish; at text sizes where it would not, it centers in the room left of Finish so the two never touch
 - scene B centers the animated logo in that space with "Tap the microphone & speak." above it; a hidden copy of the instruction below the logo keeps the logo centered while the instruction keeps its place
 - in scene B, "Tap again to transcribe." sits inside the text box, as scene A's Globe instruction does, and leaves the moment any text lands in the box
 - scene C centers the check mark and "You're all set" in that space

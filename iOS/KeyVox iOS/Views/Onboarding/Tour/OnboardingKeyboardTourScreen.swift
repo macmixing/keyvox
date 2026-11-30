@@ -5,10 +5,10 @@ import UIKit
 
 struct OnboardingKeyboardTourScreen: View {
     private enum Metrics {
-        static let inputBarHeight: CGFloat = 44
         static let inputBarBottomSpacing: CGFloat = 16
-        static let sceneBottomSpacing: CGFloat = 92
+        static let sceneATextBoxSpacing: CGFloat = 20
         static let maximumDynamicTypeSize: DynamicTypeSize = .accessibility1
+        static let topBarTitleSpacing: CGFloat = 8
     }
 
     private enum TourSceneDirection {
@@ -58,31 +58,29 @@ struct OnboardingKeyboardTourScreen: View {
                 }
         }
         .safeAreaInset(edge: .top) {
-            ZStack {
-                if let topBarTitle {
-                    Text(topBarTitle)
-                        .font(.appFont(22))
-                        .dynamicTypeSize(...Metrics.maximumDynamicTypeSize)
-                        .foregroundStyle(.white)
-                        .id(topBarTitle)
-                        .transition(.opacity.combined(with: .offset(y: -8)))
-                }
+            Group {
+                if tourState.scene == .a {
+                    topBarTitleView
+                } else {
+                    // The title stays centered while it fits beside Finish; otherwise it centers
+                    // in the room left of Finish, so the two never touch.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 0) {
+                            finishButton
+                                .hidden()
+                                .accessibilityHidden(true)
+                            Spacer(minLength: Metrics.topBarTitleSpacing)
+                            topBarTitleView
+                            Spacer(minLength: Metrics.topBarTitleSpacing)
+                            finishButton
+                        }
 
-                if tourState.scene != .a {
-                    HStack {
-                        Spacer()
-
-                        AppActionButton(
-                            title: String(localized: "Finish", comment: "Button that finishes the onboarding keyboard tour."),
-                            style: .primary,
-                            size: .compact,
-                            fontSize: 16,
-                            isEnabled: tourState.canFinish,
-                            action: handlePrimaryAction
-                        )
-                        .dynamicTypeSize(...Metrics.maximumDynamicTypeSize)
+                        HStack(spacing: Metrics.topBarTitleSpacing) {
+                            topBarTitleView
+                                .frame(maxWidth: .infinity)
+                            finishButton
+                        }
                     }
-                    .frame(maxWidth: .infinity)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -115,6 +113,32 @@ struct OnboardingKeyboardTourScreen: View {
             guard oldScene != newScene else { return }
             previousScene = oldScene
         }
+    }
+
+    private var topBarTitleView: some View {
+        ZStack {
+            if let topBarTitle {
+                Text(topBarTitle)
+                    .font(.appFont(22))
+                    .dynamicTypeSize(...Metrics.maximumDynamicTypeSize)
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .id(topBarTitle)
+                    .transition(.opacity.combined(with: .offset(y: -8)))
+            }
+        }
+    }
+
+    private var finishButton: some View {
+        AppActionButton(
+            title: String(localized: "Finish", comment: "Button that finishes the onboarding keyboard tour."),
+            style: .primary,
+            size: .compact,
+            fontSize: 16,
+            isEnabled: tourState.canFinish,
+            action: handlePrimaryAction
+        )
+        .dynamicTypeSize(...Metrics.maximumDynamicTypeSize)
     }
 
     private var topBarTitle: String? {
@@ -232,10 +256,7 @@ struct OnboardingKeyboardTourScreen: View {
     }
 
     private func sceneABottomPadding(for geometry: GeometryProxy) -> CGFloat {
-        keyboardLift(for: geometry)
-            + Metrics.inputBarHeight
-            + Metrics.inputBarBottomSpacing
-            + Metrics.sceneBottomSpacing
+        inputBarClearance(for: geometry) + Metrics.sceneATextBoxSpacing
     }
 
     /// The distance from the bottom of the screen to the top of the text box.
