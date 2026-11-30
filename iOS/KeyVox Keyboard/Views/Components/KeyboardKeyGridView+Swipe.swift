@@ -181,8 +181,53 @@ extension KeyboardKeyGridView {
             swipeTrailView.cancel()
             return
         }
+        // Throwaway screenshot rig: the swipe becomes one through the keys of a set word, and its
+        // trail stays as it was at the lift.
+        if let word = UserDefaults(suiteName: KeyVoxIPCBridge.appGroupID)?.string(forKey: "ScreenshotSwipeWord"),
+           let path = screenshotSwipePath(for: word) {
+            swipeTrailView.cancel()
+            swipeTrailView.begin(with: path)
+            swipeTrailView.freeze()
+            onSwipeEnded?(path, nil)
+            return
+        }
         swipeTrailView.lift()
         onSwipeEnded?(session.swipePath, nil)
+    }
+
+    private func screenshotSwipePath(for word: String) -> [SwipeTouchSample]? {
+        let centers = word.lowercased().compactMap { letter -> CGPoint? in
+            keyViews.first { keyView in
+                if case let .character(value) = keyView.model.kind { return value.lowercased() == String(letter) }
+                return false
+            }.map { $0.convert(CGPoint(x: $0.bounds.midX, y: $0.bounds.midY), to: self) }
+        }
+        guard centers.count == word.count, centers.count > 1 else { return nil }
+        var line: [CGPoint] = [centers[0]]
+        for (a, b) in zip(centers, centers.dropFirst()) {
+            let steps = max(Int(hypot(b.x - a.x, b.y - a.y) / 2), 1)
+            for step in 1...steps {
+                let f = CGFloat(step) / CGFloat(steps)
+                line.append(CGPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f))
+            }
+        }
+        // A finger rounds its corners.
+        for _ in 0..<3 {
+            line = line.indices.map { index in
+                let low = max(index - 4, 0), high = min(index + 4, line.count - 1)
+                let reach = min(index - low, high - index)
+                let window = line[(index - reach)...(index + reach)]
+                return CGPoint(
+                    x: window.reduce(0) { $0 + $1.x } / CGFloat(window.count),
+                    y: window.reduce(0) { $0 + $1.y } / CGFloat(window.count)
+                )
+            }
+        }
+        let end = ProcessInfo.processInfo.systemUptime
+        let duration = 0.5
+        return line.enumerated().map { index, point in
+            SwipeTouchSample(location: point, timestamp: end - duration * Double(line.count - 1 - index) / Double(line.count - 1))
+        }
     }
 
     /// Forgets every finger the gate follows, undecided ones included, and any swipe under way,

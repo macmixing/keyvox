@@ -54,6 +54,13 @@ final class KeyboardSwipeTrailView: UIView {
     private var displayLink: CADisplayLink?
     private var liftTime: TimeInterval?
     private var style: Style?
+    // Throwaway screenshot rig: the time the trail is held at.
+    private var frozenTime: TimeInterval?
+
+    func freeze() {
+        frozenTime = points.last?.time
+        render()
+    }
 
     /// Whether a trail is showing or fading.
     var isShowing: Bool { style != nil }
@@ -150,6 +157,7 @@ final class KeyboardSwipeTrailView: UIView {
     /// Removes the trail at once.
     func cancel() {
         stopRefreshing()
+        frozenTime = nil
         points = []
         liftTime = nil
         style = nil
@@ -184,7 +192,7 @@ final class KeyboardSwipeTrailView: UIView {
     fileprivate func render() {
         guard let style else { return cancel() }
         let trail = style.trail
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = frozenTime ?? ProcessInfo.processInfo.systemUptime
         // While the finger is down the tail is the path drawn in the last `tailDuration`; once it
         // lifts the path stops aging and the tail's end retracts into the head on the theme's
         // curve, the taper following the length left.

@@ -266,14 +266,33 @@ private extension KeyVoxURLRoute {
     }
 }
 
-// Throwaway: a plain black stage that keeps an invisible field focused so only the keyboard shows.
+// Throwaway: an empty compose screen that keeps an invisible field focused, holding the draft set
+// for it, so the keyboard shows over it.
 private struct ScreenshotKeyboardStage: View {
-    @State private var text = ""
+    @State private var text = UserDefaults.standard.string(forKey: "ScreenshotKeyboardText") ?? ""
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
+        ZStack(alignment: .top) {
+            Color(red: 0.106, green: 0.094, blue: 0.255).ignoresSafeArea()
+            if UserDefaults.standard.bool(forKey: "ScreenshotComposeHeader") {
+                VStack(spacing: 28) {
+                    Text(verbatim: "New Message")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                    HStack {
+                        Text(verbatim: "To:")
+                            .font(.system(size: 17))
+                            .foregroundStyle(Color(white: 0.7))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: 46)
+                    .background(Color(red: 0.145, green: 0.137, blue: 0.29), in: Capsule())
+                    .padding(.horizontal, 16)
+                }
+                .padding(.top, 24)
+            }
             TextField("", text: $text)
                 .focused($isFocused)
                 .opacity(0.01)
