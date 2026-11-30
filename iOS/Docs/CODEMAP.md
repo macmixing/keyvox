@@ -1634,7 +1634,7 @@ Packages/
 - `KeyVox iOS/Views/MainTabView.swift`
   - Four-tab container: Home, Dictionary, Style, Settings. The `TabView` is the outermost container, and each tab owns its own `NavigationStack`.
   - Gives each tab root its title, the Home-only `AppToolbarContent`, and the edge-swipe tab navigation areas, and owns unlock-sheet presentation surfaces for KeyVox Speak and KeyVox Vibes monetization flows.
-  - Owns the Settings stack path, clearing it when the selected tab leaves Settings.
+  - Owns the Settings stack path, clearing it when the selected tab leaves Settings, and paints the app background behind that stack so pages sliding with rounded corners never show black corners.
   - Owns the app-shell download confirmation overlay for Home and Settings model downloads so tab bar and toolbar controls are covered while confirmation is active.
   - Performs confirmed Settings deletions, including the learned-words reset through `KeyboardTypingMemoryReset`, for every language or the one picked.
 - `KeyVox iOS/Views/ContainingAppTab.swift`
