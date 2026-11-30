@@ -94,8 +94,6 @@ public final class KeyVoxActivity extends Activity {
         render();
     }
     @Override public void onStop() {
-        // Rotating or resizing rebuilds the activity without leaving the app.
-        if (!isChangingConfigurations()) promotions.wentToBackground();
         promotions.removeObserver(changed);
         KeyVoxApplication.dictation(this).removeObserver(changed);
         super.onStop();

@@ -65,19 +65,8 @@ final class AndroidPromotionCoordinator {
         publishCurrentCampaign()
     }
 
-    /// The app went to the background, so its next return passes the lasting campaigns' turn.
-    func appDidEnterBackground() {
-        center.appDidEnterBackground()
-    }
-
-    /// The app came to the front: the next lasting campaign may take its turn leading, and the
-    /// manifest is fetched again. Sends the campaigns only when the lead changed.
-    func appDidBecomeActive() {
-        let leadingID = center.currentCampaign?.id
-        center.appDidBecomeActive()
-        if center.currentCampaign?.id != leadingID {
-            publishCurrentCampaign()
-        }
+    func refresh() {
+        center.refresh()
     }
 
     /// Records that a campaign's button was used and sends the campaigns that still show.

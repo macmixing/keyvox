@@ -16,7 +16,6 @@ void keyvox_promotions_record_action(const char *campaign_id);
 void keyvox_promotions_dismiss(const char *campaign_id);
 void keyvox_promotions_set_language(const char *language_code);
 void keyvox_promotions_refresh(void);
-void keyvox_promotions_went_to_background(void);
 uint8_t *keyvox_engine_compose(const uint8_t *transcript, int32_t transcript_length,
     const uint8_t *preceding, int32_t preceding_length, bool preceding_truncated,
     const uint8_t *following, int32_t following_length, bool following_truncated,
