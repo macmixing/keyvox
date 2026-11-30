@@ -71,19 +71,6 @@ final class PromotionManifestDecoderTests: XCTestCase {
         XCTAssertEqual(manifest.campaigns.map(\.id), ["readable"])
     }
 
-    func testRotationItCannotUseShowsCampaignsWithoutRotating() throws {
-        let unknownMode = Data(#"{ "schemaVersion": 2, "selection": { "mode": "future" }, "campaigns": [] }"#.utf8)
-        let badInterval = Data(
-            #"{ "schemaVersion": 2, "selection": { "mode": "rotating", "intervalHours": 0 }, "campaigns": [] }"#.utf8
-        )
-
-        let missingSelection = Data(#"{ "schemaVersion": 2, "campaigns": [] }"#.utf8)
-
-        XCTAssertEqual(try PromotionManifestDecoder.decode(unknownMode).selection.mode, .static)
-        XCTAssertEqual(try PromotionManifestDecoder.decode(missingSelection).selection.mode, .static)
-        XCTAssertNil(try PromotionManifestDecoder.decode(badInterval).selection.interval)
-    }
-
     func testSkipsTargetsForPlatformsItDoesNotKnow() throws {
         let manifest = try PromotionManifestDecoder.decode(manifestData(campaigns: [
             campaignJSON(id: "mixed", targets: #"[{ "platform": "future" }, { "platform": "ios" }]"#),

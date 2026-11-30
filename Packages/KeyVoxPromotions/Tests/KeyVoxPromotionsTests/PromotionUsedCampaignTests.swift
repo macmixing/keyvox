@@ -134,7 +134,6 @@ final class PromotionUsedCampaignTests: XCTestCase {
             stateStore: stateStore,
             audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
             initialManifest: PromotionManifest(
-                selection: PromotionSelectionPolicy(mode: .static),
                 campaigns: campaigns ?? [
                     makeCampaign(id: "hides", hideAfterAction: true),
                     makeCampaign(id: "stays", hideAfterAction: false),

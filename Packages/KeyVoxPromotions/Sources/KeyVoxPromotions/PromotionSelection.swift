@@ -1,12 +1,12 @@
 import Foundation
 
+/// The lasting campaign whose turn it is to lead, for when only campaigns the user cannot make go
+/// away are left.
 public struct PromotionSelectionState: Codable, Equatable, Sendable {
     public let campaignID: String
-    public let selectedAt: Date
 
-    public init(campaignID: String, selectedAt: Date) {
+    public init(campaignID: String) {
         self.campaignID = campaignID
-        self.selectedAt = selectedAt
     }
 }
 
@@ -34,57 +34,54 @@ enum PromotionSelector {
         )
     }
 
+    /// The campaign that leads. The first campaign in manifest order that the user can make go away
+    /// leads, so new promotions lead until the user is done with them; once only lasting campaigns
+    /// are left, the one whose turn it is leads, or the first of them.
     static func select(
         manifest: PromotionManifest,
         audience: PromotionAudience,
         now: Date,
-        previousState: PromotionSelectionState?,
+        turnCampaignID: String?,
         previewCampaignID: String?,
         hiddenCampaignIDs: Set<String> = []
-    ) -> (campaign: PromotionCampaign?, state: PromotionSelectionState?) {
-        if let previewCampaignID {
-            let preview = manifest.campaigns.first {
-                $0.id == previewCampaignID
-                    && PromotionEligibility.isEligible($0, audience: audience, now: now, ignoresAvailability: true)
-            }
-            return (preview, previousState)
-        }
-
-        let eligibleCampaigns = PromotionEligibility.eligibleCampaigns(
-            in: manifest,
+    ) -> PromotionCampaign? {
+        let eligibleCampaigns = campaigns(
+            manifest: manifest,
             audience: audience,
             now: now,
+            previewCampaignID: previewCampaignID,
             hiddenCampaignIDs: hiddenCampaignIDs
         )
-        guard let firstCampaign = eligibleCampaigns.first else {
-            return (nil, nil)
+        if previewCampaignID != nil {
+            return eligibleCampaigns.first
         }
+        if let leading = eligibleCampaigns.first(where: \.canGoAway) {
+            return leading
+        }
+        guard let turnCampaignID else { return eligibleCampaigns.first }
+        return eligibleCampaigns.first { $0.id == turnCampaignID }
+            ?? campaign(after: turnCampaignID, in: manifest, among: eligibleCampaigns)
+            ?? eligibleCampaigns.first
+    }
 
-        guard let previousState else {
-            let state = PromotionSelectionState(campaignID: firstCampaign.id, selectedAt: now)
-            return (firstCampaign, state)
-        }
-        guard let previousIndex = eligibleCampaigns.firstIndex(where: { $0.id == previousState.campaignID }) else {
-            // The scheduled campaign stopped applying: move on to the next one in manifest order.
-            let next = campaign(after: previousState.campaignID, in: manifest, among: eligibleCampaigns)
-                ?? firstCampaign
-            let state = PromotionSelectionState(campaignID: next.id, selectedAt: now)
-            return (next, state)
-        }
-
-        let previousCampaign = eligibleCampaigns[previousIndex]
-        guard manifest.selection.mode == .rotating,
-              let interval = manifest.selection.interval,
-              now.timeIntervalSince(previousState.selectedAt) >= interval else {
-            return (previousCampaign, previousState)
-        }
-
-        let nextIndex = eligibleCampaigns.index(after: previousIndex)
-        let selectedCampaign = nextIndex < eligibleCampaigns.endIndex
-            ? eligibleCampaigns[nextIndex]
-            : firstCampaign
-        let state = PromotionSelectionState(campaignID: selectedCampaign.id, selectedAt: now)
-        return (selectedCampaign, state)
+    /// The lasting campaign whose turn comes after `campaignID`'s, in manifest order and wrapping
+    /// around, or nil while a campaign the user can make go away leads.
+    static func nextTurn(
+        after campaignID: String,
+        manifest: PromotionManifest,
+        audience: PromotionAudience,
+        now: Date,
+        hiddenCampaignIDs: Set<String> = []
+    ) -> PromotionCampaign? {
+        let eligibleCampaigns = campaigns(
+            manifest: manifest,
+            audience: audience,
+            now: now,
+            previewCampaignID: nil,
+            hiddenCampaignIDs: hiddenCampaignIDs
+        )
+        guard !eligibleCampaigns.contains(where: \.canGoAway) else { return nil }
+        return campaign(after: campaignID, in: manifest, among: eligibleCampaigns) ?? eligibleCampaigns.first
     }
 
     /// The first eligible campaign after `campaignID` in manifest order, or nil when none follows

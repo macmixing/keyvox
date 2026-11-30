@@ -70,7 +70,6 @@ final class PromotionCenterTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
         let manifest = PromotionManifest(
-            selection: PromotionSelectionPolicy(mode: .static),
             campaigns: [
                 PromotionCampaign(
                     id: "while-off",
@@ -106,6 +105,68 @@ final class PromotionCenterTests: XCTestCase {
     }
 
     @MainActor
+    func testComingToTheFrontPassesTheTurnOnlyAmongLastingCampaigns() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        func campaign(_ id: String, dismissible: Bool = false) -> PromotionCampaign {
+            PromotionCampaign(
+                id: id,
+                targets: [PromotionTarget(platform: .iOS)],
+                icon: PromotionIcon(kind: .systemImage, name: "star"),
+                title: id,
+                message: id,
+                dismissible: dismissible
+            )
+        }
+        let center = PromotionCenter(
+            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+            stateStore: stateStore,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+            initialManifest: PromotionManifest(campaigns: [
+                campaign("first"),
+                campaign("closes", dismissible: true),
+                campaign("second"),
+            ])
+        )
+
+        center.appDidBecomeActive()
+        center.appDidBecomeActive()
+        XCTAssertEqual(center.currentCampaign?.id, "closes")
+
+        center.dismissCampaign(withID: "closes")
+        XCTAssertEqual(center.currentCampaign?.id, "first")
+
+        center.appDidBecomeActive()
+        XCTAssertEqual(center.currentCampaign?.id, "second")
+
+        center.appDidBecomeActive()
+        XCTAssertEqual(center.currentCampaign?.id, "first")
+    }
+
+    @MainActor
+    func testTheLaunchDoesNotPassTheTurn() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        let center = PromotionCenter(
+            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+            stateStore: stateStore,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+            initialManifest: PromotionManifest(campaigns: [
+                makeManifest(id: "first", message: "First").campaigns[0],
+                makeManifest(id: "second", message: "Second").campaigns[0],
+            ])
+        )
+
+        center.appDidBecomeActive()
+
+        XCTAssertEqual(center.currentCampaign?.id, "first")
+    }
+
+    @MainActor
     private func waitForCachedCampaign(
         id: String,
         stateStore: PromotionStateStore
@@ -123,7 +184,6 @@ final class PromotionCenterTests: XCTestCase {
 
     private func makeManifest(id: String, message: String) -> PromotionManifest {
         PromotionManifest(
-            selection: PromotionSelectionPolicy(mode: .static),
             campaigns: [
                 PromotionCampaign(
                     id: id,

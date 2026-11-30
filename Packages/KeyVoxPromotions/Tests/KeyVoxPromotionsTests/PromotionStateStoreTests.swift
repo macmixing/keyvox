@@ -9,14 +9,8 @@ final class PromotionStateStoreTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let productionStore = PromotionStateStore(defaults: defaults, namespace: "Production")
         let previewStore = PromotionStateStore(defaults: defaults, namespace: "Preview")
-        let productionState = PromotionSelectionState(
-            campaignID: "production",
-            selectedAt: Date(timeIntervalSince1970: 100)
-        )
-        let previewState = PromotionSelectionState(
-            campaignID: "preview",
-            selectedAt: Date(timeIntervalSince1970: 200)
-        )
+        let productionState = PromotionSelectionState(campaignID: "production")
+        let previewState = PromotionSelectionState(campaignID: "preview")
 
         productionStore.setSelectionState(productionState)
         previewStore.setSelectionState(previewState)
@@ -30,7 +24,7 @@ final class PromotionStateStoreTests: XCTestCase {
             .appendingPathComponent("KeyVoxPromotionsTests.\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let fileURL = directory.appendingPathComponent("Production.json")
-        let state = PromotionSelectionState(campaignID: "scheduled", selectedAt: Date(timeIntervalSince1970: 100))
+        let state = PromotionSelectionState(campaignID: "scheduled")
 
         let store = PromotionStateStore(fileURL: fileURL)
         store.setCachedManifestData(Data("manifest".utf8))

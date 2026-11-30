@@ -1,9 +1,5 @@
 {
   "schemaVersion": 2,
-  "selection": {
-    "mode": "rotating",
-    "intervalHours": 72
-  },
   "campaigns": [
     {
       "id": "ios-swipe-typing",

@@ -3,7 +3,8 @@ import Foundation
 
 @MainActor
 public final class PromotionCenter: StatePublishing {
-    /// The campaign the schedule shows first.
+    /// The campaign that leads: the first one the user can make go away, or, once only lasting
+    /// campaigns are left, the one whose turn it is.
     @StateValue public private(set) var currentCampaign: PromotionCampaign?
     /// Every campaign the user can browse, in manifest order; `currentCampaign` is one of them.
     @StateValue public private(set) var campaigns: [PromotionCampaign] = []
@@ -16,6 +17,9 @@ public final class PromotionCenter: StatePublishing {
     private let usedCampaignOptions: PromotionUsedCampaignOptions
     private let nowProvider: @Sendable () -> Date
     private var refreshTask: Task<Void, Never>?
+    /// Whether the app has come to the front since this center started; the launch itself does not
+    /// pass the turn on.
+    private var hasBecomeActive = false
 
     public init(
         repository: PromotionManifestRepository,
@@ -69,12 +73,40 @@ public final class PromotionCenter: StatePublishing {
         refreshTask?.cancel()
     }
 
+    /// Call each time the app comes to the front: once only lasting campaigns are left, the next one
+    /// takes its turn leading, and the manifest is fetched again.
+    public func appDidBecomeActive() {
+        if hasBecomeActive {
+            passTurn()
+        }
+        hasBecomeActive = true
+        refresh()
+    }
+
     public func refresh() {
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             guard let self else { return }
             _ = try? await repository.loadManifest()
         }
+    }
+
+    private var hiddenCampaignIDs: Set<String> {
+        usedCampaignOptions.showsUsedCampaigns ? [] : stateStore.usedCampaignIDs()
+    }
+
+    /// Gives the next lasting campaign its turn leading, when only lasting campaigns are left.
+    private func passTurn() {
+        guard previewCampaignID == nil, let manifest, let currentCampaign else { return }
+        guard let next = PromotionSelector.nextTurn(
+            after: currentCampaign.id,
+            manifest: manifest,
+            audience: audience,
+            now: nowProvider(),
+            hiddenCampaignIDs: hiddenCampaignIDs
+        ) else { return }
+        stateStore.setSelectionState(PromotionSelectionState(campaignID: next.id))
+        select()
     }
 
     private func select() {
@@ -84,16 +116,15 @@ public final class PromotionCenter: StatePublishing {
             return
         }
         let now = nowProvider()
-        let hiddenCampaignIDs = usedCampaignOptions.showsUsedCampaigns ? [] : stateStore.usedCampaignIDs()
-        let selection = PromotionSelector.select(
+        let hiddenCampaignIDs = hiddenCampaignIDs
+        currentCampaign = PromotionSelector.select(
             manifest: manifest,
             audience: audience,
             now: now,
-            previousState: stateStore.selectionState(),
+            turnCampaignID: stateStore.selectionState()?.campaignID,
             previewCampaignID: previewCampaignID,
             hiddenCampaignIDs: hiddenCampaignIDs
         )
-        currentCampaign = selection.campaign
         campaigns = PromotionSelector.campaigns(
             manifest: manifest,
             audience: audience,
@@ -101,8 +132,5 @@ public final class PromotionCenter: StatePublishing {
             previewCampaignID: previewCampaignID,
             hiddenCampaignIDs: hiddenCampaignIDs
         )
-        if previewCampaignID == nil {
-            stateStore.setSelectionState(selection.state)
-        }
     }
 }

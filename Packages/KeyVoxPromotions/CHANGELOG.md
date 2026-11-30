@@ -13,9 +13,9 @@ Campaigns can open a screen in the app, show only while they still apply, and be
 ### Includes
 
 - Raised the manifest `schemaVersion` to `2`. Hosts that read version `1` keep their cached or bundled campaigns until they update.
-- Moved production state to a new namespace, so every install starts its rotation over at the first campaign.
+- Moved production state to a new namespace, so no install carries state saved for schema 1 campaigns.
 - Read campaigns one by one: a campaign that cannot be read, fails `PromotionCampaignValidator`, or repeats an earlier ID is dropped alone instead of rejecting the manifest.
-- Let optional parts fall back instead of dropping a campaign: an unreadable icon becomes the app icon, unreadable sharing is left out along with each translation's share title, an unreadable or invalid translation drops only that language, and a missing or unusable rotation setting shows campaigns without rotating. A `showWhile` that cannot be read drops its campaign, so an unknown condition never lets it show.
+- Let optional parts fall back instead of dropping a campaign: an unreadable icon becomes the app icon, unreadable sharing is left out along with each translation's share title, an unreadable or invalid translation drops only that language. A `showWhile` that cannot be read drops its campaign, so an unknown condition never lets it show.
 - Skipped targets for platforms the package does not know instead of dropping the campaign.
 - Changed `PromotionAction` to a web page (`.web`) or a named app screen (`.screen`); a campaign whose screen the host does not list is not shown.
 - Added `showWhile` to campaigns, facts that must all hold for the campaign to show.
@@ -23,7 +23,7 @@ Campaigns can open a screen in the app, show only while they still apply, and be
 - Added `hideAfterAction` to campaigns and `PromotionCenter.recordAction(forCampaignID:)`, so a campaign stops showing once its button is used; `PromotionUsedCampaignOptions` shows used campaigns again or forgets some or all of them for debugging.
 - Added a file-backed `PromotionStateStore`, shared per file through `PromotionStateStore.shared(fileURL:)`, and a `stateDirectory` for `PromotionCenter`, for platforms such as Android whose user defaults are not saved to disk.
 - Added the screens and facts a host reports to `PromotionAudience`, the browsable `PromotionCenter.campaigns`, and `PromotionCenter.updateFacts(_:)`, which re-selects when the facts change.
-- When the scheduled campaign stops applying, rotation moves on to the next campaign in manifest order instead of starting over at the first.
+- Replaced the timed rotation and the manifest `selection` setting: the first campaign the user can make go away leads, in manifest order, and once only lasting campaigns are left they take turns leading, passing the turn each time the host calls `PromotionCenter.appDidBecomeActive()` after launch. `PromotionLead` tells a host when only the leading campaign changed.
 - Added an iOS swipe typing campaign, first in the manifest, with no button and a close button, translated into German, Spanish, and French.
 - Gave every other iOS campaign a button: the languages, Classic theme, keyboard settings, and Compact Keys campaigns open Keyboard settings or Keyboard languages, and the text replacement campaign opens the iPhone Settings app.
 - Showed the languages, Classic theme, and Compact Keys campaigns only while they still apply, hid the languages, keyboard settings, and text replacement campaigns once their button or close button is used, and hid the swipe typing campaign once its close button is used.

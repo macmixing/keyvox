@@ -24,7 +24,6 @@ public enum PromotionManifestDecoder {
         try validate(manifest)
         return PromotionManifest(
             schemaVersion: manifest.schemaVersion,
-            selection: manifest.selection,
             campaigns: validCampaigns(in: manifest.campaigns)
         )
     }

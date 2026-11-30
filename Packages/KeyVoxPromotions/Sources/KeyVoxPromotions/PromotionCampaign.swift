@@ -20,6 +20,11 @@ public struct PromotionCampaign: Codable, Equatable, Identifiable, Sendable {
     /// Whether the card offers a close button that hides the campaign for good.
     public let dismissible: Bool
 
+    /// Whether the user can make the campaign stop showing, with its close button or its button.
+    public var canGoAway: Bool {
+        dismissible || hideAfterAction
+    }
+
     public init(
         id: String,
         targets: [PromotionTarget],
