@@ -1,13 +1,15 @@
 import KeyVoxPromotions
 import SwiftUI
 
-/// The Home tab's promotions, one card at a time: it opens on the scheduled campaign, swipes
+/// The Home tab's promotions, one card at a time: it opens on the leading campaign, swipes
 /// between campaigns, and jumps to one through its page dots. While sliding, a card travels past
 /// the screen's margin to its edge; a settled card sits in the margin like the other cards. Each
 /// card keeps its own height, and the carousel's height follows the cards as they move, so no card
 /// is ever cut off and no card reaches the page dots.
 struct IOSPromotionCarousel: View {
     let campaigns: [PromotionCampaign]
+    /// The campaign that leads; the carousel opens on it and moves to it when only it changes.
+    let leadingCampaignID: String?
     /// When given, the carousel reports its height here and takes its displayed height from here,
     /// so the screen around it can change in the same update.
     let height: Binding<CGFloat?>?
@@ -27,12 +29,13 @@ struct IOSPromotionCarousel: View {
 
     init(
         campaigns: [PromotionCampaign],
-        scheduledCampaignID: String?,
+        leadingCampaignID: String?,
         height: Binding<CGFloat?>? = nil
     ) {
         self.campaigns = campaigns
+        self.leadingCampaignID = leadingCampaignID
         self.height = height
-        _selectedCampaignID = State(initialValue: scheduledCampaignID ?? campaigns.first?.id)
+        _selectedCampaignID = State(initialValue: leadingCampaignID ?? campaigns.first?.id)
     }
 
     var body: some View {
@@ -111,6 +114,13 @@ struct IOSPromotionCarousel: View {
                 showSelectedCard(with: scroller)
             }
             .onChange(of: campaigns.map(\.id)) { _, _ in
+                showSelectedCard(with: scroller)
+            }
+            .onChange(of: PromotionLead(campaignIDs: campaigns.map(\.id), leadingID: leadingCampaignID)) { old, new in
+                // Only the leading campaign changed, as when the app comes back to the front: open on
+                // it. A changed list keeps the shown card instead.
+                guard old.changesOnlyLead(to: new) else { return }
+                selectedCampaignID = new.leadingID
                 showSelectedCard(with: scroller)
             }
             .onGeometryChange(for: CGFloat.self) { proxy in

@@ -124,7 +124,7 @@ struct KeyVoxApp: App {
                         localRewriteModelManager.handleAppDidBecomeActive()
                         modelManager.handleAppDidBecomeActive()
                         appUpdateCoordinator.handleAppDidBecomeActive()
-                        promotionCenter.refresh()
+                        promotionCenter.appDidBecomeActive()
                         onboardingStore.armPendingKeyboardTourRouteIfNeeded(
                             isKeyboardEnabledInSystemSettings: OnboardingKeyboardAccessProbe.isKeyboardEnabledInSystemSettings()
                         )

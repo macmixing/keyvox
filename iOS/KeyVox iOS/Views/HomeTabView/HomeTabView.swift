@@ -125,7 +125,7 @@ struct HomeTabView: View {
         if !promotionCenter.campaigns.isEmpty {
             IOSPromotionCarousel(
                 campaigns: promotionCenter.campaigns,
-                scheduledCampaignID: promotionCenter.currentCampaign?.id,
+                leadingCampaignID: promotionCenter.currentCampaign?.id,
                 height: Binding(get: { bottomHold.heldHeight }, set: { bottomHold.setHeldHeight($0) })
             )
             .transition(.opacity)
