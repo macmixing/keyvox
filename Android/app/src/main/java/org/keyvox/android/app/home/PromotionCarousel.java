@@ -18,6 +18,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import org.keyvox.android.R;
 import org.keyvox.android.app.promotion.PromotionCampaign;
 
@@ -32,6 +33,8 @@ final class PromotionCarousel extends LinearLayout {
     private final PageScroller pages;
     private final LinearLayout strip;
     private final PromotionPageIndicator dots;
+    /** Receives each change in the carousel's height just before it is laid out. */
+    private final IntConsumer onHeightChange;
     private final int pageCount;
     private int selectedIndex;
 
@@ -40,11 +43,13 @@ final class PromotionCarousel extends LinearLayout {
         List<PromotionCampaign> campaigns,
         String openingCampaignID,
         Consumer<String> onCampaignAction,
-        Consumer<String> onCampaignDismiss
+        Consumer<String> onCampaignDismiss,
+        IntConsumer onHeightChange
     ) {
         super(context);
         setOrientation(VERTICAL);
         this.campaigns = campaigns;
+        this.onHeightChange = onHeightChange;
         pageCount = campaigns.size();
         for (int index = 0; index < pageCount; index++) {
             if (campaigns.get(index).id.equals(openingCampaignID)) selectedIndex = index;
@@ -141,17 +146,21 @@ final class PromotionCarousel extends LinearLayout {
             int current = params.height > 0 ? params.height : getHeight();
             if (heightAnimator != null) heightAnimator.cancel();
             if (!animated || current == 0) {
-                params.height = target;
-                setLayoutParams(params);
+                applyHeight(params, target);
                 return;
             }
             heightAnimator = ValueAnimator.ofInt(current, target);
             heightAnimator.setDuration(250);
-            heightAnimator.addUpdateListener(animation -> {
-                params.height = (int) animation.getAnimatedValue();
-                setLayoutParams(params);
-            });
+            heightAnimator.addUpdateListener(animation -> applyHeight(params, (int) animation.getAnimatedValue()));
             heightAnimator.start();
+        }
+
+        /** Sets the carousel's height, reporting the change first so the screen around it can match. */
+        private void applyHeight(ViewGroup.LayoutParams params, int height) {
+            int current = params.height > 0 ? params.height : getHeight();
+            if (current > 0 && height != current) onHeightChange.accept(height - current);
+            params.height = height;
+            setLayoutParams(params);
         }
 
         @Override public boolean onInterceptTouchEvent(MotionEvent event) {

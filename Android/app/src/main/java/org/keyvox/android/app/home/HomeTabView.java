@@ -19,6 +19,8 @@ public final class HomeTabView extends ScrollView {
     private List<PromotionCampaign> shownCampaigns;
     private final Consumer<String> onCampaignAction;
     private final Consumer<String> onCampaignDismiss;
+    /** Keeps Home still at the bottom while the promotion carousel gets shorter. */
+    private final ScrollBottomHold bottomHold;
 
     /**
      * `onCampaignAction` receives a campaign's ID when its button is used, and `onCampaignDismiss`
@@ -38,6 +40,7 @@ public final class HomeTabView extends ScrollView {
         int screenPadding = dimension(R.dimen.app_screen_padding);
         page.setPadding(screenPadding, dimension(R.dimen.app_tab_page_top_inset), screenPadding, screenPadding);
         addView(page, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bottomHold = new ScrollBottomHold(this, page);
 
         weeklyStats = new WeeklyWordStatsCard(context);
         page.addView(weeklyStats, sectionParams(false));
@@ -72,7 +75,8 @@ public final class HomeTabView extends ScrollView {
                 campaigns,
                 openingCampaignID,
                 onCampaignAction,
-                onCampaignDismiss
+                onCampaignDismiss,
+                bottomHold::heldContentChanged
             );
             // The carousel spans the screen's full width; its cards sit inside the margin.
             LinearLayout.LayoutParams params = sectionParams(true);
@@ -81,6 +85,11 @@ public final class HomeTabView extends ScrollView {
             params.rightMargin = -screenPadding;
             page.addView(promotion, params);
         }
+    }
+
+    @Override protected void onScrollChanged(int left, int top, int oldLeft, int oldTop) {
+        super.onScrollChanged(left, top, oldLeft, oldTop);
+        if (bottomHold != null) bottomHold.scrolled();
     }
 
     private LinearLayout.LayoutParams sectionParams(boolean hasTopMargin) {
