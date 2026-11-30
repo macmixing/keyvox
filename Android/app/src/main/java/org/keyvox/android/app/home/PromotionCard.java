@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -21,6 +22,8 @@ import org.keyvox.android.app.promotion.PromotionCampaign;
 
 /** Renders shared campaign content with Android-native actions. */
 final class PromotionCard extends FrameLayout {
+    /** Whether the card is leaving after its close button was used. */
+    private boolean closing;
     /** The close button's size and its distance from the card's top and end edges, as on iOS sheets. */
     private static final int CLOSE_BUTTON_SIZE_DP = 36;
     private static final int CLOSE_BUTTON_INSET_DP = 7;
@@ -116,7 +119,21 @@ final class PromotionCard extends FrameLayout {
         int inset = dp(9);
         close.setPadding(inset, inset, inset, inset);
         close.setContentDescription(getResources().getString(R.string.close_campaign));
-        close.setOnClickListener(view -> onDismiss.accept(campaign.id));
+        close.setOnClickListener(view -> {
+            // The card sinks and fades first; the carousel then settles without it.
+            closing = true;
+            close.setEnabled(false);
+            setPivotX(getWidth() / 2f);
+            setPivotY(getHeight());
+            animate()
+                .scaleX(PromotionCloseAnimation.SCALE)
+                .scaleY(PromotionCloseAnimation.SCALE)
+                .alpha(0f)
+                .setDuration(PromotionCloseAnimation.LEAVE_MS)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> onDismiss.accept(campaign.id))
+                .start();
+        });
         return close;
     }
 
@@ -129,6 +146,11 @@ final class PromotionCard extends FrameLayout {
         params.topMargin = dp(CLOSE_BUTTON_INSET_DP);
         params.setMarginEnd(dp(CLOSE_BUTTON_INSET_DP));
         return params;
+    }
+
+    /** Whether the card is leaving after its close button was used. */
+    boolean isClosing() {
+        return closing;
     }
 
     private View iconView(PromotionCampaign campaign) {

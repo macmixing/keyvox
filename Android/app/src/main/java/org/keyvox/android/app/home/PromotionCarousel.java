@@ -16,6 +16,8 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -35,7 +37,7 @@ final class PromotionCarousel extends LinearLayout {
     private final PromotionPageIndicator dots;
     /** Receives each change in the carousel's height just before it is laid out. */
     private final IntConsumer onHeightChange;
-    private final int pageCount;
+    private int pageCount;
     private int selectedIndex;
 
     PromotionCarousel(
@@ -48,7 +50,7 @@ final class PromotionCarousel extends LinearLayout {
     ) {
         super(context);
         setOrientation(VERTICAL);
-        this.campaigns = campaigns;
+        this.campaigns = new ArrayList<>(campaigns);
         this.onHeightChange = onHeightChange;
         pageCount = campaigns.size();
         for (int index = 0; index < pageCount; index++) {
@@ -99,7 +101,67 @@ final class PromotionCarousel extends LinearLayout {
         return next.get(Math.min(selectedIndex, next.size() - 1)).id;
     }
 
+    /** Whether `next` is the campaigns shown with exactly one taken out, as after a card is closed. */
+    boolean isMissingOneCampaign(List<PromotionCampaign> next) {
+        if (next.size() != campaigns.size() - 1) return false;
+        int matched = 0;
+        for (PromotionCampaign campaign : campaigns) {
+            if (matched < next.size() && campaign.id.equals(next.get(matched).id)) matched++;
+        }
+        return matched == next.size();
+    }
+
+    /**
+     * Takes out the one campaign `next` no longer has. When it was the card shown, the card after it
+     * slides in from the right, or, when it was the last, the card before it slides in from the left,
+     * and the carousel eases to that card's height.
+     */
+    void removeCampaignMissingFrom(List<PromotionCampaign> next) {
+        int removed = 0;
+        while (removed < next.size() && campaigns.get(removed).id.equals(next.get(removed).id)) removed++;
+        campaigns.remove(removed);
+        strip.removeViewAt(removed);
+        pageCount = campaigns.size();
+        int width = pages.getWidth();
+        if (removed < selectedIndex) {
+            // Keeps the shown card in place from the next drawing on.
+            selectedIndex--;
+            pages.scrollTo(selectedIndex * width, 0);
+        } else if (removed == selectedIndex) {
+            if (selectedIndex < pageCount) {
+                for (int index = selectedIndex; index < pageCount; index++) slideIn(strip.getChildAt(index), width);
+            } else {
+                selectedIndex = pageCount - 1;
+                slideIn(strip.getChildAt(selectedIndex), -width);
+            }
+        }
+        dots.render(pageCount, selectedIndex);
+        // Started now, so the layout the removal causes finds the resize running and leaves it be.
+        pages.resizeToSelectedPage(true);
+    }
+
+    /** Whether the card shown is leaving after its close button was used. */
+    private boolean isShownCardClosing() {
+        if (selectedIndex >= strip.getChildCount()) return false;
+        View page = strip.getChildAt(selectedIndex);
+        if (!(page instanceof ViewGroup) || ((ViewGroup) page).getChildCount() == 0) return false;
+        View card = ((ViewGroup) page).getChildAt(0);
+        return card instanceof PromotionCard && ((PromotionCard) card).isClosing();
+    }
+
+    /** Moves `page` by `distance` and slides it back into place. */
+    private void slideIn(View page, int distance) {
+        page.setTranslationX(distance);
+        page.animate()
+            .translationX(0)
+            .setDuration(PromotionCloseAnimation.SETTLE_MS)
+            .setInterpolator(new AccelerateDecelerateInterpolator())
+            .start();
+    }
+
     private void select(int index) {
+        // Moving while the shown card closes would race its removal.
+        if (isShownCardClosing()) return;
         selectedIndex = index;
         dots.render(pageCount, index);
         pages.smoothScrollTo(index * pages.getWidth(), 0);
@@ -164,11 +226,14 @@ final class PromotionCarousel extends LinearLayout {
         }
 
         @Override public boolean onInterceptTouchEvent(MotionEvent event) {
+            // The pages hold still while the shown card closes.
+            if (isShownCardClosing()) return true;
             track(event);
             return super.onInterceptTouchEvent(event);
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {
+            if (isShownCardClosing()) return true;
             track(event);
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
