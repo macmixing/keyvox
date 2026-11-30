@@ -9,6 +9,11 @@ nonisolated enum UserDefaultsKeys {
     static let keyboardTheme = "KeyVox.KeyboardTheme"
     static let compactKeysEnabled = "KeyVox.CompactKeysEnabled"
     static let compactKeysActive = "KeyVox.CompactKeysActive"
+    /// Whether the keyboard may split on an open foldable's inner display.
+    static let splitKeyboardEnabled = "KeyVox.SplitKeyboardEnabled"
+    /// Whether the keyboard is split where it may split, as the user last spread or pinched its
+    /// keys, written by the keyboard.
+    static let splitKeyboardActive = "KeyVox.SplitKeyboardActive"
     static let leftHandedKeyboardLayoutEnabled = "KeyVox.LeftHandedKeyboardLayoutEnabled"
     static let autoCapitalizationEnabled = "KeyVox.AutoCapitalizationEnabled"
     static let autoCorrectionEnabled = "KeyVox.AutoCorrectionEnabled"
