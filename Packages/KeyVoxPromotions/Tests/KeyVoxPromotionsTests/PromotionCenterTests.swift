@@ -105,7 +105,7 @@ final class PromotionCenterTests: XCTestCase {
     }
 
     @MainActor
-    func testComingToTheFrontPassesTheTurnOnlyAmongLastingCampaigns() throws {
+    func testReturningFromTheBackgroundPassesTheTurnOnlyAmongLastingCampaigns() throws {
         let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -131,22 +131,24 @@ final class PromotionCenterTests: XCTestCase {
             ])
         )
 
-        center.appDidBecomeActive()
+        center.appDidEnterBackground()
         center.appDidBecomeActive()
         XCTAssertEqual(center.currentCampaign?.id, "closes")
 
         center.dismissCampaign(withID: "closes")
         XCTAssertEqual(center.currentCampaign?.id, "first")
 
+        center.appDidEnterBackground()
         center.appDidBecomeActive()
         XCTAssertEqual(center.currentCampaign?.id, "second")
 
+        center.appDidEnterBackground()
         center.appDidBecomeActive()
         XCTAssertEqual(center.currentCampaign?.id, "first")
     }
 
     @MainActor
-    func testTheLaunchDoesNotPassTheTurn() throws {
+    func testTheLaunchAndBriefInterruptionsDoNotPassTheTurn() throws {
         let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -161,6 +163,7 @@ final class PromotionCenterTests: XCTestCase {
             ])
         )
 
+        center.appDidBecomeActive()
         center.appDidBecomeActive()
 
         XCTAssertEqual(center.currentCampaign?.id, "first")

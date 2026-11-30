@@ -1,6 +1,6 @@
 import Foundation
 
-/// Keeps a promotion center's cached manifest, rotation, and used campaigns, in user defaults or,
+/// Keeps a promotion center's cached manifest, lasting campaigns' turn, and used campaigns, in user defaults or,
 /// where Foundation does not save user defaults to disk, in a file.
 public final class PromotionStateStore: @unchecked Sendable {
     private enum Key {

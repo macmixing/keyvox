@@ -17,9 +17,9 @@ public final class PromotionCenter: StatePublishing {
     private let usedCampaignOptions: PromotionUsedCampaignOptions
     private let nowProvider: @Sendable () -> Date
     private var refreshTask: Task<Void, Never>?
-    /// Whether the app has come to the front since this center started; the launch itself does not
-    /// pass the turn on.
-    private var hasBecomeActive = false
+    /// Whether the app went to the background since it last came to the front; only a return from
+    /// the background passes the turn, never the launch or a brief interruption.
+    private var wentToBackground = false
 
     public init(
         repository: PromotionManifestRepository,
@@ -73,13 +73,18 @@ public final class PromotionCenter: StatePublishing {
         refreshTask?.cancel()
     }
 
-    /// Call each time the app comes to the front: once only lasting campaigns are left, the next one
-    /// takes its turn leading, and the manifest is fetched again.
+    /// Call when the app goes to the background, so its next return to the front passes the turn.
+    public func appDidEnterBackground() {
+        wentToBackground = true
+    }
+
+    /// Call each time the app comes to the front: after a stay in the background, once only lasting
+    /// campaigns are left, the next one takes its turn leading; the manifest is fetched again.
     public func appDidBecomeActive() {
-        if hasBecomeActive {
+        if wentToBackground {
+            wentToBackground = false
             passTurn()
         }
-        hasBecomeActive = true
         refresh()
     }
 
