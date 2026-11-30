@@ -60,6 +60,9 @@ public struct SwipeModelSettings: Decodable, Sendable, Equatable {
     let squiggles: SwipeKeySquiggle.Settings?
     /// How the point a swipe lands on weighs words by their first key (`SwipeLandingKey`).
     let landing: SwipeLandingKey.Settings?
+    /// How the point a swipe lifts at weighs words by their last key (`SwipeLiftKey`); none when
+    /// absent.
+    let lifting: SwipeLiftKey.Settings?
 
     /// The name of a language's swipe settings file.
     static let fileName = "swipe.json"

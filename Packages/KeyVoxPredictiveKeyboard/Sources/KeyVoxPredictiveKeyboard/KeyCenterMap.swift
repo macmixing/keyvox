@@ -44,6 +44,13 @@ public struct KeyCenterMap: Sendable {
         offeringKeys[Character(letter.lowercased())]
     }
 
+    /// How far apart `a` and `b` are, counted in the key pitch across and the row pitch down.
+    func pitchDistance(_ a: CGPoint, _ b: CGPoint) -> Double {
+        let dx = Double(a.x - b.x) / Double(pitch.width)
+        let dy = Double(a.y - b.y) / Double(pitch.height)
+        return (dx * dx + dy * dy).squareRoot()
+    }
+
     /// The letter keys within `maximumDistance` key pitches of a touch, with how far outside
     /// each key the touch is (zero when it is on the key).
     public func letters(

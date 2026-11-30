@@ -56,7 +56,8 @@ extension PredictionComputer {
             hasWordsBefore: previousWords.isEmpty == false,
             doublingKeys: { keyPath in decoder.doublingKeys(path: path, keyPath: keyPath, keys: state.keys) },
             twinFacts: { [engine] spelling in SwipeTwinFacts(spelling: spelling, engine: engine) },
-            landingLosses: decoder.landingLosses(path: path, keys: state.keys)
+            landingLosses: decoder.landingLosses(path: path, keys: state.keys),
+            lift: decoder.lift(path: path, keys: state.keys)
         )
     }
 

@@ -55,15 +55,9 @@ enum SwipeLandingKey {
         var losses: [Double] = []
         for letter in letters {
             guard let center = keys.center(of: letter) else { return nil }
-            let offset = distance(landing, center, pitch: keys.pitch) / settings.spread
+            let offset = keys.pitchDistance(landing, center) / settings.spread
             losses.append(log(1 + stray) - log(exp(-offset * offset / 2) + stray))
         }
         return losses
-    }
-
-    private static func distance(_ a: CGPoint, _ b: CGPoint, pitch: CGSize) -> Double {
-        let dx = Double(a.x - b.x) / Double(pitch.width)
-        let dy = Double(a.y - b.y) / Double(pitch.height)
-        return (dx * dx + dy * dy).squareRoot()
     }
 }
