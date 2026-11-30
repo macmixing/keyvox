@@ -215,7 +215,11 @@ extension DictionaryMatcher {
             let observedJoined = window.map(\.normalized).joined()
             let candidateToken = best.entry.tokens[0]
             let textSimilarity = scorer.similarity(lhs: observedJoined, rhs: candidateToken)
-            let observedPhonetic = encoder.scoringSignature(for: observedJoined, lexicon: lexicon)
+            // The standalone letter is spoken by its name, so encode each word on its own;
+            // encoding the joined text would read the letter as the start of one word.
+            let observedPhonetic = window
+                .map { encoder.scoringSignature(for: $0.normalized, lexicon: lexicon) }
+                .joined()
             let candidatePhonetic = encoder.scoringSignature(for: candidateToken, lexicon: lexicon)
             let phoneticSimilarity = scorer.similarity(lhs: observedPhonetic, rhs: candidatePhonetic)
 
