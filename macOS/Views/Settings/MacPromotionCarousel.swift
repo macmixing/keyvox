@@ -17,14 +17,15 @@ struct MacPromotionCarousel: View {
 
     /// Called with a campaign's ID when its button is used.
     let onAction: (String) -> Void
-    /// Called with a campaign's ID when its card's close button is used.
-    let onDismiss: (String) -> Void
+    /// Called with a campaign's ID when its card's close button is used; returns whether the
+    /// campaign is still listed afterwards.
+    let onDismiss: (String) -> Bool
 
     init(
         campaigns: [PromotionCampaign],
         leadingCampaignID: String?,
         onAction: @escaping (String) -> Void,
-        onDismiss: @escaping (String) -> Void
+        onDismiss: @escaping (String) -> Bool
     ) {
         self.campaigns = campaigns
         self.onAction = onAction
@@ -62,7 +63,9 @@ struct MacPromotionCarousel: View {
     private func keepSelection(from oldIDs: [String], to newIDs: [String]) {
         guard let selectedCampaignID, !newIDs.contains(selectedCampaignID), !newIDs.isEmpty else { return }
         let oldIndex = oldIDs.firstIndex(of: selectedCampaignID) ?? 0
-        self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
+        withAnimation(.easeInOut(duration: 0.35)) {
+            self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
+        }
     }
 
     /// Swipes with the trackpad and settles on one card at a time.

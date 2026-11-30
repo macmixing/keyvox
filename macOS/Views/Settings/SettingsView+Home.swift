@@ -48,6 +48,7 @@ extension SettingsView {
                 },
                 onDismiss: { campaignID in
                     promotionCenter.dismissCampaign(withID: campaignID)
+                    return promotionCenter.campaigns.contains { $0.id == campaignID }
                 }
             )
             .transition(.opacity)
