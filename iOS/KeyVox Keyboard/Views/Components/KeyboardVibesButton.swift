@@ -331,6 +331,6 @@ final class KeyboardVibesButton: UIControl {
     }
 
     private var isShowingSelectedVibe: Bool {
-        true
+        false
     }
 }

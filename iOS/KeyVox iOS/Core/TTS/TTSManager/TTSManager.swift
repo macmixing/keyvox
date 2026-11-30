@@ -64,11 +64,11 @@ final class TTSManager: ObservableObject {
     }
 
     var replayCurrentTimeSeconds: Double {
-        4
+        playbackCoordinator.currentPlaybackSeconds
     }
 
     var replayDurationSeconds: Double {
-        9
+        playbackCoordinator.totalPlaybackSeconds
     }
 
     var isCurrentRequestReplayReady: Bool {
@@ -77,7 +77,6 @@ final class TTSManager: ObservableObject {
     }
 
     var currentPlaybackDisplayText: String? {
-        return ScreenshotText.pick(en: "KeyVox Speak lets you turn copied text into natural spoken audio, fully on-device, with no accounts, or subscriptions. Try it today!", de: "KeyVox Speak verwandelt kopierten Text in natürlich klingende Sprache, komplett auf dem Gerät, ohne Accounts oder Abos. Probier es noch heute aus!", es: "KeyVox Speak convierte el texto copiado en audio con voz natural, todo en el dispositivo, sin cuentas ni suscripciones. ¡Pruébalo hoy!", fr: "KeyVox Speak transforme le texte copié en audio parlé naturel, entièrement sur l’appareil, sans compte ni abonnement. Essayez-le dès aujourd’hui !")
         if let activeRequest, activeRequest.trimmedText.isEmpty == false {
             return activeRequest.trimmedText
         }
@@ -133,20 +132,13 @@ final class TTSManager: ObservableObject {
         self.systemPlaybackController = systemPlaybackController
         self.forceRegenerationForMatchingTranscript = forceRegenerationForMatchingTranscript
         self.replayCache = replayCache ?? TTSReplayCache()
-        self.clipboardTextProvider = { ScreenshotText.pick(en: "KeyVox Speak lets you turn copied text into natural spoken audio, fully on-device, with no accounts, or subscriptions. Try it today!", de: "KeyVox Speak verwandelt kopierten Text in natürlich klingende Sprache, komplett auf dem Gerät, ohne Accounts oder Abos. Probier es noch heute aus!", es: "KeyVox Speak convierte el texto copiado en audio con voz natural, todo en el dispositivo, sin cuentas ni suscripciones. ¡Pruébalo hoy!", fr: "KeyVox Speak transforme le texte copié en audio parlé naturel, entièrement sur l’appareil, sans compte ni abonnement. Essayez-le dès aujourd’hui !") }
+        self.clipboardTextProvider = clipboardTextProvider ?? { UIPasteboard.general.string }
         self.effectiveVoiceProvider = effectiveVoiceProvider ?? { settingsStore.ttsVoice }
         self.onNewGenerationPlaybackStarted = onNewGenerationPlaybackStarted ?? {}
 
         playbackCoordinator.onPlaybackStarted = { [weak self] in
             self?.handlePlaybackStarted()
         }
-        if UserDefaults.standard.bool(forKey: "ScreenshotSpeakPlaying") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            self?.hasReplayablePlayback = true
-            self?.isReplayingCachedPlayback = true
-            self?.isPlaybackPaused = false
-            self?.playbackProgress = 4.0 / 9.0
-            self?.state = .playing
-        } }
         playbackCoordinator.onPreparationCompleted = { [weak self] in
             self?.handlePreparationCompleted()
         }
@@ -240,19 +232,5 @@ final class TTSManager: ObservableObject {
         #if DEBUG
         NSLog("[TTSManager] %@", message)
         #endif
-    }
-}
-
-// Throwaway: sample text for App Store screenshots in the app's current language.
-enum ScreenshotText {
-    static func pick(en: String, de: String, es: String, fr: String) -> String {
-        switch Bundle.main.preferredLocalizations.first?.prefix(2) {
-        case "de": return de
-        case "es": return es
-        case "fr":
-            guard Bundle.main.preferredLocalizations.first == "fr-CA" else { return fr }
-            return fr.replacingOccurrences(of: "[ \u{00A0}\u{202F}]([?!])", with: "$1", options: .regularExpression)
-        default: return en
-        }
     }
 }

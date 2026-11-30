@@ -51,7 +51,7 @@ final class KeyVoxVibesPurchaseController: ObservableObject {
             defaults.removeObject(forKey: UserDefaultsKeys.App.vibesTrialStartedAt)
             defaults.removeObject(forKey: UserDefaultsKeys.App.debugVibesTrialDuration)
         }
-        self.isVibesUnlocked = true
+        self.isVibesUnlocked = defaults.bool(forKey: UserDefaultsKeys.App.isVibesUnlocked)
         refreshTrialStateIfNeeded()
         startTrialCountdownIfNeeded()
         startListeningForTransactionUpdatesIfNeeded()
@@ -339,9 +339,9 @@ final class KeyVoxVibesPurchaseController: ObservableObject {
     }
 
     private func applyUnlockState(_ unlocked: Bool) {
-        isVibesUnlocked = true
-        defaults.set(true, forKey: UserDefaultsKeys.App.isVibesUnlocked)
-        if true {
+        isVibesUnlocked = unlocked
+        defaults.set(unlocked, forKey: UserDefaultsKeys.App.isVibesUnlocked)
+        if unlocked {
             trialCountdownTask?.cancel()
             trialCountdownTask = nil
         } else {

@@ -19,11 +19,6 @@ struct IOSPromotionCard: View {
         campaign.copy(forLanguage: Bundle.main.preferredLocalizations.first)
     }
 
-    /// The campaign wording in the language the app is showing.
-    private var copy: PromotionCopy {
-        campaign.copy(forLanguage: Bundle.main.preferredLocalizations.first)
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {

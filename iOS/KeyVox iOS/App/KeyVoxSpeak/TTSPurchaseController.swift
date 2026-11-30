@@ -52,7 +52,7 @@ final class TTSPurchaseController: ObservableObject, TTSPurchaseGating {
         self.calendar = calendar
         self.bypassFreeSpeakLimitInDebug = bypassFreeSpeakLimit
         self.bypassFreeSpeakLimitInAllDebugBuilds = bypassFreeSpeakLimitInAllDebugBuilds
-        self.isTTSUnlocked = true
+        self.isTTSUnlocked = defaults.bool(forKey: UserDefaultsKeys.App.isTTSUnlocked)
         refreshUsageState()
         startListeningForTransactionUpdatesIfNeeded()
 
@@ -215,7 +215,7 @@ final class TTSPurchaseController: ObservableObject, TTSPurchaseGating {
     }
 
     private func applyUnlockState(_ unlocked: Bool) {
-        isTTSUnlocked = true
+        isTTSUnlocked = unlocked
         defaults.set(unlocked, forKey: UserDefaultsKeys.App.isTTSUnlocked)
         refreshUsageState()
     }

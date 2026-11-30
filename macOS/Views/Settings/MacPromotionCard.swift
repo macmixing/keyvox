@@ -27,11 +27,6 @@ struct MacPromotionCard: View {
         campaign.copy(forLanguage: Bundle.main.preferredLocalizations.first)
     }
 
-    /// The campaign wording in the language the app is showing.
-    private var copy: PromotionCopy {
-        campaign.copy(forLanguage: Bundle.main.preferredLocalizations.first)
-    }
-
     var body: some View {
         SettingsCard(
             fillColor: MacAppTheme.promoCardFill,

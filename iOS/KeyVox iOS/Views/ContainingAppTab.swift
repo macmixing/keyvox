@@ -51,14 +51,7 @@ enum ContainingAppTab: Hashable {
 
 @MainActor
 final class AppTabRouter: ObservableObject {
-    @Published var selectedTab: ContainingAppTab = {
-        switch UserDefaults.standard.string(forKey: "ScreenshotTab") {
-        case "dictionary": return .dictionary
-        case "style": return .style
-        case "settings": return .settings
-        default: return .home
-        }
-    }()
+    @Published var selectedTab: ContainingAppTab = .home
     @Published private(set) var settingsModelSectionExpansionRequestID: UUID?
     /// A Settings page to show, with the pages before it on the Settings navigation stack.
     @Published private(set) var settingsPathRequest: SettingsPathRequest?

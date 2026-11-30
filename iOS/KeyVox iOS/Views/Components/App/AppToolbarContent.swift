@@ -14,7 +14,7 @@ struct AppToolbarContent: ToolbarContent {
     @State private var pendingFastModeToggleTarget: Bool?
 
     private var isSessionEnabled: Bool {
-        UserDefaults.standard.bool(forKey: "ScreenshotSessionOn") || (transcriptionManager.isSessionActive && !transcriptionManager.sessionDisablePending)
+        transcriptionManager.isSessionActive && !transcriptionManager.sessionDisablePending
     }
 
     var body: some ToolbarContent {
