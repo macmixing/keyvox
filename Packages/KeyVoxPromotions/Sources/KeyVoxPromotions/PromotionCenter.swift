@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 public final class PromotionCenter: StatePublishing {
     /// The campaign that leads: the first one the user can make go away, or, once only lasting
-    /// campaigns are left, the one whose turn it is.
+    /// campaigns are left, the one whose turn it is; the turn passes on each launch.
     @StateValue public private(set) var currentCampaign: PromotionCampaign?
     /// Every campaign the user can browse, in manifest order; `currentCampaign` is one of them.
     @StateValue public private(set) var campaigns: [PromotionCampaign] = []
@@ -17,9 +17,6 @@ public final class PromotionCenter: StatePublishing {
     private let usedCampaignOptions: PromotionUsedCampaignOptions
     private let nowProvider: @Sendable () -> Date
     private var refreshTask: Task<Void, Never>?
-    /// Whether the app went to the background since it last came to the front; only a return from
-    /// the background passes the turn, never the launch or a brief interruption.
-    private var wentToBackground = false
 
     public init(
         repository: PromotionManifestRepository,
@@ -45,7 +42,12 @@ public final class PromotionCenter: StatePublishing {
         case .campaigns(let campaignIDs):
             stateStore.setUsedCampaignIDs(stateStore.usedCampaignIDs().subtracting(campaignIDs))
         }
+        // A center starts once per launch: a lasting campaign that led before hands the turn on.
+        let hadTurn = stateStore.selectionState() != nil
         select()
+        if hadTurn {
+            passTurn()
+        }
     }
 
     /// Records that a campaign's button was used; a campaign that hides after it stops showing.
@@ -71,21 +73,6 @@ public final class PromotionCenter: StatePublishing {
 
     deinit {
         refreshTask?.cancel()
-    }
-
-    /// Call when the app goes to the background, so its next return to the front passes the turn.
-    public func appDidEnterBackground() {
-        wentToBackground = true
-    }
-
-    /// Call each time the app comes to the front: after a stay in the background, once only lasting
-    /// campaigns are left, the next one takes its turn leading; the manifest is fetched again.
-    public func appDidBecomeActive() {
-        if wentToBackground {
-            wentToBackground = false
-            passTurn()
-        }
-        refresh()
     }
 
     public func refresh() {
@@ -130,6 +117,11 @@ public final class PromotionCenter: StatePublishing {
             previewCampaignID: previewCampaignID,
             hiddenCampaignIDs: hiddenCampaignIDs
         )
+        // Remembers which lasting campaign leads, so the next launch passes the turn from it.
+        if previewCampaignID == nil, let currentCampaign, !currentCampaign.canGoAway,
+           stateStore.selectionState()?.campaignID != currentCampaign.id {
+            stateStore.setSelectionState(PromotionSelectionState(campaignID: currentCampaign.id))
+        }
         campaigns = PromotionSelector.campaigns(
             manifest: manifest,
             audience: audience,

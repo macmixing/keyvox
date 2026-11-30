@@ -105,7 +105,7 @@ final class PromotionCenterTests: XCTestCase {
     }
 
     @MainActor
-    func testReturningFromTheBackgroundPassesTheTurnOnlyAmongLastingCampaigns() throws {
+    func testEachLaunchPassesTheTurnOnlyAmongLastingCampaigns() throws {
         let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -120,35 +120,31 @@ final class PromotionCenterTests: XCTestCase {
                 dismissible: dismissible
             )
         }
-        let center = PromotionCenter(
-            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
-            stateStore: stateStore,
-            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
-            initialManifest: PromotionManifest(campaigns: [
-                campaign("first"),
-                campaign("closes", dismissible: true),
-                campaign("second"),
-            ])
-        )
+        let manifest = PromotionManifest(campaigns: [campaign("first"), campaign("closes", dismissible: true), campaign("second")])
+        func launch() -> PromotionCenter {
+            PromotionCenter(
+                repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+                stateStore: stateStore,
+                audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+                initialManifest: manifest
+            )
+        }
 
-        center.appDidEnterBackground()
-        center.appDidBecomeActive()
-        XCTAssertEqual(center.currentCampaign?.id, "closes")
+        let firstLaunch = launch()
+        XCTAssertEqual(firstLaunch.currentCampaign?.id, "closes")
+        XCTAssertEqual(launch().currentCampaign?.id, "closes")
 
-        center.dismissCampaign(withID: "closes")
-        XCTAssertEqual(center.currentCampaign?.id, "first")
+        firstLaunch.dismissCampaign(withID: "closes")
+        XCTAssertEqual(firstLaunch.currentCampaign?.id, "first")
+        firstLaunch.refresh()
+        XCTAssertEqual(firstLaunch.currentCampaign?.id, "first")
 
-        center.appDidEnterBackground()
-        center.appDidBecomeActive()
-        XCTAssertEqual(center.currentCampaign?.id, "second")
-
-        center.appDidEnterBackground()
-        center.appDidBecomeActive()
-        XCTAssertEqual(center.currentCampaign?.id, "first")
+        XCTAssertEqual(launch().currentCampaign?.id, "second")
+        XCTAssertEqual(launch().currentCampaign?.id, "first")
     }
 
     @MainActor
-    func testTheLaunchAndBriefInterruptionsDoNotPassTheTurn() throws {
+    func testAFirstLaunchStartsOnTheFirstLastingCampaign() throws {
         let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -162,9 +158,6 @@ final class PromotionCenterTests: XCTestCase {
                 makeManifest(id: "second", message: "Second").campaigns[0],
             ])
         )
-
-        center.appDidBecomeActive()
-        center.appDidBecomeActive()
 
         XCTAssertEqual(center.currentCampaign?.id, "first")
     }
