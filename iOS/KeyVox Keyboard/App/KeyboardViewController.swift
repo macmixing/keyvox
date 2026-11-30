@@ -189,6 +189,9 @@ final class KeyboardViewController: UIInputViewController {
             updateUI()
         }
     }
+    /// The two-finger gesture whose change of split state is being shown, which the keys follow as
+    /// they flip (`handleSplitGesture`).
+    var splitGestureBeingShown: KeyboardSplitGesture?
     /// Whether the keys show the globe, read on each layout pass: the system shows none under the
     /// keyboard on an iPhone with a Home button.
     var showsNextKeyboardKey = false {
@@ -472,6 +475,7 @@ final class KeyboardViewController: UIInputViewController {
         guard isPresentationBound else { return }
         let toolbarMode = currentToolbarMode()
         rootContainerView?.emojiPageView.returnKey = emojiPageReturnKey
+        updateSwipeTyping()
         rootContainerView?.apply(
             state: keyboardState,
             symbolPage: symbolPage,
@@ -479,6 +483,8 @@ final class KeyboardViewController: UIInputViewController {
             isLandscape: isLandscape,
             display: display,
             displayZoom: displayZoom,
+            split: splitState,
+            splitGesture: splitGestureBeingShown,
             offersPredictions: typingTraits.showsSuggestions && fieldHasLetters && isLastDictationUntouched == false
                 && emojiPanel == .closed,
             showsRescuedDictation: isShowingRescuedDictation && emojiPanel == .closed,
@@ -598,6 +604,8 @@ final class KeyboardViewController: UIInputViewController {
     func handleMicTap() {
         // A dictation waits until a restyle or other change to the latest one has landed.
         guard !dictationChangeController.isApplyingChange else { return }
+        finishPendingSwipe()
+        endSwipedWordDeletion()
         interactionHaptics.emitMediumIfEnabled()
         switch keyboardState {
         case .speaking, .pausedSpeaking:
@@ -761,6 +769,9 @@ final class KeyboardViewController: UIInputViewController {
         }
         let activation = resolveContestedTap(keyActivation)
         let kind = activation.kind
+        if kind != .delete {
+            endSwipedWordDeletion()
+        }
         if kind.editsText {
             dismissRescuedDictation()
         }

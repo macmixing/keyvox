@@ -463,6 +463,41 @@
         }
       }
     },
+    "Split Keyboard" : {
+      "comment" : "Keyboard settings toggle, shown on foldable iPhones, that lets the keyboard split in two on the open inner display. Use the term the system keyboard settings use in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Geteilte Tastatur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teclado dividido"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Separar teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clavier dissocié"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clavier dissocié"
+          }
+        }
+      }
+    },
     "Swipe Typing" : {
       "comment" : "Keyboard settings toggle that lets the user type a word by sliding a finger across its letters.",
       "localizations" : {
@@ -494,6 +529,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Saisie par glissement"
+          }
+        }
+      }
+    },
+    "With your iPhone unfolded and sideways, spread two fingers on the keys to split them. Pinch to join them again." : {
+      "comment" : "Description under the Split Keyboard toggle: on an unfolded foldable iPhone held in landscape, spreading two fingers apart on the keys splits the keyboard in two, and pinching them together joins it again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ist dein iPhone aufgeklappt und im Querformat, ziehe zwei Finger auf den Tasten auseinander, um die Tastatur zu teilen. Zum Zusammenführen ziehe die Finger wieder zusammen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con el iPhone desplegado y en horizontal, separa dos dedos sobre las teclas para dividir el teclado. Júntalos para volver a unirlo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con tu iPhone desplegado y en posición horizontal, separa dos dedos sobre las teclas para separar el teclado. Júntalos para volver a unirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque votre iPhone est déplié et en mode paysage, écartez deux doigts sur les touches pour dissocier le clavier. Resserrez-les pour le réunir."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque votre iPhone est déplié et en orientation paysage, écartez deux doigts sur les touches pour dissocier le clavier. Pincez pour le réunir."
           }
         }
       }
@@ -7562,41 +7632,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "KeyVox traite déjà une dictée. Réessayez une fois celle-ci terminée."
-          }
-        }
-      }
-    },
-    "KeyVox is now ready, anywhere you type." : {
-      "comment" : "Message on the last page of the onboarding keyboard tour. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ist jetzt bereit – überall, wo du tippst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ya está listo allí donde escribas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ya está listo allí donde escribas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox est prêt, partout où vous tapez."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox est prêt, partout où vous tapez."
           }
         }
       }

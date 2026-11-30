@@ -2,7 +2,9 @@ import KeyVoxPredictiveKeyboard
 import UIKit
 
 /// The three suggestion slots shown above the letter keys: leading, primary (center),
-/// and trailing. The autocorrection space will apply is shown in a heavier weight. The trailing
+/// and trailing. The autocorrection space will apply is shown in a heavier weight. A word too long
+/// for its slot shows its end, its beginning fading out at the slot's leading edge, with no
+/// ellipsis (`KeyboardSuggestionWordButton`). The trailing
 /// slot splits evenly among the bar's first emoji when it has any, as on the system keyboard. An
 /// emoji that would blend into its key gets a soft glow so it stays easy to see. A rescued
 /// dictation shows as one suggestion across the whole bar in their place. While the space bar is a
@@ -31,6 +33,8 @@ final class KeyboardSuggestionBarView: UIView {
     private static let emojiGlowOpacity: CGFloat = 0.9
     /// The size of the bar's words, and the size its emoji are drawn at.
     private static let textPointSize: CGFloat = 16
+    /// The room a word slot keeps on each side of a word that fits.
+    private static let wordSideInset: CGFloat = 6
 
     private let stackView = UIStackView()
     private let trailingSlot = UIStackView()
@@ -56,10 +60,16 @@ final class KeyboardSuggestionBarView: UIView {
 
         for index in 0..<(3 + Self.emojiSlots) {
             var configuration = UIButton.Configuration.plain()
-            let sideInset: CGFloat = index < 3 ? 6 : 0
+            let sideInset: CGFloat = index < 3 ? Self.wordSideInset : 0
             configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: sideInset, bottom: 4, trailing: sideInset)
-            configuration.titleLineBreakMode = .byTruncatingTail
-            let button = UIButton(configuration: configuration)
+            let button: UIButton
+            if index < 3 {
+                configuration.titleLineBreakMode = .byClipping
+                button = KeyboardSuggestionWordButton(configuration: configuration, sideInset: sideInset)
+            } else {
+                configuration.titleLineBreakMode = .byTruncatingTail
+                button = UIButton(configuration: configuration)
+            }
             button.tag = index
             button.addTarget(self, action: #selector(handleTap(_:)), for: .touchUpInside)
             // Recognizing the hold cancels the button's touch, so a held suggestion is not

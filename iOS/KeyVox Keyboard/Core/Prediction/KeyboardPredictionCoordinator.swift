@@ -311,6 +311,20 @@ final class KeyboardPredictionCoordinator {
         session.swipedWordLetterEdit(letter: letter, textBeforeCursor: textBeforeCursor())
     }
 
+    /// What pressing delete right after a swipe does: deletes the swiped word whole, keeping the
+    /// space put before it; nil when the user did anything else first or the text before the
+    /// cursor no longer ends with the word, for delete to delete as usual. Either way the next
+    /// press deletes as usual.
+    func swipedWordDeleteEdit() -> TextEdit? {
+        session.swipedWordDeleteEdit(textBeforeCursor: textBeforeCursor(), selectedText: selectedText())
+    }
+
+    /// Ends the whole-word delete of the word just swiped in, as when the user does anything else
+    /// next.
+    func endSwipedWordDeletion() {
+        session.endSwipedWordDeletion()
+    }
+
     /// What typing `separator` after the current word inserts, applying any
     /// autocorrection first, and revising the word before it when the current word shows
     /// it was a typo. A separator that takes the place of a suggestion tap's space, right after

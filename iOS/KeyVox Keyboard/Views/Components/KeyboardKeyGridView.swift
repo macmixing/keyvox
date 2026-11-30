@@ -43,6 +43,9 @@ final class KeyboardKeyGridView: UIView {
     var onSwipeEnded: (([SwipeTouchSample], KeyboardSwipePlace?) -> Void)?
     /// Where a swiped word would go now, read when a finger lifts undecided.
     var swipePlace: (() -> KeyboardSwipePlace?)?
+    /// Called when two fingers spread apart or pinched together across the keys, where the
+    /// keyboard may split.
+    var onSplitGesture: ((KeyboardSplitGesture) -> Void)?
     /// Whether a finger sliding across the letter keys may swipe a word; while false, the swipe
     /// gate never runs and every touch is a key press.
     var allowsSwipeTyping = false {
@@ -63,9 +66,17 @@ final class KeyboardKeyGridView: UIView {
     /// Every page shown so far in the letter layout showing, and the pages every layout shares,
     /// kept so showing one again does not build it again.
     private var pages: [KeyboardKeyGridPage.Layout: KeyboardKeyGridPage] = [:]
-    private var currentPage: KeyboardKeyGridPage?
-    /// The key flip that shows a change of typing language, while it plays.
-    private let keyFlipTransition = KeyboardKeyFlipTransition()
+    private(set) var currentPage: KeyboardKeyGridPage?
+    /// Whether the keyboard may split here, and whether it is split now (`setSplitState`).
+    var splitState = KeyboardSplitState.unavailable
+    /// Tells two fingers splitting or joining the keyboard from two thumbs typing.
+    var splitGestureDetector = KeyboardSplitGestureDetector<ObjectIdentifier>()
+    /// The characters a second finger's landing would have typed at once, held back while the two
+    /// fingers may still be splitting or joining the keyboard (`holdBackPendingCharacters`).
+    var heldBackCharacters: [HeldBackCharacter] = []
+    /// The key flip that shows a change of typing language, or the keyboard splitting or joining,
+    /// while it plays.
+    let keyFlipTransition = KeyboardKeyFlipTransition()
     private var rowSpacing = KeyboardStyle.keyboardRowSpacing
     private var displayZoomScale: CGFloat = 1
     private let topRowAccessoryReferenceStack = UIStackView()
@@ -92,6 +103,14 @@ final class KeyboardKeyGridView: UIView {
     /// Whether holding the space bar turns the keyboard into a trackpad for the cursor; the emoji
     /// search has no cursor to move.
     var allowsSpaceTrackpad = true
+    /// Whether the toolbar is laid out for the left hand, which puts the split number pad on the
+    /// left.
+    var isLeftHandedLayoutEnabled = false {
+        didSet {
+            guard isLeftHandedLayoutEnabled != oldValue else { return }
+            setNeedsLayout()
+        }
+    }
     /// Whether sliding across the space bar switches the typing language, as while the keyboard has
     /// more than one; never in the emoji search, whose space bar types into the search.
     var allowsSpaceLanguageSlide = false
@@ -148,8 +167,16 @@ final class KeyboardKeyGridView: UIView {
         didSet { showLanguageCode() }
     }
 
-    private func showLanguageCode() {
-        keyViews.first { $0.model.kind == .space }?.showLanguageCode(languageCode?.code, name: languageCode?.name)
+    /// Shows the language's code on the space bar, and while split on the right half's, as the
+    /// system keyboard does.
+    func showLanguageCode() {
+        let spaceBars = keyViews.filter { $0.model.kind == .space }
+        let secondSpaceBar = currentPage?.duplicateKeyViews.first { $0.model.kind == .space }
+        let labeled = splitState.isSplit ? secondSpaceBar ?? spaceBars.first : spaceBars.first
+        for spaceBar in spaceBars {
+            let showsCode = spaceBar === labeled
+            spaceBar.showLanguageCode(showsCode ? languageCode?.code : nil, name: showsCode ? languageCode?.name : nil)
+        }
     }
 
     /// Shows the letter keys in the layout the keyboard types in now, building its page the first
@@ -220,6 +247,8 @@ final class KeyboardKeyGridView: UIView {
     func resetInteractionState() {
         cancelSwipeTracking()
         touchSessions.removeAll()
+        heldBackCharacters.removeAll()
+        splitGestureDetector.suspendUntilFingersLift()
         trackpadOriginKeyView = nil
         popupOwnerKeyView = nil
         let hadTrackpad = spaceTrackpadController.cancel()
@@ -262,6 +291,12 @@ final class KeyboardKeyGridView: UIView {
         currentPage?.keyViews.forEach { $0.displayZoomScale = scale }
     }
 
+    /// Sets the space after `referenceView` in the row of the toolbar's slots.
+    func setTopRowReferenceSpacing(_ spacing: CGFloat, after referenceView: UIView) {
+        guard topRowAccessoryReferenceStack.customSpacing(after: referenceView) != spacing else { return }
+        topRowAccessoryReferenceStack.setCustomSpacing(spacing, after: referenceView)
+    }
+
     func topRowKeyView(for slot: KeyboardTopRowAccessorySlot) -> UIView? {
         guard topRowAccessoryReferenceViews.indices.contains(slot.rawValue) else {
             return nil
@@ -279,8 +314,10 @@ final class KeyboardKeyGridView: UIView {
                 screenWidth: window?.windowScene?.coordinateSpace.bounds.width ?? bounds.width,
                 isLandscape: isLandscape
             ),
-            gridWidth: bounds.width
+            gridWidth: bounds.width,
+            isLeftHanded: isLeftHandedLayoutEnabled
         )
+        layoutTopRowReferences()
         reportCharacterGeometryIfNeeded()
     }
 
@@ -307,7 +344,8 @@ final class KeyboardKeyGridView: UIView {
     /// `hitSlop`, so touches in the gaps between and around keys still land.
     func keyView(at point: CGPoint, hitSlop: CGFloat = KeyboardStyle.sectionSpacing) -> KeyboardKeyView? {
         var nearest: (keyView: KeyboardKeyView, distance: CGFloat)?
-        for keyView in keyViews {
+        // The second copy of a key the split shows twice is hidden until the keyboard splits.
+        for keyView in keyViews where keyView.isHidden == false {
             let frame = keyView.convert(keyView.bounds, to: self)
             let dx = max(frame.minX - point.x, 0, point.x - frame.maxX)
             let dy = max(frame.minY - point.y, 0, point.y - frame.maxY)
@@ -333,7 +371,9 @@ final class KeyboardKeyGridView: UIView {
 
     func updateAllKeyStates() {
         let isTrackpadModeActive = spaceTrackpadController.isActive
-        let pressedKeys = Set(touchSessions.values.compactMap { $0.keyView.map(ObjectIdentifier.init) })
+        let pressedKeys = Set(
+            touchSessions.values.filter(\.showsPressed).compactMap { $0.keyView.map(ObjectIdentifier.init) }
+        )
         for keyView in keyViews {
             let state: KeyboardKeyView.VisualState
             if isEnabled(keyView) == false {
@@ -412,8 +452,18 @@ final class KeyboardKeyGridView: UIView {
             outgoing: outgoingPage.keyViews,
             incoming: page.keyViews,
             in: self,
-            direction: direction,
-            reduceMotion: UIAccessibility.isReduceMotionEnabled
+            duration: KeyboardKeyFlipWave.duration,
+            reduceMotion: UIAccessibility.isReduceMotionEnabled,
+            turn: { [size = bounds.size] _, frame in
+                KeyboardKeyFlipWave.KeyTurn(
+                    timing: KeyboardKeyFlipWave.timing(
+                        forKeyAt: CGPoint(x: frame.midX, y: frame.midY),
+                        in: size,
+                        direction: direction
+                    ),
+                    axis: KeyboardKeyFlipWave.languageSwitchAxis
+                )
+            }
         ) { [weak self, weak outgoingPage] in
             guard let self else { return }
             if let outgoingPage, outgoingPage !== self.currentPage {
@@ -441,7 +491,7 @@ final class KeyboardKeyGridView: UIView {
     }
 
     /// Shows the page for the current layout, building it the first time it is needed.
-    private func showPage() {
+    func showPage() {
         // A key flip still playing ends here, so its leaving page is hidden before pages change.
         keyFlipTransition.finish()
         cancelAllTouches()
@@ -452,7 +502,8 @@ final class KeyboardKeyGridView: UIView {
             showsEmojiKey: showsEmojiKey,
             showsNextKeyboardKey: showsNextKeyboardKey,
             fieldKeys: fieldKeys,
-            letterLayout: symbolPage == .letters ? KeyboardLetterRows.current.layoutIdentifier : nil
+            letterLayout: symbolPage == .letters ? KeyboardLetterRows.current.layoutIdentifier : nil,
+            canSplit: splitState.canSplit
         )
         let page = pages[layout] ?? makePage(for: layout)
         if page !== currentPage {
@@ -461,6 +512,8 @@ final class KeyboardKeyGridView: UIView {
             currentPage = page
         }
         page.view.spacing = rowSpacing
+        page.setSplit(splitState.isSplit)
+        page.showDuplicateKeys(page.isSplit)
         page.keyViews.forEach { $0.displayZoomScale = displayZoomScale }
         page.apply(letterCase: letterCase, isTrackpadModeActive: spaceTrackpadController.isActive)
         page.apply(accentKeyLabel: accentKeyLabel, isTrackpadModeActive: spaceTrackpadController.isActive)
@@ -489,7 +542,10 @@ final class KeyboardKeyGridView: UIView {
         // Settled first, or the frames read below are from the previous layout pass.
         currentPage.map(settleLayout(of:))
         let geometry = keyViews.compactMap { keyView -> KeyboardCharacterKeyGeometry? in
-            guard case let .character(value) = keyView.model.kind,
+            // A letter the split shows twice is reported once, where its first copy lies; a tap
+            // on its second copy is reported as a tap there (`typedPlace`).
+            guard currentPage?.keyView(duplicatedBy: keyView) == nil,
+                  case let .character(value) = keyView.model.kind,
                   value.count == 1,
                   let character = value.lowercased().first,
                   character.isLetter else {

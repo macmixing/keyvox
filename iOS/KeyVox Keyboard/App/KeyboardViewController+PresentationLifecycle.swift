@@ -133,6 +133,9 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onCompactKeysRequested = { [weak self] in
             self?.handleCompactKeysRequest() ?? false
         }
+        rootContainerView.keyGridView.onSplitGesture = { [weak self] gesture in
+            self?.handleSplitGesture(gesture)
+        }
         rootContainerView.keyGridView.onSpaceTrackpadEvent = { [weak self] event in
             self?.handleSpaceTrackpadEvent(event)
         }
@@ -208,6 +211,7 @@ extension KeyboardViewController {
             rootContainerView.suggestionBarView.onItemLongPressed = nil
             rootContainerView.suggestionBarView.onRescuedDictationSelected = nil
             rootContainerView.keyGridView.onCompactKeysRequested = nil
+            rootContainerView.keyGridView.onSplitGesture = nil
             rootContainerView.keyGridView.onSpaceTrackpadEvent = nil
             rootContainerView.keyGridView.onSpaceLanguageSlide = nil
             rootContainerView.keyGridView.setPopupContainerView(nil)

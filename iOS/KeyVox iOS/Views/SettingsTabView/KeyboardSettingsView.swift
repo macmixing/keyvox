@@ -13,6 +13,8 @@ struct KeyboardSettingsView: View {
     @State private var hasShownInitialSection = false
     /// The section glowing for a moment after the screen brought it into view.
     @State private var glowingSection: KeyboardSettingsSection?
+    /// Whether the device has a hinge, so the Split Keyboard card shows.
+    @EnvironmentObject private var hingePresence: AppHingePresence
 
     var body: some View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
@@ -23,6 +25,10 @@ struct KeyboardSettingsView: View {
                     classicThemeSection
                         .appHighlightGlow(isActive: glowingSection == .classicTheme)
                         .id(KeyboardSettingsSection.classicTheme)
+                    // Only a foldable's open inner display splits the keyboard.
+                    if hingePresence.hasHinge {
+                        splitKeyboardSection
+                    }
                     compactKeysSection
                         .appHighlightGlow(isActive: glowingSection == .compactKeys)
                         .id(KeyboardSettingsSection.compactKeys)
@@ -168,6 +174,19 @@ struct KeyboardSettingsView: View {
                     get: { settingsStore.keyboardTheme == .classic },
                     set: { settingsStore.keyboardTheme = $0 ? .classic : .keyVox }
                 )
+            )
+        }
+    }
+
+    /// The Split Keyboard switch with how to split and join the keys, which the keyboard itself
+    /// never explains.
+    private var splitKeyboardSection: some View {
+        AppCard {
+            SettingsRow(
+                icon: "rectangle.split.2x1",
+                title: KeyboardSettingsCopy.splitKeyboardTitle,
+                description: KeyboardSettingsCopy.splitKeyboardDescription,
+                isOn: $settingsStore.splitKeyboardEnabled
             )
         }
     }

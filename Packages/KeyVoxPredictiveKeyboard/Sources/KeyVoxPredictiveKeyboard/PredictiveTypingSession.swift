@@ -128,6 +128,9 @@ public final class PredictiveTypingSession {
     /// space after it when a word follows the cursor; kept while the text before the cursor still
     /// ends with it and nothing has been typed since (`endsWithSwipedWord`).
     private var swipedText: String?
+    /// Whether delete, pressed next, deletes what the last swipe inserted whole
+    /// (`swipedWordDeleteEdit`); the first thing the user does after the swipe ends it.
+    private var deletesSwipedWordWhole = false
     /// The words the user picked from the suggestion bar in a row, as their taps inserted them;
     /// they count while the text before the cursor still ends with them (`RepeatedPicks`).
     private var pickedText = ""
@@ -259,6 +262,7 @@ public final class PredictiveTypingSession {
         replacedCorrections = []
         chosenText = nil
         swipedText = nil
+        deletesSwipedWordWhole = false
         pickedText = ""
     }
 
@@ -275,6 +279,33 @@ public final class PredictiveTypingSession {
     /// the cursor or the field moved although the text before the cursor still ends with that word.
     public func forgetSwipedWord() {
         swipedText = nil
+        deletesSwipedWordWhole = false
+    }
+
+    /// What pressing delete right after a swipe does, as on the system keyboard: what the swipe
+    /// inserted goes in one press, the word and any space it put after it, while a space it put
+    /// before the word stays. Nil once the user did anything else after the swipe
+    /// (`endSwipedWordDeletion`, or any typing the session records), when the text before the cursor
+    /// no longer ends with what the swipe inserted, or while text is selected, for the host to
+    /// delete as usual. Asking ends the whole-word delete either way, so the next press deletes as
+    /// usual.
+    public func swipedWordDeleteEdit(textBeforeCursor: String?, selectedText: String? = nil) -> TextEdit? {
+        defer { deletesSwipedWordWhole = false }
+        guard deletesSwipedWordWhole,
+              selectedText?.isEmpty != false,
+              endsWithSwipedWord(textBeforeCursor: textBeforeCursor),
+              let swipedText else {
+            return nil
+        }
+        self.swipedText = nil
+        return TextEdit(deleteCount: swipedText.count, insertText: "")
+    }
+
+    /// Ends the whole-word delete of the word just swiped in (`swipedWordDeleteEdit`), as when the
+    /// user presses another key or starts a dictation; the swiped word's record stays
+    /// (`endsWithSwipedWord`).
+    public func endSwipedWordDeletion() {
+        deletesSwipedWordWhole = false
     }
 
     /// What tapping `letter` right after a word just swiped in does (`endsWithSwipedWord`): a space
@@ -659,6 +690,7 @@ public final class PredictiveTypingSession {
         pickedText = ""
         chosenText = nil
         swipedText = word + space
+        deletesSwipedWordWhole = true
         return TextEdit(deleteCount: 0, insertText: leadingSpace + word + space)
     }
 

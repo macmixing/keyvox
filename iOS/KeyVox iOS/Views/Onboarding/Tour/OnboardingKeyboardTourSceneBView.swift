@@ -3,7 +3,6 @@ import UIKit
 
 struct OnboardingKeyboardTourSceneBView: View {
     private enum Metrics {
-        static let contentOffset: CGFloat = 10
         static let preferredInstructionFontSize: CGFloat = 21
         static let fallbackInstructionFontSize: CGFloat = 17
         static let iPhoneMinimumInstructionGap: CGFloat = 20
@@ -25,7 +24,6 @@ struct OnboardingKeyboardTourSceneBView: View {
             sceneContent(fontSize: Metrics.preferredInstructionFontSize)
             sceneContent(fontSize: Metrics.fallbackInstructionFontSize)
         }
-        .offset(y: Metrics.contentOffset)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             startInstructionReveal()
@@ -35,32 +33,41 @@ struct OnboardingKeyboardTourSceneBView: View {
         }
     }
 
+    /// The instruction sits above the logo, and a hidden copy of it sits below, so the logo stays
+    /// centered in the scene while the instruction keeps its place above it.
     private func sceneContent(fontSize: CGFloat) -> some View {
         VStack(spacing: 0) {
-            Text("Tap the microphone & speak.", comment: "Instruction in the onboarding keyboard tour for starting dictation with the keyboard's microphone button.")
-                .font(.appFont(fontSize, variant: .light))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: true)
+            Spacer(minLength: 0)
+
+            instruction(fontSize: fontSize)
                 .opacity(isInstructionVisible ? 1 : 0)
 
-            Spacer(minLength: minimumInstructionGap)
-                .frame(maxHeight: Metrics.maximumInstructionGap)
+            instructionGap
 
             OnboardingLogoPopInSequence(size: 90, delay: 0.5)
 
-            Spacer(minLength: minimumInstructionGap)
-                .frame(maxHeight: Metrics.maximumInstructionGap)
+            instructionGap
 
-            Text("Tap again to transcribe.", comment: "Instruction in the onboarding keyboard tour for stopping dictation so the speech becomes text.")
-                .font(.appFont(fontSize, variant: .light))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: true)
-                .opacity(isInstructionVisible ? 1 : 0)
+            instruction(fontSize: fontSize)
+                .hidden()
+                .accessibilityHidden(true)
+
+            Spacer(minLength: 0)
         }
+    }
+
+    private var instructionGap: some View {
+        Spacer(minLength: minimumInstructionGap)
+            .frame(maxHeight: Metrics.maximumInstructionGap)
+    }
+
+    private func instruction(fontSize: CGFloat) -> some View {
+        Text("Tap the microphone & speak.", comment: "Instruction in the onboarding keyboard tour for starting dictation with the keyboard's microphone button.")
+            .font(.appFont(fontSize, variant: .light))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: true)
     }
 
     private func startInstructionReveal() {
@@ -81,5 +88,13 @@ struct OnboardingKeyboardTourSceneBView: View {
         instructionRevealTask?.cancel()
         instructionRevealTask = nil
         isInstructionVisible = false
+    }
+
+    struct GuidanceView: View {
+        var body: some View {
+            OnboardingKeyboardTourGuidanceText(
+                text: Text("Tap again to transcribe.", comment: "Instruction in the onboarding keyboard tour for stopping dictation so the speech becomes text.")
+            )
+        }
     }
 }
