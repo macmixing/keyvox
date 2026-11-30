@@ -83,6 +83,10 @@ public final class PromotionSession {
     /** Hides a campaign for good when its card's close button is used. */
     public void dismiss(String campaignID) { NativeEngine.dismissPromotion(campaignID); }
 
+    /**
+     * Call each time the app comes to the front: once only lasting campaigns are left, the next one
+     * takes its turn leading, and the manifest is fetched again.
+     */
     public void refresh() { NativeEngine.refreshPromotions(); }
 
     /** Shows campaign wording in the language of the translation Android loaded for the app. */

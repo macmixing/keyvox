@@ -119,7 +119,7 @@ public func setPromotionLanguage(_ languageCode: UnsafePointer<CChar>) {
 
 @_cdecl("keyvox_promotions_refresh")
 public func refreshPromotions() {
-    Task { @MainActor in AndroidPromotionCoordinator.shared?.refresh() }
+    Task { @MainActor in AndroidPromotionCoordinator.shared?.appDidBecomeActive() }
 }
 
 @_cdecl("keyvox_engine_compose")

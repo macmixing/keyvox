@@ -65,8 +65,11 @@ final class AndroidPromotionCoordinator {
         publishCurrentCampaign()
     }
 
-    func refresh() {
-        center.refresh()
+    /// The app came to the front: the next lasting campaign may take its turn leading, and the
+    /// manifest is fetched again.
+    func appDidBecomeActive() {
+        center.appDidBecomeActive()
+        publishCurrentCampaign()
     }
 
     /// Records that a campaign's button was used and sends the campaigns that still show.
