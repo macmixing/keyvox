@@ -1,7 +1,7 @@
 import KeyVoxPromotions
 import SwiftUI
 
-/// The Home page's promotions, one card at a time: it opens on the scheduled campaign, swipes
+/// The Home page's promotions, one card at a time: it opens on the leading campaign, swipes
 /// between campaigns, and jumps to one through its page dots. Cards slide out of view at the
 /// edges of the page they sit in. Each card keeps its own height, and the carousel resizes to the
 /// card it settles on.
@@ -9,6 +9,8 @@ struct MacPromotionCarousel: View {
     private static let pageSpacing: CGFloat = 16
 
     let campaigns: [PromotionCampaign]
+    /// The campaign that leads; the carousel opens on it and moves to it when only it changes.
+    let leadingCampaignID: String?
     @State private var selectedCampaignID: String?
     /// The width of one card, for sliding pages on systems without paged scrolling.
     @State private var pageWidth: CGFloat = 0
@@ -22,14 +24,15 @@ struct MacPromotionCarousel: View {
 
     init(
         campaigns: [PromotionCampaign],
-        scheduledCampaignID: String?,
+        leadingCampaignID: String?,
         onAction: @escaping (String) -> Void,
         onDismiss: @escaping (String) -> Void
     ) {
         self.campaigns = campaigns
+        self.leadingCampaignID = leadingCampaignID
         self.onAction = onAction
         self.onDismiss = onDismiss
-        _selectedCampaignID = State(initialValue: scheduledCampaignID ?? campaigns.first?.id)
+        _selectedCampaignID = State(initialValue: leadingCampaignID ?? campaigns.first?.id)
     }
 
     var body: some View {
@@ -55,6 +58,13 @@ struct MacPromotionCarousel: View {
         // The capture holds the IDs from before the change.
         .onChange(of: campaigns.map(\.id)) { [oldIDs = campaigns.map(\.id)] newIDs in
             keepSelection(from: oldIDs, to: newIDs)
+        }
+        // Only the leading campaign changed, as when the app comes back to the front: open on it. A
+        // changed list keeps the shown card instead.
+        .onChange(of: PromotionLead(campaignIDs: campaigns.map(\.id), leadingID: leadingCampaignID)) {
+            [old = PromotionLead(campaignIDs: campaigns.map(\.id), leadingID: leadingCampaignID)] new in
+            guard old.changesOnlyLead(to: new) else { return }
+            selectedCampaignID = new.leadingID
         }
     }
 

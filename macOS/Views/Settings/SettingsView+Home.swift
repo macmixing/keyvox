@@ -42,7 +42,7 @@ extension SettingsView {
         if !promotionCenter.campaigns.isEmpty {
             MacPromotionCarousel(
                 campaigns: promotionCenter.campaigns,
-                scheduledCampaignID: promotionCenter.currentCampaign?.id,
+                leadingCampaignID: promotionCenter.currentCampaign?.id,
                 onAction: { campaignID in
                     promotionCenter.recordAction(forCampaignID: campaignID)
                 },
