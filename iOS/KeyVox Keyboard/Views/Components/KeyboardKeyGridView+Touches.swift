@@ -100,7 +100,10 @@ extension KeyboardKeyGridView {
                 }
             case .alternateSymbols:
                 compactKeysHoldController.begin(onCompactKeysTrigger: true) { [weak self] in
-                    self?.onCompactKeysRequested?() ?? false
+                    // Compact Keys opening means the fingers are typing, so a character held back
+                    // for the split gesture goes in before the keys change.
+                    self?.endSplitGestureWatchForTyping()
+                    return self?.onCompactKeysRequested?() ?? false
                 }
             case .nextKeyboard:
                 onNextKeyboardTouch?(touch.view ?? self, event)

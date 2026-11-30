@@ -80,9 +80,12 @@ extension KeyboardKeyGridView {
     func beginSplitGestureWatch(for touch: UITouch) -> Bool {
         guard splitState.canSplit else { return false }
         // Fingers already swiping a word, steering the cursor, or choosing from a held key's
-        // popup are not starting the gesture, and neither is a finger joining them.
+        // popup are not starting the gesture, and neither is a finger joining them. Nor is a
+        // finger landing on delete, which deletes as it lands, so the character the finger
+        // already down holds goes in before it.
         if spaceTrackpadController.isActive || heldKeyController.hasOpened
-            || touchSessions.values.contains(where: \.isSwipe) {
+            || touchSessions.values.contains(where: \.isSwipe)
+            || keyView(at: touch.location(in: self))?.model.kind == .delete {
             splitGestureDetector.suspendUntilFingersLift()
         }
         splitGestureDetector.touchBegan(
@@ -118,7 +121,8 @@ extension KeyboardKeyGridView {
     }
 
     /// Ends the watch because the fingers down are typing after all, as when a held key's popup
-    /// opens or the space bar becomes a trackpad, and types the characters held back for them.
+    /// opens, Compact Keys open, or the space bar becomes a trackpad, and types the characters
+    /// held back for them.
     func endSplitGestureWatchForTyping() {
         splitGestureDetector.suspendUntilFingersLift()
         typeHeldBackCharacters()
