@@ -15,7 +15,7 @@ public final class PromotionSession {
     private PromotionCampaign currentCampaign;
     private List<PromotionCampaign> campaigns = Collections.emptyList();
 
-    /** The campaign the schedule shows first. */
+    /** The campaign that leads, which the carousel opens on. */
     public PromotionCampaign currentCampaign() { return currentCampaign; }
 
     /** Every campaign the user can browse, in manifest order. */
@@ -84,10 +84,13 @@ public final class PromotionSession {
     public void dismiss(String campaignID) { NativeEngine.dismissPromotion(campaignID); }
 
     /**
-     * Call each time the app comes to the front: once only lasting campaigns are left, the next one
-     * takes its turn leading, and the manifest is fetched again.
+     * Call each time the app comes to the front: after a stay in the background, once only lasting
+     * campaigns are left, the next one takes its turn leading; the manifest is fetched again.
      */
     public void refresh() { NativeEngine.refreshPromotions(); }
+
+    /** Call when the app goes to the background, so its next return passes the lasting campaigns' turn. */
+    public void wentToBackground() { NativeEngine.promotionsWentToBackground(); }
 
     /** Shows campaign wording in the language of the translation Android loaded for the app. */
     public void setLanguage(String languageCode) { NativeEngine.setPromotionLanguage(languageCode); }

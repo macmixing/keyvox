@@ -101,6 +101,9 @@ JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_setPromotionL
     (*env)->ReleaseStringUTFChars(env, language_code, language);
 }
 JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_refreshPromotions(JNIEnv *env, jclass type) { keyvox_promotions_refresh(); }
+JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_promotionsWentToBackground(JNIEnv *env, jclass type) {
+    keyvox_promotions_went_to_background();
+}
 
 JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_dictionaryList(
     JNIEnv *env, jclass type, jlong request) { keyvox_dictionary_list(request); }

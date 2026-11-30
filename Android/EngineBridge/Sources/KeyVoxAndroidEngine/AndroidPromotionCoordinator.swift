@@ -65,11 +65,19 @@ final class AndroidPromotionCoordinator {
         publishCurrentCampaign()
     }
 
+    /// The app went to the background, so its next return passes the lasting campaigns' turn.
+    func appDidEnterBackground() {
+        center.appDidEnterBackground()
+    }
+
     /// The app came to the front: the next lasting campaign may take its turn leading, and the
-    /// manifest is fetched again.
+    /// manifest is fetched again. Sends the campaigns only when the lead changed.
     func appDidBecomeActive() {
+        let leadingID = center.currentCampaign?.id
         center.appDidBecomeActive()
-        publishCurrentCampaign()
+        if center.currentCampaign?.id != leadingID {
+            publishCurrentCampaign()
+        }
     }
 
     /// Records that a campaign's button was used and sends the campaigns that still show.
@@ -84,7 +92,7 @@ final class AndroidPromotionCoordinator {
         publishCurrentCampaign()
     }
 
-    /// Sends the scheduled campaign and every campaign the user can browse, in the app's language.
+    /// Sends the leading campaign and every campaign the user can browse, in the app's language.
     private func publishCurrentCampaign() {
         let campaign = center.currentCampaign
         EngineEvent(

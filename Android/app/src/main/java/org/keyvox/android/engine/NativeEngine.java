@@ -49,6 +49,7 @@ public final class NativeEngine {
     public static native void dismissPromotion(String campaignID);
     public static native void setPromotionLanguage(String languageCode);
     public static native void refreshPromotions();
+    public static native void promotionsWentToBackground();
     public static native void dictionaryList(long request);
     private static native void dictionaryAddUTF8(long request, byte[] phrase);
     private static native void dictionaryUpdateUTF8(long request, String identifier, byte[] phrase);

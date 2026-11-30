@@ -122,6 +122,11 @@ public func refreshPromotions() {
     Task { @MainActor in AndroidPromotionCoordinator.shared?.appDidBecomeActive() }
 }
 
+@_cdecl("keyvox_promotions_went_to_background")
+public func promotionsWentToBackground() {
+    Task { @MainActor in AndroidPromotionCoordinator.shared?.appDidEnterBackground() }
+}
+
 @_cdecl("keyvox_engine_compose")
 public func compose(
     _ transcriptBytes: UnsafePointer<UInt8>,
