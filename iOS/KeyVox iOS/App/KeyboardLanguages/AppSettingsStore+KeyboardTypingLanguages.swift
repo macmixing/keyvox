@@ -8,7 +8,7 @@ extension AppSettingsStore {
             savedLanguages: keyboardTypingLanguages,
             savedLetterLayouts: keyboardLetterLayouts,
             catalog: KeyboardBundledTypingLanguages.catalog,
-            fallbackLanguage: Bundle.main.developmentLocalization
+            fallbackLanguage: KeyboardTypingLanguageSelection.systemFallbackLanguage
         )
     }
 }
