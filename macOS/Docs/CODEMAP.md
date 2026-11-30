@@ -325,7 +325,7 @@ KeyVox/
 - `Packages/KeyVoxState/Sources/KeyVoxState/StateValue.swift`
   - Keeps shared service state portable while mapping directly to `Published` and `ObservableObject` on Apple platforms; `WhisperService`, `ParakeetService`, `DictionaryStore`, and `PromotionCenter` use this boundary.
 - `Packages/KeyVoxPromotions/Sources/KeyVoxPromotions/`
-  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, choosing the leading campaign and passing lasting campaigns' turns as the app comes to the front, persisted state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` and `PromotionCenter.campaigns` values.
+  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, choosing the leading campaign and passing lasting campaigns' turns as the app comes back from the background, persisted state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` and `PromotionCenter.campaigns` values.
   - Reads the manifest leniently, so a campaign it cannot read drops alone and unreadable optional parts fall back; a campaign's button opens a web page or a named app screen, and it shows only while its `showWhile` facts hold for the host's `PromotionAudience`.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxVoiceActivity/`
   - Owns the shared VAD protocol, standard configuration, Silero resource, actor-isolated detector, and speech-segment results used by Whisper and Parakeet, plus the live detector that follows speech probability window by window, and the whisper.cpp console filter it installs, for the live meter.
