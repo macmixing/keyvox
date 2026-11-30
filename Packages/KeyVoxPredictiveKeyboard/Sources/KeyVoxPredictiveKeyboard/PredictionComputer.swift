@@ -6,7 +6,8 @@ import CoreGraphics
 /// Computes suggestions and the space-bar autocorrection for a prediction request.
 /// Safe to call from any thread; the engine serializes its own native work.
 public final class PredictionComputer: @unchecked Sendable {
-    private let engine: EnglishPredictiveEngine
+    let engine: PredictiveEngine
+    let casing: WordCasing
     private let parameters: NoisyChannelCorrector.Parameters
     private let lock = NSLock()
     /// How much likelier than usual the words before must make a dictionary word for the bar to
@@ -17,25 +18,31 @@ public final class PredictionComputer: @unchecked Sendable {
     /// after words at 1.4 times or less ("and", "with", "like").
     static let everydayWordContextLogLift = log(1.5)
     private var keys: KeyCenterMap
+    /// For letters only a held key's popup offers, the key held to pick them.
+    private let offeringKeys: [Character: Character]
     private var neighborKeySlips: NeighborKeySlips
     private var vocabulary = PersonalVocabulary.empty
     private var forms = PersonalWordForms.empty
     private var learned = LearnedVocabulary.empty
+    /// Swipe decoding, loaded the first time a swipe needs it.
+    let swipeDecoding = SwipeDecoding()
 
     public init(
-        engine: EnglishPredictiveEngine,
+        engine: PredictiveEngine,
         parameters: NoisyChannelCorrector.Parameters = NoisyChannelCorrector.standardParameters
     ) {
         self.engine = engine
+        casing = engine.language.casing
         self.parameters = parameters
-        keys = KeyCenterMap(geometry: EnglishKeyboardLayout.defaultGeometry)
+        offeringKeys = (try? HeldKeyCharacters.bundled(for: engine.language))?.letterKeysOfOfferedLetters ?? [:]
+        keys = KeyCenterMap(geometry: engine.language.letterLayout.defaultGeometry, offeringKeys: offeringKeys)
         neighborKeySlips = NeighborKeySlips(keys: keys)
     }
 
     /// Call whenever the letter keys move or resize.
     public func updateKeyboardGeometry(_ geometry: [PredictionKeyGeometry], keyboardSize: CGSize) {
         guard engine.updateKeyboardGeometry(geometry, keyboardSize: keyboardSize) else { return }
-        let keys = KeyCenterMap(geometry: geometry)
+        let keys = KeyCenterMap(geometry: geometry, offeringKeys: offeringKeys)
         let neighborKeySlips = NeighborKeySlips(keys: keys)
         lock.lock()
         self.keys = keys
@@ -43,21 +50,34 @@ public final class PredictionComputer: @unchecked Sendable {
         lock.unlock()
     }
 
-    /// Call whenever the user's dictionary, contacts, or text replacements change. Known
-    /// names the dictionary also has as everyday lowercase words ("Care", "OLD") are only kept
-    /// as typed, as the system keyboard keeps them; known names that are dictionary words
-    /// written without their apostrophe ("Dont") are left out, so typing one is corrected like
-    /// any common word; the rest are used like one-word entries. Such a word in an entry phrase
-    /// is ordinary typing on its own too.
-    public func updateVocabulary(_ givenVocabulary: PersonalVocabulary) throws {
+    /// The letter keys and the user's words as suggestions use them right now.
+    func personalState() -> (keys: KeyCenterMap, vocabulary: PersonalVocabulary, forms: PersonalWordForms, learned: LearnedVocabulary) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (keys, vocabulary, forms, learned)
+    }
+
+    /// Call whenever the user's dictionary, contacts, or text replacements change, or the
+    /// languages the user types in. Known names the dictionary also has as everyday lowercase
+    /// words ("Care", "OLD"), or that `everydayKnownNames` finds are everyday words of another
+    /// of the user's typing languages, are only kept as typed, as the system keyboard keeps
+    /// them; known names that are dictionary words written without their apostrophe ("Dont"),
+    /// in this language or another of them, are left out, so typing one is corrected like any
+    /// common word; the rest, and names this language spells only with capitals, are used like
+    /// one-word entries. Such a word in an entry phrase is ordinary typing on its own too.
+    public func updateVocabulary(
+        _ givenVocabulary: PersonalVocabulary,
+        everydayKnownNames: EverydayKnownNames = .none
+    ) throws {
         var names: [String] = []
         var commonWords: [String] = []
         for name in givenVocabulary.knownNames {
             if engine.capitalizedSpellings.spelling(of: name) != nil {
                 names.append(name)
-            } else if try engine.analyze(word: PersonalVocabulary.key(name)).wordIsValid {
+            } else if try engine.analyze(word: PersonalVocabulary.key(name)).wordIsValid
+                || everydayKnownNames.isEverydayWord(name) {
                 continue
-            } else if try missesItsApostrophe(name) {
+            } else if try missesItsApostrophe(name) || everydayKnownNames.missesItsApostrophe(name) {
                 commonWords.append(name)
             } else {
                 names.append(name)
@@ -85,14 +105,7 @@ public final class PredictionComputer: @unchecked Sendable {
 
     /// Whether `word` is a dictionary word written without its apostrophe, as "dont" is.
     private func missesItsApostrophe(_ word: String) throws -> Bool {
-        let letters = Array(PersonalVocabulary.key(word))
-        guard letters.count > 1, letters.contains("'") == false else { return false }
-        for index in 1..<letters.count {
-            if try engine.analyze(word: String(letters[..<index]) + "'" + String(letters[index...])).wordIsValid {
-                return true
-            }
-        }
-        return false
+        try MissingApostrophe.isMissing(from: PersonalVocabulary.key(word)) { try engine.analyze(word: $0).wordIsValid }
     }
 
     /// Call whenever what the keyboard learned from the user's typing changes.
@@ -111,6 +124,17 @@ public final class PredictionComputer: @unchecked Sendable {
     }
 
     public func compute(_ request: PredictionRequest) throws -> PredictionResult {
+        let result = try result(for: request)
+        let language = engine.language
+        return PredictionResult(
+            request: result.request,
+            bar: result.bar.writingApostrophes(of: language),
+            autocorrection: result.autocorrection.map(language.writingApostrophes),
+            typedWordKind: result.typedWordKind
+        )
+    }
+
+    private func result(for request: PredictionRequest) throws -> PredictionResult {
         lock.lock()
         let keys = keys
         let neighborKeySlips = neighborKeySlips
@@ -131,7 +155,7 @@ public final class PredictionComputer: @unchecked Sendable {
             )
         }
 
-        let typed = request.currentWord.replacingOccurrences(of: "’", with: "'")
+        let typed = engine.language.textRules.straightApostrophes(in: request.currentWord)
         let engineTouches = request.touches.map(PredictionTouch.init(location:))
         let completion = try engine.predict(
             typedWord: typed,
@@ -216,7 +240,7 @@ public final class PredictionComputer: @unchecked Sendable {
             bar: request.revertibleText.map(SuggestionBarComposer.composeRevert) ?? SuggestionBarComposer.compose(
                 typedWord: typed,
                 autocorrection: autocorrection,
-                rankedWords: suggested.words.map { WordCasing.apply(of: typed, to: $0) }
+                rankedWords: suggested.words.map { casing.apply(of: typed, to: $0) }
             ),
             autocorrection: autocorrection,
             typedWordKind: isUsersWord ? .usersWord
@@ -248,7 +272,7 @@ public final class PredictionComputer: @unchecked Sendable {
     /// How the bar writes the dictionary word `word` after `previousWords`: the user's capitals
     /// when they gave it capitals, unless the words before make the everyday word much likelier
     /// than usual ("a red rose"), as the system keyboard keeps it there.
-    private func suggestionForm(of word: String, previousWords: [String], learned: LearnedVocabulary) throws -> String {
+    func suggestionForm(of word: String, previousWords: [String], learned: LearnedVocabulary) throws -> String {
         guard let capitalForm = learned.capitalForm(of: word), word == word.lowercased() else { return word }
         let analysis = try engine.analyze(word: word, previousWords: previousWords)
         let lift = analysis.precedingPairObserved
@@ -263,7 +287,7 @@ public final class PredictionComputer: @unchecked Sendable {
     /// left alone, as are corrections the user turned down.
     public func revision(for request: RevisionRequest) throws -> String? {
         try proposedRevision(for: request).flatMap {
-            request.heldBackCorrections.contains(PersonalVocabulary.key($0)) ? nil : $0
+            request.heldBackCorrections.contains(PersonalVocabulary.key($0)) ? nil : engine.language.writingApostrophes($0)
         }
     }
 
@@ -274,9 +298,9 @@ public final class PredictionComputer: @unchecked Sendable {
         let forms = forms
         let learned = learned
         lock.unlock()
-        let typed = request.word.replacingOccurrences(of: "’", with: "'")
+        let typed = engine.language.textRules.straightApostrophes(in: request.word)
         if let phraseStart = vocabulary.phraseForm(of: typed, before: request.followingWord) {
-            let written = WordCasing.apply(of: typed, to: phraseStart)
+            let written = casing.apply(of: typed, to: phraseStart)
             return written == typed ? nil : written
         }
         guard vocabulary.contains(typed) == false, vocabulary.keepsAsTyped(typed) == false,
@@ -307,7 +331,7 @@ public final class PredictionComputer: @unchecked Sendable {
                 forms: forms
             )
         )
-        return decision.replacement.map { WordCasing.apply(of: typed, to: $0) }
+        return decision.replacement.map { casing.apply(of: typed, to: $0) }
     }
 
     /// The letter a tap on a non-letter key was meant for, or nil to keep that key.
@@ -320,7 +344,7 @@ public final class PredictionComputer: @unchecked Sendable {
         request: PredictionRequest,
         policy: ContestedTapPolicy
     ) throws -> Character? {
-        let typed = request.currentWord.replacingOccurrences(of: "’", with: "'").lowercased()
+        let typed = engine.language.textRules.straightApostrophes(in: request.currentWord).lowercased()
         let landedOnOtherKey = otherKeyFrame.contains(touch)
         if policy.keepsOtherKey(otherKey, startsWord: typed.isEmpty, landedOnOtherKey: landedOnOtherKey) {
             return nil
@@ -335,19 +359,7 @@ public final class PredictionComputer: @unchecked Sendable {
 
         var letters: [ContestedTap.Letter] = []
         for (letter, distance) in nearby {
-            let prefix = typed + String(letter)
-            // The likeliest words under the exact letters, not a typo-tolerant prediction: the
-            // tap is waiting on this, and only words that start with the letters count.
-            let completions = try engine.likeliestWords(startingWith: prefix, limit: 8)
-                + engine.personalSuggestions(typedWord: prefix, touches: [])
-                + [prefix]
-            var continuation: Double?
-            for word in completions where word.lowercased().hasPrefix(prefix) {
-                let score = try language.score(of: word, previousWords: request.previousWords)
-                guard score.isDictionaryWord else { continue }
-                continuation = max(continuation ?? -.infinity, score.logProbability)
-            }
-            if let continuation {
+            if let continuation = try continuation(of: typed + String(letter), language: language, request: request) {
                 letters.append(ContestedTap.Letter(
                     letter: letter,
                     distance: distance,
@@ -357,7 +369,12 @@ public final class PredictionComputer: @unchecked Sendable {
         }
 
         var ending: Double?
-        if typed.isEmpty == false {
+        if otherKey == .accentKey, typed.isEmpty == false, let accentKey = engine.language.accentKey,
+           let mark = accentKeyMark(after: typed) {
+            let left = accentKey.edit(placing: mark, after: typed).map { String(typed.dropLast($0.deleteCount)) + $0.insertText }
+                ?? typed + engine.language.textRules.straightApostrophes(in: mark)
+            ending = try continuation(of: left.lowercased(), language: language, request: request)
+        } else if typed.isEmpty == false {
             let score = try language.score(of: typed, previousWords: request.previousWords)
             ending = score.isDictionaryWord ? score.logProbability : nil
         }
@@ -368,6 +385,26 @@ public final class PredictionComputer: @unchecked Sendable {
             letters: letters,
             endingLogProbability: ending
         ))
+    }
+
+    /// The likeliest real word beginning with `prefix`, scored in context, or nil when none does.
+    /// It reads the likeliest words under the exact letters, not a typo-tolerant prediction: a
+    /// tap is waiting on this, and only words that start with the letters count.
+    private func continuation(
+        of prefix: String,
+        language: ContextLanguageScorer,
+        request: PredictionRequest
+    ) throws -> Double? {
+        let completions = try engine.likeliestWords(startingWith: prefix, limit: 8)
+            + engine.personalSuggestions(typedWord: prefix, touches: [])
+            + [prefix]
+        var continuation: Double?
+        for word in completions where word.lowercased().hasPrefix(prefix) {
+            let score = try language.score(of: word, previousWords: request.previousWords)
+            guard score.isDictionaryWord else { continue }
+            continuation = max(continuation ?? -.infinity, score.logProbability)
+        }
+        return continuation
     }
 
     /// Text replacements always expand; words the cursor is in and known names are never
@@ -393,8 +430,8 @@ public final class PredictionComputer: @unchecked Sendable {
             return expansion
         }
         if let split {
-            let left = WordCasing.apply(of: typed, to: engine.capitalizedSpellings.written(split.left))
-            let right = WordCasing.capitalizingPronoun(
+            let left = casing.apply(of: typed, to: engine.capitalizedSpellings.written(split.left))
+            let right = casing.writingAlwaysCapitalized(
                 WordCasing.carryingAllCapitals(of: typed, to: engine.capitalizedSpellings.written(split.right))
             )
             return left + " " + right
@@ -416,7 +453,7 @@ public final class PredictionComputer: @unchecked Sendable {
         } else {
             chosen = decision.replacement ?? engine.capitalizedSpellings.written(typed)
         }
-        let written = WordCasing.apply(of: typed, to: chosen)
+        let written = casing.apply(of: typed, to: chosen)
         return written == typed ? nil : written
     }
 
@@ -449,7 +486,10 @@ public final class PredictionComputer: @unchecked Sendable {
         ranker: SuggestionCandidateRanker
     ) throws -> SuggestionBar {
         guard let previousWord = request.previousWords.first else {
-            let openers = engine.sentenceOpeners.words(after: request.previousSentence).map { word in
+            let openers = engine.sentenceOpeners.words(
+                after: request.previousSentence,
+                openingMark: request.sentenceOpeningMark
+            ).map { word in
                 let written = engine.capitalizedSpellings.written(word)
                 return written == word ? WordCasing.startingSentence(word) : written
             }
@@ -486,7 +526,7 @@ public final class PredictionComputer: @unchecked Sendable {
                 + scored.filter { picks.repeats($0.word, after: request.previousWords) }.map(\.word)
         }
         return SuggestionBarComposer.composeNextWords(try ranked.map {
-            WordCasing.capitalizingPronoun(try suggestionForm(of: $0, previousWords: request.previousWords, learned: learned))
+            casing.writingAlwaysCapitalized(try suggestionForm(of: $0, previousWords: request.previousWords, learned: learned))
         })
     }
 

@@ -209,6 +209,21 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// The languages the keyboard types in, by identifier, in space-bar order; empty until the user
+    /// saves a choice (`KeyboardTypingLanguageSelection` resolves what the keyboard uses).
+    @Published var keyboardTypingLanguages: [String] {
+        didSet {
+            defaults.set(keyboardTypingLanguages, forKey: UserDefaultsKeys.keyboardTypingLanguages)
+        }
+    }
+
+    /// The letter layout the user chose for each typing language, by language identifier.
+    @Published var keyboardLetterLayouts: [String: String] {
+        didSet {
+            defaults.set(keyboardLetterLayouts, forKey: UserDefaultsKeys.keyboardLetterLayouts)
+        }
+    }
+
     @Published var keyboardTheme: KeyboardThemeID {
         didSet {
             defaults.set(keyboardTheme.rawValue, forKey: UserDefaultsKeys.keyboardTheme)
@@ -220,6 +235,17 @@ final class AppSettingsStore: ObservableObject {
             defaults.set(compactKeysEnabled, forKey: UserDefaultsKeys.compactKeysEnabled)
             if compactKeysEnabled == false {
                 defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
+            }
+        }
+    }
+
+    /// Whether the keyboard may split on an open foldable's inner display; turning it on shows the
+    /// keyboard split again even if the user had pinched it together.
+    @Published var splitKeyboardEnabled: Bool {
+        didSet {
+            defaults.set(splitKeyboardEnabled, forKey: UserDefaultsKeys.splitKeyboardEnabled)
+            if splitKeyboardEnabled, oldValue == false {
+                defaults.set(true, forKey: UserDefaultsKeys.splitKeyboardActive)
             }
         }
     }
@@ -245,6 +271,12 @@ final class AppSettingsStore: ObservableObject {
     @Published var predictiveTextEnabled: Bool {
         didSet {
             defaults.set(predictiveTextEnabled, forKey: UserDefaultsKeys.predictiveTextEnabled)
+        }
+    }
+
+    @Published var swipeTypingEnabled: Bool {
+        didSet {
+            defaults.set(swipeTypingEnabled, forKey: UserDefaultsKeys.swipeTypingEnabled)
         }
     }
 
@@ -350,16 +382,20 @@ final class AppSettingsStore: ObservableObject {
         capsLockEnabled = defaults.object(forKey: UserDefaultsKeys.capsLockEnabled) as? Bool ?? false
         keyboardHapticsEnabled = defaults.object(forKey: UserDefaultsKeys.keyboardHapticsEnabled) as? Bool ?? true
         leftHandedKeyboardLayoutEnabled = defaults.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
+        keyboardTypingLanguages = defaults.stringArray(forKey: UserDefaultsKeys.keyboardTypingLanguages) ?? []
+        keyboardLetterLayouts = defaults.dictionary(forKey: UserDefaultsKeys.keyboardLetterLayouts) as? [String: String] ?? [:]
         keyboardTheme = KeyboardThemeID.resolved(rawValue: defaults.string(forKey: UserDefaultsKeys.keyboardTheme))
         let restoredCompactKeysEnabled = defaults.object(forKey: UserDefaultsKeys.compactKeysEnabled) as? Bool ?? true
         compactKeysEnabled = restoredCompactKeysEnabled
         if restoredCompactKeysEnabled == false {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
+        splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
         autoCapitalizationEnabled = defaults.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
         autoCorrectionEnabled = defaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
         predictiveTextEnabled = defaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
+        swipeTypingEnabled = defaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
         emojiKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
         periodShortcutEnabled = defaults.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
         opensOnNumberPage = defaults.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false

@@ -18,6 +18,8 @@ final class KeyboardKeyView: UIView {
     /// The letters under a number pad digit, laid out by hand under the raised title.
     private let subtitleLabel = UILabel()
     private var titleCenterYConstraints: [NSLayoutConstraint] = []
+    /// The language the space bar switched to, added the first time it shows.
+    private var languageCodeLabel: KeyboardLanguageCodeLabel?
     private lazy var borderRenderer = KeyboardRoundedBorderRenderer(containerView: backgroundView)
 
     private(set) var model: KeyboardKeyModel
@@ -124,6 +126,7 @@ final class KeyboardKeyView: UIView {
         borderRenderer.strokeColor = effectiveBorderColor.cgColor
         titleLabels.forEach { $0.textColor = colors.foreground }
         subtitleLabel.textColor = colors.foreground
+        languageCodeLabel?.setColor(colors.foreground)
         imageView.tintColor = colors.foreground
 
         let shadow = state == .pressed ? KeyboardStyle.pressedKeyShadow : KeyboardStyle.keyShadow
@@ -240,6 +243,29 @@ final class KeyboardKeyView: UIView {
                 titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -6),
             ]
         })
+    }
+
+    /// Shows the short code of the language the keyboard types in at the key's bottom right, or
+    /// nothing when `code` is nil; VoiceOver, which reads the key as one item, reads the language's
+    /// full name as the key's value while the code shows.
+    func showLanguageCode(_ code: String?, name: String?) {
+        accessibilityValue = code == nil ? nil : name
+        guard code != nil || languageCodeLabel != nil else { return }
+        let label = languageCodeLabel ?? makeLanguageCodeLabel()
+        label.show(code: code)
+    }
+
+    private func makeLanguageCodeLabel() -> KeyboardLanguageCodeLabel {
+        let label = KeyboardLanguageCodeLabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.setColor(titleLabels[0].textColor ?? KeyboardStyle.keyLabelColor)
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -KeyboardStyle.languageCodeTrailingInset),
+            label.lastBaselineAnchor.constraint(equalTo: bottomAnchor, constant: -KeyboardStyle.languageCodeBaselineInset),
+        ])
+        languageCodeLabel = label
+        return label
     }
 
     /// Shows `title`, in the label already holding it if one does, otherwise in the label not

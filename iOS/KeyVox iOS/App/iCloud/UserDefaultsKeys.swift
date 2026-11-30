@@ -9,16 +9,33 @@ nonisolated enum UserDefaultsKeys {
     static let keyboardTheme = "KeyVox.KeyboardTheme"
     static let compactKeysEnabled = "KeyVox.CompactKeysEnabled"
     static let compactKeysActive = "KeyVox.CompactKeysActive"
+    /// Whether the keyboard may split on an open foldable's inner display.
+    static let splitKeyboardEnabled = "KeyVox.SplitKeyboardEnabled"
+    /// Whether the keyboard is split where it may split, as the user last spread or pinched its
+    /// keys, written by the keyboard.
+    static let splitKeyboardActive = "KeyVox.SplitKeyboardActive"
     static let leftHandedKeyboardLayoutEnabled = "KeyVox.LeftHandedKeyboardLayoutEnabled"
     static let autoCapitalizationEnabled = "KeyVox.AutoCapitalizationEnabled"
     static let autoCorrectionEnabled = "KeyVox.AutoCorrectionEnabled"
     static let shiftCapsLockEnabled = "KeyVox.ShiftCapsLockEnabled"
     static let predictiveTextEnabled = "KeyVox.PredictiveTextEnabled"
+    static let swipeTypingEnabled = "KeyVox.SwipeTypingEnabled"
     static let emojiKeyboardEnabled = "KeyVox.EmojiKeyboardEnabled"
     static let periodShortcutEnabled = "KeyVox.PeriodShortcutEnabled"
     static let opensOnNumberPage = "KeyVox.OpensOnNumberPage"
+    /// The languages the keyboard types in, by identifier, in the order its space bar switches
+    /// through them.
+    static let keyboardTypingLanguages = "KeyVox.KeyboardTypingLanguages"
+    /// The letter layout the user chose for each typing language, by language identifier.
+    static let keyboardLetterLayouts = "KeyVox.KeyboardLetterLayouts"
+    /// The typing language the keyboard last typed in, by identifier, written by the keyboard.
+    static let keyboardActiveTypingLanguage = "KeyVox.KeyboardActiveTypingLanguage"
     /// How many times the user reset what the keyboard learned from their typing.
     static let keyboardTypingMemoryResetGeneration = "KeyVox.KeyboardTypingMemoryResetGeneration"
+    /// How many times the user reset what the keyboard learned from their typing in one language,
+    /// by language identifier; a reset of every language counts in
+    /// `keyboardTypingMemoryResetGeneration` instead.
+    static let keyboardTypingMemoryLanguageResetGenerations = "KeyVox.KeyboardTypingMemoryLanguageResetGenerations"
     /// The emoji the keyboard's Frequently Used section ranks, as the user used them.
     static let emojiFrequentlyUsed = "KeyVox.EmojiFrequentlyUsed"
     /// The skin tone the user last chose for each emoji on the keyboard's emoji page.
@@ -53,6 +70,7 @@ nonisolated enum UserDefaultsKeys {
         static let onboardingDictationLanguage = "KeyVox.App.OnboardingDictationLanguage"
         static let hasPendingKeyboardTour = "KeyVox.App.HasPendingKeyboardTour"
         static let hasPendingDictationShortcutSetup = "KeyVox.App.HasPendingDictationShortcutSetup"
+        static let hasPendingKeyboardLanguageSetup = "KeyVox.App.HasPendingKeyboardLanguageSetup"
         static let hasSeenDictationShortcutSetup = "KeyVox.App.HasSeenDictationShortcutSetup"
         static let dismissedDictationModelUpdatePromptID = "KeyVox.App.DismissedDictationModelUpdatePromptID"
         static let hasSeenKeyVoxSpeakIntro = "KeyVox.App.HasSeenKeyVoxSpeakIntro"

@@ -40,6 +40,13 @@ final class KeyboardViewController: UIInputViewController {
         },
         isPeriodShortcutEnabled: { [weak self] in
             self?.typingTraits.allowsPeriodShortcut ?? true
+        },
+        // A swipe's word goes in before anything typed after it, and where it goes stays known.
+        willEdit: { [weak self] in
+            self?.finishPendingSwipe()
+        },
+        didEdit: { [weak self] in
+            self?.predictionCoordinator.textWasEdited()
         }
     )
     /// The one connection to the Transcription AU extension, shared by dictation and by restyles
@@ -108,10 +115,13 @@ final class KeyboardViewController: UIInputViewController {
     /// Checked when the keyboard comes on screen; see `KeyboardInstalledModels`.
     var installedModels = KeyboardInstalledModels.check()
     lazy var predictionCoordinator = KeyboardPredictionCoordinator(
-        memory: KeyboardTypingMemory.shared.memory,
+        memory: KeyboardTypingMemory.current.memory,
         textBeforeCursor: { [weak self] in self?.textDocumentProxy.documentContextBeforeInput },
         selectedText: { [weak self] in self?.textDocumentProxy.selectedText },
-        textAfterCursor: { [weak self] in self?.textDocumentProxy.documentContextAfterInput }
+        textAfterCursor: { [weak self] in self?.textDocumentProxy.documentContextAfterInput },
+        documentIdentifier: { [weak self] in
+            self.flatMap { KeyboardDocumentIdentifier.read(from: $0.textDocumentProxy) }
+        }
     )
     var typingTraits = KeyboardTypingTraits.standard
     /// Whether the keyboard appeared and has yet to read the field, which waits for the system to
@@ -179,6 +189,9 @@ final class KeyboardViewController: UIInputViewController {
             updateUI()
         }
     }
+    /// The two-finger gesture whose change of split state is being shown, which the keys follow as
+    /// they flip (`handleSplitGesture`).
+    var splitGestureBeingShown: KeyboardSplitGesture?
     /// Whether the keys show the globe, read on each layout pass: the system shows none under the
     /// keyboard on an iPhone with a Home button.
     var showsNextKeyboardKey = false {
@@ -279,7 +292,7 @@ final class KeyboardViewController: UIInputViewController {
         configureTraitChangeObservation()
         configureHostLifecycleObservers()
         configureControllerBindingsIfNeeded()
-        KeyboardTypingMemory.shared.onLearnedVocabularyChange = { [weak self] in
+        KeyboardTypingMemory.onCurrentLearnedVocabularyChange = { [weak self] in
             self?.learnedVocabularyDidChange()
         }
         KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: hasFullAccess)
@@ -301,7 +314,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         extensionHostIsActive = true
-        KeyboardTypingMemory.shared.adoptResetIfNeeded()
+        KeyboardTypingMemory.current.adoptResetIfNeeded()
         // Opens as the user's settings say until the field is read, which can still ask for 123.
         applyOpeningLayout(prefersNumberPage: appSettingsStore.opensOnNumberPage)
         // The field is read once the system hands over its document state, which it ends with
@@ -310,7 +323,9 @@ final class KeyboardViewController: UIInputViewController {
         // new one, so a read before then, even on a later main-thread turn, can reach freed
         // memory.
         awaitsFieldState = true
+        predictionCoordinator.leaveField()
         preparePresentationIfNeeded()
+        adoptTypingLanguageSettings()
         installedModels = KeyboardInstalledModels.check()
         KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: hasFullAccess)
         configureDictationBehavior()
@@ -348,6 +363,8 @@ final class KeyboardViewController: UIInputViewController {
         // The system keyboard ends its emoji search when it goes away.
         leaveEmojiSearch()
         guard extensionHostIsActive else { return }
+        // The field is read again only once the next appearance's field state is handed over.
+        predictionCoordinator.leaveField()
         deactivatePresentationBindings()
     }
 
@@ -458,6 +475,7 @@ final class KeyboardViewController: UIInputViewController {
         guard isPresentationBound else { return }
         let toolbarMode = currentToolbarMode()
         rootContainerView?.emojiPageView.returnKey = emojiPageReturnKey
+        updateSwipeTyping()
         rootContainerView?.apply(
             state: keyboardState,
             symbolPage: symbolPage,
@@ -465,6 +483,8 @@ final class KeyboardViewController: UIInputViewController {
             isLandscape: isLandscape,
             display: display,
             displayZoom: displayZoom,
+            split: splitState,
+            splitGesture: splitGestureBeingShown,
             offersPredictions: typingTraits.showsSuggestions && fieldHasLetters && isLastDictationUntouched == false
                 && emojiPanel == .closed,
             showsRescuedDictation: isShowingRescuedDictation && emojiPanel == .closed,
@@ -584,6 +604,8 @@ final class KeyboardViewController: UIInputViewController {
     func handleMicTap() {
         // A dictation waits until a restyle or other change to the latest one has landed.
         guard !dictationChangeController.isApplyingChange else { return }
+        finishPendingSwipe()
+        endSwipedWordDeletion()
         interactionHaptics.emitMediumIfEnabled()
         switch keyboardState {
         case .speaking, .pausedSpeaking:
@@ -741,11 +763,15 @@ final class KeyboardViewController: UIInputViewController {
 
     @discardableResult
     func handleKeyActivation(_ keyActivation: KeyboardKeyActivation) -> Bool {
+        finishPendingSwipe()
         if emojiPanel == .searching, let handled = handleEmojiSearchActivation(keyActivation) {
             return handled
         }
         let activation = resolveContestedTap(keyActivation)
         let kind = activation.kind
+        if kind != .delete {
+            endSwipedWordDeletion()
+        }
         if kind.editsText {
             dismissRescuedDictation()
         }

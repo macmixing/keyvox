@@ -17,7 +17,7 @@ struct OnboardingEnableKeyboardScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        OnboardingNavigationStack {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
@@ -66,7 +66,7 @@ struct OnboardingEnableKeyboardScreen: View {
             .background(AppTheme.screenBackground.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(action: returnToDictationShortcutSetup) {
+                    Button(action: returnToKeyboardLanguageSetup) {
                         Label(String(localized: "Back", comment: "Toolbar button that goes back to the previous onboarding screen."), systemImage: "chevron.left")
                     }
                 }
@@ -97,9 +97,9 @@ struct OnboardingEnableKeyboardScreen: View {
         UIApplication.shared.open(url)
     }
 
-    private func returnToDictationShortcutSetup() {
+    private func returnToKeyboardLanguageSetup() {
         appHaptics.light()
-        onboardingStore.beginDictationShortcutSetup()
+        onboardingStore.beginKeyboardLanguageSetup()
     }
 
     private func refreshKeyboardState() {

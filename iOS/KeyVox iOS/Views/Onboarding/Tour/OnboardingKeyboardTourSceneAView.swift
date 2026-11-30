@@ -4,7 +4,6 @@ struct OnboardingKeyboardTourSceneAView: View {
     private enum Metrics {
         static let videoWidth: CGFloat = 200
         static let videoHeight: CGFloat = 300
-        static let menuArtworkOffset: CGFloat = 20
         static let captionSpacing: CGFloat = 12
     }
 
@@ -26,9 +25,10 @@ struct OnboardingKeyboardTourSceneAView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
+            // The video gives up height when the screen is short, so it stays below the top bar.
             video
-                .frame(width: Metrics.videoWidth, height: Metrics.videoHeight)
-                .offset(y: Metrics.menuArtworkOffset)
+                .frame(maxWidth: Metrics.videoWidth, maxHeight: Metrics.videoHeight)
+                .aspectRatio(Metrics.videoWidth / Metrics.videoHeight, contentMode: .fit)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -42,19 +42,10 @@ struct OnboardingKeyboardTourSceneAView: View {
     }
 
     struct GuidanceView: View {
-        private enum Metrics {
-            static let fontSize: CGFloat = 17
-            static let lineSpacing: CGFloat = 1
-        }
-
         var body: some View {
-            Text("Tap & hold the Globe, \n then select KeyVox.", comment: "Instruction in the onboarding keyboard tour for switching to the KeyVox keyboard; keep the line break. Globe is the keyboard switch key, use Apple's official name for it in this language. KeyVox is a brand name and stays in English.")
-                .font(.appFont(Metrics.fontSize, variant: .light))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .lineSpacing(Metrics.lineSpacing)
-                .lineLimit(2)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
+            OnboardingKeyboardTourGuidanceText(
+                text: Text("Tap & hold the Globe, \n then select KeyVox.", comment: "Instruction in the onboarding keyboard tour for switching to the KeyVox keyboard; keep the line break. Globe is the keyboard switch key, use Apple's official name for it in this language. KeyVox is a brand name and stays in English.")
+            )
         }
     }
 

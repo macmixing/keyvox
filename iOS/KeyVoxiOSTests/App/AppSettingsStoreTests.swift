@@ -6,6 +6,22 @@ import Testing
 
 @MainActor
 struct AppSettingsStoreTests {
+    @Test func keyboardTypingLanguagesAndLayoutsPersistInOrder() {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let store = AppSettingsStore(defaults: defaults)
+        #expect(store.keyboardTypingLanguages.isEmpty)
+        #expect(store.keyboardLetterLayouts.isEmpty)
+
+        store.keyboardTypingLanguages = ["fr", "en", "de"]
+        store.keyboardLetterLayouts["en"] = "AZERTY"
+        store.keyboardTypingLanguages = ["en", "fr", "de"]
+
+        let restored = AppSettingsStore(defaults: defaults)
+        #expect(restored.keyboardTypingLanguages == ["en", "fr", "de"])
+        #expect(restored.keyboardLetterLayouts == ["en": "AZERTY"])
+    }
+
     @Test func activeDictationProviderDefaultsToWhisper() {
         let defaults = UserDefaults(suiteName: #function)!
         defaults.removePersistentDomain(forName: #function)
@@ -112,6 +128,7 @@ struct AppSettingsStoreTests {
         #expect(store.autoCorrectionEnabled)
         #expect(store.shiftCapsLockEnabled)
         #expect(store.predictiveTextEnabled)
+        #expect(store.swipeTypingEnabled)
         #expect(store.periodShortcutEnabled)
     }
 
@@ -124,6 +141,7 @@ struct AppSettingsStoreTests {
         store.autoCorrectionEnabled = false
         store.shiftCapsLockEnabled = false
         store.predictiveTextEnabled = false
+        store.swipeTypingEnabled = false
         store.periodShortcutEnabled = false
         let keyboardSettings = KeyboardAppSettingsStore(defaults: defaults)
 
@@ -131,6 +149,7 @@ struct AppSettingsStoreTests {
         #expect(keyboardSettings.isAutoCorrectionEnabled == false)
         #expect(keyboardSettings.isShiftCapsLockEnabled == false)
         #expect(keyboardSettings.isPredictiveTextEnabled == false)
+        #expect(keyboardSettings.isSwipeTypingEnabled == false)
         #expect(keyboardSettings.isPeriodShortcutEnabled == false)
     }
 

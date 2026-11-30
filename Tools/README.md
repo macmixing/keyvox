@@ -97,6 +97,43 @@ Builds benchmark evaluator and enforces pronunciation quality gates (coverage, h
 Tools/Pronunciation/benchmarks/run_quality_gates.sh --repo-root "$(pwd)"
 ```
 
+## Predictive Keyboard Models
+
+### `KeyVoxTypingModels/`
+
+Builds the English dictionary, correction and completion rankers, autocorrect decision model,
+and accent overlay the predictive keyboard bundles, from pinned public sources, and trains the
+rankers on simulated typing mistakes measured from ITE. With `--language`, builds the same files
+for German, Spanish, or French from `KeyVoxLanguageModel`'s build of the language, with rankers
+trained on simulated typing. See `Tools/KeyVoxTypingModels/README.md`.
+
+```bash
+PYTHON=<data-dir>/venv/bin/python Tools/KeyVoxTypingModels/build_typing_models.sh <data-dir>
+PYTHON=<venv>/bin/python Tools/KeyVoxTypingModels/build_typing_models.sh <data-dir> --language de --language-file <language.json>
+```
+
+### `KeyVoxTypingHarness/`
+
+Types sentences through the predictive keyboard with simulated fingers and scores what comes out:
+`plan` writes a reproducible plan of taps, `evaluate` scores autocorrection, completions, and next
+words word by word, and `compare` types the plan through the keyboard's typing session, beside
+Apple's keyboard's results for the same taps when given. `--language <id>` on `plan` (or
+`evaluate` from a corpus) types a bundled typing language other than English: the plan names it,
+its taps aim at that language's letter layout, its sentences are those its keys can type (a letter
+only a held popup offers, such as German "ß", is picked from it exactly), `evaluate`, `compare`, and
+`tune` type it in that language (`tune` refuses plans that name different languages), and `compare`
+also says how many words come out with the capitals the corpus writes them with, such as German
+nouns. In `compare`, a tap on a language's accent key types what the keyboard's accent key would
+(`AccentKey`).
+Without `--language`, plans and scores are English's as before. `swipe-lexicon --language <id>`
+writes a language's swipe lexicon, and `swipe-accuracy --language <id> [--letter-layout <name>]`
+decodes recorded swipes through that language's swipe model on one of its layouts.
+
+```bash
+swift run -c release --package-path Tools/KeyVoxTypingHarness KeyVoxTypingHarness \
+  plan --corpus <sentences.txt> --language de --sentences 400 --noise 0.25 --output <plan.json>
+```
+
 ## Update Feed
 
 ### `UpdateFeed/configure_local_feed.sh`
@@ -138,4 +175,25 @@ useful for CI step summaries.
 
 ```bash
 Tools/Quality/coverage_summary.sh /tmp/keyvox-tests.xcresult
+```
+
+## Swipe Model
+
+### `KeyVoxSwipeModel/`
+
+Python tools that train, tune, export, and measure KeyVox's swipe typing model: a
+layout-agnostic neural encoder trained on the MIT-licensed swipe.futo.org recordings, decoded
+against the keyboard's swipe lexicon (its dictionary and swipe vocabulary), and exported as
+the flat fp16 weights the predictive keyboard package bundles. Data and trained weights stay
+outside the repository. [`KeyVoxSwipeModel/README.md`](KeyVoxSwipeModel/README.md) documents
+the data, the bundled English model's training and tuning, the French and Spanish model's
+fine-tune on English swipes moved onto their layouts and German's on English swipes made into
+German words, how accuracy is measured with
+`KeyVoxTypingHarness swipe-accuracy` in each typing language, the experiments and their results,
+and the weight file format.
+
+```bash
+cd Tools/KeyVoxSwipeModel
+<data-dir>/venv/bin/python train.py <data-dir> <run> --extra
+<data-dir>/venv/bin/python evaluate.py <data-dir> <run> <unigrams.tsv> --split val
 ```

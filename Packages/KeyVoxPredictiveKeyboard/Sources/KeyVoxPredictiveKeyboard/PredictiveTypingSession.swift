@@ -100,9 +100,6 @@ public final class PredictiveTypingSession {
         let previousWords: [String]
     }
 
-    private static let pickedWordSpaceCharacters = try? CharacterList.takingPickedWordSpace()
-    private static let spacedFromPickedWordCharacters = try? CharacterList.spacedFromPickedWord()
-    private static let noNextWordCharacters = try? CharacterList.withoutNextWords()
     private static let watchedContext = 24
     /// How many recent autocorrections, and words typed in place of them, are watched; older ones
     /// drop off.
@@ -127,6 +124,13 @@ public final class PredictiveTypingSession {
     private var replacedCorrections: [Correction] = []
     /// What the last suggestion-bar tap inserted, ending in the space punctuation replaces.
     private var chosenText: String?
+    /// What the last swipe inserted after any space it put before the word: the word, and the
+    /// space after it when a word follows the cursor; kept while the text before the cursor still
+    /// ends with it and nothing has been typed since (`endsWithSwipedWord`).
+    private var swipedText: String?
+    /// Whether delete, pressed next, deletes what the last swipe inserted whole
+    /// (`swipedWordDeleteEdit`); the first thing the user does after the swipe ends it.
+    private var deletesSwipedWordWhole = false
     /// The words the user picked from the suggestion bar in a row, as their taps inserted them;
     /// they count while the text before the cursor still ends with them (`RepeatedPicks`).
     private var pickedText = ""
@@ -136,10 +140,28 @@ public final class PredictiveTypingSession {
     /// session while the keyboard runs.
     private let memory: TypingMemory
     private let now: () -> Date
+    private let casing: WordCasing
+    private let quotes: SmartQuotes
+    private let textRules: TypingTextRules
+    private let pickedWordSpaceCharacters: CharacterList?
+    private let spacedFromPickedWordCharacters: CharacterList?
+    private let noNextWordCharacters: CharacterList?
+    private let sentenceOpeningMarks: Set<Character>
 
-    public init(memory: TypingMemory = TypingMemory(), now: @escaping () -> Date = { Date() }) {
+    public init(
+        language: TypingLanguage,
+        memory: TypingMemory = TypingMemory(),
+        now: @escaping () -> Date = { Date() }
+    ) {
         self.memory = memory
         self.now = now
+        casing = language.casing
+        quotes = language.quotes
+        textRules = language.textRules
+        pickedWordSpaceCharacters = try? CharacterList.takingPickedWordSpace(for: language)
+        spacedFromPickedWordCharacters = try? CharacterList.spacedFromPickedWord(for: language)
+        noNextWordCharacters = try? CharacterList.withoutNextWords(for: language)
+        sentenceOpeningMarks = language.textRules.sentenceOpeningMarks
     }
 
     /// Call after a tapped character has been inserted.
@@ -147,7 +169,8 @@ public final class PredictiveTypingSession {
         lastAutocorrection = nil
         revertibleAutocorrection = nil
         chosenText = nil
-        let context = TypingTextContext(textBeforeCursor: textBeforeCursor)
+        swipedText = nil
+        let context = TypingTextContext(textBeforeCursor: textBeforeCursor, rules: textRules)
         if context.currentWord.isEmpty {
             wordTouches.reset()
         } else {
@@ -173,6 +196,9 @@ public final class PredictiveTypingSession {
         if let chosenText, textBeforeCursor?.hasSuffix(chosenText) != true {
             self.chosenText = nil
         }
+        if endsWithSwipedWord(textBeforeCursor: textBeforeCursor) == false {
+            swipedText = nil
+        }
         let text = textBeforeCursor ?? ""
         // Only a deletion reaches back into a change; emptying the text, as clearing it or
         // deleting all of it does, turns nothing down and ends the watch on what it held.
@@ -185,7 +211,7 @@ public final class PredictiveTypingSession {
             watchDeletion(textBeforeCursor: text)
         }
         lastTextCount = text.count
-        let context = TypingTextContext(textBeforeCursor: textBeforeCursor, textAfterCursor: textAfterCursor)
+        let context = TypingTextContext(textBeforeCursor: textBeforeCursor, textAfterCursor: textAfterCursor, rules: textRules)
         wordTouches.synchronize(currentWord: context.currentWord, restOfWord: context.restOfWord)
     }
 
@@ -210,7 +236,7 @@ public final class PredictiveTypingSession {
             guard deletedInto.isEmpty == false else { continue }
             watched.corrections.removeAll { kept < $0.range.upperBound }
             watchedCorrections[index] = watched
-            for correction in deletedInto where WordCasing.capitalizingPronoun(correction.typed) != correction.correction {
+            for correction in deletedInto where casing.writingAlwaysCapitalized(correction.typed) != correction.correction {
                 memory.recordDeletion(of: correction.correction, typed: correction.typed)
             }
             replacedCorrections += deletedInto
@@ -218,7 +244,7 @@ public final class PredictiveTypingSession {
         }
         watchedCorrections.removeAll { $0.corrections.isEmpty }
         if reachedAny || textBeforeReplacedWord != nil {
-            let currentWord = TypingTextContext(textBeforeCursor: text).currentWord
+            let currentWord = TypingTextContext(textBeforeCursor: text, rules: textRules).currentWord
             textBeforeReplacedWord = String(text.dropLast(currentWord.count).suffix(Self.watchedContext))
         }
     }
@@ -235,7 +261,65 @@ public final class PredictiveTypingSession {
         textBeforeReplacedWord = nil
         replacedCorrections = []
         chosenText = nil
+        swipedText = nil
+        deletesSwipedWordWhole = false
         pickedText = ""
+    }
+
+    /// Whether the text before the cursor ends with what the last swipe inserted, the space after
+    /// its word included when a word follows the cursor, with nothing typed since. A word boundary
+    /// ends that word as it was swiped, never correcting it, and the next swiped word goes in after
+    /// a space unless the swipe put one after its word.
+    public func endsWithSwipedWord(textBeforeCursor: String?) -> Bool {
+        guard let swipedText else { return false }
+        return textBeforeCursor?.hasSuffix(swipedText) == true
+    }
+
+    /// Ends the record of the word just swiped in (`endsWithSwipedWord`), as when the host reports
+    /// the cursor or the field moved although the text before the cursor still ends with that word.
+    public func forgetSwipedWord() {
+        swipedText = nil
+        deletesSwipedWordWhole = false
+    }
+
+    /// What pressing delete right after a swipe does, as on the system keyboard: what the swipe
+    /// inserted goes in one press, the word and any space it put after it, while a space it put
+    /// before the word stays. Nil once the user did anything else after the swipe
+    /// (`endSwipedWordDeletion`, or any typing the session records), when the text before the cursor
+    /// no longer ends with what the swipe inserted, or while text is selected, for the host to
+    /// delete as usual. Asking ends the whole-word delete either way, so the next press deletes as
+    /// usual.
+    public func swipedWordDeleteEdit(textBeforeCursor: String?, selectedText: String? = nil) -> TextEdit? {
+        defer { deletesSwipedWordWhole = false }
+        guard deletesSwipedWordWhole,
+              selectedText?.isEmpty != false,
+              endsWithSwipedWord(textBeforeCursor: textBeforeCursor),
+              let swipedText else {
+            return nil
+        }
+        self.swipedText = nil
+        return TextEdit(deleteCount: swipedText.count, insertText: "")
+    }
+
+    /// Ends the whole-word delete of the word just swiped in (`swipedWordDeleteEdit`), as when the
+    /// user presses another key or starts a dictation; the swiped word's record stays
+    /// (`endsWithSwipedWord`).
+    public func endSwipedWordDeletion() {
+        deletesSwipedWordWhole = false
+    }
+
+    /// What tapping `letter` right after a word just swiped in does (`endsWithSwipedWord`): a space
+    /// goes in first, then the letter, in the case the host gives it, as on the system keyboard;
+    /// nil when the text before the cursor does not end with a swiped word, or the swipe already
+    /// put a space after its word, for the host to type the letter as it is. Recording the letter's
+    /// tap ends the swiped word's record, as any typed letter does.
+    public func swipedWordLetterEdit(letter: String, textBeforeCursor: String?) -> TextEdit? {
+        guard letter.count == 1, letter.first?.isLetter == true,
+              endsWithSwipedWord(textBeforeCursor: textBeforeCursor),
+              swipedText?.last?.isWhitespace == false else {
+            return nil
+        }
+        return TextEdit(deleteCount: 0, insertText: " " + letter)
     }
 
     /// What to suggest for the text around the cursor. A selected word, or one the cursor
@@ -249,25 +333,29 @@ public final class PredictiveTypingSession {
         let context = TypingTextContext(
             textBeforeCursor: textBeforeCursor,
             selectedText: selectedText,
-            textAfterCursor: textAfterCursor
+            textAfterCursor: textAfterCursor,
+            rules: textRules
         )
         let word = suggestedWord(in: context)
         let isAllLetters = word.text.allSatisfy(\.isLetter)
         return PredictionRequest(
             currentWord: word.text,
             touches: word.endsAtCursor && isAllLetters ? wordTouches.touches(for: word.text) : [],
-            previousWords: context.previousWords,
+            previousWords: lookupWords(context.previousWords),
             keepsTypedWord: word.endsAtCursor == false,
             isAtSentenceStart: context.isAtSentenceStart,
-            previousSentence: context.isAtSentenceStart ? SentenceEnding(before: textBeforeCursor ?? "") : nil,
+            previousSentence: context.isAtSentenceStart ? SentenceEnding(before: textBeforeCursor ?? "", rules: textRules) : nil,
             heldBackCorrections: word.endsAtCursor ? memory.rejections.corrections(heldBackFor: word.text, at: now()) : [],
             pickedWords: word.text.isEmpty && pickedText.isEmpty == false && (textBeforeCursor ?? "").hasSuffix(pickedText)
-                ? TypingTextContext.wordsNewestFirst(in: pickedText)
+                ? TypingTextContext.wordsNewestFirst(in: pickedText, rules: textRules)
                 : [],
             pickRun: pickRun,
             offersNextWords: word.text.isEmpty == false
-                || textBeforeCursor?.last.map { Self.noNextWordCharacters?.contains(String($0)) != true } ?? true,
-            revertibleText: word.endsAtCursor ? revertibleAutocorrection(endingAt: textBeforeCursor)?.original : nil
+                || textBeforeCursor?.last.map { noNextWordCharacters?.contains(String($0)) != true } ?? true,
+            revertibleText: word.endsAtCursor ? revertibleAutocorrection(endingAt: textBeforeCursor)?.original : nil,
+            sentenceOpeningMark: context.isAtSentenceStart && word.text.isEmpty
+                ? textBeforeCursor?.last.flatMap { sentenceOpeningMarks.contains($0) ? String($0) : nil }
+                : nil
         )
     }
 
@@ -279,7 +367,7 @@ public final class PredictiveTypingSession {
         guard selectedText?.isEmpty ?? true, revertibleAutocorrection(endingAt: textBeforeCursor) == nil else {
             return nil
         }
-        let context = TypingTextContext(textBeforeCursor: textBeforeCursor, textAfterCursor: textAfterCursor)
+        let context = TypingTextContext(textBeforeCursor: textBeforeCursor, textAfterCursor: textAfterCursor, rules: textRules)
         guard context.currentWord.isEmpty == false else { return context.wordBeforeSeparators }
         return context.restOfWord.isEmpty ? context.currentWord : nil
     }
@@ -312,14 +400,14 @@ public final class PredictiveTypingSession {
     /// left that word as typed and the text still reads that word, a space, and the
     /// current word. `result` supplies the current word's autocorrection, if any.
     public func revisionRequest(textBeforeCursor: String?, result: PredictionResult?) -> RevisionRequest? {
-        let context = TypingTextContext(textBeforeCursor: textBeforeCursor)
+        let context = TypingTextContext(textBeforeCursor: textBeforeCursor, rules: textRules)
         guard let revisable = revisableWord(before: context, textBeforeCursor: textBeforeCursor) else {
             return nil
         }
         return RevisionRequest(
             word: revisable.word,
             touches: revisable.touches,
-            previousWords: revisable.previousWords,
+            previousWords: lookupWords(revisable.previousWords),
             followingWord: autocorrection(in: result, for: context.currentWord) ?? context.currentWord,
             heldBackCorrections: memory.rejections.corrections(heldBackFor: revisable.word, at: now())
         )
@@ -334,7 +422,8 @@ public final class PredictiveTypingSession {
     /// from it keeps as typed (`WatchedCorrection`). Punctuation right after a
     /// suggestion-bar tap replaces the space the tap added. A word left as typed teaches the
     /// keyboard (see `recordKeptWord`), also where `allowsAutocorrection` is false and `result`
-    /// is only read to tell.
+    /// is only read to tell. A word just swiped in (`endsWithSwipedWord`) ends as it was swiped:
+    /// only the separator goes in, nothing is corrected or revised, and it teaches nothing.
     public func wordBoundaryEdit(
         separator: String,
         textBeforeCursor: String?,
@@ -342,7 +431,18 @@ public final class PredictiveTypingSession {
         revision: String? = nil,
         allowsAutocorrection: Bool = true
     ) -> TextEdit {
-        let context = TypingTextContext(textBeforeCursor: textBeforeCursor)
+        if endsWithSwipedWord(textBeforeCursor: textBeforeCursor) {
+            swipedText = nil
+            textBeforeReplacedWord = nil
+            replacedCorrections = []
+            wordTouches.reset()
+            lastAutocorrection = nil
+            revertibleAutocorrection = nil
+            revisableWord = nil
+            chosenText = nil
+            return TextEdit(deleteCount: 0, insertText: separator)
+        }
+        let context = TypingTextContext(textBeforeCursor: textBeforeCursor, rules: textRules)
         let currentWord = context.currentWord
         let touches = wordTouches.touches(for: currentWord)
         let replacesChosenSpace = takesChosenSpace(separator, currentWord: currentWord, textBeforeCursor: textBeforeCursor)
@@ -361,7 +461,7 @@ public final class PredictiveTypingSession {
         }
         let turnedDown = replacesDeletedChange
             ? self.autocorrection(in: result, for: currentWord)
-                .flatMap { WordCasing.capitalizingPronoun(currentWord) == $0 ? nil : $0 }
+                .flatMap { casing.writingAlwaysCapitalized(currentWord) == $0 ? nil : $0 }
                 .map { Correction(typed: currentWord, correction: $0, range: 0..<$0.count) }
             : nil
         let autocorrection = allowsAutocorrection && replacesDeletedChange == false
@@ -461,7 +561,7 @@ public final class PredictiveTypingSession {
     /// or a closing square bracket does; nil when it follows the space.
     /// - Parameter typesExactly: Whether the character types as shown instead of as a curly quote.
     public func pickedWordSpaceEdit(character: String, typesExactly: Bool, textBeforeCursor: String?) -> TextEdit? {
-        let currentWord = TypingTextContext(textBeforeCursor: textBeforeCursor).currentWord
+        let currentWord = TypingTextContext(textBeforeCursor: textBeforeCursor, rules: textRules).currentWord
         guard takesChosenSpace(character, currentWord: currentWord, textBeforeCursor: textBeforeCursor) else {
             return nil
         }
@@ -469,7 +569,7 @@ public final class PredictiveTypingSession {
         let textBeforeSpace = textBeforeCursor.map { String($0.dropLast()) }
         return TextEdit(
             deleteCount: 1,
-            insertText: typesExactly ? character : SmartQuotes.text(for: character, after: textBeforeSpace)
+            insertText: typesExactly ? character : quotes.text(for: character, after: textBeforeSpace)
         )
     }
 
@@ -477,7 +577,7 @@ public final class PredictiveTypingSession {
     /// suggestion-bar tap added.
     private func takesChosenSpace(_ character: String, currentWord: String, textBeforeCursor: String?) -> Bool {
         currentWord.isEmpty
-            && Self.pickedWordSpaceCharacters?.contains(character) == true
+            && pickedWordSpaceCharacters?.contains(character) == true
             && chosenText.map { textBeforeCursor?.hasSuffix($0) == true } == true
     }
 
@@ -504,7 +604,8 @@ public final class PredictiveTypingSession {
         let context = TypingTextContext(
             textBeforeCursor: textBeforeCursor,
             selectedText: selectedText,
-            textAfterCursor: textAfterCursor
+            textAfterCursor: textAfterCursor,
+            rules: textRules
         )
         let word = suggestedWord(in: context)
         if item.kind == .revert, word.endsAtCursor,
@@ -515,7 +616,7 @@ public final class PredictiveTypingSession {
         // space, as on the system keyboard; the next tap picks. An emoji, offered for the word
         // before the mark, is spaced away and typed in one tap.
         let isAfterSpacedMark = word.text.isEmpty && textBeforeCursor?.last.map {
-            Self.spacedFromPickedWordCharacters?.contains(String($0)) == true
+            spacedFromPickedWordCharacters?.contains(String($0)) == true
         } == true
         if isAfterSpacedMark, item.kind != .emoji {
             return TextEdit(deleteCount: 0, insertText: " ")
@@ -523,9 +624,10 @@ public final class PredictiveTypingSession {
         let leadingSpace = isAfterSpacedMark ? " " : ""
         lastAutocorrection = nil
         revisableWord = nil
+        swipedText = nil
         wordTouches.reset()
         let textAfterWord = context.followingText.dropFirst(word.charactersAfterCursor)
-        let isSeparated = textAfterWord.first.map { TypingTextContext.isWordCharacter($0) == false } ?? false
+        let isSeparated = textAfterWord.first.map { textRules.isWordCharacter($0) == false } ?? false
         let space = isSeparated ? "" : " "
         let written: String
         if item.kind == .typed {
@@ -560,18 +662,71 @@ public final class PredictiveTypingSession {
         )
     }
 
+    /// What inserting a swiped word does: `word` goes in with no space after it, as on the system
+    /// keyboard; only a word right after the cursor gets a space between them. Either way the space
+    /// the user taps next is a plain one (`endsWithSwipedWord`). It goes in after a space right after
+    /// the word of the swipe before it or a mark a picked word is spaced away from, such as a comma,
+    /// and never at the start of the text or after a space; a selection is replaced. End a typed word
+    /// in progress before swiping the next.
+    public func swipeEdit(
+        word: String,
+        textBeforeCursor: String?,
+        selectedText: String? = nil,
+        textAfterCursor: String? = nil
+    ) -> TextEdit {
+        let context = TypingTextContext(
+            textBeforeCursor: textBeforeCursor,
+            selectedText: selectedText,
+            textAfterCursor: textAfterCursor,
+            rules: textRules
+        )
+        let leadingSpace = swipeLeadingSpace(textBeforeCursor: textBeforeCursor, selectedText: selectedText)
+        let isFollowedByWord = context.followingText.first.map(textRules.isWordCharacter) ?? false
+        let space = isFollowedByWord ? " " : ""
+        lastAutocorrection = nil
+        revertibleAutocorrection = nil
+        revisableWord = nil
+        wordTouches.reset()
+        pickedText = ""
+        chosenText = nil
+        swipedText = word + space
+        deletesSwipedWordWhole = true
+        return TextEdit(deleteCount: 0, insertText: leadingSpace + word + space)
+    }
+
+    /// The earlier words in the sentence a swiped word joins, newest first, as `swipeEdit` spaces
+    /// it from the text before the cursor.
+    public func previousWords(beforeSwipeAfter textBeforeCursor: String?, selectedText: String? = nil) -> [String] {
+        let leadingSpace = swipeLeadingSpace(textBeforeCursor: textBeforeCursor, selectedText: selectedText)
+        return lookupWords(TypingTextContext(textBeforeCursor: textBeforeCursor.map { $0 + leadingSpace }, rules: textRules).previousWords)
+    }
+
+    /// The space a swiped word goes in after: one right after the word of the swipe before it, unless
+    /// that swipe put a space after it, or a mark a picked word is spaced away from, and none in place
+    /// of a selection.
+    private func swipeLeadingSpace(textBeforeCursor: String?, selectedText: String?) -> String {
+        guard selectedText?.isEmpty != false else { return "" }
+        let followsSpacedMark = textBeforeCursor?.last.map {
+            spacedFromPickedWordCharacters?.contains(String($0)) == true
+        } == true
+        let followsSwipedWord = endsWithSwipedWord(textBeforeCursor: textBeforeCursor)
+            && swipedText?.last?.isWhitespace == false
+        return followsSwipedWord || followsSpacedMark ? " " : ""
+    }
+
     /// Puts back the words `reverted` replaced, followed by a space like any pick, and holds its
     /// corrections back while the keyboard runs.
     private func revertEdit(_ reverted: AppliedAutocorrection, followingText: String) -> TextEdit {
         revertibleAutocorrection = nil
         lastAutocorrection = nil
         revisableWord = nil
+        swipedText = nil
         wordTouches.reset()
         pickedText = ""
         for correction in reverted.corrections {
             memory.recordUndo(of: correction.correction, typed: correction.typed)
         }
-        let isSeparated = followingText.first.map { TypingTextContext.isWordCharacter($0) == false } ?? false
+        let isSeparated = followingText.first.map { textRules.isWordCharacter($0) == false } ?? false
         let space = isSeparated ? "" : " "
         chosenText = followingText.isEmpty ? reverted.original + space : nil
         return TextEdit(deleteCount: reverted.correctedText.count, insertText: reverted.original + space)
@@ -606,6 +761,12 @@ public final class PredictiveTypingSession {
         )
     }
 
+    /// Earlier words as the dictionary, the word lists, and the learned words are looked up by:
+    /// with their apostrophes straight, however the language's text writes them.
+    private func lookupWords(_ words: [String]) -> [String] {
+        words.map(textRules.straightApostrophes(in:))
+    }
+
     /// The revisable word, if the text still reads it, one space, and the current word.
     private func revisableWord(
         before context: TypingTextContext,
@@ -631,9 +792,13 @@ public final class PredictiveTypingSession {
         let request = result.request
         switch result.typedWordKind {
         case .unknown:
-            memory.recordUse(of: written ?? word, after: request.isAtSentenceStart ? nil : request.previousWords.first, at: now())
+            memory.recordUse(
+                of: textRules.typographicApostrophes(in: written ?? word),
+                after: request.isAtSentenceStart ? nil : request.previousWords.first,
+                at: now()
+            )
         case .dictionaryWord where request.isAtSentenceStart == false && word != word.lowercased():
-            memory.recordCapitalUse(of: word, at: now())
+            memory.recordCapitalUse(of: textRules.typographicApostrophes(in: word), at: now())
         case .dictionaryWord, .usersWord:
             break
         }

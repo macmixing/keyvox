@@ -111,6 +111,13 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onCharacterGeometryChange = { [weak self] geometry, size in
             self?.predictionCoordinator.updateGeometry(geometry, keyboardSize: size)
         }
+        rootContainerView.keyGridView.onSwipeEnded = { [weak self] path, heldPlace in
+            self?.handleSwipe(path, heldSince: heldPlace)
+        }
+        rootContainerView.keyGridView.swipePlace = { [weak self] in
+            self?.heldSwipePlace()
+        }
+        updateSwipeTyping()
         rootContainerView.suggestionBarView.onItemSelected = { [weak self] item in
             self?.handleSuggestionSelected(item)
         }
@@ -126,8 +133,14 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onCompactKeysRequested = { [weak self] in
             self?.handleCompactKeysRequest() ?? false
         }
+        rootContainerView.keyGridView.onSplitGesture = { [weak self] gesture in
+            self?.handleSplitGesture(gesture)
+        }
         rootContainerView.keyGridView.onSpaceTrackpadEvent = { [weak self] event in
             self?.handleSpaceTrackpadEvent(event)
+        }
+        rootContainerView.keyGridView.onSpaceLanguageSlide = { [weak self] offset in
+            self?.switchTypingLanguage(by: offset)
         }
         rootContainerView.keyGridView.setPopupContainerView(popupOverlayView)
 
@@ -192,11 +205,15 @@ extension KeyboardViewController {
             rootContainerView.keyGridView.onKeyTouchDown = nil
             rootContainerView.keyGridView.onNextKeyboardTouch = nil
             rootContainerView.keyGridView.onCharacterGeometryChange = nil
+            rootContainerView.keyGridView.onSwipeEnded = nil
+            rootContainerView.keyGridView.swipePlace = nil
             rootContainerView.suggestionBarView.onItemSelected = nil
             rootContainerView.suggestionBarView.onItemLongPressed = nil
             rootContainerView.suggestionBarView.onRescuedDictationSelected = nil
             rootContainerView.keyGridView.onCompactKeysRequested = nil
+            rootContainerView.keyGridView.onSplitGesture = nil
             rootContainerView.keyGridView.onSpaceTrackpadEvent = nil
+            rootContainerView.keyGridView.onSpaceLanguageSlide = nil
             rootContainerView.keyGridView.setPopupContainerView(nil)
             rootContainerView.keyGridView.resetInteractionState()
         }
@@ -234,8 +251,9 @@ extension KeyboardViewController {
         ) { [weak self] _ in
             self?.extensionHostIsActive = true
             guard let self else { return }
-            KeyboardTypingMemory.shared.adoptResetIfNeeded()
+            KeyboardTypingMemory.current.adoptResetIfNeeded()
             self.preparePresentationIfNeeded()
+            self.adoptTypingLanguageSettings()
             self.installedModels = KeyboardInstalledModels.check()
             self.configurePrimaryViewHeight()
             self.syncCapsLockState()

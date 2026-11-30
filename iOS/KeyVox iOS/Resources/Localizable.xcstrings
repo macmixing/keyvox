@@ -43,6 +43,531 @@
       "comment" : "Approximate voice download size shown right after the install status sentence on the KeyVox Speak setup card; keep the leading space.",
       "shouldTranslate" : false
     },
+    "AZERTY" : {
+      "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY"
+          }
+        }
+      }
+    },
+    "AZERTY – French" : {
+      "comment" : "Name of the French AZERTY keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY – Französisch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY – Francés"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY – francés"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY – Français"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AZERTY – français"
+          }
+        }
+      }
+    },
+    "Dvorak" : {
+      "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dvorak"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dvorak"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dvorak"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dvorak"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dvorak"
+          }
+        }
+      }
+    },
+    "QWERTY" : {
+      "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY"
+          }
+        }
+      }
+    },
+    "QWERTY – French" : {
+      "comment" : "Name of the French QWERTY keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – Französisch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – Francés"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – francés"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – Français"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – français"
+          }
+        }
+      }
+    },
+    "QWERTY – Spanish" : {
+      "comment" : "Name of the Spanish QWERTY keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – Spanisch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – Español"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – español"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – Espagnol"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTY – espagnol"
+          }
+        }
+      }
+    },
+    "QWERTZ" : {
+      "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ"
+          }
+        }
+      }
+    },
+    "QWERTZ – French" : {
+      "comment" : "Name of the French QWERTZ keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – Französisch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – Francés"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – francés"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – Français"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – français"
+          }
+        }
+      }
+    },
+    "QWERTZ – German" : {
+      "comment" : "Name of the German QWERTZ keyboard letter layout, as the system's Keyboard settings show it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – Deutsch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – Alemán"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – alemán"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – Allemand"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "QWERTZ – allemand"
+          }
+        }
+      }
+    },
+    "Reset Learned Words in %@?" : {
+      "comment" : "Title of the confirmation shown before clearing the words the KeyVox keyboard has learned in one language. The placeholder is the language's name, such as English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gelernte Wörter zurücksetzen (%@)?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Restablecer palabras aprendidas (%@)?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Restablecer palabras aprendidas (%@)?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser les mots appris (%@) ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser les mots appris (%@)?"
+          }
+        }
+      }
+    },
+    "Reset Learned Words in All Languages?" : {
+      "comment" : "Title of the confirmation shown before clearing the words the KeyVox keyboard has learned in every language it types in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gelernte Wörter in allen Sprachen zurücksetzen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Restablecer palabras aprendidas en todos los idiomas?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Restablecer palabras aprendidas en todos los idiomas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser les mots appris dans toutes les langues ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser les mots appris dans toutes les langues?"
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "comment" : "Heading over the checked languages at the top of the keyboard language list, in the order the keyboard switches through them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausgewählt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionados"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionnées"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sélectionnées"
+          }
+        }
+      }
+    },
+    "Split Keyboard" : {
+      "comment" : "Keyboard settings toggle, shown on foldable iPhones, that lets the keyboard split in two on the open inner display. Use the term the system keyboard settings use in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Geteilte Tastatur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teclado dividido"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Separar teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clavier dissocié"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clavier dissocié"
+          }
+        }
+      }
+    },
+    "Swipe Typing" : {
+      "comment" : "Keyboard settings toggle that lets the user type a word by sliding a finger across its letters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wischen zum Tippen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribir deslizando"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribir deslizando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisie par glissement"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisie par glissement"
+          }
+        }
+      }
+    },
+    "With your iPhone unfolded and sideways, spread two fingers on the keys to split them. Pinch to join them again." : {
+      "comment" : "Description under the Split Keyboard toggle: on an unfolded foldable iPhone held in landscape, spreading two fingers apart on the keys splits the keyboard in two, and pinching them together joins it again.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ist dein iPhone aufgeklappt und im Querformat, ziehe zwei Finger auf den Tasten auseinander, um die Tastatur zu teilen. Zum Zusammenführen ziehe die Finger wieder zusammen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con el iPhone desplegado y en horizontal, separa dos dedos sobre las teclas para dividir el teclado. Júntalos para volver a unirlo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con tu iPhone desplegado y en posición horizontal, separa dos dedos sobre las teclas para separar el teclado. Júntalos para volver a unirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque votre iPhone est déplié et en mode paysage, écartez deux doigts sur les touches pour dissocier le clavier. Resserrez-les pour le réunir."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lorsque votre iPhone est déplié et en orientation paysage, écartez deux doigts sur les touches pour dissocier le clavier. Pincez pour le réunir."
+          }
+        }
+      }
+    },
     "“.” Shortcut" : {
       "comment" : "Keyboard settings toggle for typing a period by double-tapping the space bar. Use the term the system keyboard settings use in this language.",
       "localizations" : {
@@ -314,6 +839,143 @@
     },
     "%lld" : {
       "shouldTranslate" : false
+    },
+    "%lld Languages" : {
+      "comment" : "Value of the keyboard Languages setting when the keyboard types in several languages. %lld is how many; use plural forms.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Sprache"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Sprachen"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Language"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Languages"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld idiomas"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld idioma"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld idiomas"
+                }
+              }
+            }
+          }
+        },
+        "es-419" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld idiomas"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld idioma"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld idiomas"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld langues"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld langue"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld langues"
+                }
+              }
+            }
+          }
+        },
+        "fr-CA" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld langues"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld langue"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld langues"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld free speaks left today." : {
       "comment" : "Status on the Home tab Speak Copied Text card showing how many free uses are left today. %lld is the number left; use plural forms.",
@@ -1239,6 +1901,41 @@
         }
       }
     },
+    "All Languages" : {
+      "comment" : "Choice in the Reset Learned Words menu of keyboard settings that clears what the keyboard learned in every language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alle Sprachen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todos los idiomas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todos los idiomas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toutes les langues"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toutes les langues"
+          }
+        }
+      }
+    },
     "All of this. No daily cap." : {
       "comment" : "Subtitle on the KeyVox Speak unlock page: unlocking removes the daily limit.",
       "localizations" : {
@@ -1595,41 +2292,6 @@
         }
       }
     },
-    "Auto-Correction and Predictive Text currently support English only." : {
-      "comment" : "Note in keyboard settings explaining which typing features are limited to English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Auto-Korrektur und Textvorschläge unterstützen derzeit nur Englisch."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Por ahora, la autocorrección y el texto predictivo solo están disponibles en inglés."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Por ahora, la autocorrección y el texto predictivo solo están disponibles en inglés."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "La correction automatique et la prédiction ne sont actuellement disponibles qu’en anglais."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "La correction automatique et la prédiction ne sont actuellement disponibles qu’en anglais."
-          }
-        }
-      }
-    },
     "Available on Mac" : {
       "comment" : "Benefit title on the KeyVox Vibes unlock page.",
       "localizations" : {
@@ -1806,7 +2468,7 @@
       }
     },
     "Change" : {
-      "comment" : "Button on the dictation Language setting that opens the language list.\nMenu button on the Dictation Model card that opens the list of installed models.\nMenu button on the KeyVox Speak card that opens the list of installed voices.\nMenu button on the KeyVox Vibes card that opens the list of vibes.\nMenu button that opens the choices for the Speak timeout.\nMenu button that opens the choices for the dictation timeout.",
+      "comment" : "Button on the dictation Language setting that opens the language list.\nButton on the keyboard Languages setting that opens the list of keyboard languages.\nMenu button on the Dictation Model card that opens the list of installed models.\nMenu button on the KeyVox Speak card that opens the list of installed voices.\nMenu button on the KeyVox Vibes card that opens the list of vibes.\nMenu button on the keyboard Layout setting that opens the letter layouts to choose from, by language when the keyboard has several.\nMenu button that opens the choices for the Speak timeout.\nMenu button that opens the choices for the dictation timeout.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1945,6 +2607,41 @@
         }
       }
     },
+    "Choose more than one to switch between them from the keyboard anytime." : {
+      "comment" : "Description under the keyboard Languages setting, shown in the KeyVox app's keyboard Languages settings and during onboarding: choosing several typing languages lets the user switch between them from the KeyVox keyboard whenever they want. \"them\" refers to the languages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle mehrere Sprachen aus, um die Sprache jederzeit über die Tastatur zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige más de uno para cambiar de idioma desde el teclado cuando quieras."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige más de uno para cambiar de idioma desde el teclado cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez-en plusieurs pour passer de l’une à l’autre depuis le clavier à tout moment."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez-en plusieurs pour passer de l’une à l’autre depuis le clavier à tout moment."
+          }
+        }
+      }
+    },
     "Choose the language KeyVox uses for dictation." : {
       "comment" : "Description under the dictation Language setting when Whisper is the active model. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -2046,6 +2743,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Choisissez la voix installée que KeyVox utilise pour lire le texte copié."
+          }
+        }
+      }
+    },
+    "Choose your keyboard languages" : {
+      "comment" : "Title of the onboarding screen, before the user turns on the KeyVox keyboard, that chooses the languages and letter layouts the keyboard types in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle deine Tastatursprachen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas de tu teclado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas de tu teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues de votre clavier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues de votre clavier"
           }
         }
       }
@@ -2156,7 +2888,7 @@
       }
     },
     "Continue" : {
-      "comment" : "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.\nButton on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the dictation shortcut setup.",
+      "comment" : "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.\nButton on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding keyboard languages screen that moves on to keyboard setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the dictation shortcut setup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3416,7 +4148,7 @@
       }
     },
     "Done" : {
-      "comment" : "Button on the dictation language picker screen opened from Settings that confirms the choice.",
+      "comment" : "Button on the dictation language picker screen opened from Settings that confirms the choice.\nButton on the keyboard languages screen that saves the chosen languages.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6729,6 +7461,41 @@
         }
       }
     },
+    "Keyboard Languages" : {
+      "comment" : "Title of the screen that chooses the languages the KeyVox keyboard types in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tastatursprachen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idiomas del teclado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idiomas del teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langues du clavier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langues du clavier"
+          }
+        }
+      }
+    },
     "Keyboard Shortcut" : {
       "comment" : "Row title on the KeyVox Speak page listing the ways to start Speak: a button on the KeyVox keyboard.",
       "localizations" : {
@@ -6865,41 +7632,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "KeyVox traite déjà une dictée. Réessayez une fois celle-ci terminée."
-          }
-        }
-      }
-    },
-    "KeyVox is now ready, anywhere you type." : {
-      "comment" : "Message on the last page of the onboarding keyboard tour. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ist jetzt bereit – überall, wo du tippst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ya está listo allí donde escribas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox ya está listo allí donde escribas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox est prêt, partout où vous tapez."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox est prêt, partout où vous tapez."
           }
         }
       }
@@ -7327,6 +8059,76 @@
         }
       }
     },
+    "KeyVox will forget the words it learned from your typing in %@ and the corrections you undid. Your other languages and your KeyVox Dictionary aren't affected." : {
+      "comment" : "Message in the confirmation shown before resetting the keyboard's learned words in one language. The placeholder is the language's name, such as English. KeyVox is a brand name and stays in English; Dictionary refers to the app's Dictionary tab.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox vergisst die Wörter, die es aus deinen Eingaben (%@) gelernt hat, und die Korrekturen, die du widerrufen hast. Deine anderen Sprachen und dein KeyVox-Wörterbuch sind davon nicht betroffen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox olvidará las palabras que ha aprendido de lo que escribes (%@) y las correcciones que has deshecho. Tus otros idiomas y tu Diccionario de KeyVox no se verán afectados."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox olvidará las palabras que ha aprendido de lo que escribes (%@) y las correcciones que has deshecho. Tus otros idiomas y tu Diccionario de KeyVox no se verán afectados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox oubliera les mots appris à partir de votre saisie (%@) et les corrections que vous avez annulées. Vos autres langues et votre dictionnaire KeyVox ne sont pas affectés."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox oubliera les mots appris à partir de votre saisie (%@) et les corrections que vous avez annulées. Vos autres langues et votre dictionnaire KeyVox ne sont pas affectés."
+          }
+        }
+      }
+    },
+    "KeyVox will forget the words it learned from your typing in every language and the corrections you undid. Your KeyVox Dictionary isn't affected." : {
+      "comment" : "Message in the confirmation shown before resetting the keyboard's learned words in every language it types in. KeyVox is a brand name and stays in English; Dictionary refers to the app's Dictionary tab.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox vergisst die Wörter, die es aus deinen Eingaben in allen Sprachen gelernt hat, und die Korrekturen, die du widerrufen hast. Dein KeyVox-Wörterbuch ist davon nicht betroffen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox olvidará las palabras que ha aprendido de lo que escribes en todos los idiomas y las correcciones que has deshecho. Tu Diccionario de KeyVox no se verá afectado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox olvidará las palabras que ha aprendido de lo que escribes en todos los idiomas y las correcciones que has deshecho. Tu Diccionario de KeyVox no se verá afectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox oubliera les mots appris à partir de votre saisie dans toutes les langues et les corrections que vous avez annulées. Votre dictionnaire KeyVox n’est pas affecté."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox oubliera les mots appris à partir de votre saisie dans toutes les langues et les corrections que vous avez annulées. Votre dictionnaire KeyVox n’est pas affecté."
+          }
+        }
+      }
+    },
     "KeyVox will prefer the built-in microphone whenever one is available." : {
       "comment" : "Description under the Prefer Built-In Microphone toggle when it is on. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -7432,6 +8234,41 @@
         }
       }
     },
+    "Languages" : {
+      "comment" : "Title of the keyboard Languages settings screen, of the Keyboard settings row that opens it, and of that screen's setting showing the languages the keyboard types in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sprachen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idiomas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idiomas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langues"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langues"
+          }
+        }
+      }
+    },
     "Later" : {
       "comment" : "Button in the app update prompt that postpones the update.\nButton in the model update prompt that postpones the download.",
       "localizations" : {
@@ -7498,6 +8335,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dernière transcription"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "comment" : "Title of the keyboard setting showing the letter layout, such as QWERTY, of the keyboard's only language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Layout"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposición"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mise en page"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposition"
+          }
+        }
+      }
+    },
+    "Layouts" : {
+      "comment" : "Title of the keyboard setting that chooses the letter layout, such as QWERTY, of each language when the keyboard has several languages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Layouts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposiciones"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposiciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mises en page"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dispositions"
           }
         }
       }
@@ -7638,6 +8545,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "C’est parti"
+          }
+        }
+      }
+    },
+    "Letter layout for each language." : {
+      "comment" : "Description under the keyboard Layouts setting when the keyboard has several languages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Layout für jede Sprache."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposición de cada idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposición de cada idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mise en page de chaque langue."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disposition de chaque langue."
           }
         }
       }
@@ -8622,6 +9564,76 @@
         }
       }
     },
+    "Move Down" : {
+      "comment" : "VoiceOver action on a selected keyboard language that moves it one place later in the switching order.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nach unten bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover hacia abajo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover hacia abajo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers le bas"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers le bas"
+          }
+        }
+      }
+    },
+    "Move Up" : {
+      "comment" : "VoiceOver action on a selected keyboard language that moves it one place earlier in the switching order.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nach oben bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover hacia arriba"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover hacia arriba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers le haut"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers le haut"
+          }
+        }
+      }
+    },
     "Moving downloaded files" : {
       "comment" : "Dictation model install progress step.",
       "localizations" : {
@@ -8833,7 +9845,7 @@
       }
     },
     "No languages found" : {
-      "comment" : "Empty state on the dictation language picker screen when the search matches nothing.",
+      "comment" : "Empty state on a language list screen when the search matches nothing.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9715,6 +10727,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Payez une fois et gardez les Vibes."
+          }
+        }
+      }
+    },
+    "Pick the languages your keyboard types in and the layout for each. You can change this anytime in Settings." : {
+      "comment" : "Instructions on the onboarding keyboard languages screen. Settings is the KeyVox app's Settings tab.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle die Sprachen, in denen deine Tastatur schreibt, und das Layout für jede. Du kannst das jederzeit in den Einstellungen ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas en los que escribe tu teclado y la disposición de cada uno. Puedes cambiarlo cuando quieras en Ajustes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas en los que escribe tu teclado y la disposición de cada uno. Puedes cambiarlo cuando quieras en Configuración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues dans lesquelles votre clavier écrit et la mise en page de chacune. Vous pouvez modifier ce choix à tout moment dans les Réglages."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues dans lesquelles votre clavier écrit et la disposition de chacune. Vous pouvez modifier ce choix à tout moment dans les Réglages."
           }
         }
       }
@@ -10734,7 +11781,7 @@
       }
     },
     "Search languages" : {
-      "comment" : "Placeholder for the search field on the dictation language picker screen.",
+      "comment" : "Placeholder for the search field on a language list screen.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11324,6 +12371,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ignorer"
+          }
+        }
+      }
+    },
+    "Slide across the space bar to switch languages." : {
+      "comment" : "Yellow warning line under the cards of the keyboard Languages settings screen, shown when the keyboard has several typing languages, telling how to change the language the keyboard types in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wische über die Leertaste, um die Sprache zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue."
+          }
+        }
+      }
+    },
+    "Slide across the space bar to switch languages. Drag a selected language to change the order." : {
+      "comment" : "Advice on the keyboard languages screen: sliding a finger sideways on the space bar switches to the next language, and the handle on a selected language reorders it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wische über die Leertaste, um die Sprache zu wechseln. Ziehe eine ausgewählte Sprache, um die Reihenfolge zu ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma. Arrastra un idioma seleccionado para cambiar el orden."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza el dedo por la barra espaciadora para cambiar de idioma. Arrastra un idioma seleccionado para cambiar el orden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue. Faites glisser une langue sélectionnée pour modifier l’ordre."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue. Faites glisser une langue sélectionnée pour modifier l’ordre."
           }
         }
       }
@@ -12804,6 +13921,41 @@
         }
       }
     },
+    "The yellow dot slides across the space bar and the keys flip to the next language." : {
+      "comment" : "VoiceOver label for the looping video above the cards of the keyboard Languages settings screen. The video shows a yellow dot, standing for a finger, sliding across the keyboard's space bar while the keys flip over to the next language's layout.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der gelbe Punkt gleitet über die Leertaste, und die Tasten drehen sich zur nächsten Sprache."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El punto amarillo se desliza por la barra espaciadora y las teclas giran al siguiente idioma."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El punto amarillo se desliza por la barra espaciadora y las teclas giran al siguiente idioma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le point jaune glisse sur la barre d’espace et les touches pivotent vers la langue suivante."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le point jaune glisse sur la barre d’espace et les touches pivotent vers la langue suivante."
+          }
+        }
+      }
+    },
     "The KeyVox dictation shortcut could not be opened." : {
       "comment" : "Error shown on the dictation shortcut setup screen when the shortcut could not be opened for installation. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -13257,6 +14409,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Essayez maintenant"
+          }
+        }
+      }
+    },
+    "Typing languages and their letter layouts." : {
+      "comment" : "Description under the Languages row in Keyboard settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tastatursprachen und ihre Layouts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idiomas del teclado y sus disposiciones."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idiomas del teclado y sus disposiciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langues du clavier et leurs mises en page."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Langues du clavier et leurs dispositions."
           }
         }
       }

@@ -8,7 +8,7 @@ import KeyVoxPredictiveKeyboard
 /// with a following word it shows how the typed word is reconsidered once that word is known.
 enum ExplainCommand {
     static func run(_ options: HarnessCommand.ExplainOptions) throws {
-        let setup = try EngineSetup()
+        let setup = try EngineSetup(languageIdentifier: options.languageIdentifier)
         let computer = PredictionComputer(engine: setup.engine, parameters: options.parameters)
         computer.updateKeyboardGeometry(
             setup.layout.predictionGeometry,
@@ -18,7 +18,7 @@ enum ExplainCommand {
         let vocabulary = PersonalVocabulary(words: options.personalWords, textReplacements: [])
         try computer.updateVocabulary(vocabulary)
         let personalWordsFootprintBytes = MemoryFootprint.current() &- footprintBeforePersonalWords
-        let session = PredictiveTypingSession()
+        let session = PredictiveTypingSession(language: setup.engine.language)
         var text = options.previousWords.reversed().joined(separator: " ")
         if text.isEmpty == false { text.append(" ") }
         for (index, letter) in options.typedWord.enumerated() {

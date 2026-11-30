@@ -19,7 +19,8 @@ nonisolated enum TranscriptionAUContract {
     enum Command: String {
         /// Starts a dictation with the keyboard's selected Vibe; answers whether dictation can run.
         case begin
-        /// Adds captured microphone audio; answers with the live meter for it.
+        /// Adds captured microphone audio, one or more capture chunks in the order captured;
+        /// answers with the live meter after the last.
         case appendAudio
         /// Ends the capture and starts transcription with the keyboard's selected Vibe, which
         /// can differ from the one at `begin` when it changed during the dictation.
@@ -47,6 +48,7 @@ nonisolated enum TranscriptionAUContract {
     enum Key {
         static let command = "command"
         static let styleIdentifier = "styleIdentifier"
+        /// The capture chunks, in order, as `[Data]`.
         static let audio = "audio"
         static let sampleRate = "sampleRate"
         static let accepted = "accepted"

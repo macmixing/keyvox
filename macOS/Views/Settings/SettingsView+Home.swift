@@ -39,9 +39,19 @@ extension SettingsView {
 
     @ViewBuilder
     private var promotionCard: some View {
-        if let campaign = promotionCenter.currentCampaign {
-            MacPromotionCard(campaign: campaign)
-                .transition(.opacity)
+        if !promotionCenter.campaigns.isEmpty {
+            MacPromotionCarousel(
+                campaigns: promotionCenter.campaigns,
+                leadingCampaignID: promotionCenter.currentCampaign?.id,
+                onAction: { campaignID in
+                    promotionCenter.recordAction(forCampaignID: campaignID)
+                },
+                onDismiss: { campaignID in
+                    promotionCenter.dismissCampaign(withID: campaignID)
+                    return promotionCenter.campaigns.contains { $0.id == campaignID }
+                }
+            )
+            .transition(.opacity)
         }
     }
 }

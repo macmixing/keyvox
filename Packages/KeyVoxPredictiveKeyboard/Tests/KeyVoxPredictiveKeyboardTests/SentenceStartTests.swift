@@ -8,7 +8,7 @@ final class SentenceStartTests: XCTestCase {
     private let sentenceEnds = ["a.", "a?", "a!"]
 
     private func typing(_ key: String, after text: String) -> String {
-        text + SmartQuotes.text(for: key, after: text)
+        text + TypingLanguage.english.quotes.text(for: key, after: text)
     }
 
     func testSentenceStartsAfterTheSpaceThatFollowsASentenceEnd() {
@@ -42,6 +42,20 @@ final class SentenceStartTests: XCTestCase {
             }
             let closedMidSentence = typing(key, after: typing(key, after: "a ") + "a") + " "
             XCTAssertFalse(TypingTextContext.startsSentence(after: closedMidSentence), "after \(closedMidSentence)")
+        }
+    }
+
+    func testALanguagesSentenceOpeningMarksKeepTheSentenceStart() {
+        let marks = TypingLanguage.spanish.textRules.sentenceOpeningMarks.map(String.init)
+        XCTAssertFalse(marks.isEmpty)
+        for mark in marks {
+            for before in ["", "a\n"] + sentenceEnds.map({ $0 + " " }) {
+                XCTAssertTrue(TypingLanguage.spanish.startsSentence(after: before + mark), "after \(before + mark)")
+            }
+            for before in ["a ", "a, ", "a"] {
+                XCTAssertFalse(TypingLanguage.spanish.startsSentence(after: before + mark), "after \(before + mark)")
+            }
+            XCTAssertFalse(TypingLanguage.english.startsSentence(after: mark), "English after \(mark)")
         }
     }
 }

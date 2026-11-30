@@ -54,6 +54,8 @@
     <string name="home_empty_transcription">Your last transcription will appear here after you dictate on this device.</string>
     <string name="copy">Copy</string>
     <string name="share_campaign">Share %1$s</string>
+    <string name="close_campaign">Close</string>
+    <string name="page_indicator">Page %1$d of %2$d</string>
     <string name="dictionary_sort_alphabetical">A–Z</string>
     <string name="dictionary_sort_recent">Recently Added</string>
     <string name="dictionary_empty_title">No custom words added yet.</string>

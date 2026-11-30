@@ -39,7 +39,7 @@ final class PromotionLocalizedCopyTests: XCTestCase {
     func testDecodesManifestWithAndWithoutLocalizations() throws {
         let json = """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "selection": { "mode": "static" },
           "campaigns": [
             {
@@ -98,16 +98,14 @@ final class PromotionLocalizedCopyTests: XCTestCase {
             title: base.title,
             message: base.message,
             buttonTitle: base.buttonTitle,
-            action: PromotionAction(url: URL(string: "https://example.com")!),
+            action: .web(URL(string: "https://example.com")!),
             sharing: PromotionSharing(url: URL(string: "https://example.com/share")!, title: base.sharingTitle),
             localizations: localizations
         )
     }
 
     private func assertInvalidCopy(_ campaign: PromotionCampaign, file: StaticString = #filePath, line: UInt = #line) {
-        let manifest = PromotionManifest(selection: PromotionSelectionPolicy(mode: .static), campaigns: [campaign])
-
-        XCTAssertThrowsError(try PromotionManifestDecoder.validate(manifest), file: file, line: line) { error in
+        XCTAssertThrowsError(try PromotionCampaignValidator.validate(campaign), file: file, line: line) { error in
             XCTAssertEqual(error as? PromotionManifestError, .invalidCopy("campaign"), file: file, line: line)
         }
     }

@@ -160,7 +160,7 @@ Copyright (c) 2008, The Android Open Source Project
 - Upstream: <https://github.com/en-wl/wordlist>
 - Upstream revision: `1e5b7d3a72f47a71da5d28686c1dd4b397178485`
 - License: ESDB permissive notice
-- Note: KeyVox uses a generated size-60 American English word list in its dictionary and accent-suggestion artifacts, its capitalized-spelling list, and its next-word lists.
+- Note: KeyVox generates its word lists from SCOWL at variant level 2: size 60 American (A) for the predictive keyboard's dictionary and its next-word lists; size 60 and size 50 American for the capitalized-spelling list it shares with dictation; size 60 in every spelling (American, British -ise, British -ize, Canadian, and Australian: A, B, Z, C, D) for its accent-suggestion overlay; size 50 in every spelling, with the dictionary's words, for the words it never corrects; and size 80 in every spelling, whose words the swipe-vocabulary list never leaves out as misspellings.
 
 Copyright 2000-2026 by Kevin Atkinson
 
@@ -176,7 +176,7 @@ provided "as is" without express or implied warranty.
 - Source: <https://tatoeba.org/en/downloads>
 - License: CC BY 2.0 FR
 - License URL: <https://creativecommons.org/licenses/by/2.0/fr/deed.en>
-- Note: English sentences were normalized, aggregated, and transformed into non-reversible dictionary-frequency and previous-word count artifacts bundled with `Packages/KeyVoxPredictiveKeyboard`, and into its non-reversible word, word-pair, and word-sequence count artifact and sentence-opener, capitalized-spelling, next-word, and grammar-word lists. `Tools/KeyVoxLanguageModel` rebuilds the count artifact and the lists.
+- Note: English sentences were normalized, aggregated, and transformed into non-reversible dictionary-frequency and previous-word count artifacts bundled with `Packages/KeyVoxPredictiveKeyboard`, and into its non-reversible word, word-pair, and word-sequence count artifact and sentence-opener, capitalized-spelling, next-word, grammar-word, and swipe-vocabulary lists. `Tools/KeyVoxLanguageModel` rebuilds the count artifact and the lists. The package's typing regression check holds 30 of the sentences, lowercased and without punctuation other than apostrophes, as test cases (`Tests/KeyVoxPredictiveKeyboardTests/Fixtures/typing_regression/en/cases.jsonl`).
 
 Attribution: Based on sentence data contributed by the Tatoeba community.
 
@@ -192,7 +192,7 @@ Attribution: Based on the OpenAssistant OASST1 dataset created by the OpenAssist
 - Source: <https://huggingface.co/datasets/OpenAssistant/oasst2>
 - License: Apache License 2.0
 - License URL: <https://www.apache.org/licenses/LICENSE-2.0>
-- Note: English messages were normalized, aggregated, and transformed into the non-reversible word, word-pair, and word-sequence count artifact and the non-reversible sentence-opener, capitalized-spelling, next-word, and grammar-word lists bundled with `Packages/KeyVoxPredictiveKeyboard`. `Tools/KeyVoxLanguageModel` rebuilds them.
+- Note: English messages were normalized, aggregated, and transformed into the non-reversible word, word-pair, and word-sequence count artifact and the non-reversible sentence-opener, capitalized-spelling, next-word, grammar-word, and swipe-vocabulary lists bundled with `Packages/KeyVoxPredictiveKeyboard`. `Tools/KeyVoxLanguageModel` rebuilds them.
 
 Attribution: Based on the OpenAssistant OASST2 dataset created by the OpenAssistant contributors.
 
@@ -200,19 +200,133 @@ Attribution: Based on the OpenAssistant OASST2 dataset created by the OpenAssist
 - Source: <https://huggingface.co/datasets/PleIAs/YouTube-Commons>
 - License: CC BY 4.0
 - License URL: <https://creativecommons.org/licenses/by/4.0/>
-- Note: English transcripts were normalized, aggregated, and transformed into the non-reversible word, word-pair, and word-sequence count artifact and the non-reversible sentence-opener, next-word, and grammar-word lists bundled with `Packages/KeyVoxPredictiveKeyboard`. The dataset credits each transcript to its creator's channel, title, and link. `Tools/KeyVoxLanguageModel` rebuilds them.
+- Note: English transcripts were normalized, aggregated, and transformed into the non-reversible word, word-pair, and word-sequence count artifact and the non-reversible sentence-opener, next-word, grammar-word, and swipe-vocabulary lists bundled with `Packages/KeyVoxPredictiveKeyboard`. The dataset credits each transcript to its creator's channel, title, and link. `Tools/KeyVoxLanguageModel` rebuilds them.
 
 Attribution: Based on YouTube-Commons by PleIAs: transcripts of videos their creators published under the Creative Commons Attribution license, each credited to its channel in the dataset.
+
+### Multilingual typing-language sources (derived predictive-keyboard data)
+- Note: The entries below are the sources of the German, Spanish, and French typing-language data that `Tools/KeyVoxLanguageModel` builds: the non-reversible word, word-pair, and word-sequence count artifact and the non-reversible sentence-opener, capitalized-spelling, next-word, and grammar-word lists, and the vocabulary they are built with. `Tools/KeyVoxTypingModels` builds those languages' typing dictionaries (the vocabulary with non-reversible word, word-pair, and word-sequence probabilities from the same counts) and their correction and completion rankers (trained on typing simulated on Tatoeba and OASST2 sentences) from that data. German's, Spanish's, and French's are bundled with `Packages/KeyVoxPredictiveKeyboard` (`PredictiveData/de`, `PredictiveData/es`, and `PredictiveData/fr`) and their capitalized-spelling lists with `Packages/KeyVoxLinguistics`. Tatoeba, OASST2, and YouTube-Commons are credited above, and their German, Spanish, and French text is used the same way.
+
+### Tatoeba German, Spanish, and French sentences (derived predictive-keyboard data)
+- Source: <https://tatoeba.org/en/downloads>
+- License: CC BY 2.0 FR
+- License URL: <https://creativecommons.org/licenses/by/2.0/fr/deed.en>
+- Note: German, Spanish, and French sentences were normalized, aggregated, and transformed into the non-reversible artifacts and lists described above. The predictive keyboard package's typing regression check holds 30 sentences of each language, lowercased and without punctuation other than apostrophes and Spanish sentence opening marks, as test cases (`Tests/KeyVoxPredictiveKeyboardTests/Fixtures/typing_regression/<language>/cases.jsonl`, for `de`, `es`, `es-419`, `fr`, and `fr-CA`).
+
+Attribution: Based on sentence data contributed by the Tatoeba community.
+
+### YODAS2 (derived predictive-keyboard data)
+- Source: <https://huggingface.co/datasets/espnet/yodas2>
+- License: CC BY 3.0
+- License URL: <https://creativecommons.org/licenses/by/3.0/>
+- Note: German, Spanish, and French captions written by hand were normalized, aggregated, and transformed into the non-reversible count artifact. The dataset credits each caption to its video.
+
+Attribution: Based on YODAS2 by Li et al. (ESPnet): manual captions of videos published under Creative Commons licenses.
+
+### WildChat-4.8M (derived predictive-keyboard data)
+- Source: <https://huggingface.co/datasets/allenai/WildChat-4.8M>
+- License: Open Data Commons Attribution License (ODC-By) 1.0
+- License URL: <https://opendatacommons.org/licenses/by/1-0/>
+- Note: German, Spanish, and French user messages of up to 50 words were normalized, aggregated, and transformed into the non-reversible count artifact and sentence-opener lists.
+
+Attribution: Based on the WildChat-4.8M dataset by the Allen Institute for AI (Zhao et al., 2024).
+
+### 88milSMS (derived predictive-keyboard data)
+- Source: <https://hdl.handle.net/11403/comere/cmr-88milsms/cmr-88milsms-tei-v1>
+- License: CC BY 4.0
+- License URL: <https://creativecommons.org/licenses/by/4.0/>
+- Note: French text messages were normalized, aggregated, and transformed into the non-reversible count artifact and sentence-opener lists.
+
+Attribution: Based on 88milSMS (Panckhurst et al., CoMeRe corpus, ORTOLANG): text messages collected in Montpellier, France, in 2011.
+
+### Open Discourse (derived predictive-keyboard data)
+- Source: <https://doi.org/10.7910/DVN/FIKIBO>
+- License: CC0 1.0
+- License URL: <https://creativecommons.org/publicdomain/zero/1.0/>
+- Note: Speeches of the German Bundestag from 2000 on were normalized, aggregated, and transformed into a variant of the German count artifact.
+
+Attribution: Based on Open Discourse (Richter et al.): the speeches of the German Bundestag.
+
+### AOSP LatinIME word lists (derived predictive-keyboard data)
+- Upstream: <https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+/127336e9f29d69607eab55982324b210279ae8c5/dictionaries/>
+- Upstream revision: `127336e9f29d69607eab55982324b210279ae8c5`
+- License: Apache License 2.0
+- License URL: <https://www.apache.org/licenses/LICENSE-2.0>
+- Note: The German, Spanish, and French vocabularies are modified versions of the `de`, `es`, and `fr` word lists: single words only, with their capitals settled by Wikidata Lexemes, Grammalecte, and RLA-ES, and the German one with the Wikidata Lexemes words its sentences write as often as the list's own words, which the list lacks. The typing dictionaries `Tools/KeyVoxTypingModels` builds for those languages hold the vocabularies' words in lowercase.
+
+Copyright (c) 2008, The Android Open Source Project
+
+### Wikidata Lexemes (derived predictive-keyboard data)
+- Source: <https://dumps.wikimedia.org/wikidatawiki/entities/>
+- License: CC0 1.0
+- License URL: <https://creativecommons.org/publicdomain/zero/1.0/>
+- Note: German, Spanish, and French word forms and their lexical categories settle the capitals in the vocabularies and tell German nouns from names; German forms its sentences write often fill in the words the German word list lacks.
+- Note: `Tools/KeyVoxEmojiData` reads the German, Spanish, and French nouns' forms from the dump of November 18, 2026, so `KeyVoxEmoji`'s search data for those languages finds a noun's emoji by its other forms, such as its plural.
+
+Attribution: Based on Wikidata Lexemes.
+
+### Grammalecte French lexicon (derived predictive-keyboard data)
+- Source: <https://grammalecte.net/>
+- Upstream version: 7.7
+- License: Mozilla Public License 2.0
+- License URL: <https://www.mozilla.org/en-US/MPL/2.0/>
+- Note: The French vocabulary takes spellings from the lexicon's inflected forms and settles capitals with them. The French vocabulary, and files built from it, are covered by the Mozilla Public License 2.0 and available in source form in this repository.
+
+Attribution: Based on the Grammalecte French lexicon v7.7 by Olivier R.
+
+### RLA-ES Spanish spelling dictionaries (build-time capitalization check)
+- Source: <https://github.com/sbosio/rla-es>
+- Upstream version: 2.9
+- License: Mozilla Public License 1.1 or later (one of its GPL 3+, LGPL 3+, and MPL 1.1+ options)
+- License URL: <https://www.mozilla.org/en-US/MPL/1.1/>
+- Note: The generic Spanish dictionary decides which capitalized words of the Spanish vocabulary are written in lowercase; none of its files are copied into it.
+
+Attribution: Based on the RLA-ES Spanish spelling dictionaries v2.9 by Santiago Bosio and contributors.
+
+### UD Spanish AnCora (derived predictive-keyboard data)
+- Source: <https://github.com/UniversalDependencies/UD_Spanish-AnCora>
+- Upstream version: Universal Dependencies release 2.19
+- License: CC BY 4.0
+- License URL: <https://creativecommons.org/licenses/by/4.0/>
+- Note: Each Spanish word's most common part of speech in the treebank was aggregated into the non-reversible word kinds the Spanish sentence-opener and grammar-word lists are built from.
+
+Attribution: Based on UD Spanish AnCora (Taulé, Martí, and Recasens; Universal Dependencies release 2.19).
 
 ### Aalto ITE Typing dataset (derived predictive-keyboard rankers)
 - Source: <https://doi.org/10.5281/zenodo.12528163>
 - License: CC BY 4.0
 - License URL: <https://creativecommons.org/licenses/by/4.0/>
-- Note: KeyVox trained correction, completion, and conservative action-ranking artifacts from the dataset. The bundled model artifacts are adaptations and do not contain the original typing-event records.
+- Note: KeyVox trained correction, completion, and conservative action-ranking artifacts from the dataset. The bundled model artifacts are adaptations and do not contain the original typing-event records. The dataset's typing also calibrates the typo simulator whose simulated typing trains the German, Spanish, and French rankers `Tools/KeyVoxTypingModels` builds.
 
 Attribution: Based on Leino, Laine, Kurimo, and Oulasvirta, *Mobile Typing with Intelligent Text Entry: A Large-Scale Dataset and Results* (2024).
 
-### MIT License (applies to `whisper.cpp`, OpenAI Whisper, `llama.cpp`, and Hex above)
+### swipe.futo.org (derived swipe-typing model, swipe vocabulary words, and test data)
+- Source: <https://huggingface.co/datasets/futo-org/swipe.futo.org> (revision `d71bf5fd7f45b3e7c2ed2d76a21b0dbd3b4ba566`)
+- License: MIT
+- License URL: <https://huggingface.co/datasets/futo-org/swipe.futo.org/blob/main/LICENSE>
+- Note: KeyVox trained and tuned the English swipe-typing model bundled in `Packages/KeyVoxPredictiveKeyboard` (`PredictiveData/en/swipe_encoder.kvsw` and `swipe.json`) on the dataset's swipes, with `Tools/KeyVoxSwipeModel`; the model files do not contain the recordings. The English swipe vocabulary (`PredictiveData/en/swipe_vocabulary.txt`, built by `Tools/KeyVoxLanguageModel`) draws on the words of the training split's sentences, adding words of them that the dictionary and the vocabulary's other words lack; it holds the words alone, without the recordings. The package's swipe test fixtures hold two sets of 300 of the dataset's validation swipes: one resampled, for decoding (`Tests/KeyVoxPredictiveKeyboardTests/Fixtures/swipe_parity.json`), and one as recorded, with its touch points, key centers, and the loop found at each key, for loop finding (`Tests/KeyVoxPredictiveKeyboardTests/Fixtures/swipe_key_loops.json`).
+
+Attribution: Based on the swipe.futo.org dataset collected by FUTO.
+
+Copyright (c) 2025 FUTO
+
+### Profanity List (build-time word filter)
+- Source: <https://github.com/dsojevic/profanity-list> (revision `c27924319aa9bd6f917e3782b4f4b6604a50b652`)
+- License: MIT
+- License URL: <https://github.com/dsojevic/profanity-list/blob/c27924319aa9bd6f917e3782b4f4b6604a50b652/LICENSE>
+- Note: The predictive keyboard's English dictionary, swipe vocabulary, and capitalized-spelling list leave out the words that the list's English terms tagged racial or anti-LGBTQ, or religious at strong severity or above, match (`Tools/KeyVoxTypingModels/offensive_words.py`); none of its files are copied into them. The list has no German, Spanish, or French terms, and is not used for those languages (German and French use Multilingual HateCheck, below).
+
+Copyright (c) 2021 David Sojevic
+
+### Multilingual HateCheck (build-time word filter)
+- Source: <https://huggingface.co/datasets/Paul/hatecheck-german> (revision `5229a5cc475f36c08d03ca52f0ccb005705e60d2`) and <https://huggingface.co/datasets/Paul/hatecheck-french> (revision `5d3085f2129139abc10d2b58becd4d4f2978e5d5`)
+- License: CC BY 4.0
+- License URL: <https://creativecommons.org/licenses/by/4.0/>
+- Note: The German and French typing dictionaries `Tools/KeyVoxTypingModels` builds leave out the slurs of the datasets' slur test cases that target Black, immigrant, Indigenous, gay, trans, Jewish, or Muslim people, in the forms the test cases write them (`Tools/KeyVoxTypingModels/hatecheck_slurs.py`, `offensive_words.py`), and the German capitalized-spelling list and the German and French swipe vocabularies `Tools/KeyVoxLanguageModel` builds leave out the words those slurs match (`write_swipe_vocabulary.py`); none of its files are copied into them. German's and French's dictionaries and swipe vocabularies are bundled with `Packages/KeyVoxPredictiveKeyboard` and German's capitalized-spelling list with `Packages/KeyVoxLinguistics`.
+
+Attribution: Based on Multilingual HateCheck by Röttger, Seelawi, Nozza, Talat, and Vidgen, *Multilingual HateCheck: Functional Tests for Multilingual Hate Speech Detection Models* (2022).
+
+### MIT License (applies to `whisper.cpp`, OpenAI Whisper, `llama.cpp`, Hex, swipe.futo.org, and the Profanity List above)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -391,9 +505,9 @@ END OF TERMS AND CONDITIONS
 
 ### Unicode emoji data and CLDR annotations
 
-- Upstream: Unicode's `emoji-test.txt`, Emoji 18.0 (<https://unicode.org/Public/emoji/latest/emoji-test.txt>); CLDR's English annotations and derived annotations from <https://github.com/unicode-org/cldr-json> (`cldr-annotations-full` and `cldr-annotations-derived-full`, version 48.2.3); and Unicode's emoji frequency ranking (<https://www.unicode.org/emoji/frequency.html>).
+- Upstream: Unicode's `emoji-test.txt`, Emoji 18.0 (<https://unicode.org/Public/emoji/latest/emoji-test.txt>); CLDR's English, German, Spanish, Spanish (Latin America), and French annotations and derived annotations, and its parent locales, from <https://github.com/unicode-org/cldr-json> (`cldr-annotations-full`, `cldr-annotations-derived-full`, and `cldr-core`, version 48.2.3); and Unicode's emoji frequency ranking (<https://www.unicode.org/emoji/frequency.html>).
 - License: Unicode License v3 (Unicode-3.0), copyright © 1991–2026 Unicode, Inc. Full text: <https://www.unicode.org/license.txt>.
-- Use: `KeyVoxEmoji` bundles data written from these sources by `Tools/KeyVoxEmojiData`: each emoji's name and skin-tone versions (`emoji_catalog.txt`), the words that find it in search (`emoji_search.txt`), and the emoji the suggestion bar offers for a word (`emoji_predictions.txt`). The frequency ranking only orders them.
+- Use: `KeyVoxEmoji` bundles data written from these sources by `Tools/KeyVoxEmojiData`: each emoji's name and skin-tone versions (`emoji_catalog.txt`), and, for each typing language, the words that find it in search (`<language>/emoji_search.txt`) and the emoji the suggestion bar offers for a word (`<language>/emoji_predictions.txt`). The frequency ranking only orders them.
 
 ### Wiktionary (derived dictation phrase lists)
 

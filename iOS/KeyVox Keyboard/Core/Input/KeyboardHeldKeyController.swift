@@ -22,7 +22,17 @@ final class KeyboardHeldKeyController {
         case closed
     }
 
-    private static let bundledCharacters = try? HeldKeyCharacters.bundled()
+    /// The characters the keys of the language the keyboard types in offer, read again when the
+    /// language changes.
+    private static var bundledCharacters: HeldKeyCharacters? {
+        let language = KeyboardTypingLanguage.current
+        if latestCharacters?.language != language.identifier {
+            latestCharacters = (language.identifier, try? HeldKeyCharacters.bundled(for: language))
+        }
+        return latestCharacters?.characters
+    }
+
+    private static var latestCharacters: (language: String, characters: HeldKeyCharacters?)?
 
     private let holdDuration: TimeInterval
     private var openingTimer: Timer?
@@ -47,7 +57,9 @@ final class KeyboardHeldKeyController {
 
     /// What holding the key that types `key` offers, or nil for a key holding does nothing on.
     func offer(forKey key: String) -> HeldKeyCharacters.Offer? {
-        Self.bundledCharacters?.offer(forKey: key)
+        let webEndings = KeyboardWebEndings.current
+        if key == webEndings.ending { return webEndings.held }
+        return Self.bundledCharacters?.offer(forKey: key)
     }
 
     /// Starts timing a finger on a key; `open` shows the popup when the finger has stayed long

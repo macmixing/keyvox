@@ -1,6 +1,7 @@
 import Foundation
 import KeyVoxKeyboardThemes
 import KeyVoxStyleRewrite
+import KeyVoxTypingLanguageCatalog
 
 final class KeyboardAppSettingsStore {
     private enum EnvironmentKeys {
@@ -151,6 +152,19 @@ final class KeyboardAppSettingsStore {
         defaults?.set(active, forKey: UserDefaultsKeys.compactKeysActive)
     }
 
+    var isSplitKeyboardEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
+    }
+
+    /// Whether the keyboard is split where it may split; split until the user pinches it together.
+    var isSplitKeyboardActive: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.splitKeyboardActive) as? Bool ?? true
+    }
+
+    func setSplitKeyboardActive(_ active: Bool) {
+        defaults?.set(active, forKey: UserDefaultsKeys.splitKeyboardActive)
+    }
+
     var isAutoCapitalizationEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
     }
@@ -167,6 +181,10 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
     }
 
+    var isSwipeTypingEnabled: Bool {
+        defaults?.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
+    }
+
     var isEmojiKeyboardEnabled: Bool {
         defaults?.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
     }
@@ -177,6 +195,23 @@ final class KeyboardAppSettingsStore {
 
     var prefersBuiltInMicrophone: Bool {
         defaults?.object(forKey: UserDefaultsKeys.preferBuiltInMicrophone) as? Bool ?? true
+    }
+
+    /// The typing languages the user saved in the KeyVox app, kept to those in `catalog`, with the
+    /// layout chosen for each.
+    func typingLanguageSelection(catalog: TypingLanguageCatalog) -> KeyboardTypingLanguageSelection {
+        KeyboardTypingLanguageSelection(
+            savedLanguages: defaults?.stringArray(forKey: UserDefaultsKeys.keyboardTypingLanguages) ?? [],
+            savedLetterLayouts: defaults?.dictionary(forKey: UserDefaultsKeys.keyboardLetterLayouts) as? [String: String] ?? [:],
+            catalog: catalog,
+            fallbackLanguage: KeyboardTypingLanguageSelection.systemFallbackLanguage
+        )
+    }
+
+    /// The typing language the keyboard last typed in.
+    var lastTypingLanguage: String? {
+        get { defaults?.string(forKey: UserDefaultsKeys.keyboardActiveTypingLanguage) }
+        set { defaults?.set(newValue, forKey: UserDefaultsKeys.keyboardActiveTypingLanguage) }
     }
 
     var opensOnNumberPage: Bool {

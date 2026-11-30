@@ -1,10 +1,12 @@
 import Foundation
+import KeyVoxPromotions
 
 @_cdecl("keyvox_engine_configure")
 public func configure(
     _ resources: UnsafePointer<CChar>,
     _ models: UnsafePointer<CChar>,
     _ dictionary: UnsafePointer<CChar>,
+    _ promotions: UnsafePointer<CChar>,
     _ runtime: UnsafePointer<CChar>,
     _ soc: UnsafePointer<CChar>,
     _ appVersion: UnsafePointer<CChar>,
@@ -14,6 +16,7 @@ public func configure(
     let resources = URL(fileURLWithPath: String(cString: resources), isDirectory: true)
     let models = URL(fileURLWithPath: String(cString: models), isDirectory: true)
     let dictionary = URL(fileURLWithPath: String(cString: dictionary), isDirectory: true)
+    let promotions = URL(fileURLWithPath: String(cString: promotions), isDirectory: true)
     let runtime = URL(fileURLWithPath: String(cString: runtime), isDirectory: true)
     let soc = String(cString: soc)
     let appVersion = String(cString: appVersion)
@@ -37,7 +40,11 @@ public func configure(
                 )
             }
             AndroidDictionaryBridge.publishSnapshot()
-            try AndroidPromotionCoordinator.install(resources: resources, appVersion: appVersion)
+            try AndroidPromotionCoordinator.install(
+                resources: resources,
+                stateDirectory: promotions,
+                appVersion: appVersion
+            )
             EngineSession.shared?.refreshModel()
         } catch { EngineEvent(kind: .failed).send() }
     }
@@ -72,17 +79,36 @@ public func download() { Task { @MainActor in EngineSession.shared?.download() }
 public func configurePromotions(
     _ appVersion: UnsafePointer<CChar>,
     _ usesBundledManifest: Bool,
-    _ previewCampaignID: UnsafePointer<CChar>?
+    _ previewCampaignID: UnsafePointer<CChar>?,
+    _ showsUsedCampaigns: Bool,
+    _ resetUsedCampaigns: UnsafePointer<CChar>?
 ) {
     let appVersion = String(cString: appVersion)
     let previewCampaignID = previewCampaignID.map(String.init(cString:))
+    let usedCampaignOptions = PromotionUsedCampaignOptions(
+        showsUsedCampaigns: showsUsedCampaigns,
+        resetValue: resetUsedCampaigns.map(String.init(cString:))
+    )
     Task { @MainActor in
         AndroidPromotionCoordinator.configurePreview(
             appVersion: appVersion,
             usesBundledManifest: usesBundledManifest,
-            previewCampaignID: previewCampaignID
+            previewCampaignID: previewCampaignID,
+            usedCampaignOptions: usedCampaignOptions
         )
     }
+}
+
+@_cdecl("keyvox_promotions_record_action")
+public func recordPromotionAction(_ campaignID: UnsafePointer<CChar>) {
+    let campaignID = String(cString: campaignID)
+    Task { @MainActor in AndroidPromotionCoordinator.shared?.recordAction(forCampaignID: campaignID) }
+}
+
+@_cdecl("keyvox_promotions_dismiss")
+public func dismissPromotion(_ campaignID: UnsafePointer<CChar>) {
+    let campaignID = String(cString: campaignID)
+    Task { @MainActor in AndroidPromotionCoordinator.shared?.dismissCampaign(withID: campaignID) }
 }
 
 @_cdecl("keyvox_promotions_set_language")

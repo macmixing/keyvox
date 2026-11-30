@@ -35,7 +35,7 @@ public final class KeyVoxActivity extends Activity {
         super.onCreate(state);
         promotions = KeyVoxApplication.promotions(this);
         promotions.setLanguage(getString(R.string.app_language_code));
-        homeView = new HomeTabView(this);
+        homeView = new HomeTabView(this, promotions::recordAction, promotions::dismiss);
         setupView = new KeyVoxSetupView(
             this,
             () -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)),
@@ -69,7 +69,7 @@ public final class KeyVoxActivity extends Activity {
         });
         setContentView(tabHost);
 
-        configurePromotionPreviewIfRequested();
+        configurePromotionPreviewIfRequested(state == null);
 
         if (state != null) {
             String restored = state.getString(SELECTED_TAB_KEY);
@@ -129,20 +129,29 @@ public final class KeyVoxActivity extends Activity {
         homeView.render(
             KeyVoxApplication.weeklyWordStats(this).wordCount(),
             KeyVoxApplication.lastTranscription(this).text(),
+            promotions.campaigns(),
             promotions.currentCampaign()
         );
     }
 
-    private void configurePromotionPreviewIfRequested() {
+    /**
+     * Applies the debug promotion extras. Used campaigns are only forgotten on a fresh launch, since
+     * a rebuilt activity keeps its launch extras and would otherwise forget them again.
+     */
+    private void configurePromotionPreviewIfRequested(boolean isFreshLaunch) {
         boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         if (!isDebuggable) return;
         Intent intent = getIntent();
         if (!intent.hasExtra("KEYVOX_USE_LOCAL_PROMOTION_MANIFEST")
-                && !intent.hasExtra("KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID")) return;
+                && !intent.hasExtra("KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID")
+                && !intent.hasExtra("KEYVOX_PROMOTION_SHOW_USED")
+                && !intent.hasExtra("KEYVOX_PROMOTION_RESET_USED")) return;
         promotions.configurePreview(
             org.keyvox.android.BuildConfig.VERSION_NAME,
             intent.getBooleanExtra("KEYVOX_USE_LOCAL_PROMOTION_MANIFEST", false),
-            intent.getStringExtra("KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID")
+            intent.getStringExtra("KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID"),
+            intent.getBooleanExtra("KEYVOX_PROMOTION_SHOW_USED", false),
+            isFreshLaunch ? intent.getStringExtra("KEYVOX_PROMOTION_RESET_USED") : null
         );
     }
 }

@@ -57,7 +57,7 @@ final class KeyboardIPCManager {
     }
 
     func sendStartCommand() {
-        KeyVoxIPCBridge.removeTranscription()
+        KeyVoxIPCBridge.markTranscriptionFromEarlierDictation()
         setRecordingState("waitingForApp")
         postDarwinNotification(named: KeyVoxIPCBridge.Notification.startRecording)
     }
@@ -181,7 +181,7 @@ final class KeyboardIPCManager {
     }
 
     func currentTranscription() -> String? {
-        latestTranscription()
+        KeyVoxIPCBridge.currentDictationTranscription()
     }
 
     func reconcileKeyboardStateIfNeeded() -> KeyboardState {
@@ -234,10 +234,6 @@ final class KeyboardIPCManager {
         KeyVoxIPCBridge.setRecordingState(value)
     }
 
-    private func latestTranscription() -> String? {
-        KeyVoxIPCBridge.latestTranscription()
-    }
-
     private func handleNotification(named name: String) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -250,7 +246,7 @@ final class KeyboardIPCManager {
             case KeyVoxIPCBridge.Notification.transcribingStarted:
                 self.onTranscribingStarted?()
             case KeyVoxIPCBridge.Notification.transcriptionReady:
-                guard let text = self.latestTranscription(), !text.isEmpty else {
+                guard let text = KeyVoxIPCBridge.currentDictationTranscription(), !text.isEmpty else {
                     self.onNoSpeech?()
                     return
                 }

@@ -65,6 +65,7 @@ enum KeyVoxIPCBridge {
         static let transcription = "latestTranscription"
         static let transcriptionID = "latestTranscriptionID"
         static let transcriptionStyleIdentifier = "latestTranscriptionStyleIdentifier"
+        static let transcriptionIsFromEarlierDictation = "latestTranscriptionIsFromEarlierDictation"
         static let sessionTimestamp = "session_timestamp"
         static let sessionHasBluetoothAudioRoute = "sessionHasBluetoothAudioRoute"
         static let recentTTSPlaybackTimestamp = "recentTTSPlayback_timestamp"
@@ -174,13 +175,14 @@ enum KeyVoxIPCBridge {
         } else {
             d?.removeObject(forKey: Key.transcriptionStyleIdentifier)
         }
+        d?.removeObject(forKey: Key.transcriptionIsFromEarlierDictation)
     }
-    
-    static func removeTranscription() {
-        let d = defaults
-        d?.removeObject(forKey: Key.transcription)
-        d?.removeObject(forKey: Key.transcriptionID)
-        d?.removeObject(forKey: Key.transcriptionStyleIdentifier)
+
+    /// Marks the latest transcription as an earlier dictation's when a new dictation starts, so
+    /// the new dictation's result is never taken from it, while it stays the latest transcription
+    /// until a new one replaces it.
+    static func markTranscriptionFromEarlierDictation() {
+        defaults?.set(true, forKey: Key.transcriptionIsFromEarlierDictation)
     }
 
     static func clearTransientOperationState() {
@@ -413,10 +415,20 @@ enum KeyVoxIPCBridge {
         return Date().timeIntervalSince1970 - ts
     }
     
+    /// The latest transcription, kept until a new one replaces it.
     static func latestTranscription() -> String? {
         let d = defaults
         
         return d?.string(forKey: Key.transcription)
+    }
+
+    /// The latest transcription when it is the result of the dictation started last, or nil
+    /// while that dictation has published none.
+    static func currentDictationTranscription() -> String? {
+        guard defaults?.bool(forKey: Key.transcriptionIsFromEarlierDictation) != true else {
+            return nil
+        }
+        return latestTranscription()
     }
 
     static func latestTranscriptionID() -> UUID? {

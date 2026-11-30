@@ -239,7 +239,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     /// The extension publishes the transcript before answering, so the published dictation's
     /// identity is kept with it when it is this transcript.
     private static func rescuedDictation(_ text: String) -> KeyboardRescuedDictationStore.Dictation {
-        let isPublished = KeyVoxIPCBridge.latestTranscription() == text
+        let isPublished = KeyVoxIPCBridge.currentDictationTranscription() == text
         return KeyboardRescuedDictationStore.Dictation(
             text: text,
             artifactID: isPublished ? KeyVoxIPCBridge.latestTranscriptionID() : nil,

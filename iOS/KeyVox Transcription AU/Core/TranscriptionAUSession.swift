@@ -29,7 +29,7 @@ final class TranscriptionAUSession {
     /// Starts a dictation. Returns whether the selected dictation model is installed and loading.
     func begin(styleIdentifier: String?) -> Bool {
         abandonCurrentUtterance()
-        KeyVoxIPCBridge.removeTranscription()
+        KeyVoxIPCBridge.markTranscriptionFromEarlierDictation()
         selectVibe(styleIdentifier)
         services.applySavedDictationSettings()
         guard services.activeProviderRouter.isModelReady else { return false }

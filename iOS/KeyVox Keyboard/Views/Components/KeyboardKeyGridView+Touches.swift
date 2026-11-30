@@ -6,10 +6,13 @@ import UIKit
 /// Each finger is followed separately. A character types when its finger lifts, or as
 /// soon as another finger lands (rollover), so overlapping two-thumb taps always type in
 /// the order they landed. Delete repeats while held, as the system keyboard's does, even once
-/// the finger slides off it; a held space bar becomes a cursor trackpad, holding the
+/// the finger slides off it; a held space bar becomes a cursor trackpad, a swipe across it, from
+/// one end toward the other, switches the typing language, holding the
 /// alternate-symbols key opens Compact Keys, holding a key that offers more characters, such
 /// as accented letters, opens their popup, where the finger picks one, and the globe's finger is
-/// the system's, which moves on to the next keyboard or, held, lists them.
+/// the system's, which moves on to the next keyboard or, held, lists them. Where the keyboard may
+/// split, two fingers spreading apart or pinching together split or join it and type nothing
+/// (`KeyboardKeyGridView+Split`).
 extension KeyboardKeyGridView {
     func configureTouchRouter() {
         touchRouter.onTouchesBegan = { [weak self] touches, event in
@@ -28,12 +31,15 @@ extension KeyboardKeyGridView {
     }
 
     func cancelAllTouches() {
+        cancelSwipeTracking()
         let hadTrackpad = spaceTrackpadController.cancel()
         trackpadOriginKeyView = nil
         compactKeysHoldController.cancel()
         deleteRepeatController.cancel()
         cancelHeldKey()
         touchSessions.removeAll()
+        heldBackCharacters.removeAll()
+        splitGestureDetector.suspendUntilFingersLift()
         popupOwnerKeyView = nil
         popupView.dismiss()
         if hadTrackpad {
@@ -45,7 +51,16 @@ extension KeyboardKeyGridView {
         guard isKeyboardEnabled else { return }
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
             let location = touch.location(in: self)
-            typePendingCharacters()
+            // A finger landing types the taps it settles and ends a swipe under way, so their
+            // letters and word go in before this key.
+            typeUndecidedTouches()
+            if beginSplitGestureWatch(for: touch) {
+                holdBackPendingCharacters()
+            } else {
+                typeHeldBackCharacters()
+                endSwipes()
+                typePendingCharacters()
+            }
 
             // A greyed-out return key takes no taps, as the system keyboard's does, and while the
             // space bar is a trackpad no other finger presses a key.
@@ -58,6 +73,7 @@ extension KeyboardKeyGridView {
                 timestamp: touch.timestamp
             )
             touchSessions[ObjectIdentifier(touch)] = session
+            beginSwipeTracking(session, for: touch, onKey: hitKey)
             guard let hitKey else { continue }
             setVisualState(.pressed, for: hitKey)
             onKeyTouchDown?(activation(hitKey.model.kind, from: session))
@@ -84,7 +100,10 @@ extension KeyboardKeyGridView {
                 }
             case .alternateSymbols:
                 compactKeysHoldController.begin(onCompactKeysTrigger: true) { [weak self] in
-                    self?.onCompactKeysRequested?() ?? false
+                    // Compact Keys opening means the fingers are typing, so a character held back
+                    // for the split gesture goes in before the keys change.
+                    self?.endSplitGestureWatchForTyping()
+                    return self?.onCompactKeysRequested?() ?? false
                 }
             case .nextKeyboard:
                 onNextKeyboardTouch?(touch.view ?? self, event)
@@ -100,6 +119,13 @@ extension KeyboardKeyGridView {
             guard let session = touchSessions[ObjectIdentifier(touch)] else { continue }
             let location = touch.location(in: self)
             session.location = location
+            if followSplitGesture(of: touch) {
+                // The fingers split or joined the keyboard, and every key they held let go.
+                return
+            }
+            if followSwipe(session, for: touch, event: event) {
+                continue
+            }
             switch session.kind {
             case .delete:
                 continue
@@ -140,7 +166,10 @@ extension KeyboardKeyGridView {
                 session.activationLocation = location
                 setVisualState(.pressed, for: hitKey)
                 if case .character = hitKey.model.kind {
-                    showPopup(for: hitKey)
+                    // A finger whose swipe trail shows has left its first key: no popup follows it.
+                    if session.showsTrail == false {
+                        showPopup(for: hitKey)
+                    }
                     beginHeldKey(for: session)
                 } else {
                     dismissPopup(ownedBy: popupOwnerKeyView)
@@ -154,6 +183,7 @@ extension KeyboardKeyGridView {
 
     private func handleTouchesEnded(_ touches: Set<UITouch>, event: UIEvent) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
+            endSplitGestureWatch(for: touch)
             guard let session = touchSessions.removeValue(forKey: ObjectIdentifier(touch)) else {
                 continue
             }
@@ -161,6 +191,9 @@ extension KeyboardKeyGridView {
                 setVisualState(.normal, for: keyView)
             }
             dismissPopup(ownedBy: session.keyView)
+            if followSwipeLift(session, for: touch) {
+                continue
+            }
             if session === heldKeyTouchSession {
                 deliverHeldKey(from: session)
                 continue
@@ -182,6 +215,14 @@ extension KeyboardKeyGridView {
                 if wasTrackpadActive {
                     updateAllKeyStates()
                     onSpaceTrackpadEvent?(.ended)
+                } else if allowsSpaceLanguageSlide, isEmojiSearch == false,
+                          let offset = KeyboardSpaceLanguageSlide.offset(
+                              from: session.activationLocation,
+                              to: touch.location(in: self),
+                              spaceBarWidth: session.keyView?.bounds.width ?? 0,
+                              trackpadWasActive: wasTrackpadActive
+                          ) {
+                    onSpaceLanguageSlide?(offset)
                 } else {
                     deliver(.space, from: session)
                 }
@@ -196,8 +237,19 @@ extension KeyboardKeyGridView {
 
     private func handleTouchesCancelled(_ touches: Set<UITouch>, event: UIEvent) {
         for touch in touches {
+            endSplitGestureWatch(for: touch)
             guard let session = touchSessions.removeValue(forKey: ObjectIdentifier(touch)) else {
                 continue
+            }
+            if allowsSwipeTyping {
+                swipeGate.touchCancelled(ObjectIdentifier(touch))
+            }
+            if session.isSwipe {
+                swipeTrailView.cancel()
+                continue
+            }
+            if session.showsTrail {
+                swipeTrailView.cancel()
             }
             if let keyView = session.keyView, isStillPressed(keyView) == false {
                 setVisualState(.normal, for: keyView)
@@ -229,21 +281,32 @@ extension KeyboardKeyGridView {
     /// Types every character still held down, in the order the fingers landed, before a
     /// new finger's key counts.
     private func typePendingCharacters() {
-        let pending = touchSessions.values
-            .filter(\.isPendingCharacter)
-            .sorted { $0.timestamp < $1.timestamp }
-        for session in pending {
-            session.hasTyped = true
-            if session === heldKeyTouchSession {
-                deliverHeldKey(from: session)
-            } else if let kind = session.kind {
-                deliver(kind, from: session)
-            }
+        for character in settlePendingCharacters() {
+            type(character)
         }
     }
 
+    /// Settles every character still held down as typed, in the order the fingers landed, and
+    /// returns what each types: its key, or what its finger picked from a held key's popup.
+    func settlePendingCharacters() -> [HeldBackCharacter] {
+        let pending = touchSessions.values
+            .filter(\.isPendingCharacter)
+            .sorted { $0.timestamp < $1.timestamp }
+        return pending.compactMap { session in
+            session.hasTyped = true
+            if session === heldKeyTouchSession {
+                return settleHeldKey(from: session)
+            }
+            return session.kind.map { HeldBackCharacter(kind: $0, session: session, isHeldKeyChoice: false) }
+        }
+    }
+
+    func type(_ character: HeldBackCharacter) {
+        deliver(character.kind, from: character.session, isHeldKeyChoice: character.isHeldKeyChoice)
+    }
+
     @discardableResult
-    private func deliver(
+    func deliver(
         _ kind: KeyboardKeyKind,
         from session: KeyboardKeyTouchSession,
         isRepeat: Bool = false,
@@ -251,6 +314,9 @@ extension KeyboardKeyGridView {
     ) -> Bool {
         if case .character = kind {
             onCharacterKeyTyped?()
+        }
+        if allowsSwipeTyping, kind.editsText {
+            swipeGate.recordTap(at: ProcessInfo.processInfo.systemUptime)
         }
         return onKeyActivated?(activation(kind, from: session, isRepeat: isRepeat, isHeldKeyChoice: isHeldKeyChoice)) ?? false
     }
@@ -261,10 +327,11 @@ extension KeyboardKeyGridView {
         isRepeat: Bool = false,
         isHeldKeyChoice: Bool = false
     ) -> KeyboardKeyActivation {
-        KeyboardKeyActivation(
+        let place = typedPlace(of: session)
+        return KeyboardKeyActivation(
             kind: kind,
-            location: session.activationLocation,
-            keyFrame: session.keyView.map { $0.convert($0.bounds, to: self) } ?? .null,
+            location: place.location,
+            keyFrame: place.keyFrame,
             timestamp: session.timestamp,
             isRepeat: isRepeat,
             isHeldKeyChoice: isHeldKeyChoice
@@ -274,7 +341,9 @@ extension KeyboardKeyGridView {
     /// Starts timing the finger on its key when the key offers characters when held.
     private func beginHeldKey(for session: KeyboardKeyTouchSession) {
         cancelHeldKey()
-        guard let keyView = session.keyView,
+        // Fingers that have started to split or join the keyboard open no held key's popup.
+        guard splitGestureDetector.hasStarted == false,
+              let keyView = session.keyView,
               let offerKey = keyView.model.heldOfferKey,
               let offer = heldKeyController.offer(forKey: offerKey) else {
             return
@@ -282,7 +351,13 @@ extension KeyboardKeyGridView {
         heldKeyTouchSession = session
         heldKeyController.begin(followsMovement: offer.direction == .centered) { [weak self, weak keyView, weak session] in
             guard let self, let keyView, let session else { return nil }
+            // A popup opening means the fingers are typing, so a character held back for the
+            // split gesture goes in first, and the key offers what it shows after it: a letter
+            // typed at the start of a sentence leaves this key in lowercase.
+            self.endSplitGestureWatchForTyping()
+            let offer = keyView.model.heldOfferKey.flatMap(self.heldKeyController.offer(forKey:)) ?? offer
             let layout = self.openHeldKeyPopup(offer, from: keyView)
+            self.endSwipeCandidacy(of: session)
             return (layout, self.convert(session.location, to: self.popupContainerView ?? self))
         }
     }
@@ -331,18 +406,24 @@ extension KeyboardKeyGridView {
     /// Types what the held key's finger picked: the key itself when the popup never opened,
     /// the character it lifted on, or nothing once it closed the popup.
     private func deliverHeldKey(from session: KeyboardKeyTouchSession) {
+        if let character = settleHeldKey(from: session) {
+            type(character)
+        }
+    }
+
+    /// Ends the held key and returns what its finger picked: the key itself when the popup never
+    /// opened, the character it was on, or nothing once it closed the popup.
+    private func settleHeldKey(from session: KeyboardKeyTouchSession) -> HeldBackCharacter? {
         let outcome = heldKeyController.end()
         heldKeyTouchSession = nil
         heldKeyPopupView.dismiss()
         switch outcome {
         case .notOpened:
-            if let kind = session.kind {
-                deliver(kind, from: session)
-            }
+            return session.kind.map { HeldBackCharacter(kind: $0, session: session, isHeldKeyChoice: false) }
         case let .chose(character):
-            deliver(.character(character), from: session, isHeldKeyChoice: true)
+            return HeldBackCharacter(kind: .character(character), session: session, isHeldKeyChoice: true)
         case .closed:
-            break
+            return nil
         }
     }
 
@@ -368,13 +449,22 @@ extension KeyboardKeyGridView {
         cancelHeldKey()
         deleteRepeatController.cancel()
         compactKeysHoldController.cancel()
+        for (id, session) in touchSessions where session.kind != .space && session.kind != .nextKeyboard {
+            // The swipe gate lets go of them too, or it would count them as fingers still down.
+            swipeGate.touchCancelled(id)
+            if session.showsTrail {
+                swipeTrailView.cancel()
+            }
+        }
         touchSessions = touchSessions.filter { _, session in
             session.kind == .space || session.kind == .nextKeyboard
         }
     }
 
-    private func showPopup(for keyView: KeyboardKeyView) {
-        guard keyView.model.allowsPopup, let text = keyView.model.popupText else {
+    func showPopup(for keyView: KeyboardKeyView) {
+        // Fingers that have started to split or join the keyboard show no bubbles.
+        guard splitGestureDetector.hasStarted == false,
+              keyView.model.allowsPopup, let text = keyView.model.popupText else {
             dismissPopup(ownedBy: popupOwnerKeyView)
             return
         }
@@ -382,7 +472,7 @@ extension KeyboardKeyGridView {
         popupView.present(text: text, from: keyView, in: popupContainerView ?? self)
     }
 
-    private func dismissPopup(ownedBy keyView: KeyboardKeyView?) {
+    func dismissPopup(ownedBy keyView: KeyboardKeyView?) {
         guard let keyView, keyView === popupOwnerKeyView else { return }
         popupOwnerKeyView = nil
         popupView.dismiss()

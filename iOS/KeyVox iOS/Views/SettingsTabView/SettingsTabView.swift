@@ -57,6 +57,10 @@ struct SettingsTabView: View {
             )
         case .keyboard:
             KeyboardSettingsView(pendingDeletionConfirmation: $pendingDeletionConfirmation)
+        case .keyboardSection(let section):
+            KeyboardSettingsView(pendingDeletionConfirmation: $pendingDeletionConfirmation, initialSection: section)
+        case .keyboardLanguages:
+            KeyboardLanguagesSettingsView()
         case .keyVoxSpeak:
             KeyVoxSpeakSettingsView(
                 pendingDeletionConfirmation: $pendingDeletionConfirmation,

@@ -1,5 +1,6 @@
 import Foundation
 import KeyVoxPredictiveKeyboard
+import KeyVoxTypingSimulation
 
 /// `compare`: types the plan through the shipping KeyVox typing session, optionally with
 /// the user's own words loaded, and scores it word for word, against what the Apple
@@ -13,7 +14,7 @@ enum CompareCommand {
                 "\(apple.sentences.count) Apple sentences for \(plan.sentences.count) planned"
             )
         }
-        let setup = try EngineSetup()
+        let setup = try EngineSetup(languageIdentifier: plan.languageIdentifier)
         let computer = PredictionComputer(engine: setup.engine, parameters: options.parameters)
         computer.updateKeyboardGeometry(
             setup.layout.predictionGeometry,
@@ -26,6 +27,7 @@ enum CompareCommand {
         ))
         let typer = SessionTyper(
             computer: computer,
+            typingLanguage: setup.engine.language,
             layout: setup.layout,
             contestedTaps: options.contestedTaps.map(ContestedTapPolicy.init(parameters:))
         )
@@ -34,6 +36,7 @@ enum CompareCommand {
         var appleCorrect = 0
         var keyVoxCorrect = 0
         var bothCorrect = 0
+        var capitals = CapitalsTally()
         var rows = ["intended\tapple\tkeyvox\tprevious"]
         var texts: [AppleBaselineResults.Sentence] = []
 
@@ -45,12 +48,15 @@ enum CompareCommand {
                     produced: AppleBaselineResults.words(in: $0.sentences[sentenceIndex].text)
                 )
             }
-            let typed = try typer.type(sentence)
+            let typed = try typer.type(words: sentence.words, taps: sentence.taps).text
             texts.append(AppleBaselineResults.Sentence(text: typed))
             let keyVoxWords = WordAlignment.align(
                 intended: sentence.truthWords,
                 produced: AppleBaselineResults.words(in: typed)
             )
+            if let written = sentence.written {
+                capitals.record(written: written, intended: sentence.truthWords, typed: typed)
+            }
             for (index, intended) in sentence.truthWords.enumerated() {
                 let appleWord = appleWords?[index] ?? ""
                 let keyVoxWord = keyVoxWords[index] ?? ""
@@ -88,6 +94,13 @@ enum CompareCommand {
             lines.append("  Apple final words correct:   \(percent(appleCorrect, total))")
         }
         lines.append("  KeyVox final words correct:  \(percent(keyVoxCorrect, total))")
+        if plan.sentences.contains(where: { $0.written != nil }) {
+            lines += [
+                "  of the correct words after a sentence's first, as the corpus writes them:",
+                "    written with capitals, KeyVox wrote them so:   \(percent(capitals.keptCapitals, capitals.capitalized))",
+                "    written in lowercase, KeyVox capitalized them: \(percent(capitals.addedCapitals, capitals.lowercase))",
+            ]
+        }
         if apple != nil {
             lines += [
                 "  both correct:                \(percent(bothCorrect, total))",
