@@ -18,6 +18,9 @@ public final class PromotionStateStore: @unchecked Sendable {
     private let lock = NSLock()
     /// The file's values, keyed like the defaults; read once and written whole on each change.
     private var fileValues: [String: Data] = [:]
+    /// Whether a center already passed the lasting campaigns' turn with this store; kept only for
+    /// the life of the store, which is one launch of the app.
+    private var hasPassedTurn = false
 
     public init(defaults: UserDefaults, namespace: String) {
         storage = .defaults(defaults, namespace: namespace)
@@ -46,6 +49,15 @@ public final class PromotionStateStore: @unchecked Sendable {
         let store = PromotionStateStore(fileURL: key)
         sharedFileStores[key] = store
         return store
+    }
+
+    /// Claims this launch's one pass of the lasting campaigns' turn; true only the first time.
+    func claimTurnPass() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !hasPassedTurn else { return false }
+        hasPassedTurn = true
+        return true
     }
 
     func cachedManifestData() -> Data? {

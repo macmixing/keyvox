@@ -42,10 +42,12 @@ public final class PromotionCenter: StatePublishing {
         case .campaigns(let campaignIDs):
             stateStore.setUsedCampaignIDs(stateStore.usedCampaignIDs().subtracting(campaignIDs))
         }
-        // A center starts once per launch: a lasting campaign that led before hands the turn on.
-        let hadTurn = stateStore.selectionState() != nil
+        // A launch hands the turn on from the lasting campaign that led before. When that campaign
+        // can no longer show, the one after it already leads, so the turn is not passed again; and
+        // the turn passes once per launch, however many centers share the store.
+        let savedTurnID = stateStore.selectionState()?.campaignID
         select()
-        if hadTurn {
+        if let savedTurnID, currentCampaign?.id == savedTurnID, stateStore.claimTurnPass() {
             passTurn()
         }
     }

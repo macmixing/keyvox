@@ -109,7 +109,6 @@ final class PromotionCenterTests: XCTestCase {
         let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
         func campaign(_ id: String, dismissible: Bool = false) -> PromotionCampaign {
             PromotionCampaign(
                 id: id,
@@ -121,8 +120,10 @@ final class PromotionCenterTests: XCTestCase {
             )
         }
         let manifest = PromotionManifest(campaigns: [campaign("first"), campaign("closes", dismissible: true), campaign("second")])
+        // Each launch opens the saved state afresh, as a new launch of the app does.
         func launch() -> PromotionCenter {
-            PromotionCenter(
+            let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+            return PromotionCenter(
                 repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
                 stateStore: stateStore,
                 audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
@@ -141,6 +142,57 @@ final class PromotionCenterTests: XCTestCase {
 
         XCTAssertEqual(launch().currentCampaign?.id, "second")
         XCTAssertEqual(launch().currentCampaign?.id, "first")
+    }
+
+    @MainActor
+    func testALaunchMovesToTheNextCampaignWhenTheSavedOneCannotShow() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        PromotionStateStore(defaults: defaults, namespace: "Test")
+            .setSelectionState(PromotionSelectionState(campaignID: "ended"))
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        let center = PromotionCenter(
+            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+            stateStore: stateStore,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+            initialManifest: PromotionManifest(campaigns: ["first", "ended", "next", "last"].map {
+                PromotionCampaign(
+                    id: $0,
+                    targets: [PromotionTarget(platform: .iOS)],
+                    icon: PromotionIcon(kind: .systemImage, name: "star"),
+                    title: $0,
+                    message: $0,
+                    endsAt: $0 == "ended" ? Date(timeIntervalSince1970: 0) : nil
+                )
+            })
+        )
+
+        XCTAssertEqual(center.currentCampaign?.id, "next")
+    }
+
+    @MainActor
+    func testCentersSharingAStorePassTheTurnOncePerLaunch() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        PromotionStateStore(defaults: defaults, namespace: "Test")
+            .setSelectionState(PromotionSelectionState(campaignID: "first"))
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        func makeCenter() -> PromotionCenter {
+            PromotionCenter(
+                repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+                stateStore: stateStore,
+                audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+                initialManifest: PromotionManifest(campaigns: [
+                    makeManifest(id: "first", message: "First").campaigns[0],
+                    makeManifest(id: "second", message: "Second").campaigns[0],
+                ])
+            )
+        }
+
+        XCTAssertEqual(makeCenter().currentCampaign?.id, "second")
+        XCTAssertEqual(makeCenter().currentCampaign?.id, "second")
     }
 
     @MainActor
