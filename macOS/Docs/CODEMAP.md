@@ -573,7 +573,7 @@ KeyVox/
   - Deterministic math phrase/operator normalization (`plus/minus/times/divided by`, exponents, percent, chained expressions) with protected URL/email/code/time/date/version spans.
   - Strips terminal punctuation only for standalone math utterances while preserving sentence punctuation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/LaughterNormalizer.swift`
-  - Dedicated laughter normalization pass (`ha ha` -> `haha`) separated from time normalization.
+  - Dedicated laughter normalization pass (`ha-ha` and `ha ha` -> `haha`) separated from time normalization.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/CharacterSpamNormalizer.swift`
   - Collapses model character-spam runs (same non-whitespace character repeated 16+ times) to a single character.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/AsteriskCensorshipArtifactNormalizer.swift`
