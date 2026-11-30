@@ -604,6 +604,8 @@ final class KeyboardViewController: UIInputViewController {
     func handleMicTap() {
         // A dictation waits until a restyle or other change to the latest one has landed.
         guard !dictationChangeController.isApplyingChange else { return }
+        finishPendingSwipe()
+        endSwipedWordDeletion()
         interactionHaptics.emitMediumIfEnabled()
         switch keyboardState {
         case .speaking, .pausedSpeaking:
@@ -767,6 +769,9 @@ final class KeyboardViewController: UIInputViewController {
         }
         let activation = resolveContestedTap(keyActivation)
         let kind = activation.kind
+        if kind != .delete {
+            endSwipedWordDeletion()
+        }
         if kind.editsText {
             dismissRescuedDictation()
         }
