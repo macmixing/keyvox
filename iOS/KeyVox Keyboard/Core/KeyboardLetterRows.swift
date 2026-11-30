@@ -16,6 +16,10 @@ struct KeyboardLetterRows {
         let trailingInset: CGFloat
         /// Empty space after each key, beyond the usual gap between keys.
         let extraSpacing: [CGFloat]
+        /// The row as the layout has it, each key at its own width and its padding left empty,
+        /// which is how the split keyboard draws it, even in a layout whose shift and delete fill
+        /// the padding beside them while the keyboard is joined. Its keys are `keys`, in order.
+        let splitItems: [KeyboardSplitGeometry.Item]
 
         /// Whether the row is `layoutWidth` one-letter-wide keys with nothing around or between
         /// them, so equal keys across the row lay it out.
@@ -93,7 +97,13 @@ struct KeyboardLetterRows {
             keys: keys,
             leadingInset: leadingInset,
             trailingInset: trailingInset,
-            extraSpacing: extraSpacing
+            extraSpacing: extraSpacing,
+            splitItems: row.items.map { item in
+                if case .padding = item {
+                    return .padding(CGFloat(item.width))
+                }
+                return .key(CGFloat(item.width))
+            }
         )
     }
 

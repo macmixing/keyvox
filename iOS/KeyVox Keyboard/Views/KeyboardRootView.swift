@@ -51,9 +51,11 @@ final class KeyboardRootView: UIView {
     private var capsLockButtonHeightConstraint: NSLayoutConstraint?
     private var keyGridHeightConstraint: NSLayoutConstraint?
     private var topRowAccessoryLayoutGeometry: KeyboardLayoutGeometry.TopRowAccessoryLayout?
-    private var suggestionBarLeadingConstraint: NSLayoutConstraint?
-    private var suggestionBarTrailingConstraint: NSLayoutConstraint?
+    private var suggestionBarHorizontalConstraints: [NSLayoutConstraint] = []
+    private var suggestionBarPlacement: SuggestionBarPlacement?
     private var isLeftHandedLayoutEnabled = false
+    /// Whether the keys and the toolbar are split into two halves.
+    private var isSplit = false
     private var displayZoom = KeyboardDisplayZoom.none
 
     override init(frame: CGRect) {
@@ -150,26 +152,80 @@ final class KeyboardRootView: UIView {
     }
 
     /// Spans the top-row slots from the keyboard's edge to the mic, which swap sides in the
-    /// left-handed layout; the settings button hides while the bar shows.
+    /// left-handed layout; the settings button hides while the bar shows. While split the bar
+    /// keeps beside the mic and is as wide as four and a half of the split's slots, which makes
+    /// each of its three suggestions as wide as one and a half of the split's letter keys; it
+    /// reaches toward the empty middle rather than stretching across it.
     private func updateSuggestionBarHorizontalConstraints() {
-        let slots: (leading: KeyboardTopRowAccessorySlot, trailing: KeyboardTopRowAccessorySlot) =
-            isLeftHandedLayoutEnabled ? (.three, .zero) : (.one, .eight)
-        guard let leadingReference = keyGridView.topRowKeyView(for: slots.leading),
-              let trailingReference = keyGridView.topRowKeyView(for: slots.trailing) else {
+        let placement = SuggestionBarPlacement(isSplit: isSplit, isLeftHanded: isLeftHandedLayoutEnabled)
+        guard placement != suggestionBarPlacement,
+              let leadingReference = keyGridView.topRowKeyView(for: placement.leadingSlot),
+              let trailingReference = keyGridView.topRowKeyView(for: placement.trailingSlot) else {
             return
         }
-        guard suggestionBarLeadingConstraint?.secondItem !== leadingReference
-                || suggestionBarTrailingConstraint?.secondItem !== trailingReference else {
-            return
-        }
-        NSLayoutConstraint.deactivate(
-            [suggestionBarLeadingConstraint, suggestionBarTrailingConstraint].compactMap { $0 }
-        )
+        NSLayoutConstraint.deactivate(suggestionBarHorizontalConstraints)
         let leading = suggestionBarView.leadingAnchor.constraint(equalTo: leadingReference.leadingAnchor)
         let trailing = suggestionBarView.trailingAnchor.constraint(equalTo: trailingReference.trailingAnchor)
-        NSLayoutConstraint.activate([leading, trailing])
-        suggestionBarLeadingConstraint = leading
-        suggestionBarTrailingConstraint = trailing
+        if placement.isSplit {
+            let slotCount = SuggestionBarPlacement.splitSlotCount
+            suggestionBarHorizontalConstraints = [
+                // Beside the mic, on whichever side it is.
+                placement.isLeftHanded ? leading : trailing,
+                suggestionBarView.widthAnchor.constraint(
+                    equalTo: leadingReference.widthAnchor,
+                    multiplier: slotCount,
+                    constant: KeyboardStyle.keySpacing * (slotCount - 1)
+                ),
+            ]
+        } else {
+            suggestionBarHorizontalConstraints = [leading, trailing]
+        }
+        NSLayoutConstraint.activate(suggestionBarHorizontalConstraints)
+        suggestionBarPlacement = placement
+    }
+
+    /// Where the suggestion bar sits in the toolbar's row.
+    private struct SuggestionBarPlacement: Equatable {
+        /// How many of the split's slots wide the bar is while split, the gaps between them
+        /// counted in: one and a half for each of its three suggestions.
+        static let splitSlotCount: CGFloat = 4.5
+
+        let isSplit: Bool
+        let isLeftHanded: Bool
+
+        /// The slot the bar starts at, next to the mic in the left-handed layout.
+        var leadingSlot: KeyboardTopRowAccessorySlot { isLeftHanded ? .three : .one }
+        /// The slot the bar ends at, next to the mic in the right-handed layout.
+        var trailingSlot: KeyboardTopRowAccessorySlot { isLeftHanded ? .zero : .eight }
+    }
+
+    /// Splits the keys, the toolbar's buttons, and the suggestion bar into two halves or joins
+    /// them, as `state` says. A change the user made with two fingers on the keys (`gesture`)
+    /// flips there, following the fingers (`KeyboardKeyGridView+SplitFlip`); any other, as when the
+    /// keyboard turns or the display folds, shows at once.
+    private func applySplit(_ state: KeyboardSplitState, following gesture: KeyboardSplitGesture?) {
+        guard state != keyGridView.splitState else { return }
+        let layout = {
+            self.isSplit = state.isSplit
+            self.keyGridView.setSplitState(state)
+            self.setNeedsLayout()
+        }
+        // Only a change between joined and split on the same page has two layouts to flip between.
+        guard let gesture, state.canSplit, keyGridView.splitState.canSplit, window != nil else {
+            layout()
+            return
+        }
+        let toolbarViews: [UIView] = [
+            settingsButton, cancelButton, speakButton, dictionaryButton, paragraphButton, listsButton,
+            capsLockButton, vibesButton, logoBarView, suggestionBarView,
+        ]
+        keyGridView.flip(
+            toSplitState: state,
+            following: gesture,
+            alongside: toolbarViews.filter { $0.isHidden == false },
+            in: self,
+            layout: layout
+        )
     }
 
     /// Shows the emoji page from under the search field to the key grid's bottom, the field at the
@@ -235,6 +291,8 @@ final class KeyboardRootView: UIView {
         isLandscape: Bool,
         display: KeyboardDisplay,
         displayZoom: KeyboardDisplayZoom,
+        split: KeyboardSplitState,
+        splitGesture: KeyboardSplitGesture?,
         offersPredictions: Bool,
         showsRescuedDictation: Bool,
         isCapsLockEnabled: Bool,
@@ -284,6 +342,7 @@ final class KeyboardRootView: UIView {
             && state != .transcribing
         if self.isLeftHandedLayoutEnabled != isLeftHandedLayoutEnabled {
             self.isLeftHandedLayoutEnabled = isLeftHandedLayoutEnabled
+            keyGridView.isLeftHandedLayoutEnabled = isLeftHandedLayoutEnabled
             setNeedsLayout()
         }
         if self.displayZoom != displayZoom {
@@ -357,6 +416,7 @@ final class KeyboardRootView: UIView {
             emojiPanel: emojiPanel,
             showsToolbarRow: symbolPage.keepsToolbarRow(emojiPanel: emojiPanel)
         )
+        applySplit(split.showing(emojiPanel: emojiPanel), following: splitGesture)
         keyGridView.setLayout(
             symbolPage: symbolPage,
             keysMode: keysMode,
