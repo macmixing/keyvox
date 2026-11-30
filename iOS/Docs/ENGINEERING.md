@@ -220,7 +220,7 @@ Service ownership rules:
 - `AppServiceRegistry` sets the active dictation provider without loading its model; `TranscriptionManager` starts loading it when a recording starts, so it loads while the user speaks, and unloads it once the session has ended and nothing is being transcribed, including after a capture whose monitoring was released before transcription finished.
 - `AppServiceRegistry` applies `AppSettingsStore.whisperDictationLanguage` when creating `WhisperService` and keeps later device-local selection changes synchronized with the service.
 - `AppServiceRegistry` creates one health-routed linguistic analyzer through `DictationLinguisticAnalyzer`, the factory the Transcription AU extension also uses, and injects that same instance into Whisper continuation analysis, transcription post-processing, KeyVox Vibes output repair, and PocketTTS chunk planning.
-- `AppServiceRegistry` creates `PromotionCenter` with the iOS audience, current app version, App Group defaults, and the runtime-selected bundled or remote manifest source.
+- `AppServiceRegistry` creates `PromotionCenter` with the iOS audience, the screens and facts the app reports, current app version, App Group defaults, and the runtime-selected bundled or remote manifest source.
 - `AppServiceRegistry` creates `OnboardingStore` with the launch's protected-data availability and passes `CloudSyncCoordinator` an existing-installation signal that is true while onboarding state is unresolved, so a launch that cannot read protected data is never treated as a fresh dictionary install.
 
 ### Transcription AU Extension Composition
@@ -327,6 +327,7 @@ Current root behavior:
 - `MainTabView`'s `TabView` is the outermost navigation container; each tab owns its own `NavigationStack`, and no `NavigationStack` may wrap the `TabView`. On iOS 27.3, a tab bar nested inside a navigation stack stays stretched across the screen in its bottom-bar layout after the iPhone Duo unfolds, instead of moving into the vertical bar.
 - each tab root carries its own title, the Home-only toolbar from `AppToolbarContent`, and the edge-swipe tab-switch areas, so a pushed screen covers the swipe areas and keeps the system back swipe
 - the Settings stack's path is `MainTabView` view state holding `SettingsDestination` values; leaving the Settings tab clears it, and it resets whenever the tab shell is rebuilt (for example after `ReturnToHostView`), so returning to Settings shows its root list
+- the Settings `NavigationStack` carries `AppTheme.screenBackground` behind it; iOS rounds a page's corners while it slides during a push or pop, and without that background the tab's own system-background view shows through as black corners in dark mode
 
 ### Onboarding Store Rules
 
@@ -371,6 +372,8 @@ The supported runtime flags are:
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO`
 - `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST`
 - `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID`
+- `KEYVOX_PROMOTION_SHOW_USED`
+- `KEYVOX_PROMOTION_RESET_USED`
 - `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL`
 
 ### Force Onboarding Runtime Flag
@@ -402,7 +405,7 @@ Behavior:
 - it bypasses welcome and language selection for that launch without changing the user's stored language
 - completing or returning from the forced guide clears the forced route through `OnboardingStore`
 
-The promotion flags are debug presentation tools: `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST` selects the bundled local manifest, while `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID` selects a non-empty campaign identifier. Production builds ignore both values.
+The promotion flags are debug presentation tools: `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST` selects the bundled local manifest, while `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID` selects a non-empty campaign identifier. `KEYVOX_PROMOTION_SHOW_USED` shows campaigns whose button was used without forgetting that they were, and `KEYVOX_PROMOTION_RESET_USED` forgets that the campaigns it names, separated by commas, or `all` of them, were used. Production builds ignore all four values.
 
 `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL` accepts the same truthy values in debug builds and makes `CloudSyncCoordinator` bootstrap the dictionary as a fresh install by seeding the initial `KeyVox` entry into the local entries. Production builds ignore it.
 
@@ -1412,8 +1415,12 @@ Important force-quit nuance:
 
 ## Promotion Campaign Contract
 
-- `KeyVoxPromotions` owns campaign manifest decoding, remote retrieval, cached and bundled fallback, platform/version/date eligibility, deterministic fixed or rotating selection, and persisted selection state.
-- `PromotionCenter.currentCampaign` is the observable value injected into the app environment. `HomeTabView` and `IOSPromotionCard` render that state without duplicating campaign selection rules.
+- `KeyVoxPromotions` owns campaign manifest decoding, remote retrieval, cached and bundled fallback, platform/version/date eligibility, choosing the leading campaign, and persisted state.
+- The manifest is read leniently so later additions never break app versions already shipped: a campaign that cannot be read, fails validation, or repeats an earlier ID drops alone, never the whole manifest. An unreadable icon becomes the app icon; unreadable sharing is left out, along with any translation's share title; a translation that cannot be read drops that language alone. A `showWhile` that cannot be read drops its campaign, so an unknown condition never lets a campaign show. A manifest is rejected only when its `schemaVersion` is missing or differs or its campaign list cannot be read; additions keep the version.
+- A campaign's button is a web page or a named app screen. `IOSPromotionScreen` lists the screens the iPhone app opens (Keyboard settings, Keyboard settings at Classic Theme or Compact Keys, Keyboard languages, and the iPhone Settings app), and a campaign naming any other screen is not shown. `IOSPromotionScreenOpener` opens Settings pages through `AppTabRouter.openSettings(path:)`; a Keyboard settings page opened at a section scrolls it up once the screen has appeared and glows it once.
+- A campaign shows only while every fact in its `showWhile` holds. `IOSPromotionFact` reports the iPhone facts from `AppSettingsStore` (one typing language, the default keyboard theme, Compact Keys off), and `AppServiceRegistry` passes each change to `PromotionCenter.updateFacts`, which re-selects without a relaunch.
+- A campaign with `hideAfterAction` stops showing once its button is used: `IOSPromotionCard` reports the use to `PromotionCenter.recordAction(forCampaignID:)`, which remembers it in `PromotionStateStore` for that namespace. A `dismissible` campaign's card shows a close button in its corner; using it eases the card down and fades it out, then hides the campaign the same way through `PromotionCenter.dismissCampaign(withID:)` while the carousel's neighbor glides into place and its height eases (`IOSPromotionCloseAnimation`). The debug flags above can show used campaigns again or forget their use.
+- `PromotionCenter.campaigns` lists every campaign the user can browse in manifest order and `PromotionCenter.currentCampaign` is the one that leads: the first campaign the user can make go away (a close button, or a button that hides it) leads, in manifest order; once only lasting campaigns are left, they take turns leading, passing the turn on each cold launch, when a new `PromotionCenter` starts with a turn saved by an earlier launch; nothing passes it while the app runs. Both are injected into the app environment. `HomeTabView` shows them in `IOSPromotionCarousel`, which opens on the leading campaign, and lets the user swipe or tap a page dot, without duplicating campaign selection rules. The carousel's height follows its cards as they move, and Home holds it through `ScrollBottomHold`, so a carousel getting shorter while Home is scrolled to the bottom moves only the page dots, never the content above it.
 - App activation requests a manifest refresh. The repository caches a successful remote response for a later center initialization; the current center keeps the campaign selected from its startup manifest.
 - Preview configuration uses a separate defaults namespace so preview selection does not mutate production campaign state.
 - Campaigns may carry `localizations` keyed by language code. `IOSPromotionCard` shows `PromotionCampaign.copy(forLanguage:)` for the app's current language and falls back to the base wording; app versions that predate the field ignore it.

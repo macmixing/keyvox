@@ -23,6 +23,18 @@ extension DictionaryMatcher {
         }
     }
 
+    // A spoken letter stands in for the part of the entry before the spoken word only when
+    // both are pronounced the same. Missing pronunciation data is intentionally permissive.
+    func hasSpokenLetterHeadPronunciationEvidence(letter: String, tail: String, candidateToken: String) -> Bool {
+        guard candidateToken.count > tail.count else { return true }
+        let candidateHead = String(candidateToken.dropLast(tail.count))
+        guard let letterPronunciation = lexicon.pronunciation(for: letter),
+              let headPronunciation = lexicon.pronunciation(for: candidateHead) else {
+            return true
+        }
+        return letterPronunciation == headPronunciation
+    }
+
     func shouldInferSplitJoinPossessiveSuffix(
         observedCombined: String,
         observedTail: String,

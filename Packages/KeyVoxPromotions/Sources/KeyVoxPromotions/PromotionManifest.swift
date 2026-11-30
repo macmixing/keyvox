@@ -1,38 +1,27 @@
 import Foundation
 
 public struct PromotionManifest: Codable, Equatable, Sendable {
-    public static let supportedSchemaVersion = 1
+    public static let supportedSchemaVersion = 2
 
     public let schemaVersion: Int
-    public let selection: PromotionSelectionPolicy
     public let campaigns: [PromotionCampaign]
 
     public init(
         schemaVersion: Int = PromotionManifest.supportedSchemaVersion,
-        selection: PromotionSelectionPolicy,
         campaigns: [PromotionCampaign]
     ) {
         self.schemaVersion = schemaVersion
-        self.selection = selection
         self.campaigns = campaigns
     }
-}
 
-public struct PromotionSelectionPolicy: Codable, Equatable, Sendable {
-    public enum Mode: String, Codable, Sendable {
-        case `static`
-        case rotating
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, campaigns
     }
 
-    public let mode: Mode
-    public let intervalHours: Double?
-
-    public init(mode: Mode, intervalHours: Double? = nil) {
-        self.mode = mode
-        self.intervalHours = intervalHours
-    }
-
-    var interval: TimeInterval? {
-        intervalHours.map { $0 * 60 * 60 }
+    /// Reads campaigns one by one, so a campaign this package cannot read drops only itself.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        campaigns = try container.decode(PromotionLossyList<PromotionCampaign>.self, forKey: .campaigns).elements
     }
 }

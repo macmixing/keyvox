@@ -29,6 +29,7 @@ struct EngineEvent: Encodable {
     var postProcessorPreparationWaitMilliseconds: Double? = nil
     var campaign: PromotionCampaign? = nil
     var campaignCopy: AndroidPromotionCopy? = nil
+    var campaigns: [AndroidPromotionPage]? = nil
 
     @MainActor func send() {
         guard let data = try? JSONEncoder().encode(self) else { return }

@@ -928,6 +928,36 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(result.text, "Have you ever heard of Cueboard?")
     }
 
+    func testDoesNotJoinSpacedLetterWhoseNameSoundsDifferentFromEntryHead() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Cueboard")])
+        let input = "Have you ever downloaded G board?"
+
+        XCTAssertEqual(matcher.apply(to: input).text, input)
+    }
+
+    func testDoesNotJoinSpacedLetterWhosePronunciationDiffersFromEntryHead() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Cueboard")])
+        let input = "I used K board."
+
+        XCTAssertEqual(matcher.apply(to: input).text, input)
+    }
+
+    func testJoinsSpacedLetterIntoEntryThatStartsWithThatLetter() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Xcode")])
+
+        XCTAssertEqual(matcher.apply(to: "Open X code now.").text, "Open Xcode now.")
+    }
+
+    func testJoinsHyphenatedLetterIntoEntryThatStartsWithThatLetter() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "FDroid")])
+
+        XCTAssertEqual(matcher.apply(to: "Install F-droid now.").text, "Install FDroid now.")
+    }
+
     func testDoesNotReplaceKeyboardWithDictionaryBrandWhenWordAlreadyLexiconKnown() async {
         let matcher = DictionaryMatcher(
             lexicon: PronunciationLexicon.shared,
