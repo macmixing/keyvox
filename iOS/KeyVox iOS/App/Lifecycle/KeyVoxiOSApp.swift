@@ -159,6 +159,7 @@ struct KeyVoxApp: App {
                         ttsManager.handleAppDidEnterBackground()
                         modelManager.handleAppDidEnterBackground()
                         onboardingStore.handleAppDidEnterBackground()
+                        promotionCenter.appDidEnterBackground()
                     case .inactive:
                         ttsManager.handleAppWillResignActive()
                         pocketTTSModelManager.handleAppWillResignActive()
