@@ -171,8 +171,11 @@ struct IOSPromotionCarousel: View {
     private var carouselHeight: CGFloat? {
         let width = visibleRect.width
         guard width > 0 else { return selectedCampaignID.flatMap { cardHeights[$0] } }
-        let dotsMinX = (width - dotsWidth) / 2
-        let dotsMaxX = (width + dotsWidth) / 2
+        // At least as wide as the space between cards, so some card is always over the dots, even on
+        // wide layouts whose cards sit far apart.
+        let dotsZoneWidth = max(dotsWidth, pageSpacing + 1)
+        let dotsMinX = (width - dotsZoneWidth) / 2
+        let dotsMaxX = (width + dotsZoneWidth) / 2
         let cards: [(minX: CGFloat, height: CGFloat)] = campaigns.indices.compactMap { index in
             guard let height = cardHeights[campaigns[index].id] else { return nil }
             return (CGFloat(index) * pageStride - visibleRect.minX, height)
