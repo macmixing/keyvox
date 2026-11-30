@@ -12,8 +12,8 @@ A spoken letter followed by a word no longer turns into a dictionary entry that 
 
 ### Includes
 
-- Stopped a single letter and the word after it from joining into an entry when the letter's name sounds different from the entry's start, such as `G board` becoming `Cueboard`. A letter whose name does match still joins, so `Q Board` still becomes `Cueboard`.
-- Added regression coverage for a spaced letter whose name sounds different from the entry.
+- Stopped a single letter and the word after it from joining into an entry when the letter's name sounds different from the entry's start, such as `G board` becoming `Cueboard`. Letters whose rough sound matches but whose name is pronounced differently stay as spoken too, such as `K board`. A letter whose name does match still joins, so `Q Board` still becomes `Cueboard`.
+- Added regression coverage for spaced letters whose name sounds or is pronounced differently from the entry.
 
 ### Notes
 
