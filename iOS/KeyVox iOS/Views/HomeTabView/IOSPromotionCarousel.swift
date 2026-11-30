@@ -24,6 +24,9 @@ struct IOSPromotionCarousel: View {
     @State private var visibleRect: CGRect = .zero
     /// The width of the page dots, centered below the carousel.
     @State private var dotsWidth: CGFloat = 0
+    /// The campaigns the reported height last belonged to, so a height that changes with the list,
+    /// as when a card is closed, eases instead of jumping.
+    @State private var heightCampaignIDs: [String] = []
 
     init(
         campaigns: [PromotionCampaign],
@@ -105,13 +108,18 @@ struct IOSPromotionCarousel: View {
                 height?.wrappedValue = carouselHeight
             }
             .onChange(of: carouselHeight, initial: true) { _, newHeight in
-                height?.wrappedValue = newHeight
+                let campaignIDs = campaigns.map(\.id)
+                let listChanged = !heightCampaignIDs.isEmpty && campaignIDs != heightCampaignIDs
+                heightCampaignIDs = campaignIDs
+                withAnimation(listChanged ? IOSPromotionCloseAnimation.settle : nil) {
+                    height?.wrappedValue = newHeight
+                }
             }
             .onAppear {
-                showSelectedCard(with: scroller)
+                showSelectedCard(with: scroller, animated: false)
             }
             .onChange(of: campaigns.map(\.id)) { _, _ in
-                showSelectedCard(with: scroller)
+                showSelectedCard(with: scroller, animated: true)
             }
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.frame(in: .global).minX
@@ -122,12 +130,14 @@ struct IOSPromotionCarousel: View {
     }
 
     /// Scrolls to the selected card once the cards are laid out, since a campaign added or removed
-    /// before it moves it while the scroll offset stays put.
-    private func showSelectedCard(with scroller: ScrollViewProxy) {
+    /// before it moves it while the scroll offset stays put; after a change to the list it glides.
+    private func showSelectedCard(with scroller: ScrollViewProxy, animated: Bool) {
         // Read when it runs, after any change to the selection made for the same update.
         DispatchQueue.main.async {
             guard let selectedCampaignID else { return }
-            scroller.scrollTo(selectedCampaignID, anchor: .leading)
+            withAnimation(animated ? IOSPromotionCloseAnimation.settle : nil) {
+                scroller.scrollTo(selectedCampaignID, anchor: .leading)
+            }
         }
     }
 
@@ -135,7 +145,9 @@ struct IOSPromotionCarousel: View {
     private func keepSelection(from oldIDs: [String], to newIDs: [String]) {
         guard let selectedCampaignID, !newIDs.contains(selectedCampaignID), !newIDs.isEmpty else { return }
         let oldIndex = oldIDs.firstIndex(of: selectedCampaignID) ?? 0
-        self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
+        withAnimation(IOSPromotionCloseAnimation.settle) {
+            self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
+        }
     }
 
     /// The height the carousel shows: its own, or the one it was given.

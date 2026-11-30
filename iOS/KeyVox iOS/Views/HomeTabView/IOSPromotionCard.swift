@@ -11,6 +11,8 @@ struct IOSPromotionCard: View {
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var appTabRouter: AppTabRouter
     @EnvironmentObject private var promotionCenter: PromotionCenter
+    /// Whether the card is leaving after its close button was used.
+    @State private var isClosing = false
 
     /// The campaign wording in the language the app is showing.
     private var copy: PromotionCopy {
@@ -69,6 +71,8 @@ struct IOSPromotionCard: View {
                 closeButton
             }
         }
+        .offset(y: isClosing ? IOSPromotionCloseAnimation.drop : 0)
+        .opacity(isClosing ? 0 : 1)
         .animation(.easeInOut(duration: 0.2), value: campaign.id)
     }
 
@@ -85,7 +89,21 @@ struct IOSPromotionCard: View {
 
     private var closeButton: some View {
         Button {
-            promotionCenter.dismissCampaign(withID: campaign.id)
+            guard !isClosing else { return }
+            // The card eases down and out first; the carousel then settles without it.
+            withAnimation(IOSPromotionCloseAnimation.leave) {
+                isClosing = true
+            } completion: {
+                withAnimation(IOSPromotionCloseAnimation.settle) {
+                    promotionCenter.dismissCampaign(withID: campaign.id)
+                }
+                // Debug options can keep a closed campaign listed; it then fades back in.
+                if promotionCenter.campaigns.contains(where: { $0.id == campaign.id }) {
+                    withAnimation(IOSPromotionCloseAnimation.leave) {
+                        isClosing = false
+                    }
+                }
+            }
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 18, weight: .semibold))
