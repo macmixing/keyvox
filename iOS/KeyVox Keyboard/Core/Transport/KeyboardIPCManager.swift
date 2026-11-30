@@ -96,8 +96,6 @@ final class KeyboardIPCManager {
     }
 
     func currentAudioIndicatorSample() -> AudioIndicatorSample? {
-        let now = Date().timeIntervalSince1970
-        return AudioIndicatorSample(level: Float(0.9 + 0.1 * sin(now * 5.3)), signalState: .active, timestamp: now)
         let snapshot: KeyVoxIPCLiveMeterSnapshot?
         switch currentKeyboardState() {
         case .recording, .transcribing:

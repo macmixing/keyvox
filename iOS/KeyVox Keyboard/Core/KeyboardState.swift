@@ -15,7 +15,7 @@ enum KeyboardState: Equatable {
     var indicatorPhase: AudioIndicatorPhase {
         switch self {
         case .idle, .dictationStartFailed:
-            return .listening
+            return .idle
         case .waitingForApp:
             return .waiting
         case .startingDictation:
