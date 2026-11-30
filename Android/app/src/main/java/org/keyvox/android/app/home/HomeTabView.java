@@ -57,6 +57,10 @@ public final class HomeTabView extends ScrollView {
         // Each engine update is a new list of new campaign objects, so wording changes redraw the cards.
         if (shownCampaigns == campaigns) return;
         shownCampaigns = campaigns;
+        // A rebuilt carousel keeps the card the user is on, or its neighbor when that card is gone.
+        String openingCampaignID = promotion instanceof PromotionCarousel
+            ? ((PromotionCarousel) promotion).campaignToKeep(campaigns)
+            : scheduledCampaign == null ? null : scheduledCampaign.id;
         if (promotion != null) page.removeView(promotion);
         promotion = null;
         if (campaigns.size() == 1) {
@@ -66,7 +70,7 @@ public final class HomeTabView extends ScrollView {
             promotion = new PromotionCarousel(
                 getContext(),
                 campaigns,
-                scheduledCampaign == null ? null : scheduledCampaign.id,
+                openingCampaignID,
                 onCampaignAction,
                 onCampaignDismiss
             );

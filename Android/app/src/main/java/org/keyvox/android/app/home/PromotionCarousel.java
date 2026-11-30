@@ -22,12 +22,13 @@ import org.keyvox.android.R;
 import org.keyvox.android.app.promotion.PromotionCampaign;
 
 /**
- * The Home tab's promotions, one card at a time: it opens on the scheduled campaign, swipes between
+ * The Home tab's promotions, one card at a time: it opens on the campaign it is given, swipes between
  * campaigns, and jumps to one through its page dots. It spans the full screen width with each card
  * inside the screen margin, so a sliding card travels past the margin to the screen's edge. Each
  * card keeps its own height, and the carousel resizes to the card it settles on.
  */
 final class PromotionCarousel extends LinearLayout {
+    private final List<PromotionCampaign> campaigns;
     private final PageScroller pages;
     private final LinearLayout strip;
     private final PromotionPageIndicator dots;
@@ -37,15 +38,16 @@ final class PromotionCarousel extends LinearLayout {
     PromotionCarousel(
         Context context,
         List<PromotionCampaign> campaigns,
-        String scheduledCampaignID,
+        String openingCampaignID,
         Consumer<String> onCampaignAction,
         Consumer<String> onCampaignDismiss
     ) {
         super(context);
         setOrientation(VERTICAL);
+        this.campaigns = campaigns;
         pageCount = campaigns.size();
         for (int index = 0; index < pageCount; index++) {
-            if (campaigns.get(index).id.equals(scheduledCampaignID)) selectedIndex = index;
+            if (campaigns.get(index).id.equals(openingCampaignID)) selectedIndex = index;
         }
 
         pages = new PageScroller(context);
@@ -77,6 +79,19 @@ final class PromotionCarousel extends LinearLayout {
         dotParams.gravity = Gravity.CENTER_HORIZONTAL;
         dotParams.topMargin = Math.round(4 * getResources().getDisplayMetrics().density);
         addView(dots, dotParams);
+    }
+
+    /**
+     * The campaign a carousel showing `next` should open on: the one shown now, or, when it no
+     * longer shows, the one that takes its place.
+     */
+    String campaignToKeep(List<PromotionCampaign> next) {
+        if (next.isEmpty()) return null;
+        String shownID = campaigns.get(selectedIndex).id;
+        for (PromotionCampaign campaign : next) {
+            if (campaign.id.equals(shownID)) return shownID;
+        }
+        return next.get(Math.min(selectedIndex, next.size() - 1)).id;
     }
 
     private void select(int index) {
