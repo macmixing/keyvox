@@ -577,7 +577,7 @@ KeyVox/
   - Deterministic math phrase/operator normalization (`plus/minus/times/divided by`, exponents, percent, chained expressions) with protected URL/email/code/time/date/version spans.
   - Strips terminal punctuation only for standalone math utterances while preserving sentence punctuation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/LaughterNormalizer.swift`
-  - Dedicated laughter normalization pass (`ha ha` -> `haha`) separated from time normalization.
+  - Dedicated laughter normalization pass (`ha-ha` and `ha ha` -> `haha`) separated from time normalization.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/CharacterSpamNormalizer.swift`
   - Collapses model character-spam runs (same non-whitespace character repeated 16+ times) to a single character.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/AsteriskCensorshipArtifactNormalizer.swift`
@@ -861,6 +861,7 @@ KeyVox/
   - Split-token to single-entry scoring and acceptance path with plural/possessive handling.
   - Promotes plural-tail split joins to possessive output when guarded possessive context is present.
   - Rejects fuzzy joins across sentence or clause punctuation unless an exact joined dictionary form exists, skips candidates already matched exactly by either token, requires minimum phonetic length before anchored stylized tails pass on phonetic similarity alone, and exempts exact joined forms from fuzzy stylized plural rejection.
+  - Requires the spoken letter's pronunciation evidence before a letter-and-word pair may join into an entry.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/SplitJoin/DictionaryMatcher+SplitJoinForms.swift`
   - Split-join observed-form generation and replacement-suffix normalization helpers.
   - Generates possessive joins for short stems when the joined form matches a single-token entry exactly.
@@ -868,6 +869,7 @@ KeyVox/
   - Split-join guard heuristics (domain-shape suppression, anchoring checks, possessive-sound inference).
   - Requires noun-following context for possessive split-join inference to limit false positives.
   - Detects two-token windows separated by sentence or clause punctuation plus whitespace; dotted forms without whitespace are not boundaries.
+  - Requires a spoken letter's lexicon pronunciation to equal the entry part before the spoken word when both exist.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryTextNormalization.swift`
