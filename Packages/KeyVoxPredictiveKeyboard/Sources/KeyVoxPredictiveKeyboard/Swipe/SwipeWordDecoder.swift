@@ -108,6 +108,9 @@ final class SwipeWordDecoder: @unchecked Sendable {
     ///     the swipe landed (`landingLosses(path:keys:)`), by which words whose key paths differ
     ///     only in their first key trade places among themselves (`rankingFirstKeys`); nil ranks
     ///     without the landing.
+    ///   - lift: Which keys the swipe lifted on and which lie far from its lift
+    ///     (`lift(path:keys:)`), by which words whose key paths differ only in their last key trade
+    ///     places among themselves (`rankingLastKeys`); nil ranks without the lift.
     func candidates(
         emissions: [Float],
         personal: SwipeLexicon?,
@@ -115,7 +118,8 @@ final class SwipeWordDecoder: @unchecked Sendable {
         hasWordsBefore: Bool,
         doublingKeys: (([Int]) -> [Bool]?)?,
         twinFacts: ((String) -> SwipeTwinFacts)? = nil,
-        landingLosses: [Double]? = nil
+        landingLosses: [Double]? = nil,
+        lift: SwipeLiftKey.Lift? = nil
     ) rethrows -> [SwipeCandidate] {
         let scoring = SwipeCandidateScoring(settings: settings.scoring)
         let symbols = settings.letters.unicodeScalars.count + 1
@@ -148,7 +152,7 @@ final class SwipeWordDecoder: @unchecked Sendable {
         }
         forms.sort { $0.base > $1.base }
         var weighed = Array(forms.prefix(settings.scoring.contextCandidates))
-        if doublingKeys != nil || landingLosses != nil {
+        if doublingKeys != nil || landingLosses != nil || lift != nil {
             let paths = weighed.compactMap { keyPath(of: $0.spellings.first?.spelling) }
             // Every twin of a weighed word is weighed too, so a loop or a squiggle can pick it.
             let twins = doublingKeys == nil ? [] : Set(paths)
@@ -160,9 +164,17 @@ final class SwipeWordDecoder: @unchecked Sendable {
                     leastLoss[path.dropFirst()] = min(leastLoss[path.dropFirst()] ?? .infinity, landingLosses[path[0]])
                 }
             }
+            // And every word that differs from a weighed word ending far from the lift only in a
+            // last key the swipe lifted on, so the lift can pick it.
+            let farFromLift = Set(paths.compactMap { path in
+                path.last.flatMap { lift?.farKeys.contains($0) == true ? path.dropLast() : nil }
+            })
             weighed += forms.dropFirst(weighed.count).filter { form in
                 guard let path = keyPath(of: form.spellings.first?.spelling) else { return twins.contains([]) }
                 if twins.contains(path) { return true }
+                if let last = path.last, lift?.nearKeys.contains(last) == true, farFromLift.contains(path.dropLast()) {
+                    return true
+                }
                 guard let landingLosses, path.isEmpty == false, let least = leastLoss[path.dropFirst()] else { return false }
                 return landingLosses[path[0]] < least
             }
@@ -191,6 +203,9 @@ final class SwipeWordDecoder: @unchecked Sendable {
         }
         if let landingLosses {
             rankingFirstKeys(&candidates, landingLosses: landingLosses, usesContext: usesContext)
+        }
+        if let lift {
+            rankingLastKeys(&candidates, lift: lift)
         }
         return candidates.sorted { $0.score > $1.score }
     }
@@ -221,6 +236,16 @@ final class SwipeWordDecoder: @unchecked Sendable {
         guard let letters = self.keys?.letters else { return nil }
         return settings.landing.flatMap {
             SwipeLandingKey.losses(path: path, keys: keys, letters: String(letters), settings: $0)
+        }
+    }
+
+    /// Which of the model's keys `path` lifts on and which lie far from its lift, on the keys
+    /// `keys` lays out (`SwipeLiftKey`); nil when the model has no lift settings, the lift does
+    /// not count, or the keys lack one of its letters.
+    func lift(path: [SwipeTouchSample], keys: KeyCenterMap) -> SwipeLiftKey.Lift? {
+        guard let letters = self.keys?.letters else { return nil }
+        return settings.lifting.flatMap {
+            SwipeLiftKey.lift(path: path, keys: keys, letters: String(letters), settings: $0)
         }
     }
 
@@ -279,6 +304,44 @@ final class SwipeWordDecoder: @unchecked Sendable {
                 ($0.best - $0.loss, $0.best, $1.word) > ($1.best - $1.loss, $1.best, $0.word)
             }
             for (entry, place) in zip(order, places) where place != entry.best {
+                for index in words[entry.word]! {
+                    let candidate = candidates[index]
+                    candidates[index] = SwipeCandidate(
+                        spelling: candidate.spelling,
+                        isPersonal: candidate.isPersonal,
+                        score: place + (candidate.score - entry.best),
+                        contextLift: candidate.contextLift
+                    )
+                }
+            }
+        }
+    }
+
+    /// Reorders the words of each set whose key paths differ only in their last key, by where the
+    /// swipe lifted (`SwipeLiftKey`): every word ending on one of `lift`'s far keys that ranks
+    /// above a word of the set ending on one of its near keys moves to just below the last such
+    /// word, the words it passes moving up, each word's spellings moving with it. The scores the
+    /// set holds stay the same, so every ranking outside it stays as scored.
+    private func rankingLastKeys(_ candidates: inout [SwipeCandidate], lift: SwipeLiftKey.Lift) {
+        let words = Dictionary(grouping: candidates.indices) { form(of: candidates[$0].spelling) }
+        var sets: [ArraySlice<Int>: [(word: String, lastKey: Int)]] = [:]
+        for word in words.keys {
+            guard let path = keyPath(of: word), let last = path.last else { continue }
+            sets[path.dropLast(), default: []].append((word, last))
+        }
+        for set in sets.values {
+            let ranked = set.map { member in
+                (word: member.word, lastKey: member.lastKey, best: words[member.word]!.map { candidates[$0].score }.max()!)
+            }.sorted { ($0.best, $1.word) > ($1.best, $0.word) }
+            guard let lastNear = ranked.lastIndex(where: { lift.nearKeys.contains($0.lastKey) }) else { continue }
+            let passed = ranked[..<lastNear].filter { lift.farKeys.contains($0.lastKey) }
+            guard passed.isEmpty == false else { continue }
+            let order = ranked[...lastNear].filter { lift.farKeys.contains($0.lastKey) == false } + passed + ranked[(lastNear + 1)...]
+            var previous = Double.infinity
+            for (entry, sortedPlace) in zip(order, ranked.map(\.best)) {
+                // Equal scores would leave the order to the final sort; each place is below the last.
+                let place = min(sortedPlace, previous.nextDown)
+                previous = place
                 for index in words[entry.word]! {
                     let candidate = candidates[index]
                     candidates[index] = SwipeCandidate(

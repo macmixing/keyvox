@@ -10,8 +10,8 @@ The bundled English model (`Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPred
 and `swipe.json`, no decoder) is run `r3-ft2`: the width-144 encoder `r3-w144-aug50-extra`
 after two ranking fine-tunes. Its `swipe_encoder.kvsw` is byte for byte the file
 `export_weights.py` writes for `r3-ft2` (SHA-256 `6aea857c…cdc6`). On swipe.futo.org's
-English test split it decodes 92.56% of swipes to the swiped word first, and 94.13% under the
-FUTO paper's rules (see "Results").
+English test split it decodes 92.55% of swipes to the swiped word first, and, measured before the
+lift rule, 94.13% under the FUTO paper's rules (see "Results").
 German, French, and Spanish bundle one encoder of their own, `r3-ft2` fine-tuned once more on
 swipes moved onto the keyboard's other letter layouts (see "Other typing languages").
 
@@ -231,6 +231,13 @@ The keyboard adds on top, all in `swipe.json` and chosen on validation with
 - the landing: words whose key paths differ only in their first key trade places by where
   the swipe landed (`landing`), the words before counted `firstKeyContextWeight`, 3, among
   them (2.5, 3, and 3.5 measured 92.86%, 92.87%, and 92.86%).
+- the lift: a word whose last key lies `farDistance`, 3 key pitches, or more from where the
+  swipe lifted never ranks above a word on its other keys ending on a key the swipe lifted on,
+  within `nearDistance`, 1 (`lifting`). On swipe.futo.org's training swipes nineteen in twenty
+  lifts lie within about one key pitch of their word's last key and one in three hundred three
+  or more. The training swipes hold 3 swipes of "hi" and about 10,300 of "he", and a loose swipe
+  from "h" lifting on "i" read as "he" before the rule. With it, validation and test top-1
+  measure 92.86% and 92.55%, against 92.87% and 92.56% without it.
 - `pruning.beam`, 200 key-path prefixes, which measured 92.80% where 100 measured 92.77%, at a
   median decode of 5.0 ms where 100 takes 3.6 ms.
 
@@ -287,6 +294,9 @@ before each swipe included, on the input `write_harness_swipes.py` writes, unles
 `evaluate.py`.
 
 ### The bundled model
+
+With the lift rule (`lifting`), the settings above measure 92.86% validation and 92.55% test
+top-1 (95.91% and 95.83% top-3, 96.59% and 96.58% top-10). The table below is from before it.
 
 At `fix/swipe-landing-key` 75a6339a (133,299-word lexicon), `r3-ft2` with the settings above:
 
@@ -385,7 +395,11 @@ row names.
   and 92.63% against 92.83%: it gives up swipes of common words as fast as the landing rule
   does, so it is not bundled and the fine-tune option was not kept.
 - **Other rankings.** On validation candidates, letting words that differ only in their last
-  key trade places by where the swipe lifts won 51 swipes and lost 143, and weighing the words
+  key trade places by where the swipe lifts won 51 swipes and lost 143; in the keyboard, each
+  such word losing a fifth of the natural log of how much less likely the lift is for its last
+  key, under a bell curve fit to the training swipes' lifts (spread 0.324 key pitches, 4%
+  strays), measured 92.87% validation top-1, as without it, a tenth 92.88%, and three tenths and
+  half 92.86% and 92.82%, so the lift rule above counts only lifts far from a last key. Weighing the words
   before more among words differing in their last key, in one middle key, or by one key at the
   end won and lost about as many swipes at small weights and lost more at larger ones, so none
   was built. With `r3-noaug`, a beam of 400 measured 0.02 points above 200 at a median decode
@@ -444,7 +458,8 @@ The paper decodes to its deployment lexicon (162,185 English entries) "extended 
 evaluation target vocabulary", and does not evaluate a context model. To compare with its
 Table 3 on those terms, the bundled model was measured with `KeyVoxTypingHarness
 swipe-accuracy` on all 49,970 English test swipes, with the bundled lexicon and with the
-lexicon extended the same way:
+lexicon extended the same way, before the lift rule (`lifting`); with it, the first row measures
+92.55% (95.83%, 96.58%):
 
 | Lexicon | Words before | Top-1 | Top-3 | Top-10 |
 | --- | --- | --- | --- | --- |
@@ -626,7 +641,7 @@ Top-1 pooled by language:
 German's bundled `g6` with its own scoring decodes 93.07% of its tune half and 91.06% of its test
 half first; with French's and Spanish's `k1`, the three pool to 93.92% and 92.21%.
 
-Beside them, English decodes 92.56% of its test split (95.84% top-3), and `r3-ft2` decodes
+Beside them, English decodes 92.55% of its test split (95.83% top-3), and `r3-ft2` decodes
 swipe-5's English swipes on QWERTZ 91.17% (759), AZERTY 94.79% (96), and Dvorak 96.98% (2,250),
 the same run's people on layouts it never trained on. The German lexicon holds 97.86% to 98.24% of
 the German swipes' words by layout, against English's 96.93% of its test split. A German word's key path needs

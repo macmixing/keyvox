@@ -21,6 +21,10 @@
     "spread": 0.228,
     "strayRate": 0.0056
   },
+  "lifting": {
+    "nearDistance": 1,
+    "farDistance": 3
+  },
   "loops": {
     "sampleRate": 60,
     "nearRadius": 1.2,
