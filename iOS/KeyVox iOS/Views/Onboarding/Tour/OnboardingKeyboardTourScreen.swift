@@ -9,6 +9,7 @@ struct OnboardingKeyboardTourScreen: View {
         static let sceneATextBoxSpacing: CGFloat = 20
         static let maximumDynamicTypeSize: DynamicTypeSize = .accessibility1
         static let topBarTitleSpacing: CGFloat = 8
+        static let boxGuidanceFadeDuration: Double = 0.2
     }
 
     private enum TourSceneDirection {
@@ -227,10 +228,14 @@ struct OnboardingKeyboardTourScreen: View {
                 }
                 .allowsHitTesting(false)
             } else if tourState.scene == .b, text.isEmpty {
-                // Leaves the moment dictated text lands in the box.
+                // Hidden until the keyboard comes up, then a quick fade in; leaves the moment
+                // dictated text lands in the box.
                 OnboardingKeyboardTourSceneBView.GuidanceView()
                     .padding(.horizontal, AppTheme.cardPadding)
                     .allowsHitTesting(false)
+                    .animation(.easeOut(duration: Metrics.boxGuidanceFadeDuration)) { guidance in
+                        guidance.opacity(keyboardObserver.isKeyboardVisible ? 1 : 0)
+                    }
             }
         }
         .frame(width: inputBarWidth(for: geometry))

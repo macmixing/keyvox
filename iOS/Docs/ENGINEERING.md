@@ -614,7 +614,7 @@ Rules:
 - scene A's video keeps its full size where that area is tall enough and shrinks to fit on shorter screens, so it never sits under the top bar
 - the top bar title stays centered while it fits beside Finish; at text sizes where it would not, it centers in the room left of Finish so the two never touch
 - scene B centers the animated logo in that space with "Tap the microphone & speak." above it; a hidden copy of the instruction below the logo keeps the logo centered while the instruction keeps its place
-- in scene B, "Tap again to transcribe." sits inside the text box, as scene A's Globe instruction does, and leaves the moment any text lands in the box
+- in scene B, "Tap again to transcribe." sits inside the text box, as scene A's Globe instruction does; it stays hidden until the keyboard comes up, then fades in quickly, and leaves the moment any text lands in the box
 - scene C centers the check mark and "You're all set" in that space
 - the final completion action is disabled until the user has both shown the KeyVox keyboard and completed a first non-empty transcription while the tour is active
 - stale old keyboard-ready state must not be enough to finish onboarding
