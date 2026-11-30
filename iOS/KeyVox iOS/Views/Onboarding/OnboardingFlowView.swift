@@ -8,6 +8,7 @@ struct OnboardingFlowView: View {
         case keyboardSetup
         case keyboardTour
         case dictationShortcutSetup
+        case keyboardLanguageSetup
     }
 
     @EnvironmentObject private var onboardingStore: OnboardingStore
@@ -26,6 +27,8 @@ struct OnboardingFlowView: View {
             return .keyboardTour
         } else if onboardingStore.shouldShowDictationShortcutSetupScreen {
             return .dictationShortcutSetup
+        } else if onboardingStore.shouldShowKeyboardLanguageSetupScreen {
+            return .keyboardLanguageSetup
         } else if onboardingStore.shouldShowKeyboardSetupScreen {
             return .keyboardSetup
         } else {
@@ -38,11 +41,14 @@ struct OnboardingFlowView: View {
     }
 
     private var initialRouteStack: [Route] {
-        if resolvedRoute == .keyboardSetup {
-            return [.dictationShortcutSetup, .keyboardSetup]
+        switch resolvedRoute {
+        case .keyboardLanguageSetup:
+            return [.dictationShortcutSetup, .keyboardLanguageSetup]
+        case .keyboardSetup:
+            return [.dictationShortcutSetup, .keyboardLanguageSetup, .keyboardSetup]
+        default:
+            return [resolvedRoute]
         }
-
-        return [resolvedRoute]
     }
 
     var body: some View {
@@ -88,7 +94,7 @@ struct OnboardingFlowView: View {
             OnboardingSetupScreen()
         case .dictationShortcutSetup:
             DictationShortcutSetupOnboardingView(
-                initialPage: routeStack.contains(.keyboardSetup)
+                initialPage: routeStack.contains(.keyboardLanguageSetup)
                     ? DictationShortcutSetupPage.finalPage
                     : .shortcutIntro,
                 hasRequestedShortcutInstallation: $hasRequestedShortcutInstallation,
@@ -97,9 +103,11 @@ struct OnboardingFlowView: View {
                     onboardingStore.returnToSetupFromDictationShortcutSetup()
                 },
                 onContinueToKeyboardSetup: {
-                    onboardingStore.continueToKeyboardSetup()
+                    onboardingStore.beginKeyboardLanguageSetup()
                 }
             )
+        case .keyboardLanguageSetup:
+            OnboardingKeyboardLanguagesScreen()
         case .keyboardSetup:
             OnboardingEnableKeyboardScreen()
         case .keyboardTour:
