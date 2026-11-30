@@ -2,7 +2,7 @@ import Foundation
 
 public struct LaughterNormalizer {
     private static let hyphenatedLaughterRegex = try? NSRegularExpression(
-        pattern: #"\b(?:ha)+(?:-(?:ha)+)+\b"#,
+        pattern: #"(?<![\w@-])(?<!\w\.)(?:ha)+(?:-(?:ha)+)+(?![\w@-])(?!\.\w)"#,
         options: [.caseInsensitive]
     )
     private static let laughterPairRegex = try? NSRegularExpression(
