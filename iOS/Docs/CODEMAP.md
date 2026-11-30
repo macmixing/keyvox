@@ -363,6 +363,7 @@ iOS/
 │   │   │   │   ├── AppTintedScrollIndicator.swift
 │   │   │   │   ├── AppTintedScrollView.swift
 │   │   │   │   ├── AppToolbarContent.swift
+│   │   │   │   ├── ScrollBottomHold.swift
 │   │   │   │   ├── SetupVideoCaptionView.swift
 │   │   │   │   └── ViewDidAppearObserver.swift
 │   │   │   ├── AppUpdatePrompt.swift
@@ -1666,10 +1667,11 @@ Packages/
   - `AppTabRouter` also opens the Settings tab at a page stack through `openSettings(path:)`, which `MainTabView` applies to the Settings navigation path.
 - `KeyVox iOS/Views/HomeTabView/`
   - Filesystem-grouped Home feature surface.
-  - `HomeTabView.swift` owns the weekly stats card, promotion carousel placement, last transcription card, Home-level state, and debug-only diagnostics.
-  - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height and the carousel's height follows the cards as they move, measured from its scroll position: a card over the page dots sets it, and a taller card beside them raises it as it nears them and lowers it as it leaves, so no card is cut off and none reaches the dots; the page dots follow the card that fills the carousel, and the shown card is kept when campaigns are added or removed. It shows a single campaign as a plain card.
+  - `HomeTabView.swift` owns the weekly stats card, promotion carousel placement, last transcription card, Home-level state, and debug-only diagnostics; it gives the carousel its height through a `ScrollBottomHold`, so Home stays still at the bottom while the carousel gets shorter.
+  - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height and the carousel's height follows the cards as they move, measured from its scroll position: a card over the page dots sets it, and a taller card beside them raises it as it nears them and lowers it as it leaves, so no card is cut off and none reaches the dots; the page dots follow the card that fills the carousel, given a height binding it reports its height there and shows the height it is given, and the shown card is kept when campaigns are added or removed. It shows a single campaign as a plain card.
   - `IOSPromotionCard.swift` renders one campaign supplied by `PromotionCenter` and performs its button, reporting its use to `PromotionCenter.recordAction(forCampaignID:)` first: a web action opens the page, a screen action goes through `IOSPromotionScreenOpener`. A `dismissible` campaign gets a close button in the card's corner, as on sheets, which hides it through `PromotionCenter.dismissCampaign(withID:)`, and its title wraps before that button; the card does not perform manifest selection or eligibility checks.
   - `KeyVox iOS/Views/Components/App/AppTintedScrollView.swift`, `KeyVox iOS/Views/Components/App/AppScrollMetrics.swift`, and `KeyVox iOS/Views/Components/App/AppTintedScrollIndicator.swift` own the reusable hidden-native-scroll-indicator wrapper and custom tinted scroll thumb used by Home scrollable text surfaces.
+  - `KeyVox iOS/Views/Components/App/ScrollBottomHold.swift` keeps an `AppScrollScreen` still while held content gets shorter: it adds the lost height after the end of the content, only as much as keeps the screen from moving, and gives it back as the screen scrolls up or the held content grows; the held content takes its height from it, so both change in the same update.
   - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.
   - `TTS/HomeTabView+TTSTransport.swift` owns the live transport ring, replay transport button, replay scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.

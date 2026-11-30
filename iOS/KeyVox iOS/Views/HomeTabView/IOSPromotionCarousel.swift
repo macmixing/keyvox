@@ -8,6 +8,9 @@ import SwiftUI
 /// is ever cut off and no card reaches the page dots.
 struct IOSPromotionCarousel: View {
     let campaigns: [PromotionCampaign]
+    /// When given, the carousel reports its height here and takes its displayed height from here,
+    /// so the screen around it can change in the same update.
+    let height: Binding<CGFloat?>?
     @State private var selectedCampaignID: String?
     /// Past the card's outline, so a neighboring card's edge never shows at the screen's edge.
     private static let offScreenAllowance: CGFloat = 4
@@ -22,8 +25,13 @@ struct IOSPromotionCarousel: View {
     /// The width of the page dots, centered below the carousel.
     @State private var dotsWidth: CGFloat = 0
 
-    init(campaigns: [PromotionCampaign], scheduledCampaignID: String?) {
+    init(
+        campaigns: [PromotionCampaign],
+        scheduledCampaignID: String?,
+        height: Binding<CGFloat?>? = nil
+    ) {
         self.campaigns = campaigns
+        self.height = height
         _selectedCampaignID = State(initialValue: scheduledCampaignID ?? campaigns.first?.id)
     }
 
@@ -74,13 +82,13 @@ struct IOSPromotionCarousel: View {
                 }
                 .scrollTargetLayout()
                 // Pins the cards to the top, so a taller neighbor only overflows at the bottom.
-                .frame(height: carouselHeight, alignment: .top)
+                .frame(height: displayedHeight, alignment: .top)
             }
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
             .scrollPosition(id: $selectedCampaignID)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
-            .frame(height: carouselHeight)
+            .frame(height: displayedHeight)
             // Clips only the sides, at the screen's margin past the carousel, so a waiting card never
             // shows where more of the screen lies on one side, such as beside a sidebar. A card is
             // never cut off at the top or bottom; a taller card sliding beside the dots reaches past
@@ -94,6 +102,10 @@ struct IOSPromotionCarousel: View {
                 geometry.visibleRect
             } action: { _, rect in
                 visibleRect = rect
+                height?.wrappedValue = carouselHeight
+            }
+            .onChange(of: carouselHeight, initial: true) { _, newHeight in
+                height?.wrappedValue = newHeight
             }
             .onAppear {
                 showSelectedCard(with: scroller)
@@ -124,6 +136,11 @@ struct IOSPromotionCarousel: View {
         guard let selectedCampaignID, !newIDs.contains(selectedCampaignID), !newIDs.isEmpty else { return }
         let oldIndex = oldIDs.firstIndex(of: selectedCampaignID) ?? 0
         self.selectedCampaignID = newIDs[min(oldIndex, newIDs.count - 1)]
+    }
+
+    /// The height the carousel shows: its own, or the one it was given.
+    private var displayedHeight: CGFloat? {
+        height.map { $0.wrappedValue ?? carouselHeight } ?? carouselHeight
     }
 
     /// The distance from the carousel's edge to the screen's edge.
