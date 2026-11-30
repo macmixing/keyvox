@@ -172,6 +172,9 @@ struct MainTabView: View {
                     )
                 }
             }
+                // Pages round their corners while they slide between screens; this fills
+                // what shows through with the app background instead of the tab's black backing.
+                .background(AppTheme.screenBackground.ignoresSafeArea())
                 .tabItem {
                     Label(String(localized: "Settings", comment: "Name of the app's Settings tab, used as its screen title."), systemImage: "gearshape.fill")
                 }
