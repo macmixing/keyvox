@@ -65,6 +65,7 @@ nonisolated enum UserDefaultsKeys {
         static let onboardingDictationLanguage = "KeyVox.App.OnboardingDictationLanguage"
         static let hasPendingKeyboardTour = "KeyVox.App.HasPendingKeyboardTour"
         static let hasPendingDictationShortcutSetup = "KeyVox.App.HasPendingDictationShortcutSetup"
+        static let hasPendingKeyboardLanguageSetup = "KeyVox.App.HasPendingKeyboardLanguageSetup"
         static let hasSeenDictationShortcutSetup = "KeyVox.App.HasSeenDictationShortcutSetup"
         static let dismissedDictationModelUpdatePromptID = "KeyVox.App.DismissedDictationModelUpdatePromptID"
         static let hasSeenKeyVoxSpeakIntro = "KeyVox.App.HasSeenKeyVoxSpeakIntro"

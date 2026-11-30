@@ -4,9 +4,9 @@ import KeyVoxTypingLanguageCatalog
 /// The languages the KeyVox keyboard types in, in the order its space bar switches through them,
 /// each with its letter layout: what the user saved in the KeyVox app, kept to the languages the
 /// keyboard bundles. Nothing saved, or nothing saved the keyboard still bundles, gives the bundled
-/// language the app was written in, or the first bundled language when it lacks that one. A saved
-/// layout the language does not offer gives the language's default layout. Shared by the KeyVox app
-/// and the keyboard extension.
+/// language iOS shows KeyVox in (`systemFallbackLanguage`), or the first bundled language when it
+/// lacks that one. A saved layout the language does not offer gives the language's default layout.
+/// Shared by the KeyVox app and the keyboard extension.
 nonisolated struct KeyboardTypingLanguageSelection: Equatable {
     /// One selected language.
     struct Language: Equatable {
@@ -49,6 +49,14 @@ nonisolated struct KeyboardTypingLanguageSelection: Equatable {
                 letterLayouts: language.letterLayouts
             )
         }
+    }
+
+    /// The language iOS shows this bundle in, picked from the user's preferred languages among the
+    /// bundle's localizations, such as `es-419` for Spanish (Mexico), else the language it was
+    /// written in. The app and the keyboard extension ship the same localizations, so both resolve
+    /// the same language.
+    static var systemFallbackLanguage: String? {
+        Bundle.main.preferredLocalizations.first ?? Bundle.main.developmentLocalization
     }
 
     /// The identifiers of the selected languages, in space-bar order.

@@ -191,7 +191,7 @@ final class KeyboardAppSettingsStore {
             savedLanguages: defaults?.stringArray(forKey: UserDefaultsKeys.keyboardTypingLanguages) ?? [],
             savedLetterLayouts: defaults?.dictionary(forKey: UserDefaultsKeys.keyboardLetterLayouts) as? [String: String] ?? [:],
             catalog: catalog,
-            fallbackLanguage: Bundle.main.developmentLocalization
+            fallbackLanguage: KeyboardTypingLanguageSelection.systemFallbackLanguage
         )
     }
 

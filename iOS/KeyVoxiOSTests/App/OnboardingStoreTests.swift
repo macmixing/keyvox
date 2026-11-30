@@ -378,6 +378,133 @@ struct OnboardingStoreTests {
         #expect(store.shouldShowKeyboardTourScreen == false)
     }
 
+    @Test func leavingShortcutSetupShowsKeyboardLanguageSetup() {
+        let defaults = makeDefaults()
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [:])
+        )
+
+        store.beginDictationShortcutSetup()
+        store.beginKeyboardLanguageSetup()
+
+        #expect(store.hasPendingDictationShortcutSetup == false)
+        #expect(store.hasPendingKeyboardLanguageSetup)
+        #expect(store.hasPendingKeyboardTour == false)
+        #expect(store.shouldShowDictationShortcutSetupScreen == false)
+        #expect(store.shouldShowKeyboardLanguageSetupScreen)
+        #expect(store.shouldShowKeyboardSetupScreen == false)
+        #expect(defaults.object(forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup) as? Bool == true)
+    }
+
+    @Test func leavingForcedShortcutSetupShowsKeyboardLanguageSetup() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: UserDefaultsKeys.App.hasCompletedOnboarding)
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [
+                RuntimeFlags.forceDictationShortcutSetupEnvironmentKey: "1"
+            ])
+        )
+
+        store.beginKeyboardLanguageSetup()
+
+        #expect(store.isForceDictationShortcutSetupLaunch == false)
+        #expect(store.shouldShowOnboarding)
+        #expect(store.shouldShowKeyboardLanguageSetupScreen)
+    }
+
+    @Test func continuingFromKeyboardLanguageSetupShowsKeyboardSetup() {
+        let defaults = makeDefaults()
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [:])
+        )
+
+        store.beginKeyboardLanguageSetup()
+        store.continueToKeyboardSetup()
+
+        #expect(store.hasPendingKeyboardLanguageSetup == false)
+        #expect(store.hasPendingKeyboardTour)
+        #expect(store.shouldShowKeyboardLanguageSetupScreen == false)
+        #expect(store.shouldShowKeyboardSetupScreen)
+        #expect(defaults.object(forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup) as? Bool == false)
+    }
+
+    @Test func returningFromKeyboardSetupShowsKeyboardLanguageSetup() {
+        let defaults = makeDefaults()
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [:])
+        )
+
+        store.recordPendingKeyboardTour()
+        store.beginKeyboardLanguageSetup()
+
+        #expect(store.hasPendingKeyboardTour == false)
+        #expect(store.shouldShowKeyboardSetupScreen == false)
+        #expect(store.shouldShowKeyboardLanguageSetupScreen)
+    }
+
+    @Test func returningFromKeyboardLanguageSetupShowsShortcutSetup() {
+        let defaults = makeDefaults()
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [:])
+        )
+
+        store.beginKeyboardLanguageSetup()
+        store.beginDictationShortcutSetup()
+
+        #expect(store.hasPendingKeyboardLanguageSetup == false)
+        #expect(store.shouldShowKeyboardLanguageSetupScreen == false)
+        #expect(store.shouldShowDictationShortcutSetupScreen)
+    }
+
+    @Test func pendingKeyboardLanguageSetupResumesOnNextLaunch() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup)
+
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [:])
+        )
+
+        #expect(store.hasPendingKeyboardLanguageSetup)
+        #expect(store.shouldShowKeyboardLanguageSetupScreen)
+    }
+
+    @Test func forcedOnboardingIgnoresPendingKeyboardLanguageSetup() {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup)
+
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [
+                RuntimeFlags.forceOnboardingEnvironmentKey: "1"
+            ])
+        )
+
+        #expect(store.hasPendingKeyboardLanguageSetup == false)
+        #expect(store.shouldShowKeyboardLanguageSetupScreen == false)
+        #expect(store.shouldShowWelcomeScreen)
+    }
+
+    @Test func completingOnboardingClearsKeyboardLanguageSetup() {
+        let defaults = makeDefaults()
+        let store = OnboardingStore(
+            defaults: defaults,
+            runtimeFlags: RuntimeFlags(environment: [:])
+        )
+        store.beginKeyboardLanguageSetup()
+
+        store.completeOnboarding()
+
+        #expect(store.hasPendingKeyboardLanguageSetup == false)
+        #expect(store.shouldShowOnboarding == false)
+        #expect(defaults.object(forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup) as? Bool == false)
+    }
+
     private func makeDefaults() -> UserDefaults {
         let suiteName = "OnboardingStoreTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

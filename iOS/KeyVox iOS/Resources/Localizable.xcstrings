@@ -2537,6 +2537,41 @@
         }
       }
     },
+    "Choose more than one to switch between them from the keyboard anytime." : {
+      "comment" : "Description under the keyboard Languages setting, shown in the KeyVox app's keyboard Languages settings and during onboarding: choosing several typing languages lets the user switch between them from the KeyVox keyboard whenever they want. \"them\" refers to the languages.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle mehrere Sprachen aus, um die Sprache jederzeit über die Tastatur zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige más de uno para cambiar de idioma desde el teclado cuando quieras."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige más de uno para cambiar de idioma desde el teclado cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez-en plusieurs pour passer de l’une à l’autre depuis le clavier à tout moment."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez-en plusieurs pour passer de l’une à l’autre depuis le clavier à tout moment."
+          }
+        }
+      }
+    },
     "Choose the language KeyVox uses for dictation." : {
       "comment" : "Description under the dictation Language setting when Whisper is the active model. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -2638,6 +2673,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Choisissez la voix installée que KeyVox utilise pour lire le texte copié."
+          }
+        }
+      }
+    },
+    "Choose your keyboard languages" : {
+      "comment" : "Title of the onboarding screen, before the user turns on the KeyVox keyboard, that chooses the languages and letter layouts the keyboard types in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle deine Tastatursprachen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas de tu teclado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas de tu teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues de votre clavier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues de votre clavier"
           }
         }
       }
@@ -2748,7 +2818,7 @@
       }
     },
     "Continue" : {
-      "comment" : "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.\nButton on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the dictation shortcut setup.",
+      "comment" : "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.\nButton on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding keyboard languages screen that moves on to keyboard setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the dictation shortcut setup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10622,6 +10692,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Payez une fois et gardez les Vibes."
+          }
+        }
+      }
+    },
+    "Pick the languages your keyboard types in and the layout for each. You can change this anytime in Settings." : {
+      "comment" : "Instructions on the onboarding keyboard languages screen. Settings is the KeyVox app's Settings tab.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle die Sprachen, in denen deine Tastatur schreibt, und das Layout für jede. Du kannst das jederzeit in den Einstellungen ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas en los que escribe tu teclado y la disposición de cada uno. Puedes cambiarlo cuando quieras en Ajustes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los idiomas en los que escribe tu teclado y la disposición de cada uno. Puedes cambiarlo cuando quieras en Configuración."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues dans lesquelles votre clavier écrit et la mise en page de chacune. Vous pouvez modifier ce choix à tout moment dans les Réglages."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les langues dans lesquelles votre clavier écrit et la disposition de chacune. Vous pouvez modifier ce choix à tout moment dans les Réglages."
           }
         }
       }
