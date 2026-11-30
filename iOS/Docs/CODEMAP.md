@@ -577,6 +577,7 @@ iOS/
 │   │   ├── KeyboardReturnKeyStyle.swift
 │   │   ├── KeyboardState.swift
 │   │   ├── KeyboardStyle.swift
+│   │   ├── KeyboardSuggestionTitlePlacement.swift
 │   │   ├── KeyboardSymbolLayout.swift
 │   │   ├── KeyboardTopRowAccessoryLayout.swift
 │   │   ├── KeyboardToolbarMode.swift
@@ -610,6 +611,7 @@ iOS/
 │       │   ├── KeyboardSpeakButton.swift
 │       │   ├── KeyboardSwipeTrailView.swift
 │       │   ├── KeyboardSuggestionBarView.swift
+│       │   ├── KeyboardSuggestionWordButton.swift
 │       │   └── KeyboardVibesButton.swift
 │       └── Emoji/
 │           ├── KeyboardEmojiCategoryBar+Scrub.swift
@@ -715,6 +717,7 @@ iOS/
 │   │   │   ├── KeyboardPredictionCoordinatorTests.swift
 │   │   │   ├── KeyboardRescuedDictationStoreTests.swift
 │   │   │   ├── KeyboardSpaceLanguageSlideTests.swift
+│   │   │   ├── KeyboardSuggestionTitlePlacementTests.swift
 │   │   │   ├── KeyboardSwipeSpacingTests.swift
 │   │   │   ├── KeyboardSwipeTestPath.swift
 │   │   │   ├── KeyboardToolbarModeTests.swift
@@ -2000,6 +2003,8 @@ Packages/
   - What the accent key shows (`KeyboardAccentKeyLabel`), and the key model showing it, which the key grid's pages apply beside the letter case.
 - `KeyVox Keyboard/Core/KeyboardScreenShape.swift`
   - Decides landscape from whether the keyboard's scene is wider than it is tall rather than from the interface orientation.
+- `KeyVox Keyboard/Core/KeyboardSuggestionTitlePlacement.swift`
+  - Where a suggestion word too long for its slot sits, as on Apple's keyboard: its end against the slot's trailing inset and its beginning past the slot's leading edge, and where its fade out toward that edge starts and ends; a word that fits gets no placement.
 - `KeyVox Keyboard/Core/KeyboardSymbolLayout.swift`
   - Defines the letter page (its letter rows from `KeyboardLetterRows`), the number and alternate symbol pages, and the number pad page, whether a page shows the toolbar (`showsToolbar`, every page but the number pad) and keeps the toolbar's row (`keepsToolbarRow`, also while the emoji page or search is open), the key kinds, whether a key edits the text, and their titles, symbols, and accessibility labels, the Compact Keys rows, the emoji search's bottom row, the field's bottom row and return key look, and the bottom-row variants without the emoji key or with the globe key.
 - `KeyVox Keyboard/Core/KeyboardTopRowAccessoryLayout.swift`
@@ -2055,7 +2060,9 @@ Packages/
 - `KeyVox Keyboard/Views/Components/KeyboardHeldKeyPopupView.swift`
   - Renders a held key's popup cells from the package's `HeldKeyPopupLayout`, highlighting the cell under the finger.
 - `KeyVox Keyboard/Views/Components/KeyboardSuggestionBarView.swift`
-  - Leading, primary, and trailing suggestion slots, the autocorrection in a heavier weight, up to three emoji splitting the trailing slot, each emoji drawn through `KeyboardEmojiGlyphView`, a soft glow in the keys' label color baked into the picture of an emoji that would blend into its key, taps that select an item, and long presses that report it instead; a rescued dictation as one suggestion across the whole bar, truncated at the end, in place of the slots; and blank suggestions, as on the keys, while the space bar is a trackpad.
+  - Leading, primary, and trailing suggestion slots, each a `KeyboardSuggestionWordButton`, the autocorrection in a heavier weight, up to three emoji splitting the trailing slot, each emoji drawn through `KeyboardEmojiGlyphView`, a soft glow in the keys' label color baked into the picture of an emoji that would blend into its key, taps that select an item, and long presses that report it instead; a rescued dictation as one suggestion across the whole bar, truncated at the end, in place of the slots; and blank suggestions, as on the keys, while the space bar is a trackpad.
+- `KeyVox Keyboard/Views/Components/KeyboardSuggestionWordButton.swift`
+  - One word slot of the suggestion bar: leaves a word that fits where the button's own layout centers it, and moves a word too long for the slot where `KeyboardSuggestionTitlePlacement` puts it, showing its end, with a gradient mask on its title fading its beginning out toward the slot's leading edge and hiding what lies past it, with no ellipsis.
 - `KeyVox Keyboard/Views/FullAccessView.swift`
   - Full-screen keyboard-only instructional view shown when the user needs to enable Full Access.
 
@@ -2182,7 +2189,7 @@ Packages/
 - `KeyVoxiOSTests/Core/Audio/`
   - Audio input preference resolution and stop-time capture processing.
 - `KeyVoxiOSTests/Core/Keyboard/`
-  - Keyboard dictation control, latest-insertion change behavior, deterministic paragraph/list/Caps formatting, controller presentation lifecycle coverage, toolbar warning precedence, interaction haptics, text insertion behavior, letter-case shift state, the letter rows each of the typing language's letter layouts draws, held-delete word deletion, typing-memory reset and per-language typing memory, an existing English memory file loading unchanged, emoji category memory and styles, emoji grid, search, and picker geometry, emoji drawability, and cursor-trackpad helpers, the space-bar swipe that switches typing languages, and the key flip's wave timing.
+  - Keyboard dictation control, latest-insertion change behavior, deterministic paragraph/list/Caps formatting, controller presentation lifecycle coverage, toolbar warning precedence, interaction haptics, text insertion behavior, letter-case shift state, the letter rows each of the typing language's letter layouts draws, held-delete word deletion, typing-memory reset and per-language typing memory, an existing English memory file loading unchanged, emoji category memory and styles, emoji grid, search, and picker geometry, emoji drawability, and cursor-trackpad helpers, the space-bar swipe that switches typing languages, the key flip's wave timing, and where a suggestion word too long for its slot sits and fades.
   - The test target compiles every keyboard source except the keyboard's `Info.plist`, its `InfoPlist.xcstrings`, and privacy manifest.
 - `KeyVoxiOSTests/Core/TTS/`
   - Deterministic copied-text playback coverage for PocketTTS engine runtime lifecycle, TTS manager lifecycle handoff rules, system playback integration, and buffering policy behavior.
