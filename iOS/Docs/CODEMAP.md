@@ -1850,7 +1850,7 @@ Packages/
 - `KeyVox Keyboard/App/KeyboardViewController+RescuedDictation.swift`
   - Offers a dictation finished in the background after its keyboard went away: shows it across the suggestion bar when the keyboard appears or when it arrives, inserts it on tap, and, once it has been on screen, stops offering it when the user types, deletes, or picks an emoji, or when the keyboard is dismissed.
 - `KeyVox Keyboard/App/KeyboardViewController+Split.swift`
-  - The split keyboard's state where the keyboard is now, from the display, landscape, and the saved Split Keyboard setting and split-or-joined choice (`KeyboardSplitState`), and saving a split or join the two-finger gesture asks for before the UI updates with the gesture to follow.
+  - The split keyboard's state where the keyboard is now, from the display, landscape, and the saved Split Keyboard setting and split-or-joined choice (`KeyboardSplitState`), and saving a split or join the two-finger gesture asks for, with the light interaction haptic a change of typing language plays, before the UI updates with the gesture to follow.
 - `KeyVox Keyboard/App/KeyboardViewController+Swipe.swift`
   - Swipe typing: turns the key grid's swiping on where the field's typing traits allow it and the keyboard is not split, plays a letter key's press haptic when a swipe ends, ends a typed word in progress as space would while leaving a word just swiped in as it is, hands a swipe's path and the shift state to the prediction coordinator, and inserts the decoded word through the typing session; hands over a swipe still being decoded before any key, suggestion, or held-delete word deletion acts.
 - `KeyVox Keyboard/App/KeyboardViewController+Typing.swift`
@@ -1994,7 +1994,7 @@ Packages/
 - `KeyVox Keyboard/Core/Input/KeyboardSplitGesture.swift`
   - Two fingers splitting (spreading) or joining (pinching) the keyboard, with where each half's finger began and how far it was dragged, so the keys can follow it.
 - `KeyVox Keyboard/Core/Input/KeyboardSplitGestureDetector.swift`
-  - Tells the split gesture from two thumbs typing: watches two fingers only when the second lands within 0.3 seconds of the first, and makes the gesture once both move sideways in opposite directions, more sideways than up or down, each at least 0.3 key pitches, and the space between them changes by at least 0.9; a third finger or a lift ends the watch, and nothing is watched after the gesture until every finger lifts.
+  - Tells the split gesture from two thumbs typing: watches two fingers only when the second lands within 0.3 seconds of the first, and makes the gesture once both move sideways in opposite directions, more sideways than up or down, each at least 0.3 key pitches, and the space between them changes by at least 0.9; says the fingers have started the gesture once each has moved 0.1 pitches that way, until the watch ends; a third finger or a lift ends the watch, and nothing is watched after the gesture until every finger lifts.
 - `KeyVox Keyboard/Core/Text/KeyboardInsertionSpacingCoordinator.swift`
   - Converts the iOS preceding-text snapshot into shared composition context and delegates leading-spacing policy to `KeyVoxTextComposition`.
 - `KeyVox Keyboard/Core/Text/KeyboardInsertionCapitalizationCoordinator.swift`
@@ -2083,7 +2083,7 @@ Packages/
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+Touches.swift`
   - Multi-finger key handling: each finger is followed separately, characters type on lift or as soon as another finger lands, delete repeats while held, a held space bar becomes the cursor trackpad, a finger sliding sideways across the space bar switches the typing language in place of typing a space while the keyboard has more than one and the emoji search is closed, holding `#+=` requests Compact Keys, holding a key with held-key characters opens its popup, and the globe's touches go to the system input-mode list; where the keyboard may split, two fingers spreading apart or pinching together split or join it and type nothing.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+Split.swift`
-  - The split keyboard on the key grid: lays the page out split or joined, sets the toolbar slots' middle gap, reports a tap on a key's second copy as a tap on the first, and follows fingers for the split gesture, holding a second finger's character back until the fingers show whether they are typing and dropping it once they split or join the keyboard.
+  - The split keyboard on the key grid: lays the page out split or joined, sets the toolbar slots' middle gap, reports a tap on a key's second copy as a tap on the first, and follows fingers for the split gesture, holding a second finger's character back until the fingers show whether they are typing and dropping it once they split or join the keyboard; takes the key bubbles away, and keeps bubbles and held keys' popups from showing, once the fingers have started the gesture, and lets every key go, no longer looking pressed, once they make it.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+SplitFlip.swift`
   - Flips the keys and the toolbar views above them into their split or joined places, each half after its finger's drag, or fades them through an empty keyboard with Reduce Motion.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+Swipe.swift`
@@ -2097,7 +2097,7 @@ Packages/
   - One built-and-kept page of key rows per symbol page, keys mode, emoji-search row, emoji key, globe, field keys, and, for the letter page, letter layout combination, and whether it is shown where the keyboard may split, with its row-geometry helpers, so switching pages never rebuilds a page already shown.
   - A page that may split lays its rows out by `KeyboardSplitRowPlan`, joined or split, holds the hidden second copy of each key shown in both halves, and while split puts the number pad at the grid's right edge, or its left in the left-handed layout.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyTouchSession.swift`
-  - One finger's key, typed location, current location, timestamp, rollover state, and, while it may become or is a swipe, its path, its trail, and, once it lifts undecided, where its word would have gone.
+  - One finger's key, typed location, current location, timestamp, rollover state, whether its key looks pressed, and, while it may become or is a swipe, its path, its trail, and, once it lifts undecided, where its word would have gone.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyView.swift`
   - Renders one key with two alternating labels so case switches only show and hide labels, the space bar's code of the language the keyboard types in (`KeyboardLanguageCodeLabel`) at its bottom right in the key's label color while the keyboard has more than one language, read by VoiceOver as the space bar's value by the language's full name, a number pad digit's letters under it on keys tall enough as shown on screen, judging a key under Display Zoom by its size before the zoom shrinks it, and the blue action look; draws no per-key blur and gives its shadow an explicit rounded path.
 - `KeyVox Keyboard/Views/Components/KeyboardLanguageCodeLabel.swift`
