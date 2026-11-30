@@ -1,3 +1,4 @@
+import KeyVoxPredictiveKeyboard
 import UIKit
 
 enum KeyboardTopRowAccessorySlot: Int, CaseIterable {
@@ -31,13 +32,42 @@ final class KeyboardKeyGridView: UIView {
     var onNextKeyboardTouch: ((UIView, UIEvent) -> Void)?
     var onCompactKeysRequested: (() -> Bool)?
     var onSpaceTrackpadEvent: ((KeyboardSpaceTrackpadEvent) -> Void)?
+    /// Called with one place forward or back when a finger slid sideways across the space bar
+    /// (`KeyboardSpaceLanguageSlide`), in place of typing a space.
+    var onSpaceLanguageSlide: ((Int) -> Void)?
     /// Letter key frames whenever the letter page lays out differently.
     var onCharacterGeometryChange: (([KeyboardCharacterKeyGeometry], CGSize) -> Void)?
+    /// Called with a swipe's path, in this view's coordinates, the moment its finger lifts or
+    /// another finger lands, and, for a finger held undecided, where its word would have gone when
+    /// it lifted (`swipePlace`).
+    var onSwipeEnded: (([SwipeTouchSample], KeyboardSwipePlace?) -> Void)?
+    /// Where a swiped word would go now, read when a finger lifts undecided.
+    var swipePlace: (() -> KeyboardSwipePlace?)?
+    /// Whether a finger sliding across the letter keys may swipe a word; while false, the swipe
+    /// gate never runs and every touch is a key press.
+    var allowsSwipeTyping = false {
+        didSet {
+            guard allowsSwipeTyping != oldValue, allowsSwipeTyping == false else { return }
+            cancelSwipeTracking()
+        }
+    }
+    /// Decides which fingers on the letter keys are swiping (`SwipeGate`).
+    var swipeGate = SwipeGate<ObjectIdentifier>()
+    /// Fingers that lifted right after meeting the swipe threshold at speed: taps when another
+    /// finger lands soon, swipes otherwise.
+    var undecidedSwipeSessions: [ObjectIdentifier: KeyboardKeyTouchSession] = [:]
+    /// The distance between neighboring letter key centers across a row, in points.
+    private(set) var letterKeyPitch: CGFloat = 0
+    let swipeTrailView = KeyboardSwipeTrailView()
 
-    /// Every page shown so far, kept so showing it again does not build it again.
+    /// Every page shown so far in the letter layout showing, and the pages every layout shares,
+    /// kept so showing one again does not build it again.
     private var pages: [KeyboardKeyGridPage.Layout: KeyboardKeyGridPage] = [:]
     private var currentPage: KeyboardKeyGridPage?
+    /// The key flip that shows a change of typing language, while it plays.
+    private let keyFlipTransition = KeyboardKeyFlipTransition()
     private var rowSpacing = KeyboardStyle.keyboardRowSpacing
+    private var displayZoomScale: CGFloat = 1
     private let topRowAccessoryReferenceStack = UIStackView()
     private var topRowAccessoryReferenceViews: [UIView] = []
     private var topRowAccessoryReferenceHeightConstraint: NSLayoutConstraint?
@@ -62,7 +92,11 @@ final class KeyboardKeyGridView: UIView {
     /// Whether holding the space bar turns the keyboard into a trackpad for the cursor; the emoji
     /// search has no cursor to move.
     var allowsSpaceTrackpad = true
+    /// Whether sliding across the space bar switches the typing language, as while the keyboard has
+    /// more than one; never in the emoji search, whose space bar types into the search.
+    var allowsSpaceLanguageSlide = false
     private(set) var letterCase: KeyboardLetterCase = .lowercase
+    private(set) var accentKeyLabel: KeyboardAccentKeyLabel?
     private(set) var isKeyboardEnabled = true
     weak var popupContainerView: UIView?
     weak var popupOwnerKeyView: KeyboardKeyView?
@@ -108,6 +142,30 @@ final class KeyboardKeyGridView: UIView {
         showPage()
     }
 
+    /// The short code of the language the keyboard types in and its full name, shown on the space
+    /// bar of every page that shows, or nil to show none.
+    var languageCode: (code: String, name: String)? {
+        didSet { showLanguageCode() }
+    }
+
+    private func showLanguageCode() {
+        keyViews.first { $0.model.kind == .space }?.showLanguageCode(languageCode?.code, name: languageCode?.name)
+    }
+
+    /// Shows the letter keys in the layout the keyboard types in now, building its page the first
+    /// time, and reports the letter key frames again, since a new language's suggestions start
+    /// without them even when its layout is the same. The keys showing turn over into the new
+    /// ones in a wave going `flipDirection` (`KeyboardKeyFlipTransition`); the new keys take
+    /// touches from the start. The pages drawn in another layout are let go once the keys have
+    /// turned, so the keys of one layout are held at a time.
+    func showCurrentLetterLayout(flipDirection: KeyboardKeyFlipWave.Direction) {
+        lastReportedCharacterGeometry = []
+        let outgoingPage = currentPage
+        showPage()
+        guard let outgoingPage else { return }
+        flipKeys(from: outgoingPage, direction: flipDirection)
+    }
+
     func setReturnKeyEnabled(_ enabled: Bool) {
         guard enabled != isReturnKeyEnabled else { return }
         isReturnKeyEnabled = enabled
@@ -124,6 +182,13 @@ final class KeyboardKeyGridView: UIView {
         guard letterCase != self.letterCase else { return }
         self.letterCase = letterCase
         currentPage?.apply(letterCase: letterCase, isTrackpadModeActive: spaceTrackpadController.isActive)
+    }
+
+    /// Shows the accent key as `label` says, or as the letter layout draws it when nil.
+    func setAccentKeyLabel(_ label: KeyboardAccentKeyLabel?) {
+        guard label != accentKeyLabel else { return }
+        accentKeyLabel = label
+        currentPage?.apply(accentKeyLabel: label, isTrackpadModeActive: spaceTrackpadController.isActive)
     }
 
     /// Whether the keys are hidden while another page shows in the grid's place; the grid keeps
@@ -153,16 +218,21 @@ final class KeyboardKeyGridView: UIView {
     }
 
     func resetInteractionState() {
+        cancelSwipeTracking()
         touchSessions.removeAll()
         trackpadOriginKeyView = nil
         popupOwnerKeyView = nil
-        _ = spaceTrackpadController.cancel()
+        let hadTrackpad = spaceTrackpadController.cancel()
         compactKeysHoldController.cancel()
         deleteRepeatController.cancel()
         popupView.dismiss()
         cancelHeldKey()
         for keyView in keyViews {
             keyView.resetVisualState()
+        }
+        // The toolbar leaves trackpad mode with the keys, not at its next refresh.
+        if hadTrackpad {
+            onSpaceTrackpadEvent?(.cancelled)
         }
     }
 
@@ -186,6 +256,12 @@ final class KeyboardKeyGridView: UIView {
         currentPage?.view.spacing = spacing
     }
 
+    /// Gives the keys of the page showing, and of every page shown after it, the Display Zoom.
+    func setDisplayZoomScale(_ scale: CGFloat) {
+        displayZoomScale = scale
+        currentPage?.keyViews.forEach { $0.displayZoomScale = scale }
+    }
+
     func topRowKeyView(for slot: KeyboardTopRowAccessorySlot) -> UIView? {
         guard topRowAccessoryReferenceViews.indices.contains(slot.rawValue) else {
             return nil
@@ -196,7 +272,15 @@ final class KeyboardKeyGridView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let isLandscape = KeyboardScreenShape.isWide(self)
-        currentPage?.updateRowLayouts(isLandscape: isLandscape)
+        currentPage?.updateRowLayouts(
+            isLandscape: isLandscape,
+            numberPadWidth: KeyboardNumberPadGeometry.width(
+                gridWidth: bounds.width,
+                screenWidth: window?.windowScene?.coordinateSpace.bounds.width ?? bounds.width,
+                isLandscape: isLandscape
+            ),
+            gridWidth: bounds.width
+        )
         reportCharacterGeometryIfNeeded()
     }
 
@@ -304,11 +388,62 @@ final class KeyboardKeyGridView: UIView {
             referenceHeightConstraint,
         ])
 
+        swipeTrailView.frame = bounds
+        swipeTrailView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(swipeTrailView)
         configureTouchRouter()
+    }
+
+    /// Turns the keys of `outgoingPage` over into those of the page showing, which may be the
+    /// same page, while the keys are on screen; with Reduce Motion they crossfade. The pages of
+    /// other letter layouts are let go once the flip ends, or at once when there is none.
+    private func flipKeys(from outgoingPage: KeyboardKeyGridPage, direction: KeyboardKeyFlipWave.Direction) {
+        guard let page = currentPage, window != nil, isContentHidden == false, bounds.isEmpty == false else {
+            releasePagesOfOtherLetterLayouts()
+            return
+        }
+        // The wave reaches each key by where it lies, so the new keys are laid out first.
+        layoutIfNeeded()
+        settleLayout(of: page)
+        if outgoingPage !== page {
+            outgoingPage.view.isHidden = false
+        }
+        keyFlipTransition.run(
+            outgoing: outgoingPage.keyViews,
+            incoming: page.keyViews,
+            in: self,
+            direction: direction,
+            reduceMotion: UIAccessibility.isReduceMotionEnabled
+        ) { [weak self, weak outgoingPage] in
+            guard let self else { return }
+            if let outgoingPage, outgoingPage !== self.currentPage {
+                outgoingPage.view.isHidden = true
+            }
+            self.releasePagesOfOtherLetterLayouts()
+        }
+    }
+
+    /// Lets go of the pages drawn in a letter layout other than the one the keyboard types in now,
+    /// apart from the page showing, which a key flip about to start may still turn over.
+    private func releasePagesOfOtherLetterLayouts() {
+        let letterLayout = KeyboardLetterRows.current.layoutIdentifier
+        for (layout, page) in pages where layout.letterLayout.map({ $0 != letterLayout }) == true && page !== currentPage {
+            page.view.removeFromSuperview()
+            pages[layout] = nil
+        }
+    }
+
+    /// Lays out `page`'s rows and their keys now. They lay out after this view, so until then
+    /// their frames are from the previous layout pass.
+    private func settleLayout(of page: KeyboardKeyGridPage) {
+        page.view.layoutIfNeeded()
+        page.view.arrangedSubviews.forEach { $0.layoutIfNeeded() }
     }
 
     /// Shows the page for the current layout, building it the first time it is needed.
     private func showPage() {
+        // A key flip still playing ends here, so its leaving page is hidden before pages change.
+        keyFlipTransition.finish()
         cancelAllTouches()
         let layout = KeyboardKeyGridPage.Layout(
             symbolPage: symbolPage,
@@ -316,7 +451,8 @@ final class KeyboardKeyGridView: UIView {
             isEmojiSearch: isEmojiSearch,
             showsEmojiKey: showsEmojiKey,
             showsNextKeyboardKey: showsNextKeyboardKey,
-            fieldKeys: fieldKeys
+            fieldKeys: fieldKeys,
+            letterLayout: symbolPage == .letters ? KeyboardLetterRows.current.layoutIdentifier : nil
         )
         let page = pages[layout] ?? makePage(for: layout)
         if page !== currentPage {
@@ -325,7 +461,10 @@ final class KeyboardKeyGridView: UIView {
             currentPage = page
         }
         page.view.spacing = rowSpacing
+        page.keyViews.forEach { $0.displayZoomScale = displayZoomScale }
         page.apply(letterCase: letterCase, isTrackpadModeActive: spaceTrackpadController.isActive)
+        page.apply(accentKeyLabel: accentKeyLabel, isTrackpadModeActive: spaceTrackpadController.isActive)
+        showLanguageCode()
         updateAllKeyStates()
         setNeedsLayout()
     }
@@ -334,6 +473,7 @@ final class KeyboardKeyGridView: UIView {
         let page = KeyboardKeyGridPage(layout: layout, letterCase: letterCase, keyGridView: self)
         page.view.isHidden = true
         insertSubview(page.view, belowSubview: topRowAccessoryReferenceStack)
+        bringSubviewToFront(swipeTrailView)
         NSLayoutConstraint.activate([
             page.view.leadingAnchor.constraint(equalTo: leadingAnchor),
             page.view.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -346,10 +486,8 @@ final class KeyboardKeyGridView: UIView {
 
     private func reportCharacterGeometryIfNeeded() {
         guard symbolPage == .letters else { return }
-        // Rows and their keys lay out after this view, so settle both first or the frames
-        // read below are from the previous layout pass.
-        currentPage?.view.layoutIfNeeded()
-        currentPage?.view.arrangedSubviews.forEach { $0.layoutIfNeeded() }
+        // Settled first, or the frames read below are from the previous layout pass.
+        currentPage.map(settleLayout(of:))
         let geometry = keyViews.compactMap { keyView -> KeyboardCharacterKeyGeometry? in
             guard case let .character(value) = keyView.model.kind,
                   value.count == 1,
@@ -366,6 +504,9 @@ final class KeyboardKeyGridView: UIView {
               geometry.allSatisfy({ $0.frame.width > 0 && $0.frame.height > 0 }),
               geometry != lastReportedCharacterGeometry else { return }
         lastReportedCharacterGeometry = geometry
+        letterKeyPitch = KeyCenterMap(
+            geometry: geometry.map { PredictionKeyGeometry(character: $0.character, frame: $0.frame) }
+        ).pitch.width
         onCharacterGeometryChange?(geometry, bounds.size)
     }
 }

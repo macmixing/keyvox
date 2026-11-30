@@ -259,7 +259,11 @@ final class AppServiceRegistry {
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0",
             defaults: defaults,
             usesBundledManifest: MacRuntimeFlags.useLocalPromotionManifest,
-            previewCampaignID: MacRuntimeFlags.promotionPreviewCampaignID
+            previewCampaignID: MacRuntimeFlags.promotionPreviewCampaignID,
+            usedCampaignOptions: PromotionUsedCampaignOptions(
+                showsUsedCampaigns: MacRuntimeFlags.showUsedPromotions,
+                resetValue: MacRuntimeFlags.resetUsedPromotions
+            )
         )
     }
 }

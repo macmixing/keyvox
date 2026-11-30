@@ -18,6 +18,8 @@ final class KeyboardKeyView: UIView {
     /// The letters under a number pad digit, laid out by hand under the raised title.
     private let subtitleLabel = UILabel()
     private var titleCenterYConstraints: [NSLayoutConstraint] = []
+    /// The language the space bar switched to, added the first time it shows.
+    private var languageCodeLabel: KeyboardLanguageCodeLabel?
     private lazy var borderRenderer = KeyboardRoundedBorderRenderer(containerView: backgroundView)
 
     private(set) var model: KeyboardKeyModel
@@ -51,6 +53,15 @@ final class KeyboardKeyView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// How much the Display Zoom shrinks the keyboard's sizes, below 1 under Display Zoom; a number
+    /// pad key shows its letters by the size it shows at, which the zoom changes.
+    var displayZoomScale: CGFloat = 1 {
+        didSet {
+            guard displayZoomScale != oldValue else { return }
+            setNeedsLayout()
+        }
     }
 
     override func layoutSubviews() {
@@ -115,6 +126,7 @@ final class KeyboardKeyView: UIView {
         borderRenderer.strokeColor = effectiveBorderColor.cgColor
         titleLabels.forEach { $0.textColor = colors.foreground }
         subtitleLabel.textColor = colors.foreground
+        languageCodeLabel?.setColor(colors.foreground)
         imageView.tintColor = colors.foreground
 
         let shadow = state == .pressed ? KeyboardStyle.pressedKeyShadow : KeyboardStyle.keyShadow
@@ -233,6 +245,29 @@ final class KeyboardKeyView: UIView {
         })
     }
 
+    /// Shows the short code of the language the keyboard types in at the key's bottom right, or
+    /// nothing when `code` is nil; VoiceOver, which reads the key as one item, reads the language's
+    /// full name as the key's value while the code shows.
+    func showLanguageCode(_ code: String?, name: String?) {
+        accessibilityValue = code == nil ? nil : name
+        guard code != nil || languageCodeLabel != nil else { return }
+        let label = languageCodeLabel ?? makeLanguageCodeLabel()
+        label.show(code: code)
+    }
+
+    private func makeLanguageCodeLabel() -> KeyboardLanguageCodeLabel {
+        let label = KeyboardLanguageCodeLabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.setColor(titleLabels[0].textColor ?? KeyboardStyle.keyLabelColor)
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -KeyboardStyle.languageCodeTrailingInset),
+            label.lastBaselineAnchor.constraint(equalTo: bottomAnchor, constant: -KeyboardStyle.languageCodeBaselineInset),
+        ])
+        languageCodeLabel = label
+        return label
+    }
+
     /// Shows `title`, in the label already holding it if one does, otherwise in the label not
     /// showing, so the title it replaces stays ready for the next switch back.
     private func showTitle(_ title: NSAttributedString?) {
@@ -248,10 +283,12 @@ final class KeyboardKeyView: UIView {
     }
 
     /// Raises a number pad digit's title and puts its letters under it, on keys tall enough for
-    /// both; shorter keys, such as in landscape on iPhone, show the digit alone.
+    /// both; shorter keys, such as in landscape on iPhone, show the digit alone. Under Display Zoom a
+    /// key is judged by the size it shows at, as the zoom enlarges it.
     private func layoutSubtitle() {
         let showsSubtitle = model.subtitle != nil
             && bounds.height >= KeyboardStyle.numberPadSubtitleMinimumKeyHeight
+                * displayZoomScale
         let titleOffset = showsSubtitle ? -bounds.height * KeyboardStyle.numberPadTitleRaise : 0
         for constraint in titleCenterYConstraints where constraint.constant != titleOffset {
             constraint.constant = titleOffset
@@ -317,7 +354,7 @@ final class KeyboardKeyView: UIView {
         case .disabled:
             return (
                 fill: KeyboardStyle.keyTintColor(
-                    model.usesSpecialKeyFill ? KeyboardStyle.specialKeyDisabledFillColor : KeyboardStyle.keyDisabledFillColor
+                    model.isSpecialKey ? KeyboardStyle.specialKeyDisabledFillColor : KeyboardStyle.keyDisabledFillColor
                 ),
                 border: KeyboardStyle.keyDisabledBorderColor,
                 foreground: KeyboardStyle.keyDisabledLabelColor
@@ -325,7 +362,7 @@ final class KeyboardKeyView: UIView {
         case .normal:
             return (
                 fill: KeyboardStyle.keyTintColor(
-                    model.usesSpecialKeyFill ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
+                    model.isSpecialKey ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
                 ),
                 border: KeyboardStyle.keyBorderColor,
                 foreground: KeyboardStyle.keyLabelColor
@@ -333,7 +370,7 @@ final class KeyboardKeyView: UIView {
         case .pressed:
             return (
                 fill: KeyboardStyle.keyTintColor(
-                    model.usesSpecialKeyFill ? KeyboardStyle.specialKeyPressedFillColor : KeyboardStyle.keyPressedFillColor
+                    model.isSpecialKey ? KeyboardStyle.specialKeyPressedFillColor : KeyboardStyle.keyPressedFillColor
                 ),
                 border: KeyboardStyle.keyPressedBorderColor,
                 foreground: KeyboardStyle.keyLabelColor
@@ -341,7 +378,7 @@ final class KeyboardKeyView: UIView {
         case .trackpadActive:
             return (
                 fill: KeyboardStyle.keyTintColor(
-                    model.usesSpecialKeyFill ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
+                    model.isSpecialKey ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
                 ),
                 border: .clear,
                 foreground: KeyboardStyle.keyLabelColor

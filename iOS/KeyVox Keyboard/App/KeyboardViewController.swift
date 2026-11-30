@@ -3,6 +3,7 @@ import KeyVoxCore
 import KeyVoxEmoji
 import KeyVoxKeyboardThemes
 import KeyVoxPredictiveKeyboard
+import KeyVoxStyleRewrite
 import UIKit
 
 final class KeyboardViewController: UIInputViewController {
@@ -14,6 +15,7 @@ final class KeyboardViewController: UIInputViewController {
     let interactionHaptics = KeyboardInteractionHaptics()
     let indicatorDriver = AudioIndicatorDriver()
     let appSettingsStore = KeyboardAppSettingsStore()
+    let rescuedDictationStore = KeyboardRescuedDictationStore()
     let startRecordingURL = URL(string: "keyvoxios://record/start")
     let startTTSURL = URL(string: "keyvoxios://tts/start")
     let openDictionaryURL = URL(string: "keyvoxios://tab/dictionary")
@@ -38,14 +40,45 @@ final class KeyboardViewController: UIInputViewController {
         },
         isPeriodShortcutEnabled: { [weak self] in
             self?.typingTraits.allowsPeriodShortcut ?? true
+        },
+        // A swipe's word goes in before anything typed after it, and where it goes stays known.
+        willEdit: { [weak self] in
+            self?.finishPendingSwipe()
+        },
+        didEdit: { [weak self] in
+            self?.predictionCoordinator.textWasEdited()
         }
     )
+    /// The one connection to the Transcription AU extension, shared by dictation and by restyles
+    /// made while the containing app's session is not running.
+    lazy var transcriptionAUClient = KeyboardTranscriptionAUClient()
     lazy var dictationChangeController = KeyboardDictationChangeController(
         textInputController: textInputController,
-        appSettingsStore: appSettingsStore
+        appSettingsStore: appSettingsStore,
+        audioUnitClient: transcriptionAUClient
+    )
+    lazy var standaloneDictation = KeyboardStandaloneDictation(
+        capture: KeyboardMicrophoneCapture(mount: { [weak self] captureView in
+            guard let self else { return }
+            self.view.addSubview(captureView)
+            KeyboardPresentationViewRegistry.register(captureView, mountedBy: self)
+        }, microphoneSelection: KeyboardMicrophoneSelection(
+            prefersBuiltInMicrophone: { [appSettingsStore] in
+                appSettingsStore.prefersBuiltInMicrophone
+            }
+        )),
+        audioUnitClient: transcriptionAUClient,
+        rescuedDictationStore: rescuedDictationStore,
+        isAvailableProvider: { [weak self] in
+            self?.hasFullAccess ?? false
+        },
+        selectedVibeIdentifierProvider: { [appSettingsStore] in
+            appSettingsStore.selectedVibeStyle.styleIdentifier
+        }
     )
     lazy var dictationController = KeyboardDictationController(
         ipcManager: ipcManager,
+        standaloneDictation: standaloneDictation,
         scheduleAction: keyboardMainQueueScheduler,
         openContainingApp: { [weak self] url in
             self?.containingAppLauncher.open(url)
@@ -82,10 +115,13 @@ final class KeyboardViewController: UIInputViewController {
     /// Checked when the keyboard comes on screen; see `KeyboardInstalledModels`.
     var installedModels = KeyboardInstalledModels.check()
     lazy var predictionCoordinator = KeyboardPredictionCoordinator(
-        memory: KeyboardTypingMemory.shared.memory,
+        memory: KeyboardTypingMemory.current.memory,
         textBeforeCursor: { [weak self] in self?.textDocumentProxy.documentContextBeforeInput },
         selectedText: { [weak self] in self?.textDocumentProxy.selectedText },
-        textAfterCursor: { [weak self] in self?.textDocumentProxy.documentContextAfterInput }
+        textAfterCursor: { [weak self] in self?.textDocumentProxy.documentContextAfterInput },
+        documentIdentifier: { [weak self] in
+            self.flatMap { KeyboardDocumentIdentifier.read(from: $0.textDocumentProxy) }
+        }
     )
     var typingTraits = KeyboardTypingTraits.standard
     /// Whether the keyboard appeared and has yet to read the field, which waits for the system to
@@ -105,6 +141,10 @@ final class KeyboardViewController: UIInputViewController {
     }
     var symbolPage: KeyboardSymbolPage = .letters {
         didSet {
+            if symbolPage.keepsToolbarRow(emojiPanel: emojiPanel)
+                != oldValue.keepsToolbarRow(emojiPanel: emojiPanel) {
+                updatePrimaryViewHeight()
+            }
             updateUI()
         }
     }
@@ -123,11 +163,28 @@ final class KeyboardViewController: UIInputViewController {
             updateUI()
         }
     }
+    /// How much Display Zoom enlarges the keyboard, read on each layout pass; the keys' heights
+    /// shrink by it so the keyboard takes the same part of the screen as with Display Zoom off.
+    var displayZoom = KeyboardDisplayZoom.none {
+        didSet {
+            guard displayZoom != oldValue else { return }
+            updatePrimaryViewHeight()
+            updateUI()
+        }
+    }
     /// The kind of display the keyboard is on, read on each layout pass; keys are taller on an
     /// open foldable's inner display in landscape, and on iPad.
     var display = KeyboardDisplay.standard {
         didSet {
             guard display != oldValue else { return }
+            // A numbers-only field moves between the number pad and the numbers page as the
+            // keyboard moves between a display that shows the number pad and one that does not.
+            if typingTraits.fieldKeys.numberPad != nil, display.showsNumberPad != oldValue.showsNumberPad {
+                applyOpeningLayout(
+                    prefersNumberPage: typingTraits.prefersNumberPage,
+                    opensNumberPad: fieldOpensNumberPad
+                )
+            }
             updatePrimaryViewHeight()
             updateUI()
         }
@@ -193,12 +250,21 @@ final class KeyboardViewController: UIInputViewController {
     var popupOverlayView: UIView?
     var fullAccessView: FullAccessView?
     var cursorTrackpadInteractor = KeyboardCursorTrackpadInteractor()
-    var isTrackpadModeActive = false
+    /// The key grid owns whether the space bar is a trackpad, so the toolbar can never outlive it.
+    var isTrackpadModeActive: Bool {
+        rootContainerView?.keyGridView.spaceTrackpadController.isActive ?? false
+    }
     var extensionHostIsActive = true
     var hostWillResignActiveObserver: NSObjectProtocol?
     var hostDidBecomeActiveObserver: NSObjectProtocol?
     var hasConfiguredControllerBindings = false
     var isPresentationBound = false
+    /// Whether the suggestion bar is offering a rescued dictation in this presentation.
+    var isShowingRescuedDictation = false
+    /// Whether the offered rescued dictation has been on screen, which it must have been before
+    /// typing or dismissing the keyboard stops offering it.
+    var hasShownRescuedDictation = false
+    var rescuedDictationObserver: NSObjectProtocol?
     var transcriptionLandingStartedAt: Date?
 
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
@@ -211,6 +277,11 @@ final class KeyboardViewController: UIInputViewController {
         configureDictationBehavior()
     }
 
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        KeyboardEmojiGlyphRenderer.shared.purge()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .clear
@@ -218,7 +289,7 @@ final class KeyboardViewController: UIInputViewController {
         configureTraitChangeObservation()
         configureHostLifecycleObservers()
         configureControllerBindingsIfNeeded()
-        KeyboardTypingMemory.shared.onLearnedVocabularyChange = { [weak self] in
+        KeyboardTypingMemory.onCurrentLearnedVocabularyChange = { [weak self] in
             self?.learnedVocabularyDidChange()
         }
         KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: hasFullAccess)
@@ -233,13 +304,14 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillLayoutSubviews()
         isLandscape = KeyboardScreenShape.isWide(view)
         display = KeyboardDisplay.resolve(in: traitCollection)
+        displayZoom = KeyboardDisplayZoom.resolve(for: view.window?.windowScene?.screen)
         showsNextKeyboardKey = needsInputModeSwitchKey
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         extensionHostIsActive = true
-        KeyboardTypingMemory.shared.adoptResetIfNeeded()
+        KeyboardTypingMemory.current.adoptResetIfNeeded()
         // Opens as the user's settings say until the field is read, which can still ask for 123.
         applyOpeningLayout(prefersNumberPage: appSettingsStore.opensOnNumberPage)
         // The field is read once the system hands over its document state, which it ends with
@@ -248,7 +320,9 @@ final class KeyboardViewController: UIInputViewController {
         // new one, so a read before then, even on a later main-thread turn, can reach freed
         // memory.
         awaitsFieldState = true
+        predictionCoordinator.leaveField()
         preparePresentationIfNeeded()
+        adoptTypingLanguageSettings()
         installedModels = KeyboardInstalledModels.check()
         KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: hasFullAccess)
         configureDictationBehavior()
@@ -286,6 +360,8 @@ final class KeyboardViewController: UIInputViewController {
         // The system keyboard ends its emoji search when it goes away.
         leaveEmojiSearch()
         guard extensionHostIsActive else { return }
+        // The field is read again only once the next appearance's field state is handed over.
+        predictionCoordinator.leaveField()
         deactivatePresentationBindings()
     }
 
@@ -299,6 +375,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     deinit {
+        removeRescuedDictationObserver()
         stopPresentationUpdates()
         emojiDeleteRepeatController.cancel()
         removeHostLifecycleObservers()
@@ -317,7 +394,7 @@ final class KeyboardViewController: UIInputViewController {
         }
 
         let heightConstraint = view.heightAnchor.constraint(equalToConstant: keyboardHeight)
-        heightConstraint.priority = .required
+        heightConstraint.priority = .required - 1
         heightConstraint.isActive = true
         primaryHeightConstraint = heightConstraint
     }
@@ -334,10 +411,16 @@ final class KeyboardViewController: UIInputViewController {
         emojiPanel == .closed ? keysMode : .full
     }
 
-    /// The keyboard's height, taller by the search results while searching emoji.
+    /// The keyboard's height, taller by the search results while searching emoji, and shorter by
+    /// the toolbar's row on the number pad while the emoji page is closed.
     private var keyboardHeight: CGFloat {
-        layoutKeysMode.keyboardHeight(isLandscape: isLandscape, display: display)
-            + (emojiPanel == .searching ? KeyboardEmojiSearchGeometry.addedKeyboardHeight : 0)
+        layoutKeysMode.keyboardHeight(
+            isLandscape: isLandscape,
+            display: display,
+            zoom: displayZoom,
+            showsToolbar: symbolPage.keepsToolbarRow(emojiPanel: emojiPanel)
+        )
+            + (emojiPanel == .searching ? KeyboardEmojiSearchGeometry.addedKeyboardHeight(sizeScale: displayZoom.sizeScale) : 0)
     }
 
     private func configureTraitChangeObservation() {
@@ -395,8 +478,10 @@ final class KeyboardViewController: UIInputViewController {
             keysMode: layoutKeysMode,
             isLandscape: isLandscape,
             display: display,
+            displayZoom: displayZoom,
             offersPredictions: typingTraits.showsSuggestions && fieldHasLetters && isLastDictationUntouched == false
                 && emojiPanel == .closed,
+            showsRescuedDictation: isShowingRescuedDictation && emojiPanel == .closed,
             isCapsLockEnabled: isCapsLockEnabled,
             isDictationCapsApplied: dictationChangeController.displayedCapsTransformApplied,
             isDictationCapsUppercase: dictationChangeController.displayedCapsTextIsUppercase,
@@ -417,6 +502,7 @@ final class KeyboardViewController: UIInputViewController {
             isTrackpadModeActive: isTrackpadModeActive
         )
         applyLetterCase()
+        noteRescuedDictationVisibility()
         if toolbarMode != .fullAccessWarning {
             setFullAccessInstructionsPresented(false)
         }
@@ -510,11 +596,13 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc
     func handleMicTap() {
+        // A dictation waits until a restyle or other change to the latest one has landed.
+        guard !dictationChangeController.isApplyingChange else { return }
         interactionHaptics.emitMediumIfEnabled()
         switch keyboardState {
         case .speaking, .pausedSpeaking:
             ttsController.handlePlaybackControlTap()
-        case .idle, .waitingForApp, .dictationStartFailed, .preparingPlayback, .recording, .transcribing:
+        case .idle, .waitingForApp, .startingDictation, .dictationStartFailed, .preparingPlayback, .recording, .transcribing:
             dictationController.handleMicTap()
         }
     }
@@ -522,6 +610,7 @@ final class KeyboardViewController: UIInputViewController {
     @objc
     func handleSpeakTap() {
         guard keyboardState != .waitingForApp,
+              keyboardState != .startingDictation,
               keyboardState != .recording,
               keyboardState != .transcribing else { return }
         interactionHaptics.emitMediumIfEnabled()
@@ -666,18 +755,17 @@ final class KeyboardViewController: UIInputViewController {
 
     @discardableResult
     func handleKeyActivation(_ keyActivation: KeyboardKeyActivation) -> Bool {
+        finishPendingSwipe()
         if emojiPanel == .searching, let handled = handleEmojiSearchActivation(keyActivation) {
             return handled
         }
         let activation = resolveContestedTap(keyActivation)
         let kind = activation.kind
+        if kind.editsText {
+            dismissRescuedDictation()
+        }
         if kind == .emoji {
             openEmojiPage()
-            return true
-        }
-        if kind == .numberPadNextKeyboard {
-            keypressHaptics.emitKeypressIfEnabled()
-            advanceToNextInputMode()
             return true
         }
         if kind == .restoreFullKeyboard {
@@ -728,7 +816,6 @@ final class KeyboardViewController: UIInputViewController {
     func handleSpaceTrackpadEvent(_ event: KeyboardSpaceTrackpadEvent) {
         switch event {
         case .began:
-            isTrackpadModeActive = true
             cursorTrackpadInteractor.begin()
             updateUI()
         case let .moved(delta, timestamp):
@@ -741,7 +828,6 @@ final class KeyboardViewController: UIInputViewController {
             )
             handleTypingContextChange()
         case .ended, .cancelled:
-            isTrackpadModeActive = false
             cursorTrackpadInteractor.end()
             updateUI()
         }
@@ -758,8 +844,15 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func handleTranscriptionReady(_ text: String) {
-        let artifactID = KeyVoxIPCBridge.latestTranscriptionID()
-        let styleIdentifier = KeyVoxIPCBridge.latestTranscriptionStyleIdentifier()
+        insertDictation(
+            text,
+            artifactID: KeyVoxIPCBridge.latestTranscriptionID(),
+            styleIdentifier: KeyVoxIPCBridge.latestTranscriptionStyleIdentifier()
+        )
+    }
+
+    /// Inserts a dictation's transcript and records it for the keyboard's dictation controls.
+    func insertDictation(_ text: String, artifactID: UUID?, styleIdentifier: String?) {
         guard let insertion = textInputController.insertTranscriptionWithResult(text) else {
             return
         }

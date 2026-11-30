@@ -6,6 +6,41 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.0] - 2026-11-23
+
+A new live detector follows speech in audio as it is captured, so recording indicators can react to a voice instead of loudness.
+
+### Includes
+
+- Added `LiveVoiceActivityDetector`, which reads live 16 kHz mono audio one Silero window at a time, keeps the model's memory between windows, and reports the latest speech probability.
+- Ran the live detector on one CPU thread with a `reset()` that clears the model's memory and any partial window between captures.
+- Shared the bundled Silero model location between `VoiceActivityDetector` and `LiveVoiceActivityDetector`.
+- Limited whisper.cpp's console output to warnings and errors for the process once a live detector is created, since each window's detection pass logs informational lines.
+- Built the live detector only with the Apple whisper.cpp runtime, which provides the streaming detection calls it needs; the Android runtime builds the package without it.
+
+### Notes
+
+- `1.2.0` is a minor release because it adds the public `LiveVoiceActivityDetector` API; the existing `VoiceActivityDetector` API is unchanged.
+
+---
+
+## [1.1.2] - 2026-11-21
+
+The Apple speech runtime now loads its Metal kernels prebuilt instead of compiling them in each new process.
+
+### Includes
+
+- Replaced the downloaded upstream b5130 Apple XCFramework with one built from the same release source by `Artifacts/build-whisper-xcframework.sh`, vendored in `Artifacts/whisper.xcframework`.
+- Compiled the Metal kernels ahead of time into `default.metallib` and `ggml-tensor.metallib` inside each framework slice, so a new process with empty caches no longer compiles the kernel source on its first whisper.cpp use, including the CPU-only voice activity detector.
+- Left out the bfloat16 kernels, as ggml's own precompiled build does; whisper.cpp at this release creates no bfloat16 tensors.
+- Kept every other upstream build option and the `ios-arm64`, `ios-arm64_x86_64-simulator`, and `macos-arm64_x86_64` slices.
+
+### Notes
+
+- `1.1.2` is a patch-level runtime packaging change and does not change the public `KeyVoxVoiceActivity` API.
+
+---
+
 ## [1.1.1] - 2026-09-18
 
 The Apple speech runtime now uses the upstream Whisper.cpp v1.9.4 engine.

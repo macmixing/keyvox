@@ -21,8 +21,14 @@ enum KeyboardLayoutGeometry {
 
             if widthConstraints.count != targetWidths.count {
                 NSLayoutConstraint.deactivate(widthConstraints)
+                // The widths follow the grid's width only once the grid lays out, so after the
+                // grid resizes they can briefly ask for more or less than the row holds. Just
+                // below required, they give way then instead of forcing Auto Layout to break a
+                // key's constraints, which can leave its engine unable to remove the key later.
                 widthConstraints = zip(keyViews, targetWidths).map { keyView, width in
-                    keyView.widthAnchor.constraint(equalToConstant: width)
+                    let constraint = keyView.widthAnchor.constraint(equalToConstant: width)
+                    constraint.priority = .required - 1
+                    return constraint
                 }
                 NSLayoutConstraint.activate(widthConstraints)
                 return
@@ -60,43 +66,44 @@ enum KeyboardLayoutGeometry {
         }
     }
 
-    /// The letter page's middle row: nine top-row-width keys inset half a key on each side.
-    final class LetterSecondRowLayout: RowLayout {
-        func update(isLandscape _: Bool) {
+    /// A letter row of the letter page (`KeyboardLetterRows`): a letter key is as wide as the
+    /// grid's width split among `layoutWidth` letter keys, and every other key, inset, and extra
+    /// gap is that many letter keys wide, gaps included.
+    final class LetterRowLayout: RowLayout {
+        private let row: KeyboardLetterRows.Row
+        private let layoutWidth: CGFloat
+
+        init(keyGridView: KeyboardKeyGridView, rowStack: UIStackView, row: KeyboardLetterRows.Row, layoutWidth: CGFloat) {
+            self.row = row
+            self.layoutWidth = layoutWidth
+            super.init(keyGridView: keyGridView, rowStack: rowStack)
+        }
+
+        func update() {
             guard let keyGridView, let rowStack else { return }
 
             let spacing = KeyboardStyle.keySpacing
             let rowWidth = keyGridView.bounds.width
-            let topRowKeyWidth = (rowWidth - (spacing * 9)) / 10
-            let horizontalInset = (topRowKeyWidth + spacing) / 2
-            guard topRowKeyWidth > 0 else { return }
+            let letterKeyWidth = (rowWidth - (spacing * (layoutWidth - 1))) / layoutWidth
+            guard letterKeyWidth > 0 else { return }
+            let keyPitch = letterKeyWidth + spacing
 
-            rowStack.isLayoutMarginsRelativeArrangement = true
-            rowStack.directionalLayoutMargins = NSDirectionalEdgeInsets(
-                top: 0,
-                leading: horizontalInset,
-                bottom: 0,
-                trailing: horizontalInset
-            )
-            applyLayout(expectedKeyCount: 9, targetWidths: Array(repeating: topRowKeyWidth, count: 9))
-        }
-    }
-
-    /// The letter page's shift row: shift and delete flank seven top-row-width letters.
-    final class LetterThirdRowLayout: RowLayout {
-        func update(isLandscape _: Bool) {
-            guard let keyGridView else { return }
-
-            let spacing = KeyboardStyle.keySpacing
-            let rowWidth = keyGridView.bounds.width
-            let topRowKeyWidth = (rowWidth - (spacing * 9)) / 10
-            let specialKeyWidth = (topRowKeyWidth * 1.5) + (spacing * 0.5)
-            guard topRowKeyWidth > 0 else { return }
-
-            let targetWidths = [specialKeyWidth]
-                + Array(repeating: topRowKeyWidth, count: 7)
-                + [specialKeyWidth]
-            applyLayout(expectedKeyCount: 9, targetWidths: targetWidths)
+            if row.leadingInset > 0 || row.trailingInset > 0 {
+                rowStack.isLayoutMarginsRelativeArrangement = true
+                rowStack.directionalLayoutMargins = NSDirectionalEdgeInsets(
+                    top: 0,
+                    leading: keyPitch * row.leadingInset,
+                    bottom: 0,
+                    trailing: keyPitch * row.trailingInset
+                )
+            }
+            for (keyView, extraSpacing) in zip(rowStack.arrangedSubviews, row.extraSpacing) where extraSpacing > 0 {
+                rowStack.setCustomSpacing(spacing + (keyPitch * extraSpacing), after: keyView)
+            }
+            let targetWidths = row.keys.map { key in
+                (letterKeyWidth * key.widthUnits) + (spacing * (key.widthUnits - 1))
+            }
+            applyLayout(expectedKeyCount: row.keys.count, targetWidths: targetWidths)
         }
     }
 
@@ -203,15 +210,19 @@ enum KeyboardLayoutGeometry {
     /// The number pad's bottom row in its three columns: zero and delete under the last two, the
     /// first left empty, or holding the decimal separator, or the globe, or both side by side.
     final class NumberPadBottomRowLayout: RowLayout {
-        func update(isLandscape _: Bool) {
-            guard let keyGridView, let rowStack else { return }
+        /// Sizes the row to the pad's columns across `padWidth`.
+        func update(padWidth: CGFloat) {
+            guard let rowStack else { return }
 
             let spacing = KeyboardStyle.keySpacing
-            let columnWidth = (keyGridView.bounds.width - (spacing * 2)) / 3
+            let columnWidth = (padWidth - (spacing * 2)) / 3
             guard columnWidth > 0 else { return }
 
             let keyCount = rowStack.arrangedSubviews.count
             let leadingInset = keyCount == 2 ? columnWidth + spacing : 0
+            // The row sits at the keyboard's bottom edge, over the home indicator in landscape;
+            // margins that took in the safe area there would shorten its keys.
+            rowStack.insetsLayoutMarginsFromSafeArea = false
             rowStack.isLayoutMarginsRelativeArrangement = true
             rowStack.directionalLayoutMargins = NSDirectionalEdgeInsets(
                 top: 0,

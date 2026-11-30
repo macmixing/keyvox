@@ -33,6 +33,8 @@ final class KeyboardRootView: UIView {
     private let contentStack = UIStackView()
     private let mainStack = UIStackView()
     private var mainStackTopConstraint: NSLayoutConstraint?
+    /// Constraints whose constants shrink by the Display Zoom, with their constants without it.
+    private var zoomScaledConstraints: [(constraint: NSLayoutConstraint, constant: CGFloat)] = []
     /// The search field sits at the top of the keyboard on the emoji page, and over the results
     /// while searching.
     private var emojiSearchFieldAtTopConstraint: NSLayoutConstraint?
@@ -52,6 +54,7 @@ final class KeyboardRootView: UIView {
     private var suggestionBarLeadingConstraint: NSLayoutConstraint?
     private var suggestionBarTrailingConstraint: NSLayoutConstraint?
     private var isLeftHandedLayoutEnabled = false
+    private var displayZoom = KeyboardDisplayZoom.none
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -139,6 +142,7 @@ final class KeyboardRootView: UIView {
         let isLandscape = KeyboardScreenShape.isWide(self)
         topRowAccessoryLayoutGeometry?.update(
             isLandscape: isLandscape,
+            displayZoom: displayZoom,
             showsVibesButton: showsVibesButton,
             isLeftHandedLayoutEnabled: isLeftHandedLayoutEnabled
         )
@@ -181,10 +185,47 @@ final class KeyboardRootView: UIView {
         emojiSearchFieldView.isHidden = panel == .closed
         emojiSearchFieldView.isSearching = isSearching
         emojiSearchResultsView.isHidden = isSearching == false
-        mainStackTopConstraint?.constant = KeyboardStyle.topPadding
-            + (isSearching ? KeyboardEmojiSearchGeometry.addedKeyboardHeight : 0)
         emojiSearchFieldAtTopConstraint?.isActive = isSearching == false
         emojiSearchFieldOverResultsConstraint?.isActive = isSearching
+    }
+
+    /// How far below the keyboard's top the toolbar's row sits: lower by the search results while
+    /// searching emoji, or above the keyboard's top, out of sight, on a page without the toolbar,
+    /// so the keys sit where the row would. The row stays in the stack, as hiding it would ask its
+    /// fixed-height controls to fit a row of no height. Under Display Zoom the padding and the row
+    /// shrink by the zoom.
+    private func mainStackTopInset(emojiPanel: KeyboardEmojiPanel, showsToolbarRow: Bool) -> CGFloat {
+        (KeyboardStyle.topPadding - (showsToolbarRow ? 0 : KeyboardStyle.toolbarRowHeight))
+            * displayZoom.sizeScale
+            + (emojiPanel == .searching ? KeyboardEmojiSearchGeometry.addedKeyboardHeight(sizeScale: displayZoom.sizeScale) : 0)
+    }
+
+    /// Keeps `constraint` shrinking its constant by the Display Zoom.
+    private func scalesWithZoom(_ constraint: NSLayoutConstraint) -> NSLayoutConstraint {
+        zoomScaledConstraints.append((constraint, constraint.constant))
+        return constraint
+    }
+
+    /// Shrinks the toolbar's row, the space under it, the keyboard's bottom padding, the emoji
+    /// page, the emoji search's field and results and the gaps around them, the toolbar buttons'
+    /// icons, and the number pad's letters rule by the Display Zoom, as the keys shrink.
+    private func applyDisplayZoom() {
+        let sizeScale = displayZoom.sizeScale
+        mainStack.spacing = KeyboardStyle.sectionSpacing * sizeScale
+        for (constraint, constant) in zoomScaledConstraints {
+            constraint.constant = constant * sizeScale
+        }
+        keyGridView.setDisplayZoomScale(sizeScale)
+        emojiPageView.sizeScale = sizeScale
+        emojiSearchFieldView.sizeScale = sizeScale
+        emojiSearchResultsView.sizeScale = sizeScale
+        cancelButton.symbolScale = sizeScale
+        settingsButton.symbolScale = sizeScale
+        capsLockButton.symbolScale = sizeScale
+        speakButton.symbolScale = sizeScale
+        paragraphButton.symbolScale = sizeScale
+        listsButton.symbolScale = sizeScale
+        dictionaryButton.symbolScale = sizeScale
     }
 
     func apply(
@@ -193,7 +234,9 @@ final class KeyboardRootView: UIView {
         keysMode: KeyboardKeysMode,
         isLandscape: Bool,
         display: KeyboardDisplay,
+        displayZoom: KeyboardDisplayZoom,
         offersPredictions: Bool,
+        showsRescuedDictation: Bool,
         isCapsLockEnabled: Bool,
         isDictationCapsApplied: Bool,
         isDictationCapsUppercase: Bool,
@@ -213,8 +256,8 @@ final class KeyboardRootView: UIView {
         hasCompletedOnboarding: Bool,
         isTrackpadModeActive: Bool
     ) {
-        // The emoji search field takes the toolbar's place.
-        let showsToolbar = emojiPanel == .closed
+        // The emoji search field takes the toolbar's place, and the number pad shows none.
+        let showsToolbar = emojiPanel == .closed && symbolPage.showsToolbar
         let showsBrandedToolbar = showsToolbar && toolbarMode == .branded
         let warningText = showsToolbar ? toolbarMode.warningText : nil
         let showsToolbarWarning = warningText != nil
@@ -223,22 +266,29 @@ final class KeyboardRootView: UIView {
         // offered (the field allows them and holds letters, and no dictation is still as it
         // landed); the dictation buttons show on the number and symbol pages, in a field without
         // letters or predictions, in Compact Keys, while dictating, and until the user changes
-        // the text after a dictation.
+        // the text after a dictation. A rescued dictation shows the bar in their place on any
+        // page that shows the toolbar, Compact Keys included, whatever the field holds; off the
+        // full keyboard's letter page the bar shows only the rescued dictation, never predictions.
+        let showsPredictions = keysMode == .full && symbolPage == .letters && offersPredictions
         let showsSuggestionBar = showsBrandedToolbar
             && !shouldShowCancel
-            && keysMode == .full
-            && symbolPage == .letters
-            && offersPredictions
+            && (showsPredictions || showsRescuedDictation)
         let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar
         let shouldShowVibes = showsToolbarAccessories && isVibesAvailable
         let wasVibesButtonHidden = vibesButton.isHidden
         let shouldEnableSpeak = showsToolbarAccessories
             && hasCompletedOnboarding
             && state != .waitingForApp
+            && state != .startingDictation
             && state != .recording
             && state != .transcribing
         if self.isLeftHandedLayoutEnabled != isLeftHandedLayoutEnabled {
             self.isLeftHandedLayoutEnabled = isLeftHandedLayoutEnabled
+            setNeedsLayout()
+        }
+        if self.displayZoom != displayZoom {
+            self.displayZoom = displayZoom
+            applyDisplayZoom()
             setNeedsLayout()
         }
 
@@ -276,6 +326,7 @@ final class KeyboardRootView: UIView {
         dictionaryButton.isHidden = !showsToolbarAccessories
         suggestionBarView.isHidden = !showsSuggestionBar
         suggestionBarView.isUserInteractionEnabled = showsSuggestionBar && !isTrackpadModeActive
+        suggestionBarView.isTrackpadModeActive = isTrackpadModeActive
         vibesButton.isTrackpadModeActive = isTrackpadModeActive
         vibesButton.isEnabled = shouldShowVibes && !isTrackpadModeActive
         vibesButton.isHidden = !shouldShowVibes
@@ -302,6 +353,10 @@ final class KeyboardRootView: UIView {
         logoBarView.isEnabled = showsBrandedToolbar && state.isIndicatorEnabled
 
         applyEmojiPanel(emojiPanel)
+        mainStackTopConstraint?.constant = mainStackTopInset(
+            emojiPanel: emojiPanel,
+            showsToolbarRow: symbolPage.keepsToolbarRow(emojiPanel: emojiPanel)
+        )
         keyGridView.setLayout(
             symbolPage: symbolPage,
             keysMode: keysMode,
@@ -312,14 +367,15 @@ final class KeyboardRootView: UIView {
         )
         keyGridView.setReturnKeyEnabled(isReturnKeyEnabled)
         keyGridView.setRowSpacing(
-            keysMode.rowSpacing(isLandscape: isLandscape, display: display)
+            keysMode.rowSpacing(isLandscape: isLandscape, display: display, zoom: displayZoom)
         )
         keyGridHeightConstraint?.constant = keysMode.keyGridHeight(
             isLandscape: isLandscape,
-            display: display
+            display: display,
+            zoom: displayZoom
         )
         keyGridView.setTopRowKeyHeight(
-            keysMode.toolbarButtonHeight(isLandscape: isLandscape, display: display)
+            keysMode.toolbarButtonHeight(isLandscape: isLandscape, display: display, zoom: displayZoom)
         )
         keyGridView.setKeyboardEnabled(true)
         keyGridView.refreshAppearance()
@@ -473,14 +529,18 @@ final class KeyboardRootView: UIView {
         keyGridHeightConstraint = keyGridView.heightAnchor.constraint(
             equalToConstant: KeyboardKeysMode.full.keyGridHeight(isLandscape: false)
         )
+        // The height follows the keyboard's shape only once the keyboard lays out, so while it
+        // sizes up it can ask for more than the keyboard holds. Just below required, it gives way
+        // then instead of forcing Auto Layout to break the toolbar's constraints.
+        keyGridHeightConstraint?.priority = .required - 1
 
         NSLayoutConstraint.activate([
             // Fixed width for both control containers ensures the logo stays perfectly centered
             // regardless of button visibility or individual button sizes.
             leadingControlsWidthConstraint!,
             trailingControlsWidthConstraint!,
-            leadingControlsStack.heightAnchor.constraint(equalToConstant: KeyboardStyle.buttonSize),
-            trailingControlsStack.heightAnchor.constraint(equalToConstant: KeyboardStyle.buttonSize),
+            scalesWithZoom(leadingControlsStack.heightAnchor.constraint(equalToConstant: KeyboardStyle.buttonSize)),
+            scalesWithZoom(trailingControlsStack.heightAnchor.constraint(equalToConstant: KeyboardStyle.buttonSize)),
 
             // Leading action buttons are flush with the left edge of their container.
             settingsButtonWidthConstraint!,
@@ -519,48 +579,54 @@ final class KeyboardRootView: UIView {
 
             keyGridHeightConstraint!,
 
-            emojiSearchFieldView.leadingAnchor.constraint(
+            scalesWithZoom(emojiSearchFieldView.leadingAnchor.constraint(
                 equalTo: leadingAnchor,
                 constant: KeyboardEmojiSearchGeometry.Measured.fieldInset
-            ),
-            emojiSearchFieldView.trailingAnchor.constraint(
+            )),
+            scalesWithZoom(emojiSearchFieldView.trailingAnchor.constraint(
                 equalTo: trailingAnchor,
                 constant: -KeyboardEmojiSearchGeometry.Measured.fieldInset
-            ),
-            emojiSearchFieldView.heightAnchor.constraint(equalToConstant: KeyboardEmojiSearchGeometry.Measured.fieldHeight),
+            )),
+            scalesWithZoom(emojiSearchFieldView.heightAnchor.constraint(equalToConstant: KeyboardEmojiSearchGeometry.Measured.fieldHeight)),
 
             emojiSearchResultsView.leadingAnchor.constraint(equalTo: leadingAnchor),
             emojiSearchResultsView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            emojiSearchResultsView.bottomAnchor.constraint(
+            scalesWithZoom(emojiSearchResultsView.bottomAnchor.constraint(
                 equalTo: keyGridView.topAnchor,
                 constant: -KeyboardEmojiSearchGeometry.Measured.resultsGapAboveKeys
-            ),
-            emojiSearchResultsView.heightAnchor.constraint(equalToConstant: KeyboardEmojiSearchGeometry.Measured.resultsHeight),
+            )),
+            scalesWithZoom(emojiSearchResultsView.heightAnchor.constraint(equalToConstant: KeyboardEmojiSearchGeometry.Measured.resultsHeight)),
 
             emojiPageView.leadingAnchor.constraint(equalTo: leadingAnchor),
             emojiPageView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            emojiPageView.topAnchor.constraint(
+            scalesWithZoom(emojiPageView.topAnchor.constraint(
                 equalTo: emojiSearchFieldView.bottomAnchor,
                 constant: KeyboardEmojiSearchGeometry.Measured.pageGapBelowField
-            ),
+            )),
             emojiPageView.bottomAnchor.constraint(equalTo: keyGridView.bottomAnchor),
 
             mainStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: KeyboardStyle.horizontalPadding),
             mainStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -KeyboardStyle.horizontalPadding),
-            mainStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -KeyboardStyle.bottomPadding),
         ])
+
+        scalesWithZoom(mainStack.bottomAnchor.constraint(
+            equalTo: bottomAnchor,
+            constant: -KeyboardStyle.bottomPadding
+        )).isActive = true
 
         let mainStackTopConstraint = mainStack.topAnchor.constraint(equalTo: topAnchor, constant: KeyboardStyle.topPadding)
         mainStackTopConstraint.isActive = true
         self.mainStackTopConstraint = mainStackTopConstraint
         // As far from the keyboard's top as the toolbar's row sits.
-        let fieldAtTop = emojiSearchFieldView.topAnchor.constraint(equalTo: topAnchor, constant: KeyboardStyle.topPadding)
+        let fieldAtTop = scalesWithZoom(
+            emojiSearchFieldView.topAnchor.constraint(equalTo: topAnchor, constant: KeyboardStyle.topPadding)
+        )
         fieldAtTop.isActive = true
         emojiSearchFieldAtTopConstraint = fieldAtTop
-        emojiSearchFieldOverResultsConstraint = emojiSearchFieldView.bottomAnchor.constraint(
+        emojiSearchFieldOverResultsConstraint = scalesWithZoom(emojiSearchFieldView.bottomAnchor.constraint(
             equalTo: emojiSearchResultsView.topAnchor,
             constant: -KeyboardEmojiSearchGeometry.Measured.resultsGapBelowField
-        )
+        ))
 
         if let cancelButtonWidthConstraint,
            let cancelButtonHeightConstraint,

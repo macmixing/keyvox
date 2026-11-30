@@ -61,6 +61,15 @@ final class OnboardingStore: ObservableObject {
             )
         }
     }
+    @Published private(set) var hasPendingKeyboardLanguageSetup: Bool {
+        didSet {
+            guard !isRestoringPersistentState else { return }
+            defaults.set(
+                hasPendingKeyboardLanguageSetup,
+                forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup
+            )
+        }
+    }
     @Published private(set) var hasPassedWelcomeScreenThisLaunch: Bool
     @Published private(set) var hasPassedLanguageSelectionThisLaunch: Bool
     @Published private(set) var isPendingKeyboardTourRouteArmed: Bool
@@ -73,6 +82,7 @@ final class OnboardingStore: ObservableObject {
             || isForceDictationShortcutSetupLaunch
             || hasPendingKeyboardTour
             || hasPendingDictationShortcutSetup
+            || hasPendingKeyboardLanguageSetup
     }
 
     var shouldShowWelcomeScreen: Bool {
@@ -103,6 +113,10 @@ final class OnboardingStore: ObservableObject {
             && shouldShowOnboarding
     }
 
+    var shouldShowKeyboardLanguageSetupScreen: Bool {
+        hasPendingKeyboardLanguageSetup && shouldShowOnboarding
+    }
+
     var shouldSuppressReturnToHostView: Bool {
         shouldShowOnboarding || hasCompletedOnboardingThisLaunch
     }
@@ -123,6 +137,9 @@ final class OnboardingStore: ObservableObject {
         let persistedPendingDictationShortcutSetup = defaults.object(
             forKey: UserDefaultsKeys.App.hasPendingDictationShortcutSetup
         ) as? Bool ?? false
+        let persistedPendingKeyboardLanguageSetup = defaults.object(
+            forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup
+        ) as? Bool ?? false
         hasResolvedPersistentState = isProtectedDataAvailable || persistedCompletion != nil
         hasCompletedOnboarding = persistedCompletion ?? false
         hasCompletedWelcomeScreen = defaults.object(forKey: UserDefaultsKeys.App.hasCompletedOnboardingWelcome) as? Bool ?? false
@@ -138,8 +155,11 @@ final class OnboardingStore: ObservableObject {
         hasPendingDictationShortcutSetup = runtimeFlags.forceOnboarding
             ? false
             : persistedPendingDictationShortcutSetup
-        hasPassedWelcomeScreenThisLaunch = runtimeFlags.forceDictationShortcutSetup || UserDefaults.standard.bool(forKey: "ScreenshotSetup")
-        hasPassedLanguageSelectionThisLaunch = runtimeFlags.forceDictationShortcutSetup || UserDefaults.standard.bool(forKey: "ScreenshotSetup")
+        hasPendingKeyboardLanguageSetup = runtimeFlags.forceOnboarding
+            ? false
+            : persistedPendingKeyboardLanguageSetup
+        hasPassedWelcomeScreenThisLaunch = runtimeFlags.forceDictationShortcutSetup
+        hasPassedLanguageSelectionThisLaunch = runtimeFlags.forceDictationShortcutSetup
         isPendingKeyboardTourRouteArmed = false
         isIgnoringPersistedPendingKeyboardTourThisLaunch = runtimeFlags.forceOnboarding
         hasCompletedOnboardingThisLaunch = false
@@ -158,6 +178,9 @@ final class OnboardingStore: ObservableObject {
         let persistedPendingDictationShortcutSetup = defaults.object(
             forKey: UserDefaultsKeys.App.hasPendingDictationShortcutSetup
         ) as? Bool ?? false
+        let persistedPendingKeyboardLanguageSetup = defaults.object(
+            forKey: UserDefaultsKeys.App.hasPendingKeyboardLanguageSetup
+        ) as? Bool ?? false
 
         isRestoringPersistentState = true
         hasCompletedOnboarding = persistedCompletion ?? false
@@ -174,6 +197,9 @@ final class OnboardingStore: ObservableObject {
         hasPendingDictationShortcutSetup = isForceOnboardingLaunch
             ? false
             : persistedPendingDictationShortcutSetup
+        hasPendingKeyboardLanguageSetup = isForceOnboardingLaunch
+            ? false
+            : persistedPendingKeyboardLanguageSetup
         isRestoringPersistentState = false
         hasResolvedPersistentState = true
     }
@@ -181,6 +207,7 @@ final class OnboardingStore: ObservableObject {
     func completeOnboarding() {
         clearPendingKeyboardTour()
         clearPendingDictationShortcutSetup()
+        clearPendingKeyboardLanguageSetup()
         defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenDictationShortcutSetup)
         hasCompletedOnboarding = true
         isForceOnboardingLaunch = false
@@ -204,8 +231,13 @@ final class OnboardingStore: ObservableObject {
         hasPendingDictationShortcutSetup = false
     }
 
+    func clearPendingKeyboardLanguageSetup() {
+        hasPendingKeyboardLanguageSetup = false
+    }
+
     func beginDictationShortcutSetup() {
         clearPendingKeyboardTour()
+        clearPendingKeyboardLanguageSetup()
         hasPendingDictationShortcutSetup = true
     }
 
@@ -214,9 +246,17 @@ final class OnboardingStore: ObservableObject {
         isForceDictationShortcutSetupLaunch = false
     }
 
+    func beginKeyboardLanguageSetup() {
+        clearPendingKeyboardTour()
+        clearPendingDictationShortcutSetup()
+        isForceDictationShortcutSetupLaunch = false
+        hasPendingKeyboardLanguageSetup = true
+    }
+
     func continueToKeyboardSetup() {
         recordPendingKeyboardTour()
         clearPendingDictationShortcutSetup()
+        clearPendingKeyboardLanguageSetup()
         isForceDictationShortcutSetupLaunch = false
     }
 

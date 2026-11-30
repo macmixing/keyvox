@@ -19,6 +19,11 @@ enum KeyboardStyle {
     static let keyboardRowSpacing: CGFloat = 8
     static let keySpacing: CGFloat = 6
     static let buttonSize: CGFloat = 44
+    /// The toolbar's row and the space under it, above the keys.
+    static let toolbarRowHeight: CGFloat = buttonSize + sectionSpacing
+    /// The space the number pad leaves empty at each side of the screen in landscape, measured from
+    /// the system's number pad on iOS 27 (225 points on iPhone, 227 on iPhone Duo folded and open).
+    static let numberPadLandscapeScreenSideInset: CGFloat = 226
     static let buttonCornerRadius: CGFloat = 14
 
     static let keyHeight: CGFloat = 48
@@ -90,6 +95,8 @@ enum KeyboardStyle {
     static let cancelButtonIconColor = UIColor.systemRed
     /// The circle behind the microphone in the dictation button.
     static let microphoneBackgroundColor = UIColor.keyboardTheme(\.microphoneBackground)
+    /// The microphone in the dictation button.
+    static let microphoneForegroundColor = UIColor.keyboardTheme(\.microphoneForeground)
     static let cancelButtonBorderWidth: CGFloat = 0.5
     static let keyBorderWidth: CGFloat = 0.5
 
@@ -118,7 +125,23 @@ enum KeyboardStyle {
             : UIColor.white.withAlphaComponent(0.08)
     }
     static let keyLabelColor = UIColor.label
+    /// How far the code of the language the keyboard types in sits from the space bar's right edge,
+    /// and its baseline from the bar's bottom edge, putting its letters 6 points in from both edges
+    /// as on Apple's keyboard.
+    static let languageCodeTrailingInset: CGFloat = 6
+    static let languageCodeBaselineInset: CGFloat = 7
+    /// The size of that code's compressed system font, as on Apple's keyboard.
+    static let languageCodeFontSize: CGFloat = 13.5
+    /// How strongly that code is drawn in the key's label color in light and dark appearance, as on
+    /// Apple's keyboard.
+    static let languageCodeLightOpacity: CGFloat = 0.2
+    static let languageCodeDarkOpacity: CGFloat = 0.3
     static let keyDisabledLabelColor = UIColor.secondaryLabel.withAlphaComponent(0.7)
+
+    /// What stands in for the keyboard backdrop when a key's visible color is worked out: the
+    /// system draws the backdrop itself and the keyboard cannot read it, so the appearance's own
+    /// background is used.
+    static let keyBackdropStandInColor = UIColor.systemBackground
 
     /// A key's fill as it tints the keyboard backdrop behind it, as strongly as the theme sets for
     /// the appearance.
@@ -160,7 +183,8 @@ enum KeyboardStyle {
     static let specialKeyFont = UIFont.systemFont(ofSize: 17)
     static let buttonSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
     static let keySymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
-    static let cancelButtonSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 20, weight: .bold)
+    static let cancelButtonSymbolPointSize: CGFloat = 20
+    static let cancelButtonSymbolWeight = UIImage.SymbolWeight.bold
 
     static let keyShadow = Shadow(
         color: UIColor.black,

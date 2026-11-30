@@ -94,9 +94,16 @@ public struct WordLanguageAnalysis: Equatable, Sendable {
 
 public enum PredictiveKeyboardError: Error, Equatable {
     case missingArtifact(String)
+    /// The bundled typing language's `language.json` is missing a rule or names another language.
+    case invalidTypingLanguage(String)
+    /// A bundled letter layout's file does not decode, names another layout, or has rows of
+    /// different widths.
+    case invalidLetterLayout(String)
     case nativeEngineInitializationFailed(String)
     case nativePredictionFailed(String)
     case invalidAccentOverlay
     case invalidHeldKeyCharacters
     case invalidCharacterList
+    /// A bundled swipe model file is damaged or does not match the model's settings.
+    case invalidSwipeModel(String)
 }

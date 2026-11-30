@@ -1,5 +1,6 @@
 import Foundation
 import KeyVoxPredictiveKeyboard
+import KeyVoxTypingSimulation
 
 /// `bars`: for each probe, types its context words and the first letters of a word through
 /// the shipping KeyVox typing session, every tap at its key's center, and records the
@@ -31,13 +32,14 @@ enum BarsCommand {
         ))
         let typer = SessionTyper(
             computer: computer,
+            typingLanguage: setup.engine.language,
             layout: setup.layout,
             contestedTaps: ContestedTapPolicy(parameters: ContestedTapPolicy.standardParameters)
         )
         for index in probes.indices {
             let bar: SuggestionBar
             if let text = probes[index].text {
-                let request = PredictiveTypingSession().request(textBeforeCursor: text + probes[index].prefix)
+                let request = PredictiveTypingSession(language: setup.engine.language).request(textBeforeCursor: text + probes[index].prefix)
                 bar = try computer.compute(request).bar
             } else {
                 bar = try typer.bar(afterTyping: probes[index].context, prefix: probes[index].prefix)

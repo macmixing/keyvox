@@ -114,9 +114,8 @@ final class AppServiceRegistry {
             defaults: settingsDefaults,
             forcePresentation: runtimeFlags.forceKeyVoxVibesIntro
         )
-        let linguisticAnalyzer = LinguisticAnalyzerFactory.healthRouted(
-            portableResourceDirectory: { Bundle.main.resourceURL },
-            portableLanguageCode: "en"
+        let linguisticAnalyzer = DictationLinguisticAnalyzer.make(
+            portableResourceDirectory: { Bundle.main.resourceURL }
         )
         let whisperService = WhisperService(
             modelPathResolver: modelLocator.resolvedWhisperModelPath,
@@ -375,8 +374,23 @@ final class AppServiceRegistry {
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
             defaults: settingsDefaults,
             usesBundledManifest: runtimeFlags.useLocalPromotionManifest,
-            previewCampaignID: runtimeFlags.promotionPreviewCampaignID
+            previewCampaignID: runtimeFlags.promotionPreviewCampaignID,
+            screens: IOSPromotionScreen.names,
+            facts: IOSPromotionFact.facts(from: settingsStore),
+            usedCampaignOptions: PromotionUsedCampaignOptions(
+                showsUsedCampaigns: runtimeFlags.showUsedPromotions,
+                resetValue: runtimeFlags.resetUsedPromotions
+            )
         )
+        keyboardBridge.isWarmStartAvailable = { [weak transcriptionManager, weak settingsStore, weak ttsManager] in
+            KeyboardWarmStartPolicy.isWarmStartAvailable(
+                isAppActive: UIApplication.shared.applicationState == .active,
+                isDictationSessionActive: transcriptionManager?.isSessionActive ?? false,
+                isDictationInProgress: transcriptionManager.map { $0.state != .idle } ?? false,
+                isTTSActive: ttsManager?.isActive ?? false,
+                liveActivitiesEnabled: settingsStore?.liveActivitiesEnabled ?? true
+            )
+        }
         keyboardBridge.onStartRecordingCommand = {
             audioModeCoordinator.handleStartRecordingCommand()
         }
@@ -476,6 +490,12 @@ final class AppServiceRegistry {
             }
             .store(in: &cancellables)
 
+        IOSPromotionFact.factsPublisher(from: settingsStore)
+            .sink { [weak promotionCenter] facts in
+                promotionCenter?.updateFacts(facts)
+            }
+            .store(in: &cancellables)
+
         modelManager.$modelStates
             .sink { [weak self] modelStates in
                 self?.normalizeActiveProviderSelection(using: modelStates)
@@ -506,9 +526,10 @@ final class AppServiceRegistry {
             parakeetService
         }
 
+        // The model loads when a dictation starts and unloads when the session ends.
         activeProviderRouter.replaceActiveProvider(
             with: activeProvider,
-            warmNewProviderIfReady: true
+            warmNewProviderIfReady: false
         )
     }
 

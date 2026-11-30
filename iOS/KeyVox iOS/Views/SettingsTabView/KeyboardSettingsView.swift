@@ -2,26 +2,85 @@ import KeyVoxKeyboardThemes
 import SwiftUI
 
 /// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the typing
-/// toggles as single-line rows, then the layout options with their descriptions, then resetting
-/// what the keyboard learned from the user's typing.
+/// toggles as single-line rows, then the Languages row that opens `KeyboardLanguagesSettingsView`,
+/// then the layout options with their descriptions, then resetting what the keyboard learned from
+/// the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
+    /// The section to bring as high on screen as it can go once the screen has appeared.
+    var initialSection: KeyboardSettingsSection?
+    @State private var hasShownInitialSection = false
+    /// The section glowing for a moment after the screen brought it into view.
+    @State private var glowingSection: KeyboardSettingsSection?
 
     var body: some View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
-            VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
-                typingSection
-                classicThemeSection
-                compactKeysSection
-                openOnNumberPageSection
-                leftHandedLayoutSection
-                resetLearnedWordsSection
-                englishOnlyNote
+            ScrollViewReader { scroller in
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                    typingSection
+                    languagesSection
+                    classicThemeSection
+                        .appHighlightGlow(isActive: glowingSection == .classicTheme)
+                        .id(KeyboardSettingsSection.classicTheme)
+                    compactKeysSection
+                        .appHighlightGlow(isActive: glowingSection == .compactKeys)
+                        .id(KeyboardSettingsSection.compactKeys)
+                    openOnNumberPageSection
+                    leftHandedLayoutSection
+                    resetLearnedWordsSection
+                }
+                // A scroll asked for while the screen slides in is undone as it settles, so the
+                // section is shown once the screen has finished appearing.
+                .background(
+                    ViewDidAppearObserver {
+                        guard let initialSection, !hasShownInitialSection else { return }
+                        hasShownInitialSection = true
+                        withAnimation {
+                            scroller.scrollTo(initialSection, anchor: .top)
+                        } completion: {
+                            pulseGlow(on: initialSection)
+                        }
+                    }
+                )
             }
         }
         .navigationTitle(KeyboardSettingsCopy.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Glows the section in and out once, so the user sees which setting the screen opened for.
+    private func pulseGlow(on section: KeyboardSettingsSection) {
+        withAnimation(.easeOut(duration: 0.35)) {
+            glowingSection = section
+        } completion: {
+            withAnimation(.easeIn(duration: 0.8)) {
+                glowingSection = nil
+            }
+        }
+    }
+
+    private var languagesSection: some View {
+        NavigationLink(value: SettingsDestination.keyboardLanguages) {
+            AppCard {
+                HStack(alignment: .center, spacing: 12) {
+                    SettingsRow(
+                        icon: "globe",
+                        title: KeyboardLanguagesSettingsCopy.screenTitle,
+                        description: KeyboardLanguagesSettingsCopy.screenDescription
+                    ) {
+                        EmptyView()
+                    }
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 28, weight: .heavy))
+                        .foregroundStyle(.yellow)
+                        .frame(width: 56)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var typingSection: some View {
@@ -58,6 +117,12 @@ struct KeyboardSettingsView: View {
                         icon: "text.word.spacing",
                         title: KeyboardSettingsCopy.predictiveTextTitle,
                         isOn: $settingsStore.predictiveTextEnabled
+                    )
+                    divider
+                    SettingsRow(
+                        icon: "hand.draw",
+                        title: KeyboardSettingsCopy.swipeTypingTitle,
+                        isOn: $settingsStore.swipeTypingEnabled
                     )
                     divider
                     SettingsRow(
@@ -129,16 +194,30 @@ struct KeyboardSettingsView: View {
         }
     }
 
+    /// With one typing language the button asks to reset at once; with several it opens a menu of
+    /// the languages and all of them, and the choice is what the confirmation resets.
     private var resetLearnedWordsSection: some View {
         VStack(spacing: 8) {
-            AppActionButton(
-                title: KeyboardSettingsCopy.resetLearnedWordsTitle,
-                style: .secondary,
-                fillsWidth: true,
-                size: .regular,
-                fontSize: 16,
-                action: { pendingDeletionConfirmation = .learnedWords }
-            )
+            let languages = settingsStore.keyboardTypingLanguageSelection.languages
+            if languages.count > 1 {
+                Menu {
+                    ForEach(languages, id: \.identifier) { language in
+                        Button(KeyboardTypingLanguageName.displayName(for: language.identifier)) {
+                            pendingDeletionConfirmation = .learnedWords(.language(language.identifier))
+                        }
+                    }
+                    Button(KeyboardSettingsCopy.resetLearnedWordsAllLanguagesTitle) {
+                        pendingDeletionConfirmation = .learnedWords(.allLanguages)
+                    }
+                } label: {
+                    resetLearnedWordsButton {}
+                        .allowsHitTesting(false)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+            } else {
+                resetLearnedWordsButton { pendingDeletionConfirmation = .learnedWords(.keyboard) }
+            }
 
             Text(KeyboardSettingsCopy.resetLearnedWordsHint)
                 .font(.appFont(15, variant: .light))
@@ -148,12 +227,15 @@ struct KeyboardSettingsView: View {
         }
     }
 
-    private var englishOnlyNote: some View {
-        Text(KeyboardSettingsCopy.englishOnlyNote)
-            .font(.appFont(15, variant: .light))
-            .foregroundStyle(.yellow.opacity(0.7))
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, alignment: .center)
+    private func resetLearnedWordsButton(action: @escaping () -> Void) -> some View {
+        AppActionButton(
+            title: KeyboardSettingsCopy.resetLearnedWordsTitle,
+            style: .secondary,
+            fillsWidth: true,
+            size: .regular,
+            fontSize: 16,
+            action: action
+        )
     }
 
     private var divider: some View {

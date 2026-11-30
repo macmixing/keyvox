@@ -17,6 +17,8 @@ struct HomeTabView: View {
     @EnvironmentObject private var weeklyWordStatsStore: WeeklyWordStatsStore
     @EnvironmentObject var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @EnvironmentObject private var promotionCenter: PromotionCenter
+    /// Keeps Home still at the bottom while the promotion carousel gets shorter during a swipe.
+    @State private var bottomHold = ScrollBottomHold()
     @State var showsTTSPreparationSlot = false
     @State var isTTSPreparationSlotExpanded = false
     @State var isTTSPreparationVisible = false
@@ -41,11 +43,12 @@ struct HomeTabView: View {
     ) var isTTSTranscriptExpanded = false
 
     var body: some View {
-        AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
+        AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop, bottomHold: bottomHold) {
             VStack(alignment: .leading, spacing: 16) {
                 weeklyStatsSection
                 speakClipboardSection
                 lastTranscriptionSection
+                promotionSection
                 #if DEBUG
                 diagnosticsSection
                 #endif
@@ -93,7 +96,7 @@ struct HomeTabView: View {
     private var weeklyStatsSection: some View {
         AppCard {
             VStack(alignment: .center, spacing: -4) {
-                Text(verbatim: AppTypography.fontSupportedSpacing(60876.formatted()))
+                Text(verbatim: AppTypography.fontSupportedSpacing(weeklyWordStatsStore.combinedWordCount.formatted()))
                     .font(.appFont(65))
                     .fontWeight(.heavy)
                     .foregroundStyle(.yellow)
@@ -112,16 +115,20 @@ struct HomeTabView: View {
     @ViewBuilder
     private var lastTranscriptionSection: some View {
         LastTranscriptionCardView(
-            text: ScreenshotText.pick(en: "Tell John to pick up a couple of things on the way home:\n\n1. Pasta\n2. Red gravy", de: "Sag John, er soll auf dem Heimweg ein paar Sachen mitbringen:\n\n1. Pasta\n2. Tomatensoße", es: "Dile a John que compre un par de cosas de camino a casa:\n\n1. Pasta\n2. Salsa de tomate", fr: "Dis à John de prendre deux ou trois choses en rentrant :\n\n1. Des pâtes\n2. De la sauce tomate"),
+            text: transcriptionManager.isRecoveringInterruptedCapture ? nil : transcriptionManager.lastTranscriptionText,
             isLoading: transcriptionManager.isRecoveringInterruptedCapture
         )
     }
 
     @ViewBuilder
     private var promotionSection: some View {
-        if let campaign = promotionCenter.currentCampaign {
-            IOSPromotionCard(campaign: campaign)
-                .transition(.opacity)
+        if !promotionCenter.campaigns.isEmpty {
+            IOSPromotionCarousel(
+                campaigns: promotionCenter.campaigns,
+                leadingCampaignID: promotionCenter.currentCampaign?.id,
+                height: Binding(get: { bottomHold.heldHeight }, set: { bottomHold.setHeldHeight($0) })
+            )
+            .transition(.opacity)
         }
     }
 

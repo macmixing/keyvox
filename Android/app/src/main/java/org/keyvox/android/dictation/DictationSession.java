@@ -70,6 +70,7 @@ public final class DictationSession {
                         if (!NativeEngine.initialize(resources.getPath(),
                                 new File(context.getFilesDir(), "models").getPath(),
                                 new File(context.getFilesDir(), "dictionary").getPath(),
+                                new File(context.getFilesDir(), "promotions").getPath(),
                                 context.getApplicationInfo().nativeLibraryDir,
                                 android.os.Build.VERSION.SDK_INT >= 31 ? android.os.Build.SOC_MODEL : "",
                                 org.keyvox.android.BuildConfig.VERSION_NAME,

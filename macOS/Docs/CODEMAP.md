@@ -14,11 +14,11 @@ KeyVox is a macOS menu bar dictation app that records speech while a trigger key
 - **Packages/KeyVoxModels**: shared model artifact identity and streaming SHA-256 verification used by host-owned installers
 - **Packages/KeyVoxState**: shared observable-state boundary; Apple builds preserve Combine's `Published` and `ObservableObject` behavior
 - **Packages/KeyVoxPromotions**: campaign manifest loading, eligibility, selection, persistence, and published campaign state
-- **Packages/KeyVoxVoiceActivity**: shared Silero model, detector API, configuration, and speech-runtime bridge used by both dictation providers
+- **Packages/KeyVoxVoiceActivity**: shared Silero model, detector API, configuration, and speech-runtime bridge used by both dictation providers, plus the live detector behind the recording indicator
 - **Packages/KeyVoxTextComposition**: platform-neutral policy for joining finalized dictation to existing editor text, including leading capitalization, leading spacing, quotation-mark context, sentence boundaries, adjacent terminal punctuation, and trailing separators
 - **Core/Services**: reusable host integration services (paste/injection, update checking)
 - **Views**: SwiftUI UI layer (menu, onboarding, settings, overlays, warnings, branded visuals)
-- **Resources**: assets, entitlements, bundled fonts/icons, pronunciation resources
+- **Resources**: assets, entitlements, bundled fonts/icons, pronunciation resources, and the app's string catalogs (`Localizable.xcstrings`, `InfoPlist.xcstrings`)
 - **Tools**: maintainer-only scripts (resource generation, dev helpers)
 - **KeyVoxTests**: app unit tests for deterministic/runtime-safe logic
 - **Packages**: local Swift packages for the shared engine, state publication, model metadata, promotions, linguistic analysis, voice activity, the `whisper.cpp` wrapper, Parakeet Core ML runtime, local rewrite inference, shared style rewrite contracts, text composition, and bundled Vibes LoRA adapters
@@ -198,18 +198,24 @@ KeyVox/
 │   │       └── StateValue.swift
 │   ├── KeyVoxPromotions/
 │   │   └── Sources/KeyVoxPromotions/
+│   │       ├── PromotionCampaignValidator.swift
 │   │       ├── PromotionCenter*.swift
+│   │       ├── PromotionLossyList.swift
 │   │       ├── PromotionManifest*.swift
 │   │       ├── PromotionEligibility.swift
 │   │       ├── PromotionSelection.swift
 │   │       ├── PromotionStateStore.swift
+│   │       ├── PromotionUsedCampaignOptions.swift
 │   │       └── Resources/campaigns.json
 │   ├── KeyVoxVoiceActivity/
 │   │   └── Sources/
 │   │       ├── KeyVoxVoiceActivity/
+│   │       │   ├── LiveVoiceActivityDetector.swift
 │   │       │   ├── VoiceActivityAnalyzing.swift
 │   │       │   ├── VoiceActivityConfiguration.swift
 │   │       │   ├── VoiceActivityDetector.swift
+│   │       │   ├── VoiceActivityModelResource.swift
+│   │       │   ├── WhisperRuntimeLogFilter.swift
 │   │       │   └── Resources/ggml-silero-v5.1.2.bin
 │   │       ├── KeyVoxSpeechRuntime/SpeechRuntime.swift
 │   │       └── CWhisper/
@@ -318,13 +324,16 @@ KeyVox/
 - `Packages/KeyVoxState/Sources/KeyVoxState/StateValue.swift`
   - Keeps shared service state portable while mapping directly to `Published` and `ObservableObject` on Apple platforms; `WhisperService`, `ParakeetService`, `DictionaryStore`, and `PromotionCenter` use this boundary.
 - `Packages/KeyVoxPromotions/Sources/KeyVoxPromotions/`
-  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, deterministic startup selection/rotation, persisted selection state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` value.
+  - Owns campaign manifest decoding and retrieval, cached/bundled fallback, version and date eligibility, choosing the leading campaign and passing lasting campaigns' turns on each cold launch, persisted state, repository-cache refresh, and the published `PromotionCenter.currentCampaign` and `PromotionCenter.campaigns` values.
+  - Reads the manifest leniently, so a campaign it cannot read drops alone and unreadable optional parts fall back; a campaign's button opens a web page or a named app screen, and it shows only while its `showWhile` facts hold for the host's `PromotionAudience`.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxVoiceActivity/`
-  - Owns the shared VAD protocol, standard configuration, Silero resource, actor-isolated detector, and speech-segment results used by Whisper and Parakeet.
+  - Owns the shared VAD protocol, standard configuration, Silero resource, actor-isolated detector, and speech-segment results used by Whisper and Parakeet, plus the live detector that follows speech probability window by window, and the whisper.cpp console filter it installs, for the live meter.
 - `Packages/KeyVoxVoiceActivity/Sources/KeyVoxSpeechRuntime/SpeechRuntime.swift`
   - Exposes the shared `whisper.cpp` runtime bridge consumed by both the VAD detector and `KeyVoxWhisper`.
 - `Packages/KeyVoxVoiceActivity/Package.swift`
-  - Owns the single pinned `whisper.cpp` XCFramework binary target; `KeyVoxWhisper` consumes it only through the `KeyVoxSpeechRuntime` product.
+  - Owns the single `whisper.cpp` XCFramework binary target, vendored under `Artifacts/`; `KeyVoxWhisper` consumes it only through the `KeyVoxSpeechRuntime` product.
+- `Packages/KeyVoxVoiceActivity/Artifacts/`
+  - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels by `build-whisper-xcframework.sh`, and its provenance README.
 
 ### App Layer
 
@@ -349,7 +358,7 @@ KeyVox/
   - Hosts the separate first-dictation flow after setup onboarding completes, animates intro-to-practice resizing from a centered frame, and opens Settings when the user completes or skips the flow.
 - `App/MacRuntimeFlags.swift`
   - Centralized macOS environment flag parser for forcing setup onboarding, first-dictation onboarding, the debug microphone picker, debug model-download preview errors, raw-text debug logs, and the KeyVox Vibes intro without clearing persisted defaults.
-  - Also parses the debug-only bundled promotion manifest, promotion preview campaign, and forced fresh-dictionary-install flags.
+  - Also parses the debug-only bundled promotion manifest, promotion preview campaign, used-promotion show and reset, and forced fresh-dictionary-install flags.
 - `App/AppSettingsStore.swift`
   - Centralized persisted user-preference owner (`triggerBinding`, `autoParagraphsEnabled`, `listFormattingEnabled`, sound settings, onboarding, first-dictation outcome flags, selected microphone, selected Vibe, Vibes trigger-key interactions, hide Dock icon preference, update prompt timestamps, active dictation provider, Whisper dictation language).
   - Single in-memory observable source consumed by settings UI and runtime managers.
@@ -568,7 +577,7 @@ KeyVox/
   - Deterministic math phrase/operator normalization (`plus/minus/times/divided by`, exponents, percent, chained expressions) with protected URL/email/code/time/date/version spans.
   - Strips terminal punctuation only for standalone math utterances while preserving sentence punctuation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/LaughterNormalizer.swift`
-  - Dedicated laughter normalization pass (`ha ha` -> `haha`) separated from time normalization.
+  - Dedicated laughter normalization pass (`ha-ha` and `ha ha` -> `haha`) separated from time normalization.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/CharacterSpamNormalizer.swift`
   - Collapses model character-spam runs (same non-whitespace character repeated 16+ times) to a single character.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/AsteriskCensorshipArtifactNormalizer.swift`
@@ -643,7 +652,7 @@ KeyVox/
 - `Core/Audio/AudioRecorder+Session.swift`
   - Selected-device resolution plus capture-engine lifecycle setup and teardown.
 - `Core/Audio/AudioRecorder+Streaming.swift`
-  - Deterministic all-channel summing with clipping protection, mono conversion/downsampling, frame buffering, and quiet/dead/active waveform state updates.
+  - Deterministic all-channel summing with clipping protection, mono conversion/downsampling, frame buffering, and quiet/dead/active waveform state updates scaled by live speech probability.
 - `Core/Audio/AudioRecorder+PostProcessing.swift`
   - Stop-time gap removal, normalization, capture classification, and final output frame selection.
 - `Core/Audio/AudioRecorder+Thresholds.swift`
@@ -816,6 +825,11 @@ KeyVox/
   - Rejects a candidate that fails single-token pronunciation evidence.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardThresholdEvaluation.swift`
   - Calculates baseline and evidence-adjusted thresholds for standard single- and two-token candidates.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+NumericEvaluation.swift`
+  - Checks numeric alignment between observed forms and standard candidates.
+  - For entries without numeric tokens, rejects an observed number aligned to a different entry number, and lets a number stand in for an entry word only as a cardinal that does not count what follows (no ordinal, no plurality-only difference in the window, no plural noun right after it); an ordinal matches only an entry word naming the same ordinal.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryNumericMatching.swift`
+  - Owns digit, ordinal-digit, spelled-out cardinal, and compact spelled-cardinal recognition plus the numeric token and phrase variants used for dictionary matching.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/StandardEvaluationPolicy.swift`
   - Owns the shared constants used across standard candidate scoring and safety evaluation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+MergedTokenEvaluation.swift`
@@ -836,6 +850,10 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+SingleTokenPronunciationEvidence.swift`
   - Owns the pronunciation check for single-token replacements: a known observed form must share the entry's lexicon pronunciation, and when only the full inflected word has a pronunciation, it may only append `StandardEvaluationPolicy.inflectionSuffixPhonemeCount` phonemes to the entry's pronunciation.
   - Missing pronunciation data for the entry or the observed word is permissive.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+AlignedPhoneticEvidence.swift`
+  - Owns the per-token sound check for multi-token standard candidates: every observed token that differs from its aligned entry token must meet `ReplacementScorer.minimumPhoneticSimilarity` on its own, so a shared phrase tail cannot carry an unrelated head.
+  - When both tokens are lexicon words with different pronunciations, accepts the pair only when the pronunciations share the same consonant phonemes and the spellings meet `StandardEvaluationPolicy.vowelDriftSpellingSimilarityMinimum` under transposition-aware spelling similarity. An observed word whose pronunciation is the entry word's plus one ending sound counts as the entry word, and a number word may name the entry word's ordinal the same way.
+  - Owns `pronunciation(_:addsOneEndingSoundTo:)`, the shared one-ending-sound check also used for ordinals in numeric evaluation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/SplitJoin/DictionaryMatcher+ExactMultiTokenJoin.swift`
   - Owns exact three- and four-token joins into a canonical entry with fewer tokens, requiring every entry token to be spelled exactly by consecutive observed tokens that cover the whole window.
   - Defers dotted-domain protection to the shared split-join domain guard before proposing a replacement.
@@ -843,6 +861,7 @@ KeyVox/
   - Split-token to single-entry scoring and acceptance path with plural/possessive handling.
   - Promotes plural-tail split joins to possessive output when guarded possessive context is present.
   - Rejects fuzzy joins across sentence or clause punctuation unless an exact joined dictionary form exists, skips candidates already matched exactly by either token, requires minimum phonetic length before anchored stylized tails pass on phonetic similarity alone, and exempts exact joined forms from fuzzy stylized plural rejection.
+  - Requires the spoken letter's pronunciation evidence before a letter-and-word pair may join into an entry.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/SplitJoin/DictionaryMatcher+SplitJoinForms.swift`
   - Split-join observed-form generation and replacement-suffix normalization helpers.
   - Generates possessive joins for short stems when the joined form matches a single-token entry exactly.
@@ -850,6 +869,7 @@ KeyVox/
   - Split-join guard heuristics (domain-shape suppression, anchoring checks, possessive-sound inference).
   - Requires noun-following context for possessive split-join inference to limit false positives.
   - Detects two-token windows separated by sentence or clause punctuation plus whitespace; dotted forms without whitespace are not boundaries.
+  - Requires a spoken letter's lexicon pronunciation to equal the entry part before the spoken word when both exist.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryTextNormalization.swift`
@@ -866,8 +886,9 @@ KeyVox/
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
+  - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ReplacementScorer.swift`
-  - Centralizes score weights, thresholds, ambiguity margin, and similarity math.
+  - Centralizes score weights, thresholds, ambiguity margin, and similarity math, including a transposition-aware spelling similarity.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListFormattingEngine.swift`
   - Applies conservative numeric list formatting only when reliable list patterns are detected.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternDetector.swift`
@@ -1052,9 +1073,13 @@ KeyVox/
 - `Views/Components/SettingsLastTranscriptionCard.swift`
   - Home-tab last-transcription card with persisted text display, bordered inner container, and copy action.
 - `Views/Settings/SettingsView+Home.swift`
-  - Home tab container with Words per week, current promotion, and last transcription cards; campaign selection remains owned by `PromotionCenter`.
+  - Home tab container with Words per week, promotion carousel, and last transcription cards; campaign selection remains owned by `PromotionCenter`.
+- `Views/Settings/MacPromotionCarousel.swift`
+  - Shows `PromotionCenter.campaigns` one card at a time with page dots, opening on `PromotionCenter.currentCampaign`; cards slide out of view at the Home page's column edges, keep their own heights, and the carousel resizes to the card it settles on, moving to the neighboring card when the shown one stops showing. It swipes with the trackpad on macOS 15 and later and slides to the card a dot picks on earlier systems, and shows a single campaign as a plain card.
+- `Views/Settings/MacPageIndicator.swift`
+  - Yellow page dots for the Mac; clicking a dot jumps to its page, with VoiceOver adjustable actions.
 - `Views/Settings/MacPromotionCard.swift`
-  - Renders the selected campaign for the Mac Home surface without duplicating manifest selection or eligibility rules.
+  - Renders one campaign for the Mac Home surface and opens its web button, reporting the button's use for campaigns that hide after it, and shows a close button in its corner for a `dismissible` campaign, which sinks the card toward its bottom edge and fades it before closing it; the Mac opens no app screens from promotions, so only web campaigns reach it. It does not duplicate manifest selection or eligibility rules.
 - `Views/Settings/SettingsView+Dictionary.swift`
   - Dictionary tab container and English-only support footer text.
 - `Views/Settings/SettingsView+DictionarySection.swift`

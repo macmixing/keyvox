@@ -53,9 +53,11 @@ final class KeyboardEmojiSkinTonePickerView: UIView {
     private let shapeLayer = CAShapeLayer()
     private let dividerView = UIView()
     private let highlightView = KeyboardEmojiChoiceHighlightView()
-    private var labels: [UILabel] = []
+    private var choiceViews: [KeyboardEmojiGlyphView] = []
     private var choiceCenters: [CGPoint] = []
     private var style = Style.page
+    /// How much the picker's corners, shadow, and highlight shrink, below 1 under Display Zoom.
+    var sizeScale: CGFloat = 1
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -88,32 +90,33 @@ final class KeyboardEmojiSkinTonePickerView: UIView {
     ) {
         self.choiceCenters = choiceCenters
         self.style = style
+        // The panel's corners and shadow shrink by the Display Zoom, as its parts do.
         let path = KeyboardEmojiPickerPanelShape.path(
             panel: panel,
             stem: stem,
-            panelCornerRadius: style.panelCornerRadius,
-            stemCornerRadius: style.stemCornerRadius
+            panelCornerRadius: style.panelCornerRadius * sizeScale,
+            stemCornerRadius: style.stemCornerRadius * sizeScale
         )
         shapeLayer.path = path.cgPath
         shapeLayer.shadowPath = path.cgPath
         shapeLayer.shadowColor = style.shadow?.color.cgColor
         shapeLayer.shadowOpacity = style.shadow?.opacity ?? 0
-        shapeLayer.shadowRadius = style.shadow?.radius ?? 0
-        shapeLayer.shadowOffset = style.shadow?.offset ?? .zero
+        shapeLayer.shadowRadius = (style.shadow?.radius ?? 0) * sizeScale
+        let shadowOffset = style.shadow?.offset ?? .zero
+        shapeLayer.shadowOffset = CGSize(width: shadowOffset.width * sizeScale, height: shadowOffset.height * sizeScale)
         dividerView.frame = divider
-        while labels.count < choices.count {
-            let label = UILabel()
-            label.textAlignment = .center
-            labels.append(label)
-            addSubview(label)
+        while choiceViews.count < choices.count {
+            let choiceView = KeyboardEmojiGlyphView()
+            choiceViews.append(choiceView)
+            addSubview(choiceView)
         }
-        for (index, label) in labels.enumerated() {
-            label.isHidden = index >= choices.count
+        for (index, choiceView) in choiceViews.enumerated() {
+            choiceView.isHidden = index >= choices.count
             guard index < choices.count else { continue }
-            label.text = choices[index]
-            label.font = font
-            label.sizeToFit()
-            label.center = choiceCenters[index]
+            choiceView.show(choices[index], pointSize: font.pointSize)
+            // The emoji is drawn centered in the view, so only its center matters.
+            choiceView.bounds = CGRect(x: 0, y: 0, width: font.lineHeight, height: font.lineHeight)
+            choiceView.center = choiceCenters[index]
         }
         select(nil)
         applyColors()
@@ -126,9 +129,9 @@ final class KeyboardEmojiSkinTonePickerView: UIView {
             highlightView.isHidden = true
             return
         }
-        highlightView.show(centeredAt: choiceCenters[index])
+        highlightView.show(centeredAt: choiceCenters[index], sizeScale: sizeScale)
         // The highlight goes under the choices.
-        insertSubview(highlightView, belowSubview: labels[0])
+        insertSubview(highlightView, belowSubview: choiceViews[0])
     }
 
     func dismiss() {

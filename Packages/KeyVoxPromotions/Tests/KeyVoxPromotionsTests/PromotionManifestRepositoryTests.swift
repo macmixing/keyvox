@@ -41,8 +41,9 @@ final class PromotionManifestRepositoryTests: XCTestCase {
         )
 
         let manifest = try await repository.loadManifest()
+        let bundledManifest = try PromotionManifestDecoder.decode(PromotionManifestRepository.bundledManifestData())
 
-        XCTAssertTrue(manifest.campaigns.contains { $0.id == "ios-compact-keys" })
+        XCTAssertEqual(manifest, bundledManifest)
     }
 }
 

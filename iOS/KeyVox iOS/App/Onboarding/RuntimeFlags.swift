@@ -12,6 +12,8 @@ struct RuntimeFlags {
     static let forceTTSRegenerationEnvironmentKey = "KEYVOX_FORCE_TTS_REGENERATION"
     static let useLocalPromotionManifestEnvironmentKey = "KEYVOX_USE_LOCAL_PROMOTION_MANIFEST"
     static let promotionPreviewCampaignIDEnvironmentKey = "KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID"
+    static let showUsedPromotionsEnvironmentKey = "KEYVOX_PROMOTION_SHOW_USED"
+    static let resetUsedPromotionsEnvironmentKey = "KEYVOX_PROMOTION_RESET_USED"
     static let forceFreshDictionaryInstallEnvironmentKey = "KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL"
 
     let forceOnboarding: Bool
@@ -25,6 +27,10 @@ struct RuntimeFlags {
     let forceTTSRegeneration: Bool
     let useLocalPromotionManifest: Bool
     let promotionPreviewCampaignID: String?
+    /// Shows promotions whose button was used; debug builds only.
+    let showUsedPromotions: Bool
+    /// `all`, or promotion IDs separated by commas, whose used state is forgotten at launch; debug builds only.
+    let resetUsedPromotions: String?
     let forceFreshDictionaryInstall: Bool
 
     init(environment: [String: String] = ProcessInfo.processInfo.environment) {
@@ -62,9 +68,17 @@ struct RuntimeFlags {
         promotionPreviewCampaignID = Self.nonEmptyValue(
             environmentValue: environment[Self.promotionPreviewCampaignIDEnvironmentKey]
         )
+        showUsedPromotions = Self.isEnabled(
+            environmentValue: environment[Self.showUsedPromotionsEnvironmentKey]
+        )
+        resetUsedPromotions = Self.nonEmptyValue(
+            environmentValue: environment[Self.resetUsedPromotionsEnvironmentKey]
+        )
         #else
         useLocalPromotionManifest = false
         promotionPreviewCampaignID = nil
+        showUsedPromotions = false
+        resetUsedPromotions = nil
         #endif
         #if DEBUG
         forceFreshDictionaryInstall = Self.isEnabled(

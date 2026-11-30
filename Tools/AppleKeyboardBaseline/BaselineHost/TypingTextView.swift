@@ -7,6 +7,9 @@ import UIKit
 /// smart quotes on and `AUTOCAPITALIZE=1` capitalizes sentences, as most apps' text fields
 /// do.
 struct TypingTextView: UIViewRepresentable {
+    /// Posted to give the text view focus again, bringing the keyboard back.
+    static let showKeyboard = Notification.Name("TypingTextView.showKeyboard")
+
     @Binding var text: String
 
     func makeUIView(context: Context) -> UITextView {
@@ -17,6 +20,10 @@ struct TypingTextView: UIViewRepresentable {
         view.spellCheckingType = isAutocorrectionDisabled ? .no : .yes
         view.autocapitalizationType = ProcessInfo.processInfo.environment["AUTOCAPITALIZE"] == "1" ? .sentences : .none
         view.smartQuotesType = ProcessInfo.processInfo.environment["SMART_QUOTES"] == "1" ? .yes : .no
+        // With KEYBOARD_TYPE=url, a web address field's keyboard, with its web ending key.
+        if ProcessInfo.processInfo.environment["KEYBOARD_TYPE"] == "url" {
+            view.keyboardType = .URL
+        }
         view.smartDashesType = .no
         view.smartInsertDeleteType = .no
         view.inlinePredictionType = .no
@@ -26,6 +33,9 @@ struct TypingTextView: UIViewRepresentable {
             DispatchQueue.main.async {
                 SmartDeleteCharacterProbe.run(in: view)
             }
+        }
+        NotificationCenter.default.addObserver(forName: Self.showKeyboard, object: nil, queue: .main) { [weak view] _ in
+            view?.becomeFirstResponder()
         }
         return view
     }

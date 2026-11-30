@@ -60,6 +60,8 @@ final class AppTabRouter: ObservableObject {
         }
     }()
     @Published private(set) var settingsModelSectionExpansionRequestID: UUID?
+    /// A Settings page to show, with the pages before it on the Settings navigation stack.
+    @Published private(set) var settingsPathRequest: SettingsPathRequest?
 
     private var shouldSuppressNextSelectionHaptic = false
 
@@ -75,8 +77,22 @@ final class AppTabRouter: ObservableObject {
         }
     }
 
+    /// Switches to the Settings tab showing `path`, the pages to stack from its root.
+    func openSettings(path: [SettingsDestination]) {
+        selectTab(.settings, suppressesHaptic: true)
+        DispatchQueue.main.async { [weak self] in
+            self?.settingsPathRequest = SettingsPathRequest(path: path)
+        }
+    }
+
     func consumeShouldSuppressNextSelectionHaptic() -> Bool {
         defer { shouldSuppressNextSelectionHaptic = false }
         return shouldSuppressNextSelectionHaptic
     }
+}
+
+/// One request to show a Settings page; each request is new even when its path repeats.
+struct SettingsPathRequest: Equatable {
+    let id = UUID()
+    let path: [SettingsDestination]
 }

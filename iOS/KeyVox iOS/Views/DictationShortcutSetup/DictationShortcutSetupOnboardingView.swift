@@ -13,8 +13,8 @@ struct DictationShortcutSetupOnboardingView: View {
     @Binding private var hasRequestedShortcutInstallation: Bool
     @Binding private var hasRequestedSettings: Bool
     @State private var errorMessage: String?
-    /// Whether setup opened on its last page, which happens when someone returns from keyboard
-    /// setup after finishing these steps on an earlier launch.
+    /// Whether setup opened on its last page, which happens when someone returns from the keyboard
+    /// language step after finishing these steps on an earlier launch.
     @State private var opensAfterCompletedSetup: Bool
 
     let onReturnToSetup: () -> Void

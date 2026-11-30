@@ -16,7 +16,8 @@ pronoun pulls the pronoun that refers back to it, as "man" makes "He" likelier (
 written by tag_word_kinds.swift. At most `--per-word` boosts are kept per word, each only when
 it moves an opener by at least `--floor`. The bar shows the three best-scoring openers.
 
-Each source's counts from count_sentence_openers.py are weighted (`--weight source=w`), and
+Each source's counts from count_sentence_openers.py are weighted by the language's opener
+weights (languages.py), which `--weight source=w` overrides, and
 its word evidence may be weighted apart (`--word-source source=w`): a word's pull on the next
 sentence's opener is a ratio within the sources, so a source whose openers are of the wrong
 style can still show which words pull which openers. A
@@ -26,14 +27,16 @@ mostly breaks lists and code rather than messages.
 Held-out texts are scored by how often the next sentence's first word is among the three;
 with `--apple`, the three are compared with Apple's suggestion bars for the same text.
 
-The defaults were tuned against Apple's suggestion bars after 136 sentences, captured with
-Tools/AppleKeyboardBaseline, for words shared with Apple, for Apple's habit of offering a word
-from the sentence just typed, and for how many different bars it shows. The bundled model
-was written with `--weight youtube-commons=0 --weight oasst2=0.3 --weight tatoeba=10`.
+The defaults were tuned against Apple's English suggestion bars after 136 sentences, captured
+with Tools/AppleKeyboardBaseline, for words shared with Apple, for Apple's habit of offering a
+word from the sentence just typed, and for how many different bars it shows. The bundled model
+was written with English's weights, `youtube-commons=0 oasst2=0.3 tatoeba=10`.
 
 The output must match `SentenceOpeners` in KeyVoxPredictiveKeyboard. Each line is a kind,
 a key, a tab, and `word:value` pairs:
     ending <period|question|exclamation|*>   every opener with its log likelihood
+    opening <mark>                           every opener with its log likelihood right after
+                                             one of the language's sentence opening marks
     first <ending> <first word>              boosts for the previous sentence's first word
     word <ending> <word>                     boosts for a word in the previous sentence
 """
@@ -45,6 +48,7 @@ import pickle
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from languages import LANGUAGES, language_argument
 from normalize import LINE_BREAK, sentences_with_endings
 
 ANY = "*"
@@ -64,6 +68,7 @@ def weighted_sources(sources: dict, weights: dict[str, float], word_weights: dic
     word_pairs: Counter = Counter()
     word_sentences: Counter = Counter()
     word_openers: defaultdict = defaultdict(Counter)
+    opened: defaultdict = defaultdict(Counter)
     for name, counts in sources.items():
         weight = weights.get(name, 1.0)
         word_weight = word_weights.get(name, weight)
@@ -79,12 +84,15 @@ def weighted_sources(sources: dict, weights: dict[str, float], word_weights: dic
         if weight > 0:
             for word, count in counts["openers"].items():
                 openers[word] += count * weight
+            for (mark, word), count in counts.get("opened", {}).items():
+                opened[mark][word] += count * weight
         if word_weight > 0:
             for pair, count in counts["word_pairs"].items():
                 word_pairs[pair] += count * word_weight
             for word, count in counts["word_sentences"].items():
                 word_sentences[word] += count * word_weight
-    return openers, {key: value for key, value in contexts.items() if value}, word_pairs, word_sentences, word_openers
+    return (openers, {key: value for key, value in contexts.items() if value}, word_pairs, word_sentences,
+            word_openers, opened)
 
 
 def boosts(following: Counter, total: float, expected: dict[str, float], strength: float,
@@ -113,7 +121,7 @@ def boosts(following: Counter, total: float, expected: dict[str, float], strengt
 class OpenerModel:
     def __init__(self, sources: dict, weights: dict[str, float], word_weights: dict[str, float],
                  kinds: dict[str, str], arguments):
-        openers, contexts, word_pairs, word_sentences, word_openers = weighted_sources(sources, weights, word_weights)
+        openers, contexts, word_pairs, word_sentences, word_openers, opened = weighted_sources(sources, weights, word_weights)
         vocabulary = [word for word, _ in openers.most_common(arguments.openers)]
         total = sum(openers[word] for word in vocabulary)
         general = {word: openers[word] / total for word in vocabulary}
@@ -126,6 +134,15 @@ class OpenerModel:
             ending_total = sum(following.values())
             self.endings[ending] = {
                 word: (following.get(word, 0) + arguments.strength * general[word]) / (ending_total + arguments.strength)
+                for word in vocabulary
+            }
+
+        # The openers after each sentence opening mark, as after an ending.
+        self.openings = {}
+        for mark, following in opened.items():
+            opened_total = sum(following.values())
+            self.openings[mark] = {
+                word: (following.get(word, 0) + arguments.strength * general[word]) / (opened_total + arguments.strength)
                 for word in vocabulary
             }
 
@@ -180,6 +197,8 @@ class OpenerModel:
 
         lines = [f"ending {ENDING_NAMES.get(ending, ANY)}\t{pairs({w: math.log(p) for w, p in distribution.items()})}"
                  for ending, distribution in self.endings.items()]
+        lines += [f"opening {mark}\t{pairs({w: math.log(p) for w, p in distribution.items()})}"
+                  for mark, distribution in self.openings.items()]
         lines += [f"first {ENDING_NAMES[ending]} {first}\t{pairs(moved)}" for (ending, first), moved in self.first.items()]
         lines += [f"word {ENDING_NAMES[ending]} {word}\t{pairs(moved)}" for (ending, word), moved in self.words.items()]
         return sorted(lines)
@@ -195,13 +214,13 @@ def held_out_scores(model: OpenerModel, sources: dict) -> dict[str, tuple[float,
     return scores
 
 
-def apple_comparison(model: OpenerModel, paths: list[Path]) -> tuple[float, int, int]:
+def apple_comparison(model: OpenerModel, paths: list[Path], rules) -> tuple[float, int, int]:
     """Mean words shared with Apple's bars, and how many different bars each shows."""
     shared, ours, apple, count = 0, set(), set(), 0
     for path in paths:
         for probe in json.loads(path.read_text(encoding="utf-8")):
             bar = [word.lower().replace("’", "'") for word in probe["bar"]]
-            sentences = list(sentences_with_endings(probe.get("text") or ""))
+            sentences = list(sentences_with_endings(probe.get("text") or "", rules))
             if sentences and sentences[-1][1]:
                 words, ending = sentences[-1]
                 predicted = model.lookup(ending, words[0], words)
@@ -216,6 +235,7 @@ def apple_comparison(model: OpenerModel, paths: list[Path]) -> tuple[float, int,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    language_argument(parser)
     parser.add_argument("data_dir", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--weight", action="append", default=[], help="source=weight")
@@ -233,7 +253,9 @@ def main() -> None:
     parser.add_argument("--apple", type=Path, action="append", default=[])
     arguments = parser.parse_args()
 
-    weights = {name: float(weight) for name, _, weight in (item.partition("=") for item in arguments.weight)}
+    language = LANGUAGES[arguments.language]
+    weights = dict(language.opener_weights)
+    weights.update({name: float(weight) for name, _, weight in (item.partition("=") for item in arguments.weight)})
     word_weights = {name: float(weight) for name, _, weight in (item.partition("=") for item in arguments.word_source)}
     sources = {}
     for path in sorted((arguments.data_dir / "openers").glob("*.pkl")):
@@ -247,7 +269,7 @@ def main() -> None:
     for name, (hits, count) in held_out_scores(model, sources).items():
         print(f"held out {name}: next sentence's first word in the bar {hits:.1%} ({count} sentences)")
     if arguments.apple:
-        shared, ours, apple = apple_comparison(model, arguments.apple)
+        shared, ours, apple = apple_comparison(model, arguments.apple, language.text_rules)
         print(f"Apple: {shared:.2f} of 3 words shared; {ours} different bars (Apple {apple})")
     lines = model.lines()
     if arguments.output:

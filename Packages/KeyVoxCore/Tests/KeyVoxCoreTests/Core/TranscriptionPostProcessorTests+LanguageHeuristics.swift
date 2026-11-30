@@ -190,6 +190,47 @@ extension TranscriptionPostProcessorTests {
 
         XCTAssertEqual(output, "Haha that was funny.")
     }
+    func testRemovesHyphensFromLaughter() async {
+        let processor = TranscriptionPostProcessor()
+
+        XCTAssertEqual(
+            processor.process("Ha-ha that was funny", dictionaryEntries: [], renderMode: .singleLineInline),
+            processor.process("Ha ha that was funny", dictionaryEntries: [], renderMode: .singleLineInline)
+        )
+        XCTAssertEqual(
+            processor.process("ha-ha-ha", dictionaryEntries: [], renderMode: .singleLineInline),
+            processor.process("ha ha ha", dictionaryEntries: [], renderMode: .singleLineInline)
+        )
+        XCTAssertEqual(
+            processor.process("ha-ha-ha-ha", dictionaryEntries: [], renderMode: .singleLineInline),
+            processor.process("ha ha ha ha", dictionaryEntries: [], renderMode: .singleLineInline)
+        )
+        XCTAssertEqual(
+            processor.process("haha-haha", dictionaryEntries: [], renderMode: .singleLineInline),
+            processor.process("haha haha", dictionaryEntries: [], renderMode: .singleLineInline)
+        )
+    }
+    func testKeepsHyphenatedWordsThatOnlyContainLaughterLetters() async {
+        let normalizer = LaughterNormalizer()
+
+        XCTAssertEqual(normalizer.normalize(in: "aha-ha"), "aha-ha")
+        XCTAssertEqual(normalizer.normalize(in: "ha-hat"), "ha-hat")
+        XCTAssertEqual(normalizer.normalize(in: "mwa-ha-ha"), "mwa-ha-ha")
+        XCTAssertEqual(normalizer.normalize(in: "ha-ha-hat"), "ha-ha-hat")
+    }
+    func testKeepsHyphenatedLaughterInsideAddresses() async {
+        let normalizer = LaughterNormalizer()
+
+        XCTAssertEqual(normalizer.normalize(in: "visit ha-ha.com today"), "visit ha-ha.com today")
+        XCTAssertEqual(normalizer.normalize(in: "email ha-ha@example.com now"), "email ha-ha@example.com now")
+        XCTAssertEqual(normalizer.normalize(in: "go to www.ha-ha.org"), "go to www.ha-ha.org")
+    }
+    func testRemovesHyphensFromLaughterNextToPunctuation() async {
+        let normalizer = LaughterNormalizer()
+
+        XCTAssertEqual(normalizer.normalize(in: "That was funny, ha-ha."), "That was funny, haha.")
+        XCTAssertEqual(normalizer.normalize(in: "\"Ha-ha,\" she said"), "\"haha,\" she said")
+    }
     func testLowercasesUppercaseReactionTokens() async {
         let normalizer = LaughterNormalizer()
 

@@ -224,6 +224,11 @@ extension DictionaryMatcher {
                 && candidateToken.hasSuffix(window[1].normalized)
                 && textSimilarity >= SplitJoinScoringConstants.singleLetterTailLaneTextSimilarityMinimum
                 && phoneticSimilarity >= SplitJoinScoringConstants.singleLetterTailLanePhoneticSimilarityMinimum
+                && hasSpokenLetterHeadPronunciationEvidence(
+                    letter: window[0].normalized,
+                    tail: window[1].normalized,
+                    candidateToken: candidateToken
+                )
 
             guard qualifiesSingleLetterTailLane else {
                 stats.rejectedShortToken += 1

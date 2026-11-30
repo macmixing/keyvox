@@ -9,6 +9,8 @@ enum MacRuntimeFlags {
     static let forceKeyVoxVibesIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_VIBES_INTRO"
     static let useLocalPromotionManifestEnvironmentKey = "KEYVOX_USE_LOCAL_PROMOTION_MANIFEST"
     static let promotionPreviewCampaignIDEnvironmentKey = "KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID"
+    static let showUsedPromotionsEnvironmentKey = "KEYVOX_PROMOTION_SHOW_USED"
+    static let resetUsedPromotionsEnvironmentKey = "KEYVOX_PROMOTION_RESET_USED"
     static let forceFreshDictionaryInstallEnvironmentKey = "KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL"
 
     static var forceOnboarding: Bool {
@@ -42,6 +44,24 @@ enum MacRuntimeFlags {
     static var promotionPreviewCampaignID: String? {
 #if DEBUG
         nonEmptyValue(ProcessInfo.processInfo.environment[promotionPreviewCampaignIDEnvironmentKey])
+#else
+        nil
+#endif
+    }
+
+    /// Shows promotions whose button was used; debug builds only.
+    static var showUsedPromotions: Bool {
+#if DEBUG
+        isEnabled(environmentValue: ProcessInfo.processInfo.environment[showUsedPromotionsEnvironmentKey])
+#else
+        false
+#endif
+    }
+
+    /// `all`, or promotion IDs separated by commas, whose used state is forgotten at launch; debug builds only.
+    static var resetUsedPromotions: String? {
+#if DEBUG
+        nonEmptyValue(ProcessInfo.processInfo.environment[resetUsedPromotionsEnvironmentKey])
 #else
         nil
 #endif

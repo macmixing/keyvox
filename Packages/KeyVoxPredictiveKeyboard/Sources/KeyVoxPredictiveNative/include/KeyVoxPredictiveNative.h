@@ -66,6 +66,11 @@ KVPKEngineRef KVPKEngineCreate(
     const char *correctionRankerPath,
     const char *completionRankerPath,
     const char *actionModelPath,
+    /// The typing language's letters, as UTF-8, that single-letter edits of a typed word try,
+    /// in the order they are tried.
+    const char *editLetters,
+    /// The letters, as UTF-8, a short typed word needs one of to be taken as an attempt at a word.
+    const char *vowels,
     const KVPKKeyGeometry *keys,
     int32_t keyCount,
     int32_t keyboardWidth,
@@ -129,6 +134,41 @@ bool KVPKEnginePredictPersonal(
     const int32_t *touchY,
     int32_t touchCount,
     KVPKPredictionResult *result
+);
+
+/// Receives one word of the bundled dictionary: its spelling as UTF-8, its probability (0 to
+/// 255, already log-scaled), and whether it may be offered (not marked as not a word or as
+/// blocked).
+typedef void (*KVPKDictionaryWordVisitor)(
+    void *context,
+    const char *word,
+    int32_t probability,
+    bool isOfferable
+);
+
+/// Calls `visit` with `context` for every word of the bundled dictionary, in the order the
+/// dictionary stores them.
+bool KVPKEngineForEachDictionaryWord(
+    KVPKEngineRef engine,
+    void *context,
+    KVPKDictionaryWordVisitor visit
+);
+
+/// A bundled dictionary opened on its own, without the context model, rankers, or keys an
+/// engine loads, only to ask which words it has. Its file stays mapped until it is closed.
+typedef void *KVPKDictionaryRef;
+
+/// Opens the dictionary at `dictionaryPath`, or returns null when it cannot.
+KVPKDictionaryRef KVPKDictionaryOpen(const char *dictionaryPath);
+
+void KVPKDictionaryClose(KVPKDictionaryRef dictionary);
+
+/// Whether the dictionary has the word of `codePointCount` code points at `codePoints`, as an
+/// engine's `wordIsValid` says it of a word.
+bool KVPKDictionaryHasWord(
+    KVPKDictionaryRef dictionary,
+    const int32_t *codePoints,
+    int32_t codePointCount
 );
 
 #ifdef __cplusplus

@@ -190,7 +190,11 @@ The KeyVox keyboard includes full letter keys, so you can type and dictate from 
 
 The Keyboard settings screen lets you turn Predictive Text and the Emoji Keyboard on or off, open the keyboard on the number page with Open on 123, and Reset Learned Words.
 
-> **Note:** Predictive text, emoji search, and emoji suggestions are currently available in English only.
+> **Note:** Predictive text and swipe typing are currently available in English, German, Spanish (Spain), Spanish (Latin America), French (France), and French (Canada). Emoji search and emoji suggestions follow the language the keyboard types in.
+
+### Rescued Dictation
+
+If you switch apps or dismiss the keyboard while dictating, KeyVox still finishes the transcription. The next time the keyboard appears, it's waiting in the suggestion bar: tap it to insert it, or keep typing to dismiss it.
 
 ### Compact Keys
 
@@ -237,6 +241,10 @@ Both components install on-device and run locally with no internet connection re
 - 📜 License terms: [`LICENSE.md`](LICENSE.md)
 - 📄 Trademark policy: [`TRADEMARK.md`](TRADEMARK.md)
 - 📎 Third-party notices: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+
+## Acknowledgments
+
+Thanks to [Johan Thorell](https://x.com/johanthorell) and [Thomas Paulmann](https://x.com/thomaspaulmann) of Raycast, whose work showed that a keyboard can record from a hidden web view. KeyVox's keyboard microphone builds on that idea.
 
 ## License
 

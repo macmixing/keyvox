@@ -9,6 +9,7 @@ enum SessionDisableTiming: String, CaseIterable, Identifiable {
     case immediately
     case fiveMinutes
     case fifteenMinutes
+    case thirtyMinutes
     case oneHour
     case never
 
@@ -21,6 +22,7 @@ enum SessionDisableTiming: String, CaseIterable, Identifiable {
         case .immediately: return String(localized: "Immediately", comment: "Dictation settings picker for when the dictation session turns off after idle; timing option meaning right away.")
         case .fiveMinutes: return String(localized: "5 Minutes", comment: "Dictation settings picker for when the dictation session turns off after idle; timing option.")
         case .fifteenMinutes: return String(localized: "15 Minutes", comment: "Dictation settings picker for when the dictation session turns off after idle; timing option.")
+        case .thirtyMinutes: return String(localized: "30 Minutes", comment: "Dictation settings picker for when the dictation session turns off after idle; timing option.")
         case .oneHour: return String(localized: "1 Hour", comment: "Dictation settings picker for when the dictation session turns off after idle; timing option.")
         case .never: return String(localized: "Never", comment: "Dictation settings picker for when the dictation session turns off after idle; timing option.")
         }
@@ -33,6 +35,7 @@ enum SessionDisableTiming: String, CaseIterable, Identifiable {
         case .immediately, .never: return nil
         case .fiveMinutes: return 300
         case .fifteenMinutes: return 900
+        case .thirtyMinutes: return 1800
         case .oneHour: return 3600
         }
     }
@@ -206,6 +209,21 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// The languages the keyboard types in, by identifier, in space-bar order; empty until the user
+    /// saves a choice (`KeyboardTypingLanguageSelection` resolves what the keyboard uses).
+    @Published var keyboardTypingLanguages: [String] {
+        didSet {
+            defaults.set(keyboardTypingLanguages, forKey: UserDefaultsKeys.keyboardTypingLanguages)
+        }
+    }
+
+    /// The letter layout the user chose for each typing language, by language identifier.
+    @Published var keyboardLetterLayouts: [String: String] {
+        didSet {
+            defaults.set(keyboardLetterLayouts, forKey: UserDefaultsKeys.keyboardLetterLayouts)
+        }
+    }
+
     @Published var keyboardTheme: KeyboardThemeID {
         didSet {
             defaults.set(keyboardTheme.rawValue, forKey: UserDefaultsKeys.keyboardTheme)
@@ -242,6 +260,12 @@ final class AppSettingsStore: ObservableObject {
     @Published var predictiveTextEnabled: Bool {
         didSet {
             defaults.set(predictiveTextEnabled, forKey: UserDefaultsKeys.predictiveTextEnabled)
+        }
+    }
+
+    @Published var swipeTypingEnabled: Bool {
+        didSet {
+            defaults.set(swipeTypingEnabled, forKey: UserDefaultsKeys.swipeTypingEnabled)
         }
     }
 
@@ -342,11 +366,13 @@ final class AppSettingsStore: ObservableObject {
             triggerBinding = .rightOption
         }
 
-        autoParagraphsEnabled = defaults.object(forKey: UserDefaultsKeys.autoParagraphsEnabled) as? Bool ?? true
-        listFormattingEnabled = defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
+        autoParagraphsEnabled = Self.resolvedAutoParagraphsEnabled(from: defaults)
+        listFormattingEnabled = Self.resolvedListFormattingEnabled(from: defaults)
         capsLockEnabled = defaults.object(forKey: UserDefaultsKeys.capsLockEnabled) as? Bool ?? false
         keyboardHapticsEnabled = defaults.object(forKey: UserDefaultsKeys.keyboardHapticsEnabled) as? Bool ?? true
         leftHandedKeyboardLayoutEnabled = defaults.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
+        keyboardTypingLanguages = defaults.stringArray(forKey: UserDefaultsKeys.keyboardTypingLanguages) ?? []
+        keyboardLetterLayouts = defaults.dictionary(forKey: UserDefaultsKeys.keyboardLetterLayouts) as? [String: String] ?? [:]
         keyboardTheme = KeyboardThemeID.resolved(rawValue: defaults.string(forKey: UserDefaultsKeys.keyboardTheme))
         let restoredCompactKeysEnabled = defaults.object(forKey: UserDefaultsKeys.compactKeysEnabled) as? Bool ?? true
         compactKeysEnabled = restoredCompactKeysEnabled
@@ -357,6 +383,7 @@ final class AppSettingsStore: ObservableObject {
         autoCorrectionEnabled = defaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
         predictiveTextEnabled = defaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
+        swipeTypingEnabled = defaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
         emojiKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.emojiKeyboardEnabled) as? Bool ?? true
         periodShortcutEnabled = defaults.object(forKey: UserDefaultsKeys.periodShortcutEnabled) as? Bool ?? true
         opensOnNumberPage = defaults.object(forKey: UserDefaultsKeys.opensOnNumberPage) as? Bool ?? false
@@ -383,22 +410,8 @@ final class AppSettingsStore: ObservableObject {
             ttsVoice = .alba
         }
 
-        if let raw = defaults.string(forKey: UserDefaultsKeys.App.activeDictationProvider),
-           let provider = ActiveDictationProvider(rawValue: raw) {
-            activeDictationProvider = provider
-        } else {
-            activeDictationProvider = .whisper
-        }
-
-        let persistedWhisperLanguage = defaults
-            .string(forKey: UserDefaultsKeys.App.whisperDictationLanguage)
-            .map { DictationLanguage(rawValue: $0) }
-        if let persistedWhisperLanguage,
-           WhisperBaseLanguageCatalog.supports(persistedWhisperLanguage) {
-            whisperDictationLanguage = persistedWhisperLanguage
-        } else {
-            whisperDictationLanguage = .automatic
-        }
+        activeDictationProvider = Self.resolvedActiveDictationProvider(from: defaults)
+        whisperDictationLanguage = Self.resolvedWhisperDictationLanguage(from: defaults)
 
         fastPlaybackModeEnabled = defaults.object(forKey: UserDefaultsKeys.fastPlaybackModeEnabled) as? Bool ?? false
         selectedVibe = Self.resolvedSelectedVibe(
@@ -433,6 +446,35 @@ final class AppSettingsStore: ObservableObject {
         return .none
     }
 
+    nonisolated static func resolvedActiveDictationProvider(from defaults: UserDefaults) -> ActiveDictationProvider {
+        if let raw = defaults.string(forKey: UserDefaultsKeys.App.activeDictationProvider),
+           let provider = ActiveDictationProvider(rawValue: raw) {
+            return provider
+        }
+
+        return .whisper
+    }
+
+    nonisolated static func resolvedWhisperDictationLanguage(from defaults: UserDefaults) -> DictationLanguage {
+        let persistedLanguage = defaults
+            .string(forKey: UserDefaultsKeys.App.whisperDictationLanguage)
+            .map { DictationLanguage(rawValue: $0) }
+        if let persistedLanguage,
+           WhisperBaseLanguageCatalog.supports(persistedLanguage) {
+            return persistedLanguage
+        }
+
+        return .automatic
+    }
+
+    nonisolated static func resolvedAutoParagraphsEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.autoParagraphsEnabled) as? Bool ?? true
+    }
+
+    nonisolated static func resolvedListFormattingEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
+    }
+
     func refreshSelectedVibeFromDefaults() {
         let style = Self.resolvedSelectedVibe(
             from: defaults,
@@ -443,13 +485,13 @@ final class AppSettingsStore: ObservableObject {
     }
 
     func refreshListFormattingFromDefaults() {
-        let isEnabled = defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
+        let isEnabled = Self.resolvedListFormattingEnabled(from: defaults)
         guard listFormattingEnabled != isEnabled else { return }
         listFormattingEnabled = isEnabled
     }
 
     func refreshAutoParagraphsFromDefaults() {
-        let isEnabled = defaults.object(forKey: UserDefaultsKeys.autoParagraphsEnabled) as? Bool ?? true
+        let isEnabled = Self.resolvedAutoParagraphsEnabled(from: defaults)
         guard autoParagraphsEnabled != isEnabled else { return }
         autoParagraphsEnabled = isEnabled
     }

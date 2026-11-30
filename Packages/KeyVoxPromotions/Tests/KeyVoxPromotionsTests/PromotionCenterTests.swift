@@ -39,6 +39,7 @@ final class PromotionCenterTests: XCTestCase {
         )
 
         XCTAssertEqual(center.currentCampaign?.id, "cached")
+        XCTAssertEqual(center.campaigns.map(\.id), ["cached"])
 
         center.refresh()
         let refreshedManifest = try await waitForCachedCampaign(
@@ -63,6 +64,157 @@ final class PromotionCenterTests: XCTestCase {
     }
 
     @MainActor
+    func testUpdatingFactsShowsAndHidesConditionalCampaigns() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        let manifest = PromotionManifest(
+            campaigns: [
+                PromotionCampaign(
+                    id: "while-off",
+                    targets: [PromotionTarget(platform: .iOS)],
+                    icon: PromotionIcon(kind: .systemImage, name: "star"),
+                    title: "Conditional",
+                    message: "Conditional",
+                    showWhile: ["setting-off"]
+                ),
+                PromotionCampaign(
+                    id: "always",
+                    targets: [PromotionTarget(platform: .iOS)],
+                    icon: PromotionIcon(kind: .systemImage, name: "star"),
+                    title: "Always",
+                    message: "Always"
+                ),
+            ]
+        )
+        let center = PromotionCenter(
+            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+            stateStore: stateStore,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0", facts: ["setting-off"]),
+            initialManifest: manifest
+        )
+
+        XCTAssertEqual(center.campaigns.map(\.id), ["while-off", "always"])
+        XCTAssertEqual(center.currentCampaign?.id, "while-off")
+
+        center.updateFacts([])
+
+        XCTAssertEqual(center.campaigns.map(\.id), ["always"])
+        XCTAssertEqual(center.currentCampaign?.id, "always")
+    }
+
+    @MainActor
+    func testEachLaunchPassesTheTurnOnlyAmongLastingCampaigns() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        func campaign(_ id: String, dismissible: Bool = false) -> PromotionCampaign {
+            PromotionCampaign(
+                id: id,
+                targets: [PromotionTarget(platform: .iOS)],
+                icon: PromotionIcon(kind: .systemImage, name: "star"),
+                title: id,
+                message: id,
+                dismissible: dismissible
+            )
+        }
+        let manifest = PromotionManifest(campaigns: [campaign("first"), campaign("closes", dismissible: true), campaign("second")])
+        // Each launch opens the saved state afresh, as a new launch of the app does.
+        func launch() -> PromotionCenter {
+            let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+            return PromotionCenter(
+                repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+                stateStore: stateStore,
+                audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+                initialManifest: manifest
+            )
+        }
+
+        let firstLaunch = launch()
+        XCTAssertEqual(firstLaunch.currentCampaign?.id, "closes")
+        XCTAssertEqual(launch().currentCampaign?.id, "closes")
+
+        firstLaunch.dismissCampaign(withID: "closes")
+        XCTAssertEqual(firstLaunch.currentCampaign?.id, "first")
+        firstLaunch.refresh()
+        XCTAssertEqual(firstLaunch.currentCampaign?.id, "first")
+
+        XCTAssertEqual(launch().currentCampaign?.id, "second")
+        XCTAssertEqual(launch().currentCampaign?.id, "first")
+    }
+
+    @MainActor
+    func testALaunchMovesToTheNextCampaignWhenTheSavedOneCannotShow() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        PromotionStateStore(defaults: defaults, namespace: "Test")
+            .setSelectionState(PromotionSelectionState(campaignID: "ended"))
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        let center = PromotionCenter(
+            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+            stateStore: stateStore,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+            initialManifest: PromotionManifest(campaigns: ["first", "ended", "next", "last"].map {
+                PromotionCampaign(
+                    id: $0,
+                    targets: [PromotionTarget(platform: .iOS)],
+                    icon: PromotionIcon(kind: .systemImage, name: "star"),
+                    title: $0,
+                    message: $0,
+                    endsAt: $0 == "ended" ? Date(timeIntervalSince1970: 0) : nil
+                )
+            })
+        )
+
+        XCTAssertEqual(center.currentCampaign?.id, "next")
+    }
+
+    @MainActor
+    func testCentersSharingAStorePassTheTurnOncePerLaunch() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        PromotionStateStore(defaults: defaults, namespace: "Test")
+            .setSelectionState(PromotionSelectionState(campaignID: "first"))
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        func makeCenter() -> PromotionCenter {
+            PromotionCenter(
+                repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+                stateStore: stateStore,
+                audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+                initialManifest: PromotionManifest(campaigns: [
+                    makeManifest(id: "first", message: "First").campaigns[0],
+                    makeManifest(id: "second", message: "Second").campaigns[0],
+                ])
+            )
+        }
+
+        XCTAssertEqual(makeCenter().currentCampaign?.id, "second")
+        XCTAssertEqual(makeCenter().currentCampaign?.id, "second")
+    }
+
+    @MainActor
+    func testAFirstLaunchStartsOnTheFirstLastingCampaign() throws {
+        let suiteName = "KeyVoxPromotionsCenterTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let stateStore = PromotionStateStore(defaults: defaults, namespace: "Test")
+        let center = PromotionCenter(
+            repository: PromotionManifestRepository(source: .bundled, stateStore: stateStore),
+            stateStore: stateStore,
+            audience: PromotionAudience(platform: .iOS, appVersion: "1.0.0"),
+            initialManifest: PromotionManifest(campaigns: [
+                makeManifest(id: "first", message: "First").campaigns[0],
+                makeManifest(id: "second", message: "Second").campaigns[0],
+            ])
+        )
+
+        XCTAssertEqual(center.currentCampaign?.id, "first")
+    }
+
+    @MainActor
     private func waitForCachedCampaign(
         id: String,
         stateStore: PromotionStateStore
@@ -80,7 +232,6 @@ final class PromotionCenterTests: XCTestCase {
 
     private func makeManifest(id: String, message: String) -> PromotionManifest {
         PromotionManifest(
-            selection: PromotionSelectionPolicy(mode: .static),
             campaigns: [
                 PromotionCampaign(
                     id: id,
@@ -98,7 +249,7 @@ private final class UpdatedManifestURLProtocol: URLProtocol, @unchecked Sendable
     private static let responseData = Data(
         """
         {
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "selection": { "mode": "static" },
           "campaigns": [
             {

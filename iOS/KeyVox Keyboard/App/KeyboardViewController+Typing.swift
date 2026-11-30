@@ -3,17 +3,29 @@ import UIKit
 
 /// Letter-page typing: shift state, predictions, and autocorrection at word boundaries.
 extension KeyboardViewController {
-    private static let wordEndingCharacters = try? CharacterList.wordEnding()
+    /// The characters that end a word in the language the keyboard types in, read again when the
+    /// language changes.
+    private static var wordEndingCharacters: CharacterList? {
+        let language = KeyboardTypingLanguage.current
+        if latestWordEndingCharacters?.language != language.identifier {
+            latestWordEndingCharacters = (language.identifier, try? CharacterList.wordEnding(for: language))
+        }
+        return latestWordEndingCharacters?.characters
+    }
+
+    private static var latestWordEndingCharacters: (language: String, characters: CharacterList?)?
 
     /// Reads the focused field's traits and starts it on the right page with a fresh
     /// typing session.
     func prepareTypingForCurrentField() {
+        dropPendingSwipes()
         typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
+        updateSwipeTyping()
         fieldHasLetters = fieldHoldsLetters()
         isReturnKeyEnabled = fieldAllowsReturn()
         applyOpeningLayout(
             prefersNumberPage: typingTraits.prefersNumberPage,
-            opensNumberPad: typingTraits.fieldKeys.numberPad != nil
+            opensNumberPad: fieldOpensNumberPad
         )
         predictionCoordinator.reset()
         if typingTraits.allowsPredictions {
@@ -24,7 +36,13 @@ extension KeyboardViewController {
         }
         letterCaseController.reset()
         synchronizeLetterCase()
+        updateAccentKey()
         refreshPredictions()
+    }
+
+    /// Whether the focused field opens the number pad on the current display.
+    var fieldOpensNumberPad: Bool {
+        typingTraits.fieldKeys.numberPad != nil && display.showsNumberPad
     }
 
     /// Opens on the page and key size `KeyboardOpeningLayout` picks.
@@ -54,6 +72,7 @@ extension KeyboardViewController {
         isReturnKeyEnabled = fieldAllowsReturn()
         predictionCoordinator.textDidChange()
         synchronizeLetterCase()
+        updateAccentKey()
         refreshPredictions()
         updateActiveInsertionVisualState()
     }
@@ -92,13 +111,16 @@ extension KeyboardViewController {
             return applyWordBoundary(separator: " ", emitsKeypress: true)
         case .returnKey:
             return applyWordBoundary(separator: "\n", emitsKeypress: true)
+        case let .character(value) where KeyboardTypingLanguage.current.accentKey?.isMark(value) == true:
+            return applyAccentMark(value)
         case let .character(value) where Self.wordEndingCharacters?.contains(value) == true:
             let separator = activation.isHeldKeyChoice
                 ? value
-                : SmartQuotes.text(for: value, after: textDocumentProxy.documentContextBeforeInput)
+                : KeyboardTypingLanguage.current.quotes.text(for: value, after: textDocumentProxy.documentContextBeforeInput)
             return applyWordBoundary(separator: separator, emitsKeypress: false)
         case let .character(value):
             return applyPickedWordSpace(value, typesExactly: activation.isHeldKeyChoice)
+                ?? applySwipedWordSpace(activation)
         default:
             return nil
         }
@@ -107,9 +129,11 @@ extension KeyboardViewController {
     /// Deletes whole words for a held delete key, from the emoji search while searching. Returns
     /// false when no word could be deleted.
     func handleDeleteWords(_ count: Int) -> Bool {
+        finishPendingSwipe()
         if emojiPanel == .searching {
             return deleteEmojiSearchWords(count)
         }
+        dismissRescuedDictation()
         return textInputController.deleteWordsBackward(count) { [weak self] in
             self?.handleTypingContextChange()
         }
@@ -150,22 +174,30 @@ extension KeyboardViewController {
         }
     }
 
-    /// Records a typed letter's touch for prediction and ends a one-letter shift. A letter picked
-    /// from a held key's popup was not tapped where it sits, so the word's touches stop lining up
-    /// and it is scored from key centers.
+    /// Records the touch of a typed character that belongs inside a word (`TypingTextRules`), a
+    /// letter or an apostrophe such as the accent key types, for prediction, and ends a one-letter
+    /// shift after a letter. A letter picked from a held key's popup counts as a tap at the center
+    /// of the key held to pick it, so the word's touches keep lining up with its characters.
     func recordTypedCharacter(_ activation: KeyboardKeyActivation) {
         guard case let .character(value) = activation.kind,
               value.count == 1,
-              value.first?.isLetter == true else {
+              let character = value.first,
+              KeyboardTypingLanguage.current.textRules.isWordCharacter(character) else {
             return
         }
-        if symbolPage == .letters, activation.isHeldKeyChoice == false {
-            predictionCoordinator.recordTap(at: activation.location)
+        if symbolPage == .letters {
+            let location = activation.isHeldKeyChoice && activation.keyFrame.isNull == false
+                ? CGPoint(x: activation.keyFrame.midX, y: activation.keyFrame.midY)
+                : activation.location
+            predictionCoordinator.recordTap(at: location)
         }
-        letterCaseController.consumeTypedLetter()
+        if character.isLetter {
+            letterCaseController.consumeTypedLetter()
+        }
     }
 
     func handleSuggestionSelected(_ item: SuggestionBar.Item) {
+        finishPendingSwipe()
         interactionHaptics.emitLightIfEnabled()
         textInputController.apply(
             predictionCoordinator.choiceEdit(item, allowsAutocorrection: typingTraits.allowsAutocorrection)
@@ -182,7 +214,7 @@ extension KeyboardViewController {
     /// toolbar's thump; the user's own words stay, and nothing is felt.
     func handleSuggestionLongPressed(_ item: SuggestionBar.Item) {
         guard userVocabulary.contains(item.text) == false,
-              KeyboardTypingMemory.shared.memory.forget(item.text) else {
+              KeyboardTypingMemory.current.memory.forget(item.text) else {
             return
         }
         interactionHaptics.emitMediumIfEnabled()
@@ -211,27 +243,32 @@ extension KeyboardViewController {
         refreshPredictions()
     }
 
-    /// Hands the suggestions the emoji the bar offers for a word (`barEmoji(for:)`), and shows them
-    /// once they are read.
+    /// Hands the suggestions the emoji the bar offers for a word (`barEmoji(for:)`) in the language
+    /// the keyboard types in, and shows them once they are read.
     private func loadEmojiPredictions() {
         predictionCoordinator.emojiForWord = { [weak self] word in
             self?.barEmoji(for: word) ?? []
         }
-        KeyboardEmojiPredictionsIndex.shared.load { [weak self] in
+        KeyboardEmojiPredictionsIndex.shared.load(language: KeyboardTypingLanguage.current.identifier) { [weak self] in
             self?.predictionCoordinator.refreshEmojiSuggestions()
         }
     }
 
     /// Hands the suggestions what the keyboard learned from the user's typing.
-    private func applyLearnedVocabulary() {
-        predictionCoordinator.updateLearnedWords(KeyboardTypingMemory.shared.memory.learnedVocabulary)
+    func applyLearnedVocabulary() {
+        predictionCoordinator.updateLearnedWords(KeyboardTypingMemory.current.memory.learnedVocabulary)
     }
 
     private func applyPersonalVocabulary(dictionaryPhrases: [String], lexicon: UILexicon?) {
-        let vocabulary = KeyboardPersonalVocabularyBuilder.vocabulary(dictionaryPhrases: dictionaryPhrases, lexicon: lexicon)
-        userVocabulary = vocabulary
-        predictionCoordinator.updateVocabulary(vocabulary)
+        userVocabulary = KeyboardPersonalVocabularyBuilder.vocabulary(dictionaryPhrases: dictionaryPhrases, lexicon: lexicon)
+        applyUserVocabulary()
         refreshPredictions()
+    }
+
+    /// Hands the suggestions the user's vocabulary as last built, its known names judged against
+    /// every typing language the user selected.
+    func applyUserVocabulary() {
+        predictionCoordinator.updateVocabulary(userVocabulary, typingLanguages: KeyboardTypingLanguage.selection.identifiers)
     }
 
     /// Starts the check `resolveContestedTap` makes when the finger lands rather than when it
@@ -254,6 +291,12 @@ extension KeyboardViewController {
               typingTraits.allowsPredictions,
               activation.isRepeat == false else {
             return nil
+        }
+        if case let .character(value) = activation.kind, activation.isHeldKeyChoice == false,
+           let accentKey = KeyboardTypingLanguage.current.accentKey,
+           value == accentKey.character || accentKey.isMark(value) || value == SmartQuotes.apostrophe {
+            // On the letter page only the accent key shows these.
+            return .accentKey
         }
         return Self.contestedKey(for: activation.kind)
     }
@@ -280,9 +323,28 @@ extension KeyboardViewController {
         guard emojiPanel != .searching else { return }
         letterCaseController.synchronize(
             textBeforeCursor: textDocumentProxy.documentContextBeforeInput,
-            autocapitalization: typingTraits.autocapitalization
+            autocapitalization: typingTraits.autocapitalization,
+            language: KeyboardTypingLanguage.current
         )
         applyLetterCase()
+    }
+
+    /// Starts typing in the focused field over in the language the keyboard types in now, keeping
+    /// the page showing; call only while the field's document state may be read.
+    func restartTypingInCurrentLanguage() {
+        // Whether the keys may swipe is the language's too, so the field's traits are read again
+        // in it; left as the last language's, the next text change would take them for another
+        // field's.
+        typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
+        updateSwipeTyping()
+        predictionCoordinator.reset()
+        if typingTraits.allowsPredictions {
+            predictionCoordinator.prepare()
+            loadEmojiPredictions()
+        }
+        synchronizeLetterCase()
+        updateAccentKey()
+        refreshPredictions()
     }
 
     /// Suggestions are only worked out while they are shown; a word boundary still works out
@@ -307,16 +369,33 @@ extension KeyboardViewController {
         return true
     }
 
+    /// Puts a space between a word just swiped in and a letter tapped right after it, then the
+    /// letter, which starts a typed word, as on the system keyboard. Returns nil otherwise, for the
+    /// regular path to type the letter.
+    private func applySwipedWordSpace(_ activation: KeyboardKeyActivation) -> Bool? {
+        guard typingTraits.allowsPredictions,
+              case let .character(letter) = activation.kind,
+              let edit = predictionCoordinator.swipedWordLetterEdit(letter: letter) else {
+            return nil
+        }
+        textInputController.apply(edit)
+        recordTypedCharacter(activation)
+        handleTypingContextChange()
+        return true
+    }
+
     /// Applies an autocorrection, if one is due, together with the separator that ended
-    /// the word. Returns nil when there is no correction so the regular path inserts the
-    /// separator (keeping behaviors such as the double-space period).
+    /// the word, and the separator that ends a word just swiped in, so the first space after it
+    /// is a plain one. Returns nil otherwise so the regular path inserts the separator (keeping
+    /// behaviors such as the double-space period).
     private func applyWordBoundary(separator: String, emitsKeypress: Bool) -> Bool? {
-        guard typingTraits.allowsPredictions else { return nil }
-        let edit = predictionCoordinator.wordBoundaryEdit(
-            separator: separator,
-            allowsAutocorrection: typingTraits.allowsAutocorrection
-        )
-        guard edit.deleteCount > 0 else { return nil }
+        guard typingTraits.allowsPredictions,
+              let edit = predictionCoordinator.appliedWordBoundaryEdit(
+                  separator: separator,
+                  allowsAutocorrection: typingTraits.allowsAutocorrection
+              ) else {
+            return nil
+        }
         if emitsKeypress {
             keypressHaptics.emitKeypressIfEnabled()
         }
