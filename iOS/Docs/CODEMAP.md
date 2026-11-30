@@ -20,8 +20,8 @@ Keyboard theme identifiers and per-platform key palettes, swipe trail styles inc
 The current default runtime flow is:
 
 1. On first launch, the app routes through onboarding instead of dropping directly into tabs.
-2. The setup screen lets the user work through model download and microphone access in parallel, but keeps keyboard setup gated until both prerequisites are complete.
-3. When the user leaves setup for Settings, the app records a pending keyboard-tour handoff and later resumes into the keyboard tour after reactivation.
+2. The setup screen lets the user work through model download and microphone access in parallel, but keeps the Dictation Shortcut guide and keyboard setup gated until both prerequisites are complete.
+3. After the Dictation Shortcut guide, the keyboard language step sets the keyboard's languages and layouts; moving on to keyboard enablement records a pending keyboard-tour handoff, and the app resumes into the keyboard tour once the keyboard is enabled in Settings.
 4. The keyboard tour autofocuses a text field, waits for the KeyVox keyboard to be shown, and only enables completion after the first non-empty tour transcription completes.
 5. Finishing the keyboard tour completes onboarding directly; there is no separate customize-app screen on the current branch.
 6. After onboarding, the main app shell owns ongoing model management, style/settings changes, weekly usage, and session controls.
@@ -328,6 +328,7 @@ iOS/
 │   │   │   ├── KeyboardLanguageSwitchVideo.swift
 │   │   │   ├── KeyboardLanguagesCard.swift
 │   │   │   ├── KeyboardLanguagesScreen.swift
+│   │   │   ├── KeyboardLanguagesSettingsContent.swift
 │   │   │   ├── KeyboardLanguagesSettingsCopy.swift
 │   │   │   ├── KeyboardLanguagesSettingsView.swift
 │   │   │   ├── KeyboardLayoutsCard.swift
@@ -433,6 +434,7 @@ iOS/
 │   │   ├── Onboarding/
 │   │   │   ├── OnboardingEnableKeyboardScreen.swift
 │   │   │   ├── OnboardingFlowView.swift
+│   │   │   ├── OnboardingKeyboardLanguagesScreen.swift
 │   │   │   ├── OnboardingLanguageScreen.swift
 │   │   │   ├── OnboardingLogoPopInSequence.swift
 │   │   │   ├── OnboardingSetupScreen.swift
@@ -1230,13 +1232,13 @@ Packages/
   - Gives the unhandled Dictation Shortcut guide first priority, then KeyVox Vibes, then KeyVox Speak, deferring lower-priority introductions to later eligible launches.
   - Also owns the system update alert presentation and keeps update prompts scoped to the `.main` route so launch-hold, onboarding, return-to-host, and playback-preparation flows remain uninterrupted.
 - `KeyVox iOS/App/Onboarding/OnboardingStore.swift`
-  - Persisted onboarding state for welcome, language selection, the Dictation Shortcut setup handoff, keyboard setup/tour continuation, and full completion.
+  - Persisted onboarding state for welcome, language selection, the Dictation Shortcut setup handoff, the keyboard language step, keyboard setup/tour continuation, and full completion.
   - Owns the selected onboarding language separately from completion so returning to the picker restores the exact checkmark.
-  - Also owns launch-scoped route flags, forced onboarding/Shortcut setup entry, pending keyboard and Shortcut setup state, and post-completion suppression.
+  - Also owns launch-scoped route flags, forced onboarding/Shortcut setup entry, pending keyboard, keyboard language, and Shortcut setup state, and post-completion suppression.
   - Records the keyboard-tour handoff after the guided Shortcut pages and arms it when the KeyVox keyboard becomes enabled in system settings.
   - Publishes `hasResolvedPersistentState`: when protected data is unavailable at launch and no completion value can be read, it defers to a later resolution that rereads the persisted onboarding values without writing them back.
 - `KeyVox iOS/Views/Onboarding/OnboardingFlowView.swift`
-  - Stack-based onboarding router: welcome -> language -> setup -> Dictation Shortcut setup -> keyboard enablement -> keyboard tour.
+  - Stack-based onboarding router: welcome -> language -> setup -> Dictation Shortcut setup -> keyboard languages -> keyboard enablement -> keyboard tour.
   - Keeps earlier screens mounted so forward routes slide over them and back navigation restores their existing state.
 - `KeyVox iOS/Views/Onboarding/OnboardingLanguageScreen.swift`
   - Searchable Whisper-language picker, including Auto Detect, before model setup and from Dictation settings, drawn by the shared `LanguageListScreen` with one language checked at a time.
@@ -1248,8 +1250,8 @@ Packages/
   - Uses app-owned haptics for warning/success step feedback.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupOnboardingView.swift`
   - Controlled onboarding flow over the device's setup steps (all eight on iPhone, the two non-Action Button steps on iPad) with back, Skip, bottom CTA, and non-interactive shared page indicator behavior.
-  - Installs the bundled Shortcut from Add Shortcut, opens system Settings from Action Button Shortcut Selection, and hands off to keyboard enablement from the final step once its own action is done: Action Button Demo Handoff on iPhone, Add Shortcut on iPad.
-  - Treats the final step as done when it reopens there after keyboard setup.
+  - Installs the bundled Shortcut from Add Shortcut, opens system Settings from Action Button Shortcut Selection, and hands off to the keyboard language step from Skip and from the final step once its own action is done: Action Button Demo Handoff on iPhone, Add Shortcut on iPad.
+  - Treats the final step as done when it reopens there after the keyboard language step.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupBrowsingView.swift`
   - Swipeable reuse of the same device-specific steps for the one-time existing-user introduction and the Settings reference guide.
   - Existing-user mode retains guided CTAs and Finish; Settings mode limits actions to Add Shortcut and Open Settings while allowing free step browsing and close.
@@ -1271,8 +1273,10 @@ Packages/
 - `KeyVox iOS/Views/Components/LoopingVideoPlayer.swift`
   - Reusable bundled-video player with readiness binding and explicit play/pause control.
   - Pauses and seeks inactive pages to the start, restarts when they become active, and resumes active playback after app activation.
+- `KeyVox iOS/Views/Onboarding/OnboardingKeyboardLanguagesScreen.swift`
+  - Onboarding step between the Shortcut guide and keyboard enablement: a title and instructions over the shared keyboard language settings (`KeyboardLanguagesSettingsContent`), with Continue moving on to keyboard enablement and Back returning to the guide's final step.
 - `KeyVox iOS/Views/Onboarding/OnboardingEnableKeyboardScreen.swift`
-  - Dedicated post-Shortcut screen that demonstrates enabling the KeyVox keyboard and Full Access, opens app keyboard settings, and resumes into the keyboard tour when enablement is detected.
+  - Dedicated screen after the keyboard language step that demonstrates enabling the KeyVox keyboard and Full Access, opens app keyboard settings, resumes into the keyboard tour when enablement is detected, and returns to the keyboard language step from Back.
   - In a translated app, shows a caption under the video that names the Keyboards and Allow Full Access steps in the user's language.
 - `KeyVox iOS/Views/Onboarding/Tour/OnboardingKeyboardTourSceneAView.swift`
   - Keyboard tour's first scene: the keyboard-list video, plus in a translated app a caption under it; the video gives up height first so the caption stays above the input bar on short screens.
@@ -1335,7 +1339,7 @@ Packages/
 - `KeyVox iOS/App/Integration/KeyboardTypingMemoryLocation.swift`
   - Single source of truth for where each typing language's memory lives in the App Group: English, the language the keyboard typed in before it had languages, keeps the original `Keyboard/typing-memory.json`, and every other language has `Keyboard/typing-memory-<language>.json` beside it. Compiled into the containing app, keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardTypingLanguageSelection.swift`
-  - Resolves the keyboard's typing languages from the saved languages and layouts and the bundled catalog: saved order kept, languages the keyboard does not bundle dropped, a saved layout used only when the language offers it, and, when nothing saved is bundled, the bundled language the app was written in (its development localization), else the first bundled language; the keyboard types in the last language it used while that one is still selected, else the first (`activeLanguage(lastUsed:)`); a swipe across the space bar switches languages only with more than one selected (`switchesLanguages`), which the keyboard and the Languages settings' switch note both follow. Compiled into the containing app, the keyboard extension, and tests.
+  - Resolves the keyboard's typing languages from the saved languages and layouts and the bundled catalog: saved order kept, languages the keyboard does not bundle dropped, a saved layout used only when the language offers it, and, when nothing saved is bundled, the bundled language iOS shows the bundle in, matched from the user's preferred languages, else the language it was written in (`systemFallbackLanguage`), else the first bundled language; the keyboard types in the last language it used while that one is still selected, else the first (`activeLanguage(lastUsed:)`); a swipe across the space bar switches languages only with more than one selected (`switchesLanguages`), which the keyboard and the Languages settings' switch note both follow. Compiled into the containing app, the keyboard extension, and tests.
 - `KeyVox iOS/App/KeyboardLanguages/AppSettingsStore+KeyboardTypingLanguages.swift`
   - The containing app's resolved typing languages and layouts (`keyboardTypingLanguageSelection`): the saved languages and layouts resolved against the bundled catalog, for every settings view that shows them.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledTypingLanguages.swift`
@@ -1747,11 +1751,13 @@ Packages/
   - The Classic Theme toggle switches the saved keyboard theme between Classic and KeyVox.
   - Opened through `SettingsDestination.keyboardSection`, it scrolls that `KeyboardSettingsSection` as high on screen as it can go once the screen has finished appearing, then glows it once with `appHighlightGlow`.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesCard.swift`
-  - The Languages card of the keyboard's Languages settings: the typing language by name when there is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen` full screen.
+  - The Languages card of the keyboard's Languages settings: the typing language by name when there is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen` full screen, and a description under them saying that choosing more than one lets the user switch between them from the keyboard anytime.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLayoutsCard.swift`
   - The Layout card of the keyboard's Languages settings, with one Change menu: one language shows its layout and the menu lists the layouts it offers in Apple's order, default first, with no menu when it offers one layout; several languages show a description in place of the layouts, and the menu lists every language in space-bar order with its layout under its name, each opening its layouts unless it offers only one. Layouts show by the name the system's settings show for them (`KeyboardLetterLayoutName`).
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsView.swift`
-  - The keyboard's Languages settings screen, opened from the Languages row of Keyboard settings: the Languages card, then the Layout card; while more than one language is selected, the language switch video sits above them and the centered yellow warning line saying how to switch (`InlineWarningRow`) below them, following the languages checked in the open language list so they are in place before it closes. Owns the full-screen keyboard language list presentation.
+  - The keyboard's Languages settings screen, opened from the Languages row of Keyboard settings: `KeyboardLanguagesSettingsContent` on a scrolling page with the inline Languages title.
+- `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsContent.swift`
+  - The keyboard's language settings, shared by the Languages settings screen and the onboarding keyboard language step: the Languages card, then the Layout card; while more than one language is selected, the language switch video sits above them and the centered yellow warning line saying how to switch (`InlineWarningRow`) below them, following the languages checked in the open language list so they are in place before it closes. Owns the full-screen keyboard language list presentation.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguageSwitchVideo.swift`
   - The looping `LanguageSwitchHint.mov` above the cards of the keyboard's Languages settings while more than one language is selected, with no card of its own: a swipe across the space bar flipping the keys to the next language, sized so the keyboard's panel takes the cards' width and its clear margin reaches past them, with a VoiceOver description and no caption.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsCopy.swift`
@@ -1761,7 +1767,7 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/KeyboardSettingsCopy.swift`
   - Copy owner for the Keyboard settings screen and the Settings row that opens it.
 - `KeyVox iOS/Views/SettingsTabView/SettingsValueRow.swift`
-  - Shared settings-row layout for a setting's current value: an icon, a title, the value under it, and trailing content such as a Change button.
+  - Shared settings-row layout for a setting's current value: an icon, a title, the value under it, trailing content such as a Change button, and an optional description under them styled like `SettingsRow`'s.
 - `KeyVox iOS/Views/SettingsTabView/SettingsRow.swift`
   - Shared settings-row layout with mutually exclusive SF Symbol and template-rendered asset icon support and an optional description for single-line rows.
 - `KeyVox iOS/Views/SettingsTabView/DictationSettingsView+Model.swift`
