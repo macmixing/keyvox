@@ -136,4 +136,59 @@ struct KeyboardSplitGestureDetectorTests {
         detector.touchBegan(3, at: .zero, time: 2)
         #expect(detector.wouldWatch(touchLandingAt: 2.05))
     }
+
+    /// Lands two fingers together and moves each sideways by its travel, in key pitches,
+    /// returning the detector as they then are.
+    private func detector(leftTravel: CGSize, rightTravel: CGSize) -> KeyboardSplitGestureDetector<Int> {
+        var detector = KeyboardSplitGestureDetector<Int>()
+        detector.touchBegan(1, at: CGPoint(x: 300, y: 100), time: 10)
+        detector.touchBegan(2, at: CGPoint(x: 500, y: 100), time: 10.05)
+        #expect(detector.touchMoved(1, to: CGPoint(x: 300 + (leftTravel.width * pitch), y: 100 + (leftTravel.height * pitch)), pitch: pitch) == nil)
+        #expect(detector.touchMoved(2, to: CGPoint(x: 500 + (rightTravel.width * pitch), y: 100 + (rightTravel.height * pitch)), pitch: pitch) == nil)
+        return detector
+    }
+
+    @Test func fingersHaveStartedTheGestureWellBeforeTheyMakeIt() {
+        let parameters = KeyboardSplitGestureDetector<Int>.Parameters()
+        #expect(parameters.startingFingerTravel < parameters.minimumFingerTravel)
+        let start = parameters.startingFingerTravel * 1.1
+        #expect(detector(leftTravel: CGSize(width: -start, height: 0), rightTravel: CGSize(width: start, height: 0)).hasStarted)
+        #expect(detector(leftTravel: CGSize(width: start, height: 0), rightTravel: CGSize(width: -start, height: 0)).hasStarted)
+        #expect(detector(leftTravel: CGSize(width: -start, height: start / 2), rightTravel: CGSize(width: start, height: 0)).hasStarted)
+    }
+
+    @Test func thumbsTypingHaveNotStartedTheGesture() {
+        let parameters = KeyboardSplitGestureDetector<Int>.Parameters()
+        let start = parameters.startingFingerTravel
+        // A tapping thumb drifts far less than starts the gesture, whichever way.
+        let drift = start / 4
+        #expect(detector(leftTravel: CGSize(width: -drift, height: 0), rightTravel: CGSize(width: drift, height: 0)).hasStarted == false)
+        #expect(detector(leftTravel: CGSize(width: -drift, height: drift), rightTravel: CGSize(width: drift, height: -drift)).hasStarted == false)
+        // One thumb sliding while the other rests, both sliding the same way, or up and down.
+        #expect(detector(leftTravel: .zero, rightTravel: CGSize(width: start * 3, height: 0)).hasStarted == false)
+        #expect(detector(leftTravel: CGSize(width: -start * 3, height: 0), rightTravel: CGSize(width: drift, height: 0)).hasStarted == false)
+        #expect(detector(leftTravel: CGSize(width: start * 2, height: 0), rightTravel: CGSize(width: start * 2, height: 0)).hasStarted == false)
+        #expect(detector(leftTravel: CGSize(width: -start, height: start * 3), rightTravel: CGSize(width: start, height: -start * 3)).hasStarted == false)
+    }
+
+    @Test func theGestureIsNoLongerStartedOnceTheWatchEnds() {
+        let start = KeyboardSplitGestureDetector<Int>.Parameters().startingFingerTravel * 2
+        var lifted = detector(leftTravel: CGSize(width: -start, height: 0), rightTravel: CGSize(width: start, height: 0))
+        lifted.touchEnded(1)
+        #expect(lifted.hasStarted == false)
+        var joined = detector(leftTravel: CGSize(width: -start, height: 0), rightTravel: CGSize(width: start, height: 0))
+        joined.touchBegan(3, at: CGPoint(x: 400, y: 150), time: 10.2)
+        #expect(joined.hasStarted == false)
+        var made = detector(leftTravel: CGSize(width: -start, height: 0), rightTravel: CGSize(width: start, height: 0))
+        _ = made.touchMoved(1, to: CGPoint(x: 300 - pitch, y: 100), pitch: pitch)
+        #expect(made.touchMoved(2, to: CGPoint(x: 500 + pitch, y: 100), pitch: pitch)?.kind == .spread)
+        #expect(made.hasStarted == false)
+        // A late second finger is never watched, so it never starts the gesture either.
+        var late = KeyboardSplitGestureDetector<Int>()
+        late.touchBegan(1, at: CGPoint(x: 300, y: 100), time: 10)
+        late.touchBegan(2, at: CGPoint(x: 500, y: 100), time: 10 + late.parameters.maximumLandingInterval + 0.1)
+        _ = late.touchMoved(1, to: CGPoint(x: 300 - (start * pitch), y: 100), pitch: pitch)
+        _ = late.touchMoved(2, to: CGPoint(x: 500 + (start * pitch), y: 100), pitch: pitch)
+        #expect(late.hasStarted == false)
+    }
 }

@@ -338,7 +338,9 @@ extension KeyboardKeyGridView {
     /// Starts timing the finger on its key when the key offers characters when held.
     private func beginHeldKey(for session: KeyboardKeyTouchSession) {
         cancelHeldKey()
-        guard let keyView = session.keyView,
+        // Fingers that have started to split or join the keyboard open no held key's popup.
+        guard splitGestureDetector.hasStarted == false,
+              let keyView = session.keyView,
               let offerKey = keyView.model.heldOfferKey,
               let offer = heldKeyController.offer(forKey: offerKey) else {
             return
@@ -346,6 +348,11 @@ extension KeyboardKeyGridView {
         heldKeyTouchSession = session
         heldKeyController.begin(followsMovement: offer.direction == .centered) { [weak self, weak keyView, weak session] in
             guard let self, let keyView, let session else { return nil }
+            // A popup opening means the fingers are typing, so a character held back for the
+            // split gesture goes in first, and the key offers what it shows after it: a letter
+            // typed at the start of a sentence leaves this key in lowercase.
+            self.endSplitGestureWatchForTyping()
+            let offer = keyView.model.heldOfferKey.flatMap(self.heldKeyController.offer(forKey:)) ?? offer
             let layout = self.openHeldKeyPopup(offer, from: keyView)
             self.endSwipeCandidacy(of: session)
             return (layout, self.convert(session.location, to: self.popupContainerView ?? self))
@@ -452,7 +459,9 @@ extension KeyboardKeyGridView {
     }
 
     func showPopup(for keyView: KeyboardKeyView) {
-        guard keyView.model.allowsPopup, let text = keyView.model.popupText else {
+        // Fingers that have started to split or join the keyboard show no bubbles.
+        guard splitGestureDetector.hasStarted == false,
+              keyView.model.allowsPopup, let text = keyView.model.popupText else {
             dismissPopup(ownedBy: popupOwnerKeyView)
             return
         }

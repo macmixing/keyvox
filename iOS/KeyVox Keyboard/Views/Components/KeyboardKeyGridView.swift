@@ -371,7 +371,9 @@ final class KeyboardKeyGridView: UIView {
 
     func updateAllKeyStates() {
         let isTrackpadModeActive = spaceTrackpadController.isActive
-        let pressedKeys = Set(touchSessions.values.compactMap { $0.keyView.map(ObjectIdentifier.init) })
+        let pressedKeys = Set(
+            touchSessions.values.filter(\.showsPressed).compactMap { $0.keyView.map(ObjectIdentifier.init) }
+        )
         for keyView in keyViews {
             let state: KeyboardKeyView.VisualState
             if isEnabled(keyView) == false {

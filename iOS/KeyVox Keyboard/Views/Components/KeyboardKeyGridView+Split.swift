@@ -6,7 +6,8 @@ import UIKit
 /// (`KeyboardKeyGridPage`), and its keys, the toolbar's slots above them, and the space bar's
 /// language code follow the split. Two fingers spreading apart across the keys ask for the split
 /// and two pinching together for the join (`KeyboardSplitGestureDetector`); the fingers type
-/// nothing, hold no key, and open nothing once they have.
+/// nothing, hold no key, and open nothing once they have, and the bubbles of the keys under them
+/// go as soon as they start to move apart or together.
 ///
 /// A second finger's landing types the character the first holds, so two thumbs type in order.
 /// Two fingers that may be starting the gesture look the same at that moment, so there the
@@ -97,18 +98,30 @@ extension KeyboardKeyGridView {
     func followSplitGesture(of touch: UITouch) -> Bool {
         guard splitState.canSplit else { return false }
         if spaceTrackpadController.isActive || heldKeyController.hasOpened {
-            splitGestureDetector.suspendUntilFingersLift()
-            typeHeldBackCharacters()
+            endSplitGestureWatchForTyping()
             return false
         }
+        let hadStarted = splitGestureDetector.hasStarted
         guard let gesture = splitGestureDetector.touchMoved(
             ObjectIdentifier(touch),
             to: touch.location(in: self),
             pitch: bounds.width / KeyboardSplitGeometry.standardRowUnits
-        ) else { return false }
+        ) else {
+            if splitGestureDetector.hasStarted, hadStarted == false {
+                hideKeyBubblesForSplitGesture()
+            }
+            return false
+        }
         releaseKeysForSplitGesture()
         onSplitGesture?(gesture)
         return true
+    }
+
+    /// Ends the watch because the fingers down are typing after all, as when a held key's popup
+    /// opens or the space bar becomes a trackpad, and types the characters held back for them.
+    func endSplitGestureWatchForTyping() {
+        splitGestureDetector.suspendUntilFingersLift()
+        typeHeldBackCharacters()
     }
 
     /// Forgets a finger that lifted or was cancelled, typing first the characters held back for
@@ -132,13 +145,23 @@ extension KeyboardKeyGridView {
         characters.forEach(type)
     }
 
+    /// Takes away the bubbles of the keys under two fingers that have started to split or join the
+    /// keyboard, and the held key's popup still to open, well before the fingers make the gesture,
+    /// so only the keys show as they move. The keys still type as they would if the fingers turn
+    /// out to be typing, and until the watch ends no bubble or popup shows again (`showPopup`).
+    private func hideKeyBubblesForSplitGesture() {
+        dismissPopup(ownedBy: popupOwnerKeyView)
+        cancelHeldKey()
+    }
+
     /// Lets go of every key the fingers of the split gesture held, so none types, repeats, opens a
-    /// popup, or steers the cursor, and drops the characters held back for them. The globe's touch
-    /// stays with the system, which follows it to its lift.
+    /// popup, steers the cursor, or looks pressed, and drops the characters held back for them.
+    /// The globe's touch stays with the system, which follows it to its lift.
     private func releaseKeysForSplitGesture() {
         heldBackCharacters.removeAll()
         let systemSessions = touchSessions.filter { $0.value.kind == .nextKeyboard }
         resetInteractionState()
+        systemSessions.values.forEach { $0.showsPressed = false }
         touchSessions = systemSessions
     }
 }

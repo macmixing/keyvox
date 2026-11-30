@@ -10,6 +10,10 @@ import Foundation
 /// that they are most of a key further apart across the keys, or closer: thumbs typing over each other stay on
 /// their keys and never travel that far apart or together. A third finger, or a finger lifting,
 /// ends the watch.
+///
+/// Well before that, the two have started the gesture (`hasStarted`): both have moved sideways, in
+/// opposite directions, a little way, which thumbs tapping keys do not either. Nothing is decided
+/// by it, and the keys only stop showing what a tap would show.
 nonisolated struct KeyboardSplitGestureDetector<ID: Hashable> {
     struct Parameters {
         /// How long after the first finger the second may land and still begin the gesture.
@@ -18,6 +22,9 @@ nonisolated struct KeyboardSplitGestureDetector<ID: Hashable> {
         var minimumFingerTravel: CGFloat = 0.3
         /// How much the space between the fingers must change, in key pitches.
         var minimumSeparationChange: CGFloat = 0.9
+        /// How far each finger must move sideways to have started the gesture, in key pitches: a
+        /// third of what makes it, and many times the couple of pixels a tapping finger drifts.
+        var startingFingerTravel: CGFloat = 0.1
     }
 
     private struct Finger {
@@ -30,7 +37,16 @@ nonisolated struct KeyboardSplitGestureDetector<ID: Hashable> {
     var parameters = Parameters()
     private var fingers: [ID: Finger] = [:]
     /// Whether the two fingers down are being watched for the gesture.
-    private(set) var isWatching = false
+    private(set) var isWatching = false {
+        didSet {
+            if isWatching == false {
+                hasStarted = false
+            }
+        }
+    }
+    /// Whether the two watched fingers have started moving apart or together, short of making
+    /// the gesture; false again once the watch ends.
+    private(set) var hasStarted = false
     /// Whether nothing is watched until every finger has lifted, as after the gesture was made.
     private var isSuspended = false
 
@@ -63,10 +79,13 @@ nonisolated struct KeyboardSplitGestureDetector<ID: Hashable> {
         let pair = Array(fingers.values)
         let travels = pair.map { $0.location.x - $0.start.x }
         guard pair.allSatisfy({ abs($0.location.x - $0.start.x) > abs($0.location.y - $0.start.y) }),
-              travels.allSatisfy({ abs($0) >= parameters.minimumFingerTravel * pitch }),
               (travels[0] < 0) != (travels[1] < 0) else {
             return nil
         }
+        if travels.allSatisfy({ abs($0) >= parameters.startingFingerTravel * pitch }) {
+            hasStarted = true
+        }
+        guard travels.allSatisfy({ abs($0) >= parameters.minimumFingerTravel * pitch }) else { return nil }
         let separationChange = abs(pair[0].location.x - pair[1].location.x) - abs(pair[0].start.x - pair[1].start.x)
         guard abs(separationChange) >= parameters.minimumSeparationChange * pitch else { return nil }
         // The finger on the left half is the left one where the two are furthest apart: once
