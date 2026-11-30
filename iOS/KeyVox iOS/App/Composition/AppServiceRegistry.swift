@@ -43,6 +43,7 @@ final class AppServiceRegistry {
     let sessionLiveActivityCoordinator: KeyVoxSessionLiveActivityCoordinator
     let shortcutDictationCoordinator: ShortcutDictationCoordinator
     let appUpdateCoordinator: AppUpdateCoordinator
+    let hingePresence: AppHingePresence
     let promotionCenter: PromotionCenter
     let urlRouter: KeyVoxURLRouter
     private var cancellables = Set<AnyCancellable>()
@@ -369,6 +370,7 @@ final class AppServiceRegistry {
             liveActivityCoordinator: sessionLiveActivityCoordinator
         )
         let appUpdateCoordinator = AppUpdateCoordinator(defaults: settingsDefaults)
+        let hingePresence = AppHingePresence()
         let promotionCenter = PromotionCenter(
             platform: .iOS,
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
@@ -376,7 +378,7 @@ final class AppServiceRegistry {
             usesBundledManifest: runtimeFlags.useLocalPromotionManifest,
             previewCampaignID: runtimeFlags.promotionPreviewCampaignID,
             screens: IOSPromotionScreen.names,
-            facts: IOSPromotionFact.facts(from: settingsStore),
+            facts: IOSPromotionFact.facts(from: settingsStore, hingePresence: hingePresence),
             usedCampaignOptions: PromotionUsedCampaignOptions(
                 showsUsedCampaigns: runtimeFlags.showUsedPromotions,
                 resetValue: runtimeFlags.resetUsedPromotions
@@ -463,6 +465,7 @@ final class AppServiceRegistry {
         self.sessionLiveActivityCoordinator = sessionLiveActivityCoordinator
         self.shortcutDictationCoordinator = shortcutDictationCoordinator
         self.appUpdateCoordinator = appUpdateCoordinator
+        self.hingePresence = hingePresence
         self.promotionCenter = promotionCenter
         self.urlRouter = KeyVoxURLRouter(
             transcriptionManager: transcriptionManager,
@@ -490,7 +493,7 @@ final class AppServiceRegistry {
             }
             .store(in: &cancellables)
 
-        IOSPromotionFact.factsPublisher(from: settingsStore)
+        IOSPromotionFact.factsPublisher(from: settingsStore, hingePresence: hingePresence)
             .sink { [weak promotionCenter] facts in
                 promotionCenter?.updateFacts(facts)
             }
