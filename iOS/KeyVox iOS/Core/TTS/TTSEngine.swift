@@ -3,6 +3,7 @@ import KeyVoxTTS
 
 protocol TTSEngine {
     var isPreparedForSynthesis: Bool { get }
+    var synthesisProfile: TTSSynthesisProfile { get }
 
     func prepareIfNeeded() async throws
     func prewarmVoiceIfNeeded(voiceID: String) async throws

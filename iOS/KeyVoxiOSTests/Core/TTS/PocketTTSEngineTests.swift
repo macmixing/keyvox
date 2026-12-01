@@ -97,6 +97,8 @@ private final class SpyPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private(set) var prepareCount = 0
     private(set) var preferredModes: [KeyVoxTTSComputeMode] = []
 
+    var synthesisProfile: TTSSynthesisProfile { .inProcess }
+
     func prepareIfNeeded() async throws {
         prepareCount += 1
     }
@@ -120,7 +122,8 @@ private final class SpyPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     func synthesizeStreaming(
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool
+        fastModeEnabled: Bool,
+        startingChunkIndex: Int
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             continuation.finish()

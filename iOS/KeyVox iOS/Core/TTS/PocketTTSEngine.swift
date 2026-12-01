@@ -2,57 +2,6 @@ import Foundation
 import KeyVoxLinguistics
 import KeyVoxTTS
 
-protocol PocketTTSEngineRuntime: AnyObject {
-    func prepareIfNeeded() async throws
-    func prepareVoiceIfNeeded(_ voice: KeyVoxTTSVoice) async throws
-    func setPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) async
-    func requestPreferredComputeMode(_ mode: KeyVoxTTSComputeMode)
-    func synthesizeStreaming(
-        text: String,
-        voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool
-    ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>
-}
-
-private final class LivePocketTTSEngineRuntime: PocketTTSEngineRuntime {
-    private let runtime: KeyVoxPocketTTSRuntime
-
-    init(assetLayout: KeyVoxTTSAssetLayout, linguisticAnalyzer: any LinguisticAnalyzing) {
-        self.runtime = KeyVoxPocketTTSRuntime(
-            assetLayout: assetLayout,
-            linguisticAnalyzer: linguisticAnalyzer
-        )
-    }
-
-    func prepareIfNeeded() async throws {
-        try await runtime.prepareIfNeeded()
-    }
-
-    func prepareVoiceIfNeeded(_ voice: KeyVoxTTSVoice) async throws {
-        try await runtime.prepareVoiceIfNeeded(voice)
-    }
-
-    func setPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) async {
-        await runtime.setPreferredComputeMode(mode)
-    }
-
-    func requestPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) {
-        runtime.requestPreferredComputeMode(mode)
-    }
-
-    func synthesizeStreaming(
-        text: String,
-        voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool
-    ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
-        try await runtime.synthesizeStreaming(
-            text: text,
-            voice: voice,
-            fastModeEnabled: fastModeEnabled
-        )
-    }
-}
-
 final class PocketTTSEngine: TTSEngine {
     private let assetLayoutProvider: () -> KeyVoxTTSAssetLayout?
     private let sharedModelInstalledProvider: () -> Bool
@@ -67,6 +16,10 @@ final class PocketTTSEngine: TTSEngine {
     var isPreparedForSynthesis: Bool {
         runtime != nil && isRuntimePrepared
     }
+
+    var synthesisProfile: TTSSynthesisProfile {
+        runtime?.synthesisProfile ?? .inProcess
+    }
     
     init(
         fileManager: FileManager = .default,
@@ -80,7 +33,7 @@ final class PocketTTSEngine: TTSEngine {
         self.assetLayoutProvider = assetLayoutProvider ?? { assetLocator.assetLayout() }
         self.sharedModelInstalledProvider = sharedModelInstalledProvider ?? { assetLocator.isSharedModelInstalled() }
         self.runtimeFactory = runtimeFactory ?? { assetLayout in
-            LivePocketTTSEngineRuntime(
+            InProcessPocketTTSEngineRuntime(
                 assetLayout: assetLayout,
                 linguisticAnalyzer: linguisticAnalyzer
             )
@@ -159,7 +112,8 @@ final class PocketTTSEngine: TTSEngine {
         return try await runtime.synthesizeStreaming(
             text: text,
             voice: voice,
-            fastModeEnabled: fastModeEnabled
+            fastModeEnabled: fastModeEnabled,
+            startingChunkIndex: 0
         )
     }
 

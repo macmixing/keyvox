@@ -357,6 +357,7 @@ private final class StubDictationService: DictationProvider {
 
 private struct StubTTSEngine: TTSEngine {
     var isPreparedForSynthesis: Bool { false }
+    var synthesisProfile: TTSSynthesisProfile { .inProcess }
 
     func prepareIfNeeded() async throws {}
 

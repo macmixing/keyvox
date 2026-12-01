@@ -288,8 +288,24 @@ final class AppServiceRegistry {
         let ttsEngine = PocketTTSEngine(
             fileManager: fileManager,
             linguisticAnalyzer: linguisticAnalyzer,
-            // TEMPORARY speak probe: synthesize in the Speak Audio Unit.
-            runtimeFactory: { _ in AudioUnitPocketTTSRuntime() }
+            runtimeFactory: { assetLayout in
+                // TEMPORARY benchmark switch: the in-process runtime alone, as shipped before.
+                if ProcessInfo.processInfo.environment["KEYVOX_BENCH_IN_PROCESS_SPEAK"] == "1" {
+                    return InProcessPocketTTSEngineRuntime(
+                        assetLayout: assetLayout,
+                        linguisticAnalyzer: linguisticAnalyzer
+                    )
+                }
+                return FallbackPocketTTSEngineRuntime(
+                    primary: SpeakAUPocketTTSRuntime(assetLayout: assetLayout),
+                    makeFallback: {
+                        InProcessPocketTTSEngineRuntime(
+                            assetLayout: assetLayout,
+                            linguisticAnalyzer: linguisticAnalyzer
+                        )
+                    }
+                )
+            }
         )
         let pocketTTSBackgroundDownloadJobStore = PocketTTSBackgroundDownloadJobStore(
             fileManager: fileManager,

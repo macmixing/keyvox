@@ -91,6 +91,7 @@ final class TTSPlaybackCoordinator {
     var playbackSessionID = UUID()
     var isFastModeBackgroundSafeState = false
     var hasObservedFastModeBackgroundSafeCompute = false
+    var synthesisThroughput = TTSSynthesisThroughput(profile: .inProcess)
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
     var hasActivatedAudioSession = false
@@ -116,8 +117,7 @@ final class TTSPlaybackCoordinator {
         if isReplayingCachedAudio {
             return true
         }
-        // TEMPORARY speak probe: the Speak Audio Unit keeps the GPU in the background.
-        return true
+        return isFastModeBackgroundSafeState && hasObservedFastModeBackgroundSafeCompute
     }
 
     var fastModeBackgroundSafetyProgress: Double {

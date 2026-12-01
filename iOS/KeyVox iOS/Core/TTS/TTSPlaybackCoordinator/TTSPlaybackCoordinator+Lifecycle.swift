@@ -41,9 +41,15 @@ extension TTSPlaybackCoordinator {
         return replayPausedSampleOffset
     }
 
-    func play(_ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>, fastModeEnabled: Bool = false) async {
+    func play(
+        _ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>,
+        fastModeEnabled: Bool = false,
+        synthesisProfile: TTSSynthesisProfile = .inProcess
+    ) async {
         stop(emitCallback: false)
-        Self.log("Playback requested. fastMode=\(fastModeEnabled)")
+        Self.log(
+            "Playback requested. fastMode=\(fastModeEnabled) keepsSpeedInBackground=\(synthesisProfile.keepsSpeedInBackground) measuredRealtimeFactor=\(synthesisProfile.measuredRealtimeFactor.map { String(format: "%.2f", $0) } ?? "none")"
+        )
         playbackSessionID = UUID()
         let sessionID = playbackSessionID
 
@@ -84,7 +90,10 @@ extension TTSPlaybackCoordinator {
         replayPausedSampleOffset = 0
         hasHandedOffPausedPlaybackSession = false
         isFastModeBackgroundSafeState = false
-        hasObservedFastModeBackgroundSafeCompute = false
+        // A synthesis that keeps its speed in the background has no slower background compute
+        // to wait to see.
+        hasObservedFastModeBackgroundSafeCompute = synthesisProfile.keepsSpeedInBackground
+        synthesisThroughput = TTSSynthesisThroughput(profile: synthesisProfile)
         self.fastModeEnabled = fastModeEnabled
         notifyFastModeBackgroundSafetyChanged()
 
@@ -106,6 +115,7 @@ extension TTSPlaybackCoordinator {
                     self.isFinishing = true
                     self.replayablePlaybackSamples = self.activePlaybackSamples
                     Self.log("Playback stream finished. queuedBuffers=\(self.queuedBufferCount) queuedSamples=\(self.queuedSampleCount)")
+                    SpeakBenchmarkLog.write("stream finished generatedSec=\(String(format: "%.2f", Double(self.totalGeneratedSampleCount) / 24_000)) mem=\(SpeakBenchmarkLog.footprintMegabytes())")
                     self.onReplayablePlaybackReady?()
                     self.finishIfPossible()
                 }
@@ -113,6 +123,7 @@ extension TTSPlaybackCoordinator {
                 await MainActor.run {
                     guard self.playbackSessionID == sessionID else { return }
                     Self.log("Playback stream failed: \(error.localizedDescription)")
+                    SpeakBenchmarkLog.write("stream FAILED \(error)")
                     self.handleFailure(error)
                 }
             }
@@ -403,6 +414,7 @@ extension TTSPlaybackCoordinator {
         stopPlaybackProgressTimer()
         emitPlaybackProgress(1)
         deactivateAudioSessionIfNeeded()
+        SpeakBenchmarkLog.write("playback finished")
         onPlaybackFinished?()
     }
 

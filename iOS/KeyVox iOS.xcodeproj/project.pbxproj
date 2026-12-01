@@ -49,9 +49,11 @@
 		D10000032FF4000100AA0001 /* KeyVoxVoiceActivity in Frameworks */ = {isa = PBXBuildFile; productRef = D10000092FF4000100AA0001 /* KeyVoxVoiceActivity */; };
 		D20000012FF5000100AA0001 /* averaged-perceptron-tagger-eng in Resources */ = {isa = PBXBuildFile; fileRef = D20000032FF5000100AA0001 /* averaged-perceptron-tagger-eng */; };
 		D20000022FF5000100AA0001 /* wordnet-3.0 in Resources */ = {isa = PBXBuildFile; fileRef = D20000042FF5000100AA0001 /* wordnet-3.0 */; };
+		DB0000022FFB000100AA0001 /* KeyVox Speak AU.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DB0000012FFB000100AA0001 /* KeyVox Speak AU.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DB00000F2FFB000100AA0001 /* KeyVoxTTS in Frameworks */ = {isa = PBXBuildFile; productRef = DB0000182FFB000100AA0001 /* KeyVoxTTS */; };
+		DB0000102FFB000100AA0001 /* KeyVoxLinguistics in Frameworks */ = {isa = PBXBuildFile; productRef = DB0000192FFB000100AA0001 /* KeyVoxLinguistics */; };
 		DA0000022FFA000100AA0001 /* KeyVox Transcription AU.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DA00000F2FFA000100AA0001 /* KeyVoxCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8E9E38952F5BF56600EAFA72 /* KeyVoxCore */; };
-		DA0000192FFA000100AA0001 /* KeyVoxTTS in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000182FFA000100AA0001 /* KeyVoxTTS */; };
 		DA0000102FFA000100AA0001 /* KeyVoxLinguistics in Frameworks */ = {isa = PBXBuildFile; productRef = D10000082FF4000100AA0001 /* KeyVoxLinguistics */; };
 		DA0000112FFA000100AA0001 /* KeyVoxLocalInference in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5100032FB1000100AA0001 /* KeyVoxLocalInference */; };
 		DA0000122FFA000100AA0001 /* KeyVoxStyleRewrite in Frameworks */ = {isa = PBXBuildFile; productRef = 8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */; };
@@ -94,6 +96,13 @@
 			remoteGlobalIDString = 8E9E38512F5BF1F000EAFA72;
 			remoteInfo = KeyVox;
 		};
+		DB0000032FFB000100AA0001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8E9E384A2F5BF1F000EAFA72 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DB00000B2FFB000100AA0001;
+			remoteInfo = "KeyVox Speak AU";
+		};
 		DA0000032FFA000100AA0001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8E9E384A2F5BF1F000EAFA72 /* Project object */;
@@ -124,6 +133,7 @@
 				8E97945E2F66B54C009A691D /* KeyVox Widget.appex in Embed Foundation Extensions */,
 				8E7DB1A22F809A1C009E3576 /* KeyVox Share.appex in Embed Foundation Extensions */,
 				DA0000022FFA000100AA0001 /* KeyVox Transcription AU.appex in Embed Foundation Extensions */,
+				DB0000022FFB000100AA0001 /* KeyVox Speak AU.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -144,6 +154,7 @@
 		8EECE7322F64020900BECF17 /* Launch Screen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = "Launch Screen.storyboard"; sourceTree = "<group>"; };
 		D20000032FF5000100AA0001 /* averaged-perceptron-tagger-eng */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "averaged-perceptron-tagger-eng"; path = "../Tools/Models/averaged-perceptron-tagger-eng"; sourceTree = SOURCE_ROOT; };
 		D20000042FF5000100AA0001 /* wordnet-3.0 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "wordnet-3.0"; path = "../Tools/Models/wordnet-3.0"; sourceTree = SOURCE_ROOT; };
+		DB0000012FFB000100AA0001 /* KeyVox Speak AU.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "KeyVox Speak AU.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "KeyVox Transcription AU.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -256,6 +267,22 @@
 			);
 			target = 8E9E385E2F5BF1F200EAFA72 /* KeyVox iOSTests */;
 		};
+		DB0000052FFB000100AA0001 /* Exceptions for "KeyVox Speak AU" folder in "KeyVox Speak AU" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = DB00000B2FFB000100AA0001 /* KeyVox Speak AU */;
+		};
+		DB0000062FFB000100AA0001 /* Exceptions for "KeyVox iOS" folder in "KeyVox Speak AU" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/Composition/DictationLinguisticAnalyzer.swift,
+				App/Integration/SpeakAUContract.swift,
+				App/Integration/SpeakAUFrameCoding.swift,
+			);
+			target = DB00000B2FFB000100AA0001 /* KeyVox Speak AU */;
+		};
 		DA0000052FFA000100AA0001 /* Exceptions for "KeyVox Transcription AU" folder in "KeyVox Transcription AU" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -317,6 +344,7 @@
 				8E7DB7402F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox Widget" target */,
 				8E7DB7412F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox Share" target */,
 				DA0000062FFA000100AA0001 /* Exceptions for "KeyVox iOS" folder in "KeyVox Transcription AU" target */,
+				DB0000062FFB000100AA0001 /* Exceptions for "KeyVox iOS" folder in "KeyVox Speak AU" target */,
 			);
 			explicitFolders = (
 				Resources/TTSVoicePreviews,
@@ -345,6 +373,14 @@
 		8E9E38622F5BF1F200EAFA72 /* KeyVoxiOSTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = KeyVoxiOSTests;
+			sourceTree = "<group>";
+		};
+		DB0000072FFB000100AA0001 /* KeyVox Speak AU */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				DB0000052FFB000100AA0001 /* Exceptions for "KeyVox Speak AU" folder in "KeyVox Speak AU" target */,
+			);
+			path = "KeyVox Speak AU";
 			sourceTree = "<group>";
 		};
 		DA0000072FFA000100AA0001 /* KeyVox Transcription AU */ = {
@@ -428,6 +464,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DB0000082FFB000100AA0001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DB00000F2FFB000100AA0001 /* KeyVoxTTS in Frameworks */,
+				DB0000102FFB000100AA0001 /* KeyVoxLinguistics in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DA0000082FFA000100AA0001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -441,7 +486,6 @@
 				DA0000152FFA000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
 				DA0000162FFA000100AA0001 /* KeyVoxWhisper in Frameworks */,
 				DA0000172FFA000100AA0001 /* KeyVoxVoiceActivity in Frameworks */,
-				DA0000192FFA000100AA0001 /* KeyVoxTTS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -472,6 +516,7 @@
 				8E97944E2F66B54A009A691D /* KeyVox Widget */,
 				8E7DB1992F809A1C009E3576 /* KeyVox Share */,
 				DA0000072FFA000100AA0001 /* KeyVox Transcription AU */,
+				DB0000072FFB000100AA0001 /* KeyVox Speak AU */,
 				8E9794492F66B549009A691D /* Frameworks */,
 				8E9E38532F5BF1F000EAFA72 /* Products */,
 			);
@@ -486,6 +531,7 @@
 				8E9794482F66B549009A691D /* KeyVox Widget.appex */,
 				8E7DB1982F809A1C009E3576 /* KeyVox Share.appex */,
 				DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */,
+				DB0000012FFB000100AA0001 /* KeyVox Speak AU.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -585,6 +631,7 @@
 				8E97945D2F66B54C009A691D /* PBXTargetDependency */,
 				8E7DB1A12F809A1C009E3576 /* PBXTargetDependency */,
 				DA0000042FFA000100AA0001 /* PBXTargetDependency */,
+				DB0000042FFB000100AA0001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				8E7DB6AB2F81EAF6009E3576 /* KeyVox iOS */,
@@ -643,6 +690,30 @@
 			productReference = 8E9E385F2F5BF1F200EAFA72 /* KeyVox iOSTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		DB00000B2FFB000100AA0001 /* KeyVox Speak AU */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DB00000E2FFB000100AA0001 /* Build configuration list for PBXNativeTarget "KeyVox Speak AU" */;
+			buildPhases = (
+				DB0000092FFB000100AA0001 /* Sources */,
+				DB0000082FFB000100AA0001 /* Frameworks */,
+				DB00000A2FFB000100AA0001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DB0000072FFB000100AA0001 /* KeyVox Speak AU */,
+			);
+			name = "KeyVox Speak AU";
+			packageProductDependencies = (
+				DB0000182FFB000100AA0001 /* KeyVoxTTS */,
+				DB0000192FFB000100AA0001 /* KeyVoxLinguistics */,
+			);
+			productName = "KeyVox Speak AU";
+			productReference = DB0000012FFB000100AA0001 /* KeyVox Speak AU.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		DA00000B2FFA000100AA0001 /* KeyVox Transcription AU */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = DA00000E2FFA000100AA0001 /* Build configuration list for PBXNativeTarget "KeyVox Transcription AU" */;
@@ -669,7 +740,6 @@
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
 				D10000072FF4000100AA0001 /* KeyVoxWhisper */,
 				D10000092FF4000100AA0001 /* KeyVoxVoiceActivity */,
-				DA0000182FFA000100AA0001 /* KeyVoxTTS */,
 			);
 			productName = "KeyVox Transcription AU";
 			productReference = DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */;
@@ -702,6 +772,9 @@
 						TestTargetID = 8E9E38512F5BF1F000EAFA72;
 					};
 					DA00000B2FFA000100AA0001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					DB00000B2FFB000100AA0001 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -749,6 +822,7 @@
 				8E9794472F66B549009A691D /* KeyVox Widget */,
 				8E7DB1972F809A1C009E3576 /* KeyVox Share */,
 				DA00000B2FFA000100AA0001 /* KeyVox Transcription AU */,
+				DB00000B2FFB000100AA0001 /* KeyVox Speak AU */,
 			);
 		};
 /* End PBXProject section */
@@ -790,6 +864,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		8E9E385D2F5BF1F200EAFA72 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB00000A2FFB000100AA0001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -841,6 +922,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DB0000092FFB000100AA0001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DA0000092FFA000100AA0001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -870,6 +958,11 @@
 			isa = PBXTargetDependency;
 			target = 8E9E38512F5BF1F000EAFA72 /* KeyVox iOS */;
 			targetProxy = 8E9E38602F5BF1F200EAFA72 /* PBXContainerItemProxy */;
+		};
+		DB0000042FFB000100AA0001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DB00000B2FFB000100AA0001 /* KeyVox Speak AU */;
+			targetProxy = DB0000032FFB000100AA0001 /* PBXContainerItemProxy */;
 		};
 		DA0000042FFA000100AA0001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -1358,6 +1451,40 @@
 			};
 			name = Release;
 		};
+		DB00000C2FFB000100AA0001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "KeyVox Speak AU/KeyVoxSpeakAU.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = U7YT4DBC54;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "KeyVox Speak AU/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = KeyVox;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.7.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.speak-au";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		DA00000C2FFA000100AA0001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1391,6 +1518,40 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		DB00000D2FFB000100AA0001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "KeyVox Speak AU/KeyVoxSpeakAU.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = U7YT4DBC54;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "KeyVox Speak AU/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = KeyVox;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.7.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.speak-au";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
 		};
 		DA00000D2FFA000100AA0001 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -1479,6 +1640,15 @@
 			buildConfigurations = (
 				8E9E38772F5BF1F200EAFA72 /* Debug */,
 				8E9E38782F5BF1F200EAFA72 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DB00000E2FFB000100AA0001 /* Build configuration list for PBXNativeTarget "KeyVox Speak AU" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DB00000C2FFB000100AA0001 /* Debug */,
+				DB00000D2FFB000100AA0001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1637,10 +1807,15 @@
 			package = D10000042FF4000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxWhisper" */;
 			productName = KeyVoxWhisper;
 		};
-		DA0000182FFA000100AA0001 /* KeyVoxTTS */ = {
+		DB0000182FFB000100AA0001 /* KeyVoxTTS */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8ED2F1082F7F4F1C00256F9E /* XCLocalSwiftPackageReference "../Packages/KeyVoxTTS" */;
 			productName = KeyVoxTTS;
+		};
+		DB0000192FFB000100AA0001 /* KeyVoxLinguistics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D10000052FF4000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxLinguistics" */;
+			productName = KeyVoxLinguistics;
 		};
 		D10000082FF4000100AA0001 /* KeyVoxLinguistics */ = {
 			isa = XCSwiftPackageProductDependency;

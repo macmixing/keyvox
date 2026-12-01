@@ -99,10 +99,14 @@ extension TTSManager {
         Self.log(
             "Playback start runtimeWarm=\(isCurrentPlaybackWarmStart) speakTimeout=\(settingsStore.speakTimeoutTiming.rawValue)"
         )
+        SpeakBenchmarkLog.write("request start chars=\(request.trimmedText.count) fast=\(settingsStore.fastPlaybackModeEnabled) warm=\(isCurrentPlaybackWarmStart) source=\(request.sourceSurface.rawValue) mem=\(SpeakBenchmarkLog.footprintMegabytes())")
         updateState(.preparing)
 
         do {
             try await engine.prepareIfNeeded()
+            SpeakBenchmarkLog.write("engine prepared")
+            try await engine.prewarmVoiceIfNeeded(voiceID: request.voiceID)
+            SpeakBenchmarkLog.write("voice ready realtimeFactor=\(engine.synthesisProfile.measuredRealtimeFactor.map { String(format: "%.2f", $0) } ?? "none") background=\(engine.synthesisProfile.keepsSpeedInBackground)")
             updateState(.generating)
 
             let stream = try await engine.makeAudioStream(
@@ -110,7 +114,11 @@ extension TTSManager {
                 voiceID: request.voiceID,
                 fastModeEnabled: settingsStore.fastPlaybackModeEnabled
             )
-            await playbackCoordinator.play(stream, fastModeEnabled: settingsStore.fastPlaybackModeEnabled)
+            await playbackCoordinator.play(
+                stream,
+                fastModeEnabled: settingsStore.fastPlaybackModeEnabled,
+                synthesisProfile: engine.synthesisProfile
+            )
         } catch {
             shouldConsumeFreeSpeakOnPlaybackStart = false
             handleError(error.localizedDescription)

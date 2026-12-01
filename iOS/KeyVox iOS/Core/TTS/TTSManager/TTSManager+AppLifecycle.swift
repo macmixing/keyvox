@@ -24,6 +24,7 @@ extension TTSManager {
     }
 
     func handleAppDidBecomeActive() {
+        SpeakBenchmarkLog.write("app did become active state=\(state.rawValue)")
         KeyVoxIPCBridge.touchHeartbeat()
         // iOS 27 seed 1 can report active during device lock; retest without this guard in later betas.
         if isProtectedDataLockTransitionActive,
@@ -40,6 +41,7 @@ extension TTSManager {
     }
 
     func handleAppWillResignActive() {
+        SpeakBenchmarkLog.write("app will resign active state=\(state.rawValue) backgroundSafe=\(isFastModeBackgroundSafe)")
         guard isActive, (hasStartedPlaybackForActiveRequest || playbackPreparationPhase == .readyToReturn) else { return }
 
         if settingsStore.fastPlaybackModeEnabled {
@@ -80,6 +82,7 @@ extension TTSManager {
     }
 
     func handleAppDidEnterBackground() {
+        SpeakBenchmarkLog.write("app did enter background state=\(state.rawValue)")
         dismissPlaybackPreparationView()
         guard settingsStore.fastPlaybackModeEnabled == false else {
             if hasStartedPlaybackForActiveRequest {
