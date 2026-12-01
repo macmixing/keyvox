@@ -425,7 +425,8 @@ final class AppSettingsStore: ObservableObject {
         activeDictationProvider = Self.resolvedActiveDictationProvider(from: defaults)
         whisperDictationLanguage = Self.resolvedWhisperDictationLanguage(from: defaults)
 
-        fastPlaybackModeEnabled = defaults.object(forKey: UserDefaultsKeys.fastPlaybackModeEnabled) as? Bool ?? false
+        // TEMPORARY speak probe: fast mode only.
+        fastPlaybackModeEnabled = true
         selectedVibe = Self.resolvedSelectedVibe(
             from: defaults,
             canUseVibes: canUseVibesProvider()

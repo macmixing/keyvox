@@ -116,7 +116,8 @@ final class TTSPlaybackCoordinator {
         if isReplayingCachedAudio {
             return true
         }
-        return isFastModeBackgroundSafeState && hasObservedFastModeBackgroundSafeCompute
+        // TEMPORARY speak probe: the Speak Audio Unit keeps the GPU in the background.
+        return true
     }
 
     var fastModeBackgroundSafetyProgress: Double {

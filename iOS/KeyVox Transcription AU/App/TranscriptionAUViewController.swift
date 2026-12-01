@@ -10,6 +10,10 @@ final class TranscriptionAUViewController: AUViewController, AUAudioUnitFactory 
     }
 
     func createAudioUnit(with componentDescription: AudioComponentDescription) throws -> AUAudioUnit {
-        try TranscriptionAU(componentDescription: componentDescription)
+        // TEMPORARY speak probe
+        if componentDescription.componentType == kAudioUnitType_Generator {
+            return try SpeakProbeAU(componentDescription: componentDescription)
+        }
+        return try TranscriptionAU(componentDescription: componentDescription)
     }
 }

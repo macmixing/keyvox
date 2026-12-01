@@ -287,7 +287,9 @@ final class AppServiceRegistry {
         let ttsSystemPlaybackController = TTSSystemPlaybackController()
         let ttsEngine = PocketTTSEngine(
             fileManager: fileManager,
-            linguisticAnalyzer: linguisticAnalyzer
+            linguisticAnalyzer: linguisticAnalyzer,
+            // TEMPORARY speak probe: synthesize in the Speak Audio Unit.
+            runtimeFactory: { _ in AudioUnitPocketTTSRuntime() }
         )
         let pocketTTSBackgroundDownloadJobStore = PocketTTSBackgroundDownloadJobStore(
             fileManager: fileManager,

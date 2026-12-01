@@ -28,6 +28,26 @@
 					<key>version</key>
 					<integer>67072</integer>
 				</dict>
+				<dict>
+					<key>description</key>
+					<string>KeyVox Speak Probe</string>
+					<key>manufacturer</key>
+					<string>KVox</string>
+					<key>name</key>
+					<string>KeyVox: Speak Probe</string>
+					<key>sandboxSafe</key>
+					<true/>
+					<key>subtype</key>
+					<string>kvsp</string>
+					<key>tags</key>
+					<array>
+						<string>Synthesizer</string>
+					</array>
+					<key>type</key>
+					<string>augn</string>
+					<key>version</key>
+					<integer>67072</integer>
+				</dict>
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>

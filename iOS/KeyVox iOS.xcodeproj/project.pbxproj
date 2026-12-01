@@ -51,6 +51,7 @@
 		D20000022FF5000100AA0001 /* wordnet-3.0 in Resources */ = {isa = PBXBuildFile; fileRef = D20000042FF5000100AA0001 /* wordnet-3.0 */; };
 		DA0000022FFA000100AA0001 /* KeyVox Transcription AU.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		DA00000F2FFA000100AA0001 /* KeyVoxCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8E9E38952F5BF56600EAFA72 /* KeyVoxCore */; };
+		DA0000192FFA000100AA0001 /* KeyVoxTTS in Frameworks */ = {isa = PBXBuildFile; productRef = DA0000182FFA000100AA0001 /* KeyVoxTTS */; };
 		DA0000102FFA000100AA0001 /* KeyVoxLinguistics in Frameworks */ = {isa = PBXBuildFile; productRef = D10000082FF4000100AA0001 /* KeyVoxLinguistics */; };
 		DA0000112FFA000100AA0001 /* KeyVoxLocalInference in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5100032FB1000100AA0001 /* KeyVoxLocalInference */; };
 		DA0000122FFA000100AA0001 /* KeyVoxStyleRewrite in Frameworks */ = {isa = PBXBuildFile; productRef = 8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */; };
@@ -440,6 +441,7 @@
 				DA0000152FFA000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
 				DA0000162FFA000100AA0001 /* KeyVoxWhisper in Frameworks */,
 				DA0000172FFA000100AA0001 /* KeyVoxVoiceActivity in Frameworks */,
+				DA0000192FFA000100AA0001 /* KeyVoxTTS in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -667,6 +669,7 @@
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
 				D10000072FF4000100AA0001 /* KeyVoxWhisper */,
 				D10000092FF4000100AA0001 /* KeyVoxVoiceActivity */,
+				DA0000182FFA000100AA0001 /* KeyVoxTTS */,
 			);
 			productName = "KeyVox Transcription AU";
 			productReference = DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */;
@@ -1633,6 +1636,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D10000042FF4000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxWhisper" */;
 			productName = KeyVoxWhisper;
+		};
+		DA0000182FFA000100AA0001 /* KeyVoxTTS */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8ED2F1082F7F4F1C00256F9E /* XCLocalSwiftPackageReference "../Packages/KeyVoxTTS" */;
+			productName = KeyVoxTTS;
 		};
 		D10000082FF4000100AA0001 /* KeyVoxLinguistics */ = {
 			isa = XCSwiftPackageProductDependency;
