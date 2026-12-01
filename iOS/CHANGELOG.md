@@ -6,6 +6,66 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.8.0] - 2026-11-30
+
+Types and swipes in German, Spanish, and French alongside English, splits the keyboard on an open iPhone Duo, and keeps the emoji keyboard's memory in check.
+
+### Added
+
+- Added typing in German, Spanish (Spain and Latin America), and French (France and Canada) alongside English, with autocorrect, completions, and next-word suggestions for each.
+- Added several typing languages at once: pick them and their order in Keyboard settings, then slide across the space bar to switch, with the keys flipping into the new language's layout.
+- Added Apple's letter layouts for every typing language, including QWERTZ, AZERTY, Spanish with ñ, layouts with accent keys, and Dvorak.
+- Added the current language's code on the space bar when more than one typing language is selected.
+- Added the French accent key, which puts the right accent on the letter before it or types an apostrophe.
+- Added web address endings on German, Spanish, and French keyboards that follow the device region.
+- Added swipe typing in English, German, French, and Spanish, with a swipe trail in the keyboard's theme and a Swipe Typing toggle in Keyboard settings.
+- Added deleting a just-swiped word whole with one backspace.
+- Added a split keyboard on the inner display of an open iPhone Duo in landscape: spread two fingers to split it and pinch to join it, with a Split Keyboard toggle in Keyboard settings.
+- Added a Languages screen in Keyboard settings for typing languages and their layouts, with a video showing how to switch languages.
+- Added a keyboard languages step to onboarding before turning on the keyboard, starting from the iPhone's language when KeyVox offers it.
+- Added a 30 minute choice to Dictation Timeout.
+- Added swipeable promotion cards on the Home tab, with buttons that open the matching screen and a close button on some cards.
+
+### Changed
+
+- Changed the recording indicator to react to your voice instead of loudness, so background noise without speech no longer moves it.
+- Changed learned words, turned-down corrections, and learned capitals to be kept per typing language, with Reset Learned Words offering each language.
+- Changed suggestions too long for their slot to show the end of the word, fading out its beginning.
+- Changed emoji search and emoji suggestions to follow the keyboard's typing language.
+- Changed the onboarding layout on short screens, at large text sizes, and on the folded iPhone Duo.
+
+### Fixed
+
+- Fixed the emoji keyboard's memory growing while browsing emoji.
+- Fixed the keyboard staying stuck in space-bar trackpad mode when another finger touched the keys.
+- Fixed keyboard dictation audio piling up in memory when transcription was slow.
+- Fixed the last transcription disappearing after a dictation that heard no speech, failed, or was cancelled.
+- Fixed a spoken letter followed by a word turning into a dictionary entry it doesn't sound like.
+- Fixed laughter written with hyphens, such as "ha-ha", not being cleaned up like "haha".
+- Fixed black corners flashing while moving between Settings pages.
+
+### Package versions
+
+KeyVox iOS 1.8.0
+  KeyVoxCore               1.3.16
+  KeyVoxEmoji              2.0.0
+  KeyVoxKeyboardThemes     2.0.0
+  KeyVoxLinguistics        1.1.0
+  KeyVoxLocalInference     1.0.5
+  KeyVoxModels             1.0.0
+  KeyVoxParakeet           1.1.1
+  KeyVoxPredictiveKeyboard 2.0.0
+  KeyVoxPromotions         2.0.0
+  KeyVoxState              1.0.0
+  KeyVoxStyleRewrite       1.2.0
+  KeyVoxTTS                1.1.1
+  KeyVoxTextComposition    1.1.0
+  KeyVoxVibesAdapters      1.0.5
+  KeyVoxVoiceActivity      1.2.0
+  KeyVoxWhisper            1.2.1
+
+---
+
 ## [1.7.1] - 2026-11-22
 
 Dictates right from the keyboard without opening the app, saves dictations cut off when the keyboard goes away, and removes a long pause that could come before the first Whisper dictation.
