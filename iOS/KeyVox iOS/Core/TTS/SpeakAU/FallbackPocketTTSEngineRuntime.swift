@@ -177,6 +177,5 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
         #if DEBUG
         NSLog("[FallbackPocketTTSEngineRuntime] %@", message)
         #endif
-        SpeakBenchmarkLog.write("fallback: \(message)")
     }
 }

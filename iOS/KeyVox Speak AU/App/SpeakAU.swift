@@ -18,11 +18,6 @@ final class SpeakAU: AUAudioUnit {
             busType: .output,
             busses: [try AUAudioUnitBus(format: format)]
         )
-        SpeakAUBenchmarkLog.write("SpeakAU init pid=\(getpid())")
-    }
-
-    deinit {
-        SpeakAUBenchmarkLog.write("SpeakAU deinit pid=\(getpid())")
     }
 
     override var outputBusses: AUAudioUnitBusArray { outputBusArray }

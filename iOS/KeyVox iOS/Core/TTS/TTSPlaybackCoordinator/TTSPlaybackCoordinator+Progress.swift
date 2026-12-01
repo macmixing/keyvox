@@ -47,6 +47,9 @@ extension TTSPlaybackCoordinator {
 
     func shouldDelayResumeUntilBuffered() -> Bool {
         guard fastModeEnabled, !isReplayingCachedAudio else { return false }
+        // A pause only adds to the buffer of a synthesis that keeps the GPU in the background, so
+        // the runway playback started on still holds.
+        guard synthesisKeepsSpeedInBackground == false else { return false }
         return queuedSampleCount < deterministicFastModeBufferedSampleCount(
             for: lastObservedChunkCount,
             remainingEstimatedSamples: lastObservedRemainingEstimatedSamples
@@ -191,6 +194,12 @@ extension TTSPlaybackCoordinator {
     func refreshFastModeBackgroundSafetyState() {
         guard fastModeEnabled, didStartPlayback, !isReplayingCachedAudio else {
             isFastModeBackgroundSafeState = false
+            return
+        }
+        // Leaving the app does not slow a synthesis that keeps the GPU in the background, so the
+        // compute runway playback started on carries on unchanged there.
+        guard synthesisKeepsSpeedInBackground == false else {
+            isFastModeBackgroundSafeState = true
             return
         }
 

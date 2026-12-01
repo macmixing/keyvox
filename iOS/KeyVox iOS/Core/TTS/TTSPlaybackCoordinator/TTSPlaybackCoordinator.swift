@@ -93,6 +93,9 @@ final class TTSPlaybackCoordinator {
     var hasObservedFastModeBackgroundSafeCompute = false
     /// The synthesis keeps the GPU in the background, so it never slows to the CPU-only models.
     var synthesisKeepsSpeedInBackground = false
+    /// The compute costs this request's frames have reported, which decide when playback of such
+    /// a synthesis may start.
+    var synthesisComputeMeter = TTSSynthesisComputeMeter()
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
     var hasActivatedAudioSession = false
@@ -123,6 +126,7 @@ final class TTSPlaybackCoordinator {
 
     var fastModeBackgroundSafetyProgress: Double {
         guard fastModeEnabled, didStartPlayback else { return 0 }
+        guard synthesisKeepsSpeedInBackground == false else { return 1 }
         let requiredSamples = backgroundContinuationBufferedSampleCount(
             for: lastObservedChunkCount,
             remainingEstimatedSamples: lastObservedRemainingEstimatedSamples

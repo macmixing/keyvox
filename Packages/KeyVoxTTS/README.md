@@ -61,6 +61,8 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Canonical PocketTTS asset path and layout helpers.
 - `Sources/KeyVoxTTS/KeyVoxTTSAudioFrame.swift`
   Public audio frame model used by host playback layers.
+- `Sources/KeyVoxTTS/KeyVoxTTSChunkCompute.swift`
+  Public report of what a frame's chunk has cost to compute so far.
 - `Sources/KeyVoxTTS/KeyVoxTTSError.swift`
   Package-owned runtime and asset-loading errors; their messages are translatable.
 - `Sources/KeyVoxTTS/Resources/Localizable.xcstrings`
@@ -109,6 +111,10 @@ It is responsible for:
 ### `KeyVoxTTSAudioFrame`
 
 `KeyVoxTTSAudioFrame` is the package-owned public model used to hand synthesized audio frames to host playback layers.
+
+### `KeyVoxTTSChunkCompute`
+
+Every frame the stream generator delivers carries a `KeyVoxTTSChunkCompute`: the text prefill steps its chunk ran and the time they took, the compute time and samples the chunk has generated through that batch, the most prefill steps any later chunk runs, and the most generation steps that can run between two deliveries of audio. Host playback layers use it to size their buffer from the request's own compute.
 
 ## Asset Expectations
 

@@ -77,6 +77,7 @@ extension TTSPlaybackCoordinator {
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
@@ -115,7 +116,6 @@ extension TTSPlaybackCoordinator {
                     self.isFinishing = true
                     self.replayablePlaybackSamples = self.activePlaybackSamples
                     Self.log("Playback stream finished. queuedBuffers=\(self.queuedBufferCount) queuedSamples=\(self.queuedSampleCount)")
-                    SpeakBenchmarkLog.write("stream finished generatedSec=\(String(format: "%.2f", Double(self.totalGeneratedSampleCount) / 24_000)) mem=\(SpeakBenchmarkLog.footprintMegabytes())")
                     self.onReplayablePlaybackReady?()
                     self.finishIfPossible()
                 }
@@ -123,7 +123,6 @@ extension TTSPlaybackCoordinator {
                 await MainActor.run {
                     guard self.playbackSessionID == sessionID else { return }
                     Self.log("Playback stream failed: \(error.localizedDescription)")
-                    SpeakBenchmarkLog.write("stream FAILED \(error)")
                     self.handleFailure(error)
                 }
             }
@@ -242,6 +241,7 @@ extension TTSPlaybackCoordinator {
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
         totalScheduledSampleCount = 0
         totalEstimatedPlaybackSampleCount = 0
         stopPlaybackProgressTimer()
@@ -310,6 +310,7 @@ extension TTSPlaybackCoordinator {
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
@@ -414,7 +415,6 @@ extension TTSPlaybackCoordinator {
         stopPlaybackProgressTimer()
         emitPlaybackProgress(1)
         deactivateAudioSessionIfNeeded()
-        SpeakBenchmarkLog.write("playback finished")
         onPlaybackFinished?()
     }
 

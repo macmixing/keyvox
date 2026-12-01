@@ -264,10 +264,14 @@ iOS/
 │   │   │   └── TTSPlaybackCoordinator/
 │   │   │       ├── TTSPlaybackCoordinator.swift
 │   │   │       ├── TTSPlaybackCoordinator+AudioSessionActivation.swift
+│   │   │       ├── TTSPlaybackCoordinator+ComputeRunway.swift
 │   │   │       ├── TTSPlaybackCoordinator+Lifecycle.swift
 │   │   │       ├── TTSPlaybackCoordinator+Progress.swift
 │   │   │       ├── TTSPlaybackCoordinator+Scheduling.swift
-│   │   │       └── TTSPlaybackCoordinatorBufferingPolicy.swift
+│   │   │       ├── TTSPlaybackCoordinatorBufferingPolicy.swift
+│   │   │       ├── TTSComputeRunwayPolicy.swift
+│   │   │       ├── TTSSynthesisComputeCosts.swift
+│   │   │       └── TTSSynthesisComputeMeter.swift
 │   │   ├── StyleRewrite/
 │   │   │   ├── LocalRewriteInferenceService.swift
 │   │   │   ├── LocalStyleRewriteTextTransformer.swift
@@ -680,6 +684,8 @@ iOS/
 │   │   ├── AppSettingsStoreTests.swift
 │   │   ├── CloudSyncCoordinatorTests.swift
 │   │   ├── DictationShortcutSetupIntroControllerTests.swift
+│   │   ├── Integration/
+│   │   │   └── SpeakAUFrameCodingTests.swift
 │   │   ├── KeyboardLanguages/
 │   │   │   ├── KeyboardLetterLayoutNameTests.swift
 │   │   │   └── KeyboardTypingLanguageSelectionTests.swift
@@ -753,6 +759,10 @@ iOS/
 │   │   │   ├── TTSManager/
 │   │   │   │   ├── TTSManagerLifecycleTests.swift
 │   │   │   │   └── TTSManagerPolicyTests.swift
+│   │   │   ├── TTSPlaybackCoordinator/
+│   │   │   │   ├── SimulatedSynthesisTimeline.swift
+│   │   │   │   ├── TTSComputeRunwayPolicyTests.swift
+│   │   │   │   └── TTSPlaybackCoordinatorComputeRunwayTests.swift
 │   │   │   ├── PocketTTSEngineTests.swift
 │   │   │   ├── TTSPlaybackCoordinatorBufferingPolicyTests.swift
 │   │   │   └── TTSSystemPlaybackTests.swift
@@ -1059,6 +1069,7 @@ Packages/
     │   │   └── KeyVoxPocketTTSStreamGenerator.swift
     │   ├── KeyVoxTTSAssetLayout.swift
     │   ├── KeyVoxTTSAudioFrame.swift
+    │   ├── KeyVoxTTSChunkCompute.swift
     │   ├── KeyVoxTTSError.swift
     │   ├── KeyVoxTTSVoice.swift
     │   ├── PocketTTSAssetLoader.swift
@@ -1506,6 +1517,7 @@ Packages/
   - Declares the installed synthesis model's linguistic language capability. The current model is English-only and does not consume the dictation-language preference.
 - `KeyVox iOS/Core/TTS/TTSPlaybackCoordinator/`
   - Split playback transport owner for deterministic startup runway, background-safe continuation, replay capture, pause and resume, metering, progress publishing, playback scheduling, and preserved-TTS route-family selection.
+  - `TTSPlaybackCoordinator+ComputeRunway.swift` owns the start of playback for a synthesis that keeps the GPU in the background: `TTSSynthesisComputeMeter.swift` measures the request's compute costs (`TTSSynthesisComputeCosts.swift`) from the `KeyVoxTTSChunkCompute` its frames report, and `TTSComputeRunwayPolicy.swift` turns those costs into the audio playback has to hold before it starts. `TTSPlaybackCoordinatorBufferingPolicy.swift` stays the owner of the in-app synthesis rules.
   - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise.
 - `KeyVox iOS/Core/TTS/TTSManager/`
   - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.

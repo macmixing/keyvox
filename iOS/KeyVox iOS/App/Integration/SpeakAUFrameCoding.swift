@@ -14,6 +14,16 @@ nonisolated enum SpeakAUFrameCoding {
         static let estimatedRemainingSampleCount = "estimatedRemainingSampleCount"
         static let chunkGeneratedSampleCount = "chunkGeneratedSampleCount"
         static let chunkGenerationDurationSeconds = "chunkGenerationDurationSeconds"
+        static let chunkCompute = "chunkCompute"
+    }
+
+    private enum ComputeKey {
+        static let prefillStepCount = "prefillStepCount"
+        static let prefillDurationSeconds = "prefillDurationSeconds"
+        static let elapsedSeconds = "elapsedSeconds"
+        static let generatedSampleCount = "generatedSampleCount"
+        static let largestRemainingPrefillStepCount = "largestRemainingPrefillStepCount"
+        static let maximumGenerationSampleCountBetweenBatches = "maximumGenerationSampleCountBetweenBatches"
     }
 
     static func encode(_ frame: KeyVoxTTSAudioFrame) -> [String: Any] {
@@ -31,6 +41,9 @@ nonisolated enum SpeakAUFrameCoding {
         }
         if let chunkGenerationDurationSeconds = frame.chunkGenerationDurationSeconds {
             encoded[Key.chunkGenerationDurationSeconds] = chunkGenerationDurationSeconds
+        }
+        if let chunkCompute = frame.chunkCompute {
+            encoded[Key.chunkCompute] = encode(chunkCompute)
         }
         return encoded
     }
@@ -56,7 +69,39 @@ nonisolated enum SpeakAUFrameCoding {
             chunkDebugID: chunkDebugID,
             estimatedRemainingSampleCount: estimatedRemainingSampleCount,
             chunkGeneratedSampleCount: encoded[Key.chunkGeneratedSampleCount] as? Int,
-            chunkGenerationDurationSeconds: encoded[Key.chunkGenerationDurationSeconds] as? Double
+            chunkGenerationDurationSeconds: encoded[Key.chunkGenerationDurationSeconds] as? Double,
+            chunkCompute: (encoded[Key.chunkCompute] as? [String: Any]).flatMap(decodeChunkCompute)
+        )
+    }
+
+    private static func encode(_ compute: KeyVoxTTSChunkCompute) -> [String: Any] {
+        [
+            ComputeKey.prefillStepCount: compute.prefillStepCount,
+            ComputeKey.prefillDurationSeconds: compute.prefillDurationSeconds,
+            ComputeKey.elapsedSeconds: compute.elapsedSeconds,
+            ComputeKey.generatedSampleCount: compute.generatedSampleCount,
+            ComputeKey.largestRemainingPrefillStepCount: compute.largestRemainingPrefillStepCount,
+            ComputeKey.maximumGenerationSampleCountBetweenBatches: compute.maximumGenerationSampleCountBetweenBatches,
+        ]
+    }
+
+    private static func decodeChunkCompute(_ encoded: [String: Any]) -> KeyVoxTTSChunkCompute? {
+        guard let prefillStepCount = encoded[ComputeKey.prefillStepCount] as? Int,
+              let prefillDurationSeconds = encoded[ComputeKey.prefillDurationSeconds] as? Double,
+              let elapsedSeconds = encoded[ComputeKey.elapsedSeconds] as? Double,
+              let generatedSampleCount = encoded[ComputeKey.generatedSampleCount] as? Int,
+              let largestRemainingPrefillStepCount = encoded[ComputeKey.largestRemainingPrefillStepCount] as? Int,
+              let maximumGenerationSampleCountBetweenBatches =
+                encoded[ComputeKey.maximumGenerationSampleCountBetweenBatches] as? Int else {
+            return nil
+        }
+        return KeyVoxTTSChunkCompute(
+            prefillStepCount: prefillStepCount,
+            prefillDurationSeconds: prefillDurationSeconds,
+            elapsedSeconds: elapsedSeconds,
+            generatedSampleCount: generatedSampleCount,
+            largestRemainingPrefillStepCount: largestRemainingPrefillStepCount,
+            maximumGenerationSampleCountBetweenBatches: maximumGenerationSampleCountBetweenBatches
         )
     }
 }

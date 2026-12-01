@@ -99,14 +99,11 @@ extension TTSManager {
         Self.log(
             "Playback start runtimeWarm=\(isCurrentPlaybackWarmStart) speakTimeout=\(settingsStore.speakTimeoutTiming.rawValue)"
         )
-        SpeakBenchmarkLog.write("request start chars=\(request.trimmedText.count) fast=\(settingsStore.fastPlaybackModeEnabled) warm=\(isCurrentPlaybackWarmStart) source=\(request.sourceSurface.rawValue) mem=\(SpeakBenchmarkLog.footprintMegabytes())")
         updateState(.preparing)
 
         do {
             try await engine.prepareIfNeeded()
-            SpeakBenchmarkLog.write("engine prepared")
             try await engine.prewarmVoiceIfNeeded(voiceID: request.voiceID)
-            SpeakBenchmarkLog.write("voice ready keepsSpeedInBackground=\(engine.synthesisKeepsSpeedInBackground)")
             updateState(.generating)
 
             let stream = try await engine.makeAudioStream(

@@ -24,7 +24,6 @@ extension TTSManager {
     }
 
     func handleAppDidBecomeActive() {
-        SpeakBenchmarkLog.write("app did become active state=\(state.rawValue)")
         KeyVoxIPCBridge.touchHeartbeat()
         // iOS 27 seed 1 can report active during device lock; retest without this guard in later betas.
         if isProtectedDataLockTransitionActive,
@@ -38,10 +37,10 @@ extension TTSManager {
         requestImmediateForegroundSynthesis()
         playbackCoordinator.prepareForForegroundPlayback()
         endBackgroundTaskIfNeeded()
+        prewarmRuntimeIfNeeded()
     }
 
     func handleAppWillResignActive() {
-        SpeakBenchmarkLog.write("app will resign active state=\(state.rawValue) backgroundSafe=\(isFastModeBackgroundSafe)")
         guard isActive, (hasStartedPlaybackForActiveRequest || playbackPreparationPhase == .readyToReturn) else { return }
 
         if settingsStore.fastPlaybackModeEnabled {
@@ -54,6 +53,11 @@ extension TTSManager {
             if hasStartedPlaybackForActiveRequest {
                 beginBackgroundTaskIfNeeded(force: true)
                 requestFastModeBackgroundContinuationIfNeeded()
+                playbackCoordinator.prepareForBackgroundTransition()
+            } else if playbackCoordinator.synthesisKeepsSpeedInBackground {
+                // Synthesis keeps going in the background, so playback starts there as Normal
+                // Mode's does.
+                beginBackgroundTaskIfNeeded(force: true)
                 playbackCoordinator.prepareForBackgroundTransition()
             } else {
                 endBackgroundTaskIfNeeded()
@@ -82,10 +86,9 @@ extension TTSManager {
     }
 
     func handleAppDidEnterBackground() {
-        SpeakBenchmarkLog.write("app did enter background state=\(state.rawValue)")
         dismissPlaybackPreparationView()
         guard settingsStore.fastPlaybackModeEnabled == false else {
-            if hasStartedPlaybackForActiveRequest {
+            if hasStartedPlaybackForActiveRequest || playbackCoordinator.synthesisKeepsSpeedInBackground {
                 playbackCoordinator.didEnterBackground()
             } else {
                 endBackgroundTaskIfNeeded()

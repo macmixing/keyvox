@@ -54,7 +54,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
             self?.releaseModelsUnderMemoryPressure()
         }
         memoryPressureSource.resume()
-        SpeakAUBenchmarkLog.installPackageHandler()
     }
 
     /// Starts loading the models, and with a voice also loading and warming up the voice, unless
@@ -75,7 +74,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
             if voiceID != nil {
                 preparedVoiceID = voiceID
             }
-            SpeakAUBenchmarkLog.write("prepare begin voice=\(voiceID ?? "none")")
             preparationTask = Task.detached(priority: .userInitiated) { [self] in
                 let result: Preparation
                 do {
@@ -92,7 +90,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
                         failureMessage: error.localizedDescription
                     )
                 }
-                SpeakAUBenchmarkLog.write("prepare end state=\(result.state.rawValue) mem=\(SpeakAUBenchmarkLog.footprintMegabytes())")
                 finishPreparation(result, generation: generation)
             }
         }
@@ -119,7 +116,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
         request?.task?.cancel()
         let request = Request(id: requestID)
         self.request = request
-        SpeakAUBenchmarkLog.write("synthesize begin chars=\(text.count) fast=\(fastModeEnabled) startingChunk=\(startingChunkIndex)")
         request.task = Task.detached(priority: .userInitiated) { [self] in
             do {
                 let stream = try await runtime.synthesizeStreaming(
@@ -182,7 +178,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
         defer { condition.unlock() }
         guard runtime != nil else { return }
         if let request, request.isDone == false {
-            SpeakAUBenchmarkLog.write("memory pressure during a request; keeping the models")
             return
         }
         unloadLocked(reason: "memoryPressure")
@@ -199,7 +194,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
         runtimeAssetRootURL = nil
         runtimeGeneration += 1
         condition.broadcast()
-        SpeakAUBenchmarkLog.write("unloaded reason=\(reason)")
     }
 
     /// The runtime for the engine installed at `assetRootURL`, made again when the engine moved.
@@ -243,7 +237,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
         request.failure = failure
         request.failureMessage = failureMessage
         condition.broadcast()
-        SpeakAUBenchmarkLog.write("synthesize end failure=\(failure?.rawValue ?? "none") \(failureMessage ?? "") mem=\(SpeakAUBenchmarkLog.footprintMegabytes())")
     }
 
     /// The containing app's bundle, two levels above this extension's own.

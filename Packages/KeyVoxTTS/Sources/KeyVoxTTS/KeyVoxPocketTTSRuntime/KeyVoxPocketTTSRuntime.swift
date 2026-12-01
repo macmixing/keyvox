@@ -215,6 +215,5 @@ public actor KeyVoxPocketTTSRuntime {
         #if DEBUG
         NSLog("[KeyVoxPocketTTSRuntime] %@", message)
         #endif
-        KeyVoxTTSDiagnostics.logHandler?("[KeyVoxPocketTTSRuntime] " + message)
     }
 }

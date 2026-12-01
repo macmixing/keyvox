@@ -1275,7 +1275,8 @@ Primary owners:
 - `TTSManager` is split by concern into `TTSManager.swift`, `TTSManager+Playback.swift`, `TTSManager+State.swift`, `TTSManager+RuntimeUnload.swift`, `TTSManager+SystemPlayback.swift`, `TTSManager+AppLifecycle.swift`, and `TTSManagerPolicy.swift`
   - `TTSManager+RuntimeUnload.swift` owns Speak Timeout scheduling, cancellation on new playback, memory-warning unloads, asset-invalidation unloads, and debug unload-reason logging.
   - `TTSManager+SystemPlayback.swift` should stay as the TTSManager-facing adapter layer that translates internal playback state and events into system playback intent, assembles metadata, and decides when the system surface should update.
-- `TTSPlaybackCoordinator` is split by concern into `TTSPlaybackCoordinator.swift`, `TTSPlaybackCoordinator+Lifecycle.swift`, `TTSPlaybackCoordinator+Scheduling.swift`, `TTSPlaybackCoordinator+Progress.swift`, and `TTSPlaybackCoordinatorBufferingPolicy.swift`
+- `TTSPlaybackCoordinator` is split by concern into `TTSPlaybackCoordinator.swift`, `TTSPlaybackCoordinator+Lifecycle.swift`, `TTSPlaybackCoordinator+Scheduling.swift`, `TTSPlaybackCoordinator+Progress.swift`, `TTSPlaybackCoordinator+ComputeRunway.swift`, and `TTSPlaybackCoordinatorBufferingPolicy.swift`
+- the compute runway of a synthesis that keeps the GPU in the background is split into `TTSSynthesisComputeMeter.swift` (measures the request's costs from its frames), `TTSSynthesisComputeCosts.swift` (the measured costs), and `TTSComputeRunwayPolicy.swift` (the audio those costs ask playback to hold)
 - `AudioBluetoothRoutePolicy.swift` stays separate from both recorder input preference resolution and TTS playback lifecycle code so Bluetooth route-family mapping remains isolated and testable.
 - `TTSSystemPlaybackController.swift` is the concrete platform integration layer that performs `MediaPlayer` API calls, remote command configuration, and transport / now-playing metadata publication.
 - system playback coordination and metadata assembly belong in `TTSManager` / `TTSPlaybackCoordinator`; platform-specific side effects belong in `TTSSystemPlaybackController.swift`, not in view code or app lifecycle routing
@@ -1300,6 +1301,15 @@ Primary owners:
 - `AppSettingsStore.fastPlaybackModeEnabled` is the only persisted user-facing mode switch for copied-text playback startup behavior
 - normal mode is background safe immediately once playback begins
 - fast mode is allowed to begin earlier but must use deterministic buffering and deterministic background-safety calculation rather than reactive guessing
+- a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) starts on a compute runway measured from the request itself, never on fixed speed factors or fixed cushions:
+  - every frame reports its chunk's compute through `KeyVoxTTSChunkCompute`: the text prefill steps and their time, the time and audio generated so far, the most prefill steps any later chunk runs, and the most generation that can run between two batches
+  - playback has to hold the longest wait for audio still ahead at the measured costs — the largest remaining prefill at the costliest measured prefill step, plus the most generation between two batches at the costliest measured generation — and, when chunks come slower than they play, the remaining audio's extra compute time on top
+  - normal mode starts as a chunk finishes, on the costs of whole chunks only
+  - fast mode starts on that same rule or, at any batch, on the costs of every batch delivered so far, so it never starts later than normal mode on the same stream
+  - fast mode is background safe as soon as it starts, because leaving the app does not change that synthesis's compute
+  - frames that report no compute leave nothing to measure, and playback then waits for the whole stream
+  - the runway holds as long as the rest of the request costs no more per step than the costliest step already measured in it and no later chunk comes slower than playback or than the slowest chunk measured; no fixed margin stands in for that condition
+  - the in-app synthesis keeps the `TTSPlaybackCoordinatorBufferingPolicy` rules unchanged
 - replay is treated as a separate transport state and should not reuse live-stream background-safety badge meaning
 - live transport status should surface blue for background-safe playback and green once the current request has finalized into replay-ready audio
 - replay-ready persistence happens when stream generation completes, not only when audible playback has fully drained

@@ -39,13 +39,12 @@ final class KeyVoxURLRouter {
         case .stopRecording:
             transcriptionManager.handleStopRecordingCommand()
         case .startTTS:
-            SpeakBenchmarkRequestStager.stagePendingRequest()
             if let request = KeyVoxIPCBridge.readTTSRequest(),
                request.trimmedText.isEmpty == false {
                 audioModeCoordinator.handleStartTTSFromPendingRequest(
                     showPreparationView: request.sourceSurface == .keyboard && shouldPresentReturnToHost
                 )
-            } else if SpeakBenchmarkRequestStager.isBenchmarkLaunch == false {
+            } else {
                 ttsManager.dismissPlaybackPreparationView()
                 audioModeCoordinator.handleSpeakClipboardFromApp()
             }

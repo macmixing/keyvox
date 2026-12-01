@@ -4,12 +4,6 @@ import KeyVoxTTS
 
 extension TTSPlaybackCoordinator {
     func schedule(_ frame: KeyVoxTTSAudioFrame) {
-        if totalGeneratedSampleCount == 0 && frame.sampleCount > 0 {
-            SpeakBenchmarkLog.write("first frame chunk=\(frame.chunkIndex + 1)/\(frame.chunkCount) samples=\(frame.sampleCount)")
-        }
-        if frame.isChunkFinalBatch, let generated = frame.chunkGeneratedSampleCount, let duration = frame.chunkGenerationDurationSeconds, duration > 0 {
-            SpeakBenchmarkLog.write("chunk \(frame.chunkIndex + 1)/\(frame.chunkCount) audioSec=\(String(format: "%.2f", Double(generated) / 24_000)) genSec=\(String(format: "%.2f", duration)) realtimeX=\(String(format: "%.2f", Double(generated) / 24_000 / duration)) queuedSec=\(String(format: "%.2f", Double(queuedSampleCount) / 24_000))")
-        }
         lastObservedChunkCount = frame.chunkCount
         lastObservedRemainingEstimatedSamples = frame.estimatedRemainingSampleCount
         if fastModeEnabled,
@@ -46,6 +40,11 @@ extension TTSPlaybackCoordinator {
                 completedChunkCountBeforeStart += 1
             } else if frame.chunkIndex > 0 {
                 hasBufferedIntoNextChunk = true
+            }
+
+            guard synthesisKeepsSpeedInBackground == false else {
+                startOnComputeRunwayIfReady(for: frame)
+                return
             }
 
             let requiredBufferedSamples = fastModeEnabled
@@ -120,6 +119,11 @@ extension TTSPlaybackCoordinator {
                 completedChunkCountBeforeStart += 1
             } else if frame.chunkIndex > 0 {
                 hasBufferedIntoNextChunk = true
+            }
+
+            guard synthesisKeepsSpeedInBackground == false else {
+                startOnComputeRunwayIfReady(for: frame)
+                return
             }
 
             let requiredBufferedSamples = fastModeEnabled
@@ -224,7 +228,6 @@ extension TTSPlaybackCoordinator {
                 self.startPlaybackProgressTimer()
                 self.onPreparationProgress?(self.activeSilentStartSampleCount, self.activeSilentStartSampleCount, true)
                 Self.log("Playback started with bufferedSamples=\(bufferedSamples) queuedBuffers=\(self.queuedBufferCount)")
-                SpeakBenchmarkLog.write("audible start bufferedSec=\(String(format: "%.2f", Double(bufferedSamples) / 24_000))")
                 self.emitPlaybackProgress()
                 self.notifyFastModeBackgroundSafetyChanged()
                 self.onPlaybackStarted?()
@@ -266,9 +269,6 @@ extension TTSPlaybackCoordinator {
                 guard self.playbackSessionID == sessionID else { return }
                 self.queuedBufferCount = max(0, self.queuedBufferCount - 1)
                 self.queuedSampleCount = max(0, self.queuedSampleCount - sampleCount)
-                if self.queuedBufferCount == 0, self.isFinishing == false, self.isPaused == false, self.didStartPlayback {
-                    SpeakBenchmarkLog.write("UNDERRUN generatedSec=\(String(format: "%.2f", Double(self.totalGeneratedSampleCount) / 24_000))")
-                }
                 self.emitPlaybackProgress()
                 self.notifyFastModeBackgroundSafetyChanged()
                 self.finishIfPossible()

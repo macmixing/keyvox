@@ -289,14 +289,7 @@ final class AppServiceRegistry {
             fileManager: fileManager,
             linguisticAnalyzer: linguisticAnalyzer,
             runtimeFactory: { assetLayout in
-                // TEMPORARY benchmark switch: the in-process runtime alone, as shipped before.
-                if ProcessInfo.processInfo.environment["KEYVOX_BENCH_IN_PROCESS_SPEAK"] == "1" {
-                    return InProcessPocketTTSEngineRuntime(
-                        assetLayout: assetLayout,
-                        linguisticAnalyzer: linguisticAnalyzer
-                    )
-                }
-                return FallbackPocketTTSEngineRuntime(
+                FallbackPocketTTSEngineRuntime(
                     primary: SpeakAUPocketTTSRuntime(assetLayout: assetLayout),
                     makeFallback: {
                         InProcessPocketTTSEngineRuntime(
