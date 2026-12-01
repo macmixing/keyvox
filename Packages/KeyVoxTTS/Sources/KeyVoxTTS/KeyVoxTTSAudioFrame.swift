@@ -39,4 +39,10 @@ public struct KeyVoxTTSAudioFrame: Sendable {
     public var sampleCount: Int {
         samples.count
     }
+
+    /// Samples per second of the frames' audio.
+    public static let sampleRate = Double(PocketTTSConstants.audioSampleRate)
+
+    /// Seconds of speech in one generated frame.
+    public static let secondsPerFrame = Double(PocketTTSConstants.samplesPerFrame) / sampleRate
 }

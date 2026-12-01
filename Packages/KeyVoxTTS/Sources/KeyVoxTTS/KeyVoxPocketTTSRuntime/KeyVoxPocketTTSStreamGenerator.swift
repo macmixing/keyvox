@@ -16,6 +16,7 @@ actor KeyVoxPocketTTSStreamGenerator {
     }
 
     private let chunkPlans: [ChunkPlan]
+    private let startingChunkIndex: Int
     private let fastModeEnabled: Bool
     private let constants: PocketTTSConstantsBundle
     private let voiceConditioning: PocketTTSVoiceConditioning
@@ -29,6 +30,7 @@ actor KeyVoxPocketTTSStreamGenerator {
 
     init(
         chunks: [String],
+        startingChunkIndex: Int,
         fastModeEnabled: Bool,
         constants: PocketTTSConstantsBundle,
         voiceConditioning: PocketTTSVoiceConditioning,
@@ -65,6 +67,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         }
 
         self.chunkPlans = chunkPlans
+        self.startingChunkIndex = min(max(0, startingChunkIndex), chunkPlans.count)
         self.fastModeEnabled = fastModeEnabled
         self.constants = constants
         self.voiceConditioning = voiceConditioning
@@ -81,7 +84,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         do {
             var emittedSampleCount = 0
 
-            for (chunkIndex, chunkPlan) in chunkPlans.enumerated() {
+            for (chunkIndex, chunkPlan) in chunkPlans.enumerated() where chunkIndex >= startingChunkIndex {
                 if Task.isCancelled { break }
                 let chunkStart = CFAbsoluteTimeGetCurrent()
                 let futureEstimatedSampleCount = chunkPlans.dropFirst(chunkIndex + 1).reduce(into: 0) { partialResult, plan in
@@ -330,5 +333,6 @@ actor KeyVoxPocketTTSStreamGenerator {
         #if DEBUG
         NSLog("[KeyVoxPocketTTSStream] %@", message)
         #endif
+        KeyVoxTTSDiagnostics.logHandler?("[KeyVoxPocketTTSStream] " + message)
     }
 }
