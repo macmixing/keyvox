@@ -260,7 +260,8 @@ iOS/
 │   │   │   │   ├── TTSManager+RuntimeUnload.swift
 │   │   │   │   ├── TTSManager+State.swift
 │   │   │   │   ├── TTSManager+SystemPlayback.swift
-│   │   │   │   └── TTSManagerPolicy.swift
+│   │   │   │   ├── TTSManagerPolicy.swift
+│   │   │   │   └── TTSPlaybackProgress.swift
 │   │   │   └── TTSPlaybackCoordinator/
 │   │   │       ├── TTSPlaybackCoordinator.swift
 │   │   │       ├── TTSPlaybackCoordinator+AudioSessionActivation.swift
@@ -411,7 +412,9 @@ iOS/
 │   │   │       ├── HomeTabView+TTSPresentation.swift
 │   │   │       ├── HomeTabView+TTSTranscript.swift
 │   │   │       ├── HomeTabView+TTSTransport.swift
-│   │   │       └── TTSReplayScrubber.swift
+│   │   │       ├── TTSReplayProgressScrubber.swift
+│   │   │       ├── TTSReplayScrubber.swift
+│   │   │       └── TTSTransportProgressRing.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakFastModeSpeedup.swift
 │   │   │   ├── KeyVoxSpeakIntroSheetView.swift
