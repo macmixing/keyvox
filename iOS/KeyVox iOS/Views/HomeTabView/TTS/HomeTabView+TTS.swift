@@ -112,10 +112,9 @@ extension HomeTabView {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .center, spacing: 12) {
                         if showsReplayScrubber {
-                            TTSReplayScrubber(
-                                progress: ttsManager.playbackProgress,
-                                currentTimeSeconds: ttsManager.replayCurrentTimeSeconds,
-                                durationSeconds: ttsManager.replayDurationSeconds,
+                            TTSReplayProgressScrubber(
+                                playbackProgress: ttsManager.playbackProgressModel,
+                                ttsManager: ttsManager,
                                 onScrub: handleReplayScrub
                             )
                         } else {

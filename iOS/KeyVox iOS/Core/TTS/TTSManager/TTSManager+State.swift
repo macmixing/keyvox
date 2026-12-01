@@ -249,7 +249,10 @@ extension TTSManager {
     }
 
     func handleFastModeBackgroundSafetyChanged(progress: Double, isSafe: Bool) {
-        fastModeBackgroundSafetyProgress = progress
+        // Published only when it moves, since it is reported on every frame and buffer.
+        if fastModeBackgroundSafetyProgress != progress {
+            fastModeBackgroundSafetyProgress = progress
+        }
 
         if isSafe == false {
             isFastModeBackgroundSafe = false
