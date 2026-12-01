@@ -28,9 +28,6 @@ final class SpeakAUMessageChannel: NSObject, AUMessageChannel {
                 waitMilliseconds: SpeakAUContract.longPollMilliseconds
             )
             var reply: [AnyHashable: Any] = [Key.preparationState: preparation.state.rawValue]
-            if let secondsPerFrame = preparation.secondsPerFrame {
-                reply[Key.secondsPerFrame] = secondsPerFrame
-            }
             if let failure = preparation.failure {
                 reply[Key.failure] = failure.rawValue
             }

@@ -17,8 +17,8 @@ final class PocketTTSEngine: TTSEngine {
         runtime != nil && isRuntimePrepared
     }
 
-    var synthesisProfile: TTSSynthesisProfile {
-        runtime?.synthesisProfile ?? .inProcess
+    var synthesisKeepsSpeedInBackground: Bool {
+        runtime?.synthesisKeepsSpeedInBackground ?? false
     }
     
     init(

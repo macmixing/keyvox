@@ -44,11 +44,11 @@ extension TTSPlaybackCoordinator {
     func play(
         _ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>,
         fastModeEnabled: Bool = false,
-        synthesisProfile: TTSSynthesisProfile = .inProcess
+        synthesisKeepsSpeedInBackground: Bool = false
     ) async {
         stop(emitCallback: false)
         Self.log(
-            "Playback requested. fastMode=\(fastModeEnabled) keepsSpeedInBackground=\(synthesisProfile.keepsSpeedInBackground) measuredRealtimeFactor=\(synthesisProfile.measuredRealtimeFactor.map { String(format: "%.2f", $0) } ?? "none")"
+            "Playback requested. fastMode=\(fastModeEnabled) synthesisKeepsSpeedInBackground=\(synthesisKeepsSpeedInBackground)"
         )
         playbackSessionID = UUID()
         let sessionID = playbackSessionID
@@ -90,10 +90,10 @@ extension TTSPlaybackCoordinator {
         replayPausedSampleOffset = 0
         hasHandedOffPausedPlaybackSession = false
         isFastModeBackgroundSafeState = false
-        // A synthesis that keeps its speed in the background has no slower background compute
-        // to wait to see.
-        hasObservedFastModeBackgroundSafeCompute = synthesisProfile.keepsSpeedInBackground
-        synthesisThroughput = TTSSynthesisThroughput(profile: synthesisProfile)
+        // A synthesis that keeps the GPU in the background never hands off to the CPU-only
+        // models, so there is no handoff to wait to see.
+        hasObservedFastModeBackgroundSafeCompute = synthesisKeepsSpeedInBackground
+        self.synthesisKeepsSpeedInBackground = synthesisKeepsSpeedInBackground
         self.fastModeEnabled = fastModeEnabled
         notifyFastModeBackgroundSafetyChanged()
 

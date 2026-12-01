@@ -106,7 +106,7 @@ extension TTSManager {
             try await engine.prepareIfNeeded()
             SpeakBenchmarkLog.write("engine prepared")
             try await engine.prewarmVoiceIfNeeded(voiceID: request.voiceID)
-            SpeakBenchmarkLog.write("voice ready realtimeFactor=\(engine.synthesisProfile.measuredRealtimeFactor.map { String(format: "%.2f", $0) } ?? "none") background=\(engine.synthesisProfile.keepsSpeedInBackground)")
+            SpeakBenchmarkLog.write("voice ready keepsSpeedInBackground=\(engine.synthesisKeepsSpeedInBackground)")
             updateState(.generating)
 
             let stream = try await engine.makeAudioStream(
@@ -117,7 +117,7 @@ extension TTSManager {
             await playbackCoordinator.play(
                 stream,
                 fastModeEnabled: settingsStore.fastPlaybackModeEnabled,
-                synthesisProfile: engine.synthesisProfile
+                synthesisKeepsSpeedInBackground: engine.synthesisKeepsSpeedInBackground
             )
         } catch {
             shouldConsumeFreeSpeakOnPlaybackStart = false

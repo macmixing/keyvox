@@ -91,7 +91,8 @@ final class TTSPlaybackCoordinator {
     var playbackSessionID = UUID()
     var isFastModeBackgroundSafeState = false
     var hasObservedFastModeBackgroundSafeCompute = false
-    var synthesisThroughput = TTSSynthesisThroughput(profile: .inProcess)
+    /// The synthesis keeps the GPU in the background, so it never slows to the CPU-only models.
+    var synthesisKeepsSpeedInBackground = false
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
     var hasActivatedAudioSession = false

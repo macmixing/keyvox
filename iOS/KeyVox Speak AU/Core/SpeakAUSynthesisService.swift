@@ -9,7 +9,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
 
     struct Preparation {
         let state: SpeakAUContract.PreparationState
-        let secondsPerFrame: Double?
         let failure: SpeakAUContract.Failure?
         let failureMessage: String?
     }
@@ -69,11 +68,10 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
         if isReady == false, preparationTask == nil {
             let voice = voiceID.flatMap(KeyVoxTTSVoice.init(rawValue:))
             guard voiceID == nil || voice != nil else {
-                return Preparation(state: .failed, secondsPerFrame: nil, failure: .notInstalled, failureMessage: nil)
+                return Preparation(state: .failed, failure: .notInstalled, failureMessage: nil)
             }
             let generation = runtimeGeneration
-            let previousSecondsPerFrame = preparation?.secondsPerFrame
-            preparation = Preparation(state: .preparing, secondsPerFrame: nil, failure: nil, failureMessage: nil)
+            preparation = Preparation(state: .preparing, failure: nil, failureMessage: nil)
             if voiceID != nil {
                 preparedVoiceID = voiceID
             }
@@ -81,29 +79,27 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
             preparationTask = Task.detached(priority: .userInitiated) { [self] in
                 let result: Preparation
                 do {
-                    var secondsPerFrame = previousSecondsPerFrame
                     if let voice {
-                        secondsPerFrame = try await runtime.warmUp(voice: voice).secondsPerFrame
+                        try await runtime.warmUp(voice: voice)
                     } else {
                         try await runtime.prepareIfNeeded()
                     }
-                    result = Preparation(state: .ready, secondsPerFrame: secondsPerFrame, failure: nil, failureMessage: nil)
+                    result = Preparation(state: .ready, failure: nil, failureMessage: nil)
                 } catch {
                     result = Preparation(
                         state: .failed,
-                        secondsPerFrame: nil,
                         failure: .engineFailed,
                         failureMessage: error.localizedDescription
                     )
                 }
-                SpeakAUBenchmarkLog.write("prepare end state=\(result.state.rawValue) secondsPerFrame=\(result.secondsPerFrame ?? -1) mem=\(SpeakAUBenchmarkLog.footprintMegabytes())")
+                SpeakAUBenchmarkLog.write("prepare end state=\(result.state.rawValue) mem=\(SpeakAUBenchmarkLog.footprintMegabytes())")
                 finishPreparation(result, generation: generation)
             }
         }
 
         let deadline = Date().addingTimeInterval(Double(waitMilliseconds) / 1_000)
         while preparation?.state == .preparing, condition.wait(until: deadline) {}
-        return preparation ?? Preparation(state: .failed, secondsPerFrame: nil, failure: .requestNotRunning, failureMessage: nil)
+        return preparation ?? Preparation(state: .failed, failure: .requestNotRunning, failureMessage: nil)
     }
 
     /// Starts synthesizing a request, replacing any request still running.

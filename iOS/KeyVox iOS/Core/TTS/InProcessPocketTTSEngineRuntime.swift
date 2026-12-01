@@ -6,7 +6,7 @@ import KeyVoxTTS
 final class InProcessPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private let runtime: KeyVoxPocketTTSRuntime
 
-    var synthesisProfile: TTSSynthesisProfile { .inProcess }
+    var synthesisKeepsSpeedInBackground: Bool { false }
 
     init(assetLayout: KeyVoxTTSAssetLayout, linguisticAnalyzer: any LinguisticAnalyzing) {
         self.runtime = KeyVoxPocketTTSRuntime(

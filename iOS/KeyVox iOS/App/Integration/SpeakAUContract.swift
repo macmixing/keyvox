@@ -66,7 +66,6 @@ nonisolated enum SpeakAUContract {
         static let fastMode = "fastMode"
         static let startingChunkIndex = "startingChunkIndex"
         static let preparationState = "preparationState"
-        static let secondsPerFrame = "secondsPerFrame"
         static let frames = "frames"
         static let isDone = "isDone"
         static let failure = "failure"

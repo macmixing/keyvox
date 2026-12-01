@@ -10,7 +10,6 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
     private let client: SpeakAUClient
     private let assetRootPath: String
     private let workQueue = DispatchQueue(label: "com.cueit.keyvox.speak-au-runtime", attributes: .concurrent)
-    private var measuredSecondsPerFrame: Double?
 
     init(assetLayout: KeyVoxTTSAssetLayout, client: SpeakAUClient = SpeakAUClient()) {
         self.client = client
@@ -24,14 +23,7 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
         }
     }
 
-    var synthesisProfile: TTSSynthesisProfile {
-        TTSSynthesisProfile(
-            keepsSpeedInBackground: true,
-            measuredRealtimeFactor: measuredSecondsPerFrame.map {
-                KeyVoxTTSWarmUpResult(secondsPerFrame: $0).realtimeFactor
-            }
-        )
-    }
+    var synthesisKeepsSpeedInBackground: Bool { true }
 
     func prepareIfNeeded() async throws {
         try await prepare(voice: nil)
@@ -72,11 +64,11 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
     }
 
     /// Without a voice the extension loads the models; with one it also loads the voice and
-    /// warms everything up, measuring the device's synthesis speed.
+    /// warms everything up.
     private func prepare(voice: KeyVoxTTSVoice?) async throws {
         let client = client
         let assetRootPath = assetRootPath
-        let result: Result<Double?, SpeakAUError> = await perform {
+        let result: Result<Void, SpeakAUError> = await perform {
             guard client.connect() else { return .failure(.unavailable) }
             var payload: [AnyHashable: Any] = [Key.assetRootPath: assetRootPath]
             if let voice {
@@ -86,7 +78,7 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
                 guard let reply = client.send(.prepare, payload) else { return .failure(.unavailable) }
                 switch (reply[Key.preparationState] as? String).flatMap(SpeakAUContract.PreparationState.init) {
                 case .ready:
-                    return .success(reply[Key.secondsPerFrame] as? Double)
+                    return .success(())
                 case .preparing:
                     continue
                 case .failed, nil:
@@ -97,9 +89,7 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
                 }
             }
         }
-        if let secondsPerFrame = try result.get() {
-            measuredSecondsPerFrame = secondsPerFrame
-        }
+        try result.get()
     }
 
     /// Long-polls the extension for the request's frames until it is done, failed, or the stream

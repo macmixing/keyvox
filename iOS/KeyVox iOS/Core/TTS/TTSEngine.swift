@@ -3,7 +3,8 @@ import KeyVoxTTS
 
 protocol TTSEngine {
     var isPreparedForSynthesis: Bool { get }
-    var synthesisProfile: TTSSynthesisProfile { get }
+    /// The synthesis keeps the GPU in the background, so it never slows to the CPU-only models.
+    var synthesisKeepsSpeedInBackground: Bool { get }
 
     func prepareIfNeeded() async throws
     func prewarmVoiceIfNeeded(voiceID: String) async throws

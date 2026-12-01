@@ -97,7 +97,7 @@ private final class SpyPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private(set) var prepareCount = 0
     private(set) var preferredModes: [KeyVoxTTSComputeMode] = []
 
-    var synthesisProfile: TTSSynthesisProfile { .inProcess }
+    var synthesisKeepsSpeedInBackground: Bool { false }
 
     func prepareIfNeeded() async throws {
         prepareCount += 1

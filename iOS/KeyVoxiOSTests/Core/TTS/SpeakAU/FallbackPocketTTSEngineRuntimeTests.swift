@@ -6,8 +6,8 @@ import Testing
 @MainActor
 struct FallbackPocketTTSEngineRuntimeTests {
     @Test func usesThePrimaryWhenItPrepares() async throws {
-        let primary = ScriptedRuntime(profile: backgroundCapable)
-        let fallback = ScriptedRuntime(profile: .inProcess)
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
         var fallbackCreationCount = 0
         let runtime = FallbackPocketTTSEngineRuntime(primary: primary) {
             fallbackCreationCount += 1
@@ -18,13 +18,13 @@ struct FallbackPocketTTSEngineRuntimeTests {
 
         #expect(primary.prepareCount == 1)
         #expect(fallbackCreationCount == 0)
-        #expect(runtime.synthesisProfile == backgroundCapable)
+        #expect(runtime.synthesisKeepsSpeedInBackground)
     }
 
     @Test func fallsBackWhenThePrimaryCannotPrepare() async throws {
-        let primary = ScriptedRuntime(profile: backgroundCapable)
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
         primary.failsToPrepare = true
-        let fallback = ScriptedRuntime(profile: .inProcess)
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
         let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
 
         try await runtime.prepareIfNeeded()
@@ -32,13 +32,13 @@ struct FallbackPocketTTSEngineRuntimeTests {
 
         #expect(primary.prepareCount == 1)
         #expect(fallback.prepareCount == 2)
-        #expect(runtime.synthesisProfile == .inProcess)
+        #expect(runtime.synthesisKeepsSpeedInBackground == false)
     }
 
     @Test func passesTheComputeModeOnToALaterFallback() async throws {
-        let primary = ScriptedRuntime(profile: backgroundCapable)
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
         primary.failsToPrepare = true
-        let fallback = ScriptedRuntime(profile: .inProcess)
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
         let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
 
         runtime.requestPreferredComputeMode(.backgroundSafe)
@@ -48,10 +48,10 @@ struct FallbackPocketTTSEngineRuntimeTests {
     }
 
     @Test func resumesACutOffRequestFromTheChunkItHadNotFinished() async throws {
-        let primary = ScriptedRuntime(profile: backgroundCapable)
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
         primary.streamFrames = [frame(chunk: 0, isFinal: true), frame(chunk: 1, isFinal: false)]
         primary.streamFailsAfterFrames = true
-        let fallback = ScriptedRuntime(profile: .inProcess)
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
         fallback.streamFrames = [frame(chunk: 1, isFinal: true), frame(chunk: 2, isFinal: true)]
         let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
 
@@ -69,13 +69,13 @@ struct FallbackPocketTTSEngineRuntimeTests {
         #expect(received == [0, 1, 1, 2])
         #expect(fallback.startingChunkIndices == [1])
         #expect(fallback.prepareCount == 1)
-        #expect(runtime.synthesisProfile == .inProcess)
+        #expect(runtime.synthesisKeepsSpeedInBackground == false)
     }
 
     @Test func fallsBackWhenThePrimaryCannotStartARequest() async throws {
-        let primary = ScriptedRuntime(profile: backgroundCapable)
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
         primary.failsToStartStream = true
-        let fallback = ScriptedRuntime(profile: .inProcess)
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
         fallback.streamFrames = [frame(chunk: 0, isFinal: true)]
         let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
 
@@ -93,8 +93,6 @@ struct FallbackPocketTTSEngineRuntimeTests {
         #expect(received == [0])
         #expect(fallback.startingChunkIndices == [0])
     }
-
-    private let backgroundCapable = TTSSynthesisProfile(keepsSpeedInBackground: true, measuredRealtimeFactor: 3)
 
     private func frame(chunk: Int, isFinal: Bool) -> KeyVoxTTSAudioFrame {
         KeyVoxTTSAudioFrame(
@@ -114,7 +112,7 @@ private struct ScriptedFailure: Error {}
 
 @MainActor
 private final class ScriptedRuntime: PocketTTSEngineRuntime {
-    let synthesisProfile: TTSSynthesisProfile
+    let synthesisKeepsSpeedInBackground: Bool
     var failsToPrepare = false
     var failsToStartStream = false
     var streamFrames: [KeyVoxTTSAudioFrame] = []
@@ -123,8 +121,8 @@ private final class ScriptedRuntime: PocketTTSEngineRuntime {
     private(set) var requestedModes: [KeyVoxTTSComputeMode] = []
     private(set) var startingChunkIndices: [Int] = []
 
-    init(profile: TTSSynthesisProfile) {
-        synthesisProfile = profile
+    init(keepsSpeedInBackground: Bool) {
+        synthesisKeepsSpeedInBackground = keepsSpeedInBackground
     }
 
     func prepareIfNeeded() async throws {

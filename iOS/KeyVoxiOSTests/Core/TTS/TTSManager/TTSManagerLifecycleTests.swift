@@ -350,7 +350,7 @@ private struct TTSManagerLifecycleHarness {
 @MainActor
 private final class SpyTTSEngine: TTSEngine {
     var isPreparedForSynthesis = false
-    var synthesisProfile: TTSSynthesisProfile { .inProcess }
+    var synthesisKeepsSpeedInBackground: Bool { false }
     var keepsAudioStreamOpen = false
     private(set) var immediateForegroundRequestCount = 0
     private(set) var immediateBackgroundRequestCount = 0

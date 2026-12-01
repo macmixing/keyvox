@@ -21,8 +21,8 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
         self.makeFallback = makeFallback
     }
 
-    var synthesisProfile: TTSSynthesisProfile {
-        isUsingFallback ? (fallback?.synthesisProfile ?? .inProcess) : primary.synthesisProfile
+    var synthesisKeepsSpeedInBackground: Bool {
+        isUsingFallback ? (fallback?.synthesisKeepsSpeedInBackground ?? false) : primary.synthesisKeepsSpeedInBackground
     }
 
     func prepareIfNeeded() async throws {

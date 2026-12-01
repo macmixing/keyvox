@@ -15,7 +15,7 @@ enum SpeakAUBenchmarkLog {
         let directory = container.appendingPathComponent("Library/Caches", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let path = directory.appendingPathComponent("speak-bench.log").path
-        let line = String(format: "%.3f", Date().timeIntervalSince1970) + " [au] " + message + "\n"
+        let line = String(format: "%.3f", Date().timeIntervalSince1970) + " [au t\(ProcessInfo.processInfo.thermalState.rawValue)] " + message + "\n"
         let descriptor = open(path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
         guard descriptor >= 0 else { return }
         _ = line.utf8CString.withUnsafeBufferPointer { Darwin.write(descriptor, $0.baseAddress, $0.count - 1) }

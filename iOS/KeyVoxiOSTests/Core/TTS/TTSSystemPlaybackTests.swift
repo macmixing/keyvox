@@ -442,7 +442,7 @@ private struct StubAppHaptics: AppHapticsEmitting {
 
 private struct StubTTSEngine: TTSEngine {
     var isPreparedForSynthesis: Bool { false }
-    var synthesisProfile: TTSSynthesisProfile { .inProcess }
+    var synthesisKeepsSpeedInBackground: Bool { false }
 
     func prepareIfNeeded() async throws {}
     func prewarmVoiceIfNeeded(voiceID: String) async throws {}

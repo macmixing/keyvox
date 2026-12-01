@@ -425,7 +425,12 @@ final class AppSettingsStore: ObservableObject {
         activeDictationProvider = Self.resolvedActiveDictationProvider(from: defaults)
         whisperDictationLanguage = Self.resolvedWhisperDictationLanguage(from: defaults)
 
-        fastPlaybackModeEnabled = defaults.object(forKey: UserDefaultsKeys.fastPlaybackModeEnabled) as? Bool ?? false
+        // TEMPORARY benchmark override for this launch only; assigning in init does not save it.
+        if let benchmarkFastMode = ProcessInfo.processInfo.environment["KEYVOX_BENCH_FAST_MODE"] {
+            fastPlaybackModeEnabled = benchmarkFastMode == "1"
+        } else {
+            fastPlaybackModeEnabled = defaults.object(forKey: UserDefaultsKeys.fastPlaybackModeEnabled) as? Bool ?? false
+        }
         selectedVibe = Self.resolvedSelectedVibe(
             from: defaults,
             canUseVibes: canUseVibesProvider()

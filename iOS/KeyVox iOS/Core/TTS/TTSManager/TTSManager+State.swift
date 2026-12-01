@@ -259,6 +259,7 @@ extension TTSManager {
         if playbackCoordinator.canContinueBackgroundPlaybackInFastMode {
             guard isFastModeBackgroundSafe == false else { return }
             isFastModeBackgroundSafe = true
+            SpeakBenchmarkLog.write("background safe")
             appHaptics.medium()
             return
         }

@@ -10,7 +10,6 @@ extension TTSPlaybackCoordinator {
         if frame.isChunkFinalBatch, let generated = frame.chunkGeneratedSampleCount, let duration = frame.chunkGenerationDurationSeconds, duration > 0 {
             SpeakBenchmarkLog.write("chunk \(frame.chunkIndex + 1)/\(frame.chunkCount) audioSec=\(String(format: "%.2f", Double(generated) / 24_000)) genSec=\(String(format: "%.2f", duration)) realtimeX=\(String(format: "%.2f", Double(generated) / 24_000 / duration)) queuedSec=\(String(format: "%.2f", Double(queuedSampleCount) / 24_000))")
         }
-        synthesisThroughput.record(frame)
         lastObservedChunkCount = frame.chunkCount
         lastObservedRemainingEstimatedSamples = frame.estimatedRemainingSampleCount
         if fastModeEnabled,
@@ -49,8 +48,24 @@ extension TTSPlaybackCoordinator {
                 hasBufferedIntoNextChunk = true
             }
 
-            let (requiredBufferedSamples, silentStartRequirement) = startupRequirement(for: frame)
+            let requiredBufferedSamples = fastModeEnabled
+                ? fastModeRequiredStartSampleCount(for: frame.chunkCount)
+                : normalModeRequiredStartSampleCount(for: frame.chunkCount)
             activeRequiredStartSampleCount = requiredBufferedSamples
+            let silentStartRequirement = fastModeEnabled
+                ? fastModeStartupBufferedSampleCount(
+                    for: frame.chunkCount,
+                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount
+                )
+                : normalModeBufferedSampleCount(
+                    for: frame.chunkCount,
+                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount,
+                    requiredStartSamples: requiredBufferedSamples,
+                    minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
+                    realtimeFactor: backgroundRealtimeFactor(for: frame.chunkCount),
+                    remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
+                    allowFullRemainingDeficit: false
+                )
             activeSilentStartSampleCount = max(activeSilentStartSampleCount, silentStartRequirement)
             let requiredBufferedSeconds = Double(requiredBufferedSamples) / playbackFormat.sampleRate
             let hasEnoughBufferedAudio = queuedSampleCount >= activeSilentStartSampleCount
@@ -76,45 +91,6 @@ extension TTSPlaybackCoordinator {
         resumeIfBufferedEnough()
         emitPlaybackProgress()
         notifyFastModeBackgroundSafetyChanged()
-    }
-
-    /// The audio playback must hold before it starts: the shortest start it may take, and the
-    /// buffer it waits for. A synthesis that outruns playback starts on the shortest start in Fast
-    /// Mode, and in Normal Mode on the buffer that lets playback go on in the background.
-    func startupRequirement(for frame: KeyVoxTTSAudioFrame) -> (requiredStartSamples: Int, silentStartSamples: Int) {
-        if synthesisThroughput.outrunsPlayback {
-            guard fastModeEnabled == false else {
-                let requiredStartSamples = Int(
-                    playbackFormat.sampleRate * TTSPlaybackCoordinatorBufferingPolicy.fastModeSingleChunkStartBufferedSeconds
-                )
-                return (requiredStartSamples, requiredStartSamples)
-            }
-            let requiredStartSamples = normalModeRequiredStartSampleCount(for: frame.chunkCount)
-            let backgroundContinuationSamples = backgroundContinuationBufferedSampleCount(
-                for: frame.chunkCount,
-                remainingEstimatedSamples: frame.estimatedRemainingSampleCount
-            )
-            return (requiredStartSamples, max(requiredStartSamples, backgroundContinuationSamples))
-        }
-
-        let requiredStartSamples = fastModeEnabled
-            ? fastModeRequiredStartSampleCount(for: frame.chunkCount)
-            : normalModeRequiredStartSampleCount(for: frame.chunkCount)
-        let silentStartSamples = fastModeEnabled
-            ? fastModeStartupBufferedSampleCount(
-                for: frame.chunkCount,
-                remainingEstimatedSamples: frame.estimatedRemainingSampleCount
-            )
-            : normalModeBufferedSampleCount(
-                for: frame.chunkCount,
-                remainingEstimatedSamples: frame.estimatedRemainingSampleCount,
-                requiredStartSamples: requiredStartSamples,
-                minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
-                realtimeFactor: backgroundRealtimeFactor(for: frame.chunkCount),
-                remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
-                allowFullRemainingDeficit: false
-            )
-        return (requiredStartSamples, silentStartSamples)
     }
 
     func updateStreamingPlaybackProgressEstimate(using frame: KeyVoxTTSAudioFrame) {
@@ -146,8 +122,24 @@ extension TTSPlaybackCoordinator {
                 hasBufferedIntoNextChunk = true
             }
 
-            let (requiredBufferedSamples, silentStartRequirement) = startupRequirement(for: frame)
+            let requiredBufferedSamples = fastModeEnabled
+                ? fastModeRequiredStartSampleCount(for: frame.chunkCount)
+                : normalModeRequiredStartSampleCount(for: frame.chunkCount)
             activeRequiredStartSampleCount = requiredBufferedSamples
+            let silentStartRequirement = fastModeEnabled
+                ? fastModeStartupBufferedSampleCount(
+                    for: frame.chunkCount,
+                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount
+                )
+                : normalModeBufferedSampleCount(
+                    for: frame.chunkCount,
+                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount,
+                    requiredStartSamples: requiredBufferedSamples,
+                    minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
+                    realtimeFactor: backgroundRealtimeFactor(for: frame.chunkCount),
+                    remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
+                    allowFullRemainingDeficit: false
+                )
             activeSilentStartSampleCount = max(activeSilentStartSampleCount, silentStartRequirement)
             let requiredBufferedSeconds = Double(requiredBufferedSamples) / playbackFormat.sampleRate
             let hasEnoughBufferedAudio = queuedSampleCount >= activeSilentStartSampleCount
@@ -232,7 +224,7 @@ extension TTSPlaybackCoordinator {
                 self.startPlaybackProgressTimer()
                 self.onPreparationProgress?(self.activeSilentStartSampleCount, self.activeSilentStartSampleCount, true)
                 Self.log("Playback started with bufferedSamples=\(bufferedSamples) queuedBuffers=\(self.queuedBufferCount)")
-                SpeakBenchmarkLog.write("audible start bufferedSec=\(String(format: "%.2f", Double(bufferedSamples) / 24_000)) outruns=\(self.synthesisThroughput.outrunsPlayback) dependableRealtimeFactor=\(self.synthesisThroughput.dependableRealtimeFactor.map { String(format: "%.2f", $0) } ?? "none")")
+                SpeakBenchmarkLog.write("audible start bufferedSec=\(String(format: "%.2f", Double(bufferedSamples) / 24_000))")
                 self.emitPlaybackProgress()
                 self.notifyFastModeBackgroundSafetyChanged()
                 self.onPlaybackStarted?()

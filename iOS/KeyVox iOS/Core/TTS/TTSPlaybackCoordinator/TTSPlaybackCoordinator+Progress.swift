@@ -32,8 +32,6 @@ extension TTSPlaybackCoordinator {
 
     func canStartFastModeSegmentedPlayback(chunkCount: Int, hasEnoughBufferedAudio: Bool) -> Bool {
         guard hasEnoughBufferedAudio else { return false }
-        // A synthesis that outruns playback has no chunk boundary to wait past.
-        guard synthesisThroughput.outrunsPlayback == false else { return true }
         guard fastModeEnabled, chunkCount > 1 else {
             return chunkCount == 1
                 ? hasEnoughBufferedAudio
@@ -239,9 +237,7 @@ extension TTSPlaybackCoordinator {
             sampleRate: playbackFormat.sampleRate,
             chunkCount: chunkCount,
             remainingEstimatedSamples: remainingEstimatedSamples,
-            minimumCoverageSeconds: synthesisThroughput.profile.keepsSpeedInBackground
-                ? fastModeMinimumCoverageSeconds(for: chunkCount)
-                : TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
+            minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
             realtimeFactor: backgroundRealtimeFactor(for: chunkCount),
             remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
             minimumLeadRatio: TTSPlaybackCoordinatorBufferingPolicy.fastModeMinimumLeadRatio
@@ -291,18 +287,16 @@ extension TTSPlaybackCoordinator {
         TTSPlaybackCoordinatorBufferingPolicy.minimumCompletedFastModeSegmentLead(for: chunkCount)
     }
 
-    /// A synthesis that keeps its speed in the background runs there as fast as in the
-    /// foreground.
+    /// A synthesis that keeps the GPU in the background runs there on the same models as in the
+    /// foreground, so the background runway counts on the foreground factor.
     func backgroundRealtimeFactor(for chunkCount: Int) -> Double {
-        guard synthesisThroughput.profile.keepsSpeedInBackground else {
-            return TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(for: chunkCount)
-        }
-        return foregroundRealtimeFactor(for: chunkCount)
+        TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(
+            for: chunkCount,
+            synthesisKeepsSpeedInBackground: synthesisKeepsSpeedInBackground
+        )
     }
 
-    /// The measured speed when there is one, otherwise the policy's assumed speed.
     func foregroundRealtimeFactor(for chunkCount: Int) -> Double {
-        synthesisThroughput.dependableRealtimeFactor
-            ?? TTSPlaybackCoordinatorBufferingPolicy.foregroundRealtimeFactor(for: chunkCount)
+        TTSPlaybackCoordinatorBufferingPolicy.foregroundRealtimeFactor(for: chunkCount)
     }
 }
