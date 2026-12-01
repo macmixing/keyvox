@@ -4,12 +4,10 @@ import Foundation
 extension KeyVoxPocketTTSRuntime {
     private static let warmUpText = "Ready."
     private static let warmUpFrameCount = 8
-    /// The first frames pay for the models' first use and are left out of the measurement.
-    private static let warmUpUnmeasuredFrameCount = 3
 
     /// Loads the models and the voice and makes a few throwaway frames, so the first request
-    /// runs on hot models, and reports the steady per-frame cost it measured.
-    public func warmUp(voice: KeyVoxTTSVoice) async throws -> KeyVoxTTSWarmUpResult {
+    /// runs on models that have already run.
+    public func warmUp(voice: KeyVoxTTSVoice) async throws {
         try await prepareIfNeeded()
         let warmUpStart = CFAbsoluteTimeGetCurrent()
 
@@ -36,12 +34,8 @@ extension KeyVoxPocketTTSRuntime {
         )
         var randomNumberGenerator = SeededRandomNumberGenerator(seed: 0)
         var sequence = try PocketTTSInferenceUtilities.createNaNSequence()
-        var measuredStart = CFAbsoluteTimeGetCurrent()
 
-        for frameIndex in 0..<Self.warmUpFrameCount {
-            if frameIndex == Self.warmUpUnmeasuredFrameCount {
-                measuredStart = CFAbsoluteTimeGetCurrent()
-            }
+        for _ in 0..<Self.warmUpFrameCount {
             let step = try await PocketTTSKVCacheInference.generationStep(
                 sequence: sequence,
                 beginningOfSequenceEmbedding: beginningOfSequenceEmbedding,
@@ -62,13 +56,6 @@ extension KeyVoxPocketTTSRuntime {
             sequence = try PocketTTSInferenceUtilities.createSequence(from: latent)
         }
 
-        let measuredFrameCount = Self.warmUpFrameCount - Self.warmUpUnmeasuredFrameCount
-        let result = KeyVoxTTSWarmUpResult(
-            secondsPerFrame: (CFAbsoluteTimeGetCurrent() - measuredStart) / Double(measuredFrameCount)
-        )
-        Self.log(
-            "Warm-up finished in \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - warmUpStart))s secondsPerFrame=\(String(format: "%.4f", result.secondsPerFrame)) realtimeFactor=\(String(format: "%.2f", result.realtimeFactor))"
-        )
-        return result
+        Self.log("Warm-up finished in \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - warmUpStart))s")
     }
 }
