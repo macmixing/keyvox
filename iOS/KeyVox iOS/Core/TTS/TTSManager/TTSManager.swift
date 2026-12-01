@@ -19,7 +19,8 @@ final class TTSManager: ObservableObject {
     @Published var isPlaybackPaused = false
     @Published var hasReplayablePlayback = false
     @Published var isReplayingCachedPlayback = false
-    @Published var playbackProgress: Double = 0
+    /// Playback progress, published on its own so only the views showing it redraw as it moves.
+    let playbackProgressModel = TTSPlaybackProgress()
     @Published var fastModeBackgroundSafetyProgress: Double = 0
     @Published var isFastModeBackgroundSafe = false
     @Published var isCurrentPlaybackWarmStart = false
@@ -61,6 +62,11 @@ final class TTSManager: ObservableObject {
 
     var isActive: Bool {
         TTSManagerPolicy.isActive(state)
+    }
+
+    var playbackProgress: Double {
+        get { playbackProgressModel.value }
+        set { playbackProgressModel.value = newValue }
     }
 
     var replayCurrentTimeSeconds: Double {

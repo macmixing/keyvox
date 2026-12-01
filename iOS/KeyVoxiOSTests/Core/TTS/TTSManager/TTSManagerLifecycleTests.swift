@@ -1,4 +1,5 @@
 import AVFAudio
+import Combine
 import Foundation
 import KeyVoxTTS
 import Testing
@@ -261,6 +262,20 @@ struct TTSManagerLifecycleTests {
         await harness.manager.startPlayback(makeRequest(createdAt: 12))
 
         #expect(harness.manager.isCurrentPlaybackWarmStart)
+    }
+
+    @Test func runtimeUnloadRedrawsViewsShowingRuntimeWarmth() async throws {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        try await harness.engine.prepareIfNeeded()
+        var changeCount = 0
+        let subscription = harness.manager.objectWillChange.sink { changeCount += 1 }
+        defer { subscription.cancel() }
+
+        harness.manager.unloadRuntimeImmediately(reason: .speakTimeoutExpired)
+
+        #expect(harness.engine.unloadCallCount == 1)
+        #expect(changeCount == 1)
     }
 
     private func makeHarness() -> TTSManagerLifecycleHarness {
