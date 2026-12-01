@@ -34,15 +34,10 @@ extension HomeTabView {
                 Circle()
                     .fill(Color.yellow)
 
-                Circle()
-                    .trim(from: 0, to: ttsTransportPlaybackProgress)
-                    .stroke(
-                        Color.indigo,
-                        style: StrokeStyle(lineWidth: 4, lineCap: .butt)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .padding(2)
-                    .opacity(showsTTSTransportProgressRing ? 1 : 0)
+                TTSTransportProgressRing(
+                    playbackProgress: ttsManager.playbackProgressModel,
+                    isVisible: showsTTSTransportProgressRing
+                )
 
                 Image(systemName: ttsTransportSymbolName)
                     .font(.system(size: 22, weight: ttsTransportSymbolWeight))
@@ -103,10 +98,6 @@ extension HomeTabView {
 
     var showsTTSTransportProgressRing: Bool {
         ttsManager.state == .playing && !ttsManager.isReplayingCachedPlayback
-    }
-
-    var ttsTransportPlaybackProgress: CGFloat {
-        CGFloat(min(1, max(0, ttsManager.playbackProgress)))
     }
 
     var ttsTransportSymbolName: String {
