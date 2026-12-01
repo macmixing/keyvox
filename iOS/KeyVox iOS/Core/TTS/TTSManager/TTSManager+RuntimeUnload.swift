@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 enum TTSRuntimeUnloadReason: String {
@@ -91,6 +92,8 @@ extension TTSManager {
 
         Self.log("Unloading PocketTTS runtime reason=\(reason.rawValue).")
         engine.unloadIfNeeded()
+        // Whether the runtime is warm is not published, so views showing it redraw from here.
+        objectWillChange.send()
     }
 
     func handleSpeakTimeoutTimingChanged(to timing: SpeakTimeoutTiming) {
