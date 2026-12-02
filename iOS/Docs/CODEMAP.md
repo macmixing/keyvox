@@ -441,6 +441,7 @@ iOS/
 │   │   │   └── TTSUnlockSheetView.swift
 │   │   ├── KeyVoxVibes/
 │   │   │   ├── KeyVoxVibesIntroSheetView.swift
+│   │   │   ├── KeyVoxVibesPageTitleTextSize.swift
 │   │   │   ├── KeyVoxVibesSceneAView.swift
 │   │   │   ├── KeyVoxVibesSceneBView.swift
 │   │   │   ├── KeyVoxVibesSceneCView.swift
@@ -1806,9 +1807,10 @@ Packages/
   - `TTSUnlockSheetView.swift` is the thin unlock-mode wrapper around the same shared sheet for Home and Settings purchase entry points.
 - `KeyVox iOS/Views/KeyVoxVibes/`
   - Dedicated feature folder for the shared KeyVox Vibes presentation surface.
-  - `KeyVoxVibesSheetView.swift` owns the shared pager shell, intro/unlock/info mode selection, bottom CTA area, model-availability CTA rules, sheet-level Vibes AI download confirmation, unlock action, restore action, and close behavior.
+  - `KeyVoxVibesSheetView.swift` owns the shared pager shell, intro/unlock/info mode selection, the `AppPageIndicator` page dots shown above the bottom CTA area when a mode has more than one scene (tapping a dot jumps to its scene; the dots fade in with the bottom CTA), bottom CTA area, model-availability CTA rules, sheet-level Vibes AI download confirmation, unlock action, restore action, and close behavior.
   - In info mode, the sheet keeps a bottom `Vibe Now` CTA that dismisses the usage refresher for already-unlocked users.
-  - `KeyVoxVibesSceneAView.swift`, `KeyVoxVibesSceneBView.swift`, and `KeyVoxVibesSceneCView.swift` own the swipeable intro pages for what Vibes is, what it does, and how the local trial starts.
+  - `KeyVoxVibesSceneAView.swift`, `KeyVoxVibesSceneBView.swift`, and `KeyVoxVibesSceneCView.swift` own the swipeable intro pages for what Vibes is, what it does, and how the local trial starts. Scene B's header puts the Vibes icon beside the title while the title fits on one line there, and above it otherwise.
+  - `KeyVoxVibesPageTitleTextSize.swift` caps how far the Vibes pages' large titles grow with the person's text size, so a title word never breaks across lines; other text keeps growing.
   - `KeyVoxVibesSceneCView.swift` also owns the compact Vibes AI install card shown when the local model is missing, including progress/error presentation, confirmed download requests, repair action, graceful collapse when install readiness arrives, and the active-trial recovery subtitle variant.
   - `KeyVoxVibesUnlockScene.swift` owns the unlock scene, including active-trial remaining-time copy.
   - `KeyVoxVibesIntroSheetView.swift` is the thin post-onboarding intro wrapper around the shared sheet.

@@ -1763,6 +1763,8 @@ The keyboard consumes this artifact for long-press Vibes revert/restyle, paragra
 - unlock mode normally shows the usage refresher scene and the unlock scene with a dynamic App Store price button
 - direct unlock-scene recovery is reserved for missing-model paths that should skip the refresher page: expired trials without the model still purchase from the unlock scene, while already-unlocked users get a `Continue` CTA that stays disabled until Vibes AI is ready
 - per-sheet restore checks the Vibes entitlement
+- when a mode shows more than one scene, the sheet shows the app's `AppPageIndicator` above the bottom actions instead of the system page dots; tapping a dot moves straight to its scene with the same animation as the CTA's scene changes, and the dots fade in with the bottom actions, the last step of the sheet's entrance
+- sheet text wraps instead of truncating at every text size, and the large page titles stop growing at an accessibility size where each title word still fits on its own line, so no word breaks across lines
 
 Settings restore is shared across KeyVox Speak and KeyVox Vibes.
 The restore card remains visible until both unlocks are owned.
