@@ -214,6 +214,7 @@ extension TTSPlaybackCoordinator {
     func replayLastPlayback(startingAtSample startSampleOffset: Int = 0, shouldAutoplay: Bool = true) async {
         guard !replayablePlaybackSamples.isEmpty else { return }
 
+        let fadingOut = audibleSamplesForSeekTransition()
         stop(emitCallback: false, deactivateAudioSession: false)
         let safeStartSampleOffset = min(max(0, startSampleOffset), max(0, replayablePlaybackSamples.count - 1))
         Self.log(
@@ -259,7 +260,20 @@ extension TTSPlaybackCoordinator {
         isBackgroundSafeState = false
 
         var startDelay: TimeInterval = 0
-        var cursor = safeStartSampleOffset
+        let transition = seekTransitionSamples(
+            from: replayablePlaybackSamples,
+            at: safeStartSampleOffset,
+            fadingOut: fadingOut
+        )
+        if transition.samples.isEmpty == false {
+            guard let buffer = makeBuffer(from: transition.samples) else {
+                handleFailure(KeyVoxTTSError.inferenceFailure(String(localized: "PocketTTS replay buffer creation failed.", comment: "Error shown when replaying the last KeyVox Speak audio fails. PocketTTS is a brand name and stays in English.")))
+                return
+            }
+            scheduleBuffer(buffer, chunkDebugID: "cached-replay", chunkIndex: nil, startDelay: startDelay)
+            startDelay += TimeInterval(transition.samples.count) / playbackFormat.sampleRate
+        }
+        var cursor = transition.nextSampleOffset
         while cursor < replayablePlaybackSamples.count {
             let end = min(cursor + keptSamplesBufferSampleCount, replayablePlaybackSamples.count)
             let slice = Array(replayablePlaybackSamples[cursor..<end])

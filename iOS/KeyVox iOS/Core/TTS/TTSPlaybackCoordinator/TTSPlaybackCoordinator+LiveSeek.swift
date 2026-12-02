@@ -61,6 +61,7 @@ extension TTSPlaybackCoordinator {
             "Live seek requested=\(targetSampleOffset) sampleOffset=\(sampleOffset) generated=\(activePlaybackSamples.count) requiredRunway=\(liveSeekRequiredRunwaySampleCount) paused=\(isPaused)"
         )
 
+        let fadingOut = audibleSamplesForSeekTransition()
         // Drop what the player node holds; the buffers it drops no longer count once stopped.
         scheduledBufferGenerationID = UUID()
         playerNode.stop()
@@ -69,7 +70,7 @@ extension TTSPlaybackCoordinator {
         totalScheduledSampleCount = sampleOffset
         liveSeekBaseSampleOffset = sampleOffset
 
-        guard scheduleKeptSamples(from: sampleOffset) else { return false }
+        guard scheduleKeptSamples(from: sampleOffset, fadingOut: fadingOut) else { return false }
 
         if isPaused == false {
             restartPlayerNodeAfterLiveSeek()
@@ -80,8 +81,16 @@ extension TTSPlaybackCoordinator {
         return true
     }
 
-    private func scheduleKeptSamples(from sampleOffset: Int) -> Bool {
-        var cursor = sampleOffset
+    private func scheduleKeptSamples(from sampleOffset: Int, fadingOut: [Float]) -> Bool {
+        let transition = seekTransitionSamples(from: activePlaybackSamples, at: sampleOffset, fadingOut: fadingOut)
+        if transition.samples.isEmpty == false {
+            guard let buffer = makeBuffer(from: transition.samples) else {
+                handleFailure(KeyVoxTTSError.inferenceFailure(String(localized: "PocketTTS produced an invalid audio frame.", comment: "Error shown when KeyVox Speak playback fails. PocketTTS is a brand name and stays in English.")))
+                return false
+            }
+            scheduleBuffer(buffer, chunkDebugID: "live-seek", chunkIndex: nil)
+        }
+        var cursor = transition.nextSampleOffset
         while cursor < activePlaybackSamples.count {
             let end = min(cursor + keptSamplesBufferSampleCount, activePlaybackSamples.count)
             guard let buffer = makeBuffer(from: Array(activePlaybackSamples[cursor..<end])) else {

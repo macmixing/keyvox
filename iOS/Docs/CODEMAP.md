@@ -285,10 +285,12 @@ iOS/
 │   │   │       ├── TTSPlaybackCoordinator+Lifecycle.swift
 │   │   │       ├── TTSPlaybackCoordinator+Progress.swift
 │   │   │       ├── TTSPlaybackCoordinator+Scheduling.swift
+│   │   │       ├── TTSPlaybackCoordinator+SeekTransition.swift
 │   │   │       ├── TTSPlaybackCoordinatorBufferingPolicy.swift
 │   │   │       ├── TTSComputeRunwayPolicy.swift
 │   │   │       ├── TTSLiveSeekPolicy.swift
 │   │   │       ├── TTSLiveSeekTimeline.swift
+│   │   │       ├── TTSSeekTransition.swift
 │   │   │       ├── TTSSynthesisComputeCosts.swift
 │   │   │       └── TTSSynthesisComputeMeter.swift
 │   │   ├── StyleRewrite/
@@ -805,7 +807,8 @@ iOS/
 │   │   │   │   ├── SimulatedSynthesisTimeline.swift
 │   │   │   │   ├── TTSComputeRunwayPolicyTests.swift
 │   │   │   │   ├── TTSPlaybackCoordinatorComputeRunwayTests.swift
-│   │   │   │   └── TTSPlaybackCoordinatorLiveSeekTests.swift
+│   │   │   │   ├── TTSPlaybackCoordinatorLiveSeekTests.swift
+│   │   │   │   └── TTSSeekTransitionTests.swift
 │   │   │   ├── PocketTTSEngineTests.swift
 │   │   │   ├── TTSPlaybackCoordinatorBufferingPolicyTests.swift
 │   │   │   └── TTSSystemPlaybackTests.swift
@@ -1600,6 +1603,7 @@ Packages/
   - Split playback transport owner for deterministic startup runway, background-safe continuation, replay capture, pause and resume, metering, progress publishing, playback scheduling, and preserved-TTS route-family selection.
   - `TTSPlaybackCoordinator+ComputeRunway.swift` owns the start of playback for a synthesis that keeps the GPU in the background: `TTSSynthesisComputeMeter.swift` measures the request's compute costs (`TTSSynthesisComputeCosts.swift`) from the `KeyVoxTTSChunkCompute` its frames report, and `TTSComputeRunwayPolicy.swift` turns those costs into the audio playback has to hold before it starts. `TTSPlaybackCoordinator+BackgroundSpeedLoss.swift` moves playback onto the in-app rules when such a synthesis falls back partway. `TTSPlaybackCoordinatorBufferingPolicy.swift` stays the owner of the in-app synthesis rules.
   - `TTSPlaybackCoordinator+LiveSeek.swift` seeks live playback of a synthesis that keeps the GPU in the background: it restarts the player node from the kept samples at the new sample and keeps scheduling later frames after them. `TTSLiveSeekPolicy.swift` decides how far a seek may go (back anywhere generated, forward to the generated audio less the latest compute runway and never less than what playback started on), and `TTSLiveSeekTimeline.swift` carries where live playback stands to the Home bar.
+  - `TTSSeekTransition.swift` and `TTSPlaybackCoordinator+SeekTransition.swift` start every live and replay seek with a short crossfade from the audio that was playing into the audio at the new spot, so a seek never cuts the waveform and clicks.
   - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise.
 - `KeyVox iOS/Core/TTS/TTSManager/`
   - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, live seek routing and its published timeline, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
