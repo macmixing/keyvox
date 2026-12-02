@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The live playback bar's track: the audio played, the lighter audio generated so far, and the
-/// thumb, all laid out against a total that eases to its new length when the estimate changes.
-struct TTSLiveScrubberTrack: View, Animatable {
+/// The Speak playback bar's track, shared by the live and replay bars: the audio played, the
+/// lighter audio generated so far, and the thumb, all laid out against a total that eases to its
+/// new length when the live estimate changes.
+struct TTSScrubberTrack: View, Animatable {
     static let thumbDiameter: CGFloat = 28
     static let trackHeight: CGFloat = 4
 
@@ -18,7 +19,7 @@ struct TTSLiveScrubberTrack: View, Animatable {
     var body: some View {
         GeometryReader { geometry in
             let thumbX = Self.thumbCenterX(for: thumbSampleCount, totalSampleCount: totalSampleCount, width: geometry.size.width)
-            let generatedX = Self.thumbCenterX(for: generatedSampleCount, totalSampleCount: totalSampleCount, width: geometry.size.width)
+            let generatedWidth = Self.fillWidth(for: generatedSampleCount, totalSampleCount: totalSampleCount, width: geometry.size.width)
 
             ZStack(alignment: .leading) {
                 Capsule()
@@ -27,7 +28,7 @@ struct TTSLiveScrubberTrack: View, Animatable {
 
                 Capsule()
                     .fill(Color.yellow.opacity(0.35))
-                    .frame(width: max(0, generatedX), height: Self.trackHeight)
+                    .frame(width: generatedWidth, height: Self.trackHeight)
 
                 Capsule()
                     .fill(Color.yellow)
@@ -49,6 +50,12 @@ struct TTSLiveScrubberTrack: View, Animatable {
         let fraction = totalSampleCount > 0 ? min(max(0, sampleCount / totalSampleCount), 1) : 0
         let radius = thumbDiameter / 2
         return radius + CGFloat(fraction) * max(0, width - thumbDiameter)
+    }
+
+    /// How far along the whole track a fill reaches, so all the audio generated fills it to the end.
+    static func fillWidth(for sampleCount: Double, totalSampleCount: Double, width: CGFloat) -> CGFloat {
+        let fraction = totalSampleCount > 0 ? min(max(0, sampleCount / totalSampleCount), 1) : 0
+        return CGFloat(fraction) * max(0, width)
     }
 
     /// The fraction of the total at a point on the track.

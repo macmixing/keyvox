@@ -24,16 +24,42 @@ struct TTSReplayScrubber: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Slider(
-                value: Binding(
-                    get: { scrubProgress },
-                    set: { scrubProgress = $0 }
-                ),
-                in: 0...1,
-                onEditingChanged: handleEditingChanged
-            )
-            .tint(.yellow)
-            .animation(.linear(duration: 1.0 / 30.0), value: scrubProgress)
+            // The same bar as live playback; replay audio is all generated, so its lighter
+            // fill spans the whole track.
+            GeometryReader { geometry in
+                TTSScrubberTrack(
+                    totalSampleCount: 1,
+                    thumbSampleCount: scrubProgress,
+                    generatedSampleCount: 1
+                )
+                .animation(.linear(duration: 1.0 / 30.0), value: scrubProgress)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            isScrubbing = true
+                            scrubProgress = TTSScrubberTrack.fraction(atX: value.location.x, width: geometry.size.width)
+                        }
+                        .onEnded { value in
+                            scrubProgress = TTSScrubberTrack.fraction(atX: value.location.x, width: geometry.size.width)
+                            isScrubbing = false
+                            onScrub(scrubProgress)
+                        }
+                )
+            }
+            .frame(height: TTSScrubberTrack.thumbDiameter)
+            .accessibilityRepresentation {
+                Slider(
+                    value: Binding(
+                        get: { scrubProgress },
+                        set: { fraction in
+                            scrubProgress = fraction
+                            onScrub(fraction)
+                        }
+                    ),
+                    in: 0...1
+                )
+            }
 
             TTSPlaybackTimeLabels(
                 currentTimeSeconds: isScrubbing ? durationSeconds * scrubProgress : currentTimeSeconds,
@@ -43,13 +69,6 @@ struct TTSReplayScrubber: View {
         .onChange(of: progress, initial: true) { _, newValue in
             guard isScrubbing == false else { return }
             scrubProgress = newValue
-        }
-    }
-
-    private func handleEditingChanged(_ editing: Bool) {
-        isScrubbing = editing
-        if editing == false {
-            onScrub(scrubProgress)
         }
     }
 }

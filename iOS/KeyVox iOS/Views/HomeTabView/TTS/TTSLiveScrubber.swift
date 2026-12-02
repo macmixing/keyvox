@@ -15,7 +15,7 @@ struct TTSLiveScrubber: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { geometry in
-                TTSLiveScrubberTrack(
+                TTSScrubberTrack(
                     totalSampleCount: Double(timeline.totalSampleCount),
                     thumbSampleCount: Double(thumbSampleCount),
                     generatedSampleCount: Double(timeline.generatedSampleCount)
@@ -34,7 +34,7 @@ struct TTSLiveScrubber: View {
                         }
                 )
             }
-            .frame(height: TTSLiveScrubberTrack.thumbDiameter)
+            .frame(height: TTSScrubberTrack.thumbDiameter)
             .accessibilityRepresentation {
                 Slider(value: accessibilityFraction, in: 0...1)
             }
@@ -59,7 +59,7 @@ struct TTSLiveScrubber: View {
     }
 
     private func clampedSampleCount(atX x: CGFloat, width: CGFloat) -> Int {
-        clampedSampleCount(forFraction: TTSLiveScrubberTrack.fraction(atX: x, width: width))
+        clampedSampleCount(forFraction: TTSScrubberTrack.fraction(atX: x, width: width))
     }
 
     private func clampedSampleCount(forFraction fraction: Double) -> Int {
