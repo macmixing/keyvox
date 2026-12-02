@@ -28,7 +28,6 @@ struct KeyVoxSpeakSceneBView: View {
     @State private var circleScale: CGFloat = 0.8
     @State private var headerOpacity: Double = 0
     @State private var rowRevealProgress: Int = 0
-    @State private var fastModeCardOpacity: Double = 0
     @State private var disclosureOpacity: Double = 0
     @State private var animationTask: Task<Void, Never>?
     @State private var hasAnimated = false
@@ -39,25 +38,18 @@ struct KeyVoxSpeakSceneBView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 16)
 
-                    HStack(spacing: 14) {
-                        Image("keyvox-speak")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 48, height: 48)
-                            .opacity(circleOpacity)
-                            .scaleEffect(circleScale)
-                            .shadow(color: .yellow.opacity(0.3), radius: 8)
-
-                        VStack(alignment: .leading, spacing: -6) {
-                            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.")
-                                .font(.appFont(35, variant: .medium))
-                                .foregroundStyle(.white)
-
-                            Text(isUnlockContext ? String(localized: "All of this. No daily cap.", comment: "Subtitle on the KeyVox Speak unlock page: unlocking removes the daily limit.") : String(localized: "It's everywhere you are.", comment: "Subtitle on the KeyVox Speak page listing the ways to start Speak."))
-                                .font(.appFont(18, variant: .light))
-                                .foregroundStyle(.white.opacity(0.7))
+                    // Beside the icon while the title and subtitle each fit on one line there; above
+                    // it otherwise, so a long word never breaks across lines.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            headerIcon
+                            headerText(alignment: .leading)
                         }
-                        .fixedSize(horizontal: false, vertical: true)
+
+                        VStack(spacing: 10) {
+                            headerIcon
+                            headerText(alignment: .center)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .opacity(headerOpacity)
@@ -72,12 +64,10 @@ struct KeyVoxSpeakSceneBView: View {
                     }
                     .padding(.bottom, 14)
 
-                    fastModeCard
-                        .opacity(fastModeCardOpacity)
-
                     Text("Speak currently supports English only.", comment: "Note on the KeyVox Speak page about language support. Speak is a brand name and stays in English.")
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.yellow.opacity(0.7))
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 10)
                         .opacity(disclosureOpacity)
@@ -96,41 +86,33 @@ struct KeyVoxSpeakSceneBView: View {
         }
     }
 
-    private var fastModeCard: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(AppTheme.accent.opacity(0.4))
-                    .frame(width: 34, height: 34)
+    private var headerIcon: some View {
+        Image("keyvox-speak")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 48, height: 48)
+            .opacity(circleOpacity)
+            .scaleEffect(circleScale)
+            .shadow(color: .yellow.opacity(0.3), radius: 8)
+    }
 
-                Image(systemName: "bolt.fill")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(.yellow)
-            }
+    private func headerText(alignment: HorizontalAlignment) -> some View {
+        let textAlignment: TextAlignment = alignment == .center ? .center : .leading
+        return VStack(alignment: alignment, spacing: -6) {
+            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.")
+                .font(.appFont(35, variant: .medium))
+                .keyVoxSpeakPageTitleTextSize()
+                .foregroundStyle(.white)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Fast Mode Available", comment: "Title of the card on the KeyVox Speak page about the Fast Mode option.")
-                    .font(.appFont(16, variant: .medium))
-                    .foregroundStyle(.white)
-
-                Text("Starts speaking ~\(KeyVoxSpeakFastModeSpeedup.formattedPercent) faster. Toggle in the toolbar.", comment: "Description of the Fast Mode card on the KeyVox Speak page. The placeholder is the approximate speedup, already formatted as a percentage.")
-                    .font(.appFont(14, variant: .light))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
+            Text(isUnlockContext ? String(localized: "All of this. No daily cap.", comment: "Subtitle on the KeyVox Speak unlock page: unlocking removes the daily limit.") : String(localized: "It's everywhere you are.", comment: "Subtitle on the KeyVox Speak page listing the ways to start Speak."))
+                .font(.appFont(18, variant: .light))
+                .foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: AppTheme.rowCornerRadius)
-                .fill(Color.yellow.opacity(0.08))
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.rowCornerRadius)
-                        .stroke(Color.yellow.opacity(0.2), lineWidth: 1)
-                )
-        )
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func accessMethodRow(_ method: AccessMethod) -> some View {
@@ -149,11 +131,11 @@ struct KeyVoxSpeakSceneBView: View {
                 Text(method.title)
                     .font(.appFont(17, variant: .medium))
                     .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(method.subtitle)
                     .font(.appFont(15, variant: .light))
                     .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -180,7 +162,6 @@ struct KeyVoxSpeakSceneBView: View {
         circleScale = 0.8
         headerOpacity = 0
         rowRevealProgress = 0
-        fastModeCardOpacity = 0
         disclosureOpacity = 0
 
         animationTask = Task { @MainActor in
@@ -205,13 +186,6 @@ struct KeyVoxSpeakSceneBView: View {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) {
                     rowRevealProgress = index + 1
                 }
-            }
-
-            try? await Task.sleep(for: .seconds(0.15))
-            guard !Task.isCancelled else { return }
-
-            withAnimation(.easeOut(duration: 0.35)) {
-                fastModeCardOpacity = 1
             }
 
             try? await Task.sleep(for: .seconds(0.14))

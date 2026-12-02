@@ -354,6 +354,8 @@ Current root behavior:
 - a cold `keyvoxios://record/start` launch may preselect `ReturnToHostView` before the first real SwiftUI route render
 - the one-time existing-user Dictation Shortcut guide may appear only while the resolved root destination is truly `.main`, after previously completed onboarding, and never during the launch that just completed onboarding
 - the post-onboarding `KeyVoxSpeakIntroSheetView` may appear only while the resolved root destination is truly `.main`, and must never interrupt onboarding or `ReturnToHostView`
+- the one-time faster-Speak sheet uses the same Speak intro slot, delay, and guards; its audience is settled once, the first time this version asks: only people who already saw the Speak intro or used Speak and have the shared Speak engine installed then can see it, and everyone else, a new install included, is marked as having seen it; it then appears until it, or any Speak presentation that includes the paste page, is finished or dismissed
+- the Speak paste page is the last page of every Speak intro and help presentation that shows setup, and the second page of the faster-Speak sheet; it plays the bundled `Resources/KeyVoxSpeak/PasteFromOtherApps.mov`, and its bottom button opens KeyVox's page in Settings the way the Enable Keyboard screen does, then, after the user comes back, switches to the sheet's finishing action, which waits for the selected voice while the sheet includes setup
 - an unhandled Dictation Shortcut guide has automatic-presentation priority over KeyVox Vibes and KeyVox Speak; presenting or browsing the guide defers those lower-priority introductions to a later eligible launch
 - app update prompts may appear only while the resolved root destination is truly `.main`, and must never interrupt launch hold, onboarding, or `ReturnToHostView`
 - the KeyVox Speak setup and KeyVox Vibes sheet URL routes are ignored while onboarding is showing
@@ -472,7 +474,7 @@ Accepted truthy values:
 
 Behavior:
 
-- the flag forces the post-onboarding KeyVox Speak intro to present for development and design work
+- the flag forces the full post-onboarding KeyVox Speak intro to present for development and design work
 - the flag does not change the underlying seen-state or feature-used suppression rules for production behavior
 - the intro still routes through the main app surface and must not appear over onboarding or `ReturnToHostView`
 
@@ -773,6 +775,8 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.App.HasSeenKeyVoxSpeakIntro`
 - `KeyVox.App.HasUsedKeyVoxSpeak`
 - `KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch`
+- `KeyVox.App.HasSeenKeyVoxSpeakFasterIntro`
+  - settled the first time this version asks whether to show the faster-Speak sheet (set already for anyone who had not set up Speak with its engine installed), then set when the faster-Speak sheet, or any Speak intro or help presentation that includes the paste page, is finished or dismissed
 - `KeyVox.App.IsVibesUnlocked`
 - `KeyVox.App.VibesTrialStartedAt.v2`
   - stores the versioned Vibes trial start date; bumping this key grants a fresh local trial without changing intro, interaction, unlock, model, or selected-Vibe state
@@ -2529,7 +2533,7 @@ Writing user-visible text:
 - Approximate download sizes live in `ApproximateDownloadSize` as byte counts and are written with `.formatted(.byteCount(style: .file, allowedUnits: .mb))`, so units follow the user's language (for example `Mo` in French). Sentences take the size as a placeholder instead of typing it.
 - Promotion cards show `PromotionCampaign.copy(forLanguage:)` for the language the app is showing (`Bundle.main.preferredLocalizations.first`).
 - Kanit has no narrow no-break space (U+202F), which French number and file-size formatting uses. Formatted counts and sizes shown in the app font pass through `AppTypography.fontSupportedSpacing(_:)`, which swaps in the regular no-break space.
-- The setup and onboarding videos have English words drawn into them. When `SetupVideoCaption.isShown` (the app shows a language other than English), a translated caption appears under every video with words: the shortcut setup pages show each page's `videoAccessibilityLabel` sentence, and the Enable Keyboard screen and the keyboard tour each have their own caption. The video is hidden from VoiceOver while its caption shows, so the sentence is read once. Videos without words (ShortcutHero, ReturnToHost, the keyboard Languages settings' language switch video) have no caption. English shows no captions.
+- The setup and onboarding videos have English words drawn into them. When `SetupVideoCaption.isShown` (the app shows a language other than English), a translated caption appears under every video with words: the shortcut setup pages show each page's `videoAccessibilityLabel` sentence, and the Enable Keyboard screen, the keyboard tour, and the KeyVox Speak paste page each have their own caption. The video is hidden from VoiceOver while its caption shows, so the sentence is read once. Videos without words (ShortcutHero, ReturnToHost, the keyboard Languages settings' language switch video) have no caption. English shows no captions.
 - Vibes rewrites English dictation only. `StyleRewriteStyle.languageSupportNote` is the single source of the English-only note on the Style tab and the KeyVox Vibes intro. Vibes style names and example sentences stay English, and translated text must not suggest Vibes rewrites another language.
 
 Packages:
@@ -2555,9 +2559,9 @@ Current app-owned surfaces:
 - `CopyFeedbackController`: shared app-scoped interaction helper for pasteboard writes, success haptics, copied-state timing, and reset behavior used by multiple UI surfaces without forcing a shared button component
 - `PlaybackVoicePickerMenu`: reusable installed-voice menu surface shared between the release-facing KeyVox Speak settings screen and the hidden Home copied-text playback shortcut
 - `InlineWarningRules`: pure shared visibility rules under `App/Presentation/` for Wi-Fi caution rows across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings install flows
-- `KeyVoxSpeakIntroController`: post-onboarding feature-introduction owner that waits until onboarding is complete, delays presentation until a later eligible app open, and suppresses the intro after real KeyVox Speak usage
+- `KeyVoxSpeakIntroController`: post-onboarding feature-introduction owner that waits until onboarding is complete, delays presentation until a later eligible app open, and suppresses the intro after real KeyVox Speak usage; it also presents the one-time faster-Speak sheet (faster page, then paste page) to people who already have the shared Speak engine installed
 - `TTSPreviewPlayer`: shared bundled-preview playback owner used by both Settings voice previews and the KeyVox Speak intro demo clip
-- `KeyVoxSpeak` presentation surface: shared intro-and-unlock sheet content under `Views/KeyVoxSpeak/`, including the shared sheet shell, scene A/B/C files, the extracted `KeyVoxSpeakInstallCardView`, the post-onboarding intro wrapper, and the unlock wrapper; the pure `KeyVoxSpeakFlowRules` resolver now lives under `App/Presentation/` so scene selection and fallback behavior stay separate from component rendering
+- `KeyVoxSpeak` presentation surface: shared intro-and-unlock sheet content under `Views/KeyVoxSpeak/`, including the shared sheet shell, scene A/B/C files, the faster and paste scene files, the extracted `KeyVoxSpeakInstallCardView`, the post-onboarding intro wrapper, and the unlock wrapper; the pure `KeyVoxSpeakFlowRules` resolver now lives under `App/Presentation/` so scene selection and fallback behavior stay separate from component rendering
 - `DownloadConfirmation`: shared non-destructive confirmation overlay for user-started model and voice downloads; app-shell surfaces route through `MainTabView`, while KeyVox Speak and KeyVox Vibes sheets own sheet-level instances so pinned CTA controls are covered
 - `ModelDownloaderCardView`: compact reusable model-download card for portable install surfaces, with a full-width action button at the bottom, optional subtitle, status row, right-aligned progress percentage, progress bar, and error text
 - `AppUpdatePrompt`: shared custom update overlay presented from `AppRootView` so optional and forced update prompts match the app modal style and cover the mounted app shell instead of using the native system alert
@@ -2580,7 +2584,7 @@ Current app-owned surfaces:
 - on iPad, `appReadableWidth` centers scroll screens, onboarding, the Dictation Shortcut guide, and the Dictionary list in a column no wider than `AppTheme.readableContentWidth`, and `appSheetBottomPadding` leaves space under the KeyVox Speak and KeyVox Vibes sheets' bottom buttons
 - onboarding screens: welcome, searchable language selection, model/microphone setup, the guided Dictation Shortcut and Action Button flow, keyboard languages, keyboard enablement, and keyboard tour
 - `DictationShortcutSetupBrowsingView`: shared freely swipeable existing-user introduction and Settings reference presentation for the same device-specific guide pages
-- `AppPageIndicator`: shared page position control with optional one-step navigation, optional tap-a-dot-to-jump page selection, and VoiceOver adjustable behavior
+- `AppPageIndicator`: shared page position control with optional one-step navigation or direct page selection (tapping a dot jumps to its page) and VoiceOver adjustable behavior
 
 `AppHaptics` is the app-owned feedback bridge for these surfaces, while `AppHapticsDecisions` keeps the trigger rules deterministic and testable.
 

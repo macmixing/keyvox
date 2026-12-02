@@ -92,9 +92,13 @@ final class AppServiceRegistry {
             defaults: settingsDefaults,
             bypassFreeSpeakLimit: runtimeFlags.bypassTTSFreeSpeakLimit
         )
+        weak var pocketTTSModelManagerReference: PocketTTSModelManager?
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(
             defaults: settingsDefaults,
-            forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro
+            forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
+            isSharedModelInstalled: {
+                pocketTTSModelManagerReference?.isSharedModelReady() ?? false
+            }
         )
         var settingsStoreReference: AppSettingsStore?
         let keyVoxVibesPurchaseController = KeyVoxVibesPurchaseController(
@@ -315,6 +319,7 @@ final class AppServiceRegistry {
             fileManager: fileManager,
             backgroundDownloadCoordinator: pocketTTSBackgroundDownloadCoordinator
         )
+        pocketTTSModelManagerReference = pocketTTSModelManager
         let ttsManager = TTSManager(
             settingsStore: settingsStore,
             appHaptics: appHaptics,

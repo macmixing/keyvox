@@ -27,8 +27,8 @@ struct KeyVoxSpeakUnlockScene: View {
         Benefit(
             id: 2,
             icon: "bolt.fill",
-            title: String(localized: "Fast Mode Included", comment: "Benefit title on the KeyVox Speak unlock page."),
-            subtitle: String(localized: "Starts speaking ~\(KeyVoxSpeakFastModeSpeedup.formattedPercent) faster with one tap.", comment: "Benefit description on the KeyVox Speak unlock page for Fast Mode. The placeholder is the approximate speedup, already formatted as a percentage.")
+            title: String(localized: "Starts in Seconds", comment: "Benefit title on the KeyVox Speak unlock page."),
+            subtitle: String(localized: "Speaks almost as soon as you tap.", comment: "Benefit description on the KeyVox Speak unlock page, under the title Starts in Seconds.")
         )
     ]
 
@@ -56,7 +56,9 @@ struct KeyVoxSpeakUnlockScene: View {
 
                     Text("Get Speak Unlimited", comment: "Title of the KeyVox Speak unlock page. Speak Unlimited is the product name; Speak is a brand name and stays in English.")
                         .font(.appFont(28, variant: .medium))
+                        .keyVoxSpeakPageTitleTextSize()
                         .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                         .opacity(titleOpacity)
                         .padding(.bottom, 6)
@@ -64,6 +66,7 @@ struct KeyVoxSpeakUnlockScene: View {
                     Text("Unlock once. Speak forever.", comment: "Tagline on the KeyVox Speak unlock page.")
                         .font(.appFont(18, variant: .light))
                         .foregroundStyle(.white.opacity(0.78))
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                         .opacity(taglineOpacity)
                         .padding(.bottom, 16)
@@ -88,6 +91,7 @@ struct KeyVoxSpeakUnlockScene: View {
                     Text("One-time purchase. No subscription.", comment: "Pricing note on the KeyVox Speak unlock page.")
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.yellow.opacity(0.72))
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .opacity(footerOpacity)
 
@@ -114,6 +118,7 @@ struct KeyVoxSpeakUnlockScene: View {
             Text(benefit.title)
                 .font(.appFont(16, variant: .medium))
                 .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
 
             Text(benefit.subtitle)

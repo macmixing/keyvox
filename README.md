@@ -246,6 +246,6 @@ Thanks to [Johan Thorell](https://x.com/johanthorell) and [Thomas Paulmann](http
 
 KeyVox uses a dual-license model:
 
-- Source code is MIT-licensed.
-- Branding and specified visual assets remain proprietary.
-- Bundled third-party components/data/fonts remain under their original licenses.
+- Source code is MIT-licensed ([`LICENSE.md`](LICENSE.md)).
+- Branding, specified visual assets, and the Vibes model adapters remain proprietary ([`TRADEMARK.md`](TRADEMARK.md)).
+- Bundled third-party components/data/fonts remain under their original licenses ([`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).

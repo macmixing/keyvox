@@ -37,6 +37,7 @@ struct KeyVoxSpeakInstallCardView: View {
                     Text("Set Up \(Self.featuredVoice.displayName)", comment: "Title of the KeyVox Speak setup card. The placeholder is the voice name, which stays in English.")
                         .font(.appFont(17, variant: .medium))
                         .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Text("Install \(Self.featuredVoice.displayName)'s voice and KeyVox will handle the Speak engine for you.", comment: "Description on the KeyVox Speak setup card. KeyVox and Speak are brand names and stay in English. The placeholder is the voice name, which stays in English.")
                         .font(.appFont(14, variant: .light))
@@ -133,6 +134,7 @@ struct KeyVoxSpeakInstallCardView: View {
                         Text("Model + Voice", comment: "Row title on the KeyVox Speak setup card for installing the Speak engine and voice together.")
                             .font(.appFont(15, variant: .medium))
                             .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         (Text(installStatusText)
                             .foregroundStyle(.white.opacity(0.62))
@@ -158,6 +160,7 @@ struct KeyVoxSpeakInstallCardView: View {
                 Text(errorText)
                     .font(.appFont(12))
                     .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if activeInstallState.flatMap(progressText(for:)) == nil,
