@@ -215,6 +215,12 @@ extension TTSManager {
         }
     }
 
+    func seekLivePlayback(toSampleOffset sampleOffset: Int) {
+        guard isLiveSeekAvailable else { return }
+        clearWarningMessage()
+        playbackCoordinator.seekLivePlayback(toSampleOffset: sampleOffset)
+    }
+
     func stopPlayback() async {
         clearWarningMessage()
 

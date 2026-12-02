@@ -35,16 +35,10 @@ struct TTSReplayScrubber: View {
             .tint(.yellow)
             .animation(.linear(duration: 1.0 / 30.0), value: scrubProgress)
 
-            HStack(spacing: 12) {
-                Text(formattedTime(isScrubbing ? durationSeconds * scrubProgress : currentTimeSeconds))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text(formattedTime(durationSeconds))
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .font(.appFont(13, variant: .medium))
-            .foregroundStyle(.yellow.opacity(0.95))
-            .monospacedDigit()
+            TTSPlaybackTimeLabels(
+                currentTimeSeconds: isScrubbing ? durationSeconds * scrubProgress : currentTimeSeconds,
+                durationSeconds: durationSeconds
+            )
         }
         .onChange(of: progress, initial: true) { _, newValue in
             guard isScrubbing == false else { return }
@@ -57,12 +51,5 @@ struct TTSReplayScrubber: View {
         if editing == false {
             onScrub(scrubProgress)
         }
-    }
-
-    private func formattedTime(_ seconds: Double) -> String {
-        let clampedSeconds = max(0, Int(seconds.rounded(.down)))
-        let minutes = clampedSeconds / 60
-        let remainingSeconds = clampedSeconds % 60
-        return String(format: "%d:%02d", minutes, remainingSeconds)
     }
 }

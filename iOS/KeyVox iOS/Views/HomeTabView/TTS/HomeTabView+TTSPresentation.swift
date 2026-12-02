@@ -356,4 +356,8 @@ extension HomeTabView {
     func handleReplayScrub(_ progress: Double) {
         ttsManager.seekReplay(toProgress: progress)
     }
+
+    func handleLiveScrub(_ sampleOffset: Int) {
+        ttsManager.seekLivePlayback(toSampleOffset: sampleOffset)
+    }
 }

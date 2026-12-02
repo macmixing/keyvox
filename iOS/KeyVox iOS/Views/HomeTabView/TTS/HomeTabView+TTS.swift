@@ -117,6 +117,11 @@ extension HomeTabView {
                                 ttsManager: ttsManager,
                                 onScrub: handleReplayScrub
                             )
+                        } else if showsLiveScrubber {
+                            TTSLiveProgressScrubber(
+                                playbackProgress: ttsManager.playbackProgressModel,
+                                onScrub: handleLiveScrub
+                            )
                         } else {
                             ZStack(alignment: .topLeading) {
                                 HStack(alignment: .center, spacing: 12) {

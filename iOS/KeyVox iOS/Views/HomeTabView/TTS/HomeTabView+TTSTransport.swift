@@ -114,6 +114,10 @@ extension HomeTabView {
         ttsManager.isReplayingCachedPlayback
     }
 
+    var showsLiveScrubber: Bool {
+        ttsManager.isLiveSeekAvailable
+    }
+
     var showsBackgroundSafetyWarning: Bool {
         ttsManager.state == .playing
             && ttsManager.isPlaybackPaused == false
