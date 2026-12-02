@@ -1748,7 +1748,7 @@ The keyboard consumes this artifact for long-press Vibes revert/restyle, paragra
 `KeyVoxVibesIntroController` owns cold-launch intro scheduling.
 
 - Vibes follows the same delayed cold-launch philosophy as KeyVox Speak
-- Vibes never presents over onboarding, return-to-host, playback preparation, or recording launch flows
+- Vibes never presents over onboarding, return-to-host, or recording launch flows
 - when KeyVox Speak and KeyVox Vibes both want the same eligible launch, Vibes presents first and Speak is deferred to the next eligible launch
 - a usage-only Scene B presentation path is kept available for future help/info entry points
 

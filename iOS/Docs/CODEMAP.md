@@ -1902,7 +1902,7 @@ Packages/
   - Chooses the return-to-app layout from the whole display's shape: text beside the video on a display wider than it is tall, the usual layout with the video held at full size or else the tighter layout on a squat display, and otherwise the usual layout; every layout holds its text at the standard size.
   - Locates the fold from the active top-to-bottom division the system reports, or else the middle of the display.
 - `KeyVox iOS/Views/ReturnToHostLayoutMetrics.swift`
-  - Spacing, text size, video sizing, state-text reservation, and fold position for the usual, full-size, tighter, and side-by-side return-to-app layouts.
+  - Spacing, text size, video sizing, and fold position for the usual, full-size, tighter, and side-by-side return-to-app layouts.
 - `KeyVox iOS/Views/ReturnToHostSideBySideLayout.swift`
   - Places the text left of the video with the gap between the text and the video's drawing centered on the fold, and centers anything below them on the fold, or under the video while the fold is active.
 - `KeyVox iOS/Views/Components/HuggingWidthLayout.swift`
