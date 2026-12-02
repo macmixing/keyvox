@@ -14,8 +14,8 @@ extension HomeTabView {
     }
 
     var ttsWarningText: String? {
-        if showsFastModeBackgroundSafetyWarning {
-            return fastModeBackgroundSafetyWarningText
+        if showsBackgroundSafetyWarning {
+            return backgroundSafetyWarningText
         }
 
         guard let warningMessage = ttsManager.warningMessage else { return nil }
@@ -72,11 +72,7 @@ extension HomeTabView {
             return false
         }
 
-        if settingsStore.fastPlaybackModeEnabled {
-            return ttsManager.isFastModeBackgroundSafe
-        }
-
-        return true
+        return ttsManager.isBackgroundSafe
     }
 
     var showsReplayReadyCheckmark: Bool {
@@ -118,16 +114,15 @@ extension HomeTabView {
         ttsManager.isReplayingCachedPlayback
     }
 
-    var showsFastModeBackgroundSafetyWarning: Bool {
-        settingsStore.fastPlaybackModeEnabled
-            && ttsManager.state == .playing
+    var showsBackgroundSafetyWarning: Bool {
+        ttsManager.state == .playing
             && ttsManager.isPlaybackPaused == false
             && ttsManager.isReplayingCachedPlayback == false
-            && hasReachedFastModeBackgroundSafeStateThisPlayback == false
-            && ttsManager.isFastModeBackgroundSafe == false
+            && hasReachedBackgroundSafeStateThisPlayback == false
+            && ttsManager.isBackgroundSafe == false
     }
 
-    var fastModeBackgroundSafetyWarningText: String {
+    var backgroundSafetyWarningText: String {
         String(localized: "Wait for the blue/green check mark before leaving.", comment: "Warning on the Home tab Speak Copied Text card during fast playback, telling the user not to leave the app until the check mark appears.")
     }
 

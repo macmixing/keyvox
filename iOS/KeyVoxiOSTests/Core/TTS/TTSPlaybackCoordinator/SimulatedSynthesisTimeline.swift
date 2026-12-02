@@ -20,14 +20,12 @@ struct SimulatedSynthesisDelivery {
 enum SimulatedSynthesisTimeline {
     static let sampleRate = 24_000.0
     static let samplesPerStep = 1_920
-    static let normalModeBatchStepCount = 8
-    static let fastModeInitialBatchStepCount = 4
-    static let fastModeSteadyBatchStepCount = 12
+    static let initialBatchStepCount = 4
+    static let steadyBatchStepCount = 12
     static let maximumGenerationStepCountBetweenBatches = 13
 
     static func deliveries(
         for chunks: [SimulatedSynthesisChunk],
-        fastModeEnabled: Bool,
         reportsCompute: Bool = true
     ) -> [SimulatedSynthesisDelivery] {
         var deliveries: [SimulatedSynthesisDelivery] = []
@@ -37,9 +35,7 @@ enum SimulatedSynthesisTimeline {
             let chunkStart = time
             let laterChunks = chunks.dropFirst(chunkIndex + 1)
             let laterEstimatedSampleCount = laterChunks.reduce(0) { $0 + $1.generationStepCount * samplesPerStep }
-            let batchStepCount = fastModeEnabled
-                ? (chunkIndex == 0 ? fastModeInitialBatchStepCount : fastModeSteadyBatchStepCount)
-                : normalModeBatchStepCount
+            let batchStepCount = chunkIndex == 0 ? initialBatchStepCount : steadyBatchStepCount
             time += Double(chunk.prefillStepCount) * chunk.prefillSecondsPerStep
             let prefillDurationSeconds = time - chunkStart
             var emittedStepCount = 0

@@ -96,7 +96,7 @@ extension TTSManager {
             UIApplication.shared.applicationState != .active
             && isReplayingCachedPlayback == false
         if isBackgroundLiveGeneration {
-            beginBackgroundTaskIfNeeded(force: true)
+            beginBackgroundTaskIfNeeded()
             engine.requestBackgroundContinuationImmediately()
             Task {
                 await engine.prepareForBackgroundContinuation()

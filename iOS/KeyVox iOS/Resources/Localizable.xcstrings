@@ -3972,41 +3972,6 @@
         }
       }
     },
-    "Disable fast playback" : {
-      "comment" : "VoiceOver label for the toolbar button that turns off fast playback for KeyVox Speak.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Schnelle Wiedergabe deaktivieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desactivar reproducción rápida"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desactivar reproducción rápida"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Désactiver la lecture rapide"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Désactiver la lecture rapide"
-          }
-        }
-      }
-    },
     "Dismiss" : {
       "comment" : "Button that closes the KeyVox Speak preparation screen.\nButton that closes the screen asking the user to swipe back to their app to dictate.\nVoiceOver label for the button that closes the KeyVox Speak preparation screen.\nVoiceOver label for the button that closes the screen asking the user to swipe back to their app to dictate.",
       "localizations" : {
@@ -5456,41 +5421,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Activer la session de dictée"
-          }
-        }
-      }
-    },
-    "Enable fast playback" : {
-      "comment" : "VoiceOver label for the toolbar button that turns on fast playback for KeyVox Speak.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Schnelle Wiedergabe aktivieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Activar reproducción rápida"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Activar reproducción rápida"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Activer la lecture rapide"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Activer la lecture rapide"
           }
         }
       }
@@ -11046,41 +10976,6 @@
         }
       }
     },
-    "Preparing to Speak..." : {
-      "comment" : "Status title on the KeyVox Speak preparation screen while audio is being prepared. Speak is the KeyVox Speak brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak wird vorbereitet..."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Preparando Speak..."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Preparando Speak..."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Préparation de Speak..."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Préparation de Speak..."
-          }
-        }
-      }
-    },
     "Press the Action Button to toggle KeyVox dictation. Press it again to transcribe your words. Paste your text into any app." : {
       "comment" : "VoiceOver label for the dictation shortcut setup video demonstrating dictation with the Action Button. KeyVox is a brand name and stays in English; use Apple's official name for the Action Button in this language.",
       "localizations" : {
@@ -11252,41 +11147,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Prêt"
-          }
-        }
-      }
-    },
-    "ready to go." : {
-      "comment" : "Second line of the two-line headline on the KeyVox Speak preparation screen when playback has started; the first line is \"Speak is\".",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "startklar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "está listo."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "está listo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "fin prêt."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "fin prêt."
           }
         }
       }
@@ -11706,41 +11566,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Changez le style de la dernière dictée non retouchée, ou annulez la modification."
-          }
-        }
-      }
-    },
-    "Return to your app." : {
-      "comment" : "Status title on the KeyVox Speak preparation screen telling the user to go back to the app they came from.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kehre zu deiner App zurück."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vuelve a tu app."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vuelve a tu app."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Revenez à votre app."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Revenez à votre app."
           }
         }
       }
@@ -12770,111 +12595,6 @@
         }
       }
     },
-    "Speak has started. You can listen in your original app now." : {
-      "comment" : "Status message on the KeyVox Speak preparation screen once playback has started. Speak is the KeyVox Speak brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak wurde gestartet. Du kannst jetzt in deiner ursprünglichen App zuhören."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak ha empezado. Ya puedes escucharlo en tu app original."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak ha empezado. Ya puedes escucharlo en tu app original."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak a démarré. Vous pouvez maintenant écouter dans votre app d’origine."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak a démarré. Vous pouvez maintenant écouter dans votre app d’origine."
-          }
-        }
-      }
-    },
-    "Speak is" : {
-      "comment" : "First line of the two-line headline on the KeyVox Speak preparation screen when playback has started; the second line is \"ready to go.\" Speak is the KeyVox Speak brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak ist"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak ya"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak ya"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak est"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak est"
-          }
-        }
-      }
-    },
-    "Speak is almost ready." : {
-      "comment" : "Second line of the two-line headline on the KeyVox Speak preparation screen while audio is being prepared; the first line is \"Stay here,\" Speak is the KeyVox Speak brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak ist fast bereit."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak está casi listo."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak está casi listo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak est presque prêt."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak est presque prêt."
-          }
-        }
-      }
-    },
     "Speak Now" : {
       "comment" : "Button on the last KeyVox Speak intro page that closes the intro and starts Speak.",
       "localizations" : {
@@ -13252,41 +12972,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lance la lecture KeyVox du texte copié."
-          }
-        }
-      }
-    },
-    "Stay here," : {
-      "comment" : "First line of the two-line headline on the KeyVox Speak preparation screen while audio is being prepared; the second line is \"Speak is almost ready.\"",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Bleib hier,"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Quédate aquí,"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Quédate aquí,"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restez ici,"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restez ici,"
           }
         }
       }
@@ -15667,41 +15352,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Attendez la coche bleue/verte avant de quitter l’app."
-          }
-        }
-      }
-    },
-    "Wait here while KeyVox prepares to speak without interruptions." : {
-      "comment" : "Status message on the KeyVox Speak preparation screen while audio is being prepared. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Warte hier, während KeyVox das Vorlesen ohne Unterbrechungen vorbereitet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Espera aquí mientras KeyVox se prepara para hablar sin interrupciones."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Espera aquí mientras KeyVox se prepara para hablar sin interrupciones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Patientez ici pendant que KeyVox se prépare à parler sans interruption."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Patientez ici pendant que KeyVox se prépare à parler sans interruption."
           }
         }
       }

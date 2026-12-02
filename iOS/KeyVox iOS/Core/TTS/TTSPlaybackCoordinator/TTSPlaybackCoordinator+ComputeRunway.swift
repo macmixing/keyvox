@@ -6,21 +6,19 @@ extension TTSPlaybackCoordinator {
     /// Starts playback of a synthesis that keeps the GPU in the background once the buffer covers
     /// the runway its own measured compute asks for.
     ///
-    /// Normal Mode starts as a chunk finishes, on the costs of whole chunks. Fast Mode starts on
-    /// that same rule or, at any batch, on the costs of every batch so far, so it never starts
-    /// later. Frames that report no compute leave nothing to measure, and playback then waits for
-    /// the whole stream.
+    /// Playback starts at any batch on the costs of every batch so far, or as a chunk finishes on
+    /// the costs of whole chunks. Frames that report no compute leave nothing to measure, and
+    /// playback then waits for the whole stream.
     func startOnComputeRunwayIfReady(for frame: KeyVoxTTSAudioFrame) {
         synthesisComputeMeter.record(frame, sampleRate: playbackFormat.sampleRate)
         let settledRunway = computeRunwaySampleCount(costs: synthesisComputeMeter.settledCosts, frame: frame)
         let liveRunway = computeRunwaySampleCount(costs: synthesisComputeMeter.liveCosts, frame: frame)
         let coversSettledRunway = frame.isChunkFinalBatch
             && settledRunway.map { queuedSampleCount >= $0 } == true
-        let coversLiveRunway = fastModeEnabled
-            && liveRunway.map { queuedSampleCount >= $0 } == true
+        let coversLiveRunway = liveRunway.map { queuedSampleCount >= $0 } == true
         let isStreamComplete = frame.isChunkFinalBatch && frame.chunkIndex == frame.chunkCount - 1
 
-        if let runway = fastModeEnabled ? liveRunway : settledRunway ?? liveRunway {
+        if let runway = liveRunway {
             activeRequiredStartSampleCount = max(1, runway)
             activeSilentStartSampleCount = activeRequiredStartSampleCount
             onPreparationProgress?(

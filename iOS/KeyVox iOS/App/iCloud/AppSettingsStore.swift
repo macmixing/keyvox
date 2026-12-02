@@ -347,12 +347,6 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
-    @Published var fastPlaybackModeEnabled: Bool {
-        didSet {
-            defaults.set(fastPlaybackModeEnabled, forKey: UserDefaultsKeys.fastPlaybackModeEnabled)
-        }
-    }
-
     @Published var selectedVibe: StyleRewriteStyle {
         didSet {
             defaults.set(selectedVibe.rawValue, forKey: UserDefaultsKeys.selectedVibe)
@@ -425,7 +419,6 @@ final class AppSettingsStore: ObservableObject {
         activeDictationProvider = Self.resolvedActiveDictationProvider(from: defaults)
         whisperDictationLanguage = Self.resolvedWhisperDictationLanguage(from: defaults)
 
-        fastPlaybackModeEnabled = defaults.object(forKey: UserDefaultsKeys.fastPlaybackModeEnabled) as? Bool ?? false
         selectedVibe = Self.resolvedSelectedVibe(
             from: defaults,
             canUseVibes: canUseVibesProvider()

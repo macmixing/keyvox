@@ -4,7 +4,6 @@ import Foundation
 final class KeyVoxURLRouter {
     private let audioModeCoordinator: AudioModeCoordinator
     private let transcriptionManager: TranscriptionManager
-    private let ttsManager: TTSManager
     private let appTabRouter: AppTabRouter
     private let vibesPurchaseController: KeyVoxVibesPurchaseController
     private let keyVoxSpeakIntroController: KeyVoxSpeakIntroController
@@ -12,7 +11,6 @@ final class KeyVoxURLRouter {
 
     init(
         transcriptionManager: TranscriptionManager,
-        ttsManager: TTSManager,
         audioModeCoordinator: AudioModeCoordinator,
         appTabRouter: AppTabRouter,
         vibesPurchaseController: KeyVoxVibesPurchaseController,
@@ -21,7 +19,6 @@ final class KeyVoxURLRouter {
     ) {
         self.audioModeCoordinator = audioModeCoordinator
         self.transcriptionManager = transcriptionManager
-        self.ttsManager = ttsManager
         self.appTabRouter = appTabRouter
         self.vibesPurchaseController = vibesPurchaseController
         self.keyVoxSpeakIntroController = keyVoxSpeakIntroController
@@ -41,11 +38,8 @@ final class KeyVoxURLRouter {
         case .startTTS:
             if let request = KeyVoxIPCBridge.readTTSRequest(),
                request.trimmedText.isEmpty == false {
-                audioModeCoordinator.handleStartTTSFromPendingRequest(
-                    showPreparationView: request.sourceSurface == .keyboard && shouldPresentReturnToHost
-                )
+                audioModeCoordinator.handleStartTTSFromPendingRequest()
             } else {
-                ttsManager.dismissPlaybackPreparationView()
                 audioModeCoordinator.handleSpeakClipboardFromApp()
             }
         case .openSpeakSetup:

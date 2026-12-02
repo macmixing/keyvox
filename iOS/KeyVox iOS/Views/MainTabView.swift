@@ -18,7 +18,6 @@ struct MainTabView: View {
     @EnvironmentObject var pocketTTSModelManager: PocketTTSModelManager
     @EnvironmentObject var localRewriteModelManager: LocalRewriteModelManager
     @EnvironmentObject private var onboardingStore: OnboardingStore
-    @EnvironmentObject private var ttsManager: TTSManager
     @EnvironmentObject private var ttsPurchaseController: TTSPurchaseController
     @EnvironmentObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
@@ -303,12 +302,10 @@ struct MainTabView: View {
     private var canPresentFeatureSheets: Bool {
         onboardingStore.shouldShowOnboarding == false
             && onboardingStore.hasCompletedOnboardingThisLaunch == false
-            && ttsManager.isPlaybackPreparationViewPresented == false
     }
 
     private var canPresentExplicitVibesSheet: Bool {
         onboardingStore.shouldShowOnboarding == false
-            && ttsManager.isPlaybackPreparationViewPresented == false
     }
 
     private var hasReviewBlockingPresentation: Bool {

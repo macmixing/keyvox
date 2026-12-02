@@ -44,7 +44,7 @@ final class AudioModeCoordinator: ObservableObject {
         }
     }
 
-    func handleStartTTSFromPendingRequest(showPreparationView: Bool = true) {
+    func handleStartTTSFromPendingRequest() {
         Task { @MainActor in
             guard !isTransitioning else { return }
             isTransitioning = true
@@ -54,7 +54,6 @@ final class AudioModeCoordinator: ObservableObject {
                 "handleStartTTSFromPendingRequest transcriptionState=\(String(describing: transcriptionManager.state)) isSessionActive=\(String(transcriptionManager.isSessionActive))"
             )
             guard ttsPurchaseGate.canStartNewTTSSpeak else {
-                ttsManager.dismissPlaybackPreparationView()
                 ttsPurchaseGate.presentUnlockSheet()
                 return
             }
@@ -70,7 +69,7 @@ final class AudioModeCoordinator: ObservableObject {
                 await transcriptionManager.performCancelCurrentUtterance()
             }
 
-            await ttsManager.startPlaybackFromPendingRequest(showPreparationView: showPreparationView)
+            await ttsManager.startPlaybackFromPendingRequest()
         }
     }
 

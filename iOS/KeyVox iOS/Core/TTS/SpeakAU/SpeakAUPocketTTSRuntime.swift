@@ -50,7 +50,6 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
     func synthesizeStreaming(
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool,
         startingChunkIndex: Int,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
@@ -63,7 +62,6 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
                 Key.requestID: requestID,
                 Key.text: text,
                 Key.voice: voice.rawValue,
-                Key.fastMode: fastModeEnabled,
                 Key.startingChunkIndex: startingChunkIndex,
             ]) : nil
         }

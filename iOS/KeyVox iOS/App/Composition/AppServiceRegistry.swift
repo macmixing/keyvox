@@ -480,7 +480,6 @@ final class AppServiceRegistry {
         self.promotionCenter = promotionCenter
         self.urlRouter = KeyVoxURLRouter(
             transcriptionManager: transcriptionManager,
-            ttsManager: ttsManager,
             audioModeCoordinator: audioModeCoordinator,
             appTabRouter: appTabRouter,
             vibesPurchaseController: keyVoxVibesPurchaseController,

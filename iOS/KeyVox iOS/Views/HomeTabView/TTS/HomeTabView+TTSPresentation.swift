@@ -153,7 +153,7 @@ extension HomeTabView {
     var showsTTSPreparationProgress: Bool {
         TTSPreparationPresentationPolicy.showsProgress(
             state: ttsManager.state,
-            progress: ttsManager.playbackPreparationProgress,
+            progress: ttsManager.preparationProgress,
             visibleThreshold: ttsPreparationVisibleProgressThreshold,
             isWarmStart: ttsManager.isCurrentPlaybackWarmStart
         )
@@ -162,14 +162,14 @@ extension HomeTabView {
     var showsPrimaryTTSLoadingSpinner: Bool {
         TTSPreparationPresentationPolicy.showsSpinner(
             state: ttsManager.state,
-            progress: ttsManager.playbackPreparationProgress,
+            progress: ttsManager.preparationProgress,
             visibleThreshold: ttsPreparationVisibleProgressThreshold,
             isWarmStart: ttsManager.isCurrentPlaybackWarmStart
         )
     }
 
     var ttsPreparationProgressLabel: String {
-        ttsManager.playbackPreparationProgress.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
+        ttsManager.preparationProgress.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
     }
 
     var ttsPreparationPercentageText: String? {

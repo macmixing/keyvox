@@ -5,24 +5,18 @@ import UIKit
 
 @MainActor
 final class TTSManager: ObservableObject {
-    enum PlaybackPreparationPhase: Equatable, CaseIterable {
-        case preparing
-        case readyToReturn
-    }
-
     @Published var state: KeyVoxTTSState = .idle
     @Published var lastErrorMessage: String?
     @Published var warningMessage: String?
-    @Published var isPlaybackPreparationViewPresented = false
-    @Published var playbackPreparationProgress: Double = 0
-    @Published var playbackPreparationPhase: PlaybackPreparationPhase = .preparing
+    /// How much of the buffer playback starts on is ready.
+    @Published var preparationProgress: Double = 0
     @Published var isPlaybackPaused = false
     @Published var hasReplayablePlayback = false
     @Published var isReplayingCachedPlayback = false
     /// Playback progress, published on its own so only the views showing it redraw as it moves.
     let playbackProgressModel = TTSPlaybackProgress()
-    @Published var fastModeBackgroundSafetyProgress: Double = 0
-    @Published var isFastModeBackgroundSafe = false
+    @Published var backgroundSafetyProgress: Double = 0
+    @Published var isBackgroundSafe = false
     @Published var isCurrentPlaybackWarmStart = false
 
     let settingsStore: AppSettingsStore
@@ -42,15 +36,16 @@ final class TTSManager: ObservableObject {
     var pausedReplaySampleOffset: Int?
     var hasStartedPlaybackForActiveRequest = false
     var didEmitPreparationCompletionForActiveRequest = false
+    /// The buffer playback starts on is ready; reset with the preparation progress.
+    var isPreparationComplete = false
     var shouldConsumeFreeSpeakOnPlaybackStart = false
-    var shouldPersistPlaybackPreparationViewUntilBackground = false
     var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     var backgroundTaskReleaseTask: Task<Void, Never>?
     var runtimeUnloadTask: Task<Void, Never>?
     var runtimePrewarmTask: Task<Void, Never>?
     var pendingRuntimeUnloadReason: TTSRuntimeUnloadReason?
     var pendingRuntimeUnloadStartedAt: Date?
-    var hasRequestedFastModeBackgroundContinuation = false
+    var hasRequestedBackgroundContinuation = false
     var isProtectedDataLockTransitionActive = false
     var shouldExposeFinishedSystemPlayback = false
     var lastSystemPlaybackClearReason: String?
@@ -93,12 +88,6 @@ final class TTSManager: ObservableObject {
             return lastReplayableRequest.trimmedText
         }
         return nil
-    }
-
-    var isFastModeToggleLocked: Bool {
-        guard activeRequest != nil else { return false }
-        guard isReplayingCachedPlayback == false else { return false }
-        return isCurrentRequestReplayReady == false
     }
 
     func canReplayExistingAsset(for request: KeyVoxTTSRequest) -> Bool {
@@ -175,14 +164,14 @@ final class TTSManager: ObservableObject {
             self?.refreshSystemPlaybackControls()
         }
         playbackCoordinator.onPreparationProgress = { [weak self] bufferedSamples, requiredSamples, hasStartedPlayback in
-            self?.updatePlaybackPreparationProgress(
+            self?.updatePreparationProgress(
                 bufferedSamples: bufferedSamples,
                 requiredSamples: requiredSamples,
                 hasStartedPlayback: hasStartedPlayback
             )
         }
-        playbackCoordinator.onFastModeBackgroundSafetyChanged = { [weak self] progress, isSafe in
-            self?.handleFastModeBackgroundSafetyChanged(progress: progress, isSafe: isSafe)
+        playbackCoordinator.onBackgroundSafetyChanged = { [weak self] progress, isSafe in
+            self?.handleBackgroundSafetyChanged(progress: progress, isSafe: isSafe)
         }
         playbackCoordinator.onReplayablePlaybackReady = { [weak self] in
             self?.handleReplayablePlaybackReady()

@@ -47,11 +47,9 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
             for text in Self.allTexts {
                 let chunks = Self.chunks(for: text, costs: costs)
                 #expect(Self.everyChunkKeepsUpWithPlayback(chunks))
-                for fastModeEnabled in [false, true] {
-                    let playback = play(chunks, fastModeEnabled: fastModeEnabled)
-                    #expect(playback.startTime != nil)
-                    #expect(playback.smallestBufferSeconds >= 0)
-                }
+                let playback = play(chunks)
+                #expect(playback.startTime != nil)
+                #expect(playback.smallestBufferSeconds >= 0)
             }
         }
     }
@@ -61,10 +59,8 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
             for text in Self.allTexts {
                 let chunks = Self.chunks(for: text, costs: costs, variesAfterFirstChunk: true)
                 #expect(Self.everyChunkKeepsUpWithPlayback(chunks))
-                for fastModeEnabled in [false, true] {
-                    let playback = play(chunks, fastModeEnabled: fastModeEnabled)
-                    #expect(playback.smallestBufferSeconds >= 0)
-                }
+                let playback = play(chunks)
+                #expect(playback.smallestBufferSeconds >= 0)
             }
         }
     }
@@ -73,19 +69,17 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
         for text in [Self.shortText, Self.evenChunkText] {
             let chunks = Self.chunks(for: text, costs: .slowerThanPlayback)
             #expect(Self.everyChunkKeepsUpWithPlayback(chunks) == false)
-            for fastModeEnabled in [false, true] {
-                let playback = play(chunks, fastModeEnabled: fastModeEnabled)
-                #expect(playback.startTime != nil)
-                #expect(playback.smallestBufferSeconds >= 0)
-            }
+            let playback = play(chunks)
+            #expect(playback.startTime != nil)
+            #expect(playback.smallestBufferSeconds >= 0)
         }
     }
 
     @Test func startHoldsTheLongestWaitTheMeasuredCostsAllow() throws {
         for costs in [Costs.cool, .hot] {
             let chunks = Self.chunks(for: Self.mediumText, costs: costs)
-            let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks, fastModeEnabled: true)
-            let playback = play(chunks, fastModeEnabled: true)
+            let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks)
+            let playback = play(chunks)
             let startIndex = try #require(playback.startDeliveryIndex)
             let bufferedSampleCount = deliveries[...startIndex].reduce(0) { $0 + $1.frame.sampleCount }
             let longestLaterPrefillSeconds = Double(chunks.dropFirst().map(\.prefillStepCount).max()!)
@@ -104,64 +98,37 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
     }
 
     @Test func framesWithoutComputeStartOnlyOnceTheStreamIsComplete() {
-        for fastModeEnabled in [false, true] {
-            let chunks = Self.chunks(for: Self.mediumText, costs: .cool)
-            let deliveries = SimulatedSynthesisTimeline.deliveries(
-                for: chunks,
-                fastModeEnabled: fastModeEnabled,
-                reportsCompute: false
-            )
-            let playback = play(deliveries, fastModeEnabled: fastModeEnabled, synthesisKeepsSpeedInBackground: true)
+        let chunks = Self.chunks(for: Self.mediumText, costs: .cool)
+        let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks, reportsCompute: false)
+        let playback = play(deliveries, synthesisKeepsSpeedInBackground: true)
 
-            #expect(playback.startDeliveryIndex == deliveries.count - 1)
-        }
+        #expect(playback.startDeliveryIndex == deliveries.count - 1)
     }
 
-    // MARK: - Fast Mode against Normal Mode
-
-    @Test func fastModeNeverStartsOrBecomesSafeToLeaveLaterThanNormalModeStarts() throws {
+    @Test func playbackStartsAndBecomesSafeToLeaveOnEveryTimeline() throws {
         for costs in [Costs.cool, .hot, .slowerThanPlayback] {
             for variesAfterFirstChunk in [false, true] {
                 for text in Self.allTexts {
                     let chunks = Self.chunks(for: text, costs: costs, variesAfterFirstChunk: variesAfterFirstChunk)
-                    let normal = play(chunks, fastModeEnabled: false)
-                    let fast = play(chunks, fastModeEnabled: true)
-                    let normalStartTime = try #require(normal.startTime)
-                    let fastStartTime = try #require(fast.startTime)
-                    let fastSafeToLeaveTime = try #require(fast.safeToLeaveTime)
-
-                    #expect(fastStartTime <= normalStartTime)
-                    #expect(fastSafeToLeaveTime <= normalStartTime)
+                    let playback = play(chunks)
+                    _ = try #require(playback.startTime)
+                    _ = try #require(playback.safeToLeaveTime)
                 }
-            }
-        }
-    }
-
-    @Test func fastModeStartsWellBeforeNormalModeOnTextOfAnyLength() throws {
-        for costs in [Costs.cool, .hot] {
-            for text in [Self.mediumText, Self.veryLongText, Self.longFirstChunkText] {
-                let chunks = Self.chunks(for: text, costs: costs)
-                let normalStartTime = try #require(play(chunks, fastModeEnabled: false).startTime)
-                let fastStartTime = try #require(play(chunks, fastModeEnabled: true).startTime)
-
-                #expect(fastStartTime < normalStartTime)
             }
         }
     }
 
     @Test func startDoesNotComeLaterAsTheTextGetsLonger() throws {
         for costs in [Costs.cool, .hot] {
-            for fastModeEnabled in [false, true] {
-                let mediumStartTime = try #require(
-                    play(Self.chunks(for: Self.mediumText, costs: costs), fastModeEnabled: fastModeEnabled).startTime
-                )
-                let longText = Self.mediumText + Self.veryLongText
-                let longStartTime = try #require(
-                    play(Self.chunks(for: longText, costs: costs), fastModeEnabled: fastModeEnabled).startTime
-                )
+            let mediumStartTime = try #require(
+                play(Self.chunks(for: Self.mediumText, costs: costs)).startTime
+            )
+            let longText = Self.mediumText + Self.veryLongText
+            let longStartTime = try #require(
+                play(Self.chunks(for: longText, costs: costs)).startTime
+            )
 
-                #expect(longStartTime == mediumStartTime)
-            }
+            #expect(longStartTime == mediumStartTime)
         }
     }
 
@@ -170,31 +137,24 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
     @Test func inAppSynthesisStartsWhereItDidWhateverComputeItsFramesReport() {
         for text in [Self.shortText, Self.mediumText, Self.longFirstChunkText] {
             let chunks = Self.chunks(for: text, costs: .cool)
-            for fastModeEnabled in [false, true] {
-                let reporting = SimulatedSynthesisTimeline.deliveries(for: chunks, fastModeEnabled: fastModeEnabled)
-                let silent = SimulatedSynthesisTimeline.deliveries(
-                    for: chunks,
-                    fastModeEnabled: fastModeEnabled,
-                    reportsCompute: false
-                )
-                let withCompute = play(reporting, fastModeEnabled: fastModeEnabled, synthesisKeepsSpeedInBackground: false)
-                let withoutCompute = play(silent, fastModeEnabled: fastModeEnabled, synthesisKeepsSpeedInBackground: false)
+            let reporting = SimulatedSynthesisTimeline.deliveries(for: chunks)
+            let silent = SimulatedSynthesisTimeline.deliveries(for: chunks, reportsCompute: false)
+            let withCompute = play(reporting, synthesisKeepsSpeedInBackground: false)
+            let withoutCompute = play(silent, synthesisKeepsSpeedInBackground: false)
 
-                #expect(withCompute.startDeliveryIndex == withoutCompute.startDeliveryIndex)
-                #expect(withCompute.startRunwaySampleCount == withoutCompute.startRunwaySampleCount)
-                #expect(withCompute.startRunwaySampleCount == Self.inAppStartRunwaySampleCount(
-                    for: reporting,
-                    through: withCompute.startDeliveryIndex,
-                    fastModeEnabled: fastModeEnabled
-                ))
-            }
+            #expect(withCompute.startDeliveryIndex == withoutCompute.startDeliveryIndex)
+            #expect(withCompute.startRunwaySampleCount == withoutCompute.startRunwaySampleCount)
+            #expect(withCompute.startRunwaySampleCount == Self.inAppStartRunwaySampleCount(
+                for: reporting,
+                through: withCompute.startDeliveryIndex
+            ))
         }
     }
 
-    @Test func inAppFastModeIsNotSafeToLeaveJustBecausePlaybackStarted() {
+    @Test func inAppPlaybackIsNotSafeToLeaveJustBecausePlaybackStarted() {
         let chunks = Self.chunks(for: Self.mediumText, costs: .cool)
-        let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks, fastModeEnabled: true)
-        let playback = play(deliveries, fastModeEnabled: true, synthesisKeepsSpeedInBackground: false)
+        let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks)
+        let playback = play(deliveries, synthesisKeepsSpeedInBackground: false)
 
         #expect(playback.startTime != nil)
         #expect(playback.safeToLeaveTime == nil)
@@ -202,45 +162,41 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
 
     @Test func playbackStopsBeingSafeToLeaveWhenTheSynthesisLosesItsBackgroundSpeed() {
         let chunks = Self.chunks(for: Self.mediumText, costs: .cool)
-        let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks, fastModeEnabled: true)
+        let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks)
         let coordinator = TTSPlaybackCoordinator(audioSession: ComputeRunwayStubAudioSession())
         coordinator.configureAudioGraphIfNeeded()
-        coordinator.fastModeEnabled = true
         coordinator.synthesisKeepsSpeedInBackground = true
-        coordinator.hasObservedFastModeBackgroundSafeCompute = true
+        coordinator.hasObservedBackgroundSafeCompute = true
         for delivery in deliveries where coordinator.didStartPlayback == false {
             coordinator.schedule(delivery.frame)
         }
-        #expect(coordinator.canContinueBackgroundPlaybackInFastMode)
+        #expect(coordinator.canContinueBackgroundPlayback)
 
         coordinator.handleSynthesisLostBackgroundSpeed()
 
         #expect(coordinator.synthesisKeepsSpeedInBackground == false)
-        #expect(coordinator.canContinueBackgroundPlaybackInFastMode == false)
-        #expect(coordinator.fastModeBackgroundSafetyProgress < 1)
+        #expect(coordinator.canContinueBackgroundPlayback == false)
+        #expect(coordinator.backgroundSafetyProgress < 1)
         coordinator.stop(emitCallback: false)
     }
 
     // MARK: - Simulation
 
-    private func play(_ chunks: [SimulatedSynthesisChunk], fastModeEnabled: Bool) -> Playback {
+    private func play(_ chunks: [SimulatedSynthesisChunk]) -> Playback {
         play(
-            SimulatedSynthesisTimeline.deliveries(for: chunks, fastModeEnabled: fastModeEnabled),
-            fastModeEnabled: fastModeEnabled,
+            SimulatedSynthesisTimeline.deliveries(for: chunks),
             synthesisKeepsSpeedInBackground: true
         )
     }
 
     private func play(
         _ deliveries: [SimulatedSynthesisDelivery],
-        fastModeEnabled: Bool,
         synthesisKeepsSpeedInBackground: Bool
     ) -> Playback {
         let coordinator = TTSPlaybackCoordinator(audioSession: ComputeRunwayStubAudioSession())
         coordinator.configureAudioGraphIfNeeded()
-        coordinator.fastModeEnabled = fastModeEnabled
         coordinator.synthesisKeepsSpeedInBackground = synthesisKeepsSpeedInBackground
-        coordinator.hasObservedFastModeBackgroundSafeCompute = synthesisKeepsSpeedInBackground
+        coordinator.hasObservedBackgroundSafeCompute = synthesisKeepsSpeedInBackground
 
         var startDeliveryIndex: Int?
         var safeToLeaveTime: Double?
@@ -262,7 +218,7 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
                 startDeliveryIndex = index
                 startRunwaySampleCount = coordinator.activeSilentStartSampleCount
             }
-            if safeToLeaveTime == nil, coordinator.canContinueBackgroundPlaybackInFastMode {
+            if safeToLeaveTime == nil, coordinator.canContinueBackgroundPlayback {
                 safeToLeaveTime = delivery.time
             }
         }
@@ -311,31 +267,13 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
     /// deliveries up to the start.
     private static func inAppStartRunwaySampleCount(
         for deliveries: [SimulatedSynthesisDelivery],
-        through startDeliveryIndex: Int?,
-        fastModeEnabled: Bool
+        through startDeliveryIndex: Int?
     ) -> Int {
-        let sampleRate = SimulatedSynthesisTimeline.sampleRate
-        return deliveries[...(startDeliveryIndex ?? deliveries.count - 1)].map { delivery in
-            let frame = delivery.frame
-            guard fastModeEnabled == false else {
-                return TTSPlaybackCoordinatorBufferingPolicy.fastModeStartupBufferedSampleCount(
-                    sampleRate: sampleRate,
-                    chunkCount: frame.chunkCount,
-                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount
-                )
-            }
-            return TTSPlaybackCoordinatorBufferingPolicy.normalModeBufferedSampleCount(
-                sampleRate: sampleRate,
-                chunkCount: frame.chunkCount,
-                remainingEstimatedSamples: frame.estimatedRemainingSampleCount,
-                requiredStartSamples: TTSPlaybackCoordinatorBufferingPolicy.normalModeRequiredStartSampleCount(
-                    sampleRate: sampleRate,
-                    chunkCount: frame.chunkCount
-                ),
-                minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
-                realtimeFactor: TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(for: frame.chunkCount),
-                remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
-                allowFullRemainingDeficit: false
+        deliveries[...(startDeliveryIndex ?? deliveries.count - 1)].map { delivery in
+            TTSPlaybackCoordinatorBufferingPolicy.startupBufferedSampleCount(
+                sampleRate: SimulatedSynthesisTimeline.sampleRate,
+                chunkCount: delivery.frame.chunkCount,
+                remainingEstimatedSamples: delivery.frame.estimatedRemainingSampleCount
             )
         }.max() ?? 0
     }
