@@ -92,10 +92,6 @@ KeyVox Speak is available from multiple places on iOS:
 - **Share to Speak**: Share text, URLs, or images with text from any app
 - **Shortcuts & Actions**: Map to Action Button or Control Center for quick access
 
-### Fast Mode
-
-Fast Mode starts speaking ~50% faster. Toggle Fast Mode in the toolbar when you need quicker playback and don't mind hanging out inside the app longer.
-
 ### Free to Start
 
 KeyVox Speak is free to try with 2 speaks per day. Install the Theo voice (~19 MB) and start speaking right away. You can download up to 8 total voices in Settings.

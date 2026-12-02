@@ -48,7 +48,7 @@ The containing app owns:
 - copied-text TTS request ownership
 - copied-text playback, replay, and pause/resume state
 - hosting the Speak AU extension that synthesizes copied-text playback, and the in-process synthesis it falls back to
-- playback-preparation and return-to-host readiness gating
+- playback-preparation progress
 - weekly word stats
 - App Store review-request eligibility and scheduling
 - keyboard typing settings, the keyboard theme choice, and the reset of what the keyboard learned from typing
@@ -353,9 +353,9 @@ Current root behavior:
 - `ReturnToHostView` may appear only when onboarding is not being suppressed by the onboarding store for the current launch
 - a cold `keyvoxios://record/start` launch may preselect `ReturnToHostView` before the first real SwiftUI route render
 - the one-time existing-user Dictation Shortcut guide may appear only while the resolved root destination is truly `.main`, after previously completed onboarding, and never during the launch that just completed onboarding
-- the post-onboarding `KeyVoxSpeakIntroSheetView` may appear only while the resolved root destination is truly `.main`, and must never interrupt onboarding, `ReturnToHostView`, or `PlaybackPreparationView`
+- the post-onboarding `KeyVoxSpeakIntroSheetView` may appear only while the resolved root destination is truly `.main`, and must never interrupt onboarding or `ReturnToHostView`
 - an unhandled Dictation Shortcut guide has automatic-presentation priority over KeyVox Vibes and KeyVox Speak; presenting or browsing the guide defers those lower-priority introductions to a later eligible launch
-- app update prompts may appear only while the resolved root destination is truly `.main`, and must never interrupt launch hold, onboarding, `ReturnToHostView`, or `PlaybackPreparationView`
+- app update prompts may appear only while the resolved root destination is truly `.main`, and must never interrupt launch hold, onboarding, or `ReturnToHostView`
 - the KeyVox Speak setup and KeyVox Vibes sheet URL routes are ignored while onboarding is showing
 
 ### Main Tab Shell Rules
@@ -474,7 +474,7 @@ Behavior:
 
 - the flag forces the post-onboarding KeyVox Speak intro to present for development and design work
 - the flag does not change the underlying seen-state or feature-used suppression rules for production behavior
-- the intro still routes through the main app surface and must not appear over onboarding, `ReturnToHostView`, or `PlaybackPreparationView`
+- the intro still routes through the main app surface and must not appear over onboarding or `ReturnToHostView`
 
 ### TTS Force-Regeneration Runtime Flag
 
@@ -599,7 +599,7 @@ Shared rules:
 ### Existing-User Introduction Contract
 
 - `DictationShortcutSetupIntroController` presents the guide once to users who completed onboarding before the current launch and have not handled the guide
-- automatic guide scheduling is suppressed during onboarding, return-to-host, playback preparation, update-prompt presentation, and competing feature sheets
+- automatic guide scheduling is suppressed during onboarding, return-to-host, update-prompt presentation, and competing feature sheets
 - completing new-user onboarding marks the guide handled because those users already saw the same content in-flow
 - opening the guide from Settings also marks the automatic introduction handled
 - the Dictation Shortcut guide has automatic priority over KeyVox Vibes and KeyVox Speak introductions
@@ -746,7 +746,6 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.SessionDisableTiming`
 - `KeyVox.SpeakTimeoutTiming`
 - `KeyVox.TTSVoice`
-- `KeyVox.FastPlaybackModeEnabled`
 - `KeyVox.SelectedVibe`
 
 ### App-Owned Persistent Defaults Keys
@@ -824,7 +823,7 @@ The extension publishes a finished dictation with `KeyVoxIPCBridge.setTranscript
 
 - `prepare` and `synthesize` carry the installed Speak engine's folder, which the app resolves for both processes
 - `prepare` loads the models, and with a voice also loads the voice and warms them up; it answers `preparing`, `ready`, or `failed` once the state changes or the long poll ends, and the app asks again while it answers `preparing`
-- `synthesize` starts a request's text with its voice, Fast Mode, and the chunk to start from, replacing any request still running, and answers whether it started
+- `synthesize` starts a request's text with its voice and the chunk to start from, replacing any request still running, and answers whether it started
 - `poll` answers with the request's frames made since the last poll, waiting up to the long poll for the first one, and whether the request is done, with its failure; the poll that reports the request done lets the extension let go of it
 - `cancel` stops a request; `unload` frees the models and drops any request and preparation
 - failures are `notInstalled`, `engineFailed` with the engine's own description, `cancelled`, and `requestNotRunning`, as after an unload
@@ -1335,7 +1334,7 @@ Primary owners:
   - `TTSManager+Prewarm.swift` owns the Speak AU prewarm when the app becomes active.
   - `TTSManager+BackgroundSpeedLoss.swift` owns the handoff when a synthesis stops keeping speed in the background partway.
   - playback progress is published from `TTSPlaybackProgress`, apart from `TTSManager`'s other published state, because it changes many times a second; only the Home progress ring (`TTSTransportProgressRing`) and the replay scrubber (`TTSReplayProgressScrubber`) observe it, so the rest of Home does not redraw on every progress update. `TTSManager.playbackProgress` reads and writes it for the system playback controls and the keyboard bridge.
-  - the fast-mode background safety progress is published only when it changes, since the coordinator reports it on every frame and buffer.
+  - the background safety progress is published only when it changes, since the coordinator reports it on every frame and buffer.
   - `TTSManager+SystemPlayback.swift` should stay as the TTSManager-facing adapter layer that translates internal playback state and events into system playback intent, assembles metadata, and decides when the system surface should update.
 - `TTSPlaybackCoordinator` is split by concern into `TTSPlaybackCoordinator.swift`, `TTSPlaybackCoordinator+Lifecycle.swift`, `TTSPlaybackCoordinator+Scheduling.swift`, `TTSPlaybackCoordinator+Progress.swift`, `TTSPlaybackCoordinator+AudioSessionActivation.swift`, `TTSPlaybackCoordinator+ComputeRunway.swift`, `TTSPlaybackCoordinator+BackgroundSpeedLoss.swift`, and `TTSPlaybackCoordinatorBufferingPolicy.swift`
 - the compute runway of a synthesis that keeps the GPU in the background is split into `TTSSynthesisComputeMeter.swift` (measures the request's costs from its frames), `TTSSynthesisComputeCosts.swift` (the measured costs), and `TTSComputeRunwayPolicy.swift` (the audio those costs ask playback to hold)
@@ -1372,21 +1371,18 @@ Primary owners:
 - The request's stream holds its runtime until it ends, so the engine releasing the runtime partway does not end the request early.
 - Once fallen back, a `FallbackPocketTTSEngineRuntime` stays on the app's runtime; the engine makes a new one, which tries the extension again, after it unloads.
 - A request that falls back partway reports it through `TTSEngine.makeAudioStream`'s `onBackgroundSpeedLost` before any of its later audio, and the rest of the request runs in the compute mode that returns.
-- `TTSManager.handleSynthesisLostBackgroundSpeed()` handles that report: the coordinator stops treating the synthesis as one that keeps speed in the background and drops its background-safe state, so playback follows Fast Mode's in-app rules from there. In the foreground the rest runs in foreground mode. Already in the background, it hands off the way leaving the app does: started playback whose queued runway is not background safe pauses, playback that has not started waits for the app, and the rest runs background-safe.
+- `TTSManager.handleSynthesisLostBackgroundSpeed()` handles that report: the coordinator stops treating the synthesis as one that keeps speed in the background and drops its background-safe state, so playback follows the in-app rules from there. In the foreground the rest runs in foreground mode. Already in the background, it hands off the way leaving the app does: started playback whose queued runway is not background safe pauses, playback that has not started waits for the app, and the rest runs background-safe.
 - Under memory pressure the extension frees its models only when no preparation is running and no request is still waiting for the app to read it to its end; the poll that reports a request done lets it go.
 
-### Fast Mode and Normal Mode Rules
+### Playback Start and Background Safety Rules
 
-- `AppSettingsStore.fastPlaybackModeEnabled` is the only persisted user-facing mode switch for copied-text playback startup behavior
-- normal mode is background safe immediately once playback begins
-- fast mode is allowed to begin earlier but must use deterministic buffering and deterministic background-safety calculation rather than reactive guessing
+- copied-text playback has one startup behavior, with no user-facing mode switch: it starts early and must use deterministic buffering and deterministic background-safety calculation rather than reactive guessing
 - a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) starts on a compute runway measured from the request itself, never on fixed speed factors or fixed cushions:
   - every frame reports its chunk's compute through `KeyVoxTTSChunkCompute`: the text prefill steps and their time, the time and audio generated so far, the most prefill steps any later chunk runs, the most generation that can run between two batches, and the most audio the request can still generate, each unfinished chunk counted at its generation limit
   - playback has to hold the longest wait for audio still ahead at the measured costs — the largest remaining prefill at the costliest measured prefill step, plus the most generation between two batches at the costliest measured generation — and, when chunks come slower than they play, the extra compute time of the most audio the request can still generate on top
-  - normal mode starts as a chunk finishes, on the costs of whole chunks only
-  - fast mode starts on that same rule or, at any batch, on the costs of every batch delivered so far, so it never starts later than normal mode on the same stream
-  - fast mode is background safe as soon as it starts, because leaving the app does not change that synthesis's compute
-  - in fast mode, leaving the app before playback starts lets playback start in the background, as normal mode's does, and resuming from a pause does not wait for more buffer, since a pause only adds to it
+  - playback starts at any batch on the costs of every batch delivered so far, or as a chunk finishes on the costs of whole chunks
+  - playback is background safe as soon as it starts, because leaving the app does not change that synthesis's compute
+  - leaving the app before playback starts lets playback start in the background, and resuming from a pause does not wait for more buffer, since a pause only adds to it
   - frames that report no compute leave nothing to measure, and playback then waits for the whole stream
   - the runway holds as long as the rest of the request costs no more per step than the costliest step already measured in it and no later chunk comes slower than playback or than the slowest chunk measured; no fixed margin stands in for that condition. A chunk never generates past its generation limit, so audio that runs longer than estimated stays covered
   - the in-app synthesis keeps the `TTSPlaybackCoordinatorBufferingPolicy` rules unchanged
@@ -1405,9 +1401,9 @@ Primary owners:
 - `KEYVOX_BYPASS_TTS_FREE_SPEAK_LIMIT` bypasses that daily-generation gate for development and testing only
 - replay remains free for already generated playback and must not consume daily free uses
 - only new copied-text playback generations are gated; replay, pause, resume, scrubbing, replay restore, and transcript viewing remain outside the monetization gate
-- playback-preparation progress is deterministic and gates the return-to-host path before audio starts
+- playback-preparation progress is deterministic: it reports how much of the buffer playback starts on is ready; leaving the app is handled once playback has started or that buffer is ready, and ignored before then
 - Home preparation UI keeps the stop button in a native loading-spinner state until preparation progress crosses the visible-progress threshold, then fades in the progress slot.
-- the success haptic for playback preparation completion must fire before the intentional pre-playback delay begins
+- the success haptic for playback preparation completion fires once per new generation, as the start buffer is scheduled to play
 - the last completed rendered playback is cached independently of the clipboard and may be replayed later from the Home tab
 - paused replay state, including sample offset, is durable across app relaunches
 - replay transport uses a dedicated scrubber while cached replay is active
@@ -2577,9 +2573,8 @@ Current app-owned surfaces:
 - `KeyVoxSpeakSettingsView+Voices`: release-facing `KeyVox Speak` section for PocketTTS runtime install state, per-voice install actions, previews, voice selection, and the `KeyVox Speak Unlimited` unlock row placed beneath the model section
 - `SettingsTabView+VibesAI`: release-facing `KeyVox Vibes AI` section for local rewrite model install state, confirmed download/delete actions, repair, progress, and animated progress collapse
 - `SettingsTabView+About`: rate-and-review, GitHub support, restore-purchases, version footer, and third-party notices launcher extracted from the settings root view
-- `PlaybackPreparationView`: keyboard cold-launch playback-preparation surface shown before returning to the host app
 - `ReturnToHostView`: one-time host-return guidance after a cold keyboard launch, with a top-right dismiss affordance that returns the app to Home while preserving the containing app as the route/session owner
-- `ReturnToHostAdaptiveLayout`: shared layout choice for both screens above, judged from the whole display: text beside the video on a display wider than it is tall, with the visible gap centered on the fold the system reports or else the middle of the display; on a squat display the usual layout only while the video fits at full size, otherwise a tighter layout; the usual layout everywhere else. Outside the usual layout, playback preparation keeps room for both preparation phases' text so the layout does not change between them
+- `ReturnToHostAdaptiveLayout`: layout choice for the screen above, judged from the whole display: text beside the video on a display wider than it is tall, with the visible gap centered on the fold the system reports or else the middle of the display; on a squat display the usual layout only while the video fits at full size, otherwise a tighter layout; the usual layout everywhere else
 - on iPad, `appReadableWidth` centers scroll screens, onboarding, the Dictation Shortcut guide, and the Dictionary list in a column no wider than `AppTheme.readableContentWidth`, and `appSheetBottomPadding` leaves space under the KeyVox Speak and KeyVox Vibes sheets' bottom buttons
 - onboarding screens: welcome, searchable language selection, model/microphone setup, the guided Dictation Shortcut and Action Button flow, keyboard languages, keyboard enablement, and keyboard tour
 - `DictationShortcutSetupBrowsingView`: shared freely swipeable existing-user introduction and Settings reference presentation for the same device-specific guide pages
@@ -2618,7 +2613,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - TTS manager Speak AU prewarm on activation, its release on the Speak Timeout, its skip for the `Immediately` timeout, and nothing loaded in the app when the extension cannot prepare
 - the Speak AU fallback runtime: preparing on the extension, falling back when it cannot prepare or start a request, passing the compute mode on to a later fallback, resuming a cut-off request from its unfinished chunk without its audio that already went out, still ending a cut chunk whose audio all went out, ending a request cut after its last chunk, reporting the background speed loss once, outliving the engine letting go of its runtime, and prewarming only the extension
 - Speak AU frame coding: chunk compute surviving the message channel, and frames without it
-- the compute runway: the runway's longest wait and shortfall, a buffer that never runs dry in simulated synthesis timelines, Fast Mode never starting or becoming safe to leave later than Normal Mode, frames without compute waiting for the whole stream, the in-app rules left unchanged, and playback no longer counting as safe to leave once the synthesis loses its background speed
+- the compute runway: the runway's longest wait and shortfall, a buffer that never runs dry in simulated synthesis timelines, playback always starting and becoming safe to leave, a start that does not come later as the text gets longer, frames without compute waiting for the whole stream, the in-app rules left unchanged, and playback no longer counting as safe to leave once the synthesis loses its background speed
 - Home copied-text playback preparation presentation policy
 - stop-time capture processing
 - keyboard dictation controller behavior, including starting, stopping, cancelling, and falling back from a dictation made in the keyboard
