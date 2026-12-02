@@ -47,13 +47,16 @@ enum SimulatedSynthesisTimeline {
             func deliver(stepCount: Int, isChunkFinalBatch: Bool) {
                 emittedStepCount += stepCount
                 let generatedSampleCount = emittedStepCount * samplesPerStep
+                let remainingSampleCount = laterEstimatedSampleCount
+                    + (isChunkFinalBatch ? 0 : (chunk.generationStepCount - emittedStepCount) * samplesPerStep)
                 let compute = KeyVoxTTSChunkCompute(
                     prefillStepCount: chunk.prefillStepCount,
                     prefillDurationSeconds: prefillDurationSeconds,
                     elapsedSeconds: time - chunkStart,
                     generatedSampleCount: generatedSampleCount,
                     largestRemainingPrefillStepCount: laterChunks.map(\.prefillStepCount).max() ?? 0,
-                    maximumGenerationSampleCountBetweenBatches: maximumGenerationStepCountBetweenBatches * samplesPerStep
+                    maximumGenerationSampleCountBetweenBatches: maximumGenerationStepCountBetweenBatches * samplesPerStep,
+                    maximumRemainingSampleCount: remainingSampleCount
                 )
                 deliveries.append(SimulatedSynthesisDelivery(
                     time: time,
@@ -65,8 +68,7 @@ enum SimulatedSynthesisTimeline {
                         computeMode: .foreground,
                         isChunkFinalBatch: isChunkFinalBatch,
                         chunkDebugID: String(chunkIndex),
-                        estimatedRemainingSampleCount: laterEstimatedSampleCount
-                            + (isChunkFinalBatch ? 0 : (chunk.generationStepCount - emittedStepCount) * samplesPerStep),
+                        estimatedRemainingSampleCount: remainingSampleCount,
                         chunkGeneratedSampleCount: isChunkFinalBatch ? generatedSampleCount : nil,
                         chunkGenerationDurationSeconds: isChunkFinalBatch ? time - chunkStart : nil,
                         chunkCompute: reportsCompute ? compute : nil

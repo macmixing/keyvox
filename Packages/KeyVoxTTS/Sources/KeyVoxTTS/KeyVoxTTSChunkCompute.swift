@@ -16,6 +16,9 @@ public struct KeyVoxTTSChunkCompute: Sendable, Equatable {
     /// The most generation steps that can run between two deliveries of audio, as the samples
     /// those steps make.
     public let maximumGenerationSampleCountBetweenBatches: Int
+    /// The most samples the request can still generate after this batch, each unfinished chunk
+    /// counted at its generation limit.
+    public let maximumRemainingSampleCount: Int
 
     public init(
         prefillStepCount: Int,
@@ -23,7 +26,8 @@ public struct KeyVoxTTSChunkCompute: Sendable, Equatable {
         elapsedSeconds: Double,
         generatedSampleCount: Int,
         largestRemainingPrefillStepCount: Int,
-        maximumGenerationSampleCountBetweenBatches: Int
+        maximumGenerationSampleCountBetweenBatches: Int,
+        maximumRemainingSampleCount: Int
     ) {
         self.prefillStepCount = prefillStepCount
         self.prefillDurationSeconds = prefillDurationSeconds
@@ -31,5 +35,6 @@ public struct KeyVoxTTSChunkCompute: Sendable, Equatable {
         self.generatedSampleCount = generatedSampleCount
         self.largestRemainingPrefillStepCount = largestRemainingPrefillStepCount
         self.maximumGenerationSampleCountBetweenBatches = maximumGenerationSampleCountBetweenBatches
+        self.maximumRemainingSampleCount = maximumRemainingSampleCount
     }
 }

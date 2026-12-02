@@ -15,7 +15,7 @@ struct TTSComputeRunwayPolicyTests {
             sampleRate: sampleRate,
             largestRemainingPrefillStepCount: 50,
             maximumGenerationSampleCountBetweenBatches: 24_000,
-            remainingEstimatedSampleCount: 2_400_000
+            maximumRemainingSampleCount: 2_400_000
         )
 
         #expect(runway == Int(0.01 * 50 * sampleRate) + Int(0.5 * 24_000))
@@ -32,7 +32,7 @@ struct TTSComputeRunwayPolicyTests {
             generationSecondsPerAudioSecond: 0.5,
             chunkSpeed: 1
         )
-        let remainingEstimatedSampleCount = 2_400_000
+        let maximumRemainingSampleCount = 2_400_000
 
         func runway(_ costs: TTSSynthesisComputeCosts) -> Int {
             TTSComputeRunwayPolicy.requiredBufferedSampleCount(
@@ -40,11 +40,11 @@ struct TTSComputeRunwayPolicyTests {
                 sampleRate: sampleRate,
                 largestRemainingPrefillStepCount: 50,
                 maximumGenerationSampleCountBetweenBatches: 24_000,
-                remainingEstimatedSampleCount: remainingEstimatedSampleCount
+                maximumRemainingSampleCount: maximumRemainingSampleCount
             )
         }
 
-        #expect(runway(costs) - runway(fasterThanPlayback) == remainingEstimatedSampleCount / 4)
+        #expect(runway(costs) - runway(fasterThanPlayback) == maximumRemainingSampleCount / 4)
     }
 
     @Test func runwayDoesNotGrowWithTheTextThatRemainsWhenChunksKeepUp() {
@@ -53,13 +53,13 @@ struct TTSComputeRunwayPolicyTests {
             generationSecondsPerAudioSecond: 0.5,
             chunkSpeed: 1.2
         )
-        let runways = [240_000, 24_000_000].map { remainingEstimatedSampleCount in
+        let runways = [240_000, 24_000_000].map { maximumRemainingSampleCount in
             TTSComputeRunwayPolicy.requiredBufferedSampleCount(
                 costs: costs,
                 sampleRate: sampleRate,
                 largestRemainingPrefillStepCount: 50,
                 maximumGenerationSampleCountBetweenBatches: 24_000,
-                remainingEstimatedSampleCount: remainingEstimatedSampleCount
+                maximumRemainingSampleCount: maximumRemainingSampleCount
             )
         }
 

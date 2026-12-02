@@ -17,16 +17,24 @@ actor KeyVoxPocketTTSStreamGenerator {
         let prefillStepCount: Int
         let prefillDurationSeconds: Double
         let largestRemainingPrefillStepCount: Int
+        /// The chunk's own generation limit, as samples.
+        let maximumChunkSampleCount: Int
+        /// Every later chunk's generation limit, as samples.
+        let maximumFutureSampleCount: Int
 
-        func compute(generatedSampleCount: Int) -> KeyVoxTTSChunkCompute {
-            KeyVoxTTSChunkCompute(
+        func compute(generatedSampleCount: Int, isChunkFinalBatch: Bool) -> KeyVoxTTSChunkCompute {
+            let maximumChunkRemainingSampleCount = isChunkFinalBatch
+                ? 0
+                : max(0, maximumChunkSampleCount - generatedSampleCount)
+            return KeyVoxTTSChunkCompute(
                 prefillStepCount: prefillStepCount,
                 prefillDurationSeconds: prefillDurationSeconds,
                 elapsedSeconds: CFAbsoluteTimeGetCurrent() - chunkStart,
                 generatedSampleCount: generatedSampleCount,
                 largestRemainingPrefillStepCount: largestRemainingPrefillStepCount,
                 maximumGenerationSampleCountBetweenBatches:
-                    StreamingPolicy.maximumGenerationFrameCountBetweenBatches * PocketTTSConstants.samplesPerFrame
+                    StreamingPolicy.maximumGenerationFrameCountBetweenBatches * PocketTTSConstants.samplesPerFrame,
+                maximumRemainingSampleCount: maximumFutureSampleCount + maximumChunkRemainingSampleCount
             )
         }
     }
@@ -38,6 +46,11 @@ actor KeyVoxPocketTTSStreamGenerator {
         let generationFrameLimit: Int
         let debugID: String
         let debugPreview: String
+
+        /// The most frames the chunk generates before it stops.
+        var maximumFrameCount: Int {
+            max(estimatedFrameCount, generationFrameLimit)
+        }
     }
 
     private let chunkPlans: [ChunkPlan]
@@ -134,13 +147,17 @@ actor KeyVoxPocketTTSStreamGenerator {
                     chunkStart: chunkStart,
                     prefillStepCount: tokenIDs.count,
                     prefillDurationSeconds: CFAbsoluteTimeGetCurrent() - chunkStart,
-                    largestRemainingPrefillStepCount: chunkPlans.dropFirst(chunkIndex + 1).map(\.tokenCount).max() ?? 0
+                    largestRemainingPrefillStepCount: chunkPlans.dropFirst(chunkIndex + 1).map(\.tokenCount).max() ?? 0,
+                    maximumChunkSampleCount: chunkPlan.maximumFrameCount * PocketTTSConstants.samplesPerFrame,
+                    maximumFutureSampleCount: chunkPlans.dropFirst(chunkIndex + 1).reduce(into: 0) { partialResult, plan in
+                        partialResult += plan.maximumFrameCount * PocketTTSConstants.samplesPerFrame
+                    }
                 )
                 Self.log(
                     "Chunk \(chunkIndex + 1)/\(chunkPlans.count) text prefill: \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - textPrefillStart))s, id=\(chunkPlan.debugID), chars=\(chunkPlan.rawText.count), tokens=\(tokenIDs.count), estimatedFrames=\(chunkPlan.estimatedFrameCount), generationLimit=\(chunkPlan.generationFrameLimit)"
                 )
 
-                let maximumFrameCount = max(chunkPlan.estimatedFrameCount, chunkPlan.generationFrameLimit)
+                let maximumFrameCount = chunkPlan.maximumFrameCount
                 let minimumFramesAfterEOS = normalizedChunk.framesAfterEOS + PocketTTSConstants.extraFramesAfterDetection
                 var detectedEOSFrame: Int?
                 var sequence = try PocketTTSInferenceUtilities.createNaNSequence()
@@ -332,7 +349,8 @@ actor KeyVoxPocketTTSStreamGenerator {
                 chunkGeneratedSampleCount: chunkGeneratedSampleCount,
                 chunkGenerationDurationSeconds: chunkGenerationDurationSeconds,
                 chunkCompute: computeClock.compute(
-                    generatedSampleCount: chunkEmittedSampleCount + batchedSampleCount
+                    generatedSampleCount: chunkEmittedSampleCount + batchedSampleCount,
+                    isChunkFinalBatch: isChunkFinalBatch
                 )
             )
         )

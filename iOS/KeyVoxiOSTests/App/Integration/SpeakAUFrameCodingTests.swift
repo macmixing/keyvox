@@ -10,7 +10,8 @@ struct SpeakAUFrameCodingTests {
             elapsedSeconds: 1.5,
             generatedSampleCount: 23_040,
             largestRemainingPrefillStepCount: 64,
-            maximumGenerationSampleCountBetweenBatches: 24_960
+            maximumGenerationSampleCountBetweenBatches: 24_960,
+            maximumRemainingSampleCount: 480_000
         )
 
         let decoded = try #require(SpeakAUFrameCoding.decode(SpeakAUFrameCoding.encode(frame(chunkCompute: compute))))

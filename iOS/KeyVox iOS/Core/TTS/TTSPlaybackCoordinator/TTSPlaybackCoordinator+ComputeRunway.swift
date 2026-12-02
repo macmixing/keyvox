@@ -48,7 +48,7 @@ extension TTSPlaybackCoordinator {
             sampleRate: playbackFormat.sampleRate,
             largestRemainingPrefillStepCount: compute.largestRemainingPrefillStepCount,
             maximumGenerationSampleCountBetweenBatches: compute.maximumGenerationSampleCountBetweenBatches,
-            remainingEstimatedSampleCount: frame.estimatedRemainingSampleCount
+            maximumRemainingSampleCount: compute.maximumRemainingSampleCount
         )
     }
 }

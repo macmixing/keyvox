@@ -24,6 +24,7 @@ nonisolated enum SpeakAUFrameCoding {
         static let generatedSampleCount = "generatedSampleCount"
         static let largestRemainingPrefillStepCount = "largestRemainingPrefillStepCount"
         static let maximumGenerationSampleCountBetweenBatches = "maximumGenerationSampleCountBetweenBatches"
+        static let maximumRemainingSampleCount = "maximumRemainingSampleCount"
     }
 
     static func encode(_ frame: KeyVoxTTSAudioFrame) -> [String: Any] {
@@ -82,6 +83,7 @@ nonisolated enum SpeakAUFrameCoding {
             ComputeKey.generatedSampleCount: compute.generatedSampleCount,
             ComputeKey.largestRemainingPrefillStepCount: compute.largestRemainingPrefillStepCount,
             ComputeKey.maximumGenerationSampleCountBetweenBatches: compute.maximumGenerationSampleCountBetweenBatches,
+            ComputeKey.maximumRemainingSampleCount: compute.maximumRemainingSampleCount,
         ]
     }
 
@@ -92,7 +94,8 @@ nonisolated enum SpeakAUFrameCoding {
               let generatedSampleCount = encoded[ComputeKey.generatedSampleCount] as? Int,
               let largestRemainingPrefillStepCount = encoded[ComputeKey.largestRemainingPrefillStepCount] as? Int,
               let maximumGenerationSampleCountBetweenBatches =
-                encoded[ComputeKey.maximumGenerationSampleCountBetweenBatches] as? Int else {
+                encoded[ComputeKey.maximumGenerationSampleCountBetweenBatches] as? Int,
+              let maximumRemainingSampleCount = encoded[ComputeKey.maximumRemainingSampleCount] as? Int else {
             return nil
         }
         return KeyVoxTTSChunkCompute(
@@ -101,7 +104,8 @@ nonisolated enum SpeakAUFrameCoding {
             elapsedSeconds: elapsedSeconds,
             generatedSampleCount: generatedSampleCount,
             largestRemainingPrefillStepCount: largestRemainingPrefillStepCount,
-            maximumGenerationSampleCountBetweenBatches: maximumGenerationSampleCountBetweenBatches
+            maximumGenerationSampleCountBetweenBatches: maximumGenerationSampleCountBetweenBatches,
+            maximumRemainingSampleCount: maximumRemainingSampleCount
         )
     }
 }
