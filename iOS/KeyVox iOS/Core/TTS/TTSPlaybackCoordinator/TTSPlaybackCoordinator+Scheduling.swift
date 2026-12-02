@@ -76,7 +76,10 @@ extension TTSPlaybackCoordinator {
             return
         }
 
-        scheduleBuffer(buffer, chunkDebugID: frame.chunkDebugID, chunkIndex: frame.chunkIndex)
+        // A frame that arrives during a fade-out is kept and scheduled once playback has halted.
+        if isFadingOut == false {
+            scheduleBuffer(buffer, chunkDebugID: frame.chunkDebugID, chunkIndex: frame.chunkIndex)
+        }
         resumeIfBufferedEnough()
         emitPlaybackProgress()
         notifyBackgroundSafetyChanged()

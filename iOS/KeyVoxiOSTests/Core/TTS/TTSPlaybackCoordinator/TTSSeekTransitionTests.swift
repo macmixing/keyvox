@@ -26,6 +26,24 @@ struct TTSSeekTransitionTests {
         #expect(TTSSeekTransition.sampleCount(sampleRate: 24_000) == 240)
     }
 
+    @Test func aFadeOutEndsInSilence() {
+        let samples = TTSSeekTransition.fadeOut([Float](repeating: 1, count: 4))
+
+        #expect(samples == [0.75, 0.5, 0.25, 0])
+    }
+
+    @Test func aFadeOutHasPlayedOnceTheOutputPlayedItsTail() {
+        let renderPeriodSeconds = 1_024.0 / 48_000
+
+        let seconds = TTSSeekTransition.fadeOutPlayedSeconds(
+            sampleCountUntilSilence: 1_200,
+            sampleRate: 24_000,
+            renderPeriodSeconds: renderPeriodSeconds
+        )
+
+        #expect(seconds == 1_200.0 / 24_000 + renderPeriodSeconds * TTSSeekTransition.fadeOutTailRenderPeriodCount)
+    }
+
     @Test func theHandoverLeadCoversWholeRenderPeriods() {
         let renderPeriodSeconds = 1_024.0 / 48_000
         let renderPeriodSampleCount = 512

@@ -54,6 +54,7 @@ extension TTSPlaybackCoordinator {
     @discardableResult
     func seekLivePlayback(toSampleOffset targetSampleOffset: Int) -> Bool {
         guard supportsLiveSeek else { return false }
+        completePendingFadeOut()
 
         let sampleOffset = TTSLiveSeekPolicy.clampedTargetSampleOffset(
             targetSampleOffset,
@@ -63,26 +64,35 @@ extension TTSPlaybackCoordinator {
             "Live seek requested=\(targetSampleOffset) sampleOffset=\(sampleOffset) generated=\(activePlaybackSamples.count) requiredRunway=\(liveSeekRequiredRunwaySampleCount) paused=\(isPaused)"
         )
 
-        // The buffers the player node holds no longer count once the seek replaces them.
-        scheduledBufferGenerationID = UUID()
-        let fadingOut = beginSeekHandover()
-        if fadingOut == nil {
-            stopPlayerNodeForLiveSeek()
-        }
-        queuedBufferCount = 0
-        queuedSampleCount = 0
-        totalScheduledSampleCount = sampleOffset
-        liveSeekBaseSampleOffset = sampleOffset
-
-        guard scheduleKeptSamples(from: sampleOffset, fadingOut: fadingOut ?? []) else { return false }
-
-        if fadingOut == nil, isPaused == false {
-            restartPlayerNodeAfterLiveSeek()
+        if let handover = beginSeekHandover() {
+            guard rescheduleKeptSamples(from: sampleOffset, fadingOut: handover.fadingOut) else { return false }
+        } else {
+            guard restartStoppedLivePlayback(from: sampleOffset) else { return false }
+            if isPaused == false {
+                restartPlayerNodeAfterLiveSeek()
+            }
         }
         emitPlaybackProgress()
         notifyBackgroundSafetyChanged()
         finishIfPossible()
         return true
+    }
+
+    /// Drops what the player node holds while nothing is playing and schedules the kept samples
+    /// again from `sampleOffset`, faded in from silence.
+    func restartStoppedLivePlayback(from sampleOffset: Int) -> Bool {
+        stopPlayerNodeForLiveSeek()
+        return rescheduleKeptSamples(from: sampleOffset, fadingOut: [])
+    }
+
+    private func rescheduleKeptSamples(from sampleOffset: Int, fadingOut: [Float]) -> Bool {
+        // The buffers the player node held no longer count once these replace them.
+        scheduledBufferGenerationID = UUID()
+        queuedBufferCount = 0
+        queuedSampleCount = 0
+        totalScheduledSampleCount = sampleOffset
+        liveSeekBaseSampleOffset = sampleOffset
+        return scheduleKeptSamples(from: sampleOffset, fadingOut: fadingOut)
     }
 
     private func scheduleKeptSamples(from sampleOffset: Int, fadingOut: [Float]) -> Bool {

@@ -103,6 +103,11 @@ final class TTSPlaybackCoordinator {
     var liveSeekBaseSampleOffset = 0
     /// The latest seek that running playback handed over to, until the player node stops.
     var seekHandover: TTSSeekHandover?
+    /// Running playback is fading out to silence, so nothing more is scheduled until it halts.
+    var isFadingOut = false
+    /// What halts playback once the fade-out of a pause has played.
+    var pendingFadeOutCompletion: (() -> Void)?
+    var pendingFadeOutTask: Task<Void, Never>?
     /// Tells the buffers scheduled since the latest seek apart from the ones it replaced.
     var scheduledBufferGenerationID = UUID()
     var hasConfiguredAudioGraph = false

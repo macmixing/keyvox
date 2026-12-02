@@ -13,7 +13,7 @@ extension TTSPlaybackCoordinator {
         return playerTime.sampleTime
     }
 
-    private var seekHandoverLeadSampleCount: Int {
+    var seekHandoverLeadSampleCount: Int {
         TTSSeekTransition.handoverLeadSampleCount(
             sampleRate: playbackFormat.sampleRate,
             renderPeriodSeconds: audioSession.ioBufferDuration
@@ -27,11 +27,12 @@ extension TTSPlaybackCoordinator {
     }
 
     /// Hands running playback over to a seek without stopping the player node, and returns the
-    /// audio that was going to play from the hand-over on, for the seek to fade out of. The next
-    /// buffer scheduled takes over from everything the player node holds.
+    /// sample of the audio the hand-over happens at and the audio that was going to play from
+    /// there, for the seek to fade out of. The next buffer scheduled takes over from everything
+    /// the player node holds.
     ///
     /// Nil when nothing is playing, where a seek restarts the player node instead.
-    func beginSeekHandover() -> [Float]? {
+    func beginSeekHandover() -> (sampleOffset: Int, fadingOut: [Float])? {
         guard let playerSampleTime = runningPlayerSampleTime else { return nil }
         let transitionSampleCount = TTSSeekTransition.sampleCount(sampleRate: playbackFormat.sampleRate)
         let handoverSampleTime = TTSSeekHandover.playerSampleTime(
@@ -45,7 +46,7 @@ extension TTSPlaybackCoordinator {
         let start = min(max(0, handoverSampleOffset), activePlaybackSamples.count)
         let end = min(start + transitionSampleCount, activePlaybackSamples.count)
         seekHandover = TTSSeekHandover(playerSampleTime: handoverSampleTime)
-        return Array(activePlaybackSamples[start..<end])
+        return (start, Array(activePlaybackSamples[start..<end]))
     }
 
     /// Where the next buffer goes on the player node's sample clock after a seek it handed over

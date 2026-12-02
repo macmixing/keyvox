@@ -16,7 +16,7 @@ extension TTSPlaybackCoordinator {
 
     /// False when replay is not running.
     private func seekRunningReplay(toSampleOffset sampleOffset: Int) -> Bool {
-        guard isReplayingCachedAudio, let fadingOut = beginSeekHandover() else { return false }
+        guard isReplayingCachedAudio, let handover = beginSeekHandover() else { return false }
         Self.log("Seeking running replay samples=\(replayablePlaybackSamples.count) sampleOffset=\(sampleOffset)")
 
         // The buffers the player node holds no longer count once the seek replaces them.
@@ -25,7 +25,7 @@ extension TTSPlaybackCoordinator {
         queuedSampleCount = 0
         totalScheduledSampleCount = 0
         replayStartSampleOffset = sampleOffset
-        guard scheduleReplaySamples(from: sampleOffset, fadingOut: fadingOut) else { return true }
+        guard scheduleReplaySamples(from: sampleOffset, fadingOut: handover.fadingOut) else { return true }
 
         emitPlaybackProgress()
         onPlaybackStarted?()

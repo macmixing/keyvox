@@ -138,30 +138,23 @@ extension TTSPlaybackCoordinator {
 
     func pause() {
         guard canPausePlayback else { return }
+        // Running playback fades out before it halts, so the pause never cuts the waveform, and
+        // resumes from the sample the fade began at.
+        let fadeOut = beginFadeOut()
         if isReplayingCachedAudio {
-            replayPausedSampleOffset = currentReplaySampleOffset()
+            replayPausedSampleOffset = fadeOut?.sampleOffset ?? currentReplaySampleOffset()
             playbackSessionID = UUID()
             queuedBufferCount = 0
             queuedSampleCount = 0
             isFinishing = false
             totalScheduledSampleCount = 0
-            if playerNode.isPlaying {
-                playerNode.stop()
-            }
-            seekHandover = nil
-            audioEngine.stop()
-        } else {
-            playerNode.pause()
-            audioEngine.pause()
         }
-        if audioSessionMode == .playbackWhilePreservingRecording {
-            if shouldUseAsynchronousAudioSessionActivation {
-                Task { [weak self] in
-                    await self?.handoffPausedAudioSessionIfNeeded()
-                }
-            } else {
-                handoffPausedAudioSessionIfNeededSynchronously()
+        if let fadeOut {
+            completeAfterFadeOut(seconds: fadeOut.seconds) { [weak self] in
+                self?.haltPlaybackForPause(fadedOutAtSampleOffset: fadeOut.sampleOffset)
             }
+        } else {
+            haltPlaybackForPause(fadedOutAtSampleOffset: nil)
         }
         isPaused = true
         stopPlaybackProgressTimer()
@@ -173,6 +166,10 @@ extension TTSPlaybackCoordinator {
 
     func resume() async {
         guard canResumePlayback else { return }
+        if let pendingFadeOutTask {
+            await pendingFadeOutTask.value
+            guard canResumePlayback else { return }
+        }
         if isReplayingCachedAudio,
            let pausedReplaySampleOffset = replayPausedSampleOffsetSnapshot() {
             await replayLastPlayback(startingAtSample: pausedReplaySampleOffset, shouldAutoplay: true)
@@ -215,6 +212,7 @@ extension TTSPlaybackCoordinator {
     func replayLastPlayback(startingAtSample startSampleOffset: Int = 0, shouldAutoplay: Bool = true) async {
         guard !replayablePlaybackSamples.isEmpty else { return }
 
+        await pendingFadeOutTask?.value
         stop(emitCallback: false, deactivateAudioSession: false)
         let safeStartSampleOffset = min(max(0, startSampleOffset), max(0, replayablePlaybackSamples.count - 1))
         Self.log(
@@ -281,6 +279,8 @@ extension TTSPlaybackCoordinator {
     }
 
     func stop(emitCallback: Bool, deactivateAudioSession: Bool = true) {
+        completePendingFadeOut()
+        isFadingOut = false
         let hadPlayback = playbackTask != nil || playerNode.isPlaying || queuedBufferCount > 0
         playbackSessionID = UUID()
 
@@ -329,6 +329,33 @@ extension TTSPlaybackCoordinator {
         }
         notifyBackgroundSafetyChanged()
         emitPlaybackProgress()
+    }
+
+    /// Halts playback for a pause. After a fade-out the player node holds nothing, so live
+    /// playback schedules its kept samples again from the sample the fade began at.
+    private func haltPlaybackForPause(fadedOutAtSampleOffset sampleOffset: Int?) {
+        isFadingOut = false
+        if isReplayingCachedAudio {
+            if playerNode.isPlaying {
+                playerNode.stop()
+            }
+            seekHandover = nil
+            audioEngine.stop()
+        } else if let sampleOffset {
+            _ = restartStoppedLivePlayback(from: sampleOffset)
+        } else {
+            playerNode.pause()
+            audioEngine.pause()
+        }
+        if audioSessionMode == .playbackWhilePreservingRecording {
+            if shouldUseAsynchronousAudioSessionActivation {
+                Task { [weak self] in
+                    await self?.handoffPausedAudioSessionIfNeeded()
+                }
+            } else {
+                handoffPausedAudioSessionIfNeededSynchronously()
+            }
+        }
     }
 
     func configureAudioSession() async throws {
