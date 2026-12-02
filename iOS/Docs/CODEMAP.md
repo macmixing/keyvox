@@ -432,10 +432,10 @@ iOS/
 │   │   │       ├── HomeTabView+TTSTranscript.swift
 │   │   │       ├── HomeTabView+TTSTransport.swift
 │   │   │       ├── TTSLiveProgressScrubber.swift
-│   │   │       ├── TTSLiveScrubber.swift
+│   │   │       ├── TTSPlaybackScrubber.swift
 │   │   │       ├── TTSPlaybackTimeLabels.swift
 │   │   │       ├── TTSReplayProgressScrubber.swift
-│   │   │       ├── TTSReplayScrubber.swift
+│   │   │       ├── TTSScrubSettling.swift
 │   │   │       ├── TTSScrubberTrack.swift
 │   │   │       └── TTSTransportProgressRing.swift
 │   │   ├── KeyVoxSpeak/
@@ -1802,9 +1802,11 @@ Packages/
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.
   - `TTS/HomeTabView+TTSTransport.swift` owns the live transport ring, replay transport button, replay and live scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
   - `TTS/HomeTabView+TTSPresentation.swift` owns preparation presentation state, loading-spinner/progress thresholds, warm-runtime indicator state, button titles, shared installed-voice selection binding, the hidden Home voice-picker shortcut, the unlock-title fallback, the question-mark KeyVox Speak help presentation selection, and Home-scoped TTS actions.
-  - `TTS/TTSReplayScrubber.swift` owns the replay timeline scrubber's drag, drawn with the same `TTS/TTSScrubberTrack.swift` bar as live playback, its lighter generated fill spanning the whole track.
-  - `TTS/TTSLiveProgressScrubber.swift` feeds the live seek timeline from playback progress to `TTS/TTSLiveScrubber.swift`, which owns the live scrubber's drag, held at the seekable end; `TTS/TTSScrubberTrack.swift`, shared with the replay scrubber, draws the played fill, the lighter generated fill, and the thumb, easing to a new total length.
-  - `TTS/TTSPlaybackTimeLabels.swift` owns the elapsed and total times shared by both scrubbers.
+  - `TTS/TTSScrubSettling.swift` decides when a released scrub hands the thumb back to playback: the bar holds the dropped position until playback reports a position within its tolerance, so a seek that lands a moment later never shows the old position in between.
+  - `TTS/TTSPlaybackScrubber.swift` is Speak's one playback bar for live and replay playback: it owns the drag, held at the seekable end, the hand-back after release, and the time labels; `TTS/TTSScrubberTrack.swift` draws its played fill, the lighter generated fill, and the thumb, easing to a new total length.
+  - `TTS/TTSReplayProgressScrubber.swift` feeds the bar during replay from playback progress, with all of the replay's audio generated and reachable.
+  - `TTS/TTSLiveProgressScrubber.swift` feeds the bar the live seek timeline from playback progress while the synthesis is still generating.
+  - `TTS/TTSPlaybackTimeLabels.swift` owns the playback bar's elapsed and total times.
 - `KeyVox iOS/App/Feedback/CopyFeedbackController.swift`
   - Shared app-scoped copy interaction state for pasteboard writes, success haptics, copied-state timing, and reset behavior used by multiple UI surfaces without forcing them into one visual component.
 - `KeyVox iOS/Views/HomeTabView/LastTranscriptionCardView.swift`

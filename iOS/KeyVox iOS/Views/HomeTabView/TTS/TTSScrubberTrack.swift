@@ -1,25 +1,25 @@
 import SwiftUI
 
-/// The Speak playback bar's track, shared by the live and replay bars: the audio played, the
-/// lighter audio generated so far, and the thumb, all laid out against a total that eases to its
-/// new length when the live estimate changes.
+/// The Speak playback bar's track: the audio played, the lighter audio generated so far, and the
+/// thumb, all laid out against a total that eases to its new length when the live estimate
+/// changes. Values share one unit.
 struct TTSScrubberTrack: View, Animatable {
     static let thumbDiameter: CGFloat = 28
     static let trackHeight: CGFloat = 4
 
-    var totalSampleCount: Double
-    let thumbSampleCount: Double
-    let generatedSampleCount: Double
+    var total: Double
+    let played: Double
+    let generated: Double
 
     var animatableData: Double {
-        get { totalSampleCount }
-        set { totalSampleCount = newValue }
+        get { total }
+        set { total = newValue }
     }
 
     var body: some View {
         GeometryReader { geometry in
-            let thumbX = Self.thumbCenterX(for: thumbSampleCount, totalSampleCount: totalSampleCount, width: geometry.size.width)
-            let generatedWidth = Self.fillWidth(for: generatedSampleCount, totalSampleCount: totalSampleCount, width: geometry.size.width)
+            let thumbX = Self.thumbCenterX(for: played, total: total, width: geometry.size.width)
+            let generatedWidth = Self.fillWidth(for: generated, total: total, width: geometry.size.width)
 
             ZStack(alignment: .leading) {
                 Capsule()
@@ -45,16 +45,16 @@ struct TTSScrubberTrack: View, Animatable {
         .frame(height: Self.thumbDiameter)
     }
 
-    /// Where a sample sits on the track; the thumb's center stays inside the track's ends.
-    static func thumbCenterX(for sampleCount: Double, totalSampleCount: Double, width: CGFloat) -> CGFloat {
-        let fraction = totalSampleCount > 0 ? min(max(0, sampleCount / totalSampleCount), 1) : 0
+    /// Where a value sits on the track; the thumb's center stays inside the track's ends.
+    static func thumbCenterX(for value: Double, total: Double, width: CGFloat) -> CGFloat {
+        let fraction = total > 0 ? min(max(0, value / total), 1) : 0
         let radius = thumbDiameter / 2
         return radius + CGFloat(fraction) * max(0, width - thumbDiameter)
     }
 
     /// How far along the whole track a fill reaches, so all the audio generated fills it to the end.
-    static func fillWidth(for sampleCount: Double, totalSampleCount: Double, width: CGFloat) -> CGFloat {
-        let fraction = totalSampleCount > 0 ? min(max(0, sampleCount / totalSampleCount), 1) : 0
+    static func fillWidth(for value: Double, total: Double, width: CGFloat) -> CGFloat {
+        let fraction = total > 0 ? min(max(0, value / total), 1) : 0
         return CGFloat(fraction) * max(0, width)
     }
 
