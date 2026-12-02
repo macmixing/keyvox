@@ -68,6 +68,7 @@ struct KeyVoxSpeakIntroControllerTests {
     @Test func helpWithoutThePastePageLeavesTheFasterIntroUnseen() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
 
         let controller = harness.makeController(isSharedModelInstalled: true)
         controller.present(
@@ -95,17 +96,59 @@ struct KeyVoxSpeakIntroControllerTests {
         }
     }
 
-    @Test func fasterIntroWaitsForTheDeferredFullIntro() async {
+    @Test func peopleWhoSetUpSpeakAfterThisVersionNeverGetTheFasterIntro() async {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
-
-        let controller = harness.makeController(isSharedModelInstalled: true)
+        var isEngineInstalled = false
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            isSharedModelInstalled: { isEngineInstalled },
+            presentationDelayNanoseconds: 0
+        )
         controller.markDeferredUntilNextEligibleLaunch()
+        #expect(controller.isFasterIntroEligible == false)
+
+        isEngineInstalled = true
+        controller.markFeatureUsed()
         controller.schedulePresentationIfEligible()
         await settlePresentationTask()
 
-        #expect(controller.isPresented == false)
         #expect(controller.isFasterIntroEligible == false)
+        #expect(controller.isPresented == false)
+    }
+
+    @Test func theFasterIntroAudienceIsSettledOnlyOnce() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
+        var isEngineInstalled = true
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            isSharedModelInstalled: { isEngineInstalled },
+            presentationDelayNanoseconds: 0
+        )
+        #expect(controller.isFasterIntroEligible)
+
+        isEngineInstalled = false
+        #expect(controller.isFasterIntroEligible == false)
+        isEngineInstalled = true
+        #expect(controller.isFasterIntroEligible)
+    }
+
+    @Test func aForcedIntroKeepsAnOpenSheetsPages() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            forcePresentation: true,
+            presentationDelayNanoseconds: 0
+        )
+        controller.presentHelp(hasInstalledSpeakAssets: true)
+        let helpScenes = controller.introPresentation.displayedScenes
+
+        controller.schedulePresentationIfEligible()
+
+        #expect(controller.introPresentation.displayedScenes == helpScenes)
     }
 
     private func settlePresentationTask() async {

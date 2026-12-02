@@ -37,8 +37,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         isShowingReturnToHost: Bool
     ) {
         if forcePresentation {
-            introPresentation = .full
-            isPresented = true
+            presentForcedIntroIfNeeded()
             return
         }
 
@@ -67,8 +66,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
 
     func schedulePresentationIfEligible() {
         if forcePresentation {
-            introPresentation = .full
-            isPresented = true
+            presentForcedIntroIfNeeded()
             return
         }
 
@@ -143,9 +141,26 @@ final class KeyVoxSpeakIntroController: ObservableObject {
     /// People who already set up Speak see what changed once; anyone who has not been
     /// through the Speak intro yet gets the full intro instead.
     var isFasterIntroEligible: Bool {
-        hasSeenFasterIntro == false
+        settleFasterIntroAudienceIfNeeded()
+        return hasSeenFasterIntro == false
             && (hasSeenIntro || hasUsedKeyVoxSpeak)
             && isSharedModelInstalled()
+    }
+
+    /// Settled once, the first time this version asks: only people who already had Speak set
+    /// up, with its engine installed, are told it got faster. Anyone else, a new install
+    /// included, never gets that sheet, even after setting Speak up later.
+    private func settleFasterIntroAudienceIfNeeded() {
+        guard defaults.object(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro) == nil else { return }
+        let hadSpeakSetUp = (hasSeenIntro || hasUsedKeyVoxSpeak) && isSharedModelInstalled()
+        defaults.set(hadSpeakSetUp == false, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
+    }
+
+    /// A sheet already open, such as one the user left for Settings, keeps its own pages.
+    private func presentForcedIntroIfNeeded() {
+        guard isPresented == false else { return }
+        introPresentation = .full
+        isPresented = true
     }
 
     private var automaticPresentation: KeyVoxSpeakSheetView.IntroPresentation? {

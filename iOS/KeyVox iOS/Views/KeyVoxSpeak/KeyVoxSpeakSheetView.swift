@@ -217,7 +217,7 @@ struct KeyVoxSpeakSheetView: View {
 
     private var introActionTitle: String {
         if showsPasteSettingsAction {
-            return String(localized: "Open Settings", comment: "Button on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.")
+            return String(localized: "Open Settings", comment: "Button on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.")
         }
 
         if nextIntroScene != nil {
@@ -235,8 +235,16 @@ struct KeyVoxSpeakSheetView: View {
         )
     }
 
+    /// Setup's own page, and the finishing button of a sheet that includes setup, wait for the
+    /// voice; opening Settings never does.
     private var isIntroActionEnabled: Bool {
-        selectedScene != .c || isReadyForSelectedVoice
+        if selectedScene == .c {
+            return isReadyForSelectedVoice
+        }
+        let finishesSetup = showsPasteSettingsAction == false
+            && nextIntroScene == nil
+            && KeyVoxSpeakFlowRules.finishingScene(in: displayedScenes) == .c
+        return finishesSetup == false || isReadyForSelectedVoice
     }
 
     private var isReadyForSelectedVoice: Bool {
