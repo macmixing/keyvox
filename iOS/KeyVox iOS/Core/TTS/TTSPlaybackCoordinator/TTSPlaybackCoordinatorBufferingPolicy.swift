@@ -1,57 +1,55 @@
 import Foundation
 
 enum TTSPlaybackCoordinatorBufferingPolicy {
-    static let singleChunkStartBufferedSeconds: Double = 0.45
-    static let multiChunkMinimumRunwaySeconds: Double = 1.2
-    static let fastModeSingleChunkStartBufferedSeconds: Double = 0.30
-    static let fastModeMultiChunkMinimumRunwaySeconds: Double = 0.60
-    static let fastModeSingleChunkMinimumCoverageSeconds: Double = 1.8
-    static let fastModeMinimumCoverageSeconds: Double = 1.35
-    static let fastModeLongFormMinimumCoverageSeconds: Double = 2.4
-    static let fastModeUltraLongFormMinimumCoverageSeconds: Double = 3.2
-    static let fastModeLongFormStartupLeadRatio: Double = 0.28
-    static let fastModeUltraLongFormStartupLeadRatio: Double = 0.34
+    static let singleChunkStartBufferedSeconds: Double = 0.30
+    static let multiChunkMinimumRunwaySeconds: Double = 0.60
+    static let backgroundContinuationSingleChunkStartBufferedSeconds: Double = 0.45
+    static let backgroundContinuationMultiChunkMinimumRunwaySeconds: Double = 1.2
+    static let singleChunkMinimumCoverageSeconds: Double = 1.8
+    static let multiChunkMinimumCoverageSeconds: Double = 1.35
+    static let longFormMinimumCoverageSeconds: Double = 2.4
+    static let ultraLongFormMinimumCoverageSeconds: Double = 3.2
+    static let longFormStartupLeadRatio: Double = 0.28
+    static let ultraLongFormStartupLeadRatio: Double = 0.34
     static let conservativeForegroundRealtimeFactor: Double = 0.88
     static let longFormForegroundRealtimeFactor: Double = 0.62
     static let ultraLongFormForegroundRealtimeFactor: Double = 0.56
     static let returnToHostRunwaySeconds: Double = 6.0
     static let conservativeBackgroundRealtimeFactor: Double = 0.58
     static let remainingWorkSafetyMarginSeconds: Double = 2.5
-    static let fastModeRemainingWorkSafetyMarginSeconds: Double = 0.35
-    static let fastModeMinimumLeadRatio: Double = 0.10
-    static let fastModeBackgroundSafetyReleaseRatio: Double = 0.92
+    static let foregroundRemainingWorkSafetyMarginSeconds: Double = 0.35
+    static let minimumLeadRatio: Double = 0.10
+    static let backgroundSafetyReleaseRatio: Double = 0.92
     static let longFormChunkThreshold = 24
     static let ultraLongFormChunkThreshold = 64
     static let longFormBackgroundRealtimeFactor: Double = 0.52
     static let ultraLongFormBackgroundRealtimeFactor: Double = 0.42
-    static let maximumBaseDeterministicRunwaySeconds: Double = 90.0
-    static let longFormMaximumDeterministicRunwaySeconds: Double = 140.0
-    static let ultraLongFormMaximumDeterministicRunwaySeconds: Double = 170.0
-    static let preparationCompletionDelaySeconds: Double = 0.5
 
-    static func normalModeRequiredStartSampleCount(sampleRate: Double, chunkCount: Int) -> Int {
+    /// The buffer playback starts on.
+    static func requiredStartSampleCount(sampleRate: Double, chunkCount: Int) -> Int {
         let seconds = chunkCount == 1
             ? singleChunkStartBufferedSeconds
             : multiChunkMinimumRunwaySeconds
         return Int(sampleRate * seconds)
     }
 
-    static func fastModeRequiredStartSampleCount(sampleRate: Double, chunkCount: Int) -> Int {
+    /// The start buffer the background continuation runway never drops below.
+    static func backgroundContinuationRequiredStartSampleCount(sampleRate: Double, chunkCount: Int) -> Int {
         let seconds = chunkCount == 1
-            ? fastModeSingleChunkStartBufferedSeconds
-            : fastModeMultiChunkMinimumRunwaySeconds
+            ? backgroundContinuationSingleChunkStartBufferedSeconds
+            : backgroundContinuationMultiChunkMinimumRunwaySeconds
         return Int(sampleRate * seconds)
     }
 
-    static func normalModeBufferedSampleCount(
+    /// The buffer that covers the start buffer, the coverage floor, and the time the remaining
+    /// audio takes beyond playback at the given realtime factor, never more than the remaining audio.
+    static func runwayBufferedSampleCount(
         sampleRate: Double,
-        chunkCount: Int,
         remainingEstimatedSamples: Int,
         requiredStartSamples: Int,
         minimumCoverageSeconds: Double,
         realtimeFactor: Double,
-        remainingWorkSafetyMarginSeconds: Double,
-        allowFullRemainingDeficit: Bool
+        remainingWorkSafetyMarginSeconds: Double
     ) -> Int {
         let minimumCoverageSamples = Int(sampleRate * minimumCoverageSeconds)
         if remainingEstimatedSamples <= minimumCoverageSamples {
@@ -62,18 +60,7 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
         let remainingEstimatedSeconds = Double(remainingEstimatedSamples) / sampleRate
         let uncappedRequiredDeficitSeconds = (remainingEstimatedSeconds * deficitFactor)
             + remainingWorkSafetyMarginSeconds
-        let requiredDeficitSeconds: Double
-        if allowFullRemainingDeficit {
-            requiredDeficitSeconds = min(remainingEstimatedSeconds, uncappedRequiredDeficitSeconds)
-        } else if chunkCount > ultraLongFormChunkThreshold,
-                  uncappedRequiredDeficitSeconds >= remainingEstimatedSeconds {
-            requiredDeficitSeconds = remainingEstimatedSeconds
-        } else {
-            requiredDeficitSeconds = min(
-                maximumDeterministicRunwaySeconds(for: chunkCount),
-                uncappedRequiredDeficitSeconds
-            )
-        }
+        let requiredDeficitSeconds = min(remainingEstimatedSeconds, uncappedRequiredDeficitSeconds)
         let deterministicRunwaySamples = Int(requiredDeficitSeconds * sampleRate)
 
         return max(
@@ -96,7 +83,7 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
         return Int(ceil(Double(remainingEstimatedSamples) * leadProtectionFactor))
     }
 
-    static func isFastModeBackgroundSafe(
+    static func isBackgroundSafe(
         queuedSampleCount: Int,
         requiredSampleCount: Int,
         wasSafe: Bool
@@ -105,7 +92,7 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
 
         if wasSafe {
             let releaseThreshold = Int(
-                ceil(Double(requiredSampleCount) * fastModeBackgroundSafetyReleaseRatio)
+                ceil(Double(requiredSampleCount) * backgroundSafetyReleaseRatio)
             )
             return queuedSampleCount >= releaseThreshold
         }
@@ -113,39 +100,37 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
         return queuedSampleCount >= requiredSampleCount
     }
 
-    static func fastModeStartupBufferedSampleCount(
+    static func startupBufferedSampleCount(
         sampleRate: Double,
         chunkCount: Int,
         remainingEstimatedSamples: Int
     ) -> Int {
-        let requiredStartSamples = fastModeRequiredStartSampleCount(
+        let requiredStartSamples = requiredStartSampleCount(
             sampleRate: sampleRate,
             chunkCount: chunkCount
         )
 
         guard chunkCount > longFormChunkThreshold else {
-            let deterministicRunwaySamples = normalModeBufferedSampleCount(
+            let deterministicRunwaySamples = runwayBufferedSampleCount(
                 sampleRate: sampleRate,
-                chunkCount: chunkCount,
                 remainingEstimatedSamples: remainingEstimatedSamples,
                 requiredStartSamples: requiredStartSamples,
-                minimumCoverageSeconds: fastModeMinimumCoverageSeconds(for: chunkCount),
+                minimumCoverageSeconds: minimumCoverageSeconds(for: chunkCount),
                 realtimeFactor: foregroundRealtimeFactor(for: chunkCount),
-                remainingWorkSafetyMarginSeconds: fastModeRemainingWorkSafetyMarginSeconds,
-                allowFullRemainingDeficit: true
+                remainingWorkSafetyMarginSeconds: foregroundRemainingWorkSafetyMarginSeconds
             )
             let leadProtectedSamples = leadProtectedBufferedSampleCount(
                 remainingEstimatedSamples: remainingEstimatedSamples,
                 realtimeFactor: foregroundRealtimeFactor(for: chunkCount),
-                minimumLeadRatio: fastModeMinimumLeadRatio
+                minimumLeadRatio: minimumLeadRatio
             )
             return max(deterministicRunwaySamples, leadProtectedSamples)
         }
 
-        let minimumCoverageSamples = Int(sampleRate * fastModeMinimumCoverageSeconds(for: chunkCount))
-        let startupLeadRatio = fastModeStartupLeadRatio(for: chunkCount)
+        let minimumCoverageSamples = Int(sampleRate * minimumCoverageSeconds(for: chunkCount))
+        let leadRatio = startupLeadRatio(for: chunkCount)
         let startupLeadProtectedSamples = Int(
-            ceil(Double(remainingEstimatedSamples) * startupLeadRatio)
+            ceil(Double(remainingEstimatedSamples) * leadRatio)
         )
 
         return max(
@@ -164,19 +149,17 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
         remainingWorkSafetyMarginSeconds: Double,
         minimumLeadRatio: Double
     ) -> Int {
-        let requiredStartSamples = normalModeRequiredStartSampleCount(
+        let requiredStartSamples = backgroundContinuationRequiredStartSampleCount(
             sampleRate: sampleRate,
             chunkCount: chunkCount
         )
-        let deterministicRunwaySamples = normalModeBufferedSampleCount(
+        let deterministicRunwaySamples = runwayBufferedSampleCount(
             sampleRate: sampleRate,
-            chunkCount: chunkCount,
             remainingEstimatedSamples: remainingEstimatedSamples,
             requiredStartSamples: requiredStartSamples,
             minimumCoverageSeconds: minimumCoverageSeconds,
             realtimeFactor: realtimeFactor,
-            remainingWorkSafetyMarginSeconds: remainingWorkSafetyMarginSeconds,
-            allowFullRemainingDeficit: true
+            remainingWorkSafetyMarginSeconds: remainingWorkSafetyMarginSeconds
         )
         let leadProtectedSamples = leadProtectedBufferedSampleCount(
             remainingEstimatedSamples: remainingEstimatedSamples,
@@ -187,31 +170,31 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
         return max(deterministicRunwaySamples, leadProtectedSamples)
     }
 
-    static func fastModeMinimumCoverageSeconds(for chunkCount: Int) -> Double {
+    static func minimumCoverageSeconds(for chunkCount: Int) -> Double {
         switch chunkCount {
         case (ultraLongFormChunkThreshold + 1)...:
-            return fastModeUltraLongFormMinimumCoverageSeconds
+            return ultraLongFormMinimumCoverageSeconds
         case (longFormChunkThreshold + 1)...:
-            return fastModeLongFormMinimumCoverageSeconds
+            return longFormMinimumCoverageSeconds
         case 1:
-            return fastModeSingleChunkMinimumCoverageSeconds
+            return singleChunkMinimumCoverageSeconds
         default:
-            return fastModeMinimumCoverageSeconds
+            return multiChunkMinimumCoverageSeconds
         }
     }
 
-    static func fastModeStartupLeadRatio(for chunkCount: Int) -> Double {
+    static func startupLeadRatio(for chunkCount: Int) -> Double {
         switch chunkCount {
         case (ultraLongFormChunkThreshold + 1)...:
-            return fastModeUltraLongFormStartupLeadRatio
+            return ultraLongFormStartupLeadRatio
         case (longFormChunkThreshold + 1)...:
-            return fastModeLongFormStartupLeadRatio
+            return longFormStartupLeadRatio
         default:
-            return fastModeMinimumLeadRatio
+            return minimumLeadRatio
         }
     }
 
-    static func minimumCompletedFastModeSegmentLead(for chunkCount: Int) -> Int {
+    static func minimumCompletedSegmentLead(for chunkCount: Int) -> Int {
         switch chunkCount {
         case (ultraLongFormChunkThreshold + 1)...:
             return 3
@@ -250,17 +233,6 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
             return longFormForegroundRealtimeFactor
         default:
             return conservativeForegroundRealtimeFactor
-        }
-    }
-
-    static func maximumDeterministicRunwaySeconds(for chunkCount: Int) -> Double {
-        switch chunkCount {
-        case (ultraLongFormChunkThreshold + 1)...:
-            return ultraLongFormMaximumDeterministicRunwaySeconds
-        case (longFormChunkThreshold + 1)...:
-            return longFormMaximumDeterministicRunwaySeconds
-        default:
-            return maximumBaseDeterministicRunwaySeconds
         }
     }
 }

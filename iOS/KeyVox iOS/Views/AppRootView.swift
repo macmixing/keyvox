@@ -5,7 +5,6 @@ struct AppRootView: View {
     private enum RootDestination: Equatable {
         case launchHold
         case returnToHost
-        case playbackPreparation
         case onboarding
         case main
     }
@@ -39,10 +38,6 @@ struct AppRootView: View {
             return .launchHold
         }
 
-        if ttsManager.isPlaybackPreparationViewPresented {
-            return .playbackPreparation
-        }
-
         if !onboardingStore.shouldSuppressReturnToHostView
             && (
                 transcriptionManager.isReturnToHostViewPresented
@@ -56,17 +51,13 @@ struct AppRootView: View {
 
     var body: some View {
         ZStack {
-            if destination == .onboarding || destination == .main || destination == .playbackPreparation {
+            if destination == .onboarding || destination == .main {
                 MainTabView()
 
                 if onboardingOverlayState == .visible || destination == .onboarding {
                     OnboardingFlowView()
                         .compositingGroup()
                         .opacity(onboardingOverlayOpacity)
-                }
-
-                if destination == .playbackPreparation {
-                    PlaybackPreparationView()
                 }
             } else {
                 switch destination {
@@ -77,7 +68,7 @@ struct AppRootView: View {
                 case .returnToHost:
                     ReturnToHostView()
                         .transition(rootTransition)
-                case .playbackPreparation, .onboarding, .main:
+                case .onboarding, .main:
                     EmptyView()
                 }
             }
@@ -228,11 +219,7 @@ struct AppRootView: View {
     }
 
     private var shouldSkipRootTransition: Bool {
-        if destination == .playbackPreparation {
-            return true
-        }
-
-        return previousDestination == .launchHold
+        previousDestination == .launchHold
             && (destination == .onboarding || destination == .main)
     }
 

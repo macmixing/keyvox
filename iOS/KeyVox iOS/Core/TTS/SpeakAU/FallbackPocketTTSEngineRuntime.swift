@@ -69,7 +69,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     func synthesizeStreaming(
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool,
         startingChunkIndex: Int,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
@@ -78,7 +77,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
                 let primaryStream = try await primary.synthesizeStreaming(
                     text: text,
                     voice: voice,
-                    fastModeEnabled: fastModeEnabled,
                     startingChunkIndex: startingChunkIndex,
                     onBackgroundSpeedLost: onBackgroundSpeedLost
                 )
@@ -86,7 +84,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
                     primaryStream,
                     text: text,
                     voice: voice,
-                    fastModeEnabled: fastModeEnabled,
                     startingChunkIndex: startingChunkIndex,
                     onBackgroundSpeedLost: onBackgroundSpeedLost
                 )
@@ -97,7 +94,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
         return try await fallbackStream(
             text: text,
             voice: voice,
-            fastModeEnabled: fastModeEnabled,
             startingChunkIndex: startingChunkIndex,
             onBackgroundSpeedLost: onBackgroundSpeedLost
         )
@@ -110,7 +106,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
         _ primaryStream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>,
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool,
         startingChunkIndex: Int,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
@@ -152,7 +147,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
                     let fallbackStream = try await fallbackStream(
                         text: text,
                         voice: voice,
-                        fastModeEnabled: fastModeEnabled,
                         startingChunkIndex: resumeChunkIndex,
                         onBackgroundSpeedLost: onBackgroundSpeedLost
                     )
@@ -183,7 +177,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private func fallbackStream(
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool,
         startingChunkIndex: Int,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
@@ -192,7 +185,6 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
         return try await fallback.synthesizeStreaming(
             text: text,
             voice: voice,
-            fastModeEnabled: fastModeEnabled,
             startingChunkIndex: startingChunkIndex,
             onBackgroundSpeedLost: onBackgroundSpeedLost
         )

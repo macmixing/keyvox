@@ -22,21 +22,4 @@ enum TTSManagerPolicy {
             return false
         }
     }
-
-    static func shouldShowPreparationView(
-        requested: Bool,
-        fastModeEnabled: Bool,
-        sourceSurface: KeyVoxTTSRequestSourceSurface
-    ) -> Bool {
-        requested && !(fastModeEnabled && sourceSurface == .keyboard)
-    }
-
-    static func shouldBeginBackgroundTask(
-        isActive: Bool,
-        fastModeEnabled: Bool,
-        force: Bool
-    ) -> Bool {
-        guard isActive else { return false }
-        return force || fastModeEnabled == false
-    }
 }

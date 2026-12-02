@@ -58,7 +58,6 @@ struct FallbackPocketTTSEngineRuntimeTests {
         let stream = try await runtime.synthesizeStreaming(
             text: "text",
             voice: .alba,
-            fastModeEnabled: true,
             startingChunkIndex: 0,
             onBackgroundSpeedLost: { .foreground }
         )
@@ -84,7 +83,6 @@ struct FallbackPocketTTSEngineRuntimeTests {
         let stream = try await runtime.synthesizeStreaming(
             text: "text",
             voice: .alba,
-            fastModeEnabled: false,
             startingChunkIndex: 0,
             onBackgroundSpeedLost: {
                 lossReportCount += 1
@@ -136,7 +134,6 @@ struct FallbackPocketTTSEngineRuntimeTests {
         let stream = try await runtime.synthesizeStreaming(
             text: "text",
             voice: .alba,
-            fastModeEnabled: true,
             startingChunkIndex: 0,
             onBackgroundSpeedLost: { .foreground }
         )
@@ -178,7 +175,6 @@ struct FallbackPocketTTSEngineRuntimeTests {
         let stream = try await runtime.synthesizeStreaming(
             text: "text",
             voice: .alba,
-            fastModeEnabled: true,
             startingChunkIndex: 0,
             onBackgroundSpeedLost: {
                 lossReportCount += 1
@@ -202,7 +198,6 @@ struct FallbackPocketTTSEngineRuntimeTests {
         let stream = try await runtime?.synthesizeStreaming(
             text: "text",
             voice: .alba,
-            fastModeEnabled: true,
             startingChunkIndex: 0,
             onBackgroundSpeedLost: { .foreground }
         )
@@ -234,7 +229,6 @@ struct FallbackPocketTTSEngineRuntimeTests {
         let stream = try await runtime.synthesizeStreaming(
             text: "text",
             voice: .alba,
-            fastModeEnabled: true,
             startingChunkIndex: 0,
             onBackgroundSpeedLost: { .foreground }
         )
@@ -300,7 +294,6 @@ private final class ScriptedRuntime: PocketTTSEngineRuntime {
     func synthesizeStreaming(
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool,
         startingChunkIndex: Int,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {

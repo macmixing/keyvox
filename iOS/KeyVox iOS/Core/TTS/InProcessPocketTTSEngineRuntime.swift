@@ -39,14 +39,13 @@ final class InProcessPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     func synthesizeStreaming(
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool,
         startingChunkIndex: Int,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         try await runtime.synthesizeStreaming(
             text: text,
             voice: voice,
-            fastModeEnabled: fastModeEnabled,
+            fastModeEnabled: true,
             startingChunkIndex: startingChunkIndex
         )
     }

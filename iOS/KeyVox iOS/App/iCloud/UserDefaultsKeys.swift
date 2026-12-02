@@ -45,7 +45,6 @@ nonisolated enum UserDefaultsKeys {
     static let sessionDisableTiming = "KeyVox.SessionDisableTiming"
     static let speakTimeoutTiming = "KeyVox.SpeakTimeoutTiming"
     static let ttsVoice = "KeyVox.TTSVoice"
-    static let fastPlaybackModeEnabled = "KeyVox.FastPlaybackModeEnabled"
     static let selectedVibe = "KeyVox.SelectedVibe"
 
     enum App {

@@ -12,7 +12,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -33,7 +32,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -54,7 +52,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -75,7 +72,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -94,7 +90,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -113,7 +108,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -133,7 +127,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -377,7 +370,6 @@ private struct StubTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in

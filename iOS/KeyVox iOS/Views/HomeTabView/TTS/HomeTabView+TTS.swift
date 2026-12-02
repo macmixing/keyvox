@@ -135,11 +135,11 @@ extension HomeTabView {
                                 }
                                 .animation(.easeInOut(duration: 0.2), value: showsPrimaryTTSStatusRow)
 
-                                if mountsFastModeBackgroundSafetyWarningRow,
+                                if mountsBackgroundSafetyWarningRow,
                                    let mountedTTSWarningText {
                                     InlineWarningRow(text: mountedTTSWarningText)
-                                        .opacity(showsFastModeBackgroundSafetyWarningRow ? 1 : 0)
-                                        .animation(.easeInOut(duration: 0.2), value: showsFastModeBackgroundSafetyWarningRow)
+                                        .opacity(showsBackgroundSafetyWarningRow ? 1 : 0)
+                                        .animation(.easeInOut(duration: 0.2), value: showsBackgroundSafetyWarningRow)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -167,8 +167,8 @@ extension HomeTabView {
                             alignment: .top
                         )
                         .overlay(alignment: .top) {
-                            ProgressView(value: ttsManager.playbackPreparationProgress)
-                                .progressViewStyle(KeyVoxProgressStyle(fillColor: ttsPreparationProgressColor))
+                            ProgressView(value: ttsManager.preparationProgress)
+                                .progressViewStyle(KeyVoxProgressStyle(fillColor: .yellow))
                                 .frame(height: ttsPreparationSlotHeight)
                                 .opacity(isTTSPreparationVisible ? 1 : 0)
                         }
@@ -190,7 +190,7 @@ extension HomeTabView {
                 }
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: ttsManager.playbackPreparationProgress)
+        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: ttsManager.preparationProgress)
         .animation(.easeOut(duration: 0.14), value: isTTSPreparationVisible)
         .onAppear {
             syncTTSPreparationPresentation()
@@ -201,10 +201,6 @@ extension HomeTabView {
         .onDisappear {
             ttsPreparationCollapseTask?.cancel()
         }
-    }
-
-    private var ttsPreparationProgressColor: Color {
-        settingsStore.fastPlaybackModeEnabled ? .yellow : AppTheme.accent
     }
 }
 

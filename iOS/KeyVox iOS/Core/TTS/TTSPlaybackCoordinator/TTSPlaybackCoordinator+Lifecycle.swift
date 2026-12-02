@@ -22,8 +22,8 @@ extension TTSPlaybackCoordinator {
         isReplayingCachedAudio = true
         replayStartSampleOffset = 0
         replayPausedSampleOffset = clampedPausedSampleOffset
-        isFastModeBackgroundSafeState = false
-        hasObservedFastModeBackgroundSafeCompute = false
+        isBackgroundSafeState = false
+        hasObservedBackgroundSafeCompute = false
         stopPlaybackProgressTimer()
         emitPlaybackProgress()
     }
@@ -43,12 +43,11 @@ extension TTSPlaybackCoordinator {
 
     func play(
         _ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>,
-        fastModeEnabled: Bool = false,
         synthesisKeepsSpeedInBackground: Bool = false
     ) async {
         stop(emitCallback: false)
         Self.log(
-            "Playback requested. fastMode=\(fastModeEnabled) synthesisKeepsSpeedInBackground=\(synthesisKeepsSpeedInBackground)"
+            "Playback requested. synthesisKeepsSpeedInBackground=\(synthesisKeepsSpeedInBackground)"
         )
         playbackSessionID = UUID()
         let sessionID = playbackSessionID
@@ -71,7 +70,7 @@ extension TTSPlaybackCoordinator {
         didStartPlayback = false
         pendingStartBuffers = []
         totalGeneratedSampleCount = 0
-        completedFastModeSegmentCount = 0
+        completedSegmentCount = 0
         completedChunkCountBeforeStart = 0
         hasBufferedIntoNextChunk = false
         isBackgroundTransitionArmed = false
@@ -90,13 +89,12 @@ extension TTSPlaybackCoordinator {
         replayStartSampleOffset = 0
         replayPausedSampleOffset = 0
         hasHandedOffPausedPlaybackSession = false
-        isFastModeBackgroundSafeState = false
+        isBackgroundSafeState = false
         // A synthesis that keeps the GPU in the background never hands off to the CPU-only
         // models, so there is no handoff to wait to see.
-        hasObservedFastModeBackgroundSafeCompute = synthesisKeepsSpeedInBackground
+        hasObservedBackgroundSafeCompute = synthesisKeepsSpeedInBackground
         self.synthesisKeepsSpeedInBackground = synthesisKeepsSpeedInBackground
-        self.fastModeEnabled = fastModeEnabled
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
 
         playbackTask = Task { [weak self] in
             guard let self else { return }
@@ -163,7 +161,7 @@ extension TTSPlaybackCoordinator {
         stopPlaybackProgressTimer()
         emitPlaybackProgress()
         Self.log("Playback paused.")
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
         onPlaybackPaused?()
     }
 
@@ -176,7 +174,7 @@ extension TTSPlaybackCoordinator {
         }
         if shouldDelayResumeUntilBuffered() {
             isWaitingForResumeBuffer = true
-            let requiredSamples = deterministicFastModeBufferedSampleCount(
+            let requiredSamples = deterministicBufferedSampleCount(
                 for: lastObservedChunkCount,
                 remainingEstimatedSamples: lastObservedRemainingEstimatedSamples
             )
@@ -204,7 +202,7 @@ extension TTSPlaybackCoordinator {
         startPlaybackProgressTimer()
         emitPlaybackProgress()
         Self.log("Playback resumed.")
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
         onPlaybackResumed?()
     }
 
@@ -251,7 +249,7 @@ extension TTSPlaybackCoordinator {
         replayStartSampleOffset = safeStartSampleOffset
         replayPausedSampleOffset = shouldAutoplay ? 0 : safeStartSampleOffset
         hasHandedOffPausedPlaybackSession = false
-        isFastModeBackgroundSafeState = false
+        isBackgroundSafeState = false
 
         let bufferSampleCount = Int(playbackFormat.sampleRate * 0.5)
         var startDelay: TimeInterval = 0
@@ -304,7 +302,7 @@ extension TTSPlaybackCoordinator {
         didStartPlayback = false
         pendingStartBuffers.removeAll(keepingCapacity: false)
         totalGeneratedSampleCount = 0
-        completedFastModeSegmentCount = 0
+        completedSegmentCount = 0
         completedChunkCountBeforeStart = 0
         hasBufferedIntoNextChunk = false
         isBackgroundTransitionArmed = false
@@ -322,8 +320,8 @@ extension TTSPlaybackCoordinator {
         isReplayingCachedAudio = false
         replayStartSampleOffset = 0
         replayPausedSampleOffset = 0
-        isFastModeBackgroundSafeState = false
-        hasObservedFastModeBackgroundSafeCompute = false
+        isBackgroundSafeState = false
+        hasObservedBackgroundSafeCompute = false
 
         if playerNode.isPlaying {
             playerNode.stop()
@@ -336,7 +334,7 @@ extension TTSPlaybackCoordinator {
         if emitCallback, hadPlayback {
             onPlaybackCancelled?()
         }
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
         emitPlaybackProgress()
     }
 
@@ -407,7 +405,7 @@ extension TTSPlaybackCoordinator {
         isReplayingCachedAudio = false
         replayStartSampleOffset = 0
         replayPausedSampleOffset = 0
-        isFastModeBackgroundSafeState = false
+        isBackgroundSafeState = false
         if playerNode.isPlaying {
             playerNode.stop()
         }

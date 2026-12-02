@@ -16,9 +16,6 @@ struct ReturnToHostLayoutMetrics {
     let videoOffset: CGFloat
     /// How far the text under the video is nudged up toward it.
     let bodyOffset: CGFloat
-    /// Whether text that changes as the screen's state changes keeps room for every state's text,
-    /// so choosing between layouts does not change with the state.
-    let reservesStateText: Bool
     /// Whether the text sits beside the video instead of above and below it.
     var isSideBySide = false
     /// Where the fold runs across the layout, from its leading edge, when the text sits beside
@@ -37,8 +34,7 @@ struct ReturnToHostLayoutMetrics {
             isVideoFixed: false,
             separatesHeadline: true,
             videoOffset: -30,
-            bodyOffset: -5,
-            reservesStateText: false
+            bodyOffset: -5
         )
     }
 
@@ -51,8 +47,7 @@ struct ReturnToHostLayoutMetrics {
             isVideoFixed: true,
             separatesHeadline: true,
             videoOffset: -30,
-            bodyOffset: -5,
-            reservesStateText: true
+            bodyOffset: -5
         )
     }
 
@@ -64,8 +59,7 @@ struct ReturnToHostLayoutMetrics {
         isVideoFixed: false,
         separatesHeadline: false,
         videoOffset: 0,
-        bodyOffset: 0,
-        reservesStateText: true
+        bodyOffset: 0
     )
 
     /// The text on the left and the video on the right, for a screen wider than it is tall, with
@@ -78,7 +72,6 @@ struct ReturnToHostLayoutMetrics {
             separatesHeadline: false,
             videoOffset: 0,
             bodyOffset: 0,
-            reservesStateText: true,
             isSideBySide: true,
             foldX: foldX,
             isFoldActive: isFoldActive

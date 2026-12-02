@@ -105,7 +105,6 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
         requestID: String,
         text: String,
         voiceID: String,
-        fastModeEnabled: Bool,
         startingChunkIndex: Int
     ) -> Bool {
         guard let voice = KeyVoxTTSVoice(rawValue: voiceID) else { return false }
@@ -121,7 +120,7 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
                 let stream = try await runtime.synthesizeStreaming(
                     text: text,
                     voice: voice,
-                    fastModeEnabled: fastModeEnabled,
+                    fastModeEnabled: true,
                     startingChunkIndex: startingChunkIndex
                 )
                 for try await frame in stream {

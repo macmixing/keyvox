@@ -6,8 +6,8 @@ extension TTSPlaybackCoordinator {
     func handleSynthesisLostBackgroundSpeed() {
         guard synthesisKeepsSpeedInBackground else { return }
         synthesisKeepsSpeedInBackground = false
-        hasObservedFastModeBackgroundSafeCompute = false
-        isFastModeBackgroundSafeState = false
-        notifyFastModeBackgroundSafetyChanged()
+        hasObservedBackgroundSafeCompute = false
+        isBackgroundSafeState = false
+        notifyBackgroundSafetyChanged()
     }
 }

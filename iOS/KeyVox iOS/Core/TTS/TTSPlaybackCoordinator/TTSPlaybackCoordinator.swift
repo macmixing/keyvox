@@ -46,7 +46,7 @@ final class TTSPlaybackCoordinator {
     var onPreparationCompleted: (() -> Void)?
     var onPreparationProgress: ((Int, Int, Bool) -> Void)?
     var onPlaybackProgressChanged: ((Double) -> Void)?
-    var onFastModeBackgroundSafetyChanged: ((Double, Bool) -> Void)?
+    var onBackgroundSafetyChanged: ((Double, Bool) -> Void)?
     var onReplayablePlaybackReady: (() -> Void)?
 
     let audioEngine = AVAudioEngine()
@@ -66,15 +66,13 @@ final class TTSPlaybackCoordinator {
     var pendingStartBuffers: [AVAudioPCMBuffer] = []
     var isBackgroundTransitionArmed = false
     var totalGeneratedSampleCount = 0
-    var completedFastModeSegmentCount = 0
+    var completedSegmentCount = 0
     var completedChunkCountBeforeStart = 0
     var hasBufferedIntoNextChunk = false
     var activeRequiredStartSampleCount = 0
     var activeSilentStartSampleCount = 0
     var scheduledMeterUpdates: [DispatchWorkItem] = []
     var audioSessionMode: AudioSessionMode = .playback
-    var preparationCompletionDelaySeconds: Double = 0
-    var fastModeEnabled = false
     var isWaitingForResumeBuffer = false
     var lastObservedChunkCount = 1
     var lastObservedRemainingEstimatedSamples = 0
@@ -89,8 +87,8 @@ final class TTSPlaybackCoordinator {
     var playbackProgressDisplayLink: CADisplayLink?
     var backgroundPlaybackProgressTimer: Timer?
     var playbackSessionID = UUID()
-    var isFastModeBackgroundSafeState = false
-    var hasObservedFastModeBackgroundSafeCompute = false
+    var isBackgroundSafeState = false
+    var hasObservedBackgroundSafeCompute = false
     /// The synthesis keeps the GPU in the background, so it never slows to the CPU-only models.
     var synthesisKeepsSpeedInBackground = false
     /// The compute costs this request's frames have reported, which decide when playback of such
@@ -116,16 +114,16 @@ final class TTSPlaybackCoordinator {
         replayablePlaybackSamples.count
     }
 
-    var canContinueBackgroundPlaybackInFastMode: Bool {
-        guard fastModeEnabled, didStartPlayback else { return false }
+    var canContinueBackgroundPlayback: Bool {
+        guard didStartPlayback else { return false }
         if isReplayingCachedAudio {
             return true
         }
-        return isFastModeBackgroundSafeState && hasObservedFastModeBackgroundSafeCompute
+        return isBackgroundSafeState && hasObservedBackgroundSafeCompute
     }
 
-    var fastModeBackgroundSafetyProgress: Double {
-        guard fastModeEnabled, didStartPlayback else { return 0 }
+    var backgroundSafetyProgress: Double {
+        guard didStartPlayback else { return 0 }
         guard synthesisKeepsSpeedInBackground == false else { return 1 }
         let requiredSamples = backgroundContinuationBufferedSampleCount(
             for: lastObservedChunkCount,
@@ -164,11 +162,7 @@ final class TTSPlaybackCoordinator {
         if didStartPlayback && isPaused == false {
             startPlaybackProgressTimer()
         }
-        notifyFastModeBackgroundSafetyChanged()
-    }
-
-    func setPreparationCompletionDelay(enabled: Bool) {
-        preparationCompletionDelaySeconds = enabled ? TTSPlaybackCoordinatorBufferingPolicy.preparationCompletionDelaySeconds : 0
+        notifyBackgroundSafetyChanged()
     }
 
     func setAudioSessionMode(_ mode: AudioSessionMode) {

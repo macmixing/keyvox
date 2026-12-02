@@ -3,9 +3,9 @@ import Foundation
 import UIKit
 
 extension TTSManager {
-    func requestFastModeBackgroundContinuationIfNeeded() {
-        guard hasRequestedFastModeBackgroundContinuation == false else { return }
-        hasRequestedFastModeBackgroundContinuation = true
+    func requestBackgroundContinuationIfNeeded() {
+        guard hasRequestedBackgroundContinuation == false else { return }
+        hasRequestedBackgroundContinuation = true
         requestImmediateBackgroundContinuation()
     }
 
@@ -33,7 +33,7 @@ extension TTSManager {
             Self.log("Skipping foreground TTS restore during protected-data lock transition.")
             return
         }
-        hasRequestedFastModeBackgroundContinuation = false
+        hasRequestedBackgroundContinuation = false
         requestImmediateForegroundSynthesis()
         playbackCoordinator.prepareForForegroundPlayback()
         endBackgroundTaskIfNeeded()
@@ -41,75 +41,46 @@ extension TTSManager {
     }
 
     func handleAppWillResignActive() {
-        guard isActive, (hasStartedPlaybackForActiveRequest || playbackPreparationPhase == .readyToReturn) else { return }
+        guard isActive, (hasStartedPlaybackForActiveRequest || isPreparationComplete) else { return }
 
-        if settingsStore.fastPlaybackModeEnabled {
-            if isReplayingCachedPlayback {
-                beginBackgroundTaskIfNeeded(force: true)
-                playbackCoordinator.prepareForBackgroundTransition()
-                Self.log("Fast Mode enabled: continuing cached replay in background.")
-                return
-            }
-            if hasStartedPlaybackForActiveRequest {
-                beginBackgroundTaskIfNeeded(force: true)
-                requestFastModeBackgroundContinuationIfNeeded()
-                playbackCoordinator.prepareForBackgroundTransition()
-            } else if playbackCoordinator.synthesisKeepsSpeedInBackground {
-                // Synthesis keeps going in the background, so playback starts there as Normal
-                // Mode's does.
-                beginBackgroundTaskIfNeeded(force: true)
-                playbackCoordinator.prepareForBackgroundTransition()
-            } else {
-                endBackgroundTaskIfNeeded()
-            }
-            if playbackCoordinator.canContinueBackgroundPlaybackInFastMode {
-                Self.log("Fast Mode enabled: continuing playback in background with sufficient queued runway")
-            } else if playbackCoordinator.canPausePlayback {
-                Self.log("Fast Mode enabled: pausing active playback because queued runway is insufficient for background continuation")
-                pausePlayback()
-            } else {
-                Self.log("Fast Mode enabled: skipping background handoff before playback start")
-            }
+        if isReplayingCachedPlayback {
+            beginBackgroundTaskIfNeeded()
+            playbackCoordinator.prepareForBackgroundTransition()
+            Self.log("Continuing cached replay in background.")
             return
         }
-
-        beginBackgroundTaskIfNeeded()
-
-        let shouldPreserveForegroundSynthesisDuringTransition =
-            activeRequest?.sourceSurface == .keyboard && playbackPreparationPhase != .readyToReturn
-        if shouldPreserveForegroundSynthesisDuringTransition {
-            Self.log("Delaying background-safe synthesis switch until playback is ready to return.")
+        if hasStartedPlaybackForActiveRequest {
+            beginBackgroundTaskIfNeeded()
+            requestBackgroundContinuationIfNeeded()
+            playbackCoordinator.prepareForBackgroundTransition()
+        } else if playbackCoordinator.synthesisKeepsSpeedInBackground {
+            // Synthesis keeps going in the background, so playback starts there.
+            beginBackgroundTaskIfNeeded()
+            playbackCoordinator.prepareForBackgroundTransition()
         } else {
-            requestImmediateBackgroundContinuation()
+            endBackgroundTaskIfNeeded()
         }
-        playbackCoordinator.prepareForBackgroundTransition()
+        if playbackCoordinator.canContinueBackgroundPlayback {
+            Self.log("Continuing playback in background with sufficient queued runway")
+        } else if playbackCoordinator.canPausePlayback {
+            Self.log("Pausing active playback because queued runway is insufficient for background continuation")
+            pausePlayback()
+        } else {
+            Self.log("Skipping background handoff before playback start")
+        }
     }
 
     func handleAppDidEnterBackground() {
-        dismissPlaybackPreparationView()
-        guard settingsStore.fastPlaybackModeEnabled == false else {
-            if hasStartedPlaybackForActiveRequest || playbackCoordinator.synthesisKeepsSpeedInBackground {
-                playbackCoordinator.didEnterBackground()
-            } else {
-                endBackgroundTaskIfNeeded()
-            }
-            return
+        resetPreparationState()
+        if hasStartedPlaybackForActiveRequest || playbackCoordinator.synthesisKeepsSpeedInBackground {
+            playbackCoordinator.didEnterBackground()
+        } else {
+            endBackgroundTaskIfNeeded()
         }
-        beginBackgroundTaskIfNeeded()
-        playbackCoordinator.didEnterBackground()
     }
 
-    func beginBackgroundTaskIfNeeded(force: Bool = false) {
-        guard TTSManagerPolicy.shouldBeginBackgroundTask(
-            isActive: isActive,
-            fastModeEnabled: settingsStore.fastPlaybackModeEnabled,
-            force: force
-        ) else {
-            if force == false && settingsStore.fastPlaybackModeEnabled {
-                Self.log("Skipping background task because Fast Mode is enabled.")
-            }
-            return
-        }
+    func beginBackgroundTaskIfNeeded() {
+        guard isActive else { return }
         guard backgroundTaskID == .invalid else { return }
 
         backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "KeyVoxTTSPlayback") { [weak self] in
@@ -151,29 +122,23 @@ extension TTSManager {
             && isReplayingCachedPlayback == false
 
         Self.log(
-            "Protected data will become unavailable state=\(state.rawValue) paused=\(isPlaybackPaused) replaying=\(isReplayingCachedPlayback) fastMode=\(settingsStore.fastPlaybackModeEnabled) backgroundSafe=\(isFastModeBackgroundSafe) isActiveLiveGeneration=\(isActiveLiveGeneration)"
+            "Protected data will become unavailable state=\(state.rawValue) paused=\(isPlaybackPaused) replaying=\(isReplayingCachedPlayback) backgroundSafe=\(isBackgroundSafe) isActiveLiveGeneration=\(isActiveLiveGeneration)"
         )
 
         guard isActiveLiveGeneration else { return }
 
-        if settingsStore.fastPlaybackModeEnabled {
-            guard playbackCoordinator.canContinueBackgroundPlaybackInFastMode else {
-                if playbackCoordinator.canPausePlayback {
-                    Self.log("Protected data will become unavailable while fast-mode playback is not background-safe; pausing playback.")
-                    beginBackgroundTaskIfNeeded(force: true)
-                    requestFastModeBackgroundContinuationIfNeeded()
-                    pausePlayback()
-                }
-                return
+        guard playbackCoordinator.canContinueBackgroundPlayback else {
+            if playbackCoordinator.canPausePlayback {
+                Self.log("Protected data will become unavailable while playback is not background-safe; pausing playback.")
+                beginBackgroundTaskIfNeeded()
+                requestBackgroundContinuationIfNeeded()
+                pausePlayback()
             }
+            return
         }
 
-        beginBackgroundTaskIfNeeded(force: true)
-        if settingsStore.fastPlaybackModeEnabled {
-            requestFastModeBackgroundContinuationIfNeeded()
-        } else {
-            requestImmediateBackgroundContinuation()
-        }
+        beginBackgroundTaskIfNeeded()
+        requestBackgroundContinuationIfNeeded()
     }
 
     @objc
@@ -288,8 +253,7 @@ extension TTSManager {
             hasStartedPlaybackForActiveRequest = true
             didEmitPreparationCompletionForActiveRequest = true
             isPlaybackPaused = false
-            dismissPlaybackPreparationView()
-            beginBackgroundTaskIfNeeded()
+            resetPreparationState()
             Task { @MainActor [weak self] in
                 await self?.playbackCoordinator.replayLastPlayback(startingAtSample: resumeOffset, shouldAutoplay: true)
             }

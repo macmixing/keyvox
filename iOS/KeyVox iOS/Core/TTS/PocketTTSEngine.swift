@@ -109,7 +109,6 @@ final class PocketTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         Self.log("Creating audio stream for voice \(voiceID).")
@@ -119,7 +118,6 @@ final class PocketTTSEngine: TTSEngine {
         return try await runtime.synthesizeStreaming(
             text: text,
             voice: voice,
-            fastModeEnabled: fastModeEnabled,
             startingChunkIndex: 0,
             onBackgroundSpeedLost: onBackgroundSpeedLost
         )

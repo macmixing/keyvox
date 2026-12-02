@@ -31,7 +31,7 @@ The current default runtime flow is:
 9. The app optionally rewrites the post-processed base text through the local Vibes model and LoRA adapter selected by the current Vibe, preserving the dictation language for linguistic output repair and later artifact-scoped rewrites.
 10. The extension resolves preceding and following host-text context, delegates leading spacing, capitalization, adjacent terminal-punctuation, and trailing-separator policy to `KeyVoxTextComposition`, and performs the resulting insertion or punctuation replacement through the iOS document proxy.
 11. Later keyboard long presses may restyle or revert only the latest untouched KeyVox insertion: Vibes changes use a rewrite request answered by the containing app while its session is running and by the Transcription AU extension otherwise, paragraph/list changes use persisted deterministic artifact variants, and Caps Lock swaps between the inserted text and the preserved pre-Caps selected output. If the local Vibes model is missing, keyboard Vibes taps do not cycle styles and instead route the user into the app-owned Vibes install/trial flow.
-12. When the user triggers copied-text playback, the containing app owns PocketTTS synthesis, which runs in the hosted Speak AU extension and falls back to the app's own runtime, explicit model load/unload lifetime, deterministic playback preparation, replay caching, pause/resume/stop transport state, and return-to-host readiness.
+12. When the user triggers copied-text playback, the containing app owns PocketTTS synthesis, which runs in the hosted Speak AU extension and falls back to the app's own runtime, explicit model load/unload lifetime, deterministic playback preparation, replay caching, and pause/resume/stop transport state.
 13. If the user keeps the session active, the Live Activity coordinator mirrors session state and weekly-word updates into the widget extension.
 14. When Compact Keys is available, a long press on `#+=` replaces the first two symbol rows with a shorter two-row keyboard; the keyboard-symbol key restores the full layout.
 15. The keyboard waits for the host to hand over the focused field's document state, reads the field's text traits narrowed by the user's keyboard settings, and opens on the letter page, on the number pad in a numbers-only field except on the full-width iPad keyboard, or, when the field or the Open on 123 setting prefers numbers, on the number page; the bottom row and return key take the keys the field's keyboard and return key types ask for.
@@ -336,7 +336,6 @@ iOS/
 │   │   ├── AppRootView.swift
 │   │   ├── ContainingAppTab.swift
 │   │   ├── MainTabView.swift
-│   │   ├── PlaybackPreparationView.swift
 │   │   ├── ReturnToHostAdaptiveLayout.swift
 │   │   ├── ReturnToHostLayoutMetrics.swift
 │   │   ├── ReturnToHostSideBySideLayout.swift
@@ -1299,7 +1298,7 @@ Packages/
   - Suppresses `ReturnToHostView` whenever onboarding is active or was just completed during the same launch.
   - Owns the automatic existing-user Dictation Shortcut guide plus post-onboarding KeyVox Speak and KeyVox Vibes intro sheets, all gated to the true `.main` route.
   - Gives the unhandled Dictation Shortcut guide first priority, then KeyVox Vibes, then KeyVox Speak, deferring lower-priority introductions to later eligible launches.
-  - Also owns the system update alert presentation and keeps update prompts scoped to the `.main` route so launch-hold, onboarding, return-to-host, and playback-preparation flows remain uninterrupted.
+  - Also owns the system update alert presentation and keeps update prompts scoped to the `.main` route so launch-hold, onboarding, and return-to-host flows remain uninterrupted.
 - `KeyVox iOS/App/Onboarding/OnboardingStore.swift`
   - Persisted onboarding state for welcome, language selection, the Dictation Shortcut setup handoff, the keyboard language step, keyboard setup/tour continuation, and full completion.
   - Owns the selected onboarding language separately from completion so returning to the picker restores the exact checkmark.
@@ -1586,7 +1585,7 @@ Packages/
   - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
   - Owns user-configured Speak Timeout behavior by unloading the PocketTTS runtime immediately, after the selected warm-retention window, or never after playback or a prewarm has loaded the runtime.
   - `TTSManager+Prewarm.swift` prewarms the Speak AU extension with the selected voice when the app becomes active, except under the `Immediately` timeout, loads nothing in the app when the extension cannot prepare, and releases an unused prewarm on the Speak Timeout.
-  - `TTSManager+BackgroundSpeedLoss.swift` handles a synthesis that falls back partway to the app's runtime: playback follows Fast Mode's in-app rules from there, and already in the background, started playback that is not background safe pauses and playback that has not started waits for the app; it returns the compute mode the rest of the request runs in.
+  - `TTSManager+BackgroundSpeedLoss.swift` handles a synthesis that falls back partway to the app's runtime: playback follows the in-app rules from there, and already in the background, started playback that is not background safe pauses and playback that has not started waits for the app; it returns the compute mode the rest of the request runs in.
   - Honors the development-only force-regeneration flag so matching copied text can regenerate instead of reusing the replay cache during debugging.
 - `KeyVox iOS/Core/TTS/TTSSystemPlaybackController.swift`
   - Public `MediaPlayer` integration owner for lock screen and Control Center now-playing metadata, replay scrubber command exposure, and remote transport command wiring.
@@ -1597,9 +1596,6 @@ Packages/
 - `KeyVox iOS/Core/TTS/AudioModeCoordinator.swift`
   - Single arbitration surface for dictation-versus-TTS transitions, including pause/resume/replay transport.
   - Also enforces the copied-text playback entitlement gate for every new TTS start path before playback begins.
-- `KeyVox iOS/Views/PlaybackPreparationView.swift`
-  - Cold-launch playback-preparation screen shown before returning to the host app.
-  - Lays out through `ReturnToHostAdaptiveLayout`, keeping room for both preparation phases' text in its squat-display and side-by-side layouts; side by side, the progress centers on the fold, or under the video while the fold is active.
 - `KeyVox iOS/Views/HomeTabView/TTS/HomeTabView+TTSPresentation.swift`
   - Defines `TTSPreparationPresentationPolicy`, the pure spinner/progress visibility policy tested separately from Home view copy and layout.
 
@@ -1903,10 +1899,10 @@ Packages/
   - Includes a top-right dismiss control for returning to the Home surface without waiting for an external host-app switch.
   - Lays out through `ReturnToHostAdaptiveLayout`.
 - `KeyVox iOS/Views/ReturnToHostAdaptiveLayout.swift`
-  - Chooses the return-to-app and playback-preparation layout from the whole display's shape: text beside the video on a display wider than it is tall, the usual layout with the video held at full size or else the tighter layout on a squat display, and otherwise the usual layout; every layout holds its text at the standard size.
+  - Chooses the return-to-app layout from the whole display's shape: text beside the video on a display wider than it is tall, the usual layout with the video held at full size or else the tighter layout on a squat display, and otherwise the usual layout; every layout holds its text at the standard size.
   - Locates the fold from the active top-to-bottom division the system reports, or else the middle of the display.
 - `KeyVox iOS/Views/ReturnToHostLayoutMetrics.swift`
-  - Spacing, text size, video sizing, state-text reservation, and fold position for the usual, full-size, tighter, and side-by-side return-to-app layouts.
+  - Spacing, text size, video sizing, and fold position for the usual, full-size, tighter, and side-by-side return-to-app layouts.
 - `KeyVox iOS/Views/ReturnToHostSideBySideLayout.swift`
   - Places the text left of the video with the gap between the text and the video's drawing centered on the fold, and centers anything below them on the fold, or under the video while the fold is active.
 - `KeyVox iOS/Views/Components/HuggingWidthLayout.swift`

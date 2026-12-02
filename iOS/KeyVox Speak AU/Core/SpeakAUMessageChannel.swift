@@ -39,8 +39,7 @@ final class SpeakAUMessageChannel: NSObject, AUMessageChannel {
             guard let assetRootPath = message[Key.assetRootPath] as? String,
                   let requestID = message[Key.requestID] as? String,
                   let text = message[Key.text] as? String,
-                  let voiceID = message[Key.voice] as? String,
-                  let fastModeEnabled = message[Key.fastMode] as? Bool else {
+                  let voiceID = message[Key.voice] as? String else {
                 return [:]
             }
             let accepted = service.synthesize(
@@ -48,7 +47,6 @@ final class SpeakAUMessageChannel: NSObject, AUMessageChannel {
                 requestID: requestID,
                 text: text,
                 voiceID: voiceID,
-                fastModeEnabled: fastModeEnabled,
                 startingChunkIndex: message[Key.startingChunkIndex] as? Int ?? 0
             )
             return [Key.accepted: accepted]
