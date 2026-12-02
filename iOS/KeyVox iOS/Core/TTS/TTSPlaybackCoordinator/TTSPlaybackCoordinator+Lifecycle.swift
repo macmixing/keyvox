@@ -136,8 +136,19 @@ extension TTSPlaybackCoordinator {
         stop(emitCallback: true)
     }
 
+    /// Stops playback at once and lets running audio fade out before the player node and the
+    /// engine halt, so the stop never cuts the waveform.
+    func stopFadingOut() {
+        stop(emitCallback: true, fadesOut: true)
+    }
+
     func pause() {
         guard canPausePlayback else { return }
+        if isResumeAwaitingFadeOut {
+            // The pause before is still fading out, so it stands and its resume is called off.
+            isResumeAwaitingFadeOut = false
+            return
+        }
         // Running playback fades out before it halts, so the pause never cuts the waveform, and
         // resumes from the sample the fade began at.
         let fadeOut = beginFadeOut()
@@ -151,7 +162,10 @@ extension TTSPlaybackCoordinator {
         }
         if let fadeOut {
             completeAfterFadeOut(seconds: fadeOut.seconds) { [weak self] in
-                self?.haltPlaybackForPause(fadedOutAtSampleOffset: fadeOut.sampleOffset)
+                guard let self else { return }
+                self.haltPlaybackForPause(fadedOutAtSampleOffset: fadeOut.sampleOffset)
+                self.emitPlaybackProgress()
+                self.notifyBackgroundSafetyChanged()
             }
         } else {
             haltPlaybackForPause(fadedOutAtSampleOffset: nil)
@@ -167,7 +181,11 @@ extension TTSPlaybackCoordinator {
     func resume() async {
         guard canResumePlayback else { return }
         if let pendingFadeOutTask {
+            isResumeAwaitingFadeOut = true
             await pendingFadeOutTask.value
+            // A pause or a stop that came in the meantime called this resume off.
+            guard isResumeAwaitingFadeOut else { return }
+            isResumeAwaitingFadeOut = false
             guard canResumePlayback else { return }
         }
         if isReplayingCachedAudio,
@@ -212,7 +230,14 @@ extension TTSPlaybackCoordinator {
     func replayLastPlayback(startingAtSample startSampleOffset: Int = 0, shouldAutoplay: Bool = true) async {
         guard !replayablePlaybackSamples.isEmpty else { return }
 
-        await pendingFadeOutTask?.value
+        if let pendingFadeOutTask {
+            let startID = UUID()
+            replayAwaitingFadeOutID = startID
+            isResumeAwaitingFadeOut = false
+            await pendingFadeOutTask.value
+            // A later replay start or a stop that came in the meantime called this one off.
+            guard replayAwaitingFadeOutID == startID else { return }
+        }
         stop(emitCallback: false, deactivateAudioSession: false)
         let safeStartSampleOffset = min(max(0, startSampleOffset), max(0, replayablePlaybackSamples.count - 1))
         Self.log(
@@ -278,9 +303,12 @@ extension TTSPlaybackCoordinator {
         }
     }
 
-    func stop(emitCallback: Bool, deactivateAudioSession: Bool = true) {
+    func stop(emitCallback: Bool, deactivateAudioSession: Bool = true, fadesOut: Bool = false) {
         completePendingFadeOut()
         isFadingOut = false
+        isResumeAwaitingFadeOut = false
+        replayAwaitingFadeOutID = nil
+        let fadeOut = fadesOut ? beginFadeOut() : nil
         let hadPlayback = playbackTask != nil || playerNode.isPlaying || queuedBufferCount > 0
         playbackSessionID = UUID()
 
@@ -316,12 +344,14 @@ extension TTSPlaybackCoordinator {
         isBackgroundSafeState = false
         hasObservedBackgroundSafeCompute = false
 
-        if playerNode.isPlaying {
-            playerNode.stop()
-        }
-        audioEngine.stop()
-        if deactivateAudioSession {
-            deactivateAudioSessionIfNeeded()
+        if let fadeOut {
+            // Playback is stopped from here on; only the player node and the engine keep going
+            // until the output has played the fade.
+            completeAfterFadeOut(seconds: fadeOut.seconds) { [weak self] in
+                self?.haltPlaybackForStop(deactivateAudioSession: deactivateAudioSession)
+            }
+        } else {
+            haltPlaybackForStop(deactivateAudioSession: deactivateAudioSession)
         }
 
         if emitCallback, hadPlayback {
@@ -329,6 +359,17 @@ extension TTSPlaybackCoordinator {
         }
         notifyBackgroundSafetyChanged()
         emitPlaybackProgress()
+    }
+
+    private func haltPlaybackForStop(deactivateAudioSession: Bool) {
+        isFadingOut = false
+        if playerNode.isPlaying {
+            playerNode.stop()
+        }
+        audioEngine.stop()
+        if deactivateAudioSession {
+            deactivateAudioSessionIfNeeded()
+        }
     }
 
     /// Halts playback for a pause. After a fade-out the player node holds nothing, so live

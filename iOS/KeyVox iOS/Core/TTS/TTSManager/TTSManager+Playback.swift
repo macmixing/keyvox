@@ -226,7 +226,7 @@ extension TTSManager {
         } else {
             Self.log("Stop requested with no active request.")
         }
-        await playbackCoordinator.stopAfterFadeOut()
+        playbackCoordinator.stopFadingOut()
         scheduleRuntimeUnloadAfterPlayback(reason: .stopPlayback)
         await onWillTeardownPlayback?()
         KeyVoxIPCBridge.clearTTSRequest()

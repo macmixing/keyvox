@@ -5,7 +5,11 @@ extension TTSPlaybackCoordinator {
     /// The player node's sample clock at the edge of what it has rendered, while playback is
     /// running; nil when nothing is playing.
     var runningPlayerSampleTime: AVAudioFramePosition? {
-        guard didStartPlayback, isPaused == false, audioEngine.isRunning, playerNode.isPlaying,
+        guard didStartPlayback, isPaused == false else { return nil }
+        if let overrideRunningPlayerSampleTime {
+            return overrideRunningPlayerSampleTime
+        }
+        guard audioEngine.isRunning, playerNode.isPlaying,
               let renderTime = playerNode.lastRenderTime,
               let playerTime = playerNode.playerTime(forNodeTime: renderTime) else {
             return nil

@@ -105,9 +105,14 @@ final class TTSPlaybackCoordinator {
     var seekHandover: TTSSeekHandover?
     /// Running playback is fading out to silence, so nothing more is scheduled until it halts.
     var isFadingOut = false
-    /// What halts playback once the fade-out of a pause has played.
+    /// What halts playback once the fade-out of a pause or a stop has played.
     var pendingFadeOutCompletion: (() -> Void)?
     var pendingFadeOutTask: Task<Void, Never>?
+    /// A resume is waiting for the fade-out of the pause before it; a pause or a stop in the
+    /// meantime calls it off.
+    var isResumeAwaitingFadeOut = false
+    /// The latest replay start waiting for a fade-out; a later start or a stop calls it off.
+    var replayAwaitingFadeOutID: UUID?
     /// Tells the buffers scheduled since the latest seek apart from the ones it replaced.
     var scheduledBufferGenerationID = UUID()
     var hasConfiguredAudioGraph = false
@@ -115,6 +120,7 @@ final class TTSPlaybackCoordinator {
     var hasActivatedAudioSession = false
     var configuredAudioSessionMode: AudioSessionMode?
     var overrideIsPlayerNodePlaying: Bool?
+    var overrideRunningPlayerSampleTime: AVAudioFramePosition?
     let audioSession: any TTSPlaybackAudioSessionControlling
     let preferBuiltInMicrophoneProvider: () -> Bool
 
@@ -156,7 +162,9 @@ final class TTSPlaybackCoordinator {
     }
 
     var canPausePlayback: Bool {
-        didStartPlayback && (overrideIsPlayerNodePlaying ?? playerNode.isPlaying) && !isPaused
+        // A resume still waiting for a fade-out can be called off by a pause.
+        didStartPlayback
+            && (isResumeAwaitingFadeOut || ((overrideIsPlayerNodePlaying ?? playerNode.isPlaying) && !isPaused))
     }
 
     var canResumePlayback: Bool {

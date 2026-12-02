@@ -56,19 +56,12 @@ extension TTSPlaybackCoordinator {
         }
     }
 
+    /// Halts playback now when a fade-out is still in progress.
     func completePendingFadeOut() {
         guard let completion = pendingFadeOutCompletion else { return }
         pendingFadeOutCompletion = nil
         pendingFadeOutTask?.cancel()
         pendingFadeOutTask = nil
         completion()
-    }
-
-    /// Stops playback after fading it out, so the stop never cuts the waveform.
-    func stopAfterFadeOut() async {
-        if let fadeOut = beginFadeOut() {
-            try? await Task.sleep(for: .seconds(fadeOut.seconds))
-        }
-        stop()
     }
 }
