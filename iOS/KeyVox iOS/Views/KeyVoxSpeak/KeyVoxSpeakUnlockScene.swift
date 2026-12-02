@@ -56,6 +56,7 @@ struct KeyVoxSpeakUnlockScene: View {
 
                     Text("Get Speak Unlimited", comment: "Title of the KeyVox Speak unlock page. Speak Unlimited is the product name; Speak is a brand name and stays in English.")
                         .font(.appFont(28, variant: .medium))
+                        .keyVoxSpeakPageTitleTextSize()
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)

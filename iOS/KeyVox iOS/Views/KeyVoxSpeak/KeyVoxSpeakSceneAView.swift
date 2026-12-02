@@ -33,6 +33,7 @@ struct KeyVoxSpeakSceneAView: View {
 
                     Text(verbatim: "KeyVox Speak")
                         .font(.appFont(35, variant: .medium))
+                        .keyVoxSpeakPageTitleTextSize()
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

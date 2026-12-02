@@ -25,6 +25,7 @@ struct KeyVoxSpeakFasterSceneView: View {
 
                     Text("Speak Is Way Faster", comment: "Title of the KeyVox Speak page telling people who already use Speak that it now starts much faster. Speak is the KeyVox Speak brand name and stays in English.")
                         .font(.appFont(35, variant: .medium))
+                        .keyVoxSpeakPageTitleTextSize()
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)

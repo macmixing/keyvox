@@ -435,6 +435,7 @@ iOS/
 │   │   │   ├── KeyVoxSpeakFasterSceneView.swift
 │   │   │   ├── KeyVoxSpeakIntroSheetView.swift
 │   │   │   ├── KeyVoxSpeakInstallCardView.swift
+│   │   │   ├── KeyVoxSpeakPageTitleTextSize.swift
 │   │   │   ├── KeyVoxSpeakPasteSceneView.swift
 │   │   │   ├── KeyVoxSpeakSceneAView.swift
 │   │   │   ├── KeyVoxSpeakSceneBView.swift
@@ -1807,7 +1808,8 @@ Packages/
 - `KeyVox iOS/Views/KeyVoxSpeak/`
   - Dedicated feature folder for the shared KeyVox Speak presentation surface.
   - `KeyVoxSpeakSheetView.swift` owns the shared shell, pager state, pinned bottom CTA area, unlock action, restore action, mode-specific chrome, and sheet-level download confirmation overlay so pinned controls are covered while confirmation is active.
-  - `KeyVoxSpeakSceneAView.swift`, `KeyVoxSpeakSceneBView.swift`, and `KeyVoxSpeakSceneCView.swift` own the intro and setup pages, matching the onboarding-scene split pattern. Scene C requests setup downloads through the sheet-owned confirmation path instead of starting downloads directly.
+  - `KeyVoxSpeakSceneAView.swift`, `KeyVoxSpeakSceneBView.swift`, and `KeyVoxSpeakSceneCView.swift` own the intro and setup pages, matching the onboarding-scene split pattern. Scene B's header puts the Speak icon beside the title while the title fits on one line there, and above it otherwise. Scene C requests setup downloads through the sheet-owned confirmation path instead of starting downloads directly.
+  - `KeyVoxSpeakPageTitleTextSize.swift` caps how far the Speak pages' large titles grow with the person's text size, so a title word never breaks across lines; other text keeps growing.
   - `KeyVoxSpeakPasteSceneView.swift` owns the paste page that shows how to set Paste from Other Apps to Allow, with the `PasteFromOtherApps` looping video (its aspect ratio lives in one named constant), a placeholder card until the video is ready, and the translated caption when `SetupVideoCaption.isShown`. The sheet owns its Open Settings action and switches the button to the flow's finishing action after the person returns from Settings.
   - `KeyVoxSpeakFasterSceneView.swift` owns the page that tells people who already set up Speak that it is now much faster.
   - `KeyVoxSpeakUnlockScene.swift` owns the shared unlock-mode scene model so unlock copy and CTA rules stay centralized across wrappers.

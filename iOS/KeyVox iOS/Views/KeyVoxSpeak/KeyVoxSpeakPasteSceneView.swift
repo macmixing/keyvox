@@ -26,6 +26,7 @@ struct KeyVoxSpeakPasteSceneView: View {
                     VStack(spacing: 6) {
                         Text("Skip the Paste Prompt", comment: "Title of the KeyVox Speak page that shows how to allow pasting from other apps in Settings, so iOS stops asking for permission each time Speak reads copied text.")
                             .font(.appFont(35, variant: .medium))
+                            .keyVoxSpeakPageTitleTextSize()
                             .foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.center)

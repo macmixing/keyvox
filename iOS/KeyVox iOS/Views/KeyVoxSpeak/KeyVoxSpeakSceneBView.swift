@@ -38,27 +38,18 @@ struct KeyVoxSpeakSceneBView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 16)
 
-                    HStack(spacing: 14) {
-                        Image("keyvox-speak")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 48, height: 48)
-                            .opacity(circleOpacity)
-                            .scaleEffect(circleScale)
-                            .shadow(color: .yellow.opacity(0.3), radius: 8)
-
-                        VStack(alignment: .leading, spacing: -6) {
-                            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.")
-                                .font(.appFont(35, variant: .medium))
-                                .foregroundStyle(.white)
-                                .fixedSize(horizontal: false, vertical: true)
-
-                            Text(isUnlockContext ? String(localized: "All of this. No daily cap.", comment: "Subtitle on the KeyVox Speak unlock page: unlocking removes the daily limit.") : String(localized: "It's everywhere you are.", comment: "Subtitle on the KeyVox Speak page listing the ways to start Speak."))
-                                .font(.appFont(18, variant: .light))
-                                .foregroundStyle(.white.opacity(0.7))
-                                .fixedSize(horizontal: false, vertical: true)
+                    // Beside the icon while the title fits on one line there; above it otherwise,
+                    // so a long word never breaks across lines.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            headerIcon
+                            headerText(alignment: .leading)
                         }
-                        .fixedSize(horizontal: false, vertical: true)
+
+                        VStack(spacing: 10) {
+                            headerIcon
+                            headerText(alignment: .center)
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .opacity(headerOpacity)
@@ -95,6 +86,35 @@ struct KeyVoxSpeakSceneBView: View {
         }
     }
 
+    private var headerIcon: some View {
+        Image("keyvox-speak")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 48, height: 48)
+            .opacity(circleOpacity)
+            .scaleEffect(circleScale)
+            .shadow(color: .yellow.opacity(0.3), radius: 8)
+    }
+
+    private func headerText(alignment: HorizontalAlignment) -> some View {
+        let textAlignment: TextAlignment = alignment == .center ? .center : .leading
+        return VStack(alignment: alignment, spacing: -6) {
+            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.")
+                .font(.appFont(35, variant: .medium))
+                .keyVoxSpeakPageTitleTextSize()
+                .foregroundStyle(.white)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(isUnlockContext ? String(localized: "All of this. No daily cap.", comment: "Subtitle on the KeyVox Speak unlock page: unlocking removes the daily limit.") : String(localized: "It's everywhere you are.", comment: "Subtitle on the KeyVox Speak page listing the ways to start Speak."))
+                .font(.appFont(18, variant: .light))
+                .foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func accessMethodRow(_ method: AccessMethod) -> some View {
         HStack(spacing: 14) {
             ZStack {
@@ -116,7 +136,6 @@ struct KeyVoxSpeakSceneBView: View {
                 Text(method.subtitle)
                     .font(.appFont(15, variant: .light))
                     .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
