@@ -1,7 +1,7 @@
 import UIKit
 
 // NOTE: This file contains the proprietary KeyVox logo system
-// referenced in LICENSE.md under Proprietary Assets and Branding.
+// listed in TRADEMARK.md under Excluded Proprietary Assets.
 
 final class KeyboardLogoBarView: UIControl {
     // Change this to resize the entire toolbar logo control.
