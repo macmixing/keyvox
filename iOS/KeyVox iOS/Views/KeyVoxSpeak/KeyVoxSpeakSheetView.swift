@@ -83,8 +83,12 @@ struct KeyVoxSpeakSheetView: View {
         }
     }
 
-    private var pageIndexDisplayMode: PageTabViewStyle.IndexDisplayMode {
-        displayedScenes.count > 1 ? .always : .never
+    private var showsPageIndicator: Bool {
+        displayedScenes.count > 1
+    }
+
+    private var selectedSceneIndex: Int {
+        displayedScenes.firstIndex(of: selectedScene) ?? 0
     }
 
     var body: some View {
@@ -100,8 +104,19 @@ struct KeyVoxSpeakSheetView: View {
                                 .tag(scene)
                         }
                     }
-                    .tabViewStyle(.page(indexDisplayMode: pageIndexDisplayMode))
+                    .tabViewStyle(.page(indexDisplayMode: .never))
                     .opacity(tabViewOpacity)
+
+                    if showsPageIndicator {
+                        AppPageIndicator(
+                            pageCount: displayedScenes.count,
+                            selectedIndex: selectedSceneIndex,
+                            onSelectPage: selectPage
+                        )
+                        .padding(.bottom, 11)
+                        .frame(maxWidth: .infinity)
+                        .opacity(tabViewOpacity)
+                    }
 
                     bottomActions
                     .appSheetBottomPadding(20)
@@ -327,6 +342,11 @@ struct KeyVoxSpeakSheetView: View {
         appHaptics.light()
         hasOpenedPasteSettings = true
         UIApplication.shared.open(url)
+    }
+
+    private func selectPage(at index: Int) {
+        guard displayedScenes.indices.contains(index) else { return }
+        advanceIntro(to: displayedScenes[index])
     }
 
     private func advanceIntro(to scene: Scene) {
