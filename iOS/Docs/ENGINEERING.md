@@ -354,7 +354,8 @@ Current root behavior:
 - a cold `keyvoxios://record/start` launch may preselect `ReturnToHostView` before the first real SwiftUI route render
 - the one-time existing-user Dictation Shortcut guide may appear only while the resolved root destination is truly `.main`, after previously completed onboarding, and never during the launch that just completed onboarding
 - the post-onboarding `KeyVoxSpeakIntroSheetView` may appear only while the resolved root destination is truly `.main`, and must never interrupt onboarding or `ReturnToHostView`
-- the one-time faster-Speak sheet uses the same Speak intro slot, delay, and guards; it appears only to people who already saw the Speak intro or used Speak, have the shared Speak engine installed, and have not seen it or finished or dismissed any Speak presentation that includes the paste page
+- the one-time faster-Speak sheet uses the same Speak intro slot, delay, and guards; its audience is settled once, the first time this version asks: only people who already saw the Speak intro or used Speak and have the shared Speak engine installed then can see it, and everyone else, a new install included, is marked as having seen it; it then appears until it, or any Speak presentation that includes the paste page, is finished or dismissed
+- the Speak paste page is the last page of every Speak intro and help presentation that shows setup, and the second page of the faster-Speak sheet; it plays the bundled `Resources/KeyVoxSpeak/PasteFromOtherApps.mov`, and its bottom button opens KeyVox's page in Settings the way the Enable Keyboard screen does, then, after the user comes back, switches to the sheet's finishing action, which waits for the selected voice while the sheet includes setup
 - an unhandled Dictation Shortcut guide has automatic-presentation priority over KeyVox Vibes and KeyVox Speak; presenting or browsing the guide defers those lower-priority introductions to a later eligible launch
 - app update prompts may appear only while the resolved root destination is truly `.main`, and must never interrupt launch hold, onboarding, or `ReturnToHostView`
 - the KeyVox Speak setup and KeyVox Vibes sheet URL routes are ignored while onboarding is showing
@@ -775,7 +776,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.App.HasUsedKeyVoxSpeak`
 - `KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch`
 - `KeyVox.App.HasSeenKeyVoxSpeakFasterIntro`
-  - set when the faster-Speak sheet, or any Speak intro or help presentation that includes the paste page, is finished or dismissed
+  - settled the first time this version asks whether to show the faster-Speak sheet (set already for anyone who had not set up Speak with its engine installed), then set when the faster-Speak sheet, or any Speak intro or help presentation that includes the paste page, is finished or dismissed
 - `KeyVox.App.IsVibesUnlocked`
 - `KeyVox.App.VibesTrialStartedAt.v2`
   - stores the versioned Vibes trial start date; bumping this key grants a fresh local trial without changing intro, interaction, unlock, model, or selected-Vibe state
@@ -2530,7 +2531,7 @@ Writing user-visible text:
 - Approximate download sizes live in `ApproximateDownloadSize` as byte counts and are written with `.formatted(.byteCount(style: .file, allowedUnits: .mb))`, so units follow the user's language (for example `Mo` in French). Sentences take the size as a placeholder instead of typing it.
 - Promotion cards show `PromotionCampaign.copy(forLanguage:)` for the language the app is showing (`Bundle.main.preferredLocalizations.first`).
 - Kanit has no narrow no-break space (U+202F), which French number and file-size formatting uses. Formatted counts and sizes shown in the app font pass through `AppTypography.fontSupportedSpacing(_:)`, which swaps in the regular no-break space.
-- The setup and onboarding videos have English words drawn into them. When `SetupVideoCaption.isShown` (the app shows a language other than English), a translated caption appears under every video with words: the shortcut setup pages show each page's `videoAccessibilityLabel` sentence, and the Enable Keyboard screen and the keyboard tour each have their own caption. The video is hidden from VoiceOver while its caption shows, so the sentence is read once. Videos without words (ShortcutHero, ReturnToHost, the keyboard Languages settings' language switch video) have no caption. English shows no captions.
+- The setup and onboarding videos have English words drawn into them. When `SetupVideoCaption.isShown` (the app shows a language other than English), a translated caption appears under every video with words: the shortcut setup pages show each page's `videoAccessibilityLabel` sentence, and the Enable Keyboard screen, the keyboard tour, and the KeyVox Speak paste page each have their own caption. The video is hidden from VoiceOver while its caption shows, so the sentence is read once. Videos without words (ShortcutHero, ReturnToHost, the keyboard Languages settings' language switch video) have no caption. English shows no captions.
 - Vibes rewrites English dictation only. `StyleRewriteStyle.languageSupportNote` is the single source of the English-only note on the Style tab and the KeyVox Vibes intro. Vibes style names and example sentences stay English, and translated text must not suggest Vibes rewrites another language.
 
 Packages:

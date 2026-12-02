@@ -321,6 +321,8 @@ iOS/
 │   │   ├── Kanit-Light.ttf
 │   │   ├── Kanit-Medium.ttf
 │   │   ├── KeyVoxProducts.storekit
+│   │   ├── KeyVoxSpeak/
+│   │   │   └── PasteFromOtherApps.mov
 │   │   ├── KeyboardLanguages/
 │   │   │   └── LanguageSwitchHint.mov
 │   │   ├── Localizable.xcstrings
@@ -1238,6 +1240,7 @@ Packages/
   - App-owned post-onboarding KeyVox Speak intro owner.
   - Tracks whether the intro has been seen, whether the user has already used KeyVox Speak organically, the deferred next-eligible-launch flag, and the development-only force-presentation path (which always presents the full intro).
   - Presents the full intro (`IntroPresentation.full`) to people who have neither seen the intro nor used Speak; otherwise presents the one-time `IntroPresentation.fasterIntroduction` sheet when the shared Speak engine is installed (read through an injected closure backed by `PocketTTSModelManager`) and the faster intro has not been seen. Both use the same delayed automatic-presentation slot.
+  - Settles the faster intro's audience once, the first time this version asks: anyone who had not seen the intro or used Speak with the engine installed is marked as having seen it, so people who set up Speak later never get it. A forced intro never replaces the pages of a sheet that is already open.
   - Marks the faster intro seen whenever a presentation that includes the paste scene is finished or dismissed, so people who go through the new setup never get the faster sheet later.
   - Presents the KeyVox Speak help sheet through `KeyVoxSpeakFlowRules.helpPresentation` for both the Home help action and the keyboard's Speak setup route.
 - `KeyVox iOS/App/KeyVoxSpeak/TTSPurchaseController.swift`
