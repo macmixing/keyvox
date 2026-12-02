@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 struct KeyVoxSpeakSheetView: View {
     enum Scene: Int, CaseIterable {
@@ -7,6 +8,8 @@ struct KeyVoxSpeakSheetView: View {
         case b
         case c
         case unlock
+        case faster
+        case paste
     }
 
     struct IntroPresentation {
@@ -16,8 +19,15 @@ struct KeyVoxSpeakSheetView: View {
         let hidesSetupSceneWhenReady: Bool
 
         static let full = IntroPresentation(
-            displayedScenes: [.a, .b, .c],
+            displayedScenes: [.a, .b, .c, .paste],
             initialScene: .a,
+            sceneCTitleOverride: nil,
+            hidesSetupSceneWhenReady: false
+        )
+
+        static let fasterIntroduction = IntroPresentation(
+            displayedScenes: [.faster, .paste],
+            initialScene: .faster,
             sceneCTitleOverride: nil,
             hidesSetupSceneWhenReady: false
         )
@@ -33,6 +43,7 @@ struct KeyVoxSpeakSheetView: View {
     }
 
     @Environment(\.appHaptics) private var appHaptics
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var pocketTTSModelManager: PocketTTSModelManager
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @EnvironmentObject private var ttsPurchaseController: TTSPurchaseController
@@ -42,6 +53,8 @@ struct KeyVoxSpeakSheetView: View {
     @State private var tabViewOpacity: Double = 0
     @State private var animationTask: Task<Void, Never>?
     @State private var pendingDownloadConfirmation: PendingDownloadConfirmation?
+    @State private var hasOpenedPasteSettings = false
+    @State private var hasReturnedFromPasteSettings = false
 
     let mode: Mode
 
@@ -123,6 +136,10 @@ struct KeyVoxSpeakSheetView: View {
             selectedScene = initialScene
             startButtonAnimation()
         }
+        .onChange(of: scenePhase, initial: false) { _, newPhase in
+            guard newPhase == .active, hasOpenedPasteSettings else { return }
+            hasReturnedFromPasteSettings = true
+        }
         .onChange(of: pocketTTSModelManager.sharedModelInstallState, initial: false) { _, _ in
             syncSelectedSceneWithAvailableScenes()
         }
@@ -199,11 +216,23 @@ struct KeyVoxSpeakSheetView: View {
     }
 
     private var introActionTitle: String {
+        if showsPasteSettingsAction {
+            return String(localized: "Open Settings", comment: "Button on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.")
+        }
+
         if nextIntroScene != nil {
             return selectedScene == .a ? String(localized: "Get Started", comment: "Button on the first page of the KeyVox Speak intro.") : String(localized: "Next", comment: "Button that moves to the next page of the KeyVox Speak intro.")
         }
 
-        return selectedScene == .c ? String(localized: "Try Now", comment: "Button on the last KeyVox Speak intro page that closes the intro and starts Speak.") : String(localized: "Speak Now", comment: "Button on the last KeyVox Speak intro page that closes the intro and starts Speak.")
+        let finishingScene = KeyVoxSpeakFlowRules.finishingScene(in: displayedScenes)
+        return finishingScene == .c ? String(localized: "Try Now", comment: "Button on the last KeyVox Speak intro page that closes the intro and starts Speak.") : String(localized: "Speak Now", comment: "Button on the last KeyVox Speak intro page that closes the intro and starts Speak.")
+    }
+
+    private var showsPasteSettingsAction: Bool {
+        KeyVoxSpeakFlowRules.showsPasteSettingsAction(
+            selectedScene: selectedScene,
+            hasReturnedFromPasteSettings: hasReturnedFromPasteSettings
+        )
     }
 
     private var isIntroActionEnabled: Bool {
@@ -243,6 +272,10 @@ struct KeyVoxSpeakSheetView: View {
             )
         case .unlock:
             KeyVoxSpeakUnlockScene(isVisible: selectedScene == .unlock)
+        case .faster:
+            KeyVoxSpeakFasterSceneView(isVisible: selectedScene == .faster)
+        case .paste:
+            KeyVoxSpeakPasteSceneView(isVisible: selectedScene == .paste)
         }
     }
 
@@ -263,12 +296,28 @@ struct KeyVoxSpeakSheetView: View {
     }
 
     private func handleIntroAction(onTryNow: () -> Void) {
+        if showsPasteSettingsAction {
+            openPasteSettings()
+            return
+        }
+
         guard let nextIntroScene else {
             onTryNow()
             return
         }
 
         advanceIntro(to: nextIntroScene)
+    }
+
+    private func openPasteSettings() {
+        guard let bundleIdentifier = Bundle.main.bundleIdentifier,
+              let url = URL(string: "App-prefs:\(bundleIdentifier)") else {
+            return
+        }
+
+        appHaptics.light()
+        hasOpenedPasteSettings = true
+        UIApplication.shared.open(url)
     }
 
     private func advanceIntro(to scene: Scene) {

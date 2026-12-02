@@ -6160,6 +6160,9 @@
         }
       }
     },
+    "In “Paste from Other Apps,” choose “Allow.”" : {
+      "comment" : "Caption under the KeyVox Speak video that shows the Paste from Other Apps setting, shown in place of the video's English words. Use Apple's official names for Paste from Other Apps and Allow in this language."
+    },
     "Install %@ and be ready to speak right away." : {
       "comment" : "Subtitle on the KeyVox Speak setup page. The placeholder is the voice name, which stays in English.",
       "localizations" : {
@@ -11745,6 +11748,9 @@
         }
       }
     },
+    "Set “Paste from Other Apps” to “Allow” in KeyVox’s settings, and Speak reads what you copy without asking every time." : {
+      "comment" : "Body of the KeyVox Speak page that shows how to allow pasting from other apps. Use Apple's official names for Paste from Other Apps and Allow in this language. KeyVox and Speak are brand names and stay in English."
+    },
     "Settings" : {
       "comment" : "Name of the app's Settings tab, used as its screen title.",
       "localizations" : {
@@ -12094,6 +12100,9 @@
           }
         }
       }
+    },
+    "Skip the Paste Prompt" : {
+      "comment" : "Title of the KeyVox Speak page that shows how to allow pasting from other apps in Settings, so iOS stops asking for permission each time Speak reads copied text."
     },
     "Slide across the space bar to switch languages." : {
       "comment" : "Yellow warning line under the cards of the keyboard Languages settings screen, shown when the keyboard has several typing languages, telling how to change the language the keyboard types in.",
@@ -12490,6 +12499,9 @@
         }
       }
     },
+    "Speak Is Way Faster" : {
+      "comment" : "Title of the KeyVox Speak page telling people who already use Speak that it now starts much faster. Speak is the KeyVox Speak brand name and stays in English."
+    },
     "Speak Now" : {
       "comment" : "Button on the last KeyVox Speak intro page that closes the intro and starts Speak.",
       "localizations" : {
@@ -12524,6 +12536,9 @@
           }
         }
       }
+    },
+    "Speak now starts talking in seconds, even on long text, and keeps going wherever you are." : {
+      "comment" : "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster and keeps playing after they leave the app. Speak is the KeyVox Speak brand name and stays in English."
     },
     "Speak Timeout" : {
       "comment" : "Title of the KeyVox Speak setting that chooses how long the engine stays ready. Speak is a brand name and stays in English.",
