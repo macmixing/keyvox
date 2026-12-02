@@ -3,7 +3,8 @@ import KeyVoxTTS
 
 /// Synthesizes in the Speak AU extension, which keeps the GPU in the background, and streams
 /// its frames back for the app's own playback. The extension loads only the GPU model set, so
-/// compute-mode requests have nothing to switch.
+/// compute-mode requests have nothing to switch. A request that cannot go on fails instead of
+/// losing speed, so its fallback is the one to report a loss.
 final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
     private typealias Key = SpeakAUContract.Key
 
@@ -33,6 +34,15 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
         try await prepare(voice: voice)
     }
 
+    func prewarmOutsideApp(_ voice: KeyVoxTTSVoice) async -> Bool {
+        do {
+            try await prepare(voice: voice)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func setPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) async {}
 
     func requestPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) {}
@@ -41,7 +51,8 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
         text: String,
         voice: KeyVoxTTSVoice,
         fastModeEnabled: Bool,
-        startingChunkIndex: Int
+        startingChunkIndex: Int,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         let requestID = UUID().uuidString
         let client = client

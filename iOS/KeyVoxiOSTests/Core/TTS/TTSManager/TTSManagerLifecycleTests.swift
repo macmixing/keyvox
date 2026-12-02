@@ -291,14 +291,15 @@ struct TTSManagerLifecycleTests {
         #expect(harness.engine.prewarmedVoiceIDs.isEmpty)
     }
 
-    @Test func prewarmReleasesAnInProcessRuntimeRightAway() async {
+    @Test func prewarmLoadsNothingInTheAppWithoutTheSpeakAU() async {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
         harness.manager.handleAppDidBecomeActive()
         await harness.manager.runtimePrewarmTask?.value
 
-        #expect(harness.engine.unloadCallCount == 1)
+        #expect(harness.engine.isPreparedForSynthesis == false)
+        #expect(harness.engine.prewarmedVoiceIDs.isEmpty)
         #expect(harness.manager.pendingRuntimeUnloadReason == nil)
     }
 
@@ -421,6 +422,13 @@ private final class SpyTTSEngine: TTSEngine {
         prewarmedVoiceIDs.append(voiceID)
     }
 
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool {
+        guard synthesisKeepsSpeedInBackground else { return false }
+        isPreparedForSynthesis = true
+        prewarmedVoiceIDs.append(voiceID)
+        return true
+    }
+
     func unloadIfNeeded() {
         unloadCallCount += 1
         isPreparedForSynthesis = false
@@ -445,7 +453,8 @@ private final class SpyTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        fastModeEnabled: Bool,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             if keepsAudioStreamOpen == false {

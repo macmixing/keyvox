@@ -54,14 +54,22 @@ final class PocketTTSEngine: TTSEngine {
 
     func prewarmVoiceIfNeeded(voiceID: String) async throws {
         let runtime = try runtimeForInstalledAssets()
-        guard let voice = KeyVoxTTSVoice(rawValue: voiceID) else {
-            throw KeyVoxTTSError.invalidVoice(String(localized: "KeyVox Speak voice \(voiceID) is not supported.", comment: "Error shown when a KeyVox Speak voice cannot be used. KeyVox Speak is a brand name and stays in English. The placeholder is the voice identifier."))
-        }
+        let voice = try Self.voice(for: voiceID)
 
         Self.log("Prewarming PocketTTS voice \(voiceID).")
         try await runtime.prepareVoiceIfNeeded(voice)
         isRuntimePrepared = true
         Self.log("Prewarmed PocketTTS voice \(voiceID).")
+    }
+
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool {
+        let runtime = try runtimeForInstalledAssets()
+        let voice = try Self.voice(for: voiceID)
+
+        guard await runtime.prewarmOutsideApp(voice) else { return false }
+        isRuntimePrepared = true
+        Self.log("Prewarmed PocketTTS voice \(voiceID) outside the app.")
+        return true
     }
 
     func unloadIfNeeded() {
@@ -101,20 +109,27 @@ final class PocketTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        fastModeEnabled: Bool,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         Self.log("Creating audio stream for voice \(voiceID).")
         let runtime = try runtimeForInstalledAssets()
-        guard let voice = KeyVoxTTSVoice(rawValue: voiceID) else {
-            throw KeyVoxTTSError.invalidVoice(String(localized: "KeyVox Speak voice \(voiceID) is not supported.", comment: "Error shown when a KeyVox Speak voice cannot be used. KeyVox Speak is a brand name and stays in English. The placeholder is the voice identifier."))
-        }
+        let voice = try Self.voice(for: voiceID)
 
         return try await runtime.synthesizeStreaming(
             text: text,
             voice: voice,
             fastModeEnabled: fastModeEnabled,
-            startingChunkIndex: 0
+            startingChunkIndex: 0,
+            onBackgroundSpeedLost: onBackgroundSpeedLost
         )
+    }
+
+    private static func voice(for voiceID: String) throws -> KeyVoxTTSVoice {
+        guard let voice = KeyVoxTTSVoice(rawValue: voiceID) else {
+            throw KeyVoxTTSError.invalidVoice(String(localized: "KeyVox Speak voice \(voiceID) is not supported.", comment: "Error shown when a KeyVox Speak voice cannot be used. KeyVox Speak is a brand name and stays in English. The placeholder is the voice identifier."))
+        }
+        return voice
     }
 
     private func runtimeForInstalledAssets() throws -> any PocketTTSEngineRuntime {

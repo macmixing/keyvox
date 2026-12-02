@@ -362,6 +362,7 @@ private struct StubTTSEngine: TTSEngine {
     func prepareIfNeeded() async throws {}
 
     func prewarmVoiceIfNeeded(voiceID: String) async throws {}
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool { false }
 
     func unloadIfNeeded() {}
 
@@ -376,7 +377,8 @@ private struct StubTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        fastModeEnabled: Bool,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             continuation.finish()

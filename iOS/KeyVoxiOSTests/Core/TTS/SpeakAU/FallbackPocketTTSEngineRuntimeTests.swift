@@ -59,7 +59,8 @@ struct FallbackPocketTTSEngineRuntimeTests {
             text: "text",
             voice: .alba,
             fastModeEnabled: true,
-            startingChunkIndex: 0
+            startingChunkIndex: 0,
+            onBackgroundSpeedLost: { .foreground }
         )
         var received: [Int] = []
         for try await frame in stream {
@@ -78,12 +79,17 @@ struct FallbackPocketTTSEngineRuntimeTests {
         let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
         fallback.streamFrames = [frame(chunk: 0, isFinal: true)]
         let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
+        var lossReportCount = 0
 
         let stream = try await runtime.synthesizeStreaming(
             text: "text",
             voice: .alba,
             fastModeEnabled: false,
-            startingChunkIndex: 0
+            startingChunkIndex: 0,
+            onBackgroundSpeedLost: {
+                lossReportCount += 1
+                return .foreground
+            }
         )
         var received: [Int] = []
         for try await frame in stream {
@@ -92,11 +98,156 @@ struct FallbackPocketTTSEngineRuntimeTests {
 
         #expect(received == [0])
         #expect(fallback.startingChunkIndices == [0])
+        #expect(lossReportCount == 0)
     }
 
-    private func frame(chunk: Int, isFinal: Bool) -> KeyVoxTTSAudioFrame {
+    @Test func aResumedRequestLeavesOutTheCutChunkAudioThatAlreadyWentOut() async throws {
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
+        primary.streamFrames = [
+            frame(chunk: 0, isFinal: true, samples: [0, 0]),
+            frame(chunk: 1, isFinal: false, samples: [1, 2, 3]),
+        ]
+        primary.streamFailsAfterFrames = true
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
+        fallback.streamFrames = [
+            frame(chunk: 1, isFinal: false, samples: [9, 9]),
+            frame(chunk: 1, isFinal: false, samples: [9, 7]),
+            frame(chunk: 1, isFinal: true, samples: [6]),
+            frame(chunk: 2, isFinal: true, samples: [5]),
+        ]
+        let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
+
+        let received = try await samples(of: runtime)
+
+        #expect(received == [[0, 0], [1, 2, 3], [7], [6], [5]])
+    }
+
+    @Test func aCutChunkWhoseAudioAllWentOutStillEnds() async throws {
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
+        primary.streamFrames = [frame(chunk: 0, isFinal: false, samples: [1, 2])]
+        primary.streamFailsAfterFrames = true
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
+        fallback.streamFrames = [
+            frame(chunk: 0, isFinal: false, samples: [9]),
+            frame(chunk: 0, isFinal: true, samples: [9]),
+        ]
+        let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
+
+        let stream = try await runtime.synthesizeStreaming(
+            text: "text",
+            voice: .alba,
+            fastModeEnabled: true,
+            startingChunkIndex: 0,
+            onBackgroundSpeedLost: { .foreground }
+        )
+        var received: [(samples: [Float], isFinal: Bool)] = []
+        for try await frame in stream {
+            received.append((frame.samples, frame.isChunkFinalBatch))
+        }
+
+        #expect(received.map(\.samples) == [[1, 2], []])
+        #expect(received.last?.isFinal == true)
+    }
+
+    @Test func aCutAfterTheLastChunkEndsTheRequestWithoutTheFallback() async throws {
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
+        primary.streamFrames = [frame(chunk: 0, isFinal: true), frame(chunk: 1, isFinal: true), frame(chunk: 2, isFinal: true)]
+        primary.streamFailsAfterFrames = true
+        var fallbackCreationCount = 0
+        let runtime = FallbackPocketTTSEngineRuntime(primary: primary) {
+            fallbackCreationCount += 1
+            return ScriptedRuntime(keepsSpeedInBackground: false)
+        }
+
+        let received = try await samples(of: runtime)
+
+        #expect(received.count == 3)
+        #expect(fallbackCreationCount == 0)
+        #expect(runtime.synthesisKeepsSpeedInBackground)
+    }
+
+    @Test func aCutReportsTheSpeedLossOnceAndRunsTheRestInTheModeItReturns() async throws {
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
+        primary.streamFrames = [frame(chunk: 0, isFinal: true)]
+        primary.streamFailsAfterFrames = true
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
+        fallback.streamFrames = [frame(chunk: 1, isFinal: true), frame(chunk: 2, isFinal: true)]
+        let runtime = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
+        var lossReportCount = 0
+
+        let stream = try await runtime.synthesizeStreaming(
+            text: "text",
+            voice: .alba,
+            fastModeEnabled: true,
+            startingChunkIndex: 0,
+            onBackgroundSpeedLost: {
+                lossReportCount += 1
+                return .backgroundSafe
+            }
+        )
+        for try await _ in stream {}
+
+        #expect(lossReportCount == 1)
+        #expect(fallback.requestedModes == [.backgroundSafe])
+    }
+
+    @Test func aRequestOutlivesTheEngineLettingGoOfItsRuntime() async throws {
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
+        primary.streamFrames = [frame(chunk: 0, isFinal: true)]
+        primary.streamFailsAfterFrames = true
+        let fallback = ScriptedRuntime(keepsSpeedInBackground: false)
+        fallback.streamFrames = [frame(chunk: 1, isFinal: true), frame(chunk: 2, isFinal: true)]
+        var runtime: FallbackPocketTTSEngineRuntime? = FallbackPocketTTSEngineRuntime(primary: primary) { fallback }
+
+        let stream = try await runtime?.synthesizeStreaming(
+            text: "text",
+            voice: .alba,
+            fastModeEnabled: true,
+            startingChunkIndex: 0,
+            onBackgroundSpeedLost: { .foreground }
+        )
+        runtime = nil
+        var received: [Int] = []
+        for try await frame in try #require(stream) {
+            received.append(frame.chunkIndex)
+        }
+
+        #expect(received == [0, 1, 2])
+    }
+
+    @Test func prewarmsOnlyThePrimary() async {
+        let primary = ScriptedRuntime(keepsSpeedInBackground: true)
+        primary.failsToPrepare = true
+        var fallbackCreationCount = 0
+        let runtime = FallbackPocketTTSEngineRuntime(primary: primary) {
+            fallbackCreationCount += 1
+            return ScriptedRuntime(keepsSpeedInBackground: false)
+        }
+
+        let isPrewarmed = await runtime.prewarmOutsideApp(.alba)
+
+        #expect(isPrewarmed == false)
+        #expect(fallbackCreationCount == 0)
+    }
+
+    private func samples(of runtime: FallbackPocketTTSEngineRuntime) async throws -> [[Float]] {
+        let stream = try await runtime.synthesizeStreaming(
+            text: "text",
+            voice: .alba,
+            fastModeEnabled: true,
+            startingChunkIndex: 0,
+            onBackgroundSpeedLost: { .foreground }
+        )
+        var received: [[Float]] = []
+        for try await frame in stream {
+            received.append(frame.samples)
+        }
+        return received
+    }
+
+    private func frame(chunk: Int, isFinal: Bool, samples: [Float] = [0]) -> KeyVoxTTSAudioFrame {
         KeyVoxTTSAudioFrame(
-            samples: [0],
+            samples: samples,
             frameIndex: 0,
             chunkIndex: chunk,
             chunkCount: 3,
@@ -134,6 +285,10 @@ private final class ScriptedRuntime: PocketTTSEngineRuntime {
         if failsToPrepare { throw ScriptedFailure() }
     }
 
+    func prewarmOutsideApp(_ voice: KeyVoxTTSVoice) async -> Bool {
+        failsToPrepare == false
+    }
+
     func setPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) async {
         requestedModes.append(mode)
     }
@@ -146,7 +301,8 @@ private final class ScriptedRuntime: PocketTTSEngineRuntime {
         text: String,
         voice: KeyVoxTTSVoice,
         fastModeEnabled: Bool,
-        startingChunkIndex: Int
+        startingChunkIndex: Int,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         if failsToStartStream { throw ScriptedFailure() }
         startingChunkIndices.append(startingChunkIndex)

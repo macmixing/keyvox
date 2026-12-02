@@ -200,6 +200,27 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
         #expect(playback.safeToLeaveTime == nil)
     }
 
+    @Test func playbackStopsBeingSafeToLeaveWhenTheSynthesisLosesItsBackgroundSpeed() {
+        let chunks = Self.chunks(for: Self.mediumText, costs: .cool)
+        let deliveries = SimulatedSynthesisTimeline.deliveries(for: chunks, fastModeEnabled: true)
+        let coordinator = TTSPlaybackCoordinator(audioSession: ComputeRunwayStubAudioSession())
+        coordinator.configureAudioGraphIfNeeded()
+        coordinator.fastModeEnabled = true
+        coordinator.synthesisKeepsSpeedInBackground = true
+        coordinator.hasObservedFastModeBackgroundSafeCompute = true
+        for delivery in deliveries where coordinator.didStartPlayback == false {
+            coordinator.schedule(delivery.frame)
+        }
+        #expect(coordinator.canContinueBackgroundPlaybackInFastMode)
+
+        coordinator.handleSynthesisLostBackgroundSpeed()
+
+        #expect(coordinator.synthesisKeepsSpeedInBackground == false)
+        #expect(coordinator.canContinueBackgroundPlaybackInFastMode == false)
+        #expect(coordinator.fastModeBackgroundSafetyProgress < 1)
+        coordinator.stop(emitCallback: false)
+    }
+
     // MARK: - Simulation
 
     private func play(_ chunks: [SimulatedSynthesisChunk], fastModeEnabled: Bool) -> Playback {

@@ -2,7 +2,8 @@ import Foundation
 import KeyVoxLinguistics
 import KeyVoxTTS
 
-/// Runs PocketTTS in the app's own process, with the CPU-only model set for the background.
+/// Runs PocketTTS in the app's own process, with the CPU-only model set for the background. It
+/// never keeps speed in the background, so it has none to lose partway.
 final class InProcessPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private let runtime: KeyVoxPocketTTSRuntime
 
@@ -23,6 +24,10 @@ final class InProcessPocketTTSEngineRuntime: PocketTTSEngineRuntime {
         try await runtime.prepareVoiceIfNeeded(voice)
     }
 
+    func prewarmOutsideApp(_ voice: KeyVoxTTSVoice) async -> Bool {
+        false
+    }
+
     func setPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) async {
         await runtime.setPreferredComputeMode(mode)
     }
@@ -35,7 +40,8 @@ final class InProcessPocketTTSEngineRuntime: PocketTTSEngineRuntime {
         text: String,
         voice: KeyVoxTTSVoice,
         fastModeEnabled: Bool,
-        startingChunkIndex: Int
+        startingChunkIndex: Int,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         try await runtime.synthesizeStreaming(
             text: text,

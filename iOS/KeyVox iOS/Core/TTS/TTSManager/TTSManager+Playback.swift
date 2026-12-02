@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import KeyVoxTTS
 
 extension TTSManager {
     func startPlaybackFromClipboard() async {
@@ -109,7 +110,10 @@ extension TTSManager {
             let stream = try await engine.makeAudioStream(
                 for: request.trimmedText,
                 voiceID: request.voiceID,
-                fastModeEnabled: settingsStore.fastPlaybackModeEnabled
+                fastModeEnabled: settingsStore.fastPlaybackModeEnabled,
+                onBackgroundSpeedLost: { [weak self] in
+                    self?.handleSynthesisLostBackgroundSpeed() ?? .foreground
+                }
             )
             await playbackCoordinator.play(
                 stream,
