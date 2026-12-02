@@ -1764,7 +1764,7 @@ The keyboard consumes this artifact for long-press Vibes revert/restyle, paragra
 - direct unlock-scene recovery is reserved for missing-model paths that should skip the refresher page: expired trials without the model still purchase from the unlock scene, while already-unlocked users get a `Continue` CTA that stays disabled until Vibes AI is ready
 - per-sheet restore checks the Vibes entitlement
 - when a mode shows more than one scene, the sheet shows the app's `AppPageIndicator` above the bottom actions instead of the system page dots; tapping a dot moves straight to its scene with the same animation as the CTA's scene changes, and the dots fade in with the bottom actions, the last step of the sheet's entrance
-- sheet text wraps instead of truncating at every text size, and the large page titles stop growing at an accessibility size where each title word still fits on its own line, so no word breaks across lines
+- sheet text wraps instead of truncating at every text size, and the large page titles stop growing at the largest standard text size, where the longest translated title word still fits on its own line, so no word breaks across lines
 
 Settings restore is shared across KeyVox Speak and KeyVox Vibes.
 The restore card remains visible until both unlocks are owned.
@@ -2580,7 +2580,7 @@ Current app-owned surfaces:
 - on iPad, `appReadableWidth` centers scroll screens, onboarding, the Dictation Shortcut guide, and the Dictionary list in a column no wider than `AppTheme.readableContentWidth`, and `appSheetBottomPadding` leaves space under the KeyVox Speak and KeyVox Vibes sheets' bottom buttons
 - onboarding screens: welcome, searchable language selection, model/microphone setup, the guided Dictation Shortcut and Action Button flow, keyboard languages, keyboard enablement, and keyboard tour
 - `DictationShortcutSetupBrowsingView`: shared freely swipeable existing-user introduction and Settings reference presentation for the same device-specific guide pages
-- `AppPageIndicator`: shared page position control with optional one-step navigation and VoiceOver adjustable behavior
+- `AppPageIndicator`: shared page position control with optional one-step navigation, optional tap-a-dot-to-jump page selection, and VoiceOver adjustable behavior
 
 `AppHaptics` is the app-owned feedback bridge for these surfaces, while `AppHapticsDecisions` keeps the trigger rules deterministic and testable.
 

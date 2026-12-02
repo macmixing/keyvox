@@ -33,8 +33,8 @@ struct KeyVoxVibesSceneBView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 20)
 
-                    // Beside the icon while the title fits on one line there; above it otherwise,
-                    // so a long word never breaks across lines.
+                    // Beside the icon while the title and subtitle each fit on one line there; above
+                    // it otherwise, so a long word never breaks across lines.
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 14) {
                             headerIcon
