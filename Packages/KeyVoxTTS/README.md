@@ -25,7 +25,7 @@ It provides a package-owned API boundary for local TTS inference, asset layout, 
 
 - public runtime loading and streaming entry points through `KeyVoxPocketTTSRuntime`
 - local asset layout and model loading through `KeyVoxTTSAssetLayout` and `PocketTTSAssetLoader`
-- streamed audio frame models through `KeyVoxTTSAudioFrame`
+- streamed audio frame models through `KeyVoxTTSAudioFrame`, each carrying its chunk's compute report through `KeyVoxTTSChunkCompute`
 - voice and error modeling through `KeyVoxTTSVoice` and `KeyVoxTTSError`
 - text normalization and chunk planning through `PocketTTSTextNormalizer` and `PocketTTSChunkPlanner`
 - Core ML inference utilities for Mimi, Flow, and KV-cache model execution
@@ -53,6 +53,8 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Public runtime wrapper for loading assets and generating streamed audio.
 - `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSRuntime+Assets.swift`
   Runtime asset preparation helpers and model loading support.
+- `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSRuntime+WarmUp.swift`
+  Warm-up that runs the loaded models and a voice once before the first request.
 - `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSComputeModeController.swift`
   Package-owned compute-mode coordination for runtime preparation.
 - `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSStreamGenerator.swift`
@@ -96,6 +98,14 @@ It is responsible for:
 - generating streamed audio frames
 - keeping runtime-level TTS behavior package-owned
 
+It is created with `init(assetLayout:linguisticAnalyzer:loadsBackgroundSafeModels:)`, which loads nothing:
+
+- `prepareIfNeeded()` loads the GPU model set, the CPU-only model set unless `loadsBackgroundSafeModels` is `false`, the constants, and the decoder's initial state at the same time; concurrent callers share one load instead of loading the models twice
+- with `loadsBackgroundSafeModels` set to `false`, only the GPU model set loads, and it stands in for the CPU-only set; a host whose synthesis keeps the GPU in the background has no use for the CPU-only set
+- `prepareVoiceIfNeeded(_:)` also loads a voice
+- `warmUp(voice:)` loads the models and the voice and makes a few throwaway frames, so the first request runs on models that have already run
+- `synthesizeStreaming(text:voice:fastModeEnabled:seed:startingChunkIndex:)` streams the text's speech; `startingChunkIndex` skips the chunks before it, so a host can pick up a request where an earlier stream of the same text stopped, and frames keep their indices in the whole text
+
 ### `KeyVoxTTSAssetLayout`
 
 `KeyVoxTTSAssetLayout` defines the expected asset shape for PocketTTS model directories and keeps path resolution consistent across host targets.
@@ -114,7 +124,7 @@ It is responsible for:
 
 ### `KeyVoxTTSChunkCompute`
 
-Every frame the stream generator delivers carries a `KeyVoxTTSChunkCompute`: the text prefill steps its chunk ran and the time they took, the compute time and samples the chunk has generated through that batch, the most prefill steps any later chunk runs, and the most generation steps that can run between two deliveries of audio. Host playback layers use it to size their buffer from the request's own compute.
+Every frame the stream generator delivers carries a `KeyVoxTTSChunkCompute`: the text prefill steps its chunk ran and the time they took, the compute time and samples the chunk has generated through that batch, the most prefill steps any later chunk runs, the most generation steps that can run between two deliveries of audio, and the most samples the request can still generate after that batch, each unfinished chunk counted at its generation limit. Host playback layers use it to size their buffer from the request's own compute.
 
 ## Asset Expectations
 
@@ -128,8 +138,8 @@ Example:
 import Foundation
 import KeyVoxTTS
 
-func makeRuntime(assetDirectoryURL: URL) throws -> KeyVoxPocketTTSRuntime {
-    try KeyVoxPocketTTSRuntime(assetDirectoryURL: assetDirectoryURL)
+func makeRuntime(assetDirectoryURL: URL) -> KeyVoxPocketTTSRuntime {
+    KeyVoxPocketTTSRuntime(assetLayout: KeyVoxTTSAssetLayout(rootDirectoryURL: assetDirectoryURL))
 }
 ```
 
