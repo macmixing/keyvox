@@ -116,6 +116,9 @@ extension TTSPlaybackCoordinator {
                     self.isFinishing = true
                     self.replayablePlaybackSamples = self.activePlaybackSamples
                     Self.log("Playback stream finished. queuedBuffers=\(self.queuedBufferCount) queuedSamples=\(self.queuedSampleCount)")
+                    // Reported even while paused, so a live bar learns the whole audio can be
+                    // reached now.
+                    self.emitPlaybackProgress()
                     self.onReplayablePlaybackReady?()
                     self.finishIfPossible()
                 }
