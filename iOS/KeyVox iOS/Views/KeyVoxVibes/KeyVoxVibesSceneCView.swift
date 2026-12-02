@@ -59,8 +59,10 @@ struct KeyVoxVibesSceneCView: View {
 
                     Text("Catch the Vibes", comment: "Title of the KeyVox Vibes trial page. Vibes is a brand name and stays in English.")
                         .font(.appFont(31, variant: .medium))
+                        .keyVoxVibesPageTitleTextSize()
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(titleOpacity)
                         .padding(.bottom, 6)
 
@@ -68,6 +70,7 @@ struct KeyVoxVibesSceneCView: View {
                         .font(.appFont(17, variant: .light))
                         .foregroundStyle(.white.opacity(0.78))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(subtitleOpacity)
                         .padding(.bottom, 18)
 
@@ -93,6 +96,8 @@ struct KeyVoxVibesSceneCView: View {
                     Text("\(KeyVoxVibesTrialRemainingTimeFormatter.fullDayCount(for: KeyVoxVibesTrialPolicy.duration))-day trial. One-time purchase.", comment: "Footer on the KeyVox Vibes trial page. %lld is the number of trial days; use plural forms if the language needs them.")
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.yellow.opacity(0.72))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(footerOpacity)
 
                     Spacer(minLength: 48)
@@ -127,6 +132,7 @@ struct KeyVoxVibesSceneCView: View {
                 .font(.appFont(16, variant: .medium))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text(subtitle(for: detail))
                 .font(.appFont(15, variant: .light))

@@ -59,8 +59,10 @@ struct KeyVoxVibesUnlockScene: View {
 
                     Text("Want to Keep Vibing?", comment: "Title of the KeyVox Vibes unlock page; Vibing means using Vibes. Vibe is a brand name and stays in English.")
                         .font(.appFont(30, variant: .medium))
+                        .keyVoxVibesPageTitleTextSize()
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(titleOpacity)
                         .padding(.bottom, 6)
 
@@ -68,6 +70,7 @@ struct KeyVoxVibesUnlockScene: View {
                         .font(.appFont(17, variant: .light))
                         .foregroundStyle(.white.opacity(0.78))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(subtitleOpacity)
                         .padding(.bottom, 16)
 
@@ -93,6 +96,7 @@ struct KeyVoxVibesUnlockScene: View {
                     Text("One-time purchase. No subscription.", comment: "Pricing note on the KeyVox Vibes unlock page.")
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.yellow.opacity(0.72))
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .opacity(footerOpacity)
 
@@ -139,6 +143,7 @@ struct KeyVoxVibesUnlockScene: View {
                 .font(.appFont(16, variant: .medium))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text(benefit.subtitle)
                 .font(.appFont(15, variant: .light))

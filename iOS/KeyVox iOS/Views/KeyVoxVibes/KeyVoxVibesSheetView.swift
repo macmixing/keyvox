@@ -207,6 +207,7 @@ struct KeyVoxVibesSheetView: View {
                     Text("Restore Purchases", comment: "Button on the KeyVox Vibes unlock sheet that restores previous App Store purchases.")
                         .font(.appFont(14, variant: .light))
                         .foregroundStyle(.white.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
