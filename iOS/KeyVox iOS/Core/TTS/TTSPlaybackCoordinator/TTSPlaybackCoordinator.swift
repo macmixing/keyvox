@@ -94,6 +94,13 @@ final class TTSPlaybackCoordinator {
     /// The compute costs this request's frames have reported, which decide when playback of such
     /// a synthesis may start.
     var synthesisComputeMeter = TTSSynthesisComputeMeter()
+    /// The compute runway the latest measured frame of such a synthesis asks for.
+    var latestComputeRunwaySampleCount = 0
+    /// Where in the generated audio the player node's own sample clock started counting, moved
+    /// by a live seek.
+    var liveSeekBaseSampleOffset = 0
+    /// Tells the buffers scheduled since the latest live seek apart from the ones it dropped.
+    var scheduledBufferGenerationID = UUID()
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
     var hasActivatedAudioSession = false
@@ -101,6 +108,12 @@ final class TTSPlaybackCoordinator {
     var overrideIsPlayerNodePlaying: Bool?
     let audioSession: any TTSPlaybackAudioSessionControlling
     let preferBuiltInMicrophoneProvider: () -> Bool
+
+    /// The length of each buffer that kept samples are scheduled in, when replay or a live seek
+    /// plays them again.
+    var keptSamplesBufferSampleCount: Int {
+        Int(playbackFormat.sampleRate * 0.5)
+    }
 
     var hasReplayablePlayback: Bool {
         !replayablePlaybackSamples.isEmpty

@@ -169,7 +169,7 @@ extension TTSPlaybackCoordinator {
             let playedSamples = max(0, totalScheduledSampleCount - queuedSampleCount)
             return min(playedSamples, currentPlaybackProgressDenominator)
         }
-        let playedSamples = max(0, Int(playerTime.sampleTime))
+        let playedSamples = liveSeekBaseSampleOffset + max(0, Int(playerTime.sampleTime))
         return min(playedSamples, currentPlaybackProgressDenominator)
     }
 

@@ -77,6 +77,8 @@ extension TTSPlaybackCoordinator {
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
         synthesisComputeMeter = TTSSynthesisComputeMeter()
+        latestComputeRunwaySampleCount = 0
+        liveSeekBaseSampleOffset = 0
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
@@ -240,6 +242,8 @@ extension TTSPlaybackCoordinator {
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
         synthesisComputeMeter = TTSSynthesisComputeMeter()
+        latestComputeRunwaySampleCount = 0
+        liveSeekBaseSampleOffset = 0
         totalScheduledSampleCount = 0
         totalEstimatedPlaybackSampleCount = 0
         stopPlaybackProgressTimer()
@@ -251,11 +255,10 @@ extension TTSPlaybackCoordinator {
         hasHandedOffPausedPlaybackSession = false
         isBackgroundSafeState = false
 
-        let bufferSampleCount = Int(playbackFormat.sampleRate * 0.5)
         var startDelay: TimeInterval = 0
         var cursor = safeStartSampleOffset
         while cursor < replayablePlaybackSamples.count {
-            let end = min(cursor + bufferSampleCount, replayablePlaybackSamples.count)
+            let end = min(cursor + keptSamplesBufferSampleCount, replayablePlaybackSamples.count)
             let slice = Array(replayablePlaybackSamples[cursor..<end])
             guard let buffer = makeBuffer(from: slice) else {
                 handleFailure(KeyVoxTTSError.inferenceFailure(String(localized: "PocketTTS replay buffer creation failed.", comment: "Error shown when replaying the last KeyVox Speak audio fails. PocketTTS is a brand name and stays in English.")))
@@ -309,6 +312,8 @@ extension TTSPlaybackCoordinator {
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
         synthesisComputeMeter = TTSSynthesisComputeMeter()
+        latestComputeRunwaySampleCount = 0
+        liveSeekBaseSampleOffset = 0
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
