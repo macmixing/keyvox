@@ -27,6 +27,7 @@ struct KeyVoxSpeakPasteSceneView: View {
                         Text("Skip the Paste Prompt", comment: "Title of the KeyVox Speak page that shows how to allow pasting from other apps in Settings, so iOS stops asking for permission each time Speak reads copied text.")
                             .font(.appFont(35, variant: .medium))
                             .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.center)
 
                         Text("Set “Paste from Other Apps” to “Allow” in KeyVox’s settings, and Speak reads what you copy without asking every time.", comment: "Body of the KeyVox Speak page that shows how to allow pasting from other apps. Use Apple's official names for Paste from Other Apps and Allow in this language. KeyVox and Speak are brand names and stay in English.")

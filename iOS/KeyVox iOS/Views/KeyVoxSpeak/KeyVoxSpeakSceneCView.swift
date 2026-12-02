@@ -29,10 +29,13 @@ struct KeyVoxSpeakSceneCView: View {
                         Text(titleOverride ?? (isUnlockContext ? String(localized: "Finish Setup", comment: "Title of the KeyVox Speak setup page shown after unlocking.") : String(localized: "One More Thing", comment: "Title of the KeyVox Speak setup page in the intro.")))
                             .font(.appFont(35, variant: .medium))
                             .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         Text("Install \(Self.featuredVoice.displayName) and be ready to speak right away.", comment: "Subtitle on the KeyVox Speak setup page. The placeholder is the voice name, which stays in English.")
                             .font(.appFont(18, variant: .light))
                             .foregroundStyle(.white.opacity(0.7))
+                            .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.center)
                     }
                     .opacity(headerOpacity)
@@ -41,6 +44,7 @@ struct KeyVoxSpeakSceneCView: View {
                     Text("You can download up to 8 total voices in Settings.", comment: "Note on the KeyVox Speak setup page. Settings is the KeyVox app's Settings tab.")
                         .font(.appFont(16, variant: .medium))
                         .foregroundStyle(.yellow)
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                         .opacity(headerOpacity)
                         .padding(.bottom, 20)
@@ -121,6 +125,7 @@ struct KeyVoxSpeakSceneCView: View {
             Text(setupHintText)
                 .font(.appFont(15, variant: .light))
                 .foregroundStyle(.white.opacity(0.55))
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .center)
     }

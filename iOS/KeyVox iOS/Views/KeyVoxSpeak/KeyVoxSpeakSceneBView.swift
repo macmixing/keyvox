@@ -51,10 +51,12 @@ struct KeyVoxSpeakSceneBView: View {
                             Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.")
                                 .font(.appFont(35, variant: .medium))
                                 .foregroundStyle(.white)
+                                .fixedSize(horizontal: false, vertical: true)
 
                             Text(isUnlockContext ? String(localized: "All of this. No daily cap.", comment: "Subtitle on the KeyVox Speak unlock page: unlocking removes the daily limit.") : String(localized: "It's everywhere you are.", comment: "Subtitle on the KeyVox Speak page listing the ways to start Speak."))
                                 .font(.appFont(18, variant: .light))
                                 .foregroundStyle(.white.opacity(0.7))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                     }
@@ -74,6 +76,7 @@ struct KeyVoxSpeakSceneBView: View {
                     Text("Speak currently supports English only.", comment: "Note on the KeyVox Speak page about language support. Speak is a brand name and stays in English.")
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.yellow.opacity(0.7))
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 10)
                         .opacity(disclosureOpacity)
@@ -108,6 +111,7 @@ struct KeyVoxSpeakSceneBView: View {
                 Text(method.title)
                     .font(.appFont(17, variant: .medium))
                     .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(method.subtitle)
                     .font(.appFont(15, variant: .light))
