@@ -3,6 +3,33 @@
 This project is primarily licensed under MIT for source code (see [our license](https://github.com/macmixing/keyvox/blob/main/LICENSE.md)).
 Third-party components, data, and fonts remain under their original licenses.
 
+## Overview
+
+This repository includes third-party components and data that are **not**
+licensed under this repository's MIT terms and remain under their original
+licenses.
+
+Notable third-party items include:
+
+- `whisper.cpp` (MIT)
+- OpenAI Whisper code/model weights (MIT)
+- NVIDIA `parakeet-tdt-0.6b-v3` model artifacts downloaded by the app (CC BY 4.0), using Apple-platform Core ML artifacts distributed via FluidInference
+- Kyutai `pocket-tts` model artifacts, voice prompts, and tokenizer model downloaded by the app for PocketTTS playback (CC BY 4.0), using Apple-platform Core ML artifacts distributed via FluidInference
+- `llama.cpp` / ggml local inference runtime (MIT)
+- Qwen `Qwen2.5-0.5B-Instruct` model artifact downloaded by the app for local Vibes rewrite inference (Apache License 2.0)
+- KeyVox-trained Vibes LoRA adapter artifacts bundled in `Packages/KeyVoxVibesAdapters`; these are product-specific model adapter assets for Qwen-based local Vibes rewriting and are excluded from this repository's MIT source-code license (see `TRADEMARK.md`)
+- Pronunciation data derived from CMUdict (BSD-2-Clause style notice/disclaimer)
+- Pronunciation data derived from SCOWL (custom permissive notice text)
+- Swift perceptron inference adapted from NLTK 3.9.1 and its optional English
+  model assets (MIT)
+- Princeton WordNet 3.0 lexical indexes (WordNet 3.0 License)
+- Wiktionary-derived dictation phrase lists bundled in `Packages/KeyVoxLinguistics` (CC BY-SA 4.0); these three data files are excluded from this repository's MIT source-code license
+- Medical Subject Headings (MeSH) 2026 terms in a dictation phrase list, courtesy of the U.S. National Library of Medicine (NLM terms and conditions)
+- Kanit font (`OFL-1.1`)
+
+Pronunciation data notices are in
+`Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/LICENSES.md`.
+
 ### Optional perceptron linguistic inference
 
 - The Swift inference feature schema adapts the specifically MIT-licensed
