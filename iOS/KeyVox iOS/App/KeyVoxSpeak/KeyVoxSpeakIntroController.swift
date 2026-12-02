@@ -8,16 +8,20 @@ final class KeyVoxSpeakIntroController: ObservableObject {
 
     private let defaults: UserDefaults
     private let forcePresentation: Bool
+    private let isSharedModelInstalled: () -> Bool
+    private let presentationDelayNanoseconds: UInt64
     private var pendingPresentationTask: Task<Void, Never>?
-
-    private let presentationDelayNanoseconds: UInt64 = 1_500_000_000
 
     init(
         defaults: UserDefaults,
-        forcePresentation: Bool = false
+        forcePresentation: Bool = false,
+        isSharedModelInstalled: @escaping () -> Bool = { false },
+        presentationDelayNanoseconds: UInt64 = 1_500_000_000
     ) {
         self.defaults = defaults
         self.forcePresentation = forcePresentation
+        self.isSharedModelInstalled = isSharedModelInstalled
+        self.presentationDelayNanoseconds = presentationDelayNanoseconds
         self.isPresented = false
         self.introPresentation = .full
     }
@@ -33,8 +37,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         isShowingReturnToHost: Bool
     ) {
         if forcePresentation {
-            introPresentation = .full
-            isPresented = true
+            presentForcedIntroIfNeeded()
             return
         }
 
@@ -63,12 +66,11 @@ final class KeyVoxSpeakIntroController: ObservableObject {
 
     func schedulePresentationIfEligible() {
         if forcePresentation {
-            introPresentation = .full
-            isPresented = true
+            presentForcedIntroIfNeeded()
             return
         }
 
-        guard isAutomaticPresentationEligible else { return }
+        guard automaticPresentation != nil else { return }
         guard isPresented == false else { return }
         guard pendingPresentationTask == nil else { return }
 
@@ -76,10 +78,9 @@ final class KeyVoxSpeakIntroController: ObservableObject {
             guard let self else { return }
             try? await Task.sleep(nanoseconds: self.presentationDelayNanoseconds)
             guard Task.isCancelled == false else { return }
-            guard hasSeenIntro == false else { return }
-            guard hasUsedKeyVoxSpeak == false else { return }
+            guard let automaticPresentation else { return }
 
-            introPresentation = .full
+            introPresentation = automaticPresentation
             isPresented = true
             pendingPresentationTask = nil
         }
@@ -111,12 +112,16 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         cancelPendingPresentation()
         defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
         defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+        if isPresented {
+            markPasteSetupSeenIfPresented()
+        }
         isPresented = false
     }
 
     func dismiss() {
         cancelPendingPresentation()
         defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+        markPasteSetupSeenIfPresented()
         isPresented = false
     }
 
@@ -127,13 +132,62 @@ final class KeyVoxSpeakIntroController: ObservableObject {
     }
 
     var wantsPresentationOnEligibleLaunch: Bool {
-        (shouldShowOnNextEligibleLaunch || isAutomaticPresentationEligible)
+        let wantsFullIntro = (shouldShowOnNextEligibleLaunch || isAutomaticPresentationEligible)
             && hasSeenIntro == false
             && hasUsedKeyVoxSpeak == false
+        return wantsFullIntro || isFasterIntroEligible
+    }
+
+    /// People who already set up Speak see what changed once; anyone who has not been
+    /// through the Speak intro yet gets the full intro instead.
+    var isFasterIntroEligible: Bool {
+        settleFasterIntroAudienceIfNeeded()
+        return hasSeenFasterIntro == false
+            && (hasSeenIntro || hasUsedKeyVoxSpeak)
+            && isSharedModelInstalled()
+    }
+
+    /// Settled once, the first time this version asks: only people who already had Speak set
+    /// up, with its engine installed, are told it got faster. Anyone else, a new install
+    /// included, never gets that sheet, even after setting Speak up later.
+    private func settleFasterIntroAudienceIfNeeded() {
+        guard defaults.object(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro) == nil else { return }
+        let hadSpeakSetUp = (hasSeenIntro || hasUsedKeyVoxSpeak) && isSharedModelInstalled()
+        defaults.set(hadSpeakSetUp == false, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
+    }
+
+    /// A sheet already open, such as one the user left for Settings, keeps its own pages.
+    private func presentForcedIntroIfNeeded() {
+        guard isPresented == false else { return }
+        introPresentation = .full
+        isPresented = true
+    }
+
+    private var automaticPresentation: KeyVoxSpeakSheetView.IntroPresentation? {
+        if isAutomaticPresentationEligible {
+            return .full
+        }
+
+        if isFasterIntroEligible {
+            return .fasterIntroduction
+        }
+
+        return nil
+    }
+
+    /// The faster sheet ends on the paste page too, so anyone who has been through the
+    /// paste page never needs the faster sheet afterwards.
+    private func markPasteSetupSeenIfPresented() {
+        guard introPresentation.displayedScenes.contains(.paste) else { return }
+        defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
     }
 
     private var hasSeenIntro: Bool {
         defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+    }
+
+    private var hasSeenFasterIntro: Bool {
+        defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
     }
 
     private var hasUsedKeyVoxSpeak: Bool {

@@ -4042,41 +4042,6 @@
         }
       }
     },
-    "Don't forget: Fast Mode starts speaking ~%@ faster." : {
-      "comment" : "Hint on the KeyVox Speak setup page about the Fast Mode option. The placeholder is the approximate speedup, already formatted as a percentage.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denk dran: Im Schnellmodus beginnt das Vorlesen ~%@ schneller."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No lo olvides: el modo rápido empieza a hablar ~%@ más rápido."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No lo olvides: el modo rápido empieza a hablar ~%@ más rápido."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "N’oubliez pas : le Mode rapide commence à parler ~%@ plus vite."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "N’oubliez pas : le Mode rapide commence à parler ~%@ plus vite."
-          }
-        }
-      }
-    },
     "Don’t worry, you’ll only have to" : {
       "comment" : "First line of a two-line message on the swipe back screen; the second line is \"do this once per session.\"",
       "localizations" : {
@@ -5565,76 +5530,6 @@
         }
       }
     },
-    "Fast Mode Available" : {
-      "comment" : "Title of the card on the KeyVox Speak page about the Fast Mode option.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Schnellmodus verfügbar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido disponible"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido disponible"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide disponible"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide disponible"
-          }
-        }
-      }
-    },
-    "Fast Mode Included" : {
-      "comment" : "Benefit title on the KeyVox Speak unlock page.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Schnellmodus inklusive"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido incluido"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido incluido"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide inclus"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide inclus"
-          }
-        }
-      }
-    },
     "Finalizing install" : {
       "comment" : "Dictation model install progress step.",
       "localizations" : {
@@ -6261,6 +6156,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dans la liste des claviers, choisissez KeyVox."
+          }
+        }
+      }
+    },
+    "In “Paste from Other Apps,” choose “Allow.”" : {
+      "comment" : "Caption under the KeyVox Speak video that shows the Paste from Other Apps setting, shown in place of the video's English words. Use Apple's official names for Paste from Other Apps and Allow in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle unter „Aus anderen Apps einsetzen“ die Option „Erlauben“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En “Pegar desde otras apps”, elige “Permitir”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En “Pegar desde otras apps”, elige “Permitir”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans « Coller depuis d’autres apps », choisissez « Autoriser »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans « Coller à partir d’autres apps », choisissez « Autoriser »."
           }
         }
       }
@@ -10306,7 +10236,7 @@
       }
     },
     "Open Settings" : {
-      "comment" : "Button in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding microphone step that opens the app's page in Settings after permission was denied. Use Apple's official name for Settings in this language.",
+      "comment" : "Button in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.\nButton on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding microphone step that opens the app's page in Settings after permission was denied. Use Apple's official name for Settings in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11850,6 +11780,41 @@
         }
       }
     },
+    "Set “Paste from Other Apps” to “Allow” in KeyVox’s settings, and Speak reads what you copy without asking every time." : {
+      "comment" : "Body of the KeyVox Speak page that shows how to allow pasting from other apps. Use Apple's official names for Paste from Other Apps and Allow in this language. KeyVox and Speak are brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stelle in den KeyVox-Einstellungen „Aus anderen Apps einsetzen“ auf „Erlauben“ und Speak liest vor, was du kopierst, ohne jedes Mal zu fragen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cambia “Pegar desde otras apps” a “Permitir” en los ajustes de KeyVox y Speak leerá lo que copies sin preguntar cada vez."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cambia “Pegar desde otras apps” a “Permitir” en la configuración de KeyVox y Speak leerá lo que copies sin preguntar cada vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Définissez « Coller depuis d’autres apps » sur « Autoriser » dans les réglages de KeyVox, et Speak lit ce que vous copiez sans demander à chaque fois."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Définissez « Coller à partir d’autres apps » sur « Autoriser » dans les réglages de KeyVox, et Speak lit ce que vous copiez sans demander chaque fois."
+          }
+        }
+      }
+    },
     "Settings" : {
       "comment" : "Name of the app's Settings tab, used as its screen title.",
       "localizations" : {
@@ -12196,6 +12161,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ignorer"
+          }
+        }
+      }
+    },
+    "Skip the Paste Prompt" : {
+      "comment" : "Title of the KeyVox Speak page that shows how to allow pasting from other apps in Settings, so iOS stops asking for permission each time Speak reads copied text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Einsetzen ohne Nachfrage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Evita el aviso al pegar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Evita el aviso al pegar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éviter la demande de collage"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éviter la demande de collage"
           }
         }
       }
@@ -12595,6 +12595,41 @@
         }
       }
     },
+    "Speak Is Way Faster" : {
+      "comment" : "Title of the KeyVox Speak page telling people who already use Speak that it now starts much faster. Speak is the KeyVox Speak brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak ist viel schneller"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak es mucho más rápido"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak es mucho más rápido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak est bien plus rapide"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak est bien plus rapide"
+          }
+        }
+      }
+    },
     "Speak Now" : {
       "comment" : "Button on the last KeyVox Speak intro page that closes the intro and starts Speak.",
       "localizations" : {
@@ -12626,6 +12661,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lancer Speak"
+          }
+        }
+      }
+    },
+    "Speak now starts talking in seconds, even on long text, and keeps going wherever you are." : {
+      "comment" : "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster and keeps playing after they leave the app. Speak is the KeyVox Speak brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak beginnt jetzt in Sekunden mit dem Vorlesen, selbst bei langen Texten, und läuft weiter, wo immer du bist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez."
           }
         }
       }
@@ -12735,6 +12805,41 @@
         }
       }
     },
+    "Speaks almost as soon as you tap." : {
+      "comment" : "Benefit description on the KeyVox Speak unlock page, under the title Starts in Seconds.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Vorlesen beginnt fast sofort nach dem Antippen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak habla casi en cuanto tocas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak habla casi en cuanto tocas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La lecture démarre presque dès que vous touchez."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La lecture démarre presque dès que vous touchez."
+          }
+        }
+      }
+    },
     "Start KeyVox Speak" : {
       "localizations" : {
         "de" : {
@@ -12838,6 +12943,41 @@
         }
       }
     },
+    "Starts in Seconds" : {
+      "comment" : "Benefit title on the KeyVox Speak unlock page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Startet in Sekunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Empieza en segundos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Empieza en segundos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarre en quelques secondes"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarre en quelques secondes"
+          }
+        }
+      }
+    },
     "Starts or stops KeyVox dictation without opening the app." : {
       "localizations" : {
         "de" : {
@@ -12868,76 +13008,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Démarre ou arrête la dictée KeyVox sans ouvrir l’app."
-          }
-        }
-      }
-    },
-    "Starts speaking ~%@ faster with one tap." : {
-      "comment" : "Benefit description on the KeyVox Speak unlock page for Fast Mode. The placeholder is the approximate speedup, already formatted as a percentage.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einem Tippen beginnt das Vorlesen ~%@ schneller."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido con un solo toque."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido con un solo toque."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite d’un simple toucher."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite d’un simple toucher."
-          }
-        }
-      }
-    },
-    "Starts speaking ~%@ faster. Toggle in the toolbar." : {
-      "comment" : "Description of the Fast Mode card on the KeyVox Speak page. The placeholder is the approximate speedup, already formatted as a percentage.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Vorlesen beginnt ~%@ schneller. In der Symbolleiste umschalten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido. Actívalo en la barra de herramientas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido. Actívalo en la barra de herramientas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite. Activez-le dans la barre d’outils."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite. Activez-le dans la barre d’outils."
           }
         }
       }

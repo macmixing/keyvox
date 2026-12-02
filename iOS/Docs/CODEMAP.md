@@ -321,6 +321,8 @@ iOS/
 │   │   ├── Kanit-Light.ttf
 │   │   ├── Kanit-Medium.ttf
 │   │   ├── KeyVoxProducts.storekit
+│   │   ├── KeyVoxSpeak/
+│   │   │   └── PasteFromOtherApps.mov
 │   │   ├── KeyboardLanguages/
 │   │   │   └── LanguageSwitchHint.mov
 │   │   ├── Localizable.xcstrings
@@ -430,9 +432,11 @@ iOS/
 │   │   │       ├── TTSReplayScrubber.swift
 │   │   │       └── TTSTransportProgressRing.swift
 │   │   ├── KeyVoxSpeak/
-│   │   │   ├── KeyVoxSpeakFastModeSpeedup.swift
+│   │   │   ├── KeyVoxSpeakFasterSceneView.swift
 │   │   │   ├── KeyVoxSpeakIntroSheetView.swift
 │   │   │   ├── KeyVoxSpeakInstallCardView.swift
+│   │   │   ├── KeyVoxSpeakPageTitleTextSize.swift
+│   │   │   ├── KeyVoxSpeakPasteSceneView.swift
 │   │   │   ├── KeyVoxSpeakSceneAView.swift
 │   │   │   ├── KeyVoxSpeakSceneBView.swift
 │   │   │   ├── KeyVoxSpeakSceneCView.swift
@@ -717,6 +721,7 @@ iOS/
 │   │   │   ├── KeyboardLetterLayoutNameTests.swift
 │   │   │   └── KeyboardTypingLanguageSelectionTests.swift
 │   │   ├── KeyVoxSessionLiveActivityCoordinatorTests.swift
+│   │   ├── KeyVoxSpeakIntroControllerTests.swift
 │   │   ├── KeyVoxURLRouterTests.swift
 │   │   ├── KeyVoxURLRouteTests.swift
 │   │   ├── KeyVoxVibesAccessMatrixTests.swift
@@ -1234,7 +1239,10 @@ Packages/
   - Isolated update module for App Store release lookup, policy-manifest fetch, version comparison, cached decision state, cold-launch reminder behavior, and App Store opening.
 - `KeyVox iOS/App/KeyVoxSpeak/KeyVoxSpeakIntroController.swift`
   - App-owned post-onboarding KeyVox Speak intro owner.
-  - Tracks whether the intro has been seen, whether the user has already used KeyVox Speak organically, the eligible-open counter for delayed presentation, and the development-only force-presentation path.
+  - Tracks whether the intro has been seen, whether the user has already used KeyVox Speak organically, the deferred next-eligible-launch flag, and the development-only force-presentation path (which always presents the full intro).
+  - Presents the full intro (`IntroPresentation.full`) to people who have neither seen the intro nor used Speak; otherwise presents the one-time `IntroPresentation.fasterIntroduction` sheet when the shared Speak engine is installed (read through an injected closure backed by `PocketTTSModelManager`) and the faster intro has not been seen. Both use the same delayed automatic-presentation slot.
+  - Settles the faster intro's audience once, the first time this version asks: anyone who had not seen the intro or used Speak with the engine installed is marked as having seen it, so people who set up Speak later never get it. A forced intro never replaces the pages of a sheet that is already open.
+  - Marks the faster intro seen whenever a presentation that includes the paste scene is finished or dismissed, so people who go through the new setup never get the faster sheet later.
   - Presents the KeyVox Speak help sheet through `KeyVoxSpeakFlowRules.helpPresentation` for both the Home help action and the keyboard's Speak setup route.
 - `KeyVox iOS/App/KeyVoxSpeak/TTSPurchaseController.swift`
   - App-owned one-time unlock and daily-usage owner for copied-text playback.
@@ -1256,6 +1264,8 @@ Packages/
   - Shared StoreKit non-consumable loading, purchase, restore, and entitlement abstraction used by both KeyVox Speak and KeyVox Vibes purchase controllers.
 - `KeyVox iOS/App/Presentation/KeyVoxSpeakFlowRules.swift`
   - Pure scene-selection and scene-fallback rules shared by the intro sheet, unlock sheet, and the Home help presentation path so branch coverage stays deterministic in tests.
+  - Every help presentation ends on the paste scene. When the setup scene is hidden after the voice becomes ready, the selection moves to the next scene still shown (the paste scene) before falling back to scene B.
+  - Decides when the paste scene's bottom button opens Settings (until the person returns from Settings) and which scene's finishing action the last page uses (the last scene before the paste scene).
 - `KeyVox iOS/App/Presentation/InlineWarningRules.swift`
   - Pure warning-visibility rules shared by onboarding, KeyVox Speak setup, Home copied-text playback, and Settings install surfaces so Wi-Fi warning coverage stays deterministic in iOS tests.
 - `KeyVox iOS/App/Presentation/ApproximateDownloadSize.swift`
@@ -1382,7 +1392,7 @@ Packages/
 - `KeyVox iOS/App/iCloud/UserDefaultsKeys.swift`
   - Includes onboarding language completion/selection, pending Dictation Shortcut setup, and one-time Shortcut guide handled-state keys.
   - Includes the app-owned cached TTS unlock state plus the local day token and free-speak usage count used by the phase-one copied-text playback gate.
-  - Also includes the post-onboarding KeyVox Speak intro keys for seen-state, feature-used state, the delayed eligible-open counter, and the app-owned cached update decision keys used for cold-launch reminders.
+  - Also includes the post-onboarding KeyVox Speak intro keys for seen-state, feature-used state, the deferred next-eligible-launch flag, the one-time faster-intro seen-state, and the app-owned cached update decision keys used for cold-launch reminders.
   - Also includes the KeyVox Vibes style-selection keys used by both `AppSettingsStore` and the keyboard extension's Vibes selector.
   - Also includes the shared Compact Keys availability and active-mode keys, the Split Keyboard setting and whether the user left the keyboard split or joined, and the keyboard theme key used by the containing app and keyboard extension.
   - Also includes the keyboard's typing languages in space-bar order and the letter layout chosen for each, written by the containing app.
@@ -1797,10 +1807,12 @@ Packages/
   - Non-dismissable legal notices sheet with the shared top-right close affordance, rendering the bundled repo-root `THIRD_PARTY_NOTICES.md` markdown inside app-styled readable text.
 - `KeyVox iOS/Views/KeyVoxSpeak/`
   - Dedicated feature folder for the shared KeyVox Speak presentation surface.
-  - `KeyVoxSpeakSheetView.swift` owns the shared shell, pager state, pinned bottom CTA area, unlock action, restore action, mode-specific chrome, and sheet-level download confirmation overlay so pinned controls are covered while confirmation is active.
-  - `KeyVoxSpeakSceneAView.swift`, `KeyVoxSpeakSceneBView.swift`, and `KeyVoxSpeakSceneCView.swift` own the three swipeable pages, matching the onboarding-scene split pattern. Scene C requests setup downloads through the sheet-owned confirmation path instead of starting downloads directly.
+  - `KeyVoxSpeakSheetView.swift` owns the shared shell, pager state, the app's yellow `AppPageIndicator` page dots in place of the system page dots (shown when more than one page is displayed; tapping a dot jumps to that page), pinned bottom CTA area, unlock action, restore action, mode-specific chrome, and sheet-level download confirmation overlay so pinned controls are covered while confirmation is active.
+  - `KeyVoxSpeakSceneAView.swift`, `KeyVoxSpeakSceneBView.swift`, and `KeyVoxSpeakSceneCView.swift` own the intro and setup pages, matching the onboarding-scene split pattern. Scene B's header puts the Speak icon beside the title while the title and subtitle each fit on one line there, and above it otherwise. Scene C requests setup downloads through the sheet-owned confirmation path instead of starting downloads directly.
+  - `KeyVoxSpeakPageTitleTextSize.swift` caps how far the Speak pages' large titles grow with the person's text size, so a title word never breaks across lines; other text keeps growing.
+  - `KeyVoxSpeakPasteSceneView.swift` owns the paste page that shows how to set Paste from Other Apps to Allow, with the `PasteFromOtherApps` looping video (its aspect ratio lives in one named constant), a placeholder card until the video is ready, and the translated caption when `SetupVideoCaption.isShown`. The sheet owns its Open Settings action and switches the button to the flow's finishing action after the person returns from Settings.
+  - `KeyVoxSpeakFasterSceneView.swift` owns the page that tells people who already set up Speak that it is now much faster.
   - `KeyVoxSpeakUnlockScene.swift` owns the shared unlock-mode scene model so unlock copy and CTA rules stay centralized across wrappers.
-  - `KeyVoxSpeakFastModeSpeedup.swift` owns the Fast Mode speedup the Speak pages quote, formatted as a percentage for the current language.
   - `KeyVoxSpeakInstallCardView.swift` owns the shared PocketTTS setup card used by scene C, including shared-model install, featured-voice install, progress, and repair actions, in one card with a full-width action button at the bottom. It requests a combined engine-plus-voice confirmation only when the shared Speak engine is missing, otherwise it requests the voice-only confirmation.
   - `KeyVoxSpeakIntroSheetView.swift` is the thin post-onboarding intro wrapper around the shared sheet.
   - `TTSUnlockSheetView.swift` is the thin unlock-mode wrapper around the same shared sheet for Home and Settings purchase entry points.
