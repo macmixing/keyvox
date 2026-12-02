@@ -235,6 +235,7 @@ struct TTSPlaybackCoordinatorLiveSeekTests {
 
 private final class LiveSeekStubAudioSession: TTSPlaybackAudioSessionControlling {
     var currentOutputPortTypes: [AVAudioSession.Port] = []
+    let ioBufferDuration: TimeInterval = 0
 
     func setCategory(
         _ category: AVAudioSession.Category,

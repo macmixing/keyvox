@@ -189,10 +189,7 @@ extension TTSManager {
         resetPreparationState()
         if shouldAutoplay {
             Task { @MainActor [weak self] in
-                await self?.playbackCoordinator.replayLastPlayback(
-                    startingAtSample: sampleOffset,
-                    shouldAutoplay: true
-                )
+                await self?.playbackCoordinator.seekReplay(toSampleOffset: sampleOffset)
             }
             return
         }

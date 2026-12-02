@@ -228,7 +228,12 @@ extension TTSPlaybackCoordinator {
                 "Scheduling buffer chunk=\(chunkIndex.map { String($0 + 1) } ?? "-") chunkID=\(chunkDebugID) sampleCount=\(sampleCount) queuedBuffers=\(queuedBufferCount) queuedSeconds=\(String(format: "%.3f", queuedSeconds))"
             )
         }
-        playerNode.scheduleBuffer(buffer) { [weak self] in
+        let placement = seekHandoverPlacementForNextBuffer(sampleCount: sampleCount)
+        playerNode.scheduleBuffer(
+            buffer,
+            at: placement.map { AVAudioTime(sampleTime: $0.playerSampleTime, atRate: playbackFormat.sampleRate) },
+            options: placement?.takesOver == true ? .interrupts : []
+        ) { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 guard self.playbackSessionID == sessionID,

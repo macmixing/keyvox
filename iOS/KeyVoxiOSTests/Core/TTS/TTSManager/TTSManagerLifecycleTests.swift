@@ -469,6 +469,7 @@ private final class StubTTSPurchaseGate: TTSPurchaseGating {
 
 private final class StubTTSPlaybackAudioSession: TTSPlaybackAudioSessionControlling {
     var currentOutputPortTypes: [AVAudioSession.Port] = []
+    let ioBufferDuration: TimeInterval = 0
 
     func setCategory(
         _ category: AVAudioSession.Category,

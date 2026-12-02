@@ -12,7 +12,7 @@ extension TTSPlaybackCoordinator {
             return replayPausedSampleOffset
         }
 
-        let currentOffset = replayStartSampleOffset + Int(playerTime.sampleTime)
+        let currentOffset = replayStartSampleOffset + playedSampleCount(atPlayerSampleTime: playerTime.sampleTime)
         return min(max(0, currentOffset), replayablePlaybackSamples.count)
     }
 
@@ -169,7 +169,7 @@ extension TTSPlaybackCoordinator {
             let playedSamples = max(0, totalScheduledSampleCount - queuedSampleCount)
             return min(playedSamples, currentPlaybackProgressDenominator)
         }
-        let playedSamples = liveSeekBaseSampleOffset + max(0, Int(playerTime.sampleTime))
+        let playedSamples = liveSeekBaseSampleOffset + playedSampleCount(atPlayerSampleTime: playerTime.sampleTime)
         return min(playedSamples, currentPlaybackProgressDenominator)
     }
 

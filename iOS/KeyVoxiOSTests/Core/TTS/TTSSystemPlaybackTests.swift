@@ -382,6 +382,7 @@ private final class SpyPlaybackAudioSession: TTSPlaybackAudioSessionControlling 
     }
 
     var currentOutputPortTypes: [AVAudioSession.Port] = []
+    let ioBufferDuration: TimeInterval = 0
     private(set) var activeCalls: [ActiveCall] = []
     private(set) var policyCategoryCalls: [PolicyCategoryCall] = []
     private(set) var plainCategoryCalls: [(category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)] = []

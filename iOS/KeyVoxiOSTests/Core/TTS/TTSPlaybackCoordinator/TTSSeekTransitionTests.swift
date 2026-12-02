@@ -25,4 +25,13 @@ struct TTSSeekTransitionTests {
     @Test func theTransitionIsTenMilliseconds() {
         #expect(TTSSeekTransition.sampleCount(sampleRate: 24_000) == 240)
     }
+
+    @Test func theHandoverLeadCoversWholeRenderPeriods() {
+        let renderPeriodSeconds = 1_024.0 / 48_000
+        let renderPeriodSampleCount = 512
+
+        let lead = TTSSeekTransition.handoverLeadSampleCount(sampleRate: 24_000, renderPeriodSeconds: renderPeriodSeconds)
+
+        #expect(lead == Int(Double(renderPeriodSampleCount) * TTSSeekTransition.handoverLeadRenderPeriodCount))
+    }
 }

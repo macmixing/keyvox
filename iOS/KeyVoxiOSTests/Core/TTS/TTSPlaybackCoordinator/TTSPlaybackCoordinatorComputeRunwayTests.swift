@@ -282,6 +282,7 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
 
 private final class ComputeRunwayStubAudioSession: TTSPlaybackAudioSessionControlling {
     var currentOutputPortTypes: [AVAudioSession.Port] = []
+    let ioBufferDuration: TimeInterval = 0
 
     func setCategory(
         _ category: AVAudioSession.Category,

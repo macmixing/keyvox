@@ -48,7 +48,9 @@ extension TTSPlaybackCoordinator {
     /// Moves live playback to a sample of the audio generated so far, no further than the
     /// seekable end, and keeps scheduling the frames still to come after it.
     ///
-    /// The player node restarts from the kept samples. A paused playback stays paused.
+    /// Running playback hands over to the kept samples without stopping the player node, so the
+    /// waveform is never cut. A paused playback stays paused; its player node restarts from the
+    /// kept samples.
     @discardableResult
     func seekLivePlayback(toSampleOffset targetSampleOffset: Int) -> Bool {
         guard supportsLiveSeek else { return false }
@@ -61,18 +63,20 @@ extension TTSPlaybackCoordinator {
             "Live seek requested=\(targetSampleOffset) sampleOffset=\(sampleOffset) generated=\(activePlaybackSamples.count) requiredRunway=\(liveSeekRequiredRunwaySampleCount) paused=\(isPaused)"
         )
 
-        let fadingOut = audibleSamplesForSeekTransition()
-        // Drop what the player node holds; the buffers it drops no longer count once stopped.
+        // The buffers the player node holds no longer count once the seek replaces them.
         scheduledBufferGenerationID = UUID()
-        playerNode.stop()
+        let fadingOut = beginSeekHandover()
+        if fadingOut == nil {
+            stopPlayerNodeForLiveSeek()
+        }
         queuedBufferCount = 0
         queuedSampleCount = 0
         totalScheduledSampleCount = sampleOffset
         liveSeekBaseSampleOffset = sampleOffset
 
-        guard scheduleKeptSamples(from: sampleOffset, fadingOut: fadingOut) else { return false }
+        guard scheduleKeptSamples(from: sampleOffset, fadingOut: fadingOut ?? []) else { return false }
 
-        if isPaused == false {
+        if fadingOut == nil, isPaused == false {
             restartPlayerNodeAfterLiveSeek()
         }
         emitPlaybackProgress()
@@ -101,6 +105,17 @@ extension TTSPlaybackCoordinator {
             cursor = end
         }
         return true
+    }
+
+    /// Drops what the player node holds while nothing is playing. A paused engine still holds
+    /// the last moment of the audio it rendered and would play it on resume, so it stops too;
+    /// resume starts it again.
+    private func stopPlayerNodeForLiveSeek() {
+        playerNode.stop()
+        seekHandover = nil
+        if isPaused {
+            audioEngine.stop()
+        }
     }
 
     private func restartPlayerNodeAfterLiveSeek() {

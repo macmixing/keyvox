@@ -5,6 +5,8 @@ import UIKit
 
 protocol TTSPlaybackAudioSessionControlling: AnyObject {
     var currentOutputPortTypes: [AVAudioSession.Port] { get }
+    /// The length of one render period of the audio output.
+    var ioBufferDuration: TimeInterval { get }
 
     func setCategory(
         _ category: AVAudioSession.Category,
@@ -96,10 +98,12 @@ final class TTSPlaybackCoordinator {
     var synthesisComputeMeter = TTSSynthesisComputeMeter()
     /// The compute runway the latest measured frame of such a synthesis asks for.
     var latestComputeRunwaySampleCount = 0
-    /// Where in the generated audio the player node's own sample clock started counting, moved
-    /// by a live seek.
+    /// The sample of the generated audio that live playback counts on from: the start, or where
+    /// the latest live seek landed.
     var liveSeekBaseSampleOffset = 0
-    /// Tells the buffers scheduled since the latest live seek apart from the ones it dropped.
+    /// The latest seek that running playback handed over to, until the player node stops.
+    var seekHandover: TTSSeekHandover?
+    /// Tells the buffers scheduled since the latest seek apart from the ones it replaced.
     var scheduledBufferGenerationID = UUID()
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
