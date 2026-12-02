@@ -345,7 +345,7 @@ struct KeyVoxSpeakSheetView: View {
     }
 
     private func selectPage(at index: Int) {
-        guard displayedScenes.indices.contains(index) else { return }
+        guard displayedScenes.indices.contains(index), displayedScenes[index] != selectedScene else { return }
         advanceIntro(to: displayedScenes[index])
     }
 
