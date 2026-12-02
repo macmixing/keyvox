@@ -15,7 +15,6 @@ struct KeyVoxSpeakSceneCView: View {
     @State private var installCardOpacity: Double = 0
     @State private var installCardOffset: CGFloat = 18
     @State private var stepRevealProgress: Int = 0
-    @State private var fastModeHintOpacity: Double = 0
     @State private var footerOpacity: Double = 0
     @State private var animationTask: Task<Void, Never>?
     @State private var hasAnimated = false
@@ -71,10 +70,6 @@ struct KeyVoxSpeakSceneCView: View {
                         .opacity(footerOpacity)
                         .padding(.top, 12)
 
-                    fastModeHint
-                        .opacity(fastModeHintOpacity)
-                        .padding(.top, 10)
-
                     Spacer(minLength: 48)
                 }
                 .frame(maxWidth: .infinity, minHeight: geometry.size.height)
@@ -117,19 +112,6 @@ struct KeyVoxSpeakSceneCView: View {
         return String(localized: "Install \(Self.featuredVoice.displayName) and KeyVox will take care of everything under the hood.", comment: "Hint on the KeyVox Speak setup page before anything is installed. KeyVox is a brand name and stays in English. The placeholder is the voice name, which stays in English.")
     }
 
-    private var fastModeHint: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "bolt.fill")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.yellow.opacity(0.8))
-
-            Text("Don't forget: Fast Mode starts speaking ~\(KeyVoxSpeakFastModeSpeedup.formattedPercent) faster.", comment: "Hint on the KeyVox Speak setup page about the Fast Mode option. The placeholder is the approximate speedup, already formatted as a percentage.")
-                .font(.appFont(15, variant: .light))
-                .foregroundStyle(.white.opacity(0.55))
-        }
-        .frame(maxWidth: .infinity, alignment: .center)
-    }
-
     private var setupHint: some View {
         HStack(spacing: 8) {
             Image(systemName: pocketTTSReadyForAlba ? "house.circle.fill" : "arrow.forward.circle.fill")
@@ -152,7 +134,6 @@ struct KeyVoxSpeakSceneCView: View {
         installCardOpacity = 0
         installCardOffset = 18
         stepRevealProgress = 0
-        fastModeHintOpacity = 0
         footerOpacity = 0
 
         animationTask = Task { @MainActor in
@@ -185,13 +166,6 @@ struct KeyVoxSpeakSceneCView: View {
 
             withAnimation(.easeOut(duration: 0.4)) {
                 footerOpacity = 1
-            }
-
-            try? await Task.sleep(for: .seconds(0.15))
-            guard !Task.isCancelled else { return }
-
-            withAnimation(.easeOut(duration: 0.35)) {
-                fastModeHintOpacity = 1
             }
         }
     }

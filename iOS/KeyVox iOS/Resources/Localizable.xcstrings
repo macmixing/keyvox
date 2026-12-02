@@ -4042,41 +4042,6 @@
         }
       }
     },
-    "Don't forget: Fast Mode starts speaking ~%@ faster." : {
-      "comment" : "Hint on the KeyVox Speak setup page about the Fast Mode option. The placeholder is the approximate speedup, already formatted as a percentage.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denk dran: Im Schnellmodus beginnt das Vorlesen ~%@ schneller."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No lo olvides: el modo rápido empieza a hablar ~%@ más rápido."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No lo olvides: el modo rápido empieza a hablar ~%@ más rápido."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "N’oubliez pas : le Mode rapide commence à parler ~%@ plus vite."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "N’oubliez pas : le Mode rapide commence à parler ~%@ plus vite."
-          }
-        }
-      }
-    },
     "Don’t worry, you’ll only have to" : {
       "comment" : "First line of a two-line message on the swipe back screen; the second line is \"do this once per session.\"",
       "localizations" : {
@@ -5561,76 +5526,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Échec de la lecture."
-          }
-        }
-      }
-    },
-    "Fast Mode Available" : {
-      "comment" : "Title of the card on the KeyVox Speak page about the Fast Mode option.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Schnellmodus verfügbar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido disponible"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido disponible"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide disponible"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide disponible"
-          }
-        }
-      }
-    },
-    "Fast Mode Included" : {
-      "comment" : "Benefit title on the KeyVox Speak unlock page.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Schnellmodus inklusive"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido incluido"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modo rápido incluido"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide inclus"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mode rapide inclus"
           }
         }
       }
@@ -12735,6 +12630,9 @@
         }
       }
     },
+    "Speaks almost as soon as you tap." : {
+      "comment" : "Benefit description on the KeyVox Speak unlock page, under the title Starts in Seconds."
+    },
     "Start KeyVox Speak" : {
       "localizations" : {
         "de" : {
@@ -12838,6 +12736,9 @@
         }
       }
     },
+    "Starts in Seconds" : {
+      "comment" : "Benefit title on the KeyVox Speak unlock page."
+    },
     "Starts or stops KeyVox dictation without opening the app." : {
       "localizations" : {
         "de" : {
@@ -12868,76 +12769,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Démarre ou arrête la dictée KeyVox sans ouvrir l’app."
-          }
-        }
-      }
-    },
-    "Starts speaking ~%@ faster with one tap." : {
-      "comment" : "Benefit description on the KeyVox Speak unlock page for Fast Mode. The placeholder is the approximate speedup, already formatted as a percentage.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit einem Tippen beginnt das Vorlesen ~%@ schneller."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido con un solo toque."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido con un solo toque."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite d’un simple toucher."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite d’un simple toucher."
-          }
-        }
-      }
-    },
-    "Starts speaking ~%@ faster. Toggle in the toolbar." : {
-      "comment" : "Description of the Fast Mode card on the KeyVox Speak page. The placeholder is the approximate speedup, already formatted as a percentage.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Vorlesen beginnt ~%@ schneller. In der Symbolleiste umschalten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido. Actívalo en la barra de herramientas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empieza a hablar un ~%@ más rápido. Actívalo en la barra de herramientas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite. Activez-le dans la barre d’outils."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commence à parler ~%@ plus vite. Activez-le dans la barre d’outils."
           }
         }
       }
