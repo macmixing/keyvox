@@ -140,6 +140,7 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
     }
 
     /// The request's frames made since the last poll, waiting up to `waitMilliseconds` for one.
+    /// The poll that reports the request done hands over the rest of it, so the request is let go.
     func poll(requestID: String, waitMilliseconds: Int) -> PollResult {
         condition.lock()
         defer { condition.unlock() }
@@ -151,6 +152,9 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
         while request.frames.isEmpty, request.isDone == false, condition.wait(until: deadline) {}
         let frames = request.frames
         request.frames = []
+        if request.isDone {
+            self.request = nil
+        }
         return PollResult(
             frames: frames,
             isDone: request.isDone,
@@ -176,10 +180,8 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
     private func releaseModelsUnderMemoryPressure() {
         condition.lock()
         defer { condition.unlock() }
-        guard runtime != nil else { return }
-        if let request, request.isDone == false {
-            return
-        }
+        // A preparation or a request the app has not read to its end still needs the models.
+        guard runtime != nil, preparationTask == nil, request == nil else { return }
         unloadLocked(reason: "memoryPressure")
     }
 
