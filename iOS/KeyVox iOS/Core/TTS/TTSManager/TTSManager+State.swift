@@ -41,6 +41,12 @@ extension TTSManager {
         }
     }
 
+    func refreshLiveSeekTimeline() {
+        let timeline = playbackCoordinator.liveSeekTimeline
+        guard playbackProgressModel.liveSeekTimeline != timeline else { return }
+        playbackProgressModel.liveSeekTimeline = timeline
+    }
+
     func handleReplayablePlaybackReady() {
         guard let activeRequest else { return }
         lastReplayableRequest = activeRequest

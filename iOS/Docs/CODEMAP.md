@@ -281,11 +281,19 @@ iOS/
 │   │   │       ├── TTSPlaybackCoordinator+AudioSessionActivation.swift
 │   │   │       ├── TTSPlaybackCoordinator+BackgroundSpeedLoss.swift
 │   │   │       ├── TTSPlaybackCoordinator+ComputeRunway.swift
+│   │   │       ├── TTSPlaybackCoordinator+FadeOut.swift
+│   │   │       ├── TTSPlaybackCoordinator+LiveSeek.swift
 │   │   │       ├── TTSPlaybackCoordinator+Lifecycle.swift
 │   │   │       ├── TTSPlaybackCoordinator+Progress.swift
+│   │   │       ├── TTSPlaybackCoordinator+ReplaySeek.swift
 │   │   │       ├── TTSPlaybackCoordinator+Scheduling.swift
+│   │   │       ├── TTSPlaybackCoordinator+SeekTransition.swift
 │   │   │       ├── TTSPlaybackCoordinatorBufferingPolicy.swift
 │   │   │       ├── TTSComputeRunwayPolicy.swift
+│   │   │       ├── TTSLiveSeekPolicy.swift
+│   │   │       ├── TTSLiveSeekTimeline.swift
+│   │   │       ├── TTSSeekHandover.swift
+│   │   │       ├── TTSSeekTransition.swift
 │   │   │       ├── TTSSynthesisComputeCosts.swift
 │   │   │       └── TTSSynthesisComputeMeter.swift
 │   │   ├── StyleRewrite/
@@ -428,8 +436,12 @@ iOS/
 │   │   │       ├── HomeTabView+TTSPresentation.swift
 │   │   │       ├── HomeTabView+TTSTranscript.swift
 │   │   │       ├── HomeTabView+TTSTransport.swift
+│   │   │       ├── TTSLiveProgressScrubber.swift
+│   │   │       ├── TTSPlaybackScrubber.swift
+│   │   │       ├── TTSPlaybackTimeLabels.swift
 │   │   │       ├── TTSReplayProgressScrubber.swift
-│   │   │       ├── TTSReplayScrubber.swift
+│   │   │       ├── TTSScrubSettling.swift
+│   │   │       ├── TTSScrubberTrack.swift
 │   │   │       └── TTSTransportProgressRing.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakFasterSceneView.swift
@@ -797,7 +809,11 @@ iOS/
 │   │   │   ├── TTSPlaybackCoordinator/
 │   │   │   │   ├── SimulatedSynthesisTimeline.swift
 │   │   │   │   ├── TTSComputeRunwayPolicyTests.swift
-│   │   │   │   └── TTSPlaybackCoordinatorComputeRunwayTests.swift
+│   │   │   │   ├── TTSPlaybackCoordinatorComputeRunwayTests.swift
+│   │   │   │   ├── TTSPlaybackCoordinatorFadeOutTests.swift
+│   │   │   │   ├── TTSPlaybackCoordinatorLiveSeekTests.swift
+│   │   │   │   ├── TTSSeekHandoverTests.swift
+│   │   │   │   └── TTSSeekTransitionTests.swift
 │   │   │   ├── PocketTTSEngineTests.swift
 │   │   │   ├── TTSPlaybackCoordinatorBufferingPolicyTests.swift
 │   │   │   └── TTSSystemPlaybackTests.swift
@@ -1591,9 +1607,13 @@ Packages/
 - `KeyVox iOS/Core/TTS/TTSPlaybackCoordinator/`
   - Split playback transport owner for deterministic startup runway, background-safe continuation, replay capture, pause and resume, metering, progress publishing, playback scheduling, and preserved-TTS route-family selection.
   - `TTSPlaybackCoordinator+ComputeRunway.swift` owns the start of playback for a synthesis that keeps the GPU in the background: `TTSSynthesisComputeMeter.swift` measures the request's compute costs (`TTSSynthesisComputeCosts.swift`) from the `KeyVoxTTSChunkCompute` its frames report, and `TTSComputeRunwayPolicy.swift` turns those costs into the audio playback has to hold before it starts. `TTSPlaybackCoordinator+BackgroundSpeedLoss.swift` moves playback onto the in-app rules when such a synthesis falls back partway. `TTSPlaybackCoordinatorBufferingPolicy.swift` stays the owner of the in-app synthesis rules.
+  - `TTSPlaybackCoordinator+LiveSeek.swift` seeks live playback of a synthesis that keeps the GPU in the background: running playback hands over to the kept samples at the new sample without stopping the player node, a paused playback restarts the player node from them, and later frames keep being scheduled after them. `TTSLiveSeekPolicy.swift` decides how far a seek may go (back anywhere generated, forward to the generated audio less the latest compute runway and never less than what playback started on), and `TTSLiveSeekTimeline.swift` carries where live playback stands to the Home bar.
+  - `TTSPlaybackCoordinator+ReplaySeek.swift` seeks replay: running replay hands over to the audio at the new sample without stopping the player node, and replay that is not running starts over from the sample through `replayLastPlayback`.
+  - `TTSSeekTransition.swift`, `TTSSeekHandover.swift`, and `TTSPlaybackCoordinator+SeekTransition.swift` keep a seek from cutting the waveform and clicking: the audio at the new spot takes over from the audio that was playing at one exact sample of the player node's clock, a short lead ahead, through a short crossfade built from the audio that plays at that sample. `TTSSeekHandover.swift` holds that sample and places every later buffer on the player node's clock after it; `TTSSeekTransition.swift` holds the crossfade and the lead. With nothing playing, the new spot fades in from silence.
+  - `TTSPlaybackCoordinator+FadeOut.swift` keeps a pause and a stop from cutting the waveform: a short fade of the audio that plays a lead ahead takes over from everything the player node holds, at one exact sample of its clock, and the player node and engine halt only once the output has played the fade. A pause holds the sample the fade began at and resumes from it with a fade-in; a stop is stopped at once and only its halt waits for the fade.
   - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise.
 - `KeyVox iOS/Core/TTS/TTSManager/`
-  - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
+  - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, live seek routing and its published timeline, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
   - Owns user-configured Speak Timeout behavior by unloading the PocketTTS runtime immediately, after the selected warm-retention window, or never after playback or a prewarm has loaded the runtime.
   - `TTSManager+Prewarm.swift` prewarms the Speak AU extension with the selected voice when the app becomes active, except under the `Immediately` timeout, loads nothing in the app when the extension cannot prepare, and releases an unused prewarm on the Speak Timeout.
   - `TTSManager+BackgroundSpeedLoss.swift` handles a synthesis that falls back partway to the app's runtime: playback follows the in-app rules from there, and already in the background, started playback that is not background safe pauses and playback that has not started waits for the app; it returns the compute mode the rest of the request runs in.
@@ -1791,9 +1811,13 @@ Packages/
   - `KeyVox iOS/Views/Components/App/ScrollBottomHold.swift` keeps an `AppScrollScreen` still while held content gets shorter: it adds the lost height after the end of the content, only as much as keeps the screen from moving, and gives it back as the screen scrolls up or the held content grows; the held content takes its height from it, so both change in the same update.
   - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.
-  - `TTS/HomeTabView+TTSTransport.swift` owns the live transport ring, replay transport button, replay scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
+  - `TTS/HomeTabView+TTSTransport.swift` owns the live transport ring, replay transport button, replay and live scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
   - `TTS/HomeTabView+TTSPresentation.swift` owns preparation presentation state, loading-spinner/progress thresholds, warm-runtime indicator state, button titles, shared installed-voice selection binding, the hidden Home voice-picker shortcut, the unlock-title fallback, the question-mark KeyVox Speak help presentation selection, and Home-scoped TTS actions.
-  - `TTS/TTSReplayScrubber.swift` owns the replay timeline scrubber view.
+  - `TTS/TTSScrubSettling.swift` decides when a released scrub hands the thumb back to playback: the bar holds the dropped position until playback reports a position within its tolerance, so a seek that lands a moment later never shows the old position in between.
+  - `TTS/TTSPlaybackScrubber.swift` is Speak's one playback bar for live and replay playback: it owns the drag, held at the seekable end, the hand-back after release, and the time labels; `TTS/TTSScrubberTrack.swift` draws its played fill, the lighter generated fill, and the thumb, easing to a new total length.
+  - `TTS/TTSReplayProgressScrubber.swift` feeds the bar during replay from playback progress, with all of the replay's audio generated and reachable.
+  - `TTS/TTSLiveProgressScrubber.swift` feeds the bar the live seek timeline from playback progress while the synthesis is still generating.
+  - `TTS/TTSPlaybackTimeLabels.swift` owns the playback bar's elapsed and total times.
 - `KeyVox iOS/App/Feedback/CopyFeedbackController.swift`
   - Shared app-scoped copy interaction state for pasteboard writes, success haptics, copied-state timing, and reset behavior used by multiple UI surfaces without forcing them into one visual component.
 - `KeyVox iOS/Views/HomeTabView/LastTranscriptionCardView.swift`

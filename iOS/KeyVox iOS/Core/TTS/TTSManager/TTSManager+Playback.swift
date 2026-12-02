@@ -189,10 +189,7 @@ extension TTSManager {
         resetPreparationState()
         if shouldAutoplay {
             Task { @MainActor [weak self] in
-                await self?.playbackCoordinator.replayLastPlayback(
-                    startingAtSample: sampleOffset,
-                    shouldAutoplay: true
-                )
+                await self?.playbackCoordinator.seekReplay(toSampleOffset: sampleOffset)
             }
             return
         }
@@ -215,6 +212,12 @@ extension TTSManager {
         }
     }
 
+    func seekLivePlayback(toSampleOffset sampleOffset: Int) {
+        guard isLiveSeekAvailable else { return }
+        clearWarningMessage()
+        playbackCoordinator.seekLivePlayback(toSampleOffset: sampleOffset)
+    }
+
     func stopPlayback() async {
         clearWarningMessage()
 
@@ -223,7 +226,7 @@ extension TTSManager {
         } else {
             Self.log("Stop requested with no active request.")
         }
-        playbackCoordinator.stop()
+        playbackCoordinator.stopFadingOut()
         scheduleRuntimeUnloadAfterPlayback(reason: .stopPlayback)
         await onWillTeardownPlayback?()
         KeyVoxIPCBridge.clearTTSRequest()

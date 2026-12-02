@@ -73,6 +73,13 @@ final class TTSManager: ObservableObject {
         playbackCoordinator.totalPlaybackSeconds
     }
 
+    /// Live playback of the current request can seek within the audio generated so far.
+    var isLiveSeekAvailable: Bool {
+        state == .playing
+            && isReplayingCachedPlayback == false
+            && playbackCoordinator.supportsLiveSeek
+    }
+
     var isCurrentRequestReplayReady: Bool {
         guard let activeRequest, let lastReplayableRequest else { return false }
         return hasReplayablePlayback && activeRequest.id == lastReplayableRequest.id
@@ -160,6 +167,7 @@ final class TTSManager: ObservableObject {
         }
         playbackCoordinator.onPlaybackProgressChanged = { [weak self] progress in
             self?.playbackProgress = progress
+            self?.refreshLiveSeekTimeline()
             self?.keyboardBridge.publishTTSPlaybackProgress(progress)
             self?.refreshSystemPlaybackControls()
         }

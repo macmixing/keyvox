@@ -5,6 +5,8 @@ import UIKit
 
 protocol TTSPlaybackAudioSessionControlling: AnyObject {
     var currentOutputPortTypes: [AVAudioSession.Port] { get }
+    /// The length of one render period of the audio output.
+    var ioBufferDuration: TimeInterval { get }
 
     func setCategory(
         _ category: AVAudioSession.Category,
@@ -94,13 +96,39 @@ final class TTSPlaybackCoordinator {
     /// The compute costs this request's frames have reported, which decide when playback of such
     /// a synthesis may start.
     var synthesisComputeMeter = TTSSynthesisComputeMeter()
+    /// The compute runway the latest measured frame of such a synthesis asks for.
+    var latestComputeRunwaySampleCount = 0
+    /// The sample of the generated audio that live playback counts on from: the start, or where
+    /// the latest live seek landed.
+    var liveSeekBaseSampleOffset = 0
+    /// The latest seek that running playback handed over to, until the player node stops.
+    var seekHandover: TTSSeekHandover?
+    /// Running playback is fading out to silence, so nothing more is scheduled until it halts.
+    var isFadingOut = false
+    /// What halts playback once the fade-out of a pause or a stop has played.
+    var pendingFadeOutCompletion: (() -> Void)?
+    var pendingFadeOutTask: Task<Void, Never>?
+    /// A resume is waiting for the fade-out of the pause before it; a pause or a stop in the
+    /// meantime calls it off.
+    var isResumeAwaitingFadeOut = false
+    /// The latest replay start waiting for a fade-out; a later start or a stop calls it off.
+    var replayAwaitingFadeOutID: UUID?
+    /// Tells the buffers scheduled since the latest seek apart from the ones it replaced.
+    var scheduledBufferGenerationID = UUID()
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
     var hasActivatedAudioSession = false
     var configuredAudioSessionMode: AudioSessionMode?
     var overrideIsPlayerNodePlaying: Bool?
+    var overrideRunningPlayerSampleTime: AVAudioFramePosition?
     let audioSession: any TTSPlaybackAudioSessionControlling
     let preferBuiltInMicrophoneProvider: () -> Bool
+
+    /// The length of each buffer that kept samples are scheduled in, when replay or a live seek
+    /// plays them again.
+    var keptSamplesBufferSampleCount: Int {
+        Int(playbackFormat.sampleRate * 0.5)
+    }
 
     var hasReplayablePlayback: Bool {
         !replayablePlaybackSamples.isEmpty
@@ -134,7 +162,9 @@ final class TTSPlaybackCoordinator {
     }
 
     var canPausePlayback: Bool {
-        didStartPlayback && (overrideIsPlayerNodePlaying ?? playerNode.isPlaying) && !isPaused
+        // A resume still waiting for a fade-out can be called off by a pause.
+        didStartPlayback
+            && (isResumeAwaitingFadeOut || ((overrideIsPlayerNodePlaying ?? playerNode.isPlaying) && !isPaused))
     }
 
     var canResumePlayback: Bool {

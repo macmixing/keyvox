@@ -14,6 +14,9 @@ extension TTSPlaybackCoordinator {
         }
         recordCompletedSegmentIfNeeded(from: frame)
         updateStreamingPlaybackProgressEstimate(using: frame)
+        if didStartPlayback, synthesisKeepsSpeedInBackground, !isReplayingCachedAudio {
+            recordComputeRunway(for: frame)
+        }
 
         if frame.samples.isEmpty {
             handleChunkBoundary(frame)
@@ -73,7 +76,10 @@ extension TTSPlaybackCoordinator {
             return
         }
 
-        scheduleBuffer(buffer, chunkDebugID: frame.chunkDebugID, chunkIndex: frame.chunkIndex)
+        // A frame that arrives during a fade-out is kept and scheduled once playback has halted.
+        if isFadingOut == false {
+            scheduleBuffer(buffer, chunkDebugID: frame.chunkDebugID, chunkIndex: frame.chunkIndex)
+        }
         resumeIfBufferedEnough()
         emitPlaybackProgress()
         notifyBackgroundSafetyChanged()
@@ -214,6 +220,7 @@ extension TTSPlaybackCoordinator {
         startDelay: TimeInterval? = nil
     ) {
         let sessionID = playbackSessionID
+        let bufferGenerationID = scheduledBufferGenerationID
         let sampleCount = Int(buffer.frameLength)
         queuedBufferCount += 1
         queuedSampleCount += sampleCount
@@ -224,10 +231,16 @@ extension TTSPlaybackCoordinator {
                 "Scheduling buffer chunk=\(chunkIndex.map { String($0 + 1) } ?? "-") chunkID=\(chunkDebugID) sampleCount=\(sampleCount) queuedBuffers=\(queuedBufferCount) queuedSeconds=\(String(format: "%.3f", queuedSeconds))"
             )
         }
-        playerNode.scheduleBuffer(buffer) { [weak self] in
+        let placement = seekHandoverPlacementForNextBuffer(sampleCount: sampleCount)
+        playerNode.scheduleBuffer(
+            buffer,
+            at: placement.map { AVAudioTime(sampleTime: $0.playerSampleTime, atRate: playbackFormat.sampleRate) },
+            options: placement?.takesOver == true ? .interrupts : []
+        ) { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                guard self.playbackSessionID == sessionID else { return }
+                guard self.playbackSessionID == sessionID,
+                      self.scheduledBufferGenerationID == bufferGenerationID else { return }
                 self.queuedBufferCount = max(0, self.queuedBufferCount - 1)
                 self.queuedSampleCount = max(0, self.queuedSampleCount - sampleCount)
                 self.emitPlaybackProgress()

@@ -10,9 +10,8 @@ extension TTSPlaybackCoordinator {
     /// the costs of whole chunks. Frames that report no compute leave nothing to measure, and
     /// playback then waits for the whole stream.
     func startOnComputeRunwayIfReady(for frame: KeyVoxTTSAudioFrame) {
-        synthesisComputeMeter.record(frame, sampleRate: playbackFormat.sampleRate)
+        let liveRunway = recordComputeRunway(for: frame)
         let settledRunway = computeRunwaySampleCount(costs: synthesisComputeMeter.settledCosts, frame: frame)
-        let liveRunway = computeRunwaySampleCount(costs: synthesisComputeMeter.liveCosts, frame: frame)
         let coversSettledRunway = frame.isChunkFinalBatch
             && settledRunway.map { queuedSampleCount >= $0 } == true
         let coversLiveRunway = liveRunway.map { queuedSampleCount >= $0 } == true
@@ -37,6 +36,18 @@ extension TTSPlaybackCoordinator {
             activeSilentStartSampleCount = max(1, queuedSampleCount)
         }
         flushPendingStartBuffers()
+    }
+
+    /// Measures the frame's compute and keeps the runway its live costs ask for, so a live seek
+    /// knows how much audio has to stay ahead of the playhead.
+    @discardableResult
+    func recordComputeRunway(for frame: KeyVoxTTSAudioFrame) -> Int? {
+        synthesisComputeMeter.record(frame, sampleRate: playbackFormat.sampleRate)
+        let liveRunway = computeRunwaySampleCount(costs: synthesisComputeMeter.liveCosts, frame: frame)
+        if let liveRunway {
+            latestComputeRunwaySampleCount = liveRunway
+        }
+        return liveRunway
     }
 
     private func computeRunwaySampleCount(costs: TTSSynthesisComputeCosts?, frame: KeyVoxTTSAudioFrame) -> Int? {
