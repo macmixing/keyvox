@@ -4,7 +4,7 @@ import SwiftUI
 struct KeyVoxSpeakPasteSceneView: View {
     private enum Video {
         static let name = "PasteFromOtherApps"
-        static let aspectRatio: CGFloat = 1024.0 / 700.0
+        static let aspectRatio: CGFloat = 1024.0 / 610.0
         static let maxWidth: CGFloat = 350
     }
 
