@@ -33,22 +33,17 @@ struct KeyVoxVibesSceneBView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 20)
 
-                    HStack(spacing: 14) {
-                        Image("keyvox-vibes")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 52, height: 52)
-                            .opacity(logoOpacity)
-                            .scaleEffect(logoScale)
+                    // Beside the icon while the title and subtitle each fit on one line there; above
+                    // it otherwise, so a long word never breaks across lines.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            headerIcon
+                            headerText(alignment: .leading)
+                        }
 
-                        VStack(alignment: .leading, spacing: -4) {
-                            Text("Set the Vibe", comment: "Title of the KeyVox Vibes intro page explaining how to use Vibes. Vibe is a brand name and stays in English.")
-                                .font(.appFont(33, variant: .medium))
-                                .foregroundStyle(.white)
-
-                            Text("Long Press to Vibe, repeat to undo.", comment: "Subtitle of the KeyVox Vibes intro page explaining how to use Vibes; to Vibe means to restyle text with a Vibe. Vibes is a brand name and stays in English.")
-                                .font(.appFont(17, variant: .light))
-                                .foregroundStyle(.white.opacity(0.7))
+                        VStack(spacing: 10) {
+                            headerIcon
+                            headerText(alignment: .center)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -66,6 +61,7 @@ struct KeyVoxVibesSceneBView: View {
                     Text(StyleRewriteStyle.languageSupportNote)
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.yellow.opacity(0.7))
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, 10)
                         .opacity(disclosureOpacity)
@@ -82,6 +78,34 @@ struct KeyVoxVibesSceneBView: View {
             guard visible else { return }
             startEntranceIfNeeded()
         }
+    }
+
+    private var headerIcon: some View {
+        Image("keyvox-vibes")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 52, height: 52)
+            .opacity(logoOpacity)
+            .scaleEffect(logoScale)
+    }
+
+    private func headerText(alignment: HorizontalAlignment) -> some View {
+        let textAlignment: TextAlignment = alignment == .center ? .center : .leading
+        return VStack(alignment: alignment, spacing: -4) {
+            Text("Set the Vibe", comment: "Title of the KeyVox Vibes intro page explaining how to use Vibes. Vibe is a brand name and stays in English.")
+                .font(.appFont(33, variant: .medium))
+                .keyVoxVibesPageTitleTextSize()
+                .foregroundStyle(.white)
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("Long Press to Vibe, repeat to undo.", comment: "Subtitle of the KeyVox Vibes intro page explaining how to use Vibes; to Vibe means to restyle text with a Vibe. Vibes is a brand name and stays in English.")
+                .font(.appFont(17, variant: .light))
+                .foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(textAlignment)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func flowRow(_ flow: Flow) -> some View {
@@ -109,6 +133,7 @@ struct KeyVoxVibesSceneBView: View {
                 Text(flow.title)
                     .font(.appFont(17, variant: .medium))
                     .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(flow.subtitle)
                     .font(.appFont(15, variant: .light))

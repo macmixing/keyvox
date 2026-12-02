@@ -26,13 +26,17 @@ struct KeyVoxVibesSceneAView: View {
 
                     Text("Try KeyVox Vibes", comment: "Title of the first KeyVox Vibes intro page. KeyVox Vibes is a brand name and stays in English.")
                         .font(.appFont(35, variant: .medium))
+                        .keyVoxVibesPageTitleTextSize()
                         .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(titleOpacity)
 
                     Text("On-device, reversible writing styles.", comment: "Tagline on the first KeyVox Vibes intro page.")
                         .font(.appFont(17, variant: .light))
                         .foregroundStyle(.white.opacity(0.78))
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(subtitleOpacity)
                         .padding(.bottom, 10)
 
