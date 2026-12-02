@@ -3,7 +3,7 @@ import XCTest
 
 /// Typing remembers the corrections the user turns down, against the bundled language data:
 /// undoing one keeps it off while the keyboard runs, keeping the typed word in the bar keeps it
-/// off after a restart too, and choosing it again lets it apply. Unknown words the user keeps are
+/// off after a restart too, and choosing it again or forgetting the typed word lets it apply. Unknown words the user keeps are
 /// learned on their second use, as written, and dictionary words teach nothing but the capitals
 /// the user gives them within a sentence.
 final class RememberedCorrectionsTests: XCTestCase {
@@ -54,6 +54,32 @@ final class RememberedCorrectionsTests: XCTestCase {
         XCTAssertNil(try spaceCorrection(of: "teh", session: later))
         _ = later.choiceEdit(SuggestionBar.Item(text: correction, kind: .suggestion), textBeforeCursor: "teh")
         XCTAssertEqual(try spaceCorrection(of: "teh", session: later), correction)
+    }
+
+    /// Keeping an entry typed in other capitals holds the entry's own way of writing it back, and
+    /// out of the bar; forgetting the typed word lets it apply again, after a restart as well.
+    func testForgettingTheTypedWordLetsATurnedDownEntryCorrectionApplyAgain() throws {
+        let entry = "KeyVox"
+        let typed = entry.lowercased()
+        try computer.updateVocabulary(PersonalVocabulary(words: [entry], textReplacements: []))
+        let memory = TypingMemory()
+        let session = PredictiveTypingSession(language: .english, memory: memory, now: { self.start })
+        let bar = try result(for: typed, session: session)
+        XCTAssertEqual(bar.autocorrection, entry)
+        _ = session.choiceEdit(SuggestionBar.Item(text: typed, kind: .typed), textBeforeCursor: typed, result: bar)
+
+        let restarted = TypingMemory(saved: memory.saved)
+        let later = PredictiveTypingSession(language: .english, memory: restarted, now: { self.start.addingTimeInterval(60) })
+        let held = try result(for: typed, session: later)
+        XCTAssertNil(held.autocorrection)
+        XCTAssertFalse([held.bar.leading, held.bar.primary, held.bar.trailing].contains { $0?.text == entry })
+        XCTAssertTrue(restarted.forget(typed))
+        XCTAssertEqual(try spaceCorrection(of: typed, session: later), entry)
+        XCTAssertEqual(
+            try spaceCorrection(of: typed, session: PredictiveTypingSession(language: .english, memory: TypingMemory(saved: restarted.saved))),
+            entry
+        )
+        XCTAssertFalse(restarted.forget(typed), "nothing is left to forget")
     }
 
     func testCorrectionWaitingWithoutAutocorrectionIsNotTurnedDown() throws {

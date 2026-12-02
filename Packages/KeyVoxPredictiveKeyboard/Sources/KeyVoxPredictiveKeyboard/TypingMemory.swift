@@ -153,14 +153,15 @@ public final class TypingMemory {
         onChange?(changed)
     }
 
-    /// Forgets the learned word `word`, or the capitals the user gives the dictionary word `word`.
-    /// Returns whether there was either.
+    /// Forgets the learned word `word`, or the capitals the user gives the dictionary word `word`,
+    /// and the corrections of `word` the user turned down. Returns whether there was any.
     @discardableResult
     public func forget(_ word: String) -> Bool {
         let forgotWord = learnedWords.forget(word)
         let forgotCapitals = forgotWord == false && learnedCapitals.form(of: word) == word && learnedCapitals.forget(word)
-        guard forgotWord || forgotCapitals else { return false }
-        onChange?(true)
+        let forgotRejections = rejections.forget(typed: word)
+        guard forgotWord || forgotCapitals || forgotRejections else { return false }
+        onChange?(forgotWord || forgotCapitals)
         return true
     }
 
