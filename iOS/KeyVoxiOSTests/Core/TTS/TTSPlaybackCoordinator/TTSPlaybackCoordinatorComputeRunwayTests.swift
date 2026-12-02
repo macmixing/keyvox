@@ -105,14 +105,15 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
         #expect(playback.startDeliveryIndex == deliveries.count - 1)
     }
 
-    @Test func playbackStartsAndBecomesSafeToLeaveOnEveryTimeline() throws {
+    @Test func playbackIsSafeToLeaveAsSoonAsItStartsOnEveryTimeline() throws {
         for costs in [Costs.cool, .hot, .slowerThanPlayback] {
             for variesAfterFirstChunk in [false, true] {
                 for text in Self.allTexts {
                     let chunks = Self.chunks(for: text, costs: costs, variesAfterFirstChunk: variesAfterFirstChunk)
                     let playback = play(chunks)
-                    _ = try #require(playback.startTime)
-                    _ = try #require(playback.safeToLeaveTime)
+                    let startTime = try #require(playback.startTime)
+                    // A synthesis that keeps the GPU in the background is safe to leave once it plays.
+                    #expect(playback.safeToLeaveTime == startTime)
                 }
             }
         }

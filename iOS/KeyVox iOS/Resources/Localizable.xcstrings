@@ -3973,7 +3973,7 @@
       }
     },
     "Dismiss" : {
-      "comment" : "Button that closes the KeyVox Speak preparation screen.\nButton that closes the screen asking the user to swipe back to their app to dictate.\nVoiceOver label for the button that closes the KeyVox Speak preparation screen.\nVoiceOver label for the button that closes the screen asking the user to swipe back to their app to dictate.",
+      "comment" : "Button that closes the screen asking the user to swipe back to their app to dictate.\nVoiceOver label for the button that closes the screen asking the user to swipe back to their app to dictate.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15322,7 +15322,7 @@
       }
     },
     "Wait for the blue/green check mark before leaving." : {
-      "comment" : "Warning on the Home tab Speak Copied Text card during fast playback, telling the user not to leave the app until the check mark appears.",
+      "comment" : "Warning on the Home tab Speak Copied Text card during playback, telling the user not to leave the app until the check mark appears.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

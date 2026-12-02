@@ -123,7 +123,7 @@ extension HomeTabView {
     }
 
     var backgroundSafetyWarningText: String {
-        String(localized: "Wait for the blue/green check mark before leaving.", comment: "Warning on the Home tab Speak Copied Text card during fast playback, telling the user not to leave the app until the check mark appears.")
+        String(localized: "Wait for the blue/green check mark before leaving.", comment: "Warning on the Home tab Speak Copied Text card during playback, telling the user not to leave the app until the check mark appears.")
     }
 
     var ttsStatusText: String {
