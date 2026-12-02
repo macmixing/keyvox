@@ -4,6 +4,39 @@ import Foundation
 actor KeyVoxPocketTTSStreamGenerator {
     private enum StreamingPolicy {
         static let defaultBatchedFrameCount = 8
+        /// A batch's steps, and the step that ends a chunk without making audio.
+        static let maximumGenerationFrameCountBetweenBatches = max(
+            defaultBatchedFrameCount,
+            PocketTTSConstants.fastModeInitialBatchedFrameCount,
+            PocketTTSConstants.fastModeSteadyStateBatchedFrameCount
+        ) + 1
+    }
+
+    private struct ChunkComputeClock {
+        let chunkStart: CFAbsoluteTime
+        let prefillStepCount: Int
+        let prefillDurationSeconds: Double
+        let largestRemainingPrefillStepCount: Int
+        /// The chunk's own generation limit, as samples.
+        let maximumChunkSampleCount: Int
+        /// Every later chunk's generation limit, as samples.
+        let maximumFutureSampleCount: Int
+
+        func compute(generatedSampleCount: Int, isChunkFinalBatch: Bool) -> KeyVoxTTSChunkCompute {
+            let maximumChunkRemainingSampleCount = isChunkFinalBatch
+                ? 0
+                : max(0, maximumChunkSampleCount - generatedSampleCount)
+            return KeyVoxTTSChunkCompute(
+                prefillStepCount: prefillStepCount,
+                prefillDurationSeconds: prefillDurationSeconds,
+                elapsedSeconds: CFAbsoluteTimeGetCurrent() - chunkStart,
+                generatedSampleCount: generatedSampleCount,
+                largestRemainingPrefillStepCount: largestRemainingPrefillStepCount,
+                maximumGenerationSampleCountBetweenBatches:
+                    StreamingPolicy.maximumGenerationFrameCountBetweenBatches * PocketTTSConstants.samplesPerFrame,
+                maximumRemainingSampleCount: maximumFutureSampleCount + maximumChunkRemainingSampleCount
+            )
+        }
     }
 
     private struct ChunkPlan {
@@ -13,9 +46,15 @@ actor KeyVoxPocketTTSStreamGenerator {
         let generationFrameLimit: Int
         let debugID: String
         let debugPreview: String
+
+        /// The most frames the chunk generates before it stops.
+        var maximumFrameCount: Int {
+            max(estimatedFrameCount, generationFrameLimit)
+        }
     }
 
     private let chunkPlans: [ChunkPlan]
+    private let startingChunkIndex: Int
     private let fastModeEnabled: Bool
     private let constants: PocketTTSConstantsBundle
     private let voiceConditioning: PocketTTSVoiceConditioning
@@ -29,6 +68,7 @@ actor KeyVoxPocketTTSStreamGenerator {
 
     init(
         chunks: [String],
+        startingChunkIndex: Int,
         fastModeEnabled: Bool,
         constants: PocketTTSConstantsBundle,
         voiceConditioning: PocketTTSVoiceConditioning,
@@ -65,6 +105,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         }
 
         self.chunkPlans = chunkPlans
+        self.startingChunkIndex = min(max(0, startingChunkIndex), chunkPlans.count)
         self.fastModeEnabled = fastModeEnabled
         self.constants = constants
         self.voiceConditioning = voiceConditioning
@@ -81,7 +122,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         do {
             var emittedSampleCount = 0
 
-            for (chunkIndex, chunkPlan) in chunkPlans.enumerated() {
+            for (chunkIndex, chunkPlan) in chunkPlans.enumerated() where chunkIndex >= startingChunkIndex {
                 if Task.isCancelled { break }
                 let chunkStart = CFAbsoluteTimeGetCurrent()
                 let futureEstimatedSampleCount = chunkPlans.dropFirst(chunkIndex + 1).reduce(into: 0) { partialResult, plan in
@@ -102,11 +143,21 @@ actor KeyVoxPocketTTSStreamGenerator {
                     state: &kvState,
                     model: prefillModels.condStepModel
                 )
+                let computeClock = ChunkComputeClock(
+                    chunkStart: chunkStart,
+                    prefillStepCount: tokenIDs.count,
+                    prefillDurationSeconds: CFAbsoluteTimeGetCurrent() - chunkStart,
+                    largestRemainingPrefillStepCount: chunkPlans.dropFirst(chunkIndex + 1).map(\.tokenCount).max() ?? 0,
+                    maximumChunkSampleCount: chunkPlan.maximumFrameCount * PocketTTSConstants.samplesPerFrame,
+                    maximumFutureSampleCount: chunkPlans.dropFirst(chunkIndex + 1).reduce(into: 0) { partialResult, plan in
+                        partialResult += plan.maximumFrameCount * PocketTTSConstants.samplesPerFrame
+                    }
+                )
                 Self.log(
                     "Chunk \(chunkIndex + 1)/\(chunkPlans.count) text prefill: \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - textPrefillStart))s, id=\(chunkPlan.debugID), chars=\(chunkPlan.rawText.count), tokens=\(tokenIDs.count), estimatedFrames=\(chunkPlan.estimatedFrameCount), generationLimit=\(chunkPlan.generationFrameLimit)"
                 )
 
-                let maximumFrameCount = max(chunkPlan.estimatedFrameCount, chunkPlan.generationFrameLimit)
+                let maximumFrameCount = chunkPlan.maximumFrameCount
                 let minimumFramesAfterEOS = normalizedChunk.framesAfterEOS + PocketTTSConstants.extraFramesAfterDetection
                 var detectedEOSFrame: Int?
                 var sequence = try PocketTTSInferenceUtilities.createNaNSequence()
@@ -172,6 +223,7 @@ actor KeyVoxPocketTTSStreamGenerator {
                             chunkDebugID: chunkPlan.debugID,
                             isChunkFinalBatch: false,
                             remainingEstimatedSampleCount: futureEstimatedSampleCount + estimatedChunkRemainingSampleCount,
+                            computeClock: computeClock,
                             emittedSampleCount: &emittedSampleCount,
                             chunkEmittedSampleCount: &chunkEmittedSampleCount,
                             continuation: continuation
@@ -194,6 +246,7 @@ actor KeyVoxPocketTTSStreamGenerator {
                         remainingEstimatedSampleCount: futureEstimatedSampleCount,
                         chunkGeneratedSampleCount: generatedFrames * PocketTTSConstants.samplesPerFrame,
                         chunkGenerationDurationSeconds: CFAbsoluteTimeGetCurrent() - chunkStart,
+                        computeClock: computeClock,
                         emittedSampleCount: &emittedSampleCount,
                         chunkEmittedSampleCount: &chunkEmittedSampleCount,
                         continuation: continuation
@@ -210,6 +263,7 @@ actor KeyVoxPocketTTSStreamGenerator {
                         remainingEstimatedSampleCount: futureEstimatedSampleCount,
                         chunkGeneratedSampleCount: generatedFrames * PocketTTSConstants.samplesPerFrame,
                         chunkGenerationDurationSeconds: CFAbsoluteTimeGetCurrent() - chunkStart,
+                        computeClock: computeClock,
                         emittedSampleCount: &emittedSampleCount,
                         chunkEmittedSampleCount: &chunkEmittedSampleCount,
                         continuation: continuation
@@ -271,6 +325,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         remainingEstimatedSampleCount: Int,
         chunkGeneratedSampleCount: Int? = nil,
         chunkGenerationDurationSeconds: Double? = nil,
+        computeClock: ChunkComputeClock,
         emittedSampleCount: inout Int,
         chunkEmittedSampleCount: inout Int,
         continuation: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>.Continuation
@@ -292,7 +347,11 @@ actor KeyVoxPocketTTSStreamGenerator {
                 chunkDebugID: chunkDebugID,
                 estimatedRemainingSampleCount: clampedRemainingEstimatedSampleCount,
                 chunkGeneratedSampleCount: chunkGeneratedSampleCount,
-                chunkGenerationDurationSeconds: chunkGenerationDurationSeconds
+                chunkGenerationDurationSeconds: chunkGenerationDurationSeconds,
+                chunkCompute: computeClock.compute(
+                    generatedSampleCount: chunkEmittedSampleCount + batchedSampleCount,
+                    isChunkFinalBatch: isChunkFinalBatch
+                )
             )
         )
         emittedSampleCount = nextEmittedSampleCount

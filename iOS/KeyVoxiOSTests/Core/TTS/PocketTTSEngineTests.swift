@@ -97,11 +97,17 @@ private final class SpyPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private(set) var prepareCount = 0
     private(set) var preferredModes: [KeyVoxTTSComputeMode] = []
 
+    var synthesisKeepsSpeedInBackground: Bool { false }
+
     func prepareIfNeeded() async throws {
         prepareCount += 1
     }
 
     func prepareVoiceIfNeeded(_ voice: KeyVoxTTSVoice) async throws {}
+
+    func prewarmOutsideApp(_ voice: KeyVoxTTSVoice) async -> Bool {
+        false
+    }
 
     func setPreferredComputeMode(_ mode: KeyVoxTTSComputeMode) async {
         preferredModes.append(mode)
@@ -120,7 +126,9 @@ private final class SpyPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     func synthesizeStreaming(
         text: String,
         voice: KeyVoxTTSVoice,
-        fastModeEnabled: Bool
+        fastModeEnabled: Bool,
+        startingChunkIndex: Int,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             continuation.finish()

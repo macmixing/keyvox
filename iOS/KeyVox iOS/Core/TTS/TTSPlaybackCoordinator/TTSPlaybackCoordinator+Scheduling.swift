@@ -42,6 +42,11 @@ extension TTSPlaybackCoordinator {
                 hasBufferedIntoNextChunk = true
             }
 
+            guard synthesisKeepsSpeedInBackground == false else {
+                startOnComputeRunwayIfReady(for: frame)
+                return
+            }
+
             let requiredBufferedSamples = fastModeEnabled
                 ? fastModeRequiredStartSampleCount(for: frame.chunkCount)
                 : normalModeRequiredStartSampleCount(for: frame.chunkCount)
@@ -114,6 +119,11 @@ extension TTSPlaybackCoordinator {
                 completedChunkCountBeforeStart += 1
             } else if frame.chunkIndex > 0 {
                 hasBufferedIntoNextChunk = true
+            }
+
+            guard synthesisKeepsSpeedInBackground == false else {
+                startOnComputeRunwayIfReady(for: frame)
+                return
             }
 
             let requiredBufferedSamples = fastModeEnabled

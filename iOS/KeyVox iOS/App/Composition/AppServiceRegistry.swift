@@ -287,7 +287,18 @@ final class AppServiceRegistry {
         let ttsSystemPlaybackController = TTSSystemPlaybackController()
         let ttsEngine = PocketTTSEngine(
             fileManager: fileManager,
-            linguisticAnalyzer: linguisticAnalyzer
+            linguisticAnalyzer: linguisticAnalyzer,
+            runtimeFactory: { assetLayout in
+                FallbackPocketTTSEngineRuntime(
+                    primary: SpeakAUPocketTTSRuntime(assetLayout: assetLayout),
+                    makeFallback: {
+                        InProcessPocketTTSEngineRuntime(
+                            assetLayout: assetLayout,
+                            linguisticAnalyzer: linguisticAnalyzer
+                        )
+                    }
+                )
+            }
         )
         let pocketTTSBackgroundDownloadJobStore = PocketTTSBackgroundDownloadJobStore(
             fileManager: fileManager,

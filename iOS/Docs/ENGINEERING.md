@@ -1,8 +1,8 @@
 # KeyVox iOS Engineering Notes
 
-This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, and widget extension.
+This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-11-30**
+**Last Updated: 2026-12-01**
 
 ## Design Philosophy
 
@@ -17,6 +17,7 @@ The containing app owns privileged work.
 Shared state must stay explicit, deterministic, and recoverable.
 The keyboard extension remains intentionally thin.
 The Transcription AU extension runs the app's dictation pipeline for the keyboard and nothing else.
+The Speak AU extension runs KeyVox Speak synthesis for the app and nothing else.
 The widget extension remains presentation-only.
 The share extension remains extraction and handoff only.
 Convenience matters, but not more than predictable behavior.
@@ -46,6 +47,7 @@ The containing app owns:
 - keyboard-originated Vibes rewrite IPC handling
 - copied-text TTS request ownership
 - copied-text playback, replay, and pause/resume state
+- hosting the Speak AU extension that synthesizes copied-text playback, and the in-process synthesis it falls back to
 - playback-preparation and return-to-host readiness gating
 - weekly word stats
 - App Store review-request eligibility and scheduling
@@ -105,6 +107,23 @@ The Transcription AU extension does **not** own:
 - Live Activities; iOS refuses to start one from an extension
 - any interface, although it is the UI kind of Audio Unit extension
 
+### Speak AU Extension
+
+The Speak AU extension owns:
+
+- running PocketTTS synthesis for the containing app's copied-text playback out of the app's process, on the GPU model set only, so synthesis keeps the GPU while the app is in the background
+- loading the installed Speak engine and voices in place from the App Group container, and warming up the selected voice
+- running one request at a time and keeping its frames until the app polls for them
+- freeing its models under memory pressure when no preparation is running and no request is still waiting for the app to read it to its end
+
+The Speak AU extension does **not** own:
+
+- playback, replay caching, or transport state; the app plays the frames it returns
+- Speak engine or voice installation, validation, or repair
+- settings, the copied-text playback gate, or the Speak Timeout; the app tells it when to unload
+- the CPU-only model set; when the extension cannot go on, the app's own runtime synthesizes
+- any interface, although it is the UI kind of Audio Unit extension
+
 ### Widget Extension
 
 The widget extension owns:
@@ -137,13 +156,14 @@ The share extension does **not** own:
 
 ## Platform and Target Requirements
 
-- Supported deployment target: iOS 18.6 and newer for the app, keyboard, Transcription AU extension, widget, and tests.
-- The app, keyboard, Transcription AU extension, share, widget, and test targets build for both iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`). On iPad the containing app runs in a single window (`UIApplicationSupportsMultipleScenes = false`) in every orientation; on iPhone it stays portrait-only.
+- Supported deployment target: iOS 18.6 and newer for the app, keyboard, Transcription AU extension, Speak AU extension, widget, and tests.
+- The app, keyboard, Transcription AU extension, Speak AU extension, share, widget, and test targets build for both iPhone and iPad (`TARGETED_DEVICE_FAMILY = "1,2"`). On iPad the containing app runs in a single window (`UIApplicationSupportsMultipleScenes = false`) in every orientation; on iPhone it stays portrait-only.
 - KeyVox Vibes runs through the local Vibes model and LoRA adapter path, so it is supported on the app's iOS 18.6+ deployment target.
 - The containing app declares:
   - `UIBackgroundModes = ["audio"]`
   - `BGTaskSchedulerPermittedIdentifiers = ["com.cueit.keyvox.model-download"]`
   - URL scheme `keyvoxios`
+  - the `inter-app-audio` entitlement, which the app needs to find the Speak AU extension's Audio Unit
 - The keyboard extension declares:
   - `NSExtensionPointIdentifier = com.apple.keyboard-service`
   - `RequestsOpenAccess = true`
@@ -152,16 +172,20 @@ The share extension does **not** own:
 - The Transcription AU extension declares:
   - `NSExtensionPointIdentifier = com.apple.AudioUnit-UI`, the kind of Audio Unit extension iOS runs without a hard memory ceiling; the plain `com.apple.AudioUnit` kind is capped below what the dictation and Vibes models need
   - one `aufx` Audio Component, subtype `kvta`, manufacturer `KVox`, matched by `TranscriptionAUContract.componentDescription`
+- The Speak AU extension declares:
+  - `NSExtensionPointIdentifier = com.apple.AudioUnit-UI`, the kind of Audio Unit extension iOS runs without the plain kind's memory ceiling
+  - one `augn` Audio Component, subtype `kvsp`, manufacturer `KVox`, matched by `SpeakAUContract.componentDescription`
 - The share extension declares:
   - `NSExtensionPointIdentifier = com.apple.share-services`
 - Both the app and keyboard extension require the App Group entitlement:
   - `group.com.cueit.keyvox`
-- The share extension and the Transcription AU extension also require the App Group entitlement:
+- The share extension, the Transcription AU extension, and the Speak AU extension also require the App Group entitlement:
   - `group.com.cueit.keyvox`
 - The widget target also depends on the shared code/project wiring needed for ActivityKit and the shared App Group-backed session state.
-- The app, keyboard, Transcription AU extension, share, and widget targets each ship a `PrivacyInfo.xcprivacy` declaring no tracking and no collected data, with required-reason entries only for the APIs that target uses: UserDefaults in all five, file timestamps in the app and keyboard, disk space in the app, and system boot time in the keyboard. The app's privacy manifest is not a member of the unit test target.
+- The app, keyboard, Transcription AU extension, Speak AU extension, share, and widget targets each ship a `PrivacyInfo.xcprivacy` declaring no tracking and no collected data, with required-reason entries only for the APIs that target uses: UserDefaults in all six, file timestamps in the app and keyboard, disk space in the app, and system boot time in the keyboard. The app's privacy manifest is not a member of the unit test target.
 - Among the shipping targets, only the keyboard extension links `KeyVoxPredictiveKeyboard` and `KeyVoxEmoji`.
 - `KeyVoxKeyboardThemes` is linked by the containing app, which stores the theme choice, and the keyboard extension, which colors its keys from it. The Transcription AU extension links it only because it compiles `AppSettingsStore` for the saved dictation settings.
+- The Speak AU extension links only `KeyVoxTTS` and `KeyVoxLinguistics`.
 
 ## Composition Root
 
@@ -216,10 +240,10 @@ Service ownership rules:
 - IPC contracts remain centralized in `KeyVoxIPCBridge`.
 - Haptic-emission policy stays app-owned; pure decision helpers decide when feedback should fire, and `AppHaptics` owns the UIKit bridge.
 - `AppServiceRegistry` wires KeyVox Vibes into `TranscriptionManager` through narrow callbacks for output transformation, latest-artifact recording, prewarm, and prewarm release. It also wires keyboard style rewrite IPC into the same app-owned local inference path. The app owns branded feature lifecycle and model runtime ownership; the packages own reusable transform and local inference mechanics.
-- `AppServiceRegistry` wires PocketTTS services and normalizes voice selection, but it must not proactively prewarm the PocketTTS runtime; playback owns runtime load and unload.
+- `AppServiceRegistry` wires PocketTTS services and normalizes voice selection, and builds `PocketTTSEngine` on `FallbackPocketTTSEngineRuntime`: synthesis in the Speak AU extension through `SpeakAUPocketTTSRuntime`, with `InProcessPocketTTSEngineRuntime` as its fallback. It must not prewarm the PocketTTS runtime itself; `TTSManager` owns runtime prewarm, load, and unload.
 - `AppServiceRegistry` sets the active dictation provider without loading its model; `TranscriptionManager` starts loading it when a recording starts, so it loads while the user speaks, and unloads it once the session has ended and nothing is being transcribed, including after a capture whose monitoring was released before transcription finished.
 - `AppServiceRegistry` applies `AppSettingsStore.whisperDictationLanguage` when creating `WhisperService` and keeps later device-local selection changes synchronized with the service.
-- `AppServiceRegistry` creates one health-routed linguistic analyzer through `DictationLinguisticAnalyzer`, the factory the Transcription AU extension also uses, and injects that same instance into Whisper continuation analysis, transcription post-processing, KeyVox Vibes output repair, and PocketTTS chunk planning.
+- `AppServiceRegistry` creates one health-routed linguistic analyzer through `DictationLinguisticAnalyzer`, the factory the Transcription AU and Speak AU extensions also use, and injects that same instance into Whisper continuation analysis, transcription post-processing, KeyVox Vibes output repair, and PocketTTS chunk planning.
 - `AppServiceRegistry` creates `PromotionCenter` with the iOS audience, the screens and facts the app reports, current app version, App Group defaults, and the runtime-selected bundled or remote manifest source.
 - `AppServiceRegistry` creates `OnboardingStore` with the launch's protected-data availability and passes `CloudSyncCoordinator` an existing-installation signal that is true while onboarding state is unresolved, so a launch that cannot read protected data is never treated as a fresh dictionary install.
 
@@ -248,6 +272,17 @@ Rules:
 - The active provider is replaced only when the saved selection changes; replacing it unloads the loaded model.
 - The extension's process outlives a dismissed keyboard, so the keyboard's `releaseModels` message unloads both dictation models when it goes away.
 
+### Speak AU Extension Composition
+
+The Speak AU extension has no service registry. `SpeakAUSynthesisService.shared` owns the process's one `KeyVoxPocketTTSRuntime`, and the `SpeakAU` Audio Unit's message channel, `SpeakAUMessageChannel`, turns the app's messages into its calls.
+
+Rules:
+
+- The app and the extension run one implementation. The extension target compiles the app's own `SpeakAUContract`, `SpeakAUFrameCoding`, and `DictationLinguisticAnalyzer`; nothing is copied.
+- The runtime is built with `loadsBackgroundSafeModels: false`, so only the GPU model set loads.
+- The runtime is made for the engine folder the app sends, and made again when that folder changes.
+- Messages arrive on the message channel's own threads and a long poll holds its thread, so every state change happens under one lock. An unload bumps a generation, so a preparation started before it cannot report into the state after it.
+
 ### Linguistic Analysis Routing Contract
 
 - `LinguisticAnalyzerFactory.healthRouted` composes the native analyzer as the primary provider and resolves the portable analyzer lazily from the containing app bundle only after native analysis is proven unhealthy.
@@ -256,7 +291,7 @@ Rules:
 - Healthy native results stay on the native path. Inconclusive results are returned unchanged. Once a language produces an unhealthy result and a matching fallback is available, that analyzer instance retains the fallback route for the normalized language.
 - The bundled portable analyzer is currently configured for English. Its configured language and each request language are normalized before comparison; a missing or different request language cannot select that fallback.
 - Provider selection emits one concise `[KVXLinguistics]` diagnostic for the resolved route and reason. Fallback resource-load failures remain explicit and leave the primary result in place.
-- The containing app bundles `averaged-perceptron-tagger-eng` and `wordnet-3.0` and supplies `Bundle.main.resourceURL` to the factory. The Transcription AU extension supplies the containing app's bundle, two levels above its own, so the resources ship once. The keyboard extension neither bundles nor loads those resources.
+- The containing app bundles `averaged-perceptron-tagger-eng` and `wordnet-3.0` and supplies `Bundle.main.resourceURL` to the factory. The Transcription AU and Speak AU extensions supply the containing app's bundle, two levels above their own, so the resources ship once. The keyboard extension neither bundles nor loads those resources.
 - `DictationPipeline` carries the provider-reported language code into text-processing context and the final result. KeyVox Vibes requests and latest-utterance artifacts preserve that code for initial and later rewrites.
 - Keyboard-originated Vibes rewrites send the saved dictation language through `KeyVoxStyleRewriteIPCRequest`; the containing app performs the analysis and model-backed rewrite while its session is running, and the Transcription AU extension performs it otherwise.
 - PocketTTS uses the language capability declared by its installed model metadata. The current Speak model declares English independently of the user's dictation-language preference.
@@ -268,7 +303,7 @@ Rules:
 - `Lifecycle/` owns the app entry point plus UIKit delegate bridges.
 - `Composition/` owns `AppServiceRegistry` and shared rooted path helpers.
 - `Routing/` owns cold-launch URL capture and route parsing/dispatch.
-- `Integration/` owns App Group and keyboard-bridge contracts, including the keyboard typing-memory file location and its app-side reset.
+- `Integration/` owns App Group and keyboard-bridge contracts, including the keyboard typing-memory file location and its app-side reset, and the Speak AU extension's message contract and frame encoding.
 - `AppReview/` owns StoreKit review-request eligibility, persisted review dates, and delayed request scheduling.
 - `Feedback/` owns app-scoped haptics and copy-feedback interaction state.
 - `LiveActivity/` owns the ActivityKit mirror layer.
@@ -299,6 +334,7 @@ Rules:
 - `ModelDownloader/` owns dictation model install, validation, recovery, and background download behavior.
 - `LocalRewriteModel/` owns the Vibes rewrite base model catalog, foreground install state, manifest validation, SHA-256 checks, bundled adapter lookup, and installed-model invalidation. `InstalledLocalRewriteModelLocator` is the one place that finds the installed model and adapters; the manager and the Transcription AU extension both use it.
 - `StyleRewrite/` owns the app adapter from dictation output and keyboard IPC requests into the reusable style rewrite and local inference packages.
+- `TTS/SpeakAU/` owns hosting the Speak AU extension and the fallback from it to the app's own PocketTTS runtime.
 - `TTS/`, `Audio/`, and `Transcription/` remain isolated by runtime domain.
 
 `Views/Components/ModelUpdatePrompt.swift` owns only the Parakeet artifact-update prompt presentation and its Download/Later callbacks. Model version policy, readiness, and install work remain with the model-management layer.
@@ -782,6 +818,20 @@ Keyboard onboarding detection is deliberately split across three signals:
 
 The extension publishes a finished dictation with `KeyVoxIPCBridge.setTranscription`, with its utterance ID and style identifier, so the keyboard inserts it and records its latest-insertion session exactly as it does for an app transcript. The extension does not write the shared recording state or the heartbeat and posts no Darwin notifications; those describe the containing app's session.
 
+### Speak AU Message Contract
+
+`SpeakAUContract` is the only source of truth for the messages between the containing app and the Speak AU extension: the message channel name, the component description the app instantiates, the commands, the preparation states, the failures, the dictionary keys, and the long-poll wait. `SpeakAUFrameCoding` is the only encoding of a synthesized frame on that channel, its `KeyVoxTTSChunkCompute` included; decoded frames report foreground compute, since the extension always synthesizes on the GPU.
+
+- `prepare` and `synthesize` carry the installed Speak engine's folder, which the app resolves for both processes
+- `prepare` loads the models, and with a voice also loads the voice and warms them up; it answers `preparing`, `ready`, or `failed` once the state changes or the long poll ends, and the app asks again while it answers `preparing`
+- `synthesize` starts a request's text with its voice, Fast Mode, and the chunk to start from, replacing any request still running, and answers whether it started
+- `poll` answers with the request's frames made since the last poll, waiting up to the long poll for the first one, and whether the request is done, with its failure; the poll that reports the request done lets the extension let go of it
+- `cancel` stops a request; `unload` frees the models and drops any request and preparation
+- failures are `notInstalled`, `engineFailed` with the engine's own description, `cancelled`, and `requestNotRunning`, as after an unload
+- an empty answer means the extension's process is gone, which the app treats as the extension being unavailable
+
+The extension writes no shared state and posts no Darwin notifications; the app plays its frames through the same playback path as the in-process runtime's.
+
 ## App Update Contract
 
 The containing app owns update policy. The keyboard only consumes the shared forced-update result.
@@ -1218,24 +1268,28 @@ The local synthesis runtime itself lives in the separate `Packages/KeyVoxTTS` pa
 That package owns:
 
 - the PocketTTS runtime actor
-- runtime asset loading
+- runtime asset loading, and warming up the models and a voice
 - compute-mode ownership
 - text normalization
 - sentence and chunk planning
 - SentencePiece tokenizer parsing and tokenization
 - Core ML inference helpers
-- streamed `KeyVoxTTSAudioFrame` emission
+- streamed `KeyVoxTTSAudioFrame` emission, each frame carrying its chunk's `KeyVoxTTSChunkCompute`
+
+Copied-text synthesis runs in the Speak AU extension, which keeps the GPU while the app is in the background, and falls back to the app's own PocketTTS runtime; playback stays in the app either way.
 
 Primary owners:
 
 - `PocketTTSModelManager` owns shared PocketTTS Core ML runtime install state plus per-voice install state.
 - `PocketTTSModelCatalog` owns shared-runtime artifact metadata plus approximate per-voice download size metadata used by settings.
-- `PocketTTSEngine` owns PocketTTS runtime access, app-side runtime injection, explicit preparation/unload, prepared-runtime compute-mode guards, debug load/unload visibility, and streaming synthesis.
+- `PocketTTSEngine` owns PocketTTS runtime access through `PocketTTSEngineRuntime`, app-side runtime injection, explicit preparation/unload, the prewarm outside the app, prepared-runtime compute-mode guards, debug load/unload visibility, and streaming synthesis.
+- `FallbackPocketTTSEngineRuntime` owns the choice between synthesis in the Speak AU extension and in the app's own runtime, and the resume of a request cut off partway.
+- `SpeakAUPocketTTSRuntime` and `SpeakAUClient` own hosting the Speak AU extension and exchanging `SpeakAUContract` messages with it.
 - `TTSPurchaseController` owns the one-time copied-text playback unlock, cached entitlement state, the two-free-speaks-per-day local usage policy, and the placeholder unlock-sheet presentation state.
 - `TTSPlaybackCoordinator` owns audio-engine playback, deterministic runway gating, background-safe continuation, replayable-audio capture, replay seeking, and pause/resume.
 - `AudioBluetoothRoutePolicy` owns the preserved-TTS Bluetooth route-family decision and is the only owner allowed to translate the built-in microphone preference into A2DP-vs-HFP playback behavior.
 - `TTSManager` owns request lifecycle, playback-preparation progress, home-card replay state, replay cache persistence, paused replay restoration, system playback coordination / metadata assembly, remote transport command routing, App Group TTS state publishing, and the free-speak consumption point once a new generation has actually started.
-- `TTSManager` is responsible for applying the user-facing Speak Timeout setting to PocketTTS runtime lifetime once live generation is no longer needed: immediate unload for the `Immediately` preset, delayed unload after the selected warm-retention window, or indefinite retention for `Never` after playback has demand-warmed the runtime.
+- `TTSManager` is responsible for applying the user-facing Speak Timeout setting to PocketTTS runtime lifetime once live generation is no longer needed: immediate unload for the `Immediately` preset, delayed unload after the selected warm-retention window, or indefinite retention for `Never` after playback or a prewarm has loaded the runtime.
 - `TTSSystemPlaybackController` owns MediaPlayer API integration and publication of transport & now-playing metadata for lock screen and Control Center transport.
 - `AudioModeCoordinator` is the only owner allowed to arbitrate dictation-versus-TTS transitions and to enforce the copied-text playback gate before new TTS starts.
 - the keyboard playback transport is intentionally split:
@@ -1271,37 +1325,72 @@ Primary owners:
   - `PocketTTSBackgroundDownloadCoordinator+Scheduling.swift` advances sequential foreground work.
   - `PocketTTSBackgroundDownloadCoordinator+RateLimit.swift` owns HTTP 429 retry timing and retry scheduling.
   - `PocketTTSBackgroundDownloadJob.swift` and `PocketTTSBackgroundDownloadJobStore.swift` own the durable Speak job and its atomic JSON persistence.
-- `PocketTTSEngine` owns the app-side runtime wrapper seam around `KeyVoxPocketTTSRuntime` so tests can verify runtime creation, preparation, compute-mode requests, and unload behavior without instantiating real Core ML assets.
-- `TTSManager` is split by concern into `TTSManager.swift`, `TTSManager+Playback.swift`, `TTSManager+State.swift`, `TTSManager+RuntimeUnload.swift`, `TTSManager+SystemPlayback.swift`, `TTSManager+AppLifecycle.swift`, and `TTSManagerPolicy.swift`
+- `PocketTTSEngine` reaches synthesis through the `PocketTTSEngineRuntime` protocol, which its runtime factory builds for the installed assets, so tests can verify runtime creation, preparation, compute-mode requests, and unload behavior without instantiating real Core ML assets. The runtimes are:
+  - `InProcessPocketTTSEngineRuntime`, the app's own `KeyVoxPocketTTSRuntime` with the CPU-only model set for the background; it never keeps speed in the background and loads nothing for a prewarm
+  - `SpeakAUPocketTTSRuntime`, synthesis in the Speak AU extension, which keeps speed in the background; compute-mode requests change nothing there
+  - `FallbackPocketTTSEngineRuntime`, which `AppServiceRegistry` builds on the other two
+- the Speak AU host side lives in `Core/TTS/SpeakAU/`: `SpeakAUClient.swift` hosts the extension and exchanges its messages, `SpeakAUPocketTTSRuntime.swift` is the runtime over it, `SpeakAUStreamCancellation.swift` marks a request's stream as no longer read, `SpeakAUError.swift` says why the extension could not prepare or synthesize, and `FallbackPocketTTSEngineRuntime.swift` falls back from it
+- `TTSManager` is split by concern into `TTSManager.swift`, `TTSManager+Playback.swift`, `TTSManager+State.swift`, `TTSManager+RuntimeUnload.swift`, `TTSManager+Prewarm.swift`, `TTSManager+BackgroundSpeedLoss.swift`, `TTSManager+SystemPlayback.swift`, `TTSManager+AppLifecycle.swift`, `TTSManagerPolicy.swift`, and `TTSPlaybackProgress.swift`
   - `TTSManager+RuntimeUnload.swift` owns Speak Timeout scheduling, cancellation on new playback, memory-warning unloads, asset-invalidation unloads, and debug unload-reason logging. Whether the runtime is warm is not published, so an unload announces a `TTSManager` change for the views that show it.
+  - `TTSManager+Prewarm.swift` owns the Speak AU prewarm when the app becomes active.
+  - `TTSManager+BackgroundSpeedLoss.swift` owns the handoff when a synthesis stops keeping speed in the background partway.
   - playback progress is published from `TTSPlaybackProgress`, apart from `TTSManager`'s other published state, because it changes many times a second; only the Home progress ring (`TTSTransportProgressRing`) and the replay scrubber (`TTSReplayProgressScrubber`) observe it, so the rest of Home does not redraw on every progress update. `TTSManager.playbackProgress` reads and writes it for the system playback controls and the keyboard bridge.
   - the fast-mode background safety progress is published only when it changes, since the coordinator reports it on every frame and buffer.
   - `TTSManager+SystemPlayback.swift` should stay as the TTSManager-facing adapter layer that translates internal playback state and events into system playback intent, assembles metadata, and decides when the system surface should update.
-- `TTSPlaybackCoordinator` is split by concern into `TTSPlaybackCoordinator.swift`, `TTSPlaybackCoordinator+Lifecycle.swift`, `TTSPlaybackCoordinator+Scheduling.swift`, `TTSPlaybackCoordinator+Progress.swift`, and `TTSPlaybackCoordinatorBufferingPolicy.swift`
+- `TTSPlaybackCoordinator` is split by concern into `TTSPlaybackCoordinator.swift`, `TTSPlaybackCoordinator+Lifecycle.swift`, `TTSPlaybackCoordinator+Scheduling.swift`, `TTSPlaybackCoordinator+Progress.swift`, `TTSPlaybackCoordinator+AudioSessionActivation.swift`, `TTSPlaybackCoordinator+ComputeRunway.swift`, `TTSPlaybackCoordinator+BackgroundSpeedLoss.swift`, and `TTSPlaybackCoordinatorBufferingPolicy.swift`
+- the compute runway of a synthesis that keeps the GPU in the background is split into `TTSSynthesisComputeMeter.swift` (measures the request's costs from its frames), `TTSSynthesisComputeCosts.swift` (the measured costs), and `TTSComputeRunwayPolicy.swift` (the audio those costs ask playback to hold)
 - `AudioBluetoothRoutePolicy.swift` stays separate from both recorder input preference resolution and TTS playback lifecycle code so Bluetooth route-family mapping remains isolated and testable.
 - `TTSSystemPlaybackController.swift` is the concrete platform integration layer that performs `MediaPlayer` API calls, remote command configuration, and transport / now-playing metadata publication.
 - system playback coordination and metadata assembly belong in `TTSManager` / `TTSPlaybackCoordinator`; platform-specific side effects belong in `TTSSystemPlaybackController.swift`, not in view code or app lifecycle routing
-- `KeyVoxPocketTTSRuntime` is split by concern into runtime orchestration, asset loading, compute-mode control, and stream generation files under `Packages/KeyVoxTTS/Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/`
+- `KeyVoxPocketTTSRuntime` is split by concern into runtime orchestration, asset loading, warm-up, compute-mode control, and stream generation files under `Packages/KeyVoxTTS/Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/`
 - text cleanup policy for copied-text playback belongs in `PocketTTSTextNormalizer.swift`, not back inside chunk-planning logic
 
 ### PocketTTS Runtime Lifetime Rules
 
-- PocketTTS runtime preparation is demand-driven by playback, not proactively warmed by `AppServiceRegistry`.
+- PocketTTS runtime preparation is driven by playback and by `TTSManager`'s prewarm of the Speak AU extension, never by `AppServiceRegistry`.
 - `PocketTTSEngine.prepareIfNeeded()` creates and prepares the runtime for installed assets, then marks the runtime prepared.
-- `PocketTTSEngine.unloadIfNeeded()` releases the runtime, clears the prepared flag, and clears loaded asset identity so the next generation rebuilds from the current installed assets.
+- When the app becomes active, `TTSManager` prewarms unless playback is active, the Speak Timeout is `Immediately`, the runtime is already prepared, or a prewarm is already running: `PocketTTSEngine.prewarmOutsideApp(voiceID:)` has the Speak AU extension load the engine and the selected voice and warm them up, then marks the runtime prepared.
+- Only the Speak AU extension is prewarmed, because its memory is not the app's; when it cannot prepare, nothing is loaded in the app in its place.
+- A prewarm no playback used is released on the Speak Timeout with reason `prewarmUnused`, like a finished playback; a playback that started during the prewarm schedules the unload when it ends.
+- `PocketTTSEngine.unloadIfNeeded()` releases the runtime, clears the prepared flag, and clears loaded asset identity so the next generation rebuilds from the current installed assets. Releasing a Speak AU runtime has the extension free its models once no stream still holds the runtime.
 - Foreground/background compute-mode changes may only run against an existing prepared runtime.
 - Immediate compute-mode request helpers are hints for already prepared runtimes; they must not instantiate or prepare the runtime by themselves.
-- Runtime unload after playback must follow `AppSettingsStore.speakTimeoutTiming`: `Immediately` unloads on replayable-audio readiness, explicit stop, finish, or error; timed presets keep the prepared runtime warm until the selected timeout expires; `Never` keeps the runtime warm indefinitely after playback has demand-warmed it.
+- Runtime unload after playback must follow `AppSettingsStore.speakTimeoutTiming`: `Immediately` unloads on replayable-audio readiness, explicit stop, finish, or error; timed presets keep the prepared runtime warm until the selected timeout expires; `Never` keeps the runtime warm indefinitely after playback or a prewarm has loaded it.
 - Changing Speak Timeout from `Never` to a timed preset must immediately replace indefinite retention with the selected timeout for an already warm, inactive runtime.
 - Starting a new generated Speak request cancels any pending timed runtime unload and starts a new timeout window after that playback ends.
 - Memory warnings and PocketTTS shared-model or voice asset invalidation must unload immediately regardless of the user-selected Speak Timeout.
 - Warm-runtime UI indicators must represent only that the PocketTTS runtime has cleared the cold-load path; they must not imply first audio is ready, and `Never` must not show its indefinite-warm indicator until the runtime is actually warm.
+
+### Speak AU Synthesis and Fallback Rules
+
+- `SpeakAUClient` instantiates the Speak AU extension out of process and every call waits for the extension's answer, so callers run it off the main thread; calls from several threads at once are safe, which lets a cancel through while a long poll waits. A gone process drops the connection, so the next request or preparation starts the extension again.
+- `SpeakAUPocketTTSRuntime` sends each request with its own request ID and long-polls its frames until the request is done or failed; cancelling the stream cancels the request in the extension.
+- The Speak AU extension loads only the GPU model set, so compute-mode requests have nothing to switch there; `FallbackPocketTTSEngineRuntime` keeps the requested mode and hands it to the app's runtime when it makes one.
+- `FallbackPocketTTSEngineRuntime` falls back to `InProcessPocketTTSEngineRuntime` when the extension cannot start, prepare, or start a request, and when a request's stream fails partway, as when the extension's process goes away. `SpeakAUError` is never shown to the user.
+- A request cut off partway resumes in the app's runtime from the first chunk it had not finished, through `startingChunkIndex`, leaving out as much of that chunk's audio as already went out, so nothing is skipped or heard twice; that chunk's last batch stays, even empty, so the chunk still ends.
+- A request cut off after every chunk finished just ends, and a request the app cancelled is not resumed.
+- The request's stream holds its runtime until it ends, so the engine releasing the runtime partway does not end the request early.
+- Once fallen back, a `FallbackPocketTTSEngineRuntime` stays on the app's runtime; the engine makes a new one, which tries the extension again, after it unloads.
+- A request that falls back partway reports it through `TTSEngine.makeAudioStream`'s `onBackgroundSpeedLost` before any of its later audio, and the rest of the request runs in the compute mode that returns.
+- `TTSManager.handleSynthesisLostBackgroundSpeed()` handles that report: the coordinator stops treating the synthesis as one that keeps speed in the background and drops its background-safe state, so playback follows Fast Mode's in-app rules from there. In the foreground the rest runs in foreground mode. Already in the background, it hands off the way leaving the app does: started playback whose queued runway is not background safe pauses, playback that has not started waits for the app, and the rest runs background-safe.
+- Under memory pressure the extension frees its models only when no preparation is running and no request is still waiting for the app to read it to its end; the poll that reports a request done lets it go.
 
 ### Fast Mode and Normal Mode Rules
 
 - `AppSettingsStore.fastPlaybackModeEnabled` is the only persisted user-facing mode switch for copied-text playback startup behavior
 - normal mode is background safe immediately once playback begins
 - fast mode is allowed to begin earlier but must use deterministic buffering and deterministic background-safety calculation rather than reactive guessing
+- a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) starts on a compute runway measured from the request itself, never on fixed speed factors or fixed cushions:
+  - every frame reports its chunk's compute through `KeyVoxTTSChunkCompute`: the text prefill steps and their time, the time and audio generated so far, the most prefill steps any later chunk runs, the most generation that can run between two batches, and the most audio the request can still generate, each unfinished chunk counted at its generation limit
+  - playback has to hold the longest wait for audio still ahead at the measured costs — the largest remaining prefill at the costliest measured prefill step, plus the most generation between two batches at the costliest measured generation — and, when chunks come slower than they play, the extra compute time of the most audio the request can still generate on top
+  - normal mode starts as a chunk finishes, on the costs of whole chunks only
+  - fast mode starts on that same rule or, at any batch, on the costs of every batch delivered so far, so it never starts later than normal mode on the same stream
+  - fast mode is background safe as soon as it starts, because leaving the app does not change that synthesis's compute
+  - in fast mode, leaving the app before playback starts lets playback start in the background, as normal mode's does, and resuming from a pause does not wait for more buffer, since a pause only adds to it
+  - frames that report no compute leave nothing to measure, and playback then waits for the whole stream
+  - the runway holds as long as the rest of the request costs no more per step than the costliest step already measured in it and no later chunk comes slower than playback or than the slowest chunk measured; no fixed margin stands in for that condition. A chunk never generates past its generation limit, so audio that runs longer than estimated stays covered
+  - the in-app synthesis keeps the `TTSPlaybackCoordinatorBufferingPolicy` rules unchanged
+  - when the synthesis falls back partway to the app's own runtime, playback follows the in-app rules from there (see Speak AU Synthesis and Fallback Rules)
 - replay is treated as a separate transport state and should not reuse live-stream background-safety badge meaning
 - live transport status should surface blue for background-safe playback and green once the current request has finalized into replay-ready audio
 - replay-ready persistence happens when stream generation completes, not only when audible playback has fully drained
@@ -2526,6 +2615,10 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - KeyVox Vibes intro scheduling, access matrix semantics, and purchase/trial behavior
 - PocketTTS engine runtime preparation, unload, and prepared-runtime compute-mode behavior
 - TTS manager engine-unload behavior on replayable completion, explicit stop, and playback error
+- TTS manager Speak AU prewarm on activation, its release on the Speak Timeout, its skip for the `Immediately` timeout, and nothing loaded in the app when the extension cannot prepare
+- the Speak AU fallback runtime: preparing on the extension, falling back when it cannot prepare or start a request, passing the compute mode on to a later fallback, resuming a cut-off request from its unfinished chunk without its audio that already went out, still ending a cut chunk whose audio all went out, ending a request cut after its last chunk, reporting the background speed loss once, outliving the engine letting go of its runtime, and prewarming only the extension
+- Speak AU frame coding: chunk compute surviving the message channel, and frames without it
+- the compute runway: the runway's longest wait and shortfall, a buffer that never runs dry in simulated synthesis timelines, Fast Mode never starting or becoming safe to leave later than Normal Mode, frames without compute waiting for the whole stream, the in-app rules left unchanged, and playback no longer counting as safe to leave once the synthesis loses its background speed
 - Home copied-text playback preparation presentation policy
 - stop-time capture processing
 - keyboard dictation controller behavior, including starting, stopping, cancelling, and falling back from a dictation made in the keyboard
@@ -2579,6 +2672,7 @@ swift run -c release --scratch-path /tmp/keyvox-typing-harness KeyVoxTypingHarne
 - keyboard-extension wake timing under device memory pressure
 - exact process relaunch timing between extension and containing app
 - the keyboard's web view microphone capture, hosting the Transcription AU extension, and that extension's process lifetime
+- hosting the Speak AU extension, its synthesis while the app is in the background, and that extension's process lifetime
 - App Store review behavior around extension-to-app launch UX
 - widget rendering differences across iOS releases
 

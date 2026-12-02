@@ -6,6 +6,7 @@ enum TTSRuntimeUnloadReason: String {
     case memoryWarning
     case playbackError
     case playbackFinished
+    case prewarmUnused
     case replayableAudioReady
     case settingChangedToImmediate
     case settingChangedToTimed

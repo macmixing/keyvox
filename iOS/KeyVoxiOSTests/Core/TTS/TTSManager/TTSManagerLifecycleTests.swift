@@ -264,6 +264,45 @@ struct TTSManagerLifecycleTests {
         #expect(harness.manager.isCurrentPlaybackWarmStart)
     }
 
+    @Test func appDidBecomeActivePrewarmsTheSpeakAUAndSchedulesItsRelease() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.engine.synthesisKeepsSpeedInBackground = true
+
+        harness.manager.handleAppDidBecomeActive()
+        await harness.manager.runtimePrewarmTask?.value
+
+        #expect(harness.engine.isPreparedForSynthesis)
+        #expect(harness.engine.prewarmedVoiceIDs == [harness.manager.settingsStore.ttsVoice.rawValue])
+        #expect(harness.manager.pendingRuntimeUnloadReason == .prewarmUnused)
+        #expect(harness.engine.unloadCallCount == 0)
+    }
+
+    @Test func appDidBecomeActiveSkipsThePrewarmWhenSpeakTimeoutIsImmediate() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.engine.synthesisKeepsSpeedInBackground = true
+        harness.manager.settingsStore.speakTimeoutTiming = .immediately
+
+        harness.manager.handleAppDidBecomeActive()
+        await harness.manager.runtimePrewarmTask?.value
+
+        #expect(harness.engine.isPreparedForSynthesis == false)
+        #expect(harness.engine.prewarmedVoiceIDs.isEmpty)
+    }
+
+    @Test func prewarmLoadsNothingInTheAppWithoutTheSpeakAU() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+
+        harness.manager.handleAppDidBecomeActive()
+        await harness.manager.runtimePrewarmTask?.value
+
+        #expect(harness.engine.isPreparedForSynthesis == false)
+        #expect(harness.engine.prewarmedVoiceIDs.isEmpty)
+        #expect(harness.manager.pendingRuntimeUnloadReason == nil)
+    }
+
     @Test func runtimeUnloadRedrawsViewsShowingRuntimeWarmth() async throws {
         let harness = makeHarness()
         defer { harness.cleanup() }
@@ -365,6 +404,8 @@ private struct TTSManagerLifecycleHarness {
 @MainActor
 private final class SpyTTSEngine: TTSEngine {
     var isPreparedForSynthesis = false
+    var synthesisKeepsSpeedInBackground = false
+    private(set) var prewarmedVoiceIDs: [String] = []
     var keepsAudioStreamOpen = false
     private(set) var immediateForegroundRequestCount = 0
     private(set) var immediateBackgroundRequestCount = 0
@@ -377,7 +418,16 @@ private final class SpyTTSEngine: TTSEngine {
         isPreparedForSynthesis = true
     }
 
-    func prewarmVoiceIfNeeded(voiceID: String) async throws {}
+    func prewarmVoiceIfNeeded(voiceID: String) async throws {
+        prewarmedVoiceIDs.append(voiceID)
+    }
+
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool {
+        guard synthesisKeepsSpeedInBackground else { return false }
+        isPreparedForSynthesis = true
+        prewarmedVoiceIDs.append(voiceID)
+        return true
+    }
 
     func unloadIfNeeded() {
         unloadCallCount += 1
@@ -403,7 +453,8 @@ private final class SpyTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        fastModeEnabled: Bool,
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             if keepsAudioStreamOpen == false {

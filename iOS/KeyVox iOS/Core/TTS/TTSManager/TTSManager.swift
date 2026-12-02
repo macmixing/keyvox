@@ -47,6 +47,7 @@ final class TTSManager: ObservableObject {
     var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
     var backgroundTaskReleaseTask: Task<Void, Never>?
     var runtimeUnloadTask: Task<Void, Never>?
+    var runtimePrewarmTask: Task<Void, Never>?
     var pendingRuntimeUnloadReason: TTSRuntimeUnloadReason?
     var pendingRuntimeUnloadStartedAt: Date?
     var hasRequestedFastModeBackgroundContinuation = false

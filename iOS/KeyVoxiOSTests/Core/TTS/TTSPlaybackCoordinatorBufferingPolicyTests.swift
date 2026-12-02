@@ -3,6 +3,28 @@ import Testing
 @testable import KeyVox_iOS
 
 struct TTSPlaybackCoordinatorBufferingPolicyTests {
+    @Test func gpuBackgroundSynthesisCountsOnTheForegroundFactor() {
+        for chunkCount in [1, 8, 25, 65] {
+            #expect(
+                TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(
+                    for: chunkCount,
+                    synthesisKeepsSpeedInBackground: true
+                ) == TTSPlaybackCoordinatorBufferingPolicy.foregroundRealtimeFactor(for: chunkCount)
+            )
+        }
+    }
+
+    @Test func cpuBackgroundSynthesisKeepsTheBackgroundFactor() {
+        for chunkCount in [1, 8, 25, 65] {
+            #expect(
+                TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(
+                    for: chunkCount,
+                    synthesisKeepsSpeedInBackground: false
+                ) == TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(for: chunkCount)
+            )
+        }
+    }
+
     @Test func fastModeCoverageFloorScalesByChunkTier() {
         #expect(TTSPlaybackCoordinatorBufferingPolicy.fastModeMinimumCoverageSeconds(for: 1) == 1.8)
         #expect(TTSPlaybackCoordinatorBufferingPolicy.fastModeMinimumCoverageSeconds(for: 8) == 1.35)

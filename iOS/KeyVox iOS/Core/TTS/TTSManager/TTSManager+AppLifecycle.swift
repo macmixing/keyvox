@@ -37,6 +37,7 @@ extension TTSManager {
         requestImmediateForegroundSynthesis()
         playbackCoordinator.prepareForForegroundPlayback()
         endBackgroundTaskIfNeeded()
+        prewarmRuntimeIfNeeded()
     }
 
     func handleAppWillResignActive() {
@@ -52,6 +53,11 @@ extension TTSManager {
             if hasStartedPlaybackForActiveRequest {
                 beginBackgroundTaskIfNeeded(force: true)
                 requestFastModeBackgroundContinuationIfNeeded()
+                playbackCoordinator.prepareForBackgroundTransition()
+            } else if playbackCoordinator.synthesisKeepsSpeedInBackground {
+                // Synthesis keeps going in the background, so playback starts there as Normal
+                // Mode's does.
+                beginBackgroundTaskIfNeeded(force: true)
                 playbackCoordinator.prepareForBackgroundTransition()
             } else {
                 endBackgroundTaskIfNeeded()
@@ -82,7 +88,7 @@ extension TTSManager {
     func handleAppDidEnterBackground() {
         dismissPlaybackPreparationView()
         guard settingsStore.fastPlaybackModeEnabled == false else {
-            if hasStartedPlaybackForActiveRequest {
+            if hasStartedPlaybackForActiveRequest || playbackCoordinator.synthesisKeepsSpeedInBackground {
                 playbackCoordinator.didEnterBackground()
             } else {
                 endBackgroundTaskIfNeeded()

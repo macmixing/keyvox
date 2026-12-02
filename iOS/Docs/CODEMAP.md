@@ -1,13 +1,14 @@
 # KeyVox iOS Code Map
-**Last Updated: 2026-11-30**
+**Last Updated: 2026-12-01**
 
 ## Project Overview
 
-KeyVox iOS ships as five cooperating targets:
+KeyVox iOS ships as six cooperating targets:
 
-- The containing app owns onboarding, settings, dictation model lifecycle, local Vibes model lifecycle, bundled Vibes adapter lookup, local style rewrite inference, PocketTTS voice installs, copied-text playback, microphone capture, interrupted-capture recovery, session policy, weekly stats, iCloud sync, and the SwiftUI shell.
+- The containing app owns onboarding, settings, dictation model lifecycle, local Vibes model lifecycle, bundled Vibes adapter lookup, local style rewrite inference, PocketTTS voice installs, copied-text playback, hosting the Speak AU extension and the in-process synthesis it falls back to, microphone capture, interrupted-capture recovery, session policy, weekly stats, iCloud sync, and the SwiftUI shell.
 - The keyboard extension owns the visible custom keyboard, the letter, number, and symbol pages, full/compact key modes, the split keyboard on an open foldable's inner display, the selected keyboard theme's key colors, letter-page typing with suggestions and autocorrection, the typing memory it learns from the user's typing, the emoji page and emoji search, warm/cold app handoff, copied-text speak transport, text insertion, warning-toolbar presentation, Vibes selection/status UI, latest-insertion editability tracking, and keyboard-only interaction behavior. For model-backed Vibes rewrites, it requests work from the containing app instead of loading the local rewrite model itself. When the app is not warm it records a dictation itself through a web view with nothing to see and hosts the Transcription AU extension that transcribes it; no model loads in the keyboard's process.
 - The Transcription AU extension runs the shared dictation pipeline for a dictation the keyboard records without the containing app: the selected provider, post-processing, the dictionary, and the KeyVox Vibes rewrite, on the models installed in the App Group container. It shows no interface and installs nothing.
+- The Speak AU extension runs PocketTTS synthesis for the containing app's copied-text playback out of the app's process, on the GPU model set only, so synthesis keeps the GPU while the app is in the background; the app keeps playback. It shows no interface and installs nothing.
 - The share extension owns shared text/URL/PDF extraction, OCR for shared images and rendered PDF pages, TTS request handoff to the main app, and visual feedback during share processing.
 - The widget extension owns the Live Activity and Dynamic Island presentation plus the stop-session App Intent.
 
@@ -30,7 +31,7 @@ The current default runtime flow is:
 9. The app optionally rewrites the post-processed base text through the local Vibes model and LoRA adapter selected by the current Vibe, preserving the dictation language for linguistic output repair and later artifact-scoped rewrites.
 10. The extension resolves preceding and following host-text context, delegates leading spacing, capitalization, adjacent terminal-punctuation, and trailing-separator policy to `KeyVoxTextComposition`, and performs the resulting insertion or punctuation replacement through the iOS document proxy.
 11. Later keyboard long presses may restyle or revert only the latest untouched KeyVox insertion: Vibes changes use a rewrite request answered by the containing app while its session is running and by the Transcription AU extension otherwise, paragraph/list changes use persisted deterministic artifact variants, and Caps Lock swaps between the inserted text and the preserved pre-Caps selected output. If the local Vibes model is missing, keyboard Vibes taps do not cycle styles and instead route the user into the app-owned Vibes install/trial flow.
-12. When the user triggers copied-text playback, the containing app owns PocketTTS synthesis, explicit model load/unload lifetime, deterministic playback preparation, replay caching, pause/resume/stop transport state, and return-to-host readiness.
+12. When the user triggers copied-text playback, the containing app owns PocketTTS synthesis, which runs in the hosted Speak AU extension and falls back to the app's own runtime, explicit model load/unload lifetime, deterministic playback preparation, replay caching, pause/resume/stop transport state, and return-to-host readiness.
 13. If the user keeps the session active, the Live Activity coordinator mirrors session state and weekly-word updates into the widget extension.
 14. When Compact Keys is available, a long press on `#+=` replaces the first two symbol rows with a shorter two-row keyboard; the keyboard-symbol key restores the full layout.
 15. The keyboard waits for the host to hand over the focused field's document state, reads the field's text traits narrowed by the user's keyboard settings, and opens on the letter page, on the number pad in a numbers-only field except on the full-width iPad keyboard, or, when the field or the Open on 123 setting prefers numbers, on the number page; the bottom row and return key take the keys the field's keyboard and return key types ask for.
@@ -39,9 +40,10 @@ The current default runtime flow is:
 
 ## Architecture
 
-- **`KeyVox iOS/`**: app lifecycle, grouped app composition/routing/integration surfaces, onboarding state, app haptics, App Store review requests, keyboard typing settings and the typing-memory reset, App Group storage, iCloud sync, reusable resumable download transport, dictation model background downloads, local Vibes model download/validation, bundled Vibes adapter lookup, app-owned local style rewrite inference, PocketTTS install ownership and playback-scoped runtime ownership, audio capture, transcription/session management, KeyVox Vibes app wiring, Live Activity coordination, and the SwiftUI shell.
+- **`KeyVox iOS/`**: app lifecycle, grouped app composition/routing/integration surfaces, onboarding state, app haptics, App Store review requests, keyboard typing settings and the typing-memory reset, App Group storage, iCloud sync, reusable resumable download transport, dictation model background downloads, local Vibes model download/validation, bundled Vibes adapter lookup, app-owned local style rewrite inference, PocketTTS install ownership, runtime ownership with the Speak AU host and its in-process fallback, audio capture, transcription/session management, KeyVox Vibes app wiring, Live Activity coordination, and the SwiftUI shell.
 - **`KeyVox Keyboard/`**: custom keyboard controller, presentation-scoped keyboard view lifecycle, toolbar modes, copied-text speak transport, keyboard playback pause/resume/stop controls, key grid UI with letter, number, and symbol pages, multi-finger key handling, held-key character popups, delete repeat, letter-case shift state, field typing traits, prediction coordination and the suggestion bar, persisted typing memory, the emoji page and emoji search, full-access instructional surface, live indicator rendering, keyboard theme application, display-specific key sizing, host-app launch handoff, dictation recorded in the keyboard through a web view and transcribed by the hosted Transcription AU extension, haptics, cursor trackpad behavior, and platform-owned insertion coordination.
 - **`KeyVox Transcription AU/`**: the Transcription AU extension: its entry point and message-only Audio Unit, the composition root for its process, and the session that runs one keyboard dictation through the app's own dictation sources.
+- **`KeyVox Speak AU/`**: the Speak AU extension: its entry point and message-only Audio Unit, the message channel, and the synthesis service that owns its process's PocketTTS runtime.
 - **`KeyVox Widget/`**: ActivityKit/WidgetKit surface for the lock screen and Dynamic Island, plus the stop-session App Intent.
 - **`../Packages/KeyVoxCore/`**: shared dictation pipeline, provider seams, dictation-language values/display names, the Whisper Base language catalog and service configuration, provider-specific VAD coordination, deterministic paragraph/list state and variant handling, dictionary store, post-processing order, model-artifact cleanup, audio-file loading, packaged pronunciation/file-type resources, guarded compact-time/date/math normalization, silence heuristics, and list formatting behavior.
 - **`../Packages/KeyVoxLinguistics/`**: linguistic provider contracts, native and portable analyzers, UTF-16 token/range models, feature availability, language normalization, analysis-health evaluation, and lazy health-based fallback routing.
@@ -55,11 +57,11 @@ The current default runtime flow is:
 - **`../Packages/KeyVoxTextComposition/`**: platform-neutral leading-capitalization, leading-spacing, quotation-mark context, sentence-boundary, adjacent terminal-punctuation, and trailing-separator policy used immediately before insertion.
 - **`../Packages/KeyVoxWhisper/`**: local `whisper.cpp` wrapper package consumed through the shared `WhisperService`, including request parameters and snapshots, compute policy, encoder configuration, segments, and iterable language identifiers.
 - **`../Packages/KeyVoxParakeet/`**: local Parakeet runtime package with a public backend seam and the Core ML backend used by the iOS app.
-- **`../Packages/KeyVoxTTS/`**: PocketTTS runtime actor, Core ML inference helpers, tokenizer support, text normalization, chunk planning, audio-frame streaming contract, and package tests for deterministic text preparation behavior.
+- **`../Packages/KeyVoxTTS/`**: PocketTTS runtime actor, its warm-up, Core ML inference helpers, tokenizer support, text normalization, chunk planning, audio-frame streaming contract with each frame's chunk compute, and package tests for deterministic text preparation behavior.
 - **`../Packages/KeyVoxLocalInference/`**: llama.cpp-backed local GGUF inference package with chat-template formatting, optional LoRA adapter attachment, quiet llama logging, cancellation, greedy decoding, token accounting, and opt-in live model tests.
 - **`../Packages/KeyVoxVibesAdapters/`**: bundled KeyVox-trained LoRA adapter resources and typed adapter catalog used by the app's local Vibes model manager.
 - **`../Packages/KeyVoxStyleRewrite/`**: reusable dictation style transform package, style request construction, token-aware chunk planning, model-response orchestration, output repair, Chill heuristic formatting, latest-utterance artifact models, and package tests for transform behavior.
-- **`KeyVoxiOSTests/`**: deterministic tests for onboarding state, keyboard-tour routing, settings persistence, KeyVox Vibes artifact persistence, iCloud sync, weekly stats, model lifecycle, copied-text playback policy and lifecycle, model download recovery, microphone permission handling, text input helpers, letter-case shift state, word deletion, typing-memory reset, emoji page and search geometry, cursor-trackpad behavior, and transcription/session orchestration.
+- **`KeyVoxiOSTests/`**: deterministic tests for onboarding state, keyboard-tour routing, settings persistence, KeyVox Vibes artifact persistence, iCloud sync, weekly stats, model lifecycle, copied-text playback policy and lifecycle, the Speak AU fallback and frame coding, model download recovery, microphone permission handling, text input helpers, letter-case shift state, word deletion, typing-memory reset, emoji page and search geometry, cursor-trackpad behavior, and transcription/session orchestration.
 - **`iOS/Docs/`**: iOS-local source of truth. `CODEMAP.md` tracks file ownership; `ENGINEERING.md` tracks invariants, contracts, and operational policy.
 
 ## Contributor Notes
@@ -107,6 +109,8 @@ iOS/
 │   │   │   └── CopyFeedbackController.swift
 │   │   ├── Integration/
 │   │   │   ├── TranscriptionAUContract.swift
+│   │   │   ├── SpeakAUContract.swift
+│   │   │   ├── SpeakAUFrameCoding.swift
 │   │   │   ├── KeyVoxIPCBridge.swift
 │   │   │   ├── KeyVoxTTSRequest.swift
 │   │   │   ├── KeyVoxKeyboardBridge.swift
@@ -233,6 +237,7 @@ iOS/
 │   │   │   └── LocalRewriteModelManager.swift
 │   │   ├── TTS/
 │   │   │   ├── AudioModeCoordinator.swift
+│   │   │   ├── InProcessPocketTTSEngineRuntime.swift
 │   │   │   ├── PocketTTSAssetLocator.swift
 │   │   │   ├── PocketTTSBackgroundDownloadCoordinator.swift
 │   │   │   ├── PocketTTSBackgroundDownloadCoordinator+DownloadState.swift
@@ -243,12 +248,19 @@ iOS/
 │   │   │   ├── PocketTTSBackgroundDownloadJob.swift
 │   │   │   ├── PocketTTSBackgroundDownloadJobStore.swift
 │   │   │   ├── PocketTTSEngine.swift
+│   │   │   ├── PocketTTSEngineRuntime.swift
 │   │   │   ├── PocketTTSInstallManifest.swift
 │   │   │   ├── PocketTTSModelCatalog.swift
 │   │   │   ├── PocketTTSModelManager+BackgroundLifecycle.swift
 │   │   │   ├── PocketTTSModelManager+InstallLifecycle.swift
 │   │   │   ├── PocketTTSModelManager+Support.swift
 │   │   │   ├── PocketTTSModelManager.swift
+│   │   │   ├── SpeakAU/
+│   │   │   │   ├── FallbackPocketTTSEngineRuntime.swift
+│   │   │   │   ├── SpeakAUClient.swift
+│   │   │   │   ├── SpeakAUError.swift
+│   │   │   │   ├── SpeakAUPocketTTSRuntime.swift
+│   │   │   │   └── SpeakAUStreamCancellation.swift
 │   │   │   ├── TTSEngine.swift
 │   │   │   ├── TTSPreviewPlayer.swift
 │   │   │   ├── TTSReplayCache.swift
@@ -256,7 +268,9 @@ iOS/
 │   │   │   ├── TTSManager/
 │   │   │   │   ├── TTSManager.swift
 │   │   │   │   ├── TTSManager+AppLifecycle.swift
+│   │   │   │   ├── TTSManager+BackgroundSpeedLoss.swift
 │   │   │   │   ├── TTSManager+Playback.swift
+│   │   │   │   ├── TTSManager+Prewarm.swift
 │   │   │   │   ├── TTSManager+RuntimeUnload.swift
 │   │   │   │   ├── TTSManager+State.swift
 │   │   │   │   ├── TTSManager+SystemPlayback.swift
@@ -265,10 +279,15 @@ iOS/
 │   │   │   └── TTSPlaybackCoordinator/
 │   │   │       ├── TTSPlaybackCoordinator.swift
 │   │   │       ├── TTSPlaybackCoordinator+AudioSessionActivation.swift
+│   │   │       ├── TTSPlaybackCoordinator+BackgroundSpeedLoss.swift
+│   │   │       ├── TTSPlaybackCoordinator+ComputeRunway.swift
 │   │   │       ├── TTSPlaybackCoordinator+Lifecycle.swift
 │   │   │       ├── TTSPlaybackCoordinator+Progress.swift
 │   │   │       ├── TTSPlaybackCoordinator+Scheduling.swift
-│   │   │       └── TTSPlaybackCoordinatorBufferingPolicy.swift
+│   │   │       ├── TTSPlaybackCoordinatorBufferingPolicy.swift
+│   │   │       ├── TTSComputeRunwayPolicy.swift
+│   │   │       ├── TTSSynthesisComputeCosts.swift
+│   │   │       └── TTSSynthesisComputeMeter.swift
 │   │   ├── StyleRewrite/
 │   │   │   ├── LocalRewriteInferenceService.swift
 │   │   │   ├── LocalStyleRewriteTextTransformer.swift
@@ -463,6 +482,16 @@ iOS/
 │   │   └── TranscriptionAUSession.swift
 │   ├── Info.plist
 │   ├── KeyVoxTranscriptionAU.entitlements
+│   └── PrivacyInfo.xcprivacy
+├── KeyVox Speak AU/
+│   ├── App/
+│   │   ├── SpeakAU.swift
+│   │   └── SpeakAUViewController.swift
+│   ├── Core/
+│   │   ├── SpeakAUMessageChannel.swift
+│   │   └── SpeakAUSynthesisService.swift
+│   ├── Info.plist
+│   ├── KeyVoxSpeakAU.entitlements
 │   └── PrivacyInfo.xcprivacy
 ├── KeyVox Keyboard/
 │   ├── App/
@@ -683,6 +712,8 @@ iOS/
 │   │   ├── AppSettingsStoreTests.swift
 │   │   ├── CloudSyncCoordinatorTests.swift
 │   │   ├── DictationShortcutSetupIntroControllerTests.swift
+│   │   ├── Integration/
+│   │   │   └── SpeakAUFrameCodingTests.swift
 │   │   ├── KeyboardLanguages/
 │   │   │   ├── KeyboardLetterLayoutNameTests.swift
 │   │   │   └── KeyboardTypingLanguageSelectionTests.swift
@@ -753,9 +784,15 @@ iOS/
 │   │   │   ├── ModelBackgroundDownloadCoordinatorTests.swift
 │   │   │   └── ModelBackgroundDownloadJobTests.swift
 │   │   ├── TTS/
+│   │   │   ├── SpeakAU/
+│   │   │   │   └── FallbackPocketTTSEngineRuntimeTests.swift
 │   │   │   ├── TTSManager/
 │   │   │   │   ├── TTSManagerLifecycleTests.swift
 │   │   │   │   └── TTSManagerPolicyTests.swift
+│   │   │   ├── TTSPlaybackCoordinator/
+│   │   │   │   ├── SimulatedSynthesisTimeline.swift
+│   │   │   │   ├── TTSComputeRunwayPolicyTests.swift
+│   │   │   │   └── TTSPlaybackCoordinatorComputeRunwayTests.swift
 │   │   │   ├── PocketTTSEngineTests.swift
 │   │   │   ├── TTSPlaybackCoordinatorBufferingPolicyTests.swift
 │   │   │   └── TTSSystemPlaybackTests.swift
@@ -1059,9 +1096,11 @@ Packages/
     │   │   ├── KeyVoxPocketTTSComputeModeController.swift
     │   │   ├── KeyVoxPocketTTSRuntime.swift
     │   │   ├── KeyVoxPocketTTSRuntime+Assets.swift
+    │   │   ├── KeyVoxPocketTTSRuntime+WarmUp.swift
     │   │   └── KeyVoxPocketTTSStreamGenerator.swift
     │   ├── KeyVoxTTSAssetLayout.swift
     │   ├── KeyVoxTTSAudioFrame.swift
+    │   ├── KeyVoxTTSChunkCompute.swift
     │   ├── KeyVoxTTSError.swift
     │   ├── KeyVoxTTSVoice.swift
     │   ├── PocketTTSAssetLoader.swift
@@ -1136,7 +1175,7 @@ Packages/
   - Ignores the KeyVox Speak setup and KeyVox Vibes sheet routes while onboarding is showing.
   - Asks `OnboardingStore` to resolve its persisted state on every scene-phase change and again when protected data becomes available.
 - `KeyVox iOS/App/Composition/DictationLinguisticAnalyzer.swift`
-  - Builds the health-routed linguistic analyzer for dictation; the app and the Transcription AU extension each pass the folder that holds the portable resources.
+  - Builds the health-routed linguistic analyzer for dictation, which the Speak AU extension also builds for PocketTTS chunk planning; the app and each extension pass the folder that holds the portable resources.
 - `KeyVox iOS/App/Composition/SharedPaths.swift`
   - Centralizes rooted app-group, cache, and install filesystem locations used by app-owned services.
 - `KeyVox iOS/App/Shortcuts/KeyVoxSpeakShortcutIntent.swift`
@@ -1187,7 +1226,8 @@ Packages/
   - Owns the app's single `AppHingePresence`.
   - Creates `OnboardingStore` with the current protected-data availability, and tells `CloudSyncCoordinator` to treat the install as existing while onboarding state is still unresolved so an unreadable launch is never seeded as a fresh dictionary install.
   - Normalizes the persisted active provider back to a ready model when install state changes.
-  - Normalizes copied-text playback voice selection when PocketTTS install state changes, but does not prewarm PocketTTS; playback owns runtime preparation and teardown.
+  - Builds `PocketTTSEngine` on `FallbackPocketTTSEngineRuntime`, with `SpeakAUPocketTTSRuntime` as the primary and `InProcessPocketTTSEngineRuntime` as the fallback.
+  - Normalizes copied-text playback voice selection when PocketTTS install state changes, but does not prewarm PocketTTS; `TTSManager` owns runtime prewarm, preparation, and teardown.
 - `app-update-policy.json`
   - Public minimum-supported-version manifest consumed by the iOS update service.
   - The App Store remains the latest-version source; this file only controls forced-update eligibility.
@@ -1362,6 +1402,10 @@ Packages/
   - Dependency-free shared playback-voice catalog used by both `AppSettingsStore` and the share extension when resolving canonical TTS voice IDs and display names.
 - `KeyVox iOS/App/Integration/TranscriptionAUContract.swift`
   - The message contract between the keyboard and the Transcription AU extension: channel name, component description, commands, outcomes, and keys; audio goes as an ordered list of capture chunks.
+- `KeyVox iOS/App/Integration/SpeakAUContract.swift`
+  - The message contract between the app and the Speak AU extension: channel name, component description, commands, preparation states, failures, keys, and the long-poll wait. The extension target compiles it too.
+- `KeyVox iOS/App/Integration/SpeakAUFrameCoding.swift`
+  - Turns synthesized frames, their chunk compute included, into the property-list values the Speak AU message channel carries, and back. The extension target compiles it too.
 - `KeyVox iOS/App/Integration/KeyVoxKeyboardBridge.swift`
   - App-side IPC endpoint for start/stop/cancel/disable-session/style-rewrite commands and extension-facing state publishing.
   - Publishes each ready transcription with its utterance ID and selected style identifier.
@@ -1503,16 +1547,46 @@ Packages/
 - `KeyVox iOS/Core/TTS/PocketTTSBackgroundDownloadCoordinator+RateLimit.swift`
   - Owns Speak HTTP 429 parsing, persisted retry timing, and background retry task creation.
 - `KeyVox iOS/Core/TTS/PocketTTSEngine.swift`
-  - App-owned streaming TTS engine wrapper around the local PocketTTS runtime.
-  - Owns the app-side runtime and shared linguistic-analyzer injection seams, explicit prepare/unload lifecycle, prepared-runtime compute-mode guards, and debug load/unload visibility.
+  - App-owned streaming TTS engine wrapper around a `PocketTTSEngineRuntime` it makes for the installed assets, and remakes when they change.
+  - Owns the app-side runtime factory and shared linguistic-analyzer injection seams, explicit prepare/unload lifecycle, the prewarm outside the app, prepared-runtime compute-mode guards, and debug load/unload visibility.
+- `KeyVox iOS/Core/TTS/TTSEngine.swift`
+  - The engine protocol `TTSManager` plays through, including whether the synthesis keeps speed in the background, the prewarm outside the app, and the background speed loss callback on an audio stream.
+- `KeyVox iOS/Core/TTS/PocketTTSEngineRuntime.swift`
+  - The runtime protocol behind `PocketTTSEngine`: preparation, prewarm outside the app, compute-mode requests, whether the synthesis keeps speed in the background, and streaming from a starting chunk with the background speed loss callback.
+- `KeyVox iOS/Core/TTS/InProcessPocketTTSEngineRuntime.swift`
+  - Runs `KeyVoxPocketTTSRuntime` in the app's own process, with the CPU-only model set for the background; never keeps speed in the background and loads nothing for a prewarm outside the app.
+- `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUClient.swift`
+  - Hosts the Speak AU extension out of process and exchanges `SpeakAUContract` messages with it; every call waits for the answer, calls from several threads at once are safe, and a gone process drops the connection so the next connect starts the extension again.
+- `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUPocketTTSRuntime.swift`
+  - The runtime over the Speak AU extension: prepares it, with a voice also warming it up, sends each request with its own ID, and long-polls its frames, cancelling the request in the extension when the stream is cancelled; has the extension free its models when released. Compute-mode requests change nothing, since the extension loads only the GPU model set.
+- `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUStreamCancellation.swift`
+  - Marks that the app stopped reading a request's frames, read and set from different threads.
+- `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUError.swift`
+  - Why the Speak AU extension could not prepare or synthesize; the app falls back on any of them and shows none.
+- `KeyVox iOS/Core/TTS/SpeakAU/FallbackPocketTTSEngineRuntime.swift`
+  - Synthesizes in the Speak AU extension and falls back to the app's own runtime when the extension cannot start, prepare, or start a request, or a request's stream fails partway.
+  - Resumes a request cut off partway from the first chunk it had not finished, leaving out as much of that chunk's audio as already went out; ends a request cut off after every chunk finished; reports the background speed loss before any later audio and runs the rest in the compute mode that returns.
+  - The request's stream holds the runtime until it ends; once fallen back, the runtime stays on the app's runtime, and only the extension is prewarmed.
+- `KeyVox Speak AU/App/SpeakAUViewController.swift`
+  - The Speak AU extension's entry point and Audio Unit factory; shows no interface.
+- `KeyVox Speak AU/App/SpeakAU.swift`
+  - An Audio Unit that renders no audio and exists for its message channel.
+- `KeyVox Speak AU/Core/SpeakAUMessageChannel.swift`
+  - Turns the app's messages into synthesis service calls on the message channel's own threads and answers with their results, encoding frames with `SpeakAUFrameCoding`.
+- `KeyVox Speak AU/Core/SpeakAUSynthesisService.swift`
+  - Owns the extension's PocketTTS runtime, loaded with the GPU model set only and made again when the engine folder changes; prepares and warms up the voice, runs one request at a time from its starting chunk, keeps its frames until the app polls for them, and lets the request go once a poll reports it done.
+  - Frees the models on `unload`, and under memory pressure only when no preparation is running and no request is still waiting to be read to its end.
 - `Packages/KeyVoxTTS/Sources/KeyVoxTTS/PocketTTSModelMetadata.swift`
   - Declares the installed synthesis model's linguistic language capability. The current model is English-only and does not consume the dictation-language preference.
 - `KeyVox iOS/Core/TTS/TTSPlaybackCoordinator/`
   - Split playback transport owner for deterministic startup runway, background-safe continuation, replay capture, pause and resume, metering, progress publishing, playback scheduling, and preserved-TTS route-family selection.
+  - `TTSPlaybackCoordinator+ComputeRunway.swift` owns the start of playback for a synthesis that keeps the GPU in the background: `TTSSynthesisComputeMeter.swift` measures the request's compute costs (`TTSSynthesisComputeCosts.swift`) from the `KeyVoxTTSChunkCompute` its frames report, and `TTSComputeRunwayPolicy.swift` turns those costs into the audio playback has to hold before it starts. `TTSPlaybackCoordinator+BackgroundSpeedLoss.swift` moves playback onto the in-app rules when such a synthesis falls back partway. `TTSPlaybackCoordinatorBufferingPolicy.swift` stays the owner of the in-app synthesis rules.
   - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise.
 - `KeyVox iOS/Core/TTS/TTSManager/`
   - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
-  - Owns user-configured Speak Timeout behavior by unloading the PocketTTS runtime immediately, after the selected warm-retention window, or never after generated playback has demand-warmed the runtime.
+  - Owns user-configured Speak Timeout behavior by unloading the PocketTTS runtime immediately, after the selected warm-retention window, or never after playback or a prewarm has loaded the runtime.
+  - `TTSManager+Prewarm.swift` prewarms the Speak AU extension with the selected voice when the app becomes active, except under the `Immediately` timeout, loads nothing in the app when the extension cannot prepare, and releases an unused prewarm on the Speak Timeout.
+  - `TTSManager+BackgroundSpeedLoss.swift` handles a synthesis that falls back partway to the app's runtime: playback follows Fast Mode's in-app rules from there, and already in the background, started playback that is not background safe pauses and playback that has not started waits for the app; it returns the compute mode the rest of the request runs in.
   - Honors the development-only force-regeneration flag so matching copied text can regenerate instead of reusing the replay cache during debugging.
 - `KeyVox iOS/Core/TTS/TTSSystemPlaybackController.swift`
   - Public `MediaPlayer` integration owner for lock screen and Control Center now-playing metadata, replay scrubber command exposure, and remote transport command wiring.
@@ -2247,7 +2321,9 @@ Packages/
   - Keyboard dictation control, latest-insertion change behavior, deterministic paragraph/list/Caps formatting, controller presentation lifecycle coverage, toolbar warning precedence, interaction haptics, text insertion behavior, letter-case shift state, the letter rows each of the typing language's letter layouts draws, held-delete word deletion, typing-memory reset and per-language typing memory, an existing English memory file loading unchanged, emoji category memory and styles, emoji grid, search, and picker geometry, emoji drawability, and cursor-trackpad helpers, the space-bar swipe that switches typing languages, swiped-word spacing and the whole-word delete right after a swipe over a shared test keyboard (`KeyboardSwipeTestKeyboard`), the key flip's wave timing, and where a suggestion word too long for its slot sits and fades.
   - The test target compiles every keyboard source except the keyboard's `Info.plist`, its `InfoPlist.xcstrings`, and privacy manifest.
 - `KeyVoxiOSTests/Core/TTS/`
-  - Deterministic copied-text playback coverage for PocketTTS engine runtime lifecycle, TTS manager lifecycle handoff rules, system playback integration, and buffering policy behavior.
+  - Deterministic copied-text playback coverage for PocketTTS engine runtime lifecycle, TTS manager lifecycle handoff rules and the Speak AU prewarm, the Speak AU fallback runtime's fallback and resume, system playback integration, buffering policy behavior, and the compute runway over simulated synthesis timelines.
+- `KeyVoxiOSTests/App/Integration/SpeakAUFrameCodingTests.swift`
+  - Frames and their chunk compute surviving the Speak AU message channel.
 - `KeyVoxiOSTests/Views/`
   - Pure presentation-rule coverage for inline warning visibility, KeyVox Speak scene selection, and Home copied-text playback preparation spinner/progress behavior.
 - `KeyVoxiOSTests/Core/Transcription/`

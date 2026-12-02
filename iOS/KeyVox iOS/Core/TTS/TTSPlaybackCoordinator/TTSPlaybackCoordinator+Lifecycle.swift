@@ -41,9 +41,15 @@ extension TTSPlaybackCoordinator {
         return replayPausedSampleOffset
     }
 
-    func play(_ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>, fastModeEnabled: Bool = false) async {
+    func play(
+        _ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>,
+        fastModeEnabled: Bool = false,
+        synthesisKeepsSpeedInBackground: Bool = false
+    ) async {
         stop(emitCallback: false)
-        Self.log("Playback requested. fastMode=\(fastModeEnabled)")
+        Self.log(
+            "Playback requested. fastMode=\(fastModeEnabled) synthesisKeepsSpeedInBackground=\(synthesisKeepsSpeedInBackground)"
+        )
         playbackSessionID = UUID()
         let sessionID = playbackSessionID
 
@@ -71,6 +77,7 @@ extension TTSPlaybackCoordinator {
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
@@ -84,7 +91,10 @@ extension TTSPlaybackCoordinator {
         replayPausedSampleOffset = 0
         hasHandedOffPausedPlaybackSession = false
         isFastModeBackgroundSafeState = false
-        hasObservedFastModeBackgroundSafeCompute = false
+        // A synthesis that keeps the GPU in the background never hands off to the CPU-only
+        // models, so there is no handoff to wait to see.
+        hasObservedFastModeBackgroundSafeCompute = synthesisKeepsSpeedInBackground
+        self.synthesisKeepsSpeedInBackground = synthesisKeepsSpeedInBackground
         self.fastModeEnabled = fastModeEnabled
         notifyFastModeBackgroundSafetyChanged()
 
@@ -231,6 +241,7 @@ extension TTSPlaybackCoordinator {
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
         totalScheduledSampleCount = 0
         totalEstimatedPlaybackSampleCount = 0
         stopPlaybackProgressTimer()
@@ -299,6 +310,7 @@ extension TTSPlaybackCoordinator {
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
