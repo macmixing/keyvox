@@ -115,7 +115,9 @@ struct KeyVoxSpeakSheetView: View {
                         )
                         .padding(.bottom, 11)
                         .frame(maxWidth: .infinity)
-                        .opacity(tabViewOpacity)
+                        // Shown with the bottom button, the last step of the sheet's entrance,
+                        // so the dots never appear before the page they describe.
+                        .opacity(buttonOpacity)
                     }
 
                     bottomActions
