@@ -6,6 +6,25 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.0] - 2026-12-01
+
+KeyVox Speak can now run its speech engine in another process and start speaking sooner.
+
+### Includes
+
+- Added a runtime option that leaves out the background-safe model set, for a process that keeps the GPU in the background.
+- Loaded the model sets, constants, and the initial decoder state at the same time, and shared one load between callers that prepare at once.
+- Added `warmUp(voice:)`, which loads the models and the voice and runs a few throwaway frames so the first request skips that work.
+- Added a starting chunk index to streaming synthesis, so a request cut off partway can resume from the chunk it had not finished.
+- Added `KeyVoxTTSChunkCompute` on each audio frame: what the frame's chunk has cost to compute so far, the most a later chunk can ask for before its first audio, and the most audio the request can still generate.
+- Planned the chunks while the voice prefills, instead of before it.
+
+### Notes
+
+- `1.2.0` adds the public runtime option, warm-up, starting chunk index, and per-frame compute report.
+
+---
+
 ## [1.1.1] - 2026-11-11
 
 Speech engine error messages are now translatable on Apple platforms.
