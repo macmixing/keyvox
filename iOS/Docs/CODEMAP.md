@@ -446,6 +446,7 @@ iOS/
 │   │   │   ├── DictationShortcutSetupPageView.swift
 │   │   │   ├── DictationShortcutSetupVideoAsset.swift
 │   │   │   ├── DictationShortcutSetupVideoView.swift
+│   │   │   ├── ShortcutIntroPurpose.swift
 │   │   │   ├── ShortcutIntroView.swift
 │   │   │   ├── ShortcutSetupNavigationBar.swift
 │   │   │   ├── ShortcutSetupPagerView.swift
@@ -1420,6 +1421,8 @@ Packages/
   - Owns the steps shown on the current device, leaving the Action Button steps out on iPad, plus each step's position and next/previous step among them.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupPageView.swift`
   - Shared per-step presentation that shows `ShortcutIntroView` for the intro step and `ShortcutSetupVideoPageView` for every other step.
+- `KeyVox iOS/Views/DictationShortcutSetup/ShortcutIntroView.swift` and `ShortcutIntroPurpose.swift`
+  - The intro page that opens both the dictation shortcut guide and the Speak Anywhere steps; its purpose sets the title and the any-app row, and everything else on the page is shared.
 - `KeyVox iOS/Views/DictationShortcutSetup/ShortcutSetupVideoPageView.swift`
   - The video page layout shared by the dictation shortcut guide and the Speak Anywhere steps: the video at the top of the page across its width in the reusable video viewport; on iPad the video is also kept no taller than the page.
   - In a translated app, shows the video's sentence as a caption under the video, fades the video's bottom edge above it, and hides the video from VoiceOver so the sentence is read once.
@@ -1902,14 +1905,14 @@ Packages/
   - Shared yellow warning row treatment for inline caution copy, including the reused cellular-download warning shown across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings model surfaces.
 - `KeyVox iOS/Views/SpeakAnywhereSetup/`
   - The Speak Anywhere shortcut steps, shown by the Speak sheets and by the Speak settings cover.
-  - `SpeakAnywhereSetupPage.swift` is the ordered step model: Add Shortcut, Action Button Intro, Action Button Settings, Action Button Shortcut Option, Action Button Shortcut Selection, and Try It. It owns the steps shown on the current device (only Add Shortcut on iPad), each video's sentence, and the video asset names and sizes; two steps play the dictation guide's own videos.
-  - `SpeakAnywhereSetupPageView.swift` shows a step: `ShortcutSetupVideoPageView` for a video step, `SpeakAnywhereTryItView` for Try It.
+  - `SpeakAnywhereSetupPage.swift` is the ordered step model: Shortcut Intro, Add Shortcut, Action Button Intro, Action Button Settings, Action Button Shortcut Option, Action Button Shortcut Selection, and Try It. It owns the steps shown on the current device (only Shortcut Intro and Add Shortcut on iPad), each video's sentence, and the video asset names and sizes; three steps play the dictation guide's own videos.
+  - `SpeakAnywhereSetupPageView.swift` shows a step: `ShortcutIntroView` for Shortcut Intro, `ShortcutSetupVideoPageView` for a video step, `SpeakAnywhereTryItView` for Try It.
   - `SpeakAnywhereTryItView.swift` owns the Try It page: the Speak mark in `SpeakMarkVoiceView`, which is live only while the page is showing and Speak is audibly playing and is given `TTSManager.currentPlaybackLoudness` to read; the instruction; the English passage with its Copy Text button; and the "You're all set" check shown when `ShortcutSpeakCoordinator.playedRunCount` rises while the page is showing, for a run with text or without.
   - `SpeakAnywhereSetupBrowsingView.swift` is the Speak settings cover: the steps in `ShortcutSetupPagerView` with close always available and buttons only on Add Shortcut and Action Button Shortcut Selection. It marks itself as a Speak Anywhere setup on screen.
   - `SpeakAnywhereSetupPresenceModifier.swift` counts a view as a Speak Anywhere setup on screen for as long as it shows.
   - `SpeakAnywhereSetupCopy.swift` owns the steps' button titles and error alert wording; `SpeakAnywhereSetupErrorAlert.swift` shows the alert for a step that could not be carried out.
 - `KeyVox iOS/Views/Components/SpeakMark/`
-  - The Speak mark drawn in code on its 100-unit square (`SpeakMarkGeometry.swift`): `SpeakMarkBodyShape.swift` is the speaker, `SpeakMarkWaveShape.swift` is the wave, whose rises and dips scale with an animatable amplitude around the line it rests on while its ends and thickness stay put, and `SpeakMarkView.swift` puts them together. At amplitude 1 it is the mark as drawn in the `speak-mark` asset. `SpeakMarkVoiceView.swift` moves the mark with a voice: while the voice is live, a `TimelineView` reads its level once a frame and the wave and the mark's glow ease to it; when the voice stops they ease back to the resting shape, and nothing is read.
+  - The Speak mark drawn in code on its 100-unit square (`SpeakMarkGeometry.swift`): `SpeakMarkBodyShape.swift` is the speaker, `SpeakMarkWaveShape.swift` is the wave, whose rises and dips scale with an animatable amplitude around the line it rests on while its ends and thickness stay put, and `SpeakMarkView.swift` puts them together. At amplitude 1 it is the mark as drawn in the `speak-mark` asset. `SpeakMarkVoiceView.swift` moves the mark with a voice: while the voice is live, a `TimelineView` reads its level once a frame and the wave and the mark's glow ease to it, easing in from the resting shape over the voice's first moments rather than jumping to its first level; when the voice stops they ease back to the resting shape, and nothing is read.
 - `KeyVox iOS/Views/Components/NativeActivityIndicator.swift`
   - UIKit-backed spinner used when SwiftUI's default progress presentation is not visually centered enough for fixed-size controls.
 - `KeyVox iOS/Views/ThirdPartyNoticesView.swift`
