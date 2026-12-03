@@ -5,8 +5,18 @@ enum ShortcutSpeakOutcome: Equatable {
     case playing
     /// The request was handed to the app, which has to come to the front to finish it.
     case needsApp
-    /// Speak started without the app but stopped before it played.
-    case failed
+    /// Another Speak or dictation command is still starting, so this request was not started.
+    case busy
+    /// Speak started this request without the app but it stopped before it played, with Speak's
+    /// own error when it reported one.
+    case failed(String?)
+}
+
+/// What Speak is doing, read while the shortcut waits for its request to play.
+struct ShortcutSpeakPlayback: Equatable {
+    var activeRequestID: UUID?
+    var state: KeyVoxTTSState
+    var errorMessage: String?
 }
 
 /// Runs the Speak Anywhere shortcut action. Text passed in plays without the app. Without text,
@@ -19,25 +29,28 @@ final class ShortcutSpeakCoordinator {
     private static let pollInterval: Duration = .milliseconds(100)
 
     private let canStartNewSpeak: @MainActor () -> Bool
+    private let isStartingCommand: @MainActor () -> Bool
     private let voiceID: @MainActor () -> String
     private let startSpeaking: @MainActor (KeyVoxTTSRequest) -> Void
     private let handOffToApp: @MainActor (KeyVoxTTSRequest?) -> Void
-    private let playbackState: @MainActor () -> KeyVoxTTSState
+    private let playback: @MainActor () -> ShortcutSpeakPlayback
     private let sleep: @MainActor (Duration) async -> Void
 
     init(
         canStartNewSpeak: @escaping @MainActor () -> Bool,
+        isStartingCommand: @escaping @MainActor () -> Bool,
         voiceID: @escaping @MainActor () -> String,
         startSpeaking: @escaping @MainActor (KeyVoxTTSRequest) -> Void,
         handOffToApp: @escaping @MainActor (KeyVoxTTSRequest?) -> Void,
-        playbackState: @escaping @MainActor () -> KeyVoxTTSState,
+        playback: @escaping @MainActor () -> ShortcutSpeakPlayback,
         sleep: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.canStartNewSpeak = canStartNewSpeak
+        self.isStartingCommand = isStartingCommand
         self.voiceID = voiceID
         self.startSpeaking = startSpeaking
         self.handOffToApp = handOffToApp
-        self.playbackState = playbackState
+        self.playback = playback
         self.sleep = sleep
     }
 
@@ -61,26 +74,25 @@ final class ShortcutSpeakCoordinator {
             return .needsApp
         }
 
-        let stateBeforeStart = playbackState()
+        guard isStartingCommand() == false else { return .busy }
+
         startSpeaking(request)
-        return await waitForPlaybackStart(after: stateBeforeStart)
+        return await waitForPlaybackStart(of: request.id)
     }
 
     /// An audio playback action has to stay running until its audio plays, or the system ends
-    /// the app before Speak gets there. Speak that was already playing or had just finished
-    /// says nothing about this request until its state moves on.
-    private func waitForPlaybackStart(after stateBeforeStart: KeyVoxTTSState) async -> ShortcutSpeakOutcome {
+    /// the app before Speak gets there. Only this request's own state counts, so playback of an
+    /// earlier request is never taken for it.
+    private func waitForPlaybackStart(of requestID: UUID) async -> ShortcutSpeakOutcome {
         var waited: Duration = .zero
-        var hasStateMoved = false
         while waited < Self.playbackStartTimeout {
-            let state = playbackState()
-            if state != stateBeforeStart { hasStateMoved = true }
-            if hasStateMoved {
-                switch state {
-                case .playing:
+            let current = playback()
+            if current.activeRequestID == requestID {
+                switch current.state {
+                case .playing, .finished:
                     return .playing
-                case .error, .finished:
-                    return .failed
+                case .error:
+                    return .failed(current.errorMessage)
                 case .idle, .preparing, .generating:
                     break
                 }
@@ -88,6 +100,6 @@ final class ShortcutSpeakCoordinator {
             await sleep(Self.pollInterval)
             waited += Self.pollInterval
         }
-        return .failed
+        return .failed(nil)
     }
 }

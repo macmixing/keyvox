@@ -388,6 +388,7 @@ final class AppServiceRegistry {
         )
         let shortcutSpeakCoordinator = ShortcutSpeakCoordinator(
             canStartNewSpeak: { ttsPurchaseController.canStartNewTTSSpeak },
+            isStartingCommand: { audioModeCoordinator.isTransitioning },
             voiceID: { ttsManager.effectiveVoiceProvider().rawValue },
             startSpeaking: { request in
                 KeyVoxIPCBridge.writeTTSRequest(request)
@@ -399,7 +400,13 @@ final class AppServiceRegistry {
                 }
                 KeyVoxIPCBridge.writePendingURLRoute(KeyVoxSpeakShortcutIntent.launchURL.absoluteString)
             },
-            playbackState: { ttsManager.state }
+            playback: {
+                ShortcutSpeakPlayback(
+                    activeRequestID: ttsManager.activeRequest?.id,
+                    state: ttsManager.state,
+                    errorMessage: ttsManager.lastErrorMessage
+                )
+            }
         )
         let appUpdateCoordinator = AppUpdateCoordinator(defaults: settingsDefaults)
         let hingePresence = AppHingePresence()

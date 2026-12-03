@@ -16,7 +16,7 @@ struct ShortcutSpeakCoordinatorTests {
 
     @Test func textPlaysWithoutTheApp() async {
         let harness = Harness()
-        harness.states = [.idle, .preparing, .generating, .playing]
+        harness.steps = [(false, .idle), (true, .preparing), (true, .generating), (true, .playing)]
 
         let outcome = await harness.coordinator.speak(text: " Hello ")
 
@@ -36,20 +36,41 @@ struct ShortcutSpeakCoordinatorTests {
         #expect(harness.startedRequests.isEmpty)
     }
 
-    @Test func playbackStillGoingFromAnEarlierSpeakIsNotTakenForThisOne() async {
+    @Test func aCommandStillStartingMakesTheRunBusy() async {
         let harness = Harness()
-        harness.states = [.playing, .playing, .preparing, .error]
+        harness.isStartingCommand = true
 
         let outcome = await harness.coordinator.speak(text: "Hello")
 
-        #expect(outcome == .failed)
+        #expect(outcome == .busy)
+        #expect(harness.startedRequests.isEmpty)
+        #expect(harness.handedOffRequests.isEmpty)
     }
 
-    @Test func anEarlierSpeakThatFinishedIsNotTakenAsThisOneFailing() async {
+    @Test func anotherRequestPlayingIsNotTakenForThisOne() async {
         let harness = Harness()
-        harness.states = [.finished, .finished, .generating, .playing]
+        harness.steps = [(false, .preparing), (false, .playing)]
 
         let outcome = await harness.coordinator.speak(text: "Hello")
+
+        #expect(outcome == .failed(nil))
+    }
+
+    @Test func thisRequestFailingReportsSpeaksError() async {
+        let harness = Harness()
+        harness.steps = [(true, .preparing), (true, .error)]
+        harness.errorMessage = "Speak error"
+
+        let outcome = await harness.coordinator.speak(text: "Hello")
+
+        #expect(outcome == .failed("Speak error"))
+    }
+
+    @Test func thisRequestFinishingBetweenChecksCountsAsPlayed() async {
+        let harness = Harness()
+        harness.steps = [(true, .generating), (true, .finished)]
+
+        let outcome = await harness.coordinator.speak(text: "Hi")
 
         #expect(outcome == .playing)
     }
@@ -58,18 +79,28 @@ struct ShortcutSpeakCoordinatorTests {
 @MainActor
 private final class Harness {
     var canStartNewSpeak = true
-    /// Each read takes the next state; the last one repeats.
-    var states: [KeyVox_iOS.KeyVoxTTSState] = [.idle]
+    var isStartingCommand = false
+    var errorMessage: String?
+    /// Each read takes the next step, whether it belongs to the started request and its state;
+    /// the last step repeats.
+    var steps: [(isStartedRequest: Bool, state: KeyVox_iOS.KeyVoxTTSState)] = [(false, .idle)]
     private(set) var startedRequests: [KeyVox_iOS.KeyVoxTTSRequest] = []
     private(set) var handedOffRequests: [KeyVox_iOS.KeyVoxTTSRequest?] = []
+    private let otherRequestID = UUID()
 
     lazy var coordinator = ShortcutSpeakCoordinator(
         canStartNewSpeak: { [unowned self] in canStartNewSpeak },
+        isStartingCommand: { [unowned self] in isStartingCommand },
         voiceID: { "alba" },
         startSpeaking: { [unowned self] in startedRequests.append($0) },
         handOffToApp: { [unowned self] in handedOffRequests.append($0) },
-        playbackState: { [unowned self] in
-            states.count > 1 ? states.removeFirst() : states[0]
+        playback: { [unowned self] in
+            let step = steps.count > 1 ? steps.removeFirst() : steps[0]
+            return ShortcutSpeakPlayback(
+                activeRequestID: step.isStartedRequest ? startedRequests.last?.id : otherRequestID,
+                state: step.state,
+                errorMessage: errorMessage
+            )
         },
         sleep: { _ in }
     )

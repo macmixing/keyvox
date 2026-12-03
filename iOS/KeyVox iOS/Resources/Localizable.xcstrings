@@ -148,6 +148,76 @@
         }
       }
     },
+    "KeyVox Speak couldn’t read this text aloud." : {
+      "comment" : "Error shown by the Speak Anywhere shortcut when KeyVox Speak can't play the text. KeyVox Speak is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak konnte diesen Text nicht vorlesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak no ha podido leer este texto en voz alta."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak no pudo leer este texto en voz alta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak n’a pas pu lire ce texte à voix haute."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak n’a pas pu lire ce texte à voix haute."
+          }
+        }
+      }
+    },
+    "KeyVox Speak is still starting. Try again in a moment." : {
+      "comment" : "Error shown by the Speak Anywhere shortcut while KeyVox is still starting an earlier request. Speak Anywhere and KeyVox Speak are brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak wird noch gestartet. Versuche es gleich erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak aún se está iniciando. Vuelve a intentarlo en un momento."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak aún se está iniciando. Vuelve a intentarlo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak est encore en cours de démarrage. Réessayez dans un instant."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak est encore en cours de démarrage. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "QWERTY" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
