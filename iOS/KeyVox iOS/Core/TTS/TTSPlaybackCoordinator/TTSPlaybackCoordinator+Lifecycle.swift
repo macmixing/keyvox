@@ -64,9 +64,9 @@ extension TTSPlaybackCoordinator {
             }
         } catch {
             Self.log("Playback setup failed: \(error.localizedDescription)")
-            // A failure of a playback called off meanwhile must not stop what replaced it.
+            // A failure of a playback called off meanwhile must not report on what replaced it.
             guard playbackSessionID == sessionID else { return }
-            handleFailure(error)
+            onPlaybackFailed?(error)
             return
         }
 
@@ -269,9 +269,9 @@ extension TTSPlaybackCoordinator {
             }
         } catch {
             Self.log("Replay setup failed: \(error.localizedDescription)")
-            // A failure of a replay called off meanwhile must not stop what replaced it.
+            // A failure of a replay called off meanwhile must not report on what replaced it.
             guard playbackSessionID == sessionID else { return }
-            handleFailure(error)
+            onPlaybackFailed?(error)
             return
         }
 
