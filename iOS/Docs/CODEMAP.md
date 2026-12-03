@@ -258,6 +258,7 @@ iOS/
 │   │   │   ├── SpeakAU/
 │   │   │   │   ├── FallbackPocketTTSEngineRuntime.swift
 │   │   │   │   ├── SpeakAUClient.swift
+│   │   │   │   ├── SpeakAUConnection.swift
 │   │   │   │   ├── SpeakAUError.swift
 │   │   │   │   ├── SpeakAUPocketTTSRuntime.swift
 │   │   │   │   └── SpeakAUStreamCancellation.swift
@@ -802,7 +803,8 @@ iOS/
 │   │   │   └── ModelBackgroundDownloadJobTests.swift
 │   │   ├── TTS/
 │   │   │   ├── SpeakAU/
-│   │   │   │   └── FallbackPocketTTSEngineRuntimeTests.swift
+│   │   │   │   ├── FallbackPocketTTSEngineRuntimeTests.swift
+│   │   │   │   └── SpeakAUPocketTTSRuntimeTests.swift
 │   │   │   ├── TTSManager/
 │   │   │   │   ├── TTSManagerLifecycleTests.swift
 │   │   │   │   └── TTSManagerPolicyTests.swift
@@ -1575,16 +1577,19 @@ Packages/
 - `KeyVox iOS/Core/TTS/PocketTTSEngine.swift`
   - App-owned streaming TTS engine wrapper around a `PocketTTSEngineRuntime` it makes for the installed assets, and remakes when they change.
   - Owns the app-side runtime factory and shared linguistic-analyzer injection seams, explicit prepare/unload lifecycle, the prewarm outside the app, prepared-runtime compute-mode guards, and debug load/unload visibility.
+  - Preparing for a request lets go of a runtime that fell back during an earlier one, so the next request starts on a new runtime.
 - `KeyVox iOS/Core/TTS/TTSEngine.swift`
   - The engine protocol `TTSManager` plays through, including whether the synthesis keeps speed in the background, the prewarm outside the app, and the background speed loss callback on an audio stream.
 - `KeyVox iOS/Core/TTS/PocketTTSEngineRuntime.swift`
-  - The runtime protocol behind `PocketTTSEngine`: preparation, prewarm outside the app, compute-mode requests, whether the synthesis keeps speed in the background, and streaming from a starting chunk with the background speed loss callback.
+  - The runtime protocol behind `PocketTTSEngine`: preparation, prewarm outside the app, compute-mode requests, whether the synthesis keeps speed in the background, whether the runtime has fallen back, and streaming from a starting chunk with the background speed loss callback.
 - `KeyVox iOS/Core/TTS/InProcessPocketTTSEngineRuntime.swift`
   - Runs `KeyVoxPocketTTSRuntime` in the app's own process, with the CPU-only model set for the background; never keeps speed in the background and loads nothing for a prewarm outside the app.
+- `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUConnection.swift`
+  - The app's connection to the Speak AU extension's process: connect, send, and disconnect, plus the send for messages a new process answers the same as a running one, which connects again and sends once more when the connected process is gone.
 - `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUClient.swift`
-  - Hosts the Speak AU extension out of process and exchanges `SpeakAUContract` messages with it; every call waits for the answer, calls from several threads at once are safe, and a gone process drops the connection so the next connect starts the extension again.
+  - The `SpeakAUConnection` the app uses. Hosts the Speak AU extension out of process and exchanges `SpeakAUContract` messages with it; every call waits for the answer, calls from several threads at once are safe, and a gone process drops the connection so the next connect starts the extension again.
 - `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUPocketTTSRuntime.swift`
-  - The runtime over the Speak AU extension: prepares it, with a voice also warming it up, sends each request with its own ID, and long-polls its frames, cancelling the request in the extension when the stream is cancelled; has the extension free its models when released. Compute-mode requests change nothing, since the extension loads only the GPU model set.
+  - The runtime over the Speak AU extension: prepares it, with a voice also warming it up, sends each request with its own ID, starts the extension again when a preparation or a new request finds its process gone, and long-polls its frames, cancelling the request in the extension when the stream is cancelled; has the extension free its models when released. Compute-mode requests change nothing, since the extension loads only the GPU model set.
 - `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUStreamCancellation.swift`
   - Marks that the app stopped reading a request's frames, read and set from different threads.
 - `KeyVox iOS/Core/TTS/SpeakAU/SpeakAUError.swift`
@@ -1592,7 +1597,7 @@ Packages/
 - `KeyVox iOS/Core/TTS/SpeakAU/FallbackPocketTTSEngineRuntime.swift`
   - Synthesizes in the Speak AU extension and falls back to the app's own runtime when the extension cannot start, prepare, or start a request, or a request's stream fails partway.
   - Resumes a request cut off partway from the first chunk it had not finished, leaving out as much of that chunk's audio as already went out; ends a request cut off after every chunk finished; reports the background speed loss before any later audio and runs the rest in the compute mode that returns.
-  - The request's stream holds the runtime until it ends; once fallen back, the runtime stays on the app's runtime, and only the extension is prewarmed.
+  - The request's stream holds the runtime until it ends; once fallen back, the runtime stays on the app's runtime and reports it, so the engine replaces it for the next request; only the extension is prewarmed.
 - `KeyVox Speak AU/App/SpeakAUViewController.swift`
   - The Speak AU extension's entry point and Audio Unit factory; shows no interface.
 - `KeyVox Speak AU/App/SpeakAU.swift`
@@ -1614,7 +1619,7 @@ Packages/
   - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise.
 - `KeyVox iOS/Core/TTS/TTSManager/`
   - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, live seek routing and its published timeline, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
-  - Owns user-configured Speak Timeout behavior by unloading the PocketTTS runtime immediately, after the selected warm-retention window, or never after playback or a prewarm has loaded the runtime.
+  - Owns user-configured Speak Timeout behavior by unloading the PocketTTS runtime immediately, after the selected warm-retention window, or never after playback or a prewarm has loaded the runtime; paused playback whose audio is all generated starts the same timeout, and playback running again cancels it.
   - `TTSManager+Prewarm.swift` prewarms the Speak AU extension with the selected voice when the app becomes active, except under the `Immediately` timeout, loads nothing in the app when the extension cannot prepare, and releases an unused prewarm on the Speak Timeout.
   - `TTSManager+BackgroundSpeedLoss.swift` handles a synthesis that falls back partway to the app's runtime: playback follows the in-app rules from there, and already in the background, started playback that is not background safe pauses and playback that has not started waits for the app; it returns the compute mode the rest of the request runs in.
   - Honors the development-only force-regeneration flag so matching copied text can regenerate instead of reusing the replay cache during debugging.

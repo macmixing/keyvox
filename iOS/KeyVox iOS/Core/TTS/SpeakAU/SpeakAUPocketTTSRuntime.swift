@@ -8,11 +8,11 @@ import KeyVoxTTS
 final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
     private typealias Key = SpeakAUContract.Key
 
-    private let client: SpeakAUClient
+    private let client: any SpeakAUConnection
     private let assetRootPath: String
     private let workQueue = DispatchQueue(label: "com.cueit.keyvox.speak-au-runtime", attributes: .concurrent)
 
-    init(assetLayout: KeyVoxTTSAssetLayout, client: SpeakAUClient = SpeakAUClient()) {
+    init(assetLayout: KeyVoxTTSAssetLayout, client: any SpeakAUConnection = SpeakAUClient()) {
         self.client = client
         assetRootPath = assetLayout.rootDirectoryURL.path
     }
@@ -57,13 +57,13 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
         let client = client
         let assetRootPath = assetRootPath
         let reply = await perform {
-            client.connect() ? client.send(.synthesize, [
+            client.sendStartingExtensionIfNeeded(.synthesize, [
                 Key.assetRootPath: assetRootPath,
                 Key.requestID: requestID,
                 Key.text: text,
                 Key.voice: voice.rawValue,
                 Key.startingChunkIndex: startingChunkIndex,
-            ]) : nil
+            ])
         }
         guard let reply else { throw SpeakAUError.unavailable }
         guard reply[Key.accepted] as? Bool == true else {
@@ -78,22 +78,28 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
         let client = client
         let assetRootPath = assetRootPath
         let result: Result<Void, SpeakAUError> = await perform {
-            guard client.connect() else { return .failure(.unavailable) }
             var payload: [AnyHashable: Any] = [Key.assetRootPath: assetRootPath]
             if let voice {
                 payload[Key.voice] = voice.rawValue
             }
+            var reply = client.sendStartingExtensionIfNeeded(.prepare, payload)
+            // A process that goes away while it is still preparing is started once more.
+            var hasStartedExtensionWhilePreparing = false
             while true {
-                guard let reply = client.send(.prepare, payload) else { return .failure(.unavailable) }
-                switch (reply[Key.preparationState] as? String).flatMap(SpeakAUContract.PreparationState.init) {
+                guard let currentReply = reply else { return .failure(.unavailable) }
+                switch (currentReply[Key.preparationState] as? String).flatMap(SpeakAUContract.PreparationState.init) {
                 case .ready:
                     return .success(())
                 case .preparing:
-                    continue
+                    reply = client.send(.prepare, payload)
+                    if reply == nil, hasStartedExtensionWhilePreparing == false {
+                        hasStartedExtensionWhilePreparing = true
+                        reply = client.sendStartingExtensionIfNeeded(.prepare, payload)
+                    }
                 case .failed, nil:
                     return .failure(.failed(
-                        (reply[Key.failure] as? String).flatMap(SpeakAUContract.Failure.init),
-                        message: reply[Key.failureMessage] as? String
+                        (currentReply[Key.failure] as? String).flatMap(SpeakAUContract.Failure.init),
+                        message: currentReply[Key.failureMessage] as? String
                     ))
                 }
             }

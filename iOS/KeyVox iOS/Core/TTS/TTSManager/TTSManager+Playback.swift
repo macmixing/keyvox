@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import KeyVoxTTS
+import UIKit
 
 extension TTSManager {
     func startPlaybackFromClipboard() async {
@@ -80,7 +81,12 @@ extension TTSManager {
         isPlaybackPaused = false
         lastErrorMessage = nil
         resetPreparationState()
-        await engine.prepareForForegroundSynthesis()
+        // A request can start while the app is not in front, where a synthesis that slows in the
+        // background has to run its background-safe models from its first step.
+        let startsInBackground = applicationStateProvider() != .active
+        if startsInBackground == false {
+            await engine.prepareForForegroundSynthesis()
+        }
         playbackCoordinator.prepareForForegroundPlayback()
         isCurrentPlaybackWarmStart = engine.isPreparedForSynthesis
         Self.log(
@@ -90,6 +96,11 @@ extension TTSManager {
 
         do {
             try await engine.prepareIfNeeded()
+            if startsInBackground {
+                // Preparing only loads the models, and the engine takes a compute mode once it
+                // is prepared, so this comes before the voice, the first step that runs them.
+                requestBackgroundContinuationIfNeeded()
+            }
             try await engine.prewarmVoiceIfNeeded(voiceID: request.voiceID)
             updateState(.generating)
 
