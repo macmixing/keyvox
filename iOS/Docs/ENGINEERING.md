@@ -214,6 +214,7 @@ It builds and wires:
 - `KeyVoxKeyboardBridge`
 - `TranscriptionManager`
 - `ShortcutDictationCoordinator`
+- `ShortcutSpeakCoordinator`
 - `StyleRewritePipelineCoordinator`
 - `StyleRewriteLatestArtifactStore`
 - `TTSPreviewPlayer`
@@ -1038,6 +1039,8 @@ The signed workflow can run from Shortcuts and can be assigned by the user to sy
 
 - `iOS/Shortcuts/Toggle KeyVox Dictation.wflow` is the editable workflow source.
 - `KeyVox iOS/Resources/Shortcuts/Toggle KeyVox Dictation.shortcut` is the signed distributable bundled with the app.
+- `iOS/Shortcuts/Speak Anywhere.wflow` is the editable source of the Speak Anywhere shortcut: one Speak Anywhere action whose `Text` input is the clipboard. Shortcuts reads the clipboard for it, which the app cannot do from the background.
+- `KeyVox iOS/Resources/Shortcuts/Speak Anywhere.shortcut` is its signed distributable bundled with the app.
 - The Dictation Shortcut row on the Dictation settings screen opens the reusable reference guide rather than installing immediately.
 - Add Shortcut is the app-owned installation entry point in onboarding, the existing-user introduction, and Settings reference modes.
 - `DictationShortcutInstaller` opens the bundled shortcut directly where supported and otherwise presents the standard system share sheet, which exposes Shortcuts and Save to Files.
@@ -1403,7 +1406,9 @@ Primary owners:
 ### Playback Rules
 
 - copied-text playback requests are serialized through `KeyVoxTTSRequest`
-- the official iOS `Speak Copied Text` App Shortcut stages the existing `keyvoxios://tts/start` route in shared app-group state and still routes through the containing app as the single playback owner
+- the `Speak Anywhere` App Intent plays text passed in without the containing app, through the app's own playback owner running in the background; it stays running until that request plays, counting Speak's replay of the same text and voice under the earlier request, so the system keeps the app alive, and reports a run made while a recording or Speak command is still starting, or a request that stops before it plays, as an error the Shortcuts app shows
+- run without text, as the Speak in KeyVox App Shortcut (titled KeyVox Speak before Speak Anywhere) and shortcuts made before Speak Anywhere run it, the intent stages the existing `keyvoxios://tts/start` route and continues in the containing app, which reads the clipboard in front and plays it as before
+- whenever Speak cannot start a new Speak yet, the intent stages the route with the text as a shared request and continues in the containing app, which shows why
 - keyboard-initiated playback stages the request in shared storage and uses the containing app as the synthesis owner
 - share-extension initiated playback also stages the request in shared storage and uses the containing app as the synthesis owner
 - phase-one monetization allows two free new copied-text playback generations per local calendar day before the one-time unlock is required
@@ -2639,6 +2644,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - weekly stats storage and merge behavior
 - Live Activity coordination
 - background shortcut dictation coordination and Live Activity preparation
+- the Speak Anywhere shortcut: text playing without the app, handing a run to the app without text or when a new Speak cannot start yet, a run made while another command is still starting reported busy, the request's own error reported, a replay of the same text counted as played, and another request's playback not taken for the new one
 - model manager validation and repair behavior
 - KeyVox Vibes intro scheduling, access matrix semantics, and purchase/trial behavior
 - PocketTTS engine runtime preparation, unload, and prepared-runtime compute-mode behavior

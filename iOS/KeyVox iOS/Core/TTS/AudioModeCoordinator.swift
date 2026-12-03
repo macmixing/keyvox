@@ -7,7 +7,8 @@ final class AudioModeCoordinator: ObservableObject {
     private let ttsManager: TTSManager
     private let appTabRouter: AppTabRouter
     private let ttsPurchaseGate: any TTSPurchaseGating
-    private var isTransitioning = false
+    /// Whether a recording or Speak command is still starting; another command waits for it.
+    private(set) var isTransitioning = false
     private var shouldRepairMonitoringAfterTTS = false
 
     init(

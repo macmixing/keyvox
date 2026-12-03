@@ -176,6 +176,7 @@ iOS/
 │   │   │   ├── KeyVoxSpeakShortcutIntent.swift
 │   │   │   ├── KeyVoxSpeakShortcutsProvider.swift
 │   │   │   ├── ShortcutDictationCoordinator.swift
+│   │   │   ├── ShortcutSpeakCoordinator.swift
 │   │   │   └── ToggleKeyVoxDictationIntent.swift
 │   │   ├── Stats/
 │   │   │   └── WeeklyWordStatsStore.swift
@@ -340,6 +341,7 @@ iOS/
 │   │   │   └── KeyVoxKeyboardSelection.mov
 │   │   ├── ReturnToHost.mov
 │   │   ├── Shortcuts/
+│   │   │   ├── Speak Anywhere.shortcut
 │   │   │   └── Toggle KeyVox Dictation.shortcut
 │   │   ├── TTSVoicePreviews/
 │   │   └── keyvox.icon/
@@ -1202,8 +1204,12 @@ Packages/
 - `KeyVox iOS/App/Composition/SharedPaths.swift`
   - Centralizes rooted app-group, cache, and install filesystem locations used by app-owned services.
 - `KeyVox iOS/App/Shortcuts/KeyVoxSpeakShortcutIntent.swift`
-  - App-owned `Speak Copied Text` App Intent for the official KeyVox Speak shortcut.
-  - Stages the existing `keyvoxios://tts/start` route into shared app-group state and relies on the containing app to consume and route it on activation.
+  - The `Speak Anywhere` audio-playback App Intent behind the bundled Speak Anywhere shortcut and the Speak in KeyVox App Shortcut, with an optional `Text` input.
+  - Hands each run to `ShortcutSpeakCoordinator`, and continues in the app when the coordinator hands the request to it: on iOS 26 and later without a confirmation, and before iOS 26 through a request to continue in the foreground.
+- `KeyVox iOS/App/Shortcuts/ShortcutSpeakCoordinator.swift`
+  - Plays text passed in without the app, and keeps the action running until that request plays, fails, or 30 seconds pass; only the started request's own state counts, including Speak replaying the same text and voice under the earlier request, so another request's playback is never taken for it.
+  - Reports a run as busy, without starting it, while a recording or Speak command is still starting, and as failed, with Speak's error when there is one, when the request stops before it plays; the intent throws both as errors the Shortcuts app shows, as the dictation shortcut does.
+  - Hands a run to the app by staging the `keyvoxios://tts/start` route, with the text as a shared `KeyVoxTTSRequest` when there is any: without text, so the app reads the clipboard in front, and when Speak cannot start a new Speak yet, so the app shows why.
 - `KeyVox iOS/App/Shortcuts/ToggleKeyVoxDictationIntent.swift`
   - Background-capable audio-recording App Intent that starts or stops the shared KeyVox dictation session without foregrounding the containing app.
   - Returns no value when recording begins or no speech is detected, and returns only completed transcript text when stopping succeeds.
@@ -1221,7 +1227,7 @@ Packages/
   - App-owned one-time presentation state for showing the full Dictation Shortcut guide to existing users on an eligible launch.
   - Defers presentation until onboarding is already complete, records handled state, and takes priority over automatic KeyVox Vibes and KeyVox Speak introductions.
 - `KeyVox iOS/App/Shortcuts/KeyVoxSpeakShortcutsProvider.swift`
-  - Registers the Toggle Dictation and KeyVox Speak App Shortcut phrases surfaced in the Shortcuts system.
+  - Registers the Toggle Dictation and Speak in KeyVox App Shortcuts and their phrases surfaced in the Shortcuts system. Speak in KeyVox runs the Speak Anywhere action without text, so it opens the app to speak the clipboard, and its title sets it apart from the Speak Anywhere shortcut, which plays without the app.
 - `KeyVox iOS/App/Lifecycle/AppDelegate.swift`
   - Receives background `URLSession` callbacks and routes each configured session identifier to its owning Dictation, Speak, or Vibes model manager.
   - Ends the session Live Activity through the Live Activity coordinator when the app is terminated.

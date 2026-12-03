@@ -99,7 +99,7 @@ struct KeyVoxSpeakSceneBView: View {
     private func headerText(alignment: HorizontalAlignment) -> some View {
         let textAlignment: TextAlignment = alignment == .center ? .center : .leading
         return VStack(alignment: alignment, spacing: -6) {
-            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.")
+            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak Anywhere is a brand name and stays in English.")
                 .font(.appFont(35, variant: .medium))
                 .keyVoxSpeakPageTitleTextSize()
                 .foregroundStyle(.white)

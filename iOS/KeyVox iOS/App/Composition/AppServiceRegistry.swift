@@ -42,6 +42,7 @@ final class AppServiceRegistry {
     let weeklyWordStatsCloudSync: WeeklyWordStatsCloudSync
     let sessionLiveActivityCoordinator: KeyVoxSessionLiveActivityCoordinator
     let shortcutDictationCoordinator: ShortcutDictationCoordinator
+    let shortcutSpeakCoordinator: ShortcutSpeakCoordinator
     let appUpdateCoordinator: AppUpdateCoordinator
     let hingePresence: AppHingePresence
     let promotionCenter: PromotionCenter
@@ -385,6 +386,30 @@ final class AppServiceRegistry {
             sessionController: transcriptionManager,
             liveActivityCoordinator: sessionLiveActivityCoordinator
         )
+        let shortcutSpeakCoordinator = ShortcutSpeakCoordinator(
+            canStartNewSpeak: { ttsPurchaseController.canStartNewTTSSpeak },
+            isStartingCommand: { audioModeCoordinator.isTransitioning },
+            voiceID: { ttsManager.effectiveVoiceProvider().rawValue },
+            startSpeaking: { request in
+                KeyVoxIPCBridge.writeTTSRequest(request)
+                audioModeCoordinator.handleStartTTSFromPendingRequest()
+            },
+            handOffToApp: { request in
+                if let request {
+                    KeyVoxIPCBridge.writeTTSRequest(request)
+                }
+                KeyVoxIPCBridge.writePendingURLRoute(KeyVoxSpeakShortcutIntent.launchURL.absoluteString)
+            },
+            playback: {
+                ShortcutSpeakPlayback(
+                    activeRequestID: ttsManager.activeRequest?.id,
+                    activeRequestText: ttsManager.activeRequest?.trimmedText,
+                    activeRequestVoiceID: ttsManager.activeRequest?.voiceID,
+                    state: ttsManager.state,
+                    errorMessage: ttsManager.lastErrorMessage
+                )
+            }
+        )
         let appUpdateCoordinator = AppUpdateCoordinator(defaults: settingsDefaults)
         let hingePresence = AppHingePresence()
         let promotionCenter = PromotionCenter(
@@ -480,6 +505,7 @@ final class AppServiceRegistry {
         self.weeklyWordStatsCloudSync = weeklyWordStatsCloudSync
         self.sessionLiveActivityCoordinator = sessionLiveActivityCoordinator
         self.shortcutDictationCoordinator = shortcutDictationCoordinator
+        self.shortcutSpeakCoordinator = shortcutSpeakCoordinator
         self.appUpdateCoordinator = appUpdateCoordinator
         self.hingePresence = hingePresence
         self.promotionCenter = promotionCenter
