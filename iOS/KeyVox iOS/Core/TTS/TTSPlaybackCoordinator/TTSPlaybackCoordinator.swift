@@ -24,6 +24,24 @@ protocol TTSPlaybackAudioSessionControlling: AnyObject {
     func overrideOutputAudioPort(_ portOverride: AVAudioSession.PortOverride) throws
     func setAllowHapticsAndSystemSoundsDuringRecording(_ inValue: Bool) throws
     func setActive(_ active: Bool, options: AVAudioSession.SetActiveOptions) throws
+
+    /// Whether activation and deactivation finish on the session's own time, through the
+    /// asynchronous calls below, instead of before `setActive` returns.
+    var activatesAsynchronously: Bool { get }
+    func activateAsynchronously() async throws
+    func deactivateAsynchronously(notifyOthers: Bool) async throws
+}
+
+extension TTSPlaybackAudioSessionControlling {
+    var activatesAsynchronously: Bool { false }
+
+    func activateAsynchronously() async throws {
+        try setActive(true, options: [])
+    }
+
+    func deactivateAsynchronously(notifyOthers: Bool) async throws {
+        try setActive(false, options: notifyOthers ? [.notifyOthersOnDeactivation] : [])
+    }
 }
 
 extension AVAudioSession: TTSPlaybackAudioSessionControlling {
@@ -118,11 +136,8 @@ final class TTSPlaybackCoordinator {
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
     var hasActivatedAudioSession = false
-    /// The latest audio session deactivation still under way after a stop or a finish. The
-    /// session finishes deactivating on its own time, so the next activation waits for it.
-    var pendingAudioSessionDeactivation: Task<Void, Never>?
-    /// The latest playback or replay start to set the audio session up, by its playback session.
-    var latestAudioSessionSetupID: UUID?
+    /// The latest audio session operation; the next one runs once it has finished.
+    var audioSessionOperationTail: Task<Void, Never>?
     var configuredAudioSessionMode: AudioSessionMode?
     var overrideIsPlayerNodePlaying: Bool?
     var overrideRunningPlayerSampleTime: AVAudioFramePosition?
