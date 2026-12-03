@@ -30,6 +30,14 @@ struct KeyVoxSpeakFasterSceneView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                         .opacity(titleOpacity)
+                        .padding(.bottom, 4)
+
+                    Text("And it works anywhere.", comment: "Line under the title “Speak Is Way Faster” on the KeyVox Speak page for people who already use Speak. It completes the title's sentence and introduces the pages after it, which set up a shortcut that reads copied text aloud from any app.")
+                        .font(.appFont(22, variant: .medium))
+                        .foregroundStyle(.yellow)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
+                        .opacity(titleOpacity)
                         .padding(.bottom, 10)
 
                     Text("Speak now starts talking in seconds, even on long text, and keeps going wherever you are.", comment: "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster and keeps playing after they leave the app. Speak is the KeyVox Speak brand name and stays in English.")

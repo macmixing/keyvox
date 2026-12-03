@@ -3,13 +3,23 @@ import SwiftUI
 import UIKit
 
 struct KeyVoxSpeakSheetView: View {
-    enum Scene: Int, CaseIterable {
+    enum Scene: Hashable {
         case a
         case b
         case c
         case unlock
         case faster
+        /// One of the Speak Anywhere shortcut steps.
+        case speakAnywhere(SpeakAnywhereSetupPage)
         case paste
+
+        /// Whether the scene is one of the shortcut steps' instructional videos.
+        var isShortcutVideo: Bool {
+            if case .speakAnywhere(let page) = self {
+                return page.videoAsset != nil
+            }
+            return false
+        }
     }
 
     struct IntroPresentation {
@@ -18,19 +28,50 @@ struct KeyVoxSpeakSheetView: View {
         let sceneCTitleOverride: String?
         let hidesSetupSceneWhenReady: Bool
 
-        static let full = IntroPresentation(
-            displayedScenes: [.a, .b, .c, .paste],
-            initialScene: .a,
-            sceneCTitleOverride: nil,
-            hidesSetupSceneWhenReady: false
-        )
+        /// The intro for someone new to Speak, with the Speak Anywhere steps this device shows.
+        static var full: IntroPresentation {
+            full(speakAnywherePages: SpeakAnywhereSetupPage.available)
+        }
 
-        static let fasterIntroduction = IntroPresentation(
-            displayedScenes: [.faster, .paste],
-            initialScene: .faster,
-            sceneCTitleOverride: nil,
-            hidesSetupSceneWhenReady: false
-        )
+        /// What people who already had Speak see once, with the Speak Anywhere steps this device shows.
+        static var fasterIntroduction: IntroPresentation {
+            fasterIntroduction(speakAnywherePages: SpeakAnywhereSetupPage.available)
+        }
+
+        /// Speak's own pages, then the Speak Anywhere steps and the paste page.
+        static func full(speakAnywherePages: [SpeakAnywhereSetupPage]) -> IntroPresentation {
+            IntroPresentation(
+                displayedScenes: [.a, .b, .c] + setupScenes(speakAnywherePages: speakAnywherePages),
+                initialScene: .a,
+                sceneCTitleOverride: nil,
+                hidesSetupSceneWhenReady: false
+            )
+        }
+
+        /// The faster page, then the Speak Anywhere steps and the paste page.
+        static func fasterIntroduction(speakAnywherePages: [SpeakAnywhereSetupPage]) -> IntroPresentation {
+            IntroPresentation(
+                displayedScenes: [.faster] + setupScenes(speakAnywherePages: speakAnywherePages),
+                initialScene: .faster,
+                sceneCTitleOverride: nil,
+                hidesSetupSceneWhenReady: false
+            )
+        }
+
+        /// The Speak Anywhere steps with the paste page before the try-it page, so trying the
+        /// shortcut is the last thing a sheet asks for. Without a try-it page the paste page is last.
+        private static func setupScenes(speakAnywherePages: [SpeakAnywhereSetupPage]) -> [Scene] {
+            let tryItPages = speakAnywherePages.filter { $0 == .tryIt }
+            let stepsBeforeTryIt = speakAnywherePages.filter { $0 != .tryIt }
+            return stepsBeforeTryIt.map(Scene.speakAnywhere) + [.paste] + tryItPages.map(Scene.speakAnywhere)
+        }
+    }
+
+    private enum Layout {
+        static let closeButtonSize: CGFloat = 36
+        static let closeButtonInset: CGFloat = 7
+        /// The strip across the top of the sheet that holds the close button.
+        static let closeButtonRowHeight = closeButtonInset + closeButtonSize
     }
 
     enum Mode {
@@ -42,12 +83,13 @@ struct KeyVoxSpeakSheetView: View {
         case unlock(onDismiss: () -> Void)
     }
 
-    @Environment(\.appHaptics) private var appHaptics
+    @Environment(\.appHaptics) var appHaptics
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var pocketTTSModelManager: PocketTTSModelManager
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @EnvironmentObject private var ttsPurchaseController: TTSPurchaseController
     @EnvironmentObject private var ttsPreviewPlayer: TTSPreviewPlayer
+    @StateObject var speakAnywhereSetup = SpeakAnywhereSetupController()
     @State private var selectedScene = Scene.a
     @State private var buttonOpacity: Double = 0
     @State private var tabViewOpacity: Double = 0
@@ -55,6 +97,7 @@ struct KeyVoxSpeakSheetView: View {
     @State private var pendingDownloadConfirmation: PendingDownloadConfirmation?
     @State private var hasOpenedPasteSettings = false
     @State private var hasReturnedFromPasteSettings = false
+    @State private var bottomBarHeight: CGFloat = 0
 
     let mode: Mode
 
@@ -97,32 +140,43 @@ struct KeyVoxSpeakSheetView: View {
                 AppTheme.screenBackground
                     .ignoresSafeArea()
 
-                VStack(spacing: 0) {
+                ZStack(alignment: .bottom) {
+                    // The pages run behind the dots and the button. Every page stops above
+                    // them except a shortcut video, which runs on behind them as it does in
+                    // the dictation shortcut guide. The pager stays inside the safe area:
+                    // reaching under it stops the bottom button from turning the page.
                     TabView(selection: $selectedScene) {
                         ForEach(displayedScenes, id: \.self) { scene in
-                            sceneView(for: scene)
+                            page(for: scene)
                                 .tag(scene)
                         }
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
                     .opacity(tabViewOpacity)
 
-                    if showsPageIndicator {
-                        AppPageIndicator(
-                            pageCount: displayedScenes.count,
-                            selectedIndex: selectedSceneIndex,
-                            onSelectPage: selectPage
-                        )
-                        .padding(.bottom, 11)
-                        .frame(maxWidth: .infinity)
-                        // Shown with the bottom button, the last step of the sheet's entrance,
-                        // so the dots never appear before the page they describe.
+                    VStack(spacing: 0) {
+                        if showsPageIndicator {
+                            AppPageIndicator(
+                                pageCount: displayedScenes.count,
+                                selectedIndex: selectedSceneIndex,
+                                onSelectPage: selectPage
+                            )
+                            .padding(.bottom, 11)
+                            .frame(maxWidth: .infinity)
+                            // Shown with the bottom button, the last step of the sheet's entrance,
+                            // so the dots never appear before the page they describe.
+                            .opacity(buttonOpacity)
+                        }
+
+                        bottomActions
+                        .appSheetBottomPadding(20)
                         .opacity(buttonOpacity)
                     }
-
-                    bottomActions
-                    .appSheetBottomPadding(20)
-                    .opacity(buttonOpacity)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        bottomBarHeight = height
+                    }
                 }
 
                 VStack {
@@ -133,13 +187,13 @@ struct KeyVoxSpeakSheetView: View {
                             Image(systemName: "xmark")
                                 .font(.system(size: 18, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.58))
-                                .frame(width: 36, height: 36)
+                                .frame(width: Layout.closeButtonSize, height: Layout.closeButtonSize)
                                 .contentShape(Rectangle())
                         }
                         .accessibilityLabel(String(localized: "Close", comment: "VoiceOver label for the button that closes the KeyVox Speak sheet."))
                         .buttonStyle(.plain)
-                        .padding(.top, 7)
-                        .padding(.trailing, 7)
+                        .padding(.top, Layout.closeButtonInset)
+                        .padding(.trailing, Layout.closeButtonInset)
                     }
 
                     Spacer()
@@ -148,6 +202,7 @@ struct KeyVoxSpeakSheetView: View {
             .navigationTitle("")
             .downloadConfirmation($pendingDownloadConfirmation, onConfirm: performDownloadConfirmation)
         }
+        .speakAnywhereSetupErrorAlert(speakAnywhereSetup)
         .interactiveDismissDisabled()
         .onAppear {
             selectedScene = initialScene
@@ -218,7 +273,15 @@ struct KeyVoxSpeakSheetView: View {
             }
         }
         .padding(.horizontal, 20)
-        .background(AppTheme.screenBackground)
+    }
+
+    /// A shortcut video starts under the close button's row, the way it starts under the
+    /// navigation bar in the dictation shortcut guide, and runs on behind the dots and the
+    /// button. Every other page uses that row and stops above the dots and the button.
+    private func page(for scene: Scene) -> some View {
+        sceneView(for: scene)
+            .padding(.top, scene.isShortcutVideo ? Layout.closeButtonRowHeight : 0)
+            .padding(.bottom, scene.isShortcutVideo ? 0 : bottomBarHeight)
     }
 
     private var purchaseButtonTitle: String {
@@ -236,6 +299,12 @@ struct KeyVoxSpeakSheetView: View {
     private var introActionTitle: String {
         if showsPasteSettingsAction {
             return String(localized: "Open Settings", comment: "Button on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.")
+        }
+
+        // A shortcut step that ends the sheet, as the try-it page does, shows the sheet's
+        // finishing button instead.
+        if case .speakAnywhere(let page) = selectedScene, nextIntroScene != nil {
+            return SpeakAnywhereSetupCopy.title(for: speakAnywhereGuidedAction(for: page))
         }
 
         if nextIntroScene != nil {
@@ -300,6 +369,8 @@ struct KeyVoxSpeakSheetView: View {
             KeyVoxSpeakUnlockScene(isVisible: selectedScene == .unlock)
         case .faster:
             KeyVoxSpeakFasterSceneView(isVisible: selectedScene == .faster)
+        case .speakAnywhere(let page):
+            SpeakAnywhereSetupPageView(page: page, isActive: selectedScene == scene)
         case .paste:
             KeyVoxSpeakPasteSceneView(isVisible: selectedScene == .paste)
         }
@@ -324,6 +395,10 @@ struct KeyVoxSpeakSheetView: View {
     private func handleIntroAction(onTryNow: () -> Void) {
         if showsPasteSettingsAction {
             openPasteSettings()
+            return
+        }
+
+        if case .speakAnywhere(let page) = selectedScene, performSpeakAnywhereStepAction(for: page) {
             return
         }
 

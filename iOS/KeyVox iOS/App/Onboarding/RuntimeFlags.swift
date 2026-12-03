@@ -5,6 +5,7 @@ struct RuntimeFlags {
     static let forceDictationShortcutSetupEnvironmentKey = "KEYVOX_FORCE_DICTATION_SHORTCUT_SETUP"
     static let bypassTTSFreeSpeakLimitEnvironmentKey = "KEYVOX_BYPASS_TTS_FREE_SPEAK_LIMIT"
     static let forceKeyVoxSpeakIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_INTRO"
+    static let forceKeyVoxSpeakFasterIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO"
     static let bypassVibesTrialEnvironmentKey = "KEYVOX_BYPASS_VIBES_TRIAL"
     static let vibesTrialDurationSecondsEnvironmentKey = "KEYVOX_VIBES_TRIAL_DURATION_SECONDS"
     static let resetVibesTrialEnvironmentKey = "KEYVOX_RESET_VIBES_TRIAL"
@@ -20,6 +21,7 @@ struct RuntimeFlags {
     let forceDictationShortcutSetup: Bool
     let bypassTTSFreeSpeakLimit: Bool
     let forceKeyVoxSpeakIntro: Bool
+    let forceKeyVoxSpeakFasterIntro: Bool
     let bypassVibesTrial: Bool
     let vibesTrialDurationOverride: TimeInterval?
     let resetVibesTrial: Bool
@@ -45,6 +47,9 @@ struct RuntimeFlags {
         )
         forceKeyVoxSpeakIntro = Self.isEnabled(
             environmentValue: environment[Self.forceKeyVoxSpeakIntroEnvironmentKey]
+        )
+        forceKeyVoxSpeakFasterIntro = Self.isEnabled(
+            environmentValue: environment[Self.forceKeyVoxSpeakFasterIntroEnvironmentKey]
         )
         bypassVibesTrial = Self.isEnabled(
             environmentValue: environment[Self.bypassVibesTrialEnvironmentKey]

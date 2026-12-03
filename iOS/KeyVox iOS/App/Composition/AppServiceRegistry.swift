@@ -97,6 +97,7 @@ final class AppServiceRegistry {
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(
             defaults: settingsDefaults,
             forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
+            forceFasterPresentation: runtimeFlags.forceKeyVoxSpeakFasterIntro,
             isSharedModelInstalled: {
                 pocketTTSModelManagerReference?.isSharedModelReady() ?? false
             }
