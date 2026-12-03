@@ -383,6 +383,18 @@ struct TTSManagerLifecycleTests {
         #expect(harness.engine.immediateBackgroundRequestCount == 0)
     }
 
+    @Test func playbackStartedInTheBackgroundRequestsBackgroundContinuationBeforeItsVoiceIsPrepared() async {
+        let harness = makeHarness(applicationState: .background)
+        defer { harness.cleanup() }
+        harness.engine.keepsAudioStreamOpen = true
+
+        await harness.manager.startPlayback(makeRequest(createdAt: 30))
+
+        #expect(harness.engine.immediateBackgroundRequestCountAtVoicePrewarm == 1)
+        #expect(harness.engine.immediateForegroundRequestCount == 0)
+        #expect(harness.engine.prepareForegroundCallCount == 0)
+    }
+
     /// Playing a request whose audio is all generated, on a warm engine.
     private func markCurrentRequestFullyGenerated(_ harness: TTSManagerLifecycleHarness, createdAt: TimeInterval) {
         let request = makeRequest(createdAt: createdAt)
@@ -490,6 +502,8 @@ private final class SpyTTSEngine: TTSEngine {
     private(set) var unloadCallCount = 0
     /// How many background continuation requests had come in when the latest stream was made.
     private(set) var immediateBackgroundRequestCountAtStreamStart: Int?
+    /// How many background continuation requests had come in when the latest voice was prepared.
+    private(set) var immediateBackgroundRequestCountAtVoicePrewarm: Int?
     private var pendingStreamContinuation: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>.Continuation?
 
     func prepareIfNeeded() async throws {
@@ -497,6 +511,7 @@ private final class SpyTTSEngine: TTSEngine {
     }
 
     func prewarmVoiceIfNeeded(voiceID: String) async throws {
+        immediateBackgroundRequestCountAtVoicePrewarm = immediateBackgroundRequestCount
         prewarmedVoiceIDs.append(voiceID)
     }
 
