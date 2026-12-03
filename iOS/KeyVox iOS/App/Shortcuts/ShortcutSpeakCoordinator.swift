@@ -15,8 +15,19 @@ enum ShortcutSpeakOutcome: Equatable {
 /// What Speak is doing, read while the shortcut waits for its request to play.
 struct ShortcutSpeakPlayback: Equatable {
     var activeRequestID: UUID?
+    /// Text and voice of the active request. Speak replays the last audio it can replay under
+    /// that earlier request, so a request for the same text and voice plays as that one.
+    var activeRequestText: String?
+    var activeRequestVoiceID: String?
     var state: KeyVoxTTSState
     var errorMessage: String?
+
+    func isReplaying(_ request: KeyVoxTTSRequest) -> Bool {
+        activeRequestID != request.id
+            && activeRequestText == request.trimmedText
+            && activeRequestVoiceID == request.voiceID
+            && state == .playing
+    }
 }
 
 /// Runs the Speak Anywhere shortcut action. Text passed in plays without the app. Without text,
@@ -77,17 +88,20 @@ final class ShortcutSpeakCoordinator {
         guard isStartingCommand() == false else { return .busy }
 
         startSpeaking(request)
-        return await waitForPlaybackStart(of: request.id)
+        return await waitForPlaybackStart(of: request)
     }
 
     /// An audio playback action has to stay running until its audio plays, or the system ends
-    /// the app before Speak gets there. Only this request's own state counts, so playback of an
-    /// earlier request is never taken for it.
-    private func waitForPlaybackStart(of requestID: UUID) async -> ShortcutSpeakOutcome {
+    /// the app before Speak gets there. Only this request's own state counts, including a replay
+    /// of the same text and voice, so playback of another request is never taken for it.
+    private func waitForPlaybackStart(of request: KeyVoxTTSRequest) async -> ShortcutSpeakOutcome {
         var waited: Duration = .zero
         while waited < Self.playbackStartTimeout {
             let current = playback()
-            if current.activeRequestID == requestID {
+            if current.isReplaying(request) {
+                return .playing
+            }
+            if current.activeRequestID == request.id {
                 switch current.state {
                 case .playing, .finished:
                     return .playing

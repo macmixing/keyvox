@@ -1406,7 +1406,7 @@ Primary owners:
 ### Playback Rules
 
 - copied-text playback requests are serialized through `KeyVoxTTSRequest`
-- the `Speak Anywhere` App Intent plays text passed in without the containing app, through the app's own playback owner running in the background; it stays running until that request plays so the system keeps the app alive, and reports a run made while a recording or Speak command is still starting, or a request that stops before it plays, as an error the Shortcuts app shows
+- the `Speak Anywhere` App Intent plays text passed in without the containing app, through the app's own playback owner running in the background; it stays running until that request plays, counting Speak's replay of the same text and voice under the earlier request, so the system keeps the app alive, and reports a run made while a recording or Speak command is still starting, or a request that stops before it plays, as an error the Shortcuts app shows
 - run without text, as the Speak in KeyVox App Shortcut (titled KeyVox Speak before Speak Anywhere) and shortcuts made before Speak Anywhere run it, the intent stages the existing `keyvoxios://tts/start` route and continues in the containing app, which reads the clipboard in front and plays it as before
 - whenever Speak cannot start a new Speak yet, the intent stages the route with the text as a shared request and continues in the containing app, which shows why
 - keyboard-initiated playback stages the request in shared storage and uses the containing app as the synthesis owner
@@ -2644,7 +2644,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - weekly stats storage and merge behavior
 - Live Activity coordination
 - background shortcut dictation coordination and Live Activity preparation
-- the Speak Anywhere shortcut: text playing without the app, handing a run to the app without text or when a new Speak cannot start yet, a run made while another command is still starting reported busy, the request's own error reported, and another request's playback not taken for the new one
+- the Speak Anywhere shortcut: text playing without the app, handing a run to the app without text or when a new Speak cannot start yet, a run made while another command is still starting reported busy, the request's own error reported, a replay of the same text counted as played, and another request's playback not taken for the new one
 - model manager validation and repair behavior
 - KeyVox Vibes intro scheduling, access matrix semantics, and purchase/trial behavior
 - PocketTTS engine runtime preparation, unload, and prepared-runtime compute-mode behavior

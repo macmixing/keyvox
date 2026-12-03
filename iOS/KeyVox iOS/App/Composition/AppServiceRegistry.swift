@@ -403,6 +403,8 @@ final class AppServiceRegistry {
             playback: {
                 ShortcutSpeakPlayback(
                     activeRequestID: ttsManager.activeRequest?.id,
+                    activeRequestText: ttsManager.activeRequest?.trimmedText,
+                    activeRequestVoiceID: ttsManager.activeRequest?.voiceID,
                     state: ttsManager.state,
                     errorMessage: ttsManager.lastErrorMessage
                 )

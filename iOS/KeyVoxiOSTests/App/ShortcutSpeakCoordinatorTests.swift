@@ -56,6 +56,26 @@ struct ShortcutSpeakCoordinatorTests {
         #expect(outcome == .failed(nil))
     }
 
+    @Test func aReplayOfTheSameTextUnderTheEarlierRequestCountsAsPlayed() async {
+        let harness = Harness()
+        harness.steps = [(false, .idle), (false, .playing)]
+        harness.otherRequestText = "Hello"
+
+        let outcome = await harness.coordinator.speak(text: "Hello")
+
+        #expect(outcome == .playing)
+    }
+
+    @Test func anEarlierSpeakOfTheSameTextThatFinishedIsNotTakenForThisOne() async {
+        let harness = Harness()
+        harness.steps = [(false, .finished)]
+        harness.otherRequestText = "Hello"
+
+        let outcome = await harness.coordinator.speak(text: "Hello")
+
+        #expect(outcome == .failed(nil))
+    }
+
     @Test func thisRequestFailingReportsSpeaksError() async {
         let harness = Harness()
         harness.steps = [(true, .preparing), (true, .error)]
@@ -81,6 +101,7 @@ private final class Harness {
     var canStartNewSpeak = true
     var isStartingCommand = false
     var errorMessage: String?
+    var otherRequestText = "Earlier text"
     /// Each read takes the next step, whether it belongs to the started request and its state;
     /// the last step repeats.
     var steps: [(isStartedRequest: Bool, state: KeyVox_iOS.KeyVoxTTSState)] = [(false, .idle)]
@@ -96,8 +117,11 @@ private final class Harness {
         handOffToApp: { [unowned self] in handedOffRequests.append($0) },
         playback: { [unowned self] in
             let step = steps.count > 1 ? steps.removeFirst() : steps[0]
+            let started = startedRequests.last
             return ShortcutSpeakPlayback(
-                activeRequestID: step.isStartedRequest ? startedRequests.last?.id : otherRequestID,
+                activeRequestID: step.isStartedRequest ? started?.id : otherRequestID,
+                activeRequestText: step.isStartedRequest ? started?.trimmedText : otherRequestText,
+                activeRequestVoiceID: "alba",
                 state: step.state,
                 errorMessage: errorMessage
             )
