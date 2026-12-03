@@ -83,6 +83,8 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
                 payload[Key.voice] = voice.rawValue
             }
             var reply = client.sendStartingExtensionIfNeeded(.prepare, payload)
+            // A process that goes away while it is still preparing is started once more.
+            var hasStartedExtensionWhilePreparing = false
             while true {
                 guard let currentReply = reply else { return .failure(.unavailable) }
                 switch (currentReply[Key.preparationState] as? String).flatMap(SpeakAUContract.PreparationState.init) {
@@ -90,6 +92,10 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
                     return .success(())
                 case .preparing:
                     reply = client.send(.prepare, payload)
+                    if reply == nil, hasStartedExtensionWhilePreparing == false {
+                        hasStartedExtensionWhilePreparing = true
+                        reply = client.sendStartingExtensionIfNeeded(.prepare, payload)
+                    }
                 case .failed, nil:
                     return .failure(.failed(
                         (currentReply[Key.failure] as? String).flatMap(SpeakAUContract.Failure.init),

@@ -15,6 +15,17 @@ struct SpeakAUPocketTTSRuntimeTests {
         #expect(connection.answeredCommands == [.prepare])
     }
 
+    @Test func preparesOnANewProcessWhenTheConnectedOneGoesAwayWhilePreparing() async throws {
+        let connection = ScriptedConnection()
+        connection.processEndsAfterAnsweringPreparing = true
+        let runtime = makeRuntime(connection)
+
+        try await runtime.prepareIfNeeded()
+
+        #expect(connection.startedProcessCount == 2)
+        #expect(connection.answeredCommands == [.prepare, .prepare])
+    }
+
     @Test func startsARequestOnANewProcessWhenTheConnectedOneIsGone() async throws {
         let connection = ScriptedConnection()
         connection.connectedProcessIsGone = true
@@ -82,6 +93,7 @@ private final class ScriptedConnection: SpeakAUConnection, @unchecked Sendable {
     private var _connectedProcessIsGone = false
     private var _canStartAnotherProcess = true
     private var _processEndsBeforePoll = false
+    private var _processEndsAfterAnsweringPreparing = false
     private var _startedProcessCount = 1
     private var _answeredCommands: [SpeakAUContract.Command] = []
 
@@ -98,6 +110,12 @@ private final class ScriptedConnection: SpeakAUConnection, @unchecked Sendable {
     var processEndsBeforePoll: Bool {
         get { locked { _processEndsBeforePoll } }
         set { locked { _processEndsBeforePoll = newValue } }
+    }
+
+    /// The first process answers its first preparation as still preparing, then goes away.
+    var processEndsAfterAnsweringPreparing: Bool {
+        get { locked { _processEndsAfterAnsweringPreparing } }
+        set { locked { _processEndsAfterAnsweringPreparing = newValue } }
     }
 
     var startedProcessCount: Int { locked { _startedProcessCount } }
@@ -127,6 +145,11 @@ private final class ScriptedConnection: SpeakAUConnection, @unchecked Sendable {
             _answeredCommands.append(command)
             switch command {
             case .prepare:
+                if _processEndsAfterAnsweringPreparing {
+                    _processEndsAfterAnsweringPreparing = false
+                    _connectedProcessIsGone = true
+                    return [Key.preparationState: SpeakAUContract.PreparationState.preparing.rawValue]
+                }
                 return [Key.preparationState: SpeakAUContract.PreparationState.ready.rawValue]
             case .synthesize, .cancel, .unload:
                 return [Key.accepted: true]
