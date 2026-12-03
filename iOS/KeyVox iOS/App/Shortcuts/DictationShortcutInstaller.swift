@@ -1,58 +1,13 @@
 import Foundation
-import UIKit
 
 @MainActor
 enum DictationShortcutInstaller {
     static func openInstallation() async throws {
-        guard let shortcutURL = Bundle.main.url(
-            forResource: "Toggle KeyVox Dictation",
-            withExtension: "shortcut"
-        ) else {
-            throw DictationShortcutInstallationError.missingBundledShortcut
+        do {
+            try await BundledShortcutInstaller.openInstallation(ofShortcutNamed: "Toggle KeyVox Dictation")
+        } catch let failure as BundledShortcutInstallationFailure {
+            throw DictationShortcutInstallationError(failure)
         }
-
-        if #available(iOS 26.0, *) {
-            guard await UIApplication.shared.open(shortcutURL) else {
-                throw DictationShortcutInstallationError.shortcutsAppUnavailable
-            }
-            return
-        }
-
-        guard let presenter = activePresentationViewController else {
-            throw DictationShortcutInstallationError.unableToOpenShortcut
-        }
-
-        let activityViewController = UIActivityViewController(
-            activityItems: [shortcutURL],
-            applicationActivities: nil
-        )
-        if let popoverPresentationController = activityViewController.popoverPresentationController {
-            popoverPresentationController.sourceView = presenter.view
-            popoverPresentationController.sourceRect = CGRect(
-                x: presenter.view.bounds.midX,
-                y: presenter.view.bounds.midY,
-                width: 1,
-                height: 1
-            )
-        }
-        presenter.present(activityViewController, animated: true)
-    }
-
-    private static var activePresentationViewController: UIViewController? {
-        topViewController(from: AppForegroundWindow.current?.rootViewController)
-    }
-
-    private static func topViewController(from viewController: UIViewController?) -> UIViewController? {
-        if let presentedViewController = viewController?.presentedViewController {
-            return topViewController(from: presentedViewController)
-        }
-        if let navigationController = viewController as? UINavigationController {
-            return topViewController(from: navigationController.visibleViewController)
-        }
-        if let tabBarController = viewController as? UITabBarController {
-            return topViewController(from: tabBarController.selectedViewController)
-        }
-        return viewController
     }
 }
 
@@ -60,6 +15,17 @@ private enum DictationShortcutInstallationError: LocalizedError {
     case missingBundledShortcut
     case unableToOpenShortcut
     case shortcutsAppUnavailable
+
+    init(_ failure: BundledShortcutInstallationFailure) {
+        switch failure {
+        case .missingBundledShortcut:
+            self = .missingBundledShortcut
+        case .unableToOpenShortcut:
+            self = .unableToOpenShortcut
+        case .shortcutsAppUnavailable:
+            self = .shortcutsAppUnavailable
+        }
+    }
 
     var errorDescription: String? {
         switch self {
