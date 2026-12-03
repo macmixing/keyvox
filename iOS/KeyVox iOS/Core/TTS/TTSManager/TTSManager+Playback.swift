@@ -131,7 +131,6 @@ extension TTSManager {
 
     func resumePlayback() {
         clearWarningMessage()
-        cancelScheduledRuntimeUnload(logContext: "resumePlayback")
 
         if playbackCoordinator.canResumePlayback == false,
            let pausedReplaySampleOffset,

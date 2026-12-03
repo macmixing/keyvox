@@ -161,6 +161,7 @@ extension TTSManager {
         warningMessage = nil
         hasStartedPlaybackForActiveRequest = true
         isPlaybackPaused = false
+        cancelRuntimeUnloadScheduledWhilePaused()
         isReplayingCachedPlayback = playbackCoordinator.isReplayingCachedPlayback
         pausedReplaySampleOffset = nil
         hasReplayablePlayback = playbackCoordinator.hasReplayablePlayback
@@ -198,6 +199,7 @@ extension TTSManager {
     func handlePlaybackResumed() {
         Self.log("Playback resumed.")
         isPlaybackPaused = false
+        cancelRuntimeUnloadScheduledWhilePaused()
         isReplayingCachedPlayback = playbackCoordinator.isReplayingCachedPlayback
         pausedReplaySampleOffset = nil
         keyboardBridge.publishTTSResumed()

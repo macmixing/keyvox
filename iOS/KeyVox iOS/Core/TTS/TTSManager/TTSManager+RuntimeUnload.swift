@@ -27,11 +27,18 @@ extension TTSManager {
 
     /// Paused playback whose audio is all generated needs the runtime no more than ended playback
     /// does, so the Speak Timeout runs from the pause, or from the end of the generation when
-    /// that comes later. A resume calls it off. Until the audio is all generated the runtime
-    /// stays, since the request still takes its compute-mode requests through it.
-    func scheduleRuntimeUnloadWhilePausedIfNeeded() {
+    /// that comes later. Playback running again calls it off. Until the audio is all generated
+    /// the runtime stays, since the request still takes its compute-mode requests through it.
+    func scheduleRuntimeUnloadWhilePausedIfNeeded(timing: SpeakTimeoutTiming? = nil) {
         guard isPlaybackPaused, isCurrentRequestReplayReady else { return }
-        scheduleRuntimeUnloadAfterPlayback(reason: .playbackPaused)
+        scheduleRuntimeUnloadAfterPlayback(reason: .playbackPaused, timing: timing)
+    }
+
+    /// Calls off the Speak Timeout of a pause once playback runs again. A resume that has only
+    /// been asked for leaves it, since a pause can still call that resume off.
+    func cancelRuntimeUnloadScheduledWhilePaused() {
+        guard pendingRuntimeUnloadReason == .playbackPaused else { return }
+        cancelScheduledRuntimeUnload(logContext: "playbackRunningAgain")
     }
 
     func scheduleRuntimeUnloadAfterPlayback(
@@ -113,6 +120,11 @@ extension TTSManager {
         }
 
         guard let pendingRuntimeUnloadReason else {
+            if isPlaybackPaused {
+                scheduleRuntimeUnloadWhilePausedIfNeeded(timing: timing)
+                return
+            }
+
             if timing == .immediately, isActive == false {
                 unloadRuntimeImmediately(reason: .settingChangedToImmediate)
             }
