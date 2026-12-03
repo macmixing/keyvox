@@ -51,18 +51,24 @@ extension TTSPlaybackCoordinator {
         )
         playbackSessionID = UUID()
         let sessionID = playbackSessionID
+        latestAudioSessionSetupID = sessionID
 
         do {
             configureAudioGraphIfNeeded()
             try await configureAudioSession()
             // A stop or a newer start that came in while the session was being set up called
             // this playback off.
-            guard playbackSessionID == sessionID else { return }
+            guard playbackSessionID == sessionID else {
+                releaseAudioSessionOfCalledOffStart(sessionID)
+                return
+            }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }
         } catch {
             Self.log("Playback setup failed: \(error.localizedDescription)")
+            // A failure of a playback called off meanwhile must not stop what replaced it.
+            guard playbackSessionID == sessionID else { return }
             handleFailure(error)
             return
         }
@@ -248,18 +254,24 @@ extension TTSPlaybackCoordinator {
         )
         playbackSessionID = UUID()
         let sessionID = playbackSessionID
+        latestAudioSessionSetupID = sessionID
 
         do {
             configureAudioGraphIfNeeded()
             try await configureAudioSession()
             // A stop or a newer start that came in while the session was being set up called
             // this replay off.
-            guard playbackSessionID == sessionID else { return }
+            guard playbackSessionID == sessionID else {
+                releaseAudioSessionOfCalledOffStart(sessionID)
+                return
+            }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }
         } catch {
             Self.log("Replay setup failed: \(error.localizedDescription)")
+            // A failure of a replay called off meanwhile must not stop what replaced it.
+            guard playbackSessionID == sessionID else { return }
             handleFailure(error)
             return
         }
@@ -509,6 +521,14 @@ extension TTSPlaybackCoordinator {
             try? deactivatePlaybackAudioSessionSynchronously(notifyOthers: true)
         }
         hasHandedOffPausedPlaybackSession = false
+    }
+
+    /// A start called off while it set the session up may have activated the session after the
+    /// stop that called it off turned it off, so it turns the session off again. A newer start
+    /// setting the session up keeps it: a deactivation from here would land on its activation.
+    private func releaseAudioSessionOfCalledOffStart(_ setupID: UUID) {
+        guard latestAudioSessionSetupID == setupID else { return }
+        deactivateAudioSessionIfNeeded()
     }
 
     func handleFailure(_ error: Error) {
