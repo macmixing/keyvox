@@ -55,6 +55,9 @@ extension TTSPlaybackCoordinator {
         do {
             configureAudioGraphIfNeeded()
             try await configureAudioSession()
+            // A stop or a newer start that came in while the session was being set up called
+            // this playback off.
+            guard playbackSessionID == sessionID else { return }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }
@@ -244,10 +247,14 @@ extension TTSPlaybackCoordinator {
             "Replaying cached playback samples=\(replayablePlaybackSamples.count) startOffset=\(safeStartSampleOffset) autoplay=\(shouldAutoplay)"
         )
         playbackSessionID = UUID()
+        let sessionID = playbackSessionID
 
         do {
             configureAudioGraphIfNeeded()
             try await configureAudioSession()
+            // A stop or a newer start that came in while the session was being set up called
+            // this replay off.
+            guard playbackSessionID == sessionID else { return }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }

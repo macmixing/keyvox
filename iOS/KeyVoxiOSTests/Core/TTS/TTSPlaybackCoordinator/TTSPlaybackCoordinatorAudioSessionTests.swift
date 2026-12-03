@@ -22,6 +22,20 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
         #expect(coordinator.hasActivatedAudioSession)
         #expect(coordinator.configuredAudioSessionMode == .playback)
     }
+
+    @Test func aStopWhileAPlaybackWaitsForTheSessionCallsItOff() async {
+        let coordinator = TTSPlaybackCoordinator(audioSession: AudioSessionActivationSpy())
+        // The deactivation the next playback waits for, with a stop coming in during that wait.
+        coordinator.pendingAudioSessionDeactivation = Task { @MainActor in
+            await Task.yield()
+            coordinator.stop(emitCallback: false)
+        }
+
+        await coordinator.play(AsyncThrowingStream { $0.finish() })
+
+        #expect(coordinator.playbackTask == nil)
+        #expect(coordinator.audioEngine.isRunning == false)
+    }
 }
 
 private final class AudioSessionActivationSpy: TTSPlaybackAudioSessionControlling {
