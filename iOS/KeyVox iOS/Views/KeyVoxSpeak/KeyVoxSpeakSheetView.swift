@@ -67,13 +67,6 @@ struct KeyVoxSpeakSheetView: View {
         }
     }
 
-    private enum Layout {
-        static let closeButtonSize: CGFloat = 36
-        static let closeButtonInset: CGFloat = 7
-        /// The strip across the top of the sheet that holds the close button.
-        static let closeButtonRowHeight = closeButtonInset + closeButtonSize
-    }
-
     enum Mode {
         case intro(
             presentation: IntroPresentation = .full,
@@ -98,6 +91,7 @@ struct KeyVoxSpeakSheetView: View {
     @State private var hasOpenedPasteSettings = false
     @State private var hasReturnedFromPasteSettings = false
     @State private var bottomBarHeight: CGFloat = 0
+    @State private var shortcutGuideBarHeight: CGFloat = 0
 
     let mode: Mode
 
@@ -126,6 +120,13 @@ struct KeyVoxSpeakSheetView: View {
         }
     }
 
+    private var showsSpeakAnywhereSteps: Bool {
+        displayedScenes.contains { scene in
+            if case .speakAnywhere = scene { return true }
+            return false
+        }
+    }
+
     private var showsPageIndicator: Bool {
         displayedScenes.count > 1
     }
@@ -141,17 +142,12 @@ struct KeyVoxSpeakSheetView: View {
                     .ignoresSafeArea()
 
                 ZStack(alignment: .bottom) {
-                    // The pages run behind the dots and the button. Every page stops above
-                    // them except a shortcut video, which runs on behind them as it does in
-                    // the dictation shortcut guide. The pager stays inside the safe area:
-                    // reaching under it stops the bottom button from turning the page.
-                    TabView(selection: $selectedScene) {
-                        ForEach(displayedScenes, id: \.self) { scene in
-                            page(for: scene)
-                                .tag(scene)
-                        }
+                    // The pager the shortcut guide uses, which does not clip its pages: every
+                    // page stops above the dots and the button, and a shortcut video runs on
+                    // behind them to the bottom of the sheet as it does in the guide.
+                    ShortcutSetupPagingView(pages: displayedScenes, selectedPage: $selectedScene) { scene in
+                        page(for: scene)
                     }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
                     .opacity(tabViewOpacity)
 
                     VStack(spacing: 0) {
@@ -187,21 +183,32 @@ struct KeyVoxSpeakSheetView: View {
                             Image(systemName: "xmark")
                                 .font(.system(size: 18, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.58))
-                                .frame(width: Layout.closeButtonSize, height: Layout.closeButtonSize)
+                                .frame(width: 36, height: 36)
                                 .contentShape(Rectangle())
                         }
                         .accessibilityLabel(String(localized: "Close", comment: "VoiceOver label for the button that closes the KeyVox Speak sheet."))
                         .buttonStyle(.plain)
-                        .padding(.top, Layout.closeButtonInset)
-                        .padding(.trailing, Layout.closeButtonInset)
+                        .padding(.top, 7)
+                        .padding(.trailing, 7)
                     }
 
                     Spacer()
                 }
             }
+            // The sheet carries the shortcut guide's navigation bar, unseen and empty, and
+            // lays its own pages out up to the top of the sheet as if it were not there. The
+            // bar only tells a shortcut video how far down the guide's sheet starts it.
+            .ignoresSafeArea(.container, edges: .top)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.safeAreaInsets.top
+            } action: { height in
+                shortcutGuideBarHeight = height
+            }
+            .shortcutSetupNavigationBar(showsCloseButton: false, onClose: {})
             .navigationTitle("")
             .downloadConfirmation($pendingDownloadConfirmation, onConfirm: performDownloadConfirmation)
         }
+        .showsSpeakAnywhereSetup(showsSpeakAnywhereSteps)
         .speakAnywhereSetupErrorAlert(speakAnywhereSetup)
         .interactiveDismissDisabled()
         .onAppear {
@@ -275,13 +282,13 @@ struct KeyVoxSpeakSheetView: View {
         .padding(.horizontal, 20)
     }
 
-    /// A shortcut video starts under the close button's row, the way it starts under the
-    /// navigation bar in the dictation shortcut guide, and runs on behind the dots and the
-    /// button. Every other page uses that row and stops above the dots and the button.
+    /// Every page stops above the dots and the button. A shortcut video also starts as far
+    /// down the sheet as the shortcut guide's navigation bar is tall, so it sits where the
+    /// guide's sheet shows it.
     private func page(for scene: Scene) -> some View {
         sceneView(for: scene)
-            .padding(.top, scene.isShortcutVideo ? Layout.closeButtonRowHeight : 0)
-            .padding(.bottom, scene.isShortcutVideo ? 0 : bottomBarHeight)
+            .padding(.top, scene.isShortcutVideo ? shortcutGuideBarHeight : 0)
+            .padding(.bottom, bottomBarHeight)
     }
 
     private var purchaseButtonTitle: String {
@@ -309,6 +316,11 @@ struct KeyVoxSpeakSheetView: View {
 
         if nextIntroScene != nil {
             return selectedScene == .a ? String(localized: "Get Started", comment: "Button on the first page of the KeyVox Speak intro.") : String(localized: "Next", comment: "Button that moves to the next page of the KeyVox Speak intro.")
+        }
+
+        // The try-it page ends its sheet under the name of what it just set up.
+        if selectedScene == .speakAnywhere(.tryIt) {
+            return String(localized: "Speak Anywhere", comment: "Button on the Speak Anywhere try-it page that closes the KeyVox Speak sheet. Speak Anywhere is a brand name and stays in English.")
         }
 
         let finishingScene = KeyVoxSpeakFlowRules.finishingScene(in: displayedScenes)

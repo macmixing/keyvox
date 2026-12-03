@@ -36,8 +36,12 @@ struct ShortcutSetupPagerView<Page: Hashable, PageContent: View, ActionSlot: Vie
                     .ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    GeometryReader { pagerGeometry in
-                        pager(in: pagerGeometry)
+                    ShortcutSetupPagingView(pages: pages, selectedPage: $selectedPage) { page in
+                        VStack(spacing: 0) {
+                            pageContent(page)
+
+                            actionBar(for: page)
+                        }
                     }
 
                     AppPageIndicator(
@@ -50,97 +54,13 @@ struct ShortcutSetupPagerView<Page: Hashable, PageContent: View, ActionSlot: Vie
                     .frame(maxWidth: .infinity)
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("")
-                        .font(.appFont(22))
-                }
-
-                if showsCloseButton {
-                    if #available(iOS 26.0, *) {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            closeButton
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            closeButton
-                        }
-                    }
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .shortcutSetupNavigationBar(showsCloseButton: showsCloseButton, onClose: close)
         }
         .interactiveDismissDisabled()
     }
 
     private var selectedPageIndex: Int {
         pages.firstIndex(of: selectedPage) ?? 0
-    }
-
-    private var closeButton: some View {
-        Button(action: close) {
-            Image(systemName: "xmark")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.58))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Close", comment: "VoiceOver label for the button that closes the dictation shortcut setup."))
-    }
-
-    private var selectedPageScrollPosition: Binding<Page?> {
-        Binding(
-            get: { selectedPage },
-            set: { page in
-                if let page {
-                    selectedPage = page
-                }
-            }
-        )
-    }
-
-    @ViewBuilder
-    private func pager(in geometry: GeometryProxy) -> some View {
-        if #available(iOS 27.0, *) {
-            pagerScrollView(in: geometry)
-                .scrollEdgeEffectHidden()
-                .toolbarMinimizationBehavior(.never, for: .navigationBar)
-        } else if #available(iOS 26.0, *) {
-            pagerScrollView(in: geometry)
-                .scrollEdgeEffectHidden()
-        } else {
-            pagerScrollView(in: geometry)
-        }
-    }
-
-    private func pagerScrollView(in geometry: GeometryProxy) -> some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(pages, id: \.self) { page in
-                    VStack(spacing: 0) {
-                        pageContent(page)
-
-                        actionBar(for: page)
-                    }
-                    .frame(
-                        width: geometry.size.width,
-                        height: geometry.size.height
-                    )
-                    .padding(.leading, geometry.safeAreaInsets.leading)
-                    .padding(.trailing, geometry.safeAreaInsets.trailing)
-                    .id(page)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .ignoresSafeArea(.container, edges: .horizontal)
-        .scrollIndicators(.hidden)
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: selectedPageScrollPosition)
-        .scrollClipDisabled()
     }
 
     private func actionBar(for page: Page) -> some View {
