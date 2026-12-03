@@ -468,8 +468,7 @@ iOS/
 │   │   │       ├── TTSPlaybackTimeLabels.swift
 │   │   │       ├── TTSReplayProgressScrubber.swift
 │   │   │       ├── TTSScrubSettling.swift
-│   │   │       ├── TTSScrubberTrack.swift
-│   │   │       └── TTSTransportProgressRing.swift
+│   │   │       └── TTSScrubberTrack.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakFasterSceneView.swift
 │   │   │   ├── KeyVoxSpeakIntroSheetView.swift
@@ -1888,7 +1887,7 @@ Packages/
   - `KeyVox iOS/Views/Components/App/ScrollBottomHold.swift` keeps an `AppScrollScreen` still while held content gets shorter: it adds the lost height after the end of the content, only as much as keeps the screen from moving, and gives it back as the screen scrolls up or the held content grows; the held content takes its height from it, so both change in the same update.
   - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.
-  - `TTS/HomeTabView+TTSTransport.swift` owns the live transport ring, replay transport button, replay and live scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
+  - `TTS/HomeTabView+TTSTransport.swift` owns the transport button, replay and live scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
   - `TTS/HomeTabView+TTSPresentation.swift` owns preparation presentation state, loading-spinner/progress thresholds, warm-runtime indicator state, button titles, shared installed-voice selection binding, the hidden Home voice-picker shortcut, the unlock-title fallback, the question-mark KeyVox Speak help presentation selection, and Home-scoped TTS actions.
   - `TTS/TTSScrubSettling.swift` decides when a released scrub hands the thumb back to playback: the bar holds the dropped position until playback reports a position within its tolerance, so a seek that lands a moment later never shows the old position in between.
   - `TTS/TTSPlaybackScrubber.swift` is Speak's one playback bar for live and replay playback: it owns the drag, held at the seekable end, the hand-back after release, and the time labels; `TTS/TTSScrubberTrack.swift` draws its played fill, the lighter generated fill, and the thumb, easing to a new total length.
