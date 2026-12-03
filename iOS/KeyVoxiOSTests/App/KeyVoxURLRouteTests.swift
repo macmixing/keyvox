@@ -13,6 +13,12 @@ struct KeyVoxURLRouteTests {
         #expect(route == .stopRecording)
     }
 
+    @Test func parsesTheSpeakAnywhereRunTheAppFinishes() {
+        let route = KeyVoxURLRoute(url: KeyVoxSpeakShortcutIntent.launchURL)
+        #expect(route == .startSpeakAnywhere)
+        #expect(KeyVoxURLRoute(url: URL(string: "keyvoxios://tts/start")!) == .startTTS)
+    }
+
     @Test func parsesOpenSpeakSetupRoute() {
         let route = KeyVoxURLRoute(url: URL(string: "keyvoxios://tts/setup")!)
         #expect(route == .openSpeakSetup)

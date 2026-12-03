@@ -18,6 +18,7 @@ struct KeyVoxApp: App {
     @StateObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
     @StateObject private var ttsPreviewPlayer: TTSPreviewPlayer
     @StateObject private var shortcutSpeakCoordinator: ShortcutSpeakCoordinator
+    @StateObject private var speakAnywhereSetupPresence: SpeakAnywhereSetupPresence
     @StateObject private var pocketTTSModelManager: PocketTTSModelManager
     @StateObject private var localRewriteModelManager: LocalRewriteModelManager
     @StateObject private var modelManager: ModelManager
@@ -46,6 +47,7 @@ struct KeyVoxApp: App {
         _keyVoxVibesIntroController = StateObject(wrappedValue: services.keyVoxVibesIntroController)
         _ttsPreviewPlayer = StateObject(wrappedValue: services.ttsPreviewPlayer)
         _shortcutSpeakCoordinator = StateObject(wrappedValue: services.shortcutSpeakCoordinator)
+        _speakAnywhereSetupPresence = StateObject(wrappedValue: services.speakAnywhereSetupPresence)
         _pocketTTSModelManager = StateObject(wrappedValue: services.pocketTTSModelManager)
         _localRewriteModelManager = StateObject(wrappedValue: services.localRewriteModelManager)
         _modelManager = StateObject(wrappedValue: services.modelManager)
@@ -97,6 +99,7 @@ struct KeyVoxApp: App {
                 .environmentObject(keyVoxVibesIntroController)
                 .environmentObject(ttsPreviewPlayer)
                 .environmentObject(shortcutSpeakCoordinator)
+                .environmentObject(speakAnywhereSetupPresence)
                 .environmentObject(pocketTTSModelManager)
                 .environmentObject(localRewriteModelManager)
                 .environmentObject(modelManager)
@@ -256,7 +259,7 @@ private extension KeyVoxURLRoute {
         switch self {
         case .openSpeakSetup, .openVibes, .openVibesTrialStart, .openVibesModelRecovery:
             return true
-        case .startRecording, .stopRecording, .startTTS, .openDictionary, .openSettings:
+        case .startRecording, .stopRecording, .startTTS, .startSpeakAnywhere, .openDictionary, .openSettings:
             return false
         }
     }

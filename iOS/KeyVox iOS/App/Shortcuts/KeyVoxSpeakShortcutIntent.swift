@@ -5,7 +5,7 @@ import Foundation
 /// opening the app. Run without text, as shortcuts made before Speak Anywhere do, it opens the
 /// app to speak the clipboard the way it always has.
 struct KeyVoxSpeakShortcutIntent: AudioPlaybackIntent, ForegroundContinuableIntent {
-    static let launchURL = URL(string: "keyvoxios://tts/start")!
+    static let launchURL = URL(string: "keyvoxios://tts/speak-anywhere")!
 
     static var title: LocalizedStringResource { "Speak Anywhere" }
     static var description = IntentDescription("Reads text aloud with KeyVox Speak without opening the app.")

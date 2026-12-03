@@ -33,6 +33,7 @@ struct SpeakAnywhereSetupBrowsingView: View {
         } actionSlot: { page in
             actionSlot(for: page)
         }
+        .showsSpeakAnywhereSetup()
         .speakAnywhereSetupErrorAlert(setupController)
     }
 
