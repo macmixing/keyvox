@@ -848,6 +848,7 @@ iOS/
 │   │   │   ├── TTSPlaybackCoordinator/
 │   │   │   │   ├── SimulatedSynthesisTimeline.swift
 │   │   │   │   ├── TTSComputeRunwayPolicyTests.swift
+│   │   │   │   ├── TTSPlaybackCoordinatorAudioSessionTests.swift
 │   │   │   │   ├── TTSPlaybackCoordinatorComputeRunwayTests.swift
 │   │   │   │   ├── TTSPlaybackCoordinatorFadeOutTests.swift
 │   │   │   │   ├── TTSPlaybackCoordinatorLiveSeekTests.swift
@@ -1683,7 +1684,7 @@ Packages/
   - `TTSSeekTransition.swift`, `TTSSeekHandover.swift`, and `TTSPlaybackCoordinator+SeekTransition.swift` keep a seek from cutting the waveform and clicking: the audio at the new spot takes over from the audio that was playing at one exact sample of the player node's clock, a short lead ahead, through a short crossfade built from the audio that plays at that sample. `TTSSeekHandover.swift` holds that sample and places every later buffer on the player node's clock after it; `TTSSeekTransition.swift` holds the crossfade and the lead. With nothing playing, the new spot fades in from silence.
   - `TTSPlaybackCoordinator+FadeOut.swift` keeps a pause and a stop from cutting the waveform: a short fade of the audio that plays a lead ahead takes over from everything the player node holds, at one exact sample of its clock, and the player node and engine halt only once the output has played the fade. A pause holds the sample the fade began at and resumes from it with a fade-in; a stop is stopped at once and only its halt waits for the fade.
   - `TTSPlaybackCoordinator+Loudness.swift` reads how loud the voice is where playback stands, on request, from the samples playback already keeps and the position it already tracks; `TTSPlaybackLoudness.swift` turns the 80 milliseconds ending there into a level from 0 to 1. Nothing is added to the audio engine, and it reads 0 while playback is paused, fading out, or not running.
-  - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise.
+  - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise. `TTSPlaybackCoordinator+Lifecycle.swift` keeps the latest asynchronous deactivation (`pendingAudioSessionDeactivation`) and has the next session configuration wait for it, so a deactivation from an earlier stop never lands on the playback started after it.
 - `KeyVox iOS/Core/TTS/TTSManager/`
   - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, live seek routing and its published timeline, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
   - Owns user-configured Speak Timeout behavior by unloading the PocketTTS runtime immediately, after the selected warm-retention window, or never after playback or a prewarm has loaded the runtime; paused playback whose audio is all generated starts the same timeout, and playback running again cancels it.
