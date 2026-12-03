@@ -73,6 +73,11 @@ final class ShortcutSpeakCoordinator: ObservableObject {
     }
 
     func speak(text: String?) async -> ShortcutSpeakOutcome {
+        // The app drops any start made while another command is starting, so a run is busy
+        // before it is handed over too; a dropped hand-off would otherwise count the earlier
+        // command's playback as its own.
+        guard isStartingCommand() == false else { return .busy }
+
         let trimmedText = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedText.isEmpty == false else {
             handOffToApp(nil)
@@ -93,8 +98,6 @@ final class ShortcutSpeakCoordinator: ObservableObject {
             countHandedOffRunOncePlaying()
             return .needsApp
         }
-
-        guard isStartingCommand() == false else { return .busy }
 
         startSpeaking(request)
         let outcome = await waitForPlaybackStart(of: request)

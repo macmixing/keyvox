@@ -105,6 +105,22 @@ struct ShortcutSpeakCoordinatorTests {
         #expect(harness.handedOffRequests.isEmpty)
     }
 
+    @Test func aRunThatWouldGoToTheAppWhileACommandIsStillStartingIsBusyAndNeverCounted() async {
+        let harness = Harness()
+        harness.isStartingCommand = true
+        harness.steps = [(false, .preparing), (false, .playing)]
+
+        let withoutText = await harness.coordinator.speak(text: nil)
+        harness.canStartNewSpeak = false
+        let cannotStartYet = await harness.coordinator.speak(text: "Hello")
+
+        #expect(withoutText == .busy)
+        #expect(cannotStartYet == .busy)
+        #expect(harness.handedOffRequests.isEmpty)
+        #expect(harness.coordinator.handedOffRunWatch == nil)
+        #expect(harness.coordinator.playedRunCount == 0)
+    }
+
     @Test func anotherRequestPlayingIsNotTakenForThisOne() async {
         let harness = Harness()
         harness.steps = [(false, .preparing), (false, .playing)]
