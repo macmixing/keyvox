@@ -6,6 +6,7 @@ struct KeyVoxSpeakFlowRulesTests {
     private static let padSpeakAnywherePages = SpeakAnywhereSetupPage.pages(isPad: true)
     /// The shortcut steps through picking the shortcut, the paste page, then the try-it page.
     private static let phoneSetupScenes: [KeyVoxSpeakSheetView.Scene] = [
+        .speakAnywhere(.shortcutIntro),
         .speakAnywhere(.addShortcut),
         .speakAnywhere(.actionButtonIntro),
         .speakAnywhere(.actionButtonSettings),
@@ -78,8 +79,8 @@ struct KeyVoxSpeakFlowRulesTests {
             speakAnywherePages: Self.padSpeakAnywherePages
         )
 
-        #expect(full.displayedScenes == [.a, .b, .c, .speakAnywhere(.addShortcut), .paste])
-        #expect(faster.displayedScenes == [.faster, .speakAnywhere(.addShortcut), .paste])
+        #expect(full.displayedScenes == [.a, .b, .c, .speakAnywhere(.shortcutIntro), .speakAnywhere(.addShortcut), .paste])
+        #expect(faster.displayedScenes == [.faster, .speakAnywhere(.shortcutIntro), .speakAnywhere(.addShortcut), .paste])
     }
 
     @Test func theIntrosThisDeviceShowsUseItsSpeakAnywherePages() {
@@ -281,6 +282,6 @@ struct KeyVoxSpeakFlowRulesTests {
     @Test func speakAnywhereStepsFinishTheWayTheSceneBeforeThemWould() {
         #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.a, .b, .c] + Self.phoneSetupScenes) == .c)
         #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.faster] + Self.phoneSetupScenes) == .faster)
-        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.faster, .speakAnywhere(.addShortcut), .paste]) == .faster)
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.faster, .speakAnywhere(.shortcutIntro), .speakAnywhere(.addShortcut), .paste]) == .faster)
     }
 }

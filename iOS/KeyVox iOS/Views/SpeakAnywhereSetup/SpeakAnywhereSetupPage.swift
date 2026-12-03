@@ -3,7 +3,8 @@ import Foundation
 /// The Speak Anywhere shortcut steps, in the dictation shortcut guide's order. The Speak sheets
 /// and the Speak settings cover show the same pages.
 enum SpeakAnywhereSetupPage: Int, CaseIterable, Hashable {
-    case addShortcut = 1
+    case shortcutIntro = 1
+    case addShortcut
     case actionButtonIntro
     case actionButtonSettings
     case actionButtonShortcutOption
@@ -24,7 +25,7 @@ enum SpeakAnywhereSetupPage: Int, CaseIterable, Hashable {
     /// Whether this page teaches, or needs, the Action Button.
     var isActionButtonPage: Bool {
         switch self {
-        case .addShortcut:
+        case .shortcutIntro, .addShortcut:
             false
         case .actionButtonIntro, .actionButtonSettings, .actionButtonShortcutOption,
              .actionButtonShortcutSelection, .tryIt:
@@ -33,9 +34,11 @@ enum SpeakAnywhereSetupPage: Int, CaseIterable, Hashable {
     }
 
     /// The sentence drawn into the page's video, which is also its VoiceOver label and its
-    /// translated caption. The try-it page has no video.
+    /// translated caption. The intro page's video has no words, and the try-it page has no video.
     var videoAccessibilityLabel: String? {
         switch self {
+        case .shortcutIntro:
+            nil
         case .addShortcut:
             String(localized: "Tap the button below to add the KeyVox shortcut.", comment: "VoiceOver label for the Speak Anywhere shortcut setup video on the Add Shortcut page. KeyVox is a brand name and stays in English.")
         case .actionButtonIntro:
@@ -51,10 +54,12 @@ enum SpeakAnywhereSetupPage: Int, CaseIterable, Hashable {
         }
     }
 
-    /// The page's video, with the real pixel size of its file. The Settings and Shortcut option
-    /// videos are the dictation shortcut guide's own files.
+    /// The page's video, with the real pixel size of its file. The intro, Settings and Shortcut
+    /// option videos are the dictation shortcut guide's own files.
     var videoAsset: DictationShortcutSetupVideoAsset? {
         switch self {
+        case .shortcutIntro:
+            DictationShortcutSetupPage.shortcutIntro.videoAsset
         case .addShortcut:
             DictationShortcutSetupVideoAsset(
                 name: "SpeakAnywhereAddShortcutPage",

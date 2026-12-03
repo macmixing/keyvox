@@ -5,6 +5,7 @@ struct SpeakAnywhereSetupFlowRulesTests {
     @Test func theSettingsCoverShowsEveryStepInTheDictationGuidesOrderOnIPhone() {
         #expect(
             SpeakAnywhereSetupPage.pages(isPad: false) == [
+                .shortcutIntro,
                 .addShortcut,
                 .actionButtonIntro,
                 .actionButtonSettings,
@@ -15,19 +16,22 @@ struct SpeakAnywhereSetupFlowRulesTests {
         )
     }
 
-    @Test func theSettingsCoverOnlyAddsTheShortcutOnIPad() {
-        #expect(SpeakAnywhereSetupPage.pages(isPad: true) == [.addShortcut])
+    @Test func theSettingsCoverOnlyIntroducesAndAddsTheShortcutOnIPad() {
+        #expect(SpeakAnywhereSetupPage.pages(isPad: true) == [.shortcutIntro, .addShortcut])
     }
 
-    @Test func everyStepButTheTryItPageIsAVideoPage() {
+    @Test func everyStepButTheTryItPageHasAVideoAndOnlyTheStepVideosHaveWords() {
         for page in SpeakAnywhereSetupPage.allCases {
-            let isVideoPage = page != .tryIt
-            #expect((page.videoAsset != nil) == isVideoPage)
-            #expect((page.videoAccessibilityLabel != nil) == isVideoPage)
+            #expect((page.videoAsset != nil) == (page != .tryIt))
+            #expect((page.videoAccessibilityLabel != nil) == (page != .tryIt && page != .shortcutIntro))
         }
     }
 
     @Test func theReusedVideoPagesPlayTheDictationGuidesOwnFiles() {
+        #expect(
+            SpeakAnywhereSetupPage.shortcutIntro.videoAsset?.name
+                == DictationShortcutSetupPage.shortcutIntro.videoAsset?.name
+        )
         #expect(
             SpeakAnywhereSetupPage.actionButtonSettings.videoAsset?.name
                 == DictationShortcutSetupPage.actionButtonSettings.videoAsset?.name
@@ -69,13 +73,15 @@ struct SpeakAnywhereSetupFlowRulesTests {
 
     @Test func theOtherGuidedStepsOnlyMoveOn() {
         for hasRequested in [false, true] {
-            #expect(
-                guidedAction(
-                    for: .actionButtonIntro,
-                    hasRequestedShortcutInstallation: hasRequested,
-                    hasRequestedSettings: hasRequested
-                ) == .continueToNextPage
-            )
+            for page in [SpeakAnywhereSetupPage.shortcutIntro, .actionButtonIntro] {
+                #expect(
+                    guidedAction(
+                        for: page,
+                        hasRequestedShortcutInstallation: hasRequested,
+                        hasRequestedSettings: hasRequested
+                    ) == .continueToNextPage
+                )
+            }
             for page in [SpeakAnywhereSetupPage.actionButtonSettings, .actionButtonShortcutOption, .tryIt] {
                 #expect(
                     guidedAction(
@@ -91,7 +97,7 @@ struct SpeakAnywhereSetupFlowRulesTests {
     @Test func theSettingsCoverOnlyOffersButtonsOnThePagesWithSomethingToDo() {
         #expect(SpeakAnywhereSetupFlowRules.referenceAction(for: .addShortcut) == .addShortcut)
         #expect(SpeakAnywhereSetupFlowRules.referenceAction(for: .actionButtonShortcutSelection) == .openSettings)
-        for page in [SpeakAnywhereSetupPage.actionButtonIntro, .actionButtonSettings, .actionButtonShortcutOption, .tryIt] {
+        for page in [SpeakAnywhereSetupPage.shortcutIntro, .actionButtonIntro, .actionButtonSettings, .actionButtonShortcutOption, .tryIt] {
             #expect(SpeakAnywhereSetupFlowRules.referenceAction(for: page) == nil)
         }
     }

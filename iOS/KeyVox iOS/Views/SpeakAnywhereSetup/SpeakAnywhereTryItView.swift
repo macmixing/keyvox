@@ -12,7 +12,7 @@ struct SpeakAnywhereTryItView: View {
     }
 
     /// Speak only speaks English, so the passage is the same in every language.
-    private static let passage = "Hi, I'm KeyVox Speak. Copy any text, press the Action Button, and I'll read it to you, wherever you are."
+    private static let passage = "Welcome to KeyVox Speak. Copy text and hear it speak within seconds, wherever you are."
 
     let isActive: Bool
 
@@ -106,7 +106,7 @@ struct SpeakAnywhereTryItView: View {
     }
 
     private var instruction: some View {
-        Text("Copy the text below, then press the Action Button.", comment: "Instruction on the Speak Anywhere try-it page, shown above a short passage and its Copy Text button. Pressing the Action Button runs the Speak Anywhere shortcut, which reads the copied text aloud. Use Apple's official name for the Action Button in this language.")
+        Text("Copy the text below, then try the shortcut.", comment: "Instruction on the Speak Anywhere try-it page, shown above a short passage and its Copy Text button. The shortcut is the Speak Anywhere shortcut just set up, which reads the copied text aloud.")
             .font(.appFont(24, variant: .medium))
             .keyVoxSpeakPageTitleTextSize()
             .foregroundStyle(.white)

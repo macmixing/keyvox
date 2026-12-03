@@ -27,7 +27,7 @@ enum SpeakAnywhereSetupFlowRules {
         switch page {
         case .addShortcut:
             hasRequestedShortcutInstallation ? .next : .addShortcut
-        case .actionButtonIntro:
+        case .shortcutIntro, .actionButtonIntro:
             .continueToNextPage
         case .actionButtonSettings, .actionButtonShortcutOption, .tryIt:
             .next
@@ -43,7 +43,7 @@ enum SpeakAnywhereSetupFlowRules {
             .addShortcut
         case .actionButtonShortcutSelection:
             .openSettings
-        case .actionButtonIntro, .actionButtonSettings, .actionButtonShortcutOption, .tryIt:
+        case .shortcutIntro, .actionButtonIntro, .actionButtonSettings, .actionButtonShortcutOption, .tryIt:
             nil
         }
     }

@@ -19,6 +19,7 @@ struct DictationShortcutSetupPageView: View {
         if let videoAsset = page.videoAsset {
             if page == .shortcutIntro {
                 ShortcutIntroView(
+                    purpose: .dictation,
                     videoAsset: videoAsset,
                     isActive: isActive,
                     animatesEntrance: animatesShortcutIntroEntrance

@@ -3342,37 +3342,37 @@
         }
       }
     },
-    "Copy the text below, then press the Action Button." : {
-      "comment" : "Instruction on the Speak Anywhere try-it page, shown above a short passage and its Copy Text button. Pressing the Action Button runs the Speak Anywhere shortcut, which reads the copied text aloud. Use Apple's official name for the Action Button in this language.",
+    "Copy the text below, then try the shortcut." : {
+      "comment" : "Instruction on the Speak Anywhere try-it page, shown above a short passage and its Copy Text button. The shortcut is the Speak Anywhere shortcut just set up, which reads the copied text aloud.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Kopiere den Text unten und drücke dann die Aktionstaste."
+            "value" : "Kopiere den Text unten und probiere dann den Kurzbefehl aus."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Copia el texto de abajo y luego pulsa el botón de acción."
+            "value" : "Copia el texto de abajo y luego prueba el atajo."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Copia el texto de abajo y luego presiona el botón de acción."
+            "value" : "Copia el texto de abajo y luego prueba el atajo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Copiez le texte ci-dessous, puis appuyez sur le bouton Action."
+            "value" : "Copiez le texte ci-dessous, puis essayez le raccourci."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Copiez le texte ci-dessous, puis appuyez sur le bouton Action."
+            "value" : "Copiez le texte ci-dessous, puis essayez le raccourci."
           }
         }
       }
@@ -6296,6 +6296,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Préparation..."
+          }
+        }
+      }
+    },
+    "Hear copied text in any app, instantly" : {
+      "comment" : "Feature list item on the Speak Anywhere shortcut intro page: KeyVox Speak reads copied text aloud from any app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kopierten Text sofort in jeder App anhören"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escucha el texto copiado en cualquier app, al instante"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escucha el texto copiado en cualquier app, al instante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoutez le texte copié dans n’importe quelle app, instantanément"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoutez le texte copié dans n’importe quelle app, instantanément"
           }
         }
       }
