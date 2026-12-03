@@ -26,7 +26,7 @@ struct KeyVoxSpeakSceneCView: View {
                     Spacer(minLength: 20)
 
                     VStack(spacing: 6) {
-                        Text(titleOverride ?? (isUnlockContext ? String(localized: "Finish Setup", comment: "Title of the KeyVox Speak setup page shown after unlocking.") : String(localized: "One More Thing", comment: "Title of the KeyVox Speak setup page in the intro.")))
+                        Text(titleOverride ?? (isUnlockContext ? String(localized: "Finish Setup", comment: "Title of the KeyVox Speak setup page shown after unlocking.") : String(localized: "You’ll Want This", comment: "Title of the KeyVox Speak setup page in the intro, which asks people to install a voice. It means they will be glad to have it.")))
                             .font(.appFont(35, variant: .medium))
                             .keyVoxSpeakPageTitleTextSize()
                             .foregroundStyle(.white)
