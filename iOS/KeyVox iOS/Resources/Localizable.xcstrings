@@ -498,6 +498,41 @@
         }
       }
     },
+    "Speak in KeyVox" : {
+      "comment" : "Title of the KeyVox tile in the Shortcuts app and the Action Button's shortcut list that opens KeyVox and reads the copied text aloud there. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In KeyVox vorlesen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leer en voz alta en KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leer en voz alta en KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lire à voix haute dans KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lire à voix haute dans KeyVox"
+          }
+        }
+      }
+    },
     "Split Keyboard" : {
       "comment" : "Keyboard settings toggle, shown on foldable iPhones, that lets the keyboard split in two on the open inner display. Use the term the system keyboard settings use in this language.",
       "localizations" : {

@@ -1204,7 +1204,7 @@ Packages/
 - `KeyVox iOS/App/Composition/SharedPaths.swift`
   - Centralizes rooted app-group, cache, and install filesystem locations used by app-owned services.
 - `KeyVox iOS/App/Shortcuts/KeyVoxSpeakShortcutIntent.swift`
-  - The `Speak Anywhere` audio-playback App Intent behind the bundled Speak Anywhere shortcut and the KeyVox Speak App Shortcut, with an optional `Text` input.
+  - The `Speak Anywhere` audio-playback App Intent behind the bundled Speak Anywhere shortcut and the Speak in KeyVox App Shortcut, with an optional `Text` input.
   - Hands each run to `ShortcutSpeakCoordinator`, and continues in the app when the coordinator hands the request to it: on iOS 26 and later without a confirmation, and before iOS 26 through a request to continue in the foreground.
 - `KeyVox iOS/App/Shortcuts/ShortcutSpeakCoordinator.swift`
   - Plays text passed in without the app where the system lets the action stay in the background, and keeps the action running until the request plays, fails, or 30 seconds pass; playback state left over from an earlier Speak counts only once the state moves on.
@@ -1226,7 +1226,7 @@ Packages/
   - App-owned one-time presentation state for showing the full Dictation Shortcut guide to existing users on an eligible launch.
   - Defers presentation until onboarding is already complete, records handled state, and takes priority over automatic KeyVox Vibes and KeyVox Speak introductions.
 - `KeyVox iOS/App/Shortcuts/KeyVoxSpeakShortcutsProvider.swift`
-  - Registers the Toggle Dictation and KeyVox Speak App Shortcut phrases surfaced in the Shortcuts system.
+  - Registers the Toggle Dictation and Speak in KeyVox App Shortcuts and their phrases surfaced in the Shortcuts system. Speak in KeyVox runs the Speak Anywhere action without text, so it opens the app to speak the clipboard, and its title sets it apart from the Speak Anywhere shortcut, which plays without the app.
 - `KeyVox iOS/App/Lifecycle/AppDelegate.swift`
   - Receives background `URLSession` callbacks and routes each configured session identifier to its owning Dictation, Speak, or Vibes model manager.
   - Ends the session Live Activity through the Live Activity coordinator when the app is terminated.

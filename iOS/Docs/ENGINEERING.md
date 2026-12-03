@@ -1407,7 +1407,7 @@ Primary owners:
 
 - copied-text playback requests are serialized through `KeyVoxTTSRequest`
 - the `Speak Anywhere` App Intent plays text passed in without the containing app on iOS 26 and later, through the app's own playback owner running in the background; it stays running until the request plays so the system keeps the app alive
-- run without text, as the KeyVox Speak App Shortcut and shortcuts made before Speak Anywhere run it, the intent stages the existing `keyvoxios://tts/start` route and continues in the containing app, which reads the clipboard in front and plays it as before
+- run without text, as the Speak in KeyVox App Shortcut (titled KeyVox Speak before Speak Anywhere) and shortcuts made before Speak Anywhere run it, the intent stages the existing `keyvoxios://tts/start` route and continues in the containing app, which reads the clipboard in front and plays it as before
 - before iOS 26, and whenever Speak cannot start a new Speak yet, the intent stages the route with the text as a shared request and continues in the containing app
 - keyboard-initiated playback stages the request in shared storage and uses the containing app as the synthesis owner
 - share-extension initiated playback also stages the request in shared storage and uses the containing app as the synthesis owner

@@ -20,7 +20,7 @@ struct KeyVoxSpeakShortcutsProvider: AppShortcutsProvider {
                 "Start KeyVox Speak in \(.applicationName)",
                 "Use KeyVox Speak in \(.applicationName)"
             ],
-            shortTitle: "KeyVox Speak",
+            shortTitle: "Speak in KeyVox",
             systemImageName: "speaker.wave.2.fill"
         )
     }
