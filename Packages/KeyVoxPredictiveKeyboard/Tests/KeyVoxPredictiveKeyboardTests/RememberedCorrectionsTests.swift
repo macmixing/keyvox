@@ -57,7 +57,8 @@ final class RememberedCorrectionsTests: XCTestCase {
     }
 
     /// Keeping an entry typed in other capitals holds the entry's own way of writing it back, and
-    /// out of the bar; forgetting the typed word lets it apply again, after a restart as well.
+    /// out of the bar; forgetting the typed word lets it apply again, while the keyboard runs and
+    /// after a restart.
     func testForgettingTheTypedWordLetsATurnedDownEntryCorrectionApplyAgain() throws {
         let entry = "KeyVox"
         let typed = entry.lowercased()
@@ -73,6 +74,9 @@ final class RememberedCorrectionsTests: XCTestCase {
         let held = try result(for: typed, session: later)
         XCTAssertNil(held.autocorrection)
         XCTAssertFalse([held.bar.leading, held.bar.primary, held.bar.trailing].contains { $0?.text == entry })
+        XCTAssertNil(try spaceCorrection(of: typed, session: session))
+        XCTAssertTrue(memory.forget(typed))
+        XCTAssertEqual(try spaceCorrection(of: typed, session: session), entry)
         XCTAssertTrue(restarted.forget(typed))
         XCTAssertEqual(try spaceCorrection(of: typed, session: later), entry)
         XCTAssertEqual(
