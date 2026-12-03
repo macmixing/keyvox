@@ -5,8 +5,8 @@ import KeyVoxTTS
 /// extension cannot start, fails, or its process goes away. A request cut off partway resumes
 /// in the app's runtime from the start of the chunk that was cut off, leaving out as much of that
 /// chunk's audio as already went out, so nothing is skipped or heard twice. Once fallen back,
-/// this runtime stays on the app's runtime; the engine makes a new one, which tries the extension
-/// again, after it unloads.
+/// this runtime stays on the app's runtime and reports it; the engine makes a new one, which tries
+/// the extension again, for the next request.
 final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private let primary: any PocketTTSEngineRuntime
     private let makeFallback: () -> any PocketTTSEngineRuntime
@@ -25,6 +25,8 @@ final class FallbackPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     var synthesisKeepsSpeedInBackground: Bool {
         isUsingFallback ? (fallback?.synthesisKeepsSpeedInBackground ?? false) : primary.synthesisKeepsSpeedInBackground
     }
+
+    var hasFallenBack: Bool { isUsingFallback }
 
     func prepareIfNeeded() async throws {
         if isUsingFallback == false {

@@ -6,6 +6,9 @@ import KeyVoxTTS
 protocol PocketTTSEngineRuntime: AnyObject {
     /// The synthesis keeps the GPU in the background, so it never slows to the CPU-only models.
     var synthesisKeepsSpeedInBackground: Bool { get }
+    /// This runtime gave up on the synthesis it prefers and stays on its fallback. A new runtime
+    /// tries the preferred synthesis again.
+    var hasFallenBack: Bool { get }
 
     func prepareIfNeeded() async throws
     func prepareVoiceIfNeeded(_ voice: KeyVoxTTSVoice) async throws
@@ -22,4 +25,8 @@ protocol PocketTTSEngineRuntime: AnyObject {
         startingChunkIndex: Int,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>
+}
+
+extension PocketTTSEngineRuntime {
+    var hasFallenBack: Bool { false }
 }

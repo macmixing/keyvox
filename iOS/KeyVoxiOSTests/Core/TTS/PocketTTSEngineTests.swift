@@ -44,6 +44,22 @@ struct PocketTTSEngineTests {
         #expect(recreatedPreferredModes.isEmpty)
     }
 
+    @Test func aRuntimeThatFellBackIsReplacedForTheNextRequest() async throws {
+        let harness = makeHarness()
+
+        try await harness.engine.prepareIfNeeded()
+        harness.runtime.hasFallenBack = true
+        try await harness.engine.prepareIfNeeded()
+        try await harness.engine.prepareIfNeeded()
+
+        let runtimePrepareCount = await harness.runtime.prepareCountSnapshot()
+        let recreatedRuntimePrepareCount = await harness.recreatedRuntime.prepareCountSnapshot()
+
+        #expect(harness.factoryProbe.createCallCount == 2)
+        #expect(runtimePrepareCount == 1)
+        #expect(recreatedRuntimePrepareCount == 2)
+    }
+
     private func makeHarness() -> PocketTTSEngineHarness {
         let assetLayout = KeyVoxTTSAssetLayout(
             rootDirectoryURL: URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
@@ -98,6 +114,7 @@ private final class SpyPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private(set) var preferredModes: [KeyVoxTTSComputeMode] = []
 
     var synthesisKeepsSpeedInBackground: Bool { false }
+    var hasFallenBack = false
 
     func prepareIfNeeded() async throws {
         prepareCount += 1
