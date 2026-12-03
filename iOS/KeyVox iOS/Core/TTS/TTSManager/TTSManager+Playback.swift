@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import KeyVoxTTS
+import UIKit
 
 extension TTSManager {
     func startPlaybackFromClipboard() async {
@@ -91,6 +92,11 @@ extension TTSManager {
         do {
             try await engine.prepareIfNeeded()
             try await engine.prewarmVoiceIfNeeded(voiceID: request.voiceID)
+            if UIApplication.shared.applicationState != .active {
+                // The request starts while the app is not in front, where a synthesis that
+                // slows in the background has to run its background-safe models from the start.
+                requestBackgroundContinuationIfNeeded()
+            }
             updateState(.generating)
 
             let stream = try await engine.makeAudioStream(
