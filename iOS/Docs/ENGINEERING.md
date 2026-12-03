@@ -1499,6 +1499,7 @@ Primary owners:
   - during a stop fade playback counts as stopped: a live seek, a pause, and a resume are refused
   - every start of playback begins with `stop`, which halts a fade still in progress at once. `replayLastPlayback` waits for the fade first; the latest replay start waiting wins, and a stop during the wait calls it off. A new synthesis (`play`) does not wait
   - with nothing playing (not started, already paused, or the engine not running) a pause and a stop halt at once as before
+  - a stop always stops the player node, playing or not: a paused player node does not count as playing but still holds the audio it would resume with, and the next playback (a new request or a replay) would play that audio first and run past the length it shows
 - lock screen and Control Center transport must stay enabled for active replay playback through public `MediaPlayer` APIs only
 - live stream transport in system playback controls is play/pause only, also when Home can seek live playback; replay transport may expose elapsed time, duration, and scrubbing
 - a paused replay scrub must restamp paused replay state without rebuilding a live autoplaying transport

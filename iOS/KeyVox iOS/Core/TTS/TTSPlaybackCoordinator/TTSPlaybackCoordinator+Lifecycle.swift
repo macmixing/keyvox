@@ -363,7 +363,9 @@ extension TTSPlaybackCoordinator {
 
     private func haltPlaybackForStop(deactivateAudioSession: Bool) {
         isFadingOut = false
-        if playerNode.isPlaying {
+        // A paused player node is not playing but still holds the audio it would resume with,
+        // which the next playback would otherwise play first, so it always stops.
+        if hasConfiguredAudioGraph {
             playerNode.stop()
         }
         audioEngine.stop()
