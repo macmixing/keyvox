@@ -31,6 +31,7 @@ final class TTSManager: ObservableObject {
     let clipboardTextProvider: @MainActor () -> String?
     let effectiveVoiceProvider: @MainActor () -> AppSettingsStore.TTSVoice
     let onNewGenerationPlaybackStarted: @MainActor () -> Void
+    let applicationStateProvider: @MainActor () -> UIApplication.State
     var activeRequest: KeyVoxTTSRequest?
     var lastReplayableRequest: KeyVoxTTSRequest?
     var pausedReplaySampleOffset: Int?
@@ -124,7 +125,8 @@ final class TTSManager: ObservableObject {
         replayCache: TTSReplayCache? = nil,
         clipboardTextProvider: (@MainActor () -> String?)? = nil,
         effectiveVoiceProvider: (@MainActor () -> AppSettingsStore.TTSVoice)? = nil,
-        onNewGenerationPlaybackStarted: (@MainActor () -> Void)? = nil
+        onNewGenerationPlaybackStarted: (@MainActor () -> Void)? = nil,
+        applicationStateProvider: (@MainActor () -> UIApplication.State)? = nil
     ) {
         self.settingsStore = settingsStore
         self.appHaptics = appHaptics
@@ -138,6 +140,7 @@ final class TTSManager: ObservableObject {
         self.clipboardTextProvider = clipboardTextProvider ?? { UIPasteboard.general.string }
         self.effectiveVoiceProvider = effectiveVoiceProvider ?? { settingsStore.ttsVoice }
         self.onNewGenerationPlaybackStarted = onNewGenerationPlaybackStarted ?? {}
+        self.applicationStateProvider = applicationStateProvider ?? { UIApplication.shared.applicationState }
 
         playbackCoordinator.onPlaybackStarted = { [weak self] in
             self?.handlePlaybackStarted()

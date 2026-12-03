@@ -92,7 +92,7 @@ extension TTSManager {
         do {
             try await engine.prepareIfNeeded()
             try await engine.prewarmVoiceIfNeeded(voiceID: request.voiceID)
-            if UIApplication.shared.applicationState != .active {
+            if applicationStateProvider() != .active {
                 // The request starts while the app is not in front, where a synthesis that
                 // slows in the background has to run its background-safe models from the start.
                 requestBackgroundContinuationIfNeeded()

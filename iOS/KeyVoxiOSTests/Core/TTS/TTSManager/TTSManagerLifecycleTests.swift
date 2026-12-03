@@ -294,7 +294,28 @@ struct TTSManagerLifecycleTests {
         #expect(changeCount == 1)
     }
 
-    private func makeHarness() -> TTSManagerLifecycleHarness {
+    @Test func playbackStartedInTheBackgroundRequestsBackgroundContinuationBeforeItsStream() async {
+        let harness = makeHarness(applicationState: .background)
+        defer { harness.cleanup() }
+        harness.engine.keepsAudioStreamOpen = true
+
+        await harness.manager.startPlayback(makeRequest(createdAt: 24))
+
+        #expect(harness.engine.immediateBackgroundRequestCountAtStreamStart == 1)
+    }
+
+    @Test func playbackStartedInTheAppRequestsNoBackgroundContinuation() async {
+        let harness = makeHarness(applicationState: .active)
+        defer { harness.cleanup() }
+        harness.engine.keepsAudioStreamOpen = true
+
+        await harness.manager.startPlayback(makeRequest(createdAt: 25))
+
+        #expect(harness.engine.immediateBackgroundRequestCountAtStreamStart == 0)
+        #expect(harness.engine.immediateBackgroundRequestCount == 0)
+    }
+
+    private func makeHarness(applicationState: UIApplication.State? = nil) -> TTSManagerLifecycleHarness {
         let suiteName = "TTSManagerLifecycleTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
@@ -310,7 +331,8 @@ struct TTSManagerLifecycleTests {
             engine: engine,
             playbackCoordinator: playbackCoordinator,
             purchaseGate: StubTTSPurchaseGate(),
-            replayCache: replayCache
+            replayCache: replayCache,
+            applicationStateProvider: applicationState.map { state in { state } }
         )
 
         return TTSManagerLifecycleHarness(
@@ -388,6 +410,8 @@ private final class SpyTTSEngine: TTSEngine {
     private(set) var prepareForegroundCallCount = 0
     private(set) var prepareBackgroundCallCount = 0
     private(set) var unloadCallCount = 0
+    /// How many background continuation requests had come in when the latest stream was made.
+    private(set) var immediateBackgroundRequestCountAtStreamStart: Int?
     private var pendingStreamContinuation: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>.Continuation?
 
     func prepareIfNeeded() async throws {
@@ -431,7 +455,8 @@ private final class SpyTTSEngine: TTSEngine {
         voiceID: String,
         onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
-        AsyncThrowingStream { continuation in
+        immediateBackgroundRequestCountAtStreamStart = immediateBackgroundRequestCount
+        return AsyncThrowingStream { continuation in
             if keepsAudioStreamOpen == false {
                 continuation.finish()
             } else {
