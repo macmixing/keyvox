@@ -5,7 +5,7 @@ import Foundation
 /// Hosts the Speak AU extension out of process and exchanges messages with it. Every call waits
 /// for the extension's answer, so callers run it off the main thread; calls from several threads
 /// at once are safe, which lets a cancel through while a long poll waits.
-nonisolated final class SpeakAUClient: @unchecked Sendable {
+nonisolated final class SpeakAUClient: SpeakAUConnection, @unchecked Sendable {
     private static let componentDiscoveryTimeout: TimeInterval = 2
     private static let componentDiscoveryPollInterval: TimeInterval = 0.02
     private static let instantiationTimeout: TimeInterval = 10
@@ -15,7 +15,6 @@ nonisolated final class SpeakAUClient: @unchecked Sendable {
     private var audioUnit: AVAudioUnit?
     private var messageChannel: (any AUMessageChannel)?
 
-    /// Starts the extension if it is not running. Reports whether it is connected.
     func connect() -> Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -26,11 +25,9 @@ nonisolated final class SpeakAUClient: @unchecked Sendable {
         return messageChannel != nil
     }
 
-    /// Returns nil when the extension is not connected or its process is gone; a gone process
-    /// also drops the connection, so the next `connect` starts the extension again.
     func send(
         _ command: SpeakAUContract.Command,
-        _ payload: [AnyHashable: Any] = [:]
+        _ payload: [AnyHashable: Any]
     ) -> [AnyHashable: Any]? {
         lock.lock()
         let messageChannel = messageChannel
@@ -45,7 +42,6 @@ nonisolated final class SpeakAUClient: @unchecked Sendable {
         return reply
     }
 
-    /// Has the extension free its models and lets go of it.
     func disconnect() {
         _ = send(.unload)
         lock.lock()
