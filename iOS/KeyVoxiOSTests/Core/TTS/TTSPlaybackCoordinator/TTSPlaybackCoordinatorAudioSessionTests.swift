@@ -11,7 +11,7 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
 
     @Test func aStopDuringAPlaybacksSetupLeavesTheSessionOff() async {
         let audioSession = LateLandingAudioSession()
-        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
+        let coordinator = Self.makeCoordinator(audioSession)
         audioSession.beforeActivation[1] = { coordinator.stop(emitCallback: false) }
 
         await coordinator.play(Self.endlessStream())
@@ -24,7 +24,7 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
 
     @Test func aStopDuringAReplaysSetupLeavesTheSessionOff() async {
         let audioSession = LateLandingAudioSession()
-        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
+        let coordinator = Self.makeCoordinator(audioSession)
         coordinator.restoreReplayablePlayback(samples: Self.replaySamples)
         audioSession.beforeActivation[1] = { coordinator.stop(emitCallback: false) }
 
@@ -40,7 +40,7 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
 
     @Test func aNewerStartWhileAnOlderOneWaitsIsNeverSilenced() async {
         let audioSession = LateLandingAudioSession()
-        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
+        let coordinator = Self.makeCoordinator(audioSession)
         var newerStart: Task<Void, Never>?
         // The older start's own stop is still deactivating when the newer one comes in.
         audioSession.beforeDeactivation[1] = {
@@ -59,7 +59,7 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
 
     @Test func aNewerStartDuringTheOlderOnesSetupIsNeverSilenced() async {
         let audioSession = LateLandingAudioSession()
-        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
+        let coordinator = Self.makeCoordinator(audioSession)
         var newerStart: Task<Void, Never>?
         // The older start is already deactivating the session as part of setting it up.
         audioSession.beforeDeactivation[2] = {
@@ -78,7 +78,7 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
 
     @Test func aReplayStartedWhileAPlaybackWaitsIsNeverSilenced() async {
         let audioSession = LateLandingAudioSession()
-        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
+        let coordinator = Self.makeCoordinator(audioSession)
         coordinator.restoreReplayablePlayback(samples: Self.replaySamples)
         var replay: Task<Void, Never>?
         audioSession.beforeDeactivation[1] = {
@@ -96,14 +96,14 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
         await Self.settle(coordinator)
     }
 
-    @Test func aNewerStartThatFailsLeavesTheSessionOff() async {
+    @Test func anOlderStartsSetupFailureLeavesTheNewerOneAlone() async {
         let audioSession = LateLandingAudioSession()
-        audioSession.failingActivations = [2]
-        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
+        audioSession.failingActivations = [1]
+        let coordinator = Self.makeCoordinator(audioSession)
         var failureCount = 0
         coordinator.onPlaybackFailed = { _ in failureCount += 1 }
         var newerStart: Task<Void, Never>?
-        // The newer start comes in while the older one's activation is under way.
+        // The newer start comes in while the older one's activation, which fails, is under way.
         audioSession.beforeActivation[1] = {
             newerStart = Task { await coordinator.play(Self.endlessStream()) }
         }
@@ -112,25 +112,61 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
         await newerStart?.value
         await Self.settle(coordinator)
 
-        #expect(audioSession.isActive == false)
-        #expect(failureCount == 1)
+        #expect(failureCount == 0)
+        #expect(coordinator.playbackTask != nil)
+        #expect(audioSession.isActive)
+        #expect(coordinator.audioEngine.isRunning)
+        coordinator.stop(emitCallback: false)
+        await Self.settle(coordinator)
     }
 
-    @Test func aNewerStartThatIsStoppedLeavesTheSessionOff() async {
-        let audioSession = LateLandingAudioSession()
-        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
-        var newerStart: Task<Void, Never>?
-        audioSession.beforeActivation[1] = {
-            newerStart = Task { await coordinator.play(Self.endlessStream()) }
-        }
-        audioSession.beforeActivation[2] = { coordinator.stop(emitCallback: false) }
+    // MARK: - Paused hand-off and resume
 
-        await coordinator.play(Self.endlessStream())
-        await newerStart?.value
+    @Test func aStopBeforeAPausedHandOffKeepsDictationsSession() async {
+        let audioSession = LateLandingAudioSession()
+        let coordinator = Self.makeCoordinator(audioSession)
+        coordinator.setAudioSessionMode(.playbackWhilePreservingRecording)
+        coordinator.configureAudioGraphIfNeeded()
+        coordinator.didStartPlayback = true
+        coordinator.overrideIsPlayerNodePlaying = true
+
+        // With nothing audibly playing the pause halts at once and queues its hand-off.
+        coordinator.pause()
+        coordinator.stop(emitCallback: false)
         await Self.settle(coordinator)
 
-        #expect(audioSession.isActive == false)
+        #expect(audioSession.categories.contains(.playback) == false)
+        #expect(audioSession.deactivationCount == 0)
+        #expect(coordinator.hasHandedOffPausedPlaybackSession == false)
+    }
+
+    @Test func aStopWhileAResumesEngineStepWaitsCallsTheResumeOff() async {
+        let audioSession = LateLandingAudioSession()
+        let coordinator = Self.makeCoordinator(audioSession)
+        coordinator.configureAudioGraphIfNeeded()
+        coordinator.didStartPlayback = true
+        coordinator.isPaused = true
+        coordinator.synthesisKeepsSpeedInBackground = true
+        var resumedCount = 0
+        coordinator.onPlaybackResumed = { resumedCount += 1 }
+        // An operation holds the turn after the resume's session setup, so the resume's engine
+        // step waits behind it, and a stop comes in while it waits.
+        audioSession.beforeActivation[1] = {
+            coordinator.enqueueAudioSessionOperation {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            Task {
+                try? await Task.sleep(for: .milliseconds(100))
+                coordinator.stop(emitCallback: false)
+            }
+        }
+
+        await coordinator.resume()
+        await Self.settle(coordinator)
+
+        #expect(resumedCount == 0)
         #expect(coordinator.audioEngine.isRunning == false)
+        #expect(coordinator.canResumePlayback == false)
     }
 
     // MARK: - Helpers
@@ -147,6 +183,13 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
         return stream
     }
 
+    /// A coordinator whose engine the session stops the way the system does.
+    private static func makeCoordinator(_ audioSession: LateLandingAudioSession) -> TTSPlaybackCoordinator {
+        let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
+        audioSession.engine = coordinator.audioEngine
+        return coordinator
+    }
+
     /// Waits until every audio session operation queued so far, and any queued while waiting,
     /// has finished.
     private static func settle(_ coordinator: TTSPlaybackCoordinator) async {
@@ -158,7 +201,9 @@ struct TTSPlaybackCoordinatorAudioSessionTests {
 }
 
 /// A session whose activations and deactivations land a little after they are asked for, the
-/// way the asynchronous system calls do.
+/// way the asynchronous system calls do on iOS 27: a deactivation still under way lands after
+/// any activation asked meanwhile, and a deactivation stops the engine when it lands after such
+/// an activation or was asked while the engine ran.
 @MainActor
 private final class LateLandingAudioSession: TTSPlaybackAudioSessionControlling {
     var currentOutputPortTypes: [AVAudioSession.Port] = []
@@ -169,13 +214,19 @@ private final class LateLandingAudioSession: TTSPlaybackAudioSessionControlling 
     var beforeDeactivation: [Int: @MainActor () -> Void] = [:]
     /// The numbers of the activations that fail.
     var failingActivations: Set<Int> = []
+    /// The engine a deactivation stops.
+    var engine: AVAudioEngine?
     private(set) var isActive = false
+    private(set) var categories: [AVAudioSession.Category] = []
+    private(set) var deactivationCount = 0
     private var activationCount = 0
-    private var deactivationCount = 0
+    private var activationsUnderWay: Set<Int> = []
 
     func activateAsynchronously() async throws {
         activationCount += 1
         let activationNumber = activationCount
+        activationsUnderWay.insert(activationNumber)
+        defer { activationsUnderWay.remove(activationNumber) }
         beforeActivation[activationNumber]?()
         try await Task.sleep(for: .milliseconds(20))
         if failingActivations.contains(activationNumber) {
@@ -186,9 +237,19 @@ private final class LateLandingAudioSession: TTSPlaybackAudioSessionControlling 
 
     func deactivateAsynchronously(notifyOthers: Bool) async throws {
         deactivationCount += 1
+        let activationsBefore = activationCount
+        let engineRanWhenAsked = engine?.isRunning == true
         beforeDeactivation[deactivationCount]?()
         try await Task.sleep(for: .milliseconds(20))
+        var landsAfterAnActivation = false
+        while activationsUnderWay.contains(where: { $0 > activationsBefore }) {
+            landsAfterAnActivation = true
+            try await Task.sleep(for: .milliseconds(5))
+        }
         isActive = false
+        if engineRanWhenAsked || landsAfterAnActivation {
+            engine?.stop()
+        }
     }
 
     func setCategory(
@@ -196,13 +257,17 @@ private final class LateLandingAudioSession: TTSPlaybackAudioSessionControlling 
         mode: AVAudioSession.Mode,
         policy: AVAudioSession.RouteSharingPolicy,
         options: AVAudioSession.CategoryOptions
-    ) throws {}
+    ) throws {
+        categories.append(category)
+    }
 
     func setCategory(
         _ category: AVAudioSession.Category,
         mode: AVAudioSession.Mode,
         options: AVAudioSession.CategoryOptions
-    ) throws {}
+    ) throws {
+        categories.append(category)
+    }
 
     func overrideOutputAudioPort(_ portOverride: AVAudioSession.PortOverride) throws {}
 

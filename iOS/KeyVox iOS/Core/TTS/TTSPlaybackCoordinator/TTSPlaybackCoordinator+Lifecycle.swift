@@ -217,6 +217,8 @@ extension TTSPlaybackCoordinator {
             guard try await configureAudioSession(for: sessionID),
                   playbackSessionID == sessionID else { return }
             try await ensureAudioEngineReadyForPlayback(context: "resume")
+            // A stop that came in while the engine was being made ready called this resume off.
+            guard playbackSessionID == sessionID else { return }
         } catch {
             guard playbackSessionID == sessionID else { return }
             handleFailure(error)
@@ -316,10 +318,10 @@ extension TTSPlaybackCoordinator {
             audioEngine.stop()
             if shouldUseAsynchronousAudioSessionActivation {
                 await enqueueAudioSessionOperation { [weak self] in
-                    await self?.handoffPausedAudioSessionIfNeeded()
+                    await self?.handoffPausedAudioSessionIfNeeded(for: sessionID)
                 }.value
             } else {
-                await handoffPausedAudioSessionIfNeeded()
+                await handoffPausedAudioSessionIfNeeded(for: sessionID)
             }
             Self.log("Replay prepared in paused state; audio engine stopped while keeping the playback session active.")
         }
@@ -414,8 +416,9 @@ extension TTSPlaybackCoordinator {
         }
         if audioSessionMode == .playbackWhilePreservingRecording {
             if shouldUseAsynchronousAudioSessionActivation {
+                let sessionID = playbackSessionID
                 enqueueAudioSessionOperation { [weak self] in
-                    await self?.handoffPausedAudioSessionIfNeeded()
+                    await self?.handoffPausedAudioSessionIfNeeded(for: sessionID)
                 }
             } else {
                 handoffPausedAudioSessionIfNeededSynchronously()
@@ -551,8 +554,11 @@ extension TTSPlaybackCoordinator {
         onPlaybackFailed?(error)
     }
 
-    private func handoffPausedAudioSessionIfNeeded() async {
-        guard audioSessionMode == .playbackWhilePreservingRecording else { return }
+    /// Hands the paused playback `sessionID` names off to a playback session, unless that
+    /// playback was stopped or replaced before the hand-off's turn came.
+    private func handoffPausedAudioSessionIfNeeded(for sessionID: UUID) async {
+        guard playbackSessionID == sessionID,
+              audioSessionMode == .playbackWhilePreservingRecording else { return }
 
         do {
             try await deactivatePlaybackAudioSession()
