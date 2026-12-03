@@ -118,6 +118,9 @@ final class TTSPlaybackCoordinator {
     var hasConfiguredAudioGraph = false
     var hasHandedOffPausedPlaybackSession = false
     var hasActivatedAudioSession = false
+    /// The latest audio session deactivation still under way after a stop or a finish. The
+    /// session finishes deactivating on its own time, so the next activation waits for it.
+    var pendingAudioSessionDeactivation: Task<Void, Never>?
     var configuredAudioSessionMode: AudioSessionMode?
     var overrideIsPlayerNodePlaying: Bool?
     var overrideRunningPlayerSampleTime: AVAudioFramePosition?

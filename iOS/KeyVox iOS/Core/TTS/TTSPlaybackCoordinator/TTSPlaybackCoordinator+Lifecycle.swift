@@ -60,7 +60,7 @@ extension TTSPlaybackCoordinator {
             }
         } catch {
             Self.log("Playback setup failed: \(error.localizedDescription)")
-            onPlaybackFailed?(error)
+            handleFailure(error)
             return
         }
 
@@ -253,7 +253,7 @@ extension TTSPlaybackCoordinator {
             }
         } catch {
             Self.log("Replay setup failed: \(error.localizedDescription)")
-            onPlaybackFailed?(error)
+            handleFailure(error)
             return
         }
 
@@ -403,6 +403,11 @@ extension TTSPlaybackCoordinator {
 
     func configureAudioSession() async throws {
         let targetAudioSessionMode = audioSessionMode
+        // A deactivation from an earlier stop lands after any activation made while it is under
+        // way and halts the playback that activation started, so it completes first.
+        if let pendingAudioSessionDeactivation {
+            await pendingAudioSessionDeactivation.value
+        }
         if hasActivatedAudioSession, configuredAudioSessionMode == targetAudioSessionMode {
             return
         }
@@ -488,7 +493,9 @@ extension TTSPlaybackCoordinator {
         }
 
         if shouldUseAsynchronousAudioSessionActivation {
-            Task { [weak self] in
+            let previousDeactivation = pendingAudioSessionDeactivation
+            pendingAudioSessionDeactivation = Task { [weak self] in
+                await previousDeactivation?.value
                 try? await self?.deactivatePlaybackAudioSession(notifyOthers: true)
             }
         } else {
