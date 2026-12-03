@@ -23,7 +23,6 @@ struct KeyVoxSpeakSettingsView: View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
             VStack(alignment: .leading, spacing: 16) {
                 speakTimeoutSection
-                speakAnywhereSection
                 ttsSection
             }
         }
