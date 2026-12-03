@@ -148,7 +148,7 @@ struct SpeakAnywhereTryItView: View {
     }
 
     private var successTitle: some View {
-        Text("You’re all set", comment: "Title on the Speak Anywhere try-it page, shown next to a check mark once pressing the Action Button has started KeyVox Speak reading the copied text aloud.")
+        Text("You’re all set", comment: "Title on the Speak Anywhere try-it page, shown next to a check mark once the Speak Anywhere shortcut has started KeyVox Speak reading the copied text aloud.")
             .font(.appFont(28, variant: .medium))
             .keyVoxSpeakPageTitleTextSize()
             .foregroundStyle(.white)

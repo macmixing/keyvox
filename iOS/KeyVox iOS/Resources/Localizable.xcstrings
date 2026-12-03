@@ -9320,7 +9320,7 @@
       }
     },
     "Map to Control Center." : {
-      "comment" : "Row description on the KeyVox Speak page listing the ways to start Speak, shown on iPad. Use Apple's official name for Control Center in this language.",
+      "comment" : "Row description on the KeyVox Speak page listing the ways to start Speak, shown on devices without an Action Button. Use Apple's official name for Control Center in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16342,7 +16342,7 @@
       }
     },
     "You’re all set" : {
-      "comment" : "Title on the Speak Anywhere try-it page, shown next to a check mark once pressing the Action Button has started KeyVox Speak reading the copied text aloud.",
+      "comment" : "Title on the Speak Anywhere try-it page, shown next to a check mark once the Speak Anywhere shortcut has started KeyVox Speak reading the copied text aloud.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

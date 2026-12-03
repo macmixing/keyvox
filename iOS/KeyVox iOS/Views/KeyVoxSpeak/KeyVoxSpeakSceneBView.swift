@@ -19,7 +19,7 @@ struct KeyVoxSpeakSceneBView: View {
                 id: 3,
                 icon: "link",
                 title: String(localized: "Shortcuts & Actions", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: system shortcuts and the Action Button."),
-                subtitle: hasActionButton ? String(localized: "Map to Action Button or Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. Use Apple's official names for the Action Button and Control Center in this language.") : String(localized: "Map to Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak, shown on iPad. Use Apple's official name for Control Center in this language.")
+                subtitle: hasActionButton ? String(localized: "Map to Action Button or Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. Use Apple's official names for the Action Button and Control Center in this language.") : String(localized: "Map to Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak, shown on devices without an Action Button. Use Apple's official name for Control Center in this language.")
             )
         ]
     }
