@@ -28,14 +28,16 @@ struct KeyVoxSpeakSheetView: View {
         let sceneCTitleOverride: String?
         let hidesSetupSceneWhenReady: Bool
 
-        /// The intro for someone new to Speak, with the Speak Anywhere steps this device shows.
+        /// The intro for someone new to Speak, with every Speak Anywhere step; the sheet shows
+        /// the ones this device shows.
         static var full: IntroPresentation {
-            full(speakAnywherePages: SpeakAnywhereSetupPage.available)
+            full(speakAnywherePages: SpeakAnywhereSetupPage.allCases)
         }
 
-        /// What people who already had Speak see once, with the Speak Anywhere steps this device shows.
+        /// What people who already had Speak see once, with every Speak Anywhere step; the sheet
+        /// shows the ones this device shows.
         static var fasterIntroduction: IntroPresentation {
-            fasterIntroduction(speakAnywherePages: SpeakAnywhereSetupPage.available)
+            fasterIntroduction(speakAnywherePages: SpeakAnywhereSetupPage.allCases)
         }
 
         /// Speak's own pages, then the Speak Anywhere steps and the paste page.
@@ -78,6 +80,7 @@ struct KeyVoxSpeakSheetView: View {
 
     @Environment(\.appHaptics) var appHaptics
     @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @EnvironmentObject private var pocketTTSModelManager: PocketTTSModelManager
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @EnvironmentObject private var ttsPurchaseController: TTSPurchaseController
@@ -98,7 +101,8 @@ struct KeyVoxSpeakSheetView: View {
     private var displayedScenes: [Scene] {
         KeyVoxSpeakFlowRules.displayedScenes(
             for: mode,
-            isReadyForSelectedVoice: pocketTTSModelManager.isReady(for: settingsStore.ttsVoice)
+            isReadyForSelectedVoice: pocketTTSModelManager.isReady(for: settingsStore.ttsVoice),
+            hasActionButton: hingePresence.hasActionButton
         )
     }
 
@@ -223,6 +227,9 @@ struct KeyVoxSpeakSheetView: View {
             syncSelectedSceneWithAvailableScenes()
         }
         .onChange(of: pocketTTSModelManager.installState(for: settingsStore.ttsVoice), initial: false) { _, _ in
+            syncSelectedSceneWithAvailableScenes()
+        }
+        .onChange(of: hingePresence.hasActionButton, initial: false) { _, _ in
             syncSelectedSceneWithAvailableScenes()
         }
         .onDisappear {

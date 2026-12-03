@@ -2,9 +2,9 @@ import Testing
 @testable import KeyVox_iOS
 
 struct SpeakAnywhereSetupFlowRulesTests {
-    @Test func theSettingsCoverShowsEveryStepInTheDictationGuidesOrderOnIPhone() {
+    @Test func theSettingsCoverShowsEveryStepInTheDictationGuidesOrderWithAnActionButton() {
         #expect(
-            SpeakAnywhereSetupPage.pages(isPad: false) == [
+            SpeakAnywhereSetupPage.pages(hasActionButton: true) == [
                 .shortcutIntro,
                 .addShortcut,
                 .actionButtonIntro,
@@ -16,8 +16,37 @@ struct SpeakAnywhereSetupFlowRulesTests {
         )
     }
 
-    @Test func theSettingsCoverOnlyIntroducesAndAddsTheShortcutOnIPad() {
-        #expect(SpeakAnywhereSetupPage.pages(isPad: true) == [.shortcutIntro, .addShortcut])
+    @Test func withoutAnActionButtonTheSettingsCoverGoesFromAddingTheShortcutToTryingIt() {
+        #expect(SpeakAnywhereSetupPage.pages(hasActionButton: false) == [.shortcutIntro, .addShortcut, .tryIt])
+    }
+
+    @Test func theTryItPageShowsOnEveryDevice() {
+        #expect(SpeakAnywhereSetupPage.tryIt.isActionButtonPage == false)
+        for isPad in [false, true] {
+            for hasHinge in [false, true] {
+                let hasActionButton = AppActionButtonPresence.hasActionButton(isPad: isPad, hasHinge: hasHinge)
+                #expect(SpeakAnywhereSetupPage.pages(hasActionButton: hasActionButton).last == .tryIt)
+            }
+        }
+    }
+
+    @Test func aHingeDeviceSkipsTheActionButtonSteps() {
+        let hasActionButton = AppActionButtonPresence.hasActionButton(isPad: false, hasHinge: true)
+
+        #expect(
+            SpeakAnywhereSetupPage.pages(hasActionButton: hasActionButton)
+                == SpeakAnywhereSetupPage.pages(hasActionButton: false)
+        )
+    }
+
+    @Test func aGuideOnAnActionButtonStepMovesOnToTryItWhenTheStepIsHidden() {
+        for page in SpeakAnywhereSetupPage.allCases where page.isActionButtonPage {
+            #expect(page.shownPage(hasActionButton: false) == .tryIt)
+            #expect(page.shownPage(hasActionButton: true) == page)
+        }
+        for page in SpeakAnywhereSetupPage.allCases where page.isActionButtonPage == false {
+            #expect(page.shownPage(hasActionButton: false) == page)
+        }
     }
 
     @Test func everyStepButTheTryItPageHasAVideoAndOnlyTheStepVideosHaveWords() {

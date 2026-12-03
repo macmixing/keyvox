@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// The Speak Anywhere try-it step: copy a passage, press the Action Button, and hear it. The
+/// The Speak Anywhere try-it step: copy a passage, start the shortcut, and hear it. The
 /// Speak mark's wave moves with the voice while Speak plays and eases back when it stops, and a
 /// check appears once the shortcut starts Speak, so it shows the setup worked even with the
 /// volume low.
