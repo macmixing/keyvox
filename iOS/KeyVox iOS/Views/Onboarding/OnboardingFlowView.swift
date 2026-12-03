@@ -11,6 +11,7 @@ struct OnboardingFlowView: View {
         case keyboardLanguageSetup
     }
 
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @EnvironmentObject private var onboardingStore: OnboardingStore
     @State private var routeStack: [Route] = []
     @State private var hasRequestedShortcutInstallation = false
@@ -95,7 +96,7 @@ struct OnboardingFlowView: View {
         case .dictationShortcutSetup:
             DictationShortcutSetupOnboardingView(
                 initialPage: routeStack.contains(.keyboardLanguageSetup)
-                    ? DictationShortcutSetupPage.finalPage
+                    ? DictationShortcutSetupPage.finalPage(hasActionButton: hingePresence.hasActionButton)
                     : .shortcutIntro,
                 hasRequestedShortcutInstallation: $hasRequestedShortcutInstallation,
                 hasRequestedSettings: $hasRequestedSettings,

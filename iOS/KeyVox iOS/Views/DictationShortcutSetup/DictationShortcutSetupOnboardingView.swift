@@ -8,13 +8,15 @@ struct DictationShortcutSetupOnboardingView: View {
     }
 
     @Environment(\.appHaptics) private var appHaptics
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @State private var selectedPage: DictationShortcutSetupPage
     @State private var pageDirection = PageDirection.forward
     @Binding private var hasRequestedShortcutInstallation: Bool
     @Binding private var hasRequestedSettings: Bool
     @State private var errorMessage: String?
     /// Whether setup opened on its last page, which happens when someone returns from the keyboard
-    /// language step after finishing these steps on an earlier launch.
+    /// language step after finishing these steps on an earlier launch. That is the only time it
+    /// opens past its intro.
     @State private var opensAfterCompletedSetup: Bool
 
     let onReturnToSetup: () -> Void
@@ -28,7 +30,7 @@ struct DictationShortcutSetupOnboardingView: View {
         onContinueToKeyboardSetup: @escaping () -> Void
     ) {
         _selectedPage = State(initialValue: initialPage)
-        _opensAfterCompletedSetup = State(initialValue: initialPage == DictationShortcutSetupPage.finalPage)
+        _opensAfterCompletedSetup = State(initialValue: initialPage != .shortcutIntro)
         _hasRequestedShortcutInstallation = hasRequestedShortcutInstallation
         _hasRequestedSettings = hasRequestedSettings
         self.onReturnToSetup = onReturnToSetup
@@ -93,6 +95,9 @@ struct DictationShortcutSetupOnboardingView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .containerBackground(AppTheme.screenBackground, for: .navigation)
         }
+        .onChange(of: hasActionButton, initial: true) { _, hasActionButton in
+            selectedPage = selectedPage.shownPage(hasActionButton: hasActionButton)
+        }
         .alert(
             String(localized: "Unable to Complete Action", comment: "Title of the alert shown when a dictation shortcut setup action fails."),
             isPresented: Binding(
@@ -151,14 +156,18 @@ struct DictationShortcutSetupOnboardingView: View {
             .accessibilitySortPriority(1)
 
             AppPageIndicator(
-                pageCount: DictationShortcutSetupPage.available.count,
-                selectedIndex: selectedPage.availableIndex
+                pageCount: DictationShortcutSetupPage.available(hasActionButton: hasActionButton).count,
+                selectedIndex: selectedPage.availableIndex(hasActionButton: hasActionButton)
             )
         }
         .padding(.horizontal, 20)
         .appReadableWidth(horizontalPadding: 20)
         .padding(.top, 8)
         .padding(.bottom, 12)
+    }
+
+    private var hasActionButton: Bool {
+        hingePresence.hasActionButton
     }
 
     private var skipButton: some View {
@@ -176,7 +185,7 @@ struct DictationShortcutSetupOnboardingView: View {
     /// Whether the button on the current page leaves for keyboard setup: it's the last page and
     /// its own step is done.
     private var finishesSetup: Bool {
-        selectedPage.next == nil
+        selectedPage.next(hasActionButton: hasActionButton) == nil
             && (selectedPage != .addShortcut || hasRequestedShortcutInstallation || opensAfterCompletedSetup)
     }
 
@@ -227,7 +236,7 @@ struct DictationShortcutSetupOnboardingView: View {
     }
 
     private func advance() {
-        guard let nextPage = selectedPage.next else { return }
+        guard let nextPage = selectedPage.next(hasActionButton: hasActionButton) else { return }
         appHaptics.light()
         pageDirection = .forward
         withAnimation(.easeInOut(duration: 0.32)) {
@@ -236,7 +245,7 @@ struct DictationShortcutSetupOnboardingView: View {
     }
 
     private func goBack() {
-        guard let previousPage = selectedPage.previous else { return }
+        guard let previousPage = selectedPage.previous(hasActionButton: hasActionButton) else { return }
         appHaptics.light()
         pageDirection = .backward
         withAnimation(.easeInOut(duration: 0.32)) {

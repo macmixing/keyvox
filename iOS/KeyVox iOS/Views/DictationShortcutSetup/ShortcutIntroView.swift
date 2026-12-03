@@ -28,17 +28,17 @@ struct ShortcutIntroView: View {
         }
     }
 
-    /// iPad has no Action Button, so it leaves that item out.
-    private static func featureItems(for purpose: ShortcutIntroPurpose) -> [FeatureItem] {
-        AppDevice.isPad
-            ? [controlCenterItem, anyAppItem(for: purpose)]
-            : [controlCenterItem, actionButtonItem, anyAppItem(for: purpose)]
+    /// A device without an Action Button leaves that item out.
+    private static func featureItems(for purpose: ShortcutIntroPurpose, hasActionButton: Bool) -> [FeatureItem] {
+        hasActionButton
+            ? [controlCenterItem, actionButtonItem, anyAppItem(for: purpose)]
+            : [controlCenterItem, anyAppItem(for: purpose)]
     }
 
-    private static var subtitle: LocalizedStringKey {
-        AppDevice.isPad
-            ? "Use it from Control Center and more."
-            : "Use it from Control Center,\nthe Action Button, and more."
+    private static func subtitle(hasActionButton: Bool) -> LocalizedStringKey {
+        hasActionButton
+            ? "Use it from Control Center,\nthe Action Button, and more."
+            : "Use it from Control Center and more."
     }
 
     let purpose: ShortcutIntroPurpose
@@ -46,6 +46,7 @@ struct ShortcutIntroView: View {
     let isActive: Bool
     let animatesEntrance: Bool
 
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @State private var titleOpacity: Double
     @State private var titleOffset: CGFloat
     @State private var subtitleOpacity: Double
@@ -73,8 +74,9 @@ struct ShortcutIntroView: View {
         _subtitleOpacity = State(initialValue: showsCompletedState ? 1 : 0)
         _videoOpacity = State(initialValue: showsCompletedState ? 1 : 0)
         _videoOffset = State(initialValue: showsCompletedState ? 0 : 18)
+        // Every item any device lists, so a completed page starts with all of its items shown.
         _featureRevealProgress = State(
-            initialValue: showsCompletedState ? Self.featureItems(for: purpose).count : 0
+            initialValue: showsCompletedState ? Self.featureItems(for: purpose, hasActionButton: true).count : 0
         )
         _bottomTextOpacity = State(initialValue: showsCompletedState ? 1 : 0)
         _hasAnimated = State(initialValue: showsCompletedState)
@@ -92,7 +94,7 @@ struct ShortcutIntroView: View {
                             .opacity(titleOpacity)
                             .offset(y: titleOffset)
 
-                        Text(Self.subtitle)
+                        Text(Self.subtitle(hasActionButton: hingePresence.hasActionButton))
                             .font(.appFont(17, variant: .light))
                             .foregroundStyle(.white.opacity(0.72))
                             .multilineTextAlignment(.center)
@@ -111,7 +113,7 @@ struct ShortcutIntroView: View {
                     .padding(.bottom, 28)
 
                     VStack(spacing: 10) {
-                        ForEach(Array(Self.featureItems(for: purpose).enumerated()), id: \.element.id) { index, item in
+                        ForEach(Array(featureItems.enumerated()), id: \.element.id) { index, item in
                             featureRow(item)
                                 .opacity(index < featureRevealProgress ? 1 : 0)
                                 .offset(y: index < featureRevealProgress ? 0 : 12)
@@ -139,6 +141,10 @@ struct ShortcutIntroView: View {
             guard active, animatesEntrance else { return }
             startEntranceIfNeeded()
         }
+    }
+
+    private var featureItems: [FeatureItem] {
+        Self.featureItems(for: purpose, hasActionButton: hingePresence.hasActionButton)
     }
 
     /// Speak Anywhere is a brand name and stays in English.
@@ -233,7 +239,7 @@ struct ShortcutIntroView: View {
                 videoOffset = 0
             }
 
-            for index in Self.featureItems(for: purpose).indices {
+            for index in featureItems.indices {
                 try? await Task.sleep(for: .seconds(0.14))
                 guard !Task.isCancelled else { return }
 

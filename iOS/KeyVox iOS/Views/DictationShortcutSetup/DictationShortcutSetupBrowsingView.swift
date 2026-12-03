@@ -8,6 +8,7 @@ struct DictationShortcutSetupBrowsingView: View {
     }
 
     @Environment(\.appHaptics) private var appHaptics
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @State private var selectedPage = DictationShortcutSetupPage.shortcutIntro
     @State private var hasRequestedShortcutInstallation = false
     @State private var hasRequestedSettings = false
@@ -18,7 +19,7 @@ struct DictationShortcutSetupBrowsingView: View {
 
     var body: some View {
         ShortcutSetupPagerView(
-            pages: DictationShortcutSetupPage.available,
+            pages: DictationShortcutSetupPage.available(hasActionButton: hasActionButton),
             selectedPage: $selectedPage,
             showsCloseButton: showsCloseButton,
             onClose: onClose
@@ -32,6 +33,9 @@ struct DictationShortcutSetupBrowsingView: View {
         }
         .onAppear {
             selectedPage = .shortcutIntro
+        }
+        .onChange(of: hasActionButton) { _, hasActionButton in
+            selectedPage = selectedPage.shownPage(hasActionButton: hasActionButton)
         }
         .alert(
             String(localized: "Unable to Complete Action", comment: "Title of the alert shown when a dictation shortcut setup action fails."),
@@ -52,6 +56,10 @@ struct DictationShortcutSetupBrowsingView: View {
         }
     }
 
+    private var hasActionButton: Bool {
+        hingePresence.hasActionButton
+    }
+
     private var showsCloseButton: Bool {
         switch mode {
         case .existingUserIntroduction:
@@ -63,7 +71,7 @@ struct DictationShortcutSetupBrowsingView: View {
 
     /// Whether the button on `page` closes the setup: it's the last page and its own step is done.
     private func finishesSetup(on page: DictationShortcutSetupPage) -> Bool {
-        page.next == nil && (page != .addShortcut || hasRequestedShortcutInstallation)
+        page.next(hasActionButton: hasActionButton) == nil && (page != .addShortcut || hasRequestedShortcutInstallation)
     }
 
     @ViewBuilder
@@ -161,7 +169,7 @@ struct DictationShortcutSetupBrowsingView: View {
     }
 
     private func advance(from page: DictationShortcutSetupPage) {
-        guard let nextPage = page.next else { return }
+        guard let nextPage = page.next(hasActionButton: hasActionButton) else { return }
         appHaptics.light()
         withAnimation(.easeInOut(duration: 0.32)) {
             selectedPage = nextPage
