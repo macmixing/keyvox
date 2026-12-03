@@ -153,6 +153,7 @@ iOS/
 │   │   │   ├── OnboardingStore.swift
 │   │   │   └── RuntimeFlags.swift
 │   │   ├── Presentation/
+│   │   │   ├── AppActionButtonPresence.swift
 │   │   │   ├── AppDevice.swift
 │   │   │   ├── AppForegroundWindow.swift
 │   │   │   ├── AppHingePresence.swift
@@ -758,6 +759,7 @@ iOS/
 │   └── PrivacyInfo.xcprivacy
 ├── KeyVoxiOSTests/
 │   ├── App/
+│   │   ├── AppActionButtonPresenceTests.swift
 │   │   ├── AppUpdatePolicyEvaluatorTests.swift
 │   │   ├── AppHapticsDecisionTests.swift
 │   │   ├── AppSettingsStoreTests.swift
@@ -860,6 +862,7 @@ iOS/
 │   │   └── Transcription/
 │   │       └── TranscriptionManagerTests.swift
 │   ├── Views/
+│   │   ├── DictationShortcutSetupPageTests.swift
 │   │   ├── InlineWarningRulesTests.swift
 │   │   ├── KeyVoxSpeakFlowRulesTests.swift
 │   │   ├── SpeakAnywhereSetupFlowRulesTests.swift
@@ -1338,6 +1341,7 @@ Packages/
 - `KeyVox iOS/App/Presentation/KeyVoxSpeakFlowRules.swift`
   - Pure scene-selection and scene-fallback rules shared by the intro sheet, unlock sheet, and the Home help presentation path so branch coverage stays deterministic in tests.
   - Every help presentation ends on the paste scene and none shows the Speak Anywhere steps, including the one that otherwise matches the full intro. When the setup scene is hidden after the voice becomes ready, the selection moves to the next scene still shown (the paste scene) before falling back to scene B.
+  - An intro shows only the Speak Anywhere steps the device shows, leaving the Action Button steps out on a device without an Action Button; when the system reports a hinge while one of those steps is showing, the selection moves to the next scene still shown, the paste scene.
   - Decides when the paste scene's bottom button opens Settings (until the person returns from Settings) and which scene's finishing action the last page uses (the last of Speak's own scenes, before the Speak Anywhere steps and the paste scene, whichever of those is last).
 - `KeyVox iOS/App/Presentation/SpeakAnywhereSetupFlowRules.swift`
   - Pure rules for the button under each Speak Anywhere step: the guided action in the Speak sheets, where Add Shortcut and Open Settings each become Next once asked for, and the action in the Speak settings cover, which only Add Shortcut and Action Button Shortcut Selection have.
@@ -1352,6 +1356,8 @@ Packages/
 - `KeyVox iOS/App/Presentation/KeyboardObserver.swift`
   - App-side keyboard-presentation observer used by text-entry flows such as onboarding and dictionary editing.
   - Reports how much of KeyVox's window the keyboard covers, which is less than its full height, or nothing, when the window ends above the keyboard on iPad.
+- `KeyVox iOS/App/Presentation/AppActionButtonPresence.swift`
+  - The app's single source of whether the device has an Action Button: not an iPad and no hinge, from `AppDevice.isPad` and `AppHingePresence.hasHinge`. Views read it as `hasActionButton` on the `AppHingePresence` environment object, so the setup pages and copy that teach the Action Button follow a hinge the system reports after launch.
 - `KeyVox iOS/App/Presentation/AppDevice.swift`
   - Single device-idiom check for the layout and copy that differ on iPad.
 - `KeyVox iOS/App/Presentation/AppForegroundWindow.swift`
@@ -1402,11 +1408,12 @@ Packages/
   - Starts the guided Dictation Shortcut route; keyboard system settings are handled later by `OnboardingEnableKeyboardScreen`.
   - Uses app-owned haptics for warning/success step feedback.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupOnboardingView.swift`
-  - Controlled onboarding flow over the device's setup steps (all eight on iPhone, the two non-Action Button steps on iPad) with back, Skip, bottom CTA, and non-interactive shared page indicator behavior.
-  - Installs the bundled Shortcut from Add Shortcut, opens system Settings from Action Button Shortcut Selection, and hands off to the keyboard language step from Skip and from the final step once its own action is done: Action Button Demo Handoff on iPhone, Add Shortcut on iPad.
+  - Controlled onboarding flow over the device's setup steps (all eight on a device with an Action Button, the two non-Action Button steps on iPad and devices with a hinge, from `AppActionButtonPresence`) with back, Skip, bottom CTA, and non-interactive shared page indicator behavior.
+  - Installs the bundled Shortcut from Add Shortcut, opens system Settings from Action Button Shortcut Selection, and hands off to the keyboard language step from Skip and from the final step once its own action is done: Action Button Demo Handoff with an Action Button, Add Shortcut without one.
   - Treats the final step as done when it reopens there after the keyboard language step.
+  - Moves to the final step when the system reports a hinge while an Action Button step is showing.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupBrowsingView.swift`
-  - Swipeable reuse of the same device-specific steps for the one-time existing-user introduction and the Settings reference guide, shown in `ShortcutSetupPagerView`.
+  - Swipeable reuse of the same device-specific steps for the one-time existing-user introduction and the Settings reference guide, shown in `ShortcutSetupPagerView`; like onboarding, it moves to the final step when the system reports a hinge while an Action Button step is showing.
   - Existing-user mode retains guided CTAs and Finish; Settings mode limits actions to Add Shortcut and Open Settings while allowing free step browsing and close.
 - `KeyVox iOS/Views/DictationShortcutSetup/ShortcutSetupPagerView.swift`
   - The swipeable guide shell shared by the dictation shortcut guide's browsing presentations and the Speak Anywhere settings cover: each page above its own action slot, the page dots under them with one-page previous/next navigation, and an optional close button in the navigation bar.
@@ -1417,11 +1424,11 @@ Packages/
   - The guide's navigation bar: inline, with no title or background, and the close button when the guide can be closed. The Speak sheet carries the same bar, empty and unseen, only to learn how far down its sheet the guide starts a video.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupPage.swift`
   - Ordered setup-step model, semantic step identifiers, accessibility descriptions, and single source of truth for the eight bundled video asset names and viewport dimensions.
-  - Owns the steps shown on the current device, leaving the Action Button steps out on iPad, plus each step's position and next/previous step among them.
+  - Owns the steps shown on a device, leaving the Action Button steps out on a device without an Action Button, plus each step's position and next/previous step among them, and the step a guide moves to when its step stops being shown.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupPageView.swift`
   - Shared per-step presentation that shows `ShortcutIntroView` for the intro step and `ShortcutSetupVideoPageView` for every other step.
 - `KeyVox iOS/Views/DictationShortcutSetup/ShortcutIntroView.swift` and `ShortcutIntroPurpose.swift`
-  - The intro page that opens both the dictation shortcut guide and the Speak Anywhere steps; its purpose sets the title and the any-app row, and everything else on the page is shared.
+  - The intro page that opens both the dictation shortcut guide and the Speak Anywhere steps; its purpose sets the title and the any-app row, and everything else on the page is shared. On a device without an Action Button its subtitle and rows leave the Action Button out.
 - `KeyVox iOS/Views/DictationShortcutSetup/ShortcutSetupVideoPageView.swift`
   - The video page layout shared by the dictation shortcut guide and the Speak Anywhere steps: the video at the top of the page across its width in the reusable video viewport; on iPad the video is also kept no taller than the page.
   - In a translated app, shows the video's sentence as a caption under the video, fades the video's bottom edge above it, and hides the video from VoiceOver so the sentence is read once.
@@ -1904,10 +1911,10 @@ Packages/
   - Shared yellow warning row treatment for inline caution copy, including the reused cellular-download warning shown across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings model surfaces.
 - `KeyVox iOS/Views/SpeakAnywhereSetup/`
   - The Speak Anywhere shortcut steps, shown by the Speak sheets and by the Speak settings cover.
-  - `SpeakAnywhereSetupPage.swift` is the ordered step model: Shortcut Intro, Add Shortcut, Action Button Intro, Action Button Settings, Action Button Shortcut Option, Action Button Shortcut Selection, and Try It. It owns the steps shown on the current device (only Shortcut Intro and Add Shortcut on iPad), each video's sentence, and the video asset names and sizes; three steps play the dictation guide's own videos.
+  - `SpeakAnywhereSetupPage.swift` is the ordered step model: Shortcut Intro, Add Shortcut, Action Button Intro, Action Button Settings, Action Button Shortcut Option, Action Button Shortcut Selection, and Try It. It owns the steps shown on a device (Shortcut Intro, Add Shortcut, and Try It on a device without an Action Button), the step a guide moves to when its step stops being shown, each video's sentence, and the video asset names and sizes; three steps play the dictation guide's own videos.
   - `SpeakAnywhereSetupPageView.swift` shows a step: `ShortcutIntroView` for Shortcut Intro, `ShortcutSetupVideoPageView` for a video step, `SpeakAnywhereTryItView` for Try It.
   - `SpeakAnywhereTryItView.swift` owns the Try It page: the Speak mark in `SpeakMarkVoiceView`, which is live only while the page is showing and Speak is audibly playing and is given `TTSManager.currentPlaybackLoudness` to read; the instruction; the English passage with its Copy Text button; and the "You're all set" check shown when `ShortcutSpeakCoordinator.playedRunCount` rises while the page is showing, for a run with text or without.
-  - `SpeakAnywhereSetupBrowsingView.swift` is the Speak settings cover: the steps in `ShortcutSetupPagerView` with close always available and buttons only on Add Shortcut and Action Button Shortcut Selection. It marks itself as a Speak Anywhere setup on screen.
+  - `SpeakAnywhereSetupBrowsingView.swift` is the Speak settings cover: the steps the device shows in `ShortcutSetupPagerView` with close always available and buttons only on Add Shortcut and Action Button Shortcut Selection; when the system reports a hinge while an Action Button step is showing, it moves on to Try It. It marks itself as a Speak Anywhere setup on screen.
   - `SpeakAnywhereSetupPresenceModifier.swift` counts a view as a Speak Anywhere setup on screen for as long as it shows.
   - `SpeakAnywhereSetupCopy.swift` owns the steps' button titles and error alert wording; `SpeakAnywhereSetupErrorAlert.swift` shows the alert for a step that could not be carried out.
 - `KeyVox iOS/Views/Components/SpeakMark/`
@@ -1918,9 +1925,9 @@ Packages/
   - Non-dismissable legal notices sheet with the shared top-right close affordance, rendering the bundled repo-root `THIRD_PARTY_NOTICES.md` markdown inside app-styled readable text.
 - `KeyVox iOS/Views/KeyVoxSpeak/`
   - Dedicated feature folder for the shared KeyVox Speak presentation surface.
-  - `KeyVoxSpeakSheetView.swift` owns the shared shell, the scene list (Speak's own scenes, the Speak Anywhere steps as `Scene.speakAnywhere`, and the paste scene), the `IntroPresentation` presets built from the Speak Anywhere steps the device shows with the paste scene before Try It, pager state, the app's yellow `AppPageIndicator` page dots in place of the system page dots (shown when more than one page is displayed; tapping a dot jumps to that page), pinned bottom CTA area (which ends a sheet on the Try It page with a Speak Anywhere button), unlock action, restore action, mode-specific chrome, and sheet-level download confirmation overlay so pinned controls are covered while confirmation is active. It pages through `ShortcutSetupPagingView`, the shortcut guide's pager, which does not clip its pages: every page stops above the dots and the button, and a shortcut video starts as far down the sheet as the guide's navigation bar is tall and runs on behind the dots and the button to the bottom of the sheet, so it sits and ends exactly as in the dictation shortcut guide's sheet. For that height the sheet carries the guide's own navigation bar (`shortcutSetupNavigationBar`), empty and unseen, and lays its content out up to the top of the sheet as if the bar were not there, so its own pages and its close button stay where they were. A sheet that includes the Speak Anywhere steps marks itself as a Speak Anywhere setup on screen.
+  - `KeyVoxSpeakSheetView.swift` owns the shared shell, the scene list (Speak's own scenes, the Speak Anywhere steps as `Scene.speakAnywhere`, and the paste scene), the `IntroPresentation` presets built from every Speak Anywhere step with the paste scene before Try It, of which the sheet shows the steps the device shows, pager state, the app's yellow `AppPageIndicator` page dots in place of the system page dots (shown when more than one page is displayed; tapping a dot jumps to that page), pinned bottom CTA area (which ends a sheet on the Try It page with a Speak Anywhere button), unlock action, restore action, mode-specific chrome, and sheet-level download confirmation overlay so pinned controls are covered while confirmation is active. It pages through `ShortcutSetupPagingView`, the shortcut guide's pager, which does not clip its pages: every page stops above the dots and the button, and a shortcut video starts as far down the sheet as the guide's navigation bar is tall and runs on behind the dots and the button to the bottom of the sheet, so it sits and ends exactly as in the dictation shortcut guide's sheet. For that height the sheet carries the guide's own navigation bar (`shortcutSetupNavigationBar`), empty and unseen, and lays its content out up to the top of the sheet as if the bar were not there, so its own pages and its close button stay where they were. A sheet that includes the Speak Anywhere steps marks itself as a Speak Anywhere setup on screen.
   - `KeyVoxSpeakSheetView+SpeakAnywhere.swift` resolves the bottom button's action on a Speak Anywhere step through `SpeakAnywhereSetupFlowRules` and runs Add Shortcut and Open Settings through the sheet's `SpeakAnywhereSetupController`; a step that ends the sheet, as Try It does, shows the sheet's finishing button.
-  - `KeyVoxSpeakSceneAView.swift`, `KeyVoxSpeakSceneBView.swift`, and `KeyVoxSpeakSceneCView.swift` own the intro and setup pages, matching the onboarding-scene split pattern. Scene B's header puts the Speak icon beside the title while the title and subtitle each fit on one line there, and above it otherwise. Scene C requests setup downloads through the sheet-owned confirmation path instead of starting downloads directly.
+  - `KeyVoxSpeakSceneAView.swift`, `KeyVoxSpeakSceneBView.swift`, and `KeyVoxSpeakSceneCView.swift` own the intro and setup pages, matching the onboarding-scene split pattern. Scene B's header puts the Speak icon beside the title while the title and subtitle each fit on one line there, and above it otherwise; its shortcuts row leaves the Action Button out on a device without one. Scene C requests setup downloads through the sheet-owned confirmation path instead of starting downloads directly.
   - `KeyVoxSpeakPageTitleTextSize.swift` caps how far the Speak pages' large titles grow with the person's text size, so a title word never breaks across lines; other text keeps growing.
   - `KeyVoxSpeakPasteSceneView.swift` owns the paste page that shows how to set Paste from Other Apps to Allow, with the `PasteFromOtherApps` looping video (its aspect ratio lives in one named constant), a placeholder card until the video is ready, and the translated caption when `SetupVideoCaption.isShown`. The sheet owns its Open Settings action and, after the person returns from Settings, switches the button to Next where a page follows the paste page and to the flow's finishing action where it is last.
   - `KeyVoxSpeakFasterSceneView.swift` owns the page that tells people who already set up Speak that it is now much faster and works anywhere, which leads into the Speak Anywhere steps.

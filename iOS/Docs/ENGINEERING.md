@@ -357,8 +357,8 @@ Current root behavior:
 - the one-time existing-user Dictation Shortcut guide may appear only while the resolved root destination is truly `.main`, after previously completed onboarding, and never during the launch that just completed onboarding
 - the post-onboarding `KeyVoxSpeakIntroSheetView` may appear only while the resolved root destination is truly `.main`, and must never interrupt onboarding or `ReturnToHostView`
 - the one-time faster-Speak sheet uses the same Speak intro slot, delay, and guards; its audience is settled once, the first time this version asks: only people who already saw the Speak intro or used Speak and have the shared Speak engine installed then can see it, and everyone else, a new install included, is marked as having seen it; it then appears until it, or any Speak presentation that includes the paste page, is finished or dismissed; it opens on the faster page, which also says Speak works anywhere, and continues through the Speak Anywhere steps and the paste page
-- the Speak intro and the faster-Speak sheet show the Speak Anywhere steps after Speak's own pages, with the paste page between Action Button Shortcut Selection and Try It, so Try It is their last page; help presentations never show the steps, and the KeyVox Speak settings screen opens them on their own (see Speak Anywhere Setup Contract)
-- the Speak paste page is the last page of every Speak help presentation, and of the Speak intro and the faster-Speak sheet on iPad, which has no Try It page; it plays the bundled `Resources/KeyVoxSpeak/PasteFromOtherApps.mov`, and its bottom button opens KeyVox's page in Settings the way the Enable Keyboard screen does, then, after the user comes back, becomes Next where a page follows it and the sheet's finishing action where it is last
+- the Speak intro and the faster-Speak sheet show the Speak Anywhere steps after Speak's own pages, with the paste page just before Try It, so Try It is their last page; help presentations never show the steps, and the KeyVox Speak settings screen opens them on their own (see Speak Anywhere Setup Contract)
+- the Speak paste page is the last page of every Speak help presentation; it plays the bundled `Resources/KeyVoxSpeak/PasteFromOtherApps.mov`, and its bottom button opens KeyVox's page in Settings the way the Enable Keyboard screen does, then, after the user comes back, becomes Next where a page follows it and the sheet's finishing action where it is last
 - a Speak sheet's finishing action, on whichever page is last, waits for the selected voice while the sheet includes setup
 - an unhandled Dictation Shortcut guide has automatic-presentation priority over KeyVox Vibes and KeyVox Speak; presenting or browsing the guide defers those lower-priority introductions to a later eligible launch
 - app update prompts may appear only while the resolved root destination is truly `.main`, and must never interrupt launch hold, onboarding, or `ReturnToHostView`
@@ -479,7 +479,7 @@ Accepted truthy values:
 
 Behavior:
 
-- `KEYVOX_FORCE_KEYVOX_SPEAK_INTRO` forces the full post-onboarding KeyVox Speak intro, the sheet a new user sees, to present for development and design work: Speak's own pages, the Speak Anywhere steps through Action Button Shortcut Selection, the paste page, then Try It
+- `KEYVOX_FORCE_KEYVOX_SPEAK_INTRO` forces the full post-onboarding KeyVox Speak intro, the sheet a new user sees, to present for development and design work: Speak's own pages, the Speak Anywhere steps the device shows before Try It, the paste page, then Try It
 - the flag does not change the underlying seen-state or feature-used suppression rules for production behavior
 - the intro still routes through the main app surface and must not appear over onboarding or `ReturnToHostView`
 
@@ -493,7 +493,7 @@ Accepted truthy values:
 
 Behavior:
 
-- `KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO` forces the sheet people who already had Speak see once to present for development and design work: the faster page, the Speak Anywhere steps through Action Button Shortcut Selection, the paste page, then Try It
+- `KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO` forces the sheet people who already had Speak see once to present for development and design work: the faster page, the Speak Anywhere steps the device shows before Try It, the paste page, then Try It
 - it presents for anyone, whether or not they have seen the Speak intro, used Speak, or installed the Speak engine
 - when `KEYVOX_FORCE_KEYVOX_SPEAK_INTRO` is also set, the full intro is the one presented
 - it takes the forced full intro's path: the sheet still routes through the main app surface, must not appear over onboarding or `ReturnToHostView`, and never replaces the pages of a Speak sheet that is already open
@@ -600,20 +600,20 @@ Rules:
 
 ### Dictation Shortcut and Action Button Setup Contract
 
-The same eight-page content model is reused in three presentation modes. iPhone shows all eight pages; iPad has no Action Button, so it shows only Shortcut Intro and Add Shortcut, and its setup ends once the shortcut is added:
+The same eight-page content model is reused in three presentation modes. A device with an Action Button shows all eight pages; iPad and devices with a hinge have none, as `AppActionButtonPresence` decides from `AppDevice.isPad` and `AppHingePresence.hasHinge`, so they show only Shortcut Intro and Add Shortcut, and setup ends once the shortcut is added. Each presentation reads the hinge state it observes, so a hinge the system reports after launch hides the Action Button pages from then on, and a guide showing one of them moves to Add Shortcut:
 
 - onboarding mode is controlled with Back, Skip, and a single bottom CTA; page swiping and page-indicator navigation are not enabled
-- existing-user introduction mode is freely swipeable, retains the guided CTA sequence, exposes close before the final step, and uses Finish on the final page once that page's own step is done: Action Button Demo Handoff on iPhone, Add Shortcut after installation was requested on iPad
+- existing-user introduction mode is freely swipeable, retains the guided CTA sequence, exposes close before the final step, and uses Finish on the final page once that page's own step is done: Action Button Demo Handoff with an Action Button, Add Shortcut after installation was requested without one
 - Settings reference mode is freely swipeable with close available throughout; only Add Shortcut exposes its installation action and Action Button Shortcut Selection exposes Open Settings
 
 Shared rules:
 
-- `DictationShortcutSetupPage` owns page order, the pages available on the current device, accessibility descriptions, bundled video names, native media dimensions, and optional viewport width
+- `DictationShortcutSetupPage` owns page order, the pages available with and without an Action Button, the page a guide moves to when its page stops being shown, accessibility descriptions, bundled video names, native media dimensions, and optional viewport width
 - all eight bundled videos live under `Resources/DictationShortcutSetup/`; `ShortcutHero.mov` supplies the centered brand animation of the Dictate Anywhere intro page, which the Speak Anywhere intro page also plays, while the seven semantically named instructional assets cover Shortcut installation, Action Button setup, and both dictation demonstrations
 - only the selected page may actively play; videos loop and restart through `LoopingVideoPlayer` when their page becomes active
 - Add Shortcut invokes `DictationShortcutInstaller`; after the first request, the guided CTA becomes Next so returning from Shortcuts does not reopen installation automatically
 - Open Settings invokes `DictationShortcutSettingsOpener`; after the first request, the guided CTA becomes Next so returning from Settings preserves progress
-- onboarding Skip and the final page's Set Up Keyboard action both clear the pending Shortcut route and record the pending keyboard language step; on iPad, Add Shortcut becomes Set Up Keyboard after installation was requested
+- onboarding Skip and the final page's Set Up Keyboard action both clear the pending Shortcut route and record the pending keyboard language step; without an Action Button, Add Shortcut becomes Set Up Keyboard after installation was requested
 - returning from the keyboard language step shows the guide on the page the user left it: the final page after finishing the guide, or the page Skip was tapped on; after a relaunch the guide reopens on the final page with its step already done
 - page indicator navigation moves only one page per action and exposes VoiceOver adjustable previous/next behavior
 - the onboarding and browsing presentations use an inline navigation title; browsing pages span the full screen width with safe-area padding inside each page so neighboring pages never show beside the current one
@@ -629,20 +629,20 @@ Shared rules:
 
 ### Speak Anywhere Setup Contract
 
-The Speak Anywhere steps set up the bundled Speak Anywhere shortcut on the Action Button. They follow the dictation shortcut guide's order and are one page model shown in three places. iPhone shows seven pages: Shortcut Intro, Add Shortcut, Action Button Intro, Action Button Settings, Action Button Shortcut Option, Action Button Shortcut Selection, and Try It. iPad has no Action Button, so it shows only Shortcut Intro and Add Shortcut:
+The Speak Anywhere steps set up the bundled Speak Anywhere shortcut on the Action Button. They follow the dictation shortcut guide's order and are one page model shown in three places. A device with an Action Button shows seven pages: Shortcut Intro, Add Shortcut, Action Button Intro, Action Button Settings, Action Button Shortcut Option, Action Button Shortcut Selection, and Try It. iPad and devices with a hinge have no Action Button (`AppActionButtonPresence`), so they show Shortcut Intro, Add Shortcut, and Try It; Try It works however the shortcut is started, so every device shows it. Each place reads the hinge state it observes, so a hinge the system reports after launch hides the Action Button pages from then on:
 
 - the full Speak intro shows them after Speak's own pages (A, B, and setup)
 - the faster-Speak sheet shows them after the faster page
-- in both sheets the paste page sits between Action Button Shortcut Selection and Try It, so Try It is the last page and its bottom button is the sheet's finishing action; on iPad, which has no Try It page, the paste page follows Add Shortcut and is last
-- the Speak Anywhere row in the KeyVox Speak settings card, under the Speak Timeout the way the Dictation Shortcut row sits in the Dictation settings card, opens them alone in a full-screen cover that is freely swipeable with close available throughout; only Add Shortcut exposes its installation action and Action Button Shortcut Selection exposes Open Settings
+- in both sheets the paste page sits just before Try It, after Action Button Shortcut Selection with an Action Button and after Add Shortcut without one, so Try It is the last page and its bottom button is the sheet's finishing action; a sheet showing an Action Button page when a hinge is reported moves on to the paste page
+- the Speak Anywhere row in the KeyVox Speak settings card, under the Speak Timeout the way the Dictation Shortcut row sits in the Dictation settings card, opens them alone in a full-screen cover that is freely swipeable with close available throughout; only Add Shortcut exposes its installation action and Action Button Shortcut Selection exposes Open Settings; without an Action Button, Try It follows Add Shortcut directly, and a cover showing an Action Button page when a hinge is reported moves on to Try It
 - Speak help presentations (the Home info button and the keyboard's Speak setup route) never show them
 
 Shared rules:
 
-- `SpeakAnywhereSetupPage` owns page order, the pages available on the current device, each video page's sentence, bundled video names, native media dimensions, and optional viewport width
-- `KeyVoxSpeakSheetView.Scene.speakAnywhere` carries a page into the Speak sheet's scene list; `IntroPresentation.full` and `IntroPresentation.fasterIntroduction` build their scenes from the pages the device shows, placing the paste page before Try It, and `KeyVoxSpeakFlowRules.finishingScene` skips the steps along with the paste page, so each sheet still finishes the way its last Speak page would
+- `SpeakAnywhereSetupPage` owns page order, the pages available with and without an Action Button, the page a guide moves to when its page stops being shown, each video page's sentence, bundled video names, native media dimensions, and optional viewport width
+- `KeyVoxSpeakSheetView.Scene.speakAnywhere` carries a page into the Speak sheet's scene list; `IntroPresentation.full` and `IntroPresentation.fasterIntroduction` build their scenes from every page, placing the paste page before Try It, `KeyVoxSpeakFlowRules.displayedScenes` leaves out the pages the device does not show, and `KeyVoxSpeakFlowRules.finishingScene` skips the steps along with the paste page, so each sheet still finishes the way its last Speak page would
 - the three Speak videos live under `Resources/SpeakAnywhereSetup/` (`SpeakAnywhereAddShortcutPage.mov`, `SpeakAnywhereActionButtonIntro.mov`, and `SpeakAnywhereActionButtonShortcutSelection.mov`) with the pixel sizes of the dictation videos they stand in for; Shortcut Intro, Action Button Settings, and Action Button Shortcut Option play the dictation guide's own files
-- Shortcut Intro is `ShortcutIntroView`, the dictation guide's intro page, with `ShortcutIntroPurpose.speakAnywhere` giving it the Speak Anywhere title and its own any-app row with the Speak mark; its subtitle, Control Center and Action Button rows, footnote, entrance animation, and `ShortcutHero.mov` are the dictation page's own
+- Shortcut Intro is `ShortcutIntroView`, the dictation guide's intro page, with `ShortcutIntroPurpose.speakAnywhere` giving it the Speak Anywhere title and its own any-app row with the Speak mark; its subtitle, Control Center and Action Button rows (both leave the Action Button out on a device without one), footnote, entrance animation, and `ShortcutHero.mov` are the dictation page's own
 - every video page is `ShortcutSetupVideoPageView`, the layout the dictation guide's video pages use, so a video sits, crops, and captions the same way in both guides; the settings cover is `ShortcutSetupPagerView`, the shell the dictation guide's browsing presentations use
 - the Speak sheets page through `ShortcutSetupPagingView`, the guide's own pager, which does not clip its pages, and start a shortcut video as far down the sheet as the guide's navigation bar is tall: the sheet carries that same bar, empty and unseen, reads its height from the safe area, and lays its own content out up to the top of the sheet as if the bar were not there; a video therefore has the same top position and the same bottom edge as in the dictation guide's sheet, running behind the dots and the button to the bottom of the sheet
 - only the selected page may actively play its video
@@ -666,7 +666,7 @@ Try It page:
 - `OnboardingKeyboardLanguagesScreen` comes after the Shortcut guide and before keyboard enablement, so the keyboard already types in the user's languages and layouts when it is first turned on
 - it shows the same keyboard language settings as the Languages settings screen through the shared `KeyboardLanguagesSettingsContent`: the Languages and Layout cards, the full-screen keyboard language list, and, while more than one language is selected, the language switch video and the warning line saying how to switch
 - choices save as they are made, exactly as in Settings; Continue only moves on to keyboard enablement
-- Back returns to the Shortcut guide on the page the user left it, or on its final page (Action Button Demo Handoff on iPhone, Add Shortcut on iPad) with its step already done after a relaunch
+- Back returns to the Shortcut guide on the page the user left it, or on its final page (Action Button Demo Handoff with an Action Button, Add Shortcut without one) with its step already done after a relaunch
 
 ### Keyboard Enablement Contract
 
