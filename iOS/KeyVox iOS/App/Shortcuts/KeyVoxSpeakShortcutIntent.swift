@@ -33,19 +33,7 @@ struct KeyVoxSpeakShortcutIntent: AudioPlaybackIntent, ForegroundContinuableInte
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        // Before iOS 26 only a request to continue in the app can bring it to the front, so the
-        // app plays every request there.
-        let canRunWithoutApp: Bool
-        if #available(iOS 26.0, *) {
-            canRunWithoutApp = true
-        } else {
-            canRunWithoutApp = false
-        }
-
-        let outcome = await AppServiceRegistry.shared.shortcutSpeakCoordinator.speak(
-            text: text,
-            canRunWithoutApp: canRunWithoutApp
-        )
+        let outcome = await AppServiceRegistry.shared.shortcutSpeakCoordinator.speak(text: text)
         if outcome == .needsApp {
             if #available(iOS 26.0, *) {
                 try await continueInForeground(alwaysConfirm: false)

@@ -7,7 +7,7 @@ struct ShortcutSpeakCoordinatorTests {
     @Test func withoutTextItHandsTheClipboardToTheApp() async {
         let harness = Harness()
 
-        let outcome = await harness.coordinator.speak(text: "  \n", canRunWithoutApp: true)
+        let outcome = await harness.coordinator.speak(text: "  \n")
 
         #expect(outcome == .needsApp)
         #expect(harness.handedOffRequests == [nil])
@@ -18,28 +18,18 @@ struct ShortcutSpeakCoordinatorTests {
         let harness = Harness()
         harness.states = [.idle, .preparing, .generating, .playing]
 
-        let outcome = await harness.coordinator.speak(text: " Hello ", canRunWithoutApp: true)
+        let outcome = await harness.coordinator.speak(text: " Hello ")
 
         #expect(outcome == .playing)
         #expect(harness.startedRequests.map(\.text) == ["Hello"])
         #expect(harness.handedOffRequests.isEmpty)
     }
 
-    @Test func textGoesToTheAppWhenTheSystemCannotRunItWithoutTheApp() async {
-        let harness = Harness()
-
-        let outcome = await harness.coordinator.speak(text: "Hello", canRunWithoutApp: false)
-
-        #expect(outcome == .needsApp)
-        #expect(harness.handedOffRequests.map { $0?.text } == ["Hello"])
-        #expect(harness.startedRequests.isEmpty)
-    }
-
     @Test func textGoesToTheAppWhenSpeakCannotStartANewSpeak() async {
         let harness = Harness()
         harness.canStartNewSpeak = false
 
-        let outcome = await harness.coordinator.speak(text: "Hello", canRunWithoutApp: true)
+        let outcome = await harness.coordinator.speak(text: "Hello")
 
         #expect(outcome == .needsApp)
         #expect(harness.handedOffRequests.map { $0?.text } == ["Hello"])
@@ -50,7 +40,7 @@ struct ShortcutSpeakCoordinatorTests {
         let harness = Harness()
         harness.states = [.playing, .playing, .preparing, .error]
 
-        let outcome = await harness.coordinator.speak(text: "Hello", canRunWithoutApp: true)
+        let outcome = await harness.coordinator.speak(text: "Hello")
 
         #expect(outcome == .failed)
     }
@@ -59,7 +49,7 @@ struct ShortcutSpeakCoordinatorTests {
         let harness = Harness()
         harness.states = [.finished, .finished, .generating, .playing]
 
-        let outcome = await harness.coordinator.speak(text: "Hello", canRunWithoutApp: true)
+        let outcome = await harness.coordinator.speak(text: "Hello")
 
         #expect(outcome == .playing)
     }

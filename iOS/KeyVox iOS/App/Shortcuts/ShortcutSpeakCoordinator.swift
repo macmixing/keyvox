@@ -9,8 +9,8 @@ enum ShortcutSpeakOutcome: Equatable {
     case failed
 }
 
-/// Runs the Speak Anywhere shortcut action. Text passed in plays without the app where the
-/// system lets the action stay in the background. Without text, the app reads the clipboard,
+/// Runs the Speak Anywhere shortcut action. Text passed in plays without the app. Without text,
+/// the app reads the clipboard,
 /// which it can only do in front, so the action hands off to the app as it always has. A Speak
 /// that can't start yet, such as one that needs unlocking, also goes to the app, which shows why.
 @MainActor
@@ -41,7 +41,7 @@ final class ShortcutSpeakCoordinator {
         self.sleep = sleep
     }
 
-    func speak(text: String?, canRunWithoutApp: Bool) async -> ShortcutSpeakOutcome {
+    func speak(text: String?) async -> ShortcutSpeakOutcome {
         let trimmedText = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedText.isEmpty == false else {
             handOffToApp(nil)
@@ -56,7 +56,7 @@ final class ShortcutSpeakCoordinator {
             voiceID: voiceID(),
             kind: .speakClipboardText
         )
-        guard canRunWithoutApp, canStartNewSpeak() else {
+        guard canStartNewSpeak() else {
             handOffToApp(request)
             return .needsApp
         }
