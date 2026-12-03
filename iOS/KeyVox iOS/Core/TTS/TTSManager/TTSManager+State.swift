@@ -53,6 +53,7 @@ extension TTSManager {
         hasReplayablePlayback = playbackCoordinator.hasReplayablePlayback
         persistReplayablePlaybackIfNeeded(for: activeRequest)
         releaseRuntimeWhenReplayableAudioIsReady()
+        scheduleRuntimeUnloadWhilePausedIfNeeded()
         Self.log("Replayable playback became available for id=\(activeRequest.id.uuidString) voice=\(activeRequest.voiceID)")
     }
 
@@ -180,6 +181,7 @@ extension TTSManager {
         isReplayingCachedPlayback = playbackCoordinator.isReplayingCachedPlayback
         keyboardBridge.publishTTSPaused()
         updateIdleSleepPrevention()
+        scheduleRuntimeUnloadWhilePausedIfNeeded()
         if let offset = playbackCoordinator.replayPausedSampleOffsetSnapshot(),
            let request = lastReplayableRequest ?? activeRequest,
            let samples = playbackCoordinator.replayablePlaybackSamplesSnapshot() {

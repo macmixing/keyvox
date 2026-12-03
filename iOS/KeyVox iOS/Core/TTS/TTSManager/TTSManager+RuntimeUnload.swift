@@ -6,6 +6,7 @@ enum TTSRuntimeUnloadReason: String {
     case memoryWarning
     case playbackError
     case playbackFinished
+    case playbackPaused
     case prewarmUnused
     case replayableAudioReady
     case settingChangedToImmediate
@@ -22,6 +23,15 @@ extension TTSManager {
         }
 
         unloadRuntimeImmediately(reason: .replayableAudioReady)
+    }
+
+    /// Paused playback whose audio is all generated needs the runtime no more than ended playback
+    /// does, so the Speak Timeout runs from the pause, or from the end of the generation when
+    /// that comes later. A resume calls it off. Until the audio is all generated the runtime
+    /// stays, since the request still takes its compute-mode requests through it.
+    func scheduleRuntimeUnloadWhilePausedIfNeeded() {
+        guard isPlaybackPaused, isCurrentRequestReplayReady else { return }
+        scheduleRuntimeUnloadAfterPlayback(reason: .playbackPaused)
     }
 
     func scheduleRuntimeUnloadAfterPlayback(

@@ -294,6 +294,74 @@ struct TTSManagerLifecycleTests {
         #expect(changeCount == 1)
     }
 
+    @Test func pausingFullyGeneratedPlaybackSchedulesTTSEngineUnload() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        markCurrentRequestFullyGenerated(harness, createdAt: 20)
+
+        harness.manager.handlePlaybackPaused()
+
+        #expect(harness.engine.unloadCallCount == 0)
+        #expect(harness.manager.runtimeUnloadTask != nil)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+    }
+
+    @Test func pausedPlaybackStillGeneratingSchedulesTTSEngineUnloadOnceItsAudioIsAllGenerated() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.engine.isPreparedForSynthesis = true
+        harness.manager.activeRequest = makeRequest(createdAt: 21)
+        harness.manager.updateState(.playing)
+
+        harness.manager.handlePlaybackPaused()
+        #expect(harness.manager.runtimeUnloadTask == nil)
+
+        harness.manager.playbackCoordinator.replayablePlaybackSamples = [0]
+        harness.manager.handleReplayablePlaybackReady()
+
+        #expect(harness.engine.unloadCallCount == 0)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+    }
+
+    @Test func resumingPausedPlaybackCancelsTheScheduledTTSEngineUnload() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        markCurrentRequestFullyGenerated(harness, createdAt: 22)
+        harness.manager.handlePlaybackPaused()
+
+        harness.manager.resumePlayback()
+
+        #expect(harness.manager.runtimeUnloadTask == nil)
+        #expect(harness.manager.pendingRuntimeUnloadReason == nil)
+        #expect(harness.engine.unloadCallCount == 0)
+    }
+
+    @Test func pausedPlaybackResumesAfterTheSpeakTimeoutUnloadedTheTTSEngine() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        markCurrentRequestFullyGenerated(harness, createdAt: 23)
+        harness.manager.hasStartedPlaybackForActiveRequest = true
+        harness.manager.playbackCoordinator.synthesisKeepsSpeedInBackground = true
+        await armPlaybackCoordinatorForPause(harness.manager.playbackCoordinator)
+
+        harness.manager.pausePlayback()
+        #expect(harness.manager.isPlaybackPaused)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+        harness.manager.unloadRuntimeImmediately(reason: .speakTimeoutExpired)
+        #expect(harness.engine.unloadCallCount == 1)
+
+        harness.manager.resumePlayback()
+        for _ in 0..<200 where harness.manager.isPlaybackPaused {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(harness.manager.isPlaybackPaused == false)
+        #expect(harness.manager.playbackCoordinator.isPaused == false)
+        #expect(harness.manager.state == .playing)
+        #expect(harness.manager.lastErrorMessage == nil)
+        #expect(harness.engine.isPreparedForSynthesis == false)
+    }
+
     @Test func playbackStartedInTheBackgroundRequestsBackgroundContinuationBeforeItsStream() async {
         let harness = makeHarness(applicationState: .background)
         defer { harness.cleanup() }
@@ -313,6 +381,16 @@ struct TTSManagerLifecycleTests {
 
         #expect(harness.engine.immediateBackgroundRequestCountAtStreamStart == 0)
         #expect(harness.engine.immediateBackgroundRequestCount == 0)
+    }
+
+    /// Playing a request whose audio is all generated, on a warm engine.
+    private func markCurrentRequestFullyGenerated(_ harness: TTSManagerLifecycleHarness, createdAt: TimeInterval) {
+        let request = makeRequest(createdAt: createdAt)
+        harness.engine.isPreparedForSynthesis = true
+        harness.manager.activeRequest = request
+        harness.manager.lastReplayableRequest = request
+        harness.manager.hasReplayablePlayback = true
+        harness.manager.updateState(.playing)
     }
 
     private func makeHarness(applicationState: UIApplication.State? = nil) -> TTSManagerLifecycleHarness {
