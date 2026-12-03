@@ -94,6 +94,25 @@ struct TTSPlaybackCoordinatorFadeOutTests {
         coordinator.stop(emitCallback: false)
     }
 
+    @Test func aStopAfterAPauseLeavesNothingForTheNextPlayback() async throws {
+        let coordinator = try makeRunningCoordinator(synthesisKeepsSpeedInBackground: true)
+        coordinator.pause()
+        await coordinator.pendingFadeOutTask?.value
+        #expect(coordinator.queuedSampleCount > 0)
+        // Stands in for the audio the paused player node holds to resume with.
+        let heldAudio = HeldAudioConsumption()
+        let heldBuffer = try #require(coordinator.makeBuffer(from: [Float](repeating: 0, count: 480)))
+        coordinator.playerNode.scheduleBuffer(heldBuffer) { heldAudio.markConsumed() }
+
+        coordinator.stopFadingOut()
+
+        for _ in 0..<100 where heldAudio.isConsumed == false {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(heldAudio.isConsumed)
+        #expect(coordinator.didStartPlayback == false)
+    }
+
     @Test func aPauseDuringAResumeWaitingForTheFadeWins() async throws {
         let coordinator = try makeRunningCoordinator(synthesisKeepsSpeedInBackground: false)
         var resumedCount = 0
@@ -215,6 +234,24 @@ struct TTSPlaybackCoordinatorFadeOutTests {
                 secondsPerGenerationStep: 0.024
             )
         })
+    }
+}
+
+/// Set once the player node lets go of a buffer, from the thread it reports that on.
+private final class HeldAudioConsumption: @unchecked Sendable {
+    private let lock = NSLock()
+    private var consumed = false
+
+    var isConsumed: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return consumed
+    }
+
+    func markConsumed() {
+        lock.lock()
+        consumed = true
+        lock.unlock()
     }
 }
 
