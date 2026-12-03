@@ -25,6 +25,15 @@ final class KeyVoxURLRouter {
         self.hasInstalledSpeakAssets = hasInstalledSpeakAssets
     }
 
+    private func startTTS(origin: AudioModeCoordinator.SpeakStartOrigin) {
+        if let request = KeyVoxIPCBridge.readTTSRequest(),
+           request.trimmedText.isEmpty == false {
+            audioModeCoordinator.handleStartTTSFromPendingRequest(origin: origin)
+        } else {
+            audioModeCoordinator.handleSpeakClipboardFromApp(origin: origin)
+        }
+    }
+
     func route(for url: URL) -> KeyVoxURLRoute? {
         KeyVoxURLRoute(url: url)
     }
@@ -36,12 +45,9 @@ final class KeyVoxURLRouter {
         case .stopRecording:
             transcriptionManager.handleStopRecordingCommand()
         case .startTTS:
-            if let request = KeyVoxIPCBridge.readTTSRequest(),
-               request.trimmedText.isEmpty == false {
-                audioModeCoordinator.handleStartTTSFromPendingRequest()
-            } else {
-                audioModeCoordinator.handleSpeakClipboardFromApp()
-            }
+            startTTS(origin: .other)
+        case .startSpeakAnywhere:
+            startTTS(origin: .speakAnywhereAction)
         case .openSpeakSetup:
             keyVoxSpeakIntroController.presentHelp(hasInstalledSpeakAssets: hasInstalledSpeakAssets())
         case .openDictionary:

@@ -43,6 +43,7 @@ final class AppServiceRegistry {
     let sessionLiveActivityCoordinator: KeyVoxSessionLiveActivityCoordinator
     let shortcutDictationCoordinator: ShortcutDictationCoordinator
     let shortcutSpeakCoordinator: ShortcutSpeakCoordinator
+    let speakAnywhereSetupPresence: SpeakAnywhereSetupPresence
     let appUpdateCoordinator: AppUpdateCoordinator
     let hingePresence: AppHingePresence
     let promotionCenter: PromotionCenter
@@ -97,6 +98,7 @@ final class AppServiceRegistry {
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(
             defaults: settingsDefaults,
             forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
+            forceFasterPresentation: runtimeFlags.forceKeyVoxSpeakFasterIntro,
             isSharedModelInstalled: {
                 pocketTTSModelManagerReference?.isSharedModelReady() ?? false
             }
@@ -352,11 +354,13 @@ final class AppServiceRegistry {
                 await localRewriteInferenceService?.unload()
             }
         }
+        let speakAnywhereSetupPresence = SpeakAnywhereSetupPresence()
         let audioModeCoordinator = AudioModeCoordinator(
             transcriptionManager: transcriptionManager,
             ttsManager: ttsManager,
             appTabRouter: appTabRouter,
-            ttsPurchaseGate: ttsPurchaseController
+            ttsPurchaseGate: ttsPurchaseController,
+            isSpeakAnywhereSetupShowing: { speakAnywhereSetupPresence.isShowing }
         )
         ttsManagerRef = ttsManager
         let iCloudSyncCoordinator = CloudSyncCoordinator(
@@ -392,7 +396,7 @@ final class AppServiceRegistry {
             voiceID: { ttsManager.effectiveVoiceProvider().rawValue },
             startSpeaking: { request in
                 KeyVoxIPCBridge.writeTTSRequest(request)
-                audioModeCoordinator.handleStartTTSFromPendingRequest()
+                audioModeCoordinator.handleStartTTSFromPendingRequest(origin: .speakAnywhereAction)
             },
             handOffToApp: { request in
                 if let request {
@@ -506,6 +510,7 @@ final class AppServiceRegistry {
         self.sessionLiveActivityCoordinator = sessionLiveActivityCoordinator
         self.shortcutDictationCoordinator = shortcutDictationCoordinator
         self.shortcutSpeakCoordinator = shortcutSpeakCoordinator
+        self.speakAnywhereSetupPresence = speakAnywhereSetupPresence
         self.appUpdateCoordinator = appUpdateCoordinator
         self.hingePresence = hingePresence
         self.promotionCenter = promotionCenter

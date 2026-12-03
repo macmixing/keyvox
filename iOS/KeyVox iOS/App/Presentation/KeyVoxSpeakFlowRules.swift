@@ -85,15 +85,24 @@ enum KeyVoxSpeakFlowRules {
             )
         }
 
-        return .full
+        // Help never walks through the Speak Anywhere steps; Speak settings has them.
+        return .full(speakAnywherePages: [])
     }
 
-    /// The scene whose finishing action the last page uses. The paste page only adds a
-    /// Settings step, so the flow finishes the way the scene before it would have.
+    /// The scene whose finishing action the last page uses. The Speak Anywhere steps and the
+    /// paste page only add setup after Speak's own pages, so the flow finishes the way the
+    /// scene before them would have, whichever of them is last.
     static func finishingScene(
         in displayedScenes: [KeyVoxSpeakSheetView.Scene]
     ) -> KeyVoxSpeakSheetView.Scene? {
-        displayedScenes.last { $0 != .paste }
+        displayedScenes.last { scene in
+            switch scene {
+            case .paste, .speakAnywhere:
+                false
+            case .a, .b, .c, .unlock, .faster:
+                true
+            }
+        }
     }
 
     /// The paste page asks people to open Settings until they come back from it.

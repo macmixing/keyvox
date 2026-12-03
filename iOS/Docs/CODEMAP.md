@@ -162,7 +162,8 @@ iOS/
 │   │   │   ├── InlineWarningRules.swift
 │   │   │   ├── KeyboardObserver.swift
 │   │   │   ├── KeyVoxSpeakFlowRules.swift
-│   │   │   └── SetupVideoCaption.swift
+│   │   │   ├── SetupVideoCaption.swift
+│   │   │   └── SpeakAnywhereSetupFlowRules.swift
 │   │   ├── Purchases/
 │   │   │   └── StoreUnlockStore.swift
 │   │   ├── Routing/
@@ -170,6 +171,7 @@ iOS/
 │   │   │   ├── KeyVoxURLRoute.swift
 │   │   │   └── KeyVoxURLRouter.swift
 │   │   ├── Shortcuts/
+│   │   │   ├── BundledShortcutInstaller.swift
 │   │   │   ├── DictationShortcutInstaller.swift
 │   │   │   ├── DictationShortcutSettingsOpener.swift
 │   │   │   ├── DictationShortcutSetupIntroController.swift
@@ -177,6 +179,9 @@ iOS/
 │   │   │   ├── KeyVoxSpeakShortcutsProvider.swift
 │   │   │   ├── ShortcutDictationCoordinator.swift
 │   │   │   ├── ShortcutSpeakCoordinator.swift
+│   │   │   ├── SpeakAnywhereSetupController.swift
+│   │   │   ├── SpeakAnywhereSetupPresence.swift
+│   │   │   ├── SpeakAnywhereShortcutInstaller.swift
 │   │   │   └── ToggleKeyVoxDictationIntent.swift
 │   │   ├── Stats/
 │   │   │   └── WeeklyWordStatsStore.swift
@@ -271,6 +276,7 @@ iOS/
 │   │   │   │   ├── TTSManager.swift
 │   │   │   │   ├── TTSManager+AppLifecycle.swift
 │   │   │   │   ├── TTSManager+BackgroundSpeedLoss.swift
+│   │   │   │   ├── TTSManager+Loudness.swift
 │   │   │   │   ├── TTSManager+Playback.swift
 │   │   │   │   ├── TTSManager+Prewarm.swift
 │   │   │   │   ├── TTSManager+RuntimeUnload.swift
@@ -286,6 +292,7 @@ iOS/
 │   │   │       ├── TTSPlaybackCoordinator+FadeOut.swift
 │   │   │       ├── TTSPlaybackCoordinator+LiveSeek.swift
 │   │   │       ├── TTSPlaybackCoordinator+Lifecycle.swift
+│   │   │       ├── TTSPlaybackCoordinator+Loudness.swift
 │   │   │       ├── TTSPlaybackCoordinator+Progress.swift
 │   │   │       ├── TTSPlaybackCoordinator+ReplaySeek.swift
 │   │   │       ├── TTSPlaybackCoordinator+Scheduling.swift
@@ -294,6 +301,7 @@ iOS/
 │   │   │       ├── TTSComputeRunwayPolicy.swift
 │   │   │       ├── TTSLiveSeekPolicy.swift
 │   │   │       ├── TTSLiveSeekTimeline.swift
+│   │   │       ├── TTSPlaybackLoudness.swift
 │   │   │       ├── TTSSeekHandover.swift
 │   │   │       ├── TTSSeekTransition.swift
 │   │   │       ├── TTSSynthesisComputeCosts.swift
@@ -343,6 +351,10 @@ iOS/
 │   │   ├── Shortcuts/
 │   │   │   ├── Speak Anywhere.shortcut
 │   │   │   └── Toggle KeyVox Dictation.shortcut
+│   │   ├── SpeakAnywhereSetup/
+│   │   │   ├── SpeakAnywhereActionButtonIntro.mov
+│   │   │   ├── SpeakAnywhereActionButtonShortcutSelection.mov
+│   │   │   └── SpeakAnywhereAddShortcutPage.mov
 │   │   ├── TTSVoicePreviews/
 │   │   └── keyvox.icon/
 │   ├── Views/
@@ -369,6 +381,7 @@ iOS/
 │   │   │   ├── KeyboardSettingsSection.swift
 │   │   │   ├── KeyboardSettingsView.swift
 │   │   │   ├── KeyVoxSpeakSettingsCopy.swift
+│   │   │   ├── KeyVoxSpeakSettingsView+SpeakAnywhere.swift
 │   │   │   ├── KeyVoxSpeakSettingsView+Timeout.swift
 │   │   │   ├── KeyVoxSpeakSettingsView+Voices.swift
 │   │   │   ├── KeyVoxSpeakSettingsView.swift
@@ -412,7 +425,13 @@ iOS/
 │   │   │   ├── ModelDownloadProgress.swift
 │   │   │   ├── ModelUpdatePrompt.swift
 │   │   │   ├── NativeActivityIndicator.swift
-│   │   │   └── PlaybackVoicePickerMenu.swift
+│   │   │   ├── PlaybackVoicePickerMenu.swift
+│   │   │   └── SpeakMark/
+│   │   │       ├── SpeakMarkBodyShape.swift
+│   │   │       ├── SpeakMarkGeometry.swift
+│   │   │       ├── SpeakMarkView.swift
+│   │   │       ├── SpeakMarkVoiceView.swift
+│   │   │       └── SpeakMarkWaveShape.swift
 │   │   ├── DictionaryTabView/
 │   │   │   ├── DictionaryEntryRowView.swift
 │   │   │   ├── DictionaryFloatingAddButton.swift
@@ -427,7 +446,12 @@ iOS/
 │   │   │   ├── DictationShortcutSetupPageView.swift
 │   │   │   ├── DictationShortcutSetupVideoAsset.swift
 │   │   │   ├── DictationShortcutSetupVideoView.swift
-│   │   │   └── ShortcutIntroView.swift
+│   │   │   ├── ShortcutIntroPurpose.swift
+│   │   │   ├── ShortcutIntroView.swift
+│   │   │   ├── ShortcutSetupNavigationBar.swift
+│   │   │   ├── ShortcutSetupPagerView.swift
+│   │   │   ├── ShortcutSetupPagingView.swift
+│   │   │   └── ShortcutSetupVideoPageView.swift
 │   │   ├── HomeTabView/
 │   │   │   ├── HomeTabView.swift
 │   │   │   ├── IOSPromotionCard.swift
@@ -444,8 +468,7 @@ iOS/
 │   │   │       ├── TTSPlaybackTimeLabels.swift
 │   │   │       ├── TTSReplayProgressScrubber.swift
 │   │   │       ├── TTSScrubSettling.swift
-│   │   │       ├── TTSScrubberTrack.swift
-│   │   │       └── TTSTransportProgressRing.swift
+│   │   │       └── TTSScrubberTrack.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakFasterSceneView.swift
 │   │   │   ├── KeyVoxSpeakIntroSheetView.swift
@@ -456,6 +479,7 @@ iOS/
 │   │   │   ├── KeyVoxSpeakSceneBView.swift
 │   │   │   ├── KeyVoxSpeakSceneCView.swift
 │   │   │   ├── KeyVoxSpeakSheetView.swift
+│   │   │   ├── KeyVoxSpeakSheetView+SpeakAnywhere.swift
 │   │   │   ├── KeyVoxSpeakUnlockScene.swift
 │   │   │   └── TTSUnlockSheetView.swift
 │   │   ├── KeyVoxVibes/
@@ -489,6 +513,14 @@ iOS/
 │   │   │       ├── OnboardingKeyboardTourSceneBView.swift
 │   │   │       ├── OnboardingKeyboardTourSceneCView.swift
 │   │   │       └── OnboardingKeyboardTourScreen.swift
+│   │   └── SpeakAnywhereSetup/
+│   │       ├── SpeakAnywhereSetupBrowsingView.swift
+│   │       ├── SpeakAnywhereSetupCopy.swift
+│   │       ├── SpeakAnywhereSetupErrorAlert.swift
+│   │       ├── SpeakAnywhereSetupPage.swift
+│   │       ├── SpeakAnywhereSetupPageView.swift
+│   │       ├── SpeakAnywhereSetupPresenceModifier.swift
+│   │       └── SpeakAnywhereTryItView.swift
 ├── KeyVox Transcription AU/
 │   ├── App/
 │   │   ├── TranscriptionAU.swift
@@ -752,6 +784,9 @@ iOS/
 │   │   ├── OnboardingStoreTests.swift
 │   │   ├── SharedPathsTests.swift
 │   │   ├── ShortcutDictationCoordinatorTests.swift
+│   │   ├── ShortcutSpeakCoordinatorTests.swift
+│   │   ├── SpeakAnywhereSetupControllerTests.swift
+│   │   ├── SpeakAnywhereSetupPresenceTests.swift
 │   │   ├── StyleRewriteLatestArtifactStoreTests.swift
 │   │   ├── TTSPurchaseControllerTests.swift
 │   │   ├── WeeklyWordStatsCloudSyncTests.swift
@@ -816,6 +851,7 @@ iOS/
 │   │   │   │   ├── TTSPlaybackCoordinatorComputeRunwayTests.swift
 │   │   │   │   ├── TTSPlaybackCoordinatorFadeOutTests.swift
 │   │   │   │   ├── TTSPlaybackCoordinatorLiveSeekTests.swift
+│   │   │   │   ├── TTSPlaybackLoudnessTests.swift
 │   │   │   │   ├── TTSSeekHandoverTests.swift
 │   │   │   │   └── TTSSeekTransitionTests.swift
 │   │   │   ├── PocketTTSEngineTests.swift
@@ -826,9 +862,11 @@ iOS/
 │   ├── Views/
 │   │   ├── InlineWarningRulesTests.swift
 │   │   ├── KeyVoxSpeakFlowRulesTests.swift
+│   │   ├── SpeakAnywhereSetupFlowRulesTests.swift
 │   │   └── TTSPreparationPresentationPolicyTests.swift
 │   └── KeyVoxiOSTests.swift
 ├── Shortcuts/
+│   ├── Speak Anywhere.wflow
 │   └── Toggle KeyVox Dictation.wflow
 ├── Launch Screen.storyboard
 └── LaunchLogo.png
@@ -1208,8 +1246,9 @@ Packages/
   - Hands each run to `ShortcutSpeakCoordinator`, and continues in the app when the coordinator hands the request to it: on iOS 26 and later without a confirmation, and before iOS 26 through a request to continue in the foreground.
 - `KeyVox iOS/App/Shortcuts/ShortcutSpeakCoordinator.swift`
   - Plays text passed in without the app, and keeps the action running until that request plays, fails, or 30 seconds pass; only the started request's own state counts, including Speak replaying the same text and voice under the earlier request, so another request's playback is never taken for it.
-  - Reports a run as busy, without starting it, while a recording or Speak command is still starting, and as failed, with Speak's error when there is one, when the request stops before it plays; the intent throws both as errors the Shortcuts app shows, as the dictation shortcut does.
-  - Hands a run to the app by staging the `keyvoxios://tts/start` route, with the text as a shared `KeyVoxTTSRequest` when there is any: without text, so the app reads the clipboard in front, and when Speak cannot start a new Speak yet, so the app shows why.
+  - Publishes `playedRunCount`, the number of runs that led to Speak playing, which the Speak Anywhere Try It page watches to show that the shortcut worked: a run that started playing without the app, and a run handed to the app once Speak starts playing something it was not already playing when the run was handed over.
+  - Reports a run as busy, without starting it or handing it to the app, while a recording or Speak command is still starting, and as failed, with Speak's error when there is one, when the request stops before it plays; the intent throws both as errors the Shortcuts app shows, as the dictation shortcut does.
+  - Hands a run to the app by staging the `keyvoxios://tts/speak-anywhere` route, with the text as a shared `KeyVoxTTSRequest` when there is any: without text, so the app reads the clipboard in front, and when Speak cannot start a new Speak yet, so the app shows why.
 - `KeyVox iOS/App/Shortcuts/ToggleKeyVoxDictationIntent.swift`
   - Background-capable audio-recording App Intent that starts or stops the shared KeyVox dictation session without foregrounding the containing app.
   - Returns no value when recording begins or no speech is detected, and returns only completed transcript text when stopping succeeds.
@@ -1218,11 +1257,18 @@ Packages/
   - Maps the shared transcription state into idle, recording, and busy shortcut outcomes without becoming a second recording owner.
   - Prepares Live Activity support before shortcut recording begins, routes start/stop commands into `TranscriptionManager`, and maps typed command results into App Intent outcomes.
   - Reports whether recording actually started when completing Live Activity preparation, and releases the microphone on stop whenever no Live Activity is showing, even when `Release Mic Immediately` is off.
-- `KeyVox iOS/App/Shortcuts/DictationShortcutInstaller.swift`
-  - App-owned installer handoff used by the onboarding and Settings guide for the signed bundled workflow.
+- `KeyVox iOS/App/Shortcuts/BundledShortcutInstaller.swift`
+  - Hands a signed shortcut bundled with the app to the Shortcuts app by file name, for both bundled shortcuts.
   - Opens the shortcut file directly on supported system releases and presents the standard share sheet on earlier releases, including popover anchoring for regular-width layouts.
+- `KeyVox iOS/App/Shortcuts/DictationShortcutInstaller.swift`
+  - App-owned installer handoff used by the onboarding and Settings guide for the signed bundled dictation workflow; names the shortcut for `BundledShortcutInstaller` and words its errors.
+- `KeyVox iOS/App/Shortcuts/SpeakAnywhereShortcutInstaller.swift`
+  - Installer handoff for the signed bundled Speak Anywhere shortcut, used by the Speak Anywhere steps; names the shortcut for `BundledShortcutInstaller` and words its errors.
+- `KeyVox iOS/App/Shortcuts/SpeakAnywhereSetupController.swift`
+  - Runs the Speak Anywhere steps' two actions, Add Shortcut and Open Settings, through injected closures, remembers that each was asked for while the steps are open, and holds the error a failed action reports.
+  - Owned by whichever view shows the steps: the Speak sheet or the Speak settings cover.
 - `KeyVox iOS/App/Shortcuts/DictationShortcutSettingsOpener.swift`
-  - Main-actor system Settings handoff used by the guided Action Button setup pages.
+  - Main-actor system Settings handoff used by the guided Action Button setup pages of the dictation shortcut guide and the Speak Anywhere steps.
 - `KeyVox iOS/App/Shortcuts/DictationShortcutSetupIntroController.swift`
   - App-owned one-time presentation state for showing the full Dictation Shortcut guide to existing users on an eligible launch.
   - Defers presentation until onboarding is already complete, records handled state, and takes priority over automatic KeyVox Vibes and KeyVox Speak introductions.
@@ -1236,10 +1282,11 @@ Packages/
 - `KeyVox iOS/App/Routing/AppLaunchRouteStore.swift`
   - Small launch-scoped routing owner for early cold-start URL presentation and later route consumption.
 - `KeyVox iOS/App/Routing/KeyVoxURLRoute.swift`
-  - Typed app route surface for cold-start recording, copied-text playback, keyboard-originated KeyVox Speak setup, locked KeyVox Vibes launches, Vibes trial-start launches, and keyboard-originated missing-model recovery.
+  - Typed app route surface for cold-start recording, copied-text playback, the Speak Anywhere run the app finishes (`keyvoxios://tts/speak-anywhere`), keyboard-originated KeyVox Speak setup, locked KeyVox Vibes launches, Vibes trial-start launches, and keyboard-originated missing-model recovery.
 - `KeyVox iOS/App/Routing/KeyVoxURLRouter.swift`
   - App-owned URL parsing and route dispatch owner for record, TTS, KeyVox Speak setup, locked Vibes, Vibes trial-start, model recovery, and return-to-host flows.
   - Answers `keyvoxios://tts/setup` with the same KeyVox Speak help presentation the Home screen uses, chosen from whether Speak assets are installed.
+  - Starts Speak for the copied-text route and for the Speak Anywhere route the same way, telling `AudioModeCoordinator` which one asked.
 - `KeyVox iOS/App/Promotions/IOSPromotionScreen.swift`
   - The app screens a promotion's button can open, by the names campaigns use: Keyboard settings, Keyboard settings at the Classic Theme or Compact Keys setting, Keyboard languages, and the iPhone Settings app.
 - `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`
@@ -1264,9 +1311,10 @@ Packages/
   - Isolated update module for App Store release lookup, policy-manifest fetch, version comparison, cached decision state, cold-launch reminder behavior, and App Store opening.
 - `KeyVox iOS/App/KeyVoxSpeak/KeyVoxSpeakIntroController.swift`
   - App-owned post-onboarding KeyVox Speak intro owner.
-  - Tracks whether the intro has been seen, whether the user has already used KeyVox Speak organically, the deferred next-eligible-launch flag, and the development-only force-presentation path (which always presents the full intro).
-  - Presents the full intro (`IntroPresentation.full`) to people who have neither seen the intro nor used Speak; otherwise presents the one-time `IntroPresentation.fasterIntroduction` sheet when the shared Speak engine is installed (read through an injected closure backed by `PocketTTSModelManager`) and the faster intro has not been seen. Both use the same delayed automatic-presentation slot.
+  - Tracks whether the intro has been seen, whether the user has already used KeyVox Speak organically, the deferred next-eligible-launch flag, and the two development-only force-presentation paths: one always presents the full intro, the other always presents the faster intro, and the full intro wins when both are asked for.
+  - Presents the full intro (`IntroPresentation.full`: Speak's pages, then the Speak Anywhere steps with the paste page before Try It) to people who have neither seen the intro nor used Speak; otherwise presents the one-time `IntroPresentation.fasterIntroduction` sheet (the faster page, then the Speak Anywhere steps with the paste page before Try It) when the shared Speak engine is installed (read through an injected closure backed by `PocketTTSModelManager`) and the faster intro has not been seen. Both use the same delayed automatic-presentation slot.
   - Settles the faster intro's audience once, the first time this version asks: anyone who had not seen the intro or used Speak with the engine installed is marked as having seen it, so people who set up Speak later never get it. A forced intro never replaces the pages of a sheet that is already open.
+  - Closes an open sheet when Speak starts, except a sheet with the Speak Anywhere Try It page, which asks for Speak to be started while it is open.
   - Marks the faster intro seen whenever a presentation that includes the paste scene is finished or dismissed, so people who go through the new setup never get the faster sheet later.
   - Presents the KeyVox Speak help sheet through `KeyVoxSpeakFlowRules.helpPresentation` for both the Home help action and the keyboard's Speak setup route.
 - `KeyVox iOS/App/KeyVoxSpeak/TTSPurchaseController.swift`
@@ -1289,8 +1337,10 @@ Packages/
   - Shared StoreKit non-consumable loading, purchase, restore, and entitlement abstraction used by both KeyVox Speak and KeyVox Vibes purchase controllers.
 - `KeyVox iOS/App/Presentation/KeyVoxSpeakFlowRules.swift`
   - Pure scene-selection and scene-fallback rules shared by the intro sheet, unlock sheet, and the Home help presentation path so branch coverage stays deterministic in tests.
-  - Every help presentation ends on the paste scene. When the setup scene is hidden after the voice becomes ready, the selection moves to the next scene still shown (the paste scene) before falling back to scene B.
-  - Decides when the paste scene's bottom button opens Settings (until the person returns from Settings) and which scene's finishing action the last page uses (the last scene before the paste scene).
+  - Every help presentation ends on the paste scene and none shows the Speak Anywhere steps, including the one that otherwise matches the full intro. When the setup scene is hidden after the voice becomes ready, the selection moves to the next scene still shown (the paste scene) before falling back to scene B.
+  - Decides when the paste scene's bottom button opens Settings (until the person returns from Settings) and which scene's finishing action the last page uses (the last of Speak's own scenes, before the Speak Anywhere steps and the paste scene, whichever of those is last).
+- `KeyVox iOS/App/Presentation/SpeakAnywhereSetupFlowRules.swift`
+  - Pure rules for the button under each Speak Anywhere step: the guided action in the Speak sheets, where Add Shortcut and Open Settings each become Next once asked for, and the action in the Speak settings cover, which only Add Shortcut and Action Button Shortcut Selection have.
 - `KeyVox iOS/App/Presentation/InlineWarningRules.swift`
   - Pure warning-visibility rules shared by onboarding, KeyVox Speak setup, Home copied-text playback, and Settings install surfaces so Wi-Fi warning coverage stays deterministic in iOS tests.
 - `KeyVox iOS/App/Presentation/ApproximateDownloadSize.swift`
@@ -1356,15 +1406,25 @@ Packages/
   - Installs the bundled Shortcut from Add Shortcut, opens system Settings from Action Button Shortcut Selection, and hands off to the keyboard language step from Skip and from the final step once its own action is done: Action Button Demo Handoff on iPhone, Add Shortcut on iPad.
   - Treats the final step as done when it reopens there after the keyboard language step.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupBrowsingView.swift`
-  - Swipeable reuse of the same device-specific steps for the one-time existing-user introduction and the Settings reference guide.
+  - Swipeable reuse of the same device-specific steps for the one-time existing-user introduction and the Settings reference guide, shown in `ShortcutSetupPagerView`.
   - Existing-user mode retains guided CTAs and Finish; Settings mode limits actions to Add Shortcut and Open Settings while allowing free step browsing and close.
-  - Sizes each page to the full screen width with the safe-area padding inside the page so neighboring pages never show beside the current one, uses an inline navigation title, and keeps the navigation bar from minimizing on scroll where the system supports that behavior.
+- `KeyVox iOS/Views/DictationShortcutSetup/ShortcutSetupPagerView.swift`
+  - The swipeable guide shell shared by the dictation shortcut guide's browsing presentations and the Speak Anywhere settings cover: each page above its own action slot, the page dots under them with one-page previous/next navigation, and an optional close button in the navigation bar.
+- `KeyVox iOS/Views/DictationShortcutSetup/ShortcutSetupPagingView.swift`
+  - The pager itself, shared by the guide shell and the Speak sheet: full-width pages swiped one at a time that are not clipped, so a page's video runs on past the bottom of the pager behind whatever sits under it.
+  - Sizes each page to the full screen width with the safe-area padding inside the page so neighboring pages never show beside the current one, and keeps the navigation bar from minimizing on scroll where the system supports that behavior.
+- `KeyVox iOS/Views/DictationShortcutSetup/ShortcutSetupNavigationBar.swift`
+  - The guide's navigation bar: inline, with no title or background, and the close button when the guide can be closed. The Speak sheet carries the same bar, empty and unseen, only to learn how far down its sheet the guide starts a video.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupPage.swift`
   - Ordered setup-step model, semantic step identifiers, accessibility descriptions, and single source of truth for the eight bundled video asset names and viewport dimensions.
   - Owns the steps shown on the current device, leaving the Action Button steps out on iPad, plus each step's position and next/previous step among them.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupPageView.swift`
-  - Shared per-step presentation that composes `ShortcutIntroView` with the reusable video viewport; on iPad the video is also kept no taller than the page.
-  - In a translated app, shows each step's video sentence as a caption under the video, fades the video's bottom edge above it, and hides the video from VoiceOver so the sentence is read once.
+  - Shared per-step presentation that shows `ShortcutIntroView` for the intro step and `ShortcutSetupVideoPageView` for every other step.
+- `KeyVox iOS/Views/DictationShortcutSetup/ShortcutIntroView.swift` and `ShortcutIntroPurpose.swift`
+  - The intro page that opens both the dictation shortcut guide and the Speak Anywhere steps; its purpose sets the title and the any-app row, and everything else on the page is shared.
+- `KeyVox iOS/Views/DictationShortcutSetup/ShortcutSetupVideoPageView.swift`
+  - The video page layout shared by the dictation shortcut guide and the Speak Anywhere steps: the video at the top of the page across its width in the reusable video viewport; on iPad the video is also kept no taller than the page.
+  - In a translated app, shows the video's sentence as a caption under the video, fades the video's bottom edge above it, and hides the video from VoiceOver so the sentence is read once.
 - `KeyVox iOS/Views/DictationShortcutSetup/DictationShortcutSetupVideoView.swift`
   - Active-page looping playback wrapper for the transparent Shortcut/Action Button instructional media.
 - `KeyVox iOS/Views/Components/App/AppPageIndicator.swift`
@@ -1405,7 +1465,7 @@ Packages/
 - `KeyVox iOS/App/Onboarding/OnboardingDownloadNetworkMonitor.swift`
   - Cellular vs non-cellular detection for onboarding download copy.
 - `KeyVox iOS/App/Onboarding/RuntimeFlags.swift`
-  - Reads `KEYVOX_FORCE_ONBOARDING`, `KEYVOX_FORCE_DICTATION_SHORTCUT_SETUP`, copied-text playback/Vibes development flags, promotion preview flags and the flags that show or forget used promotions, and the debug-only `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL` flag from the process environment.
+  - Reads `KEYVOX_FORCE_ONBOARDING`, `KEYVOX_FORCE_DICTATION_SHORTCUT_SETUP`, `KEYVOX_FORCE_KEYVOX_SPEAK_INTRO`, `KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO`, the other copied-text playback/Vibes development flags, promotion preview flags and the flags that show or forget used promotions, and the debug-only `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL` flag from the process environment.
 
 ### Shared State, IPC, and Session Surfaces
 
@@ -1622,6 +1682,7 @@ Packages/
   - `TTSPlaybackCoordinator+ReplaySeek.swift` seeks replay: running replay hands over to the audio at the new sample without stopping the player node, and replay that is not running starts over from the sample through `replayLastPlayback`.
   - `TTSSeekTransition.swift`, `TTSSeekHandover.swift`, and `TTSPlaybackCoordinator+SeekTransition.swift` keep a seek from cutting the waveform and clicking: the audio at the new spot takes over from the audio that was playing at one exact sample of the player node's clock, a short lead ahead, through a short crossfade built from the audio that plays at that sample. `TTSSeekHandover.swift` holds that sample and places every later buffer on the player node's clock after it; `TTSSeekTransition.swift` holds the crossfade and the lead. With nothing playing, the new spot fades in from silence.
   - `TTSPlaybackCoordinator+FadeOut.swift` keeps a pause and a stop from cutting the waveform: a short fade of the audio that plays a lead ahead takes over from everything the player node holds, at one exact sample of its clock, and the player node and engine halt only once the output has played the fade. A pause holds the sample the fade began at and resumes from it with a fade-in; a stop is stopped at once and only its halt waits for the fade.
+  - `TTSPlaybackCoordinator+Loudness.swift` reads how loud the voice is where playback stands, on request, from the samples playback already keeps and the position it already tracks; `TTSPlaybackLoudness.swift` turns the 80 milliseconds ending there into a level from 0 to 1. Nothing is added to the audio engine, and it reads 0 while playback is paused, fading out, or not running.
   - `TTSPlaybackCoordinator+AudioSessionActivation.swift` owns playback session activation and deactivation, using the asynchronous system playback activation calls where the running iOS release provides them and synchronous activation otherwise.
 - `KeyVox iOS/Core/TTS/TTSManager/`
   - Split high-level copied-text playback owner for request lifecycle, preparation progress, replay state, live seek routing and its published timeline, paused replay restoration, lifecycle observation, system playback command routing, App Group TTS state publishing, and the consume-on-success free-speak hook used by phase-one monetization.
@@ -1629,6 +1690,7 @@ Packages/
   - `TTSManager+Prewarm.swift` prewarms the Speak AU extension with the selected voice when the app becomes active, except under the `Immediately` timeout, loads nothing in the app when the extension cannot prepare, and releases an unused prewarm on the Speak Timeout.
   - `TTSManager+BackgroundSpeedLoss.swift` handles a synthesis that falls back partway to the app's runtime: playback follows the in-app rules from there, and already in the background, started playback that is not background safe pauses and playback that has not started waits for the app; it returns the compute mode the rest of the request runs in.
   - Honors the development-only force-regeneration flag so matching copied text can regenerate instead of reusing the replay cache during debugging.
+  - `TTSManager+Loudness.swift` passes on the playback coordinator's loudness reading for views that move with the voice, which read it only while they are on screen.
 - `KeyVox iOS/Core/TTS/TTSSystemPlaybackController.swift`
   - Public `MediaPlayer` integration owner for lock screen and Control Center now-playing metadata, replay scrubber command exposure, and remote transport command wiring.
 - `KeyVox iOS/Core/TTS/TTSReplayCache.swift`
@@ -1638,6 +1700,9 @@ Packages/
 - `KeyVox iOS/Core/TTS/AudioModeCoordinator.swift`
   - Single arbitration surface for dictation-versus-TTS transitions, including pause/resume/replay transport.
   - Also enforces the copied-text playback entitlement gate for every new TTS start path before playback begins.
+  - Selects the Home tab when Speak starts, except when the Speak Anywhere action starts it, with or without text, while a Speak Anywhere setup is on screen, so the person stays in the setup.
+- `KeyVox iOS/App/Shortcuts/SpeakAnywhereSetupPresence.swift`
+  - Counts the Speak Anywhere setups on screen: the steps opened from Speak settings and a Speak sheet that includes them, each marked by `showsSpeakAnywhereSetup` (`Views/SpeakAnywhereSetup/SpeakAnywhereSetupPresenceModifier.swift`).
 - `KeyVox iOS/Views/HomeTabView/TTS/HomeTabView+TTSPresentation.swift`
   - Defines `TTSPreparationPresentationPolicy`, the pure spinner/progress visibility policy tested separately from Home view copy and layout.
 
@@ -1822,7 +1887,7 @@ Packages/
   - `KeyVox iOS/Views/Components/App/ScrollBottomHold.swift` keeps an `AppScrollScreen` still while held content gets shorter: it adds the lost height after the end of the content, only as much as keeps the screen from moving, and gives it back as the screen scrolls up or the held content grows; the held content takes its height from it, so both change in the same update.
   - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.
-  - `TTS/HomeTabView+TTSTransport.swift` owns the live transport ring, replay transport button, replay and live scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
+  - `TTS/HomeTabView+TTSTransport.swift` owns the transport button, replay and live scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
   - `TTS/HomeTabView+TTSPresentation.swift` owns preparation presentation state, loading-spinner/progress thresholds, warm-runtime indicator state, button titles, shared installed-voice selection binding, the hidden Home voice-picker shortcut, the unlock-title fallback, the question-mark KeyVox Speak help presentation selection, and Home-scoped TTS actions.
   - `TTS/TTSScrubSettling.swift` decides when a released scrub hands the thumb back to playback: the bar holds the dropped position until playback reports a position within its tolerance, so a seek that lands a moment later never shows the old position in between.
   - `TTS/TTSPlaybackScrubber.swift` is Speak's one playback bar for live and replay playback: it owns the drag, held at the seekable end, the hand-back after release, and the time labels; `TTS/TTSScrubberTrack.swift` draws its played fill, the lighter generated fill, and the thumb, easing to a new total length.
@@ -1837,17 +1902,28 @@ Packages/
   - Reusable installed-voice picker menu used by both the KeyVox Speak settings screen and the hidden Home copied-text playback shortcut.
 - `KeyVox iOS/Views/Components/InlineWarningRow.swift`
   - Shared yellow warning row treatment for inline caution copy, including the reused cellular-download warning shown across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings model surfaces.
+- `KeyVox iOS/Views/SpeakAnywhereSetup/`
+  - The Speak Anywhere shortcut steps, shown by the Speak sheets and by the Speak settings cover.
+  - `SpeakAnywhereSetupPage.swift` is the ordered step model: Shortcut Intro, Add Shortcut, Action Button Intro, Action Button Settings, Action Button Shortcut Option, Action Button Shortcut Selection, and Try It. It owns the steps shown on the current device (only Shortcut Intro and Add Shortcut on iPad), each video's sentence, and the video asset names and sizes; three steps play the dictation guide's own videos.
+  - `SpeakAnywhereSetupPageView.swift` shows a step: `ShortcutIntroView` for Shortcut Intro, `ShortcutSetupVideoPageView` for a video step, `SpeakAnywhereTryItView` for Try It.
+  - `SpeakAnywhereTryItView.swift` owns the Try It page: the Speak mark in `SpeakMarkVoiceView`, which is live only while the page is showing and Speak is audibly playing and is given `TTSManager.currentPlaybackLoudness` to read; the instruction; the English passage with its Copy Text button; and the "You're all set" check shown when `ShortcutSpeakCoordinator.playedRunCount` rises while the page is showing, for a run with text or without.
+  - `SpeakAnywhereSetupBrowsingView.swift` is the Speak settings cover: the steps in `ShortcutSetupPagerView` with close always available and buttons only on Add Shortcut and Action Button Shortcut Selection. It marks itself as a Speak Anywhere setup on screen.
+  - `SpeakAnywhereSetupPresenceModifier.swift` counts a view as a Speak Anywhere setup on screen for as long as it shows.
+  - `SpeakAnywhereSetupCopy.swift` owns the steps' button titles and error alert wording; `SpeakAnywhereSetupErrorAlert.swift` shows the alert for a step that could not be carried out.
+- `KeyVox iOS/Views/Components/SpeakMark/`
+  - The Speak mark drawn in code on its 100-unit square (`SpeakMarkGeometry.swift`): `SpeakMarkBodyShape.swift` is the speaker, `SpeakMarkWaveShape.swift` is the wave, whose rises and dips scale with an animatable amplitude around the line it rests on while its ends and thickness stay put, and `SpeakMarkView.swift` puts them together. At amplitude 1 it is the mark as drawn in the `speak-mark` asset. `SpeakMarkVoiceView.swift` moves the mark with a voice: while the voice is live, a `TimelineView` reads its level once a frame and the wave and the mark's glow ease to it, easing in from the resting shape over the voice's first moments rather than jumping to its first level; when the voice stops they ease back to the resting shape, and nothing is read.
 - `KeyVox iOS/Views/Components/NativeActivityIndicator.swift`
   - UIKit-backed spinner used when SwiftUI's default progress presentation is not visually centered enough for fixed-size controls.
 - `KeyVox iOS/Views/ThirdPartyNoticesView.swift`
   - Non-dismissable legal notices sheet with the shared top-right close affordance, rendering the bundled repo-root `THIRD_PARTY_NOTICES.md` markdown inside app-styled readable text.
 - `KeyVox iOS/Views/KeyVoxSpeak/`
   - Dedicated feature folder for the shared KeyVox Speak presentation surface.
-  - `KeyVoxSpeakSheetView.swift` owns the shared shell, pager state, the app's yellow `AppPageIndicator` page dots in place of the system page dots (shown when more than one page is displayed; tapping a dot jumps to that page), pinned bottom CTA area, unlock action, restore action, mode-specific chrome, and sheet-level download confirmation overlay so pinned controls are covered while confirmation is active.
+  - `KeyVoxSpeakSheetView.swift` owns the shared shell, the scene list (Speak's own scenes, the Speak Anywhere steps as `Scene.speakAnywhere`, and the paste scene), the `IntroPresentation` presets built from the Speak Anywhere steps the device shows with the paste scene before Try It, pager state, the app's yellow `AppPageIndicator` page dots in place of the system page dots (shown when more than one page is displayed; tapping a dot jumps to that page), pinned bottom CTA area (which ends a sheet on the Try It page with a Speak Anywhere button), unlock action, restore action, mode-specific chrome, and sheet-level download confirmation overlay so pinned controls are covered while confirmation is active. It pages through `ShortcutSetupPagingView`, the shortcut guide's pager, which does not clip its pages: every page stops above the dots and the button, and a shortcut video starts as far down the sheet as the guide's navigation bar is tall and runs on behind the dots and the button to the bottom of the sheet, so it sits and ends exactly as in the dictation shortcut guide's sheet. For that height the sheet carries the guide's own navigation bar (`shortcutSetupNavigationBar`), empty and unseen, and lays its content out up to the top of the sheet as if the bar were not there, so its own pages and its close button stay where they were. A sheet that includes the Speak Anywhere steps marks itself as a Speak Anywhere setup on screen.
+  - `KeyVoxSpeakSheetView+SpeakAnywhere.swift` resolves the bottom button's action on a Speak Anywhere step through `SpeakAnywhereSetupFlowRules` and runs Add Shortcut and Open Settings through the sheet's `SpeakAnywhereSetupController`; a step that ends the sheet, as Try It does, shows the sheet's finishing button.
   - `KeyVoxSpeakSceneAView.swift`, `KeyVoxSpeakSceneBView.swift`, and `KeyVoxSpeakSceneCView.swift` own the intro and setup pages, matching the onboarding-scene split pattern. Scene B's header puts the Speak icon beside the title while the title and subtitle each fit on one line there, and above it otherwise. Scene C requests setup downloads through the sheet-owned confirmation path instead of starting downloads directly.
   - `KeyVoxSpeakPageTitleTextSize.swift` caps how far the Speak pages' large titles grow with the person's text size, so a title word never breaks across lines; other text keeps growing.
-  - `KeyVoxSpeakPasteSceneView.swift` owns the paste page that shows how to set Paste from Other Apps to Allow, with the `PasteFromOtherApps` looping video (its aspect ratio lives in one named constant), a placeholder card until the video is ready, and the translated caption when `SetupVideoCaption.isShown`. The sheet owns its Open Settings action and switches the button to the flow's finishing action after the person returns from Settings.
-  - `KeyVoxSpeakFasterSceneView.swift` owns the page that tells people who already set up Speak that it is now much faster.
+  - `KeyVoxSpeakPasteSceneView.swift` owns the paste page that shows how to set Paste from Other Apps to Allow, with the `PasteFromOtherApps` looping video (its aspect ratio lives in one named constant), a placeholder card until the video is ready, and the translated caption when `SetupVideoCaption.isShown`. The sheet owns its Open Settings action and, after the person returns from Settings, switches the button to Next where a page follows the paste page and to the flow's finishing action where it is last.
+  - `KeyVoxSpeakFasterSceneView.swift` owns the page that tells people who already set up Speak that it is now much faster and works anywhere, which leads into the Speak Anywhere steps.
   - `KeyVoxSpeakUnlockScene.swift` owns the shared unlock-mode scene model so unlock copy and CTA rules stay centralized across wrappers.
   - `KeyVoxSpeakInstallCardView.swift` owns the shared PocketTTS setup card used by scene C, including shared-model install, featured-voice install, progress, and repair actions, in one card with a full-width action button at the bottom. It requests a combined engine-plus-voice confirmation only when the shared Speak engine is missing, otherwise it requests the voice-only confirmation.
   - `KeyVoxSpeakIntroSheetView.swift` is the thin post-onboarding intro wrapper around the shared sheet.
@@ -1923,10 +1999,13 @@ Packages/
   - Release-facing `Dictation Model` section, provider selection, per-model install actions, and not-installed size labels.
   - Attaches the Language section beneath the model card: Whisper uses the shared model catalog for its picker, while Parakeet remains visible as Auto Detect with FAQ guidance because it has no native forced-language selection.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView.swift`
-  - KeyVox Speak settings screen opened from the KeyVox Speak row: Speak Timeout, then the KeyVox Speak engine and voices card.
+  - KeyVox Speak settings screen opened from the KeyVox Speak row: the card with the Speak Timeout and the Speak Anywhere row, then the KeyVox Speak engine and voices card.
+  - Owns the full-screen Speak Anywhere setup presentation, blocks the app review request while it shows, and defers the automatic KeyVox Vibes and KeyVox Speak introductions when it opens and when the app comes back to it.
   - Stops voice previews when the card collapses or the screen goes away, and expands the card when the shared Speak engine becomes ready.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView+Timeout.swift`
-  - Speak Timeout card.
+  - The Speak settings card: the Speak Timeout, then, under a divider, the Speak Anywhere row, the way the Dictation settings card holds the Dictation Shortcut row.
+- `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView+SpeakAnywhere.swift`
+  - The Speak Anywhere row, with the Speak mark and a Set Up button that opens the Speak Anywhere steps, and the deferral of automatic feature introductions while they show.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView+Voices.swift`
   - Release-facing `KeyVox Speak` section for PocketTTS runtime install state, per-voice install actions, voice previews, playback voice selection, and the `KeyVox Speak Unlimited` unlock row placed beneath the model section, including the shared installed-voice picker menu.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsCopy.swift`
@@ -2194,6 +2273,7 @@ Packages/
   - Applies the display's row spacing, key-grid height, and top-row toolbar button height from `KeyboardKeysMode`, scaled by the Display Zoom it is given, and shrinks the toolbar's row, the space under it, the top and bottom padding, the emoji search's field and results and the gaps around them, and the toolbar buttons' icons by the same zoom, handing the zoom's size scale to the emoji page, search field, search results, and key grid.
 - `KeyVox Keyboard/Views/Components/KeyboardSpeakButton.swift`
   - Keyboard speak control used for copied-text playback transport in the top-row accessory area.
+  - Shows the Speak mark from the app's shared `speak-mark` asset, rasterized and tinted to the key's label color before display the way the Vibes key draws its logo, and redrawn only when its pixel size or color changes.
 - `KeyVox Keyboard/Views/Components/KeyboardVibesButton.swift`
   - Keyboard Vibes selector key used in the top-row accessory area.
   - Displays the selected/current Vibe label and the active/editable status tint for the latest insertion while following the normal key palette/pressed outline behavior.

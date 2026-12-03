@@ -34,11 +34,6 @@ extension HomeTabView {
                 Circle()
                     .fill(Color.yellow)
 
-                TTSTransportProgressRing(
-                    playbackProgress: ttsManager.playbackProgressModel,
-                    isVisible: showsTTSTransportProgressRing
-                )
-
                 Image(systemName: ttsTransportSymbolName)
                     .font(.system(size: 22, weight: ttsTransportSymbolWeight))
                     .foregroundStyle(.black)
@@ -90,10 +85,6 @@ extension HomeTabView {
             return .green
         }
         return .blue
-    }
-
-    var showsTTSTransportProgressRing: Bool {
-        ttsManager.state == .playing && !ttsManager.isReplayingCachedPlayback
     }
 
     var ttsTransportSymbolName: String {
