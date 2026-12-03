@@ -358,6 +358,41 @@
         }
       }
     },
+    "Reads text aloud with KeyVox Speak without opening the app." : {
+      "comment" : "Description of the Speak Anywhere action in the Shortcuts app. Speak Anywhere and KeyVox Speak are brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liest Text mit KeyVox Speak vor, ohne die App zu öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lee texto en voz alta con KeyVox Speak sin abrir la app."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lee texto en voz alta con KeyVox Speak sin abrir la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lit du texte à voix haute avec KeyVox Speak sans ouvrir l’app."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lit du texte à voix haute avec KeyVox Speak sans ouvrir l’app."
+          }
+        }
+      }
+    },
     "Reset Learned Words in %@?" : {
       "comment" : "Title of the confirmation shown before clearing the words the KeyVox keyboard has learned in one language. The placeholder is the language's name, such as English.",
       "localizations" : {
@@ -529,6 +564,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Saisie par glissement"
+          }
+        }
+      }
+    },
+    "Text" : {
+      "comment" : "Title of the Speak Anywhere action's input in the Shortcuts app: the text to read aloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte"
           }
         }
       }
@@ -12310,39 +12380,8 @@
       "shouldTranslate" : false
     },
     "Speak Anywhere" : {
-      "comment" : "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak überall"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak en cualquier lugar"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak en cualquier lugar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak partout"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Speak partout"
-          }
-        }
-      }
+      "comment" : "Title of the KeyVox Speak page listing the ways to start Speak. Speak Anywhere is a brand name and stays in English.",
+      "shouldTranslate" : false
     },
     "Speak Copied Text" : {
       "comment" : "Title of the Home tab card that reads copied text aloud with KeyVox Speak.",
@@ -13008,40 +13047,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Démarre ou arrête la dictée KeyVox sans ouvrir l’app."
-          }
-        }
-      }
-    },
-    "Starts the KeyVox copied-text speech route." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Startet das Vorlesen von kopiertem Text in KeyVox."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inicia la lectura en voz alta del texto copiado con KeyVox."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inicia la lectura en voz alta del texto copiado con KeyVox."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lance la lecture KeyVox du texte copié."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lance la lecture KeyVox du texte copié."
           }
         }
       }
