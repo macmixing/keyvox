@@ -12,7 +12,7 @@ struct SpeakAnywhereTryItView: View {
     }
 
     /// Speak only speaks English, so the passage is the same in every language.
-    private static let passage = "Welcome to KeyVox Speak. Copy text and hear it speak within seconds, wherever you are."
+    private static let passage = "Welcome to KeyVox Speak! Copy text and hear it speak, within seconds, wherever you are."
 
     let isActive: Bool
 
