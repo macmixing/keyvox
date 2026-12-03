@@ -25,14 +25,10 @@ struct ShortcutSpeakCoordinatorTests {
         #expect(harness.handedOffRequests.isEmpty)
     }
 
-    @Test func onlyRunsThatPlayWithoutTheAppAreCountedAsPlayed() async {
+    @Test func runsThatPlayWithoutTheAppAreCountedAsPlayed() async {
         let harness = Harness()
         #expect(harness.coordinator.playedRunCount == 0)
 
-        _ = await harness.coordinator.speak(text: nil)
-        harness.canStartNewSpeak = false
-        _ = await harness.coordinator.speak(text: "Hello")
-        harness.canStartNewSpeak = true
         harness.isStartingCommand = true
         _ = await harness.coordinator.speak(text: "Hello")
         harness.isStartingCommand = false
@@ -48,6 +44,43 @@ struct ShortcutSpeakCoordinatorTests {
         harness.otherRequestText = "Hello"
         _ = await harness.coordinator.speak(text: "Hello")
         #expect(harness.coordinator.playedRunCount == 2)
+    }
+
+    @Test func aRunWithoutTextIsCountedOnceTheAppPlaysIt() async {
+        let harness = Harness()
+        harness.steps = [(false, .idle), (false, .idle), (false, .preparing), (false, .playing)]
+
+        let outcome = await harness.coordinator.speak(text: nil)
+        await harness.coordinator.handedOffRunWatch?.value
+
+        #expect(outcome == .needsApp)
+        #expect(harness.coordinator.playedRunCount == 1)
+    }
+
+    @Test func aRunHandedToTheAppThatNeverPlaysIsNotCounted() async {
+        let harness = Harness()
+        harness.canStartNewSpeak = false
+        harness.steps = [(false, .idle)]
+
+        _ = await harness.coordinator.speak(text: "Hello")
+        await harness.coordinator.handedOffRunWatch?.value
+
+        #expect(harness.coordinator.playedRunCount == 0)
+    }
+
+    @Test func playbackAlreadyRunningWhenARunIsHandedOverIsNotTakenForIt() async {
+        let harness = Harness()
+        harness.steps = [(false, .playing)]
+
+        _ = await harness.coordinator.speak(text: nil)
+        await harness.coordinator.handedOffRunWatch?.value
+        #expect(harness.coordinator.playedRunCount == 0)
+
+        // The app stops what was playing and then plays the run.
+        harness.steps = [(false, .playing), (false, .idle), (false, .preparing), (false, .playing)]
+        _ = await harness.coordinator.speak(text: nil)
+        await harness.coordinator.handedOffRunWatch?.value
+        #expect(harness.coordinator.playedRunCount == 1)
     }
 
     @Test func textGoesToTheAppWhenSpeakCannotStartANewSpeak() async {

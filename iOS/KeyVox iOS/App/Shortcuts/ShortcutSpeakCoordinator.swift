@@ -40,9 +40,11 @@ final class ShortcutSpeakCoordinator: ObservableObject {
     private static let playbackStartTimeout: Duration = .seconds(30)
     private static let pollInterval: Duration = .milliseconds(100)
 
-    /// How many runs of the shortcut have started playing without the app since launch, so a
-    /// screen that asks someone to try the shortcut can tell when it worked.
+    /// How many runs of the action have led to Speak playing since launch, with or without the
+    /// app, so a screen that asks someone to try the shortcut can tell when it worked.
     @Published private(set) var playedRunCount = 0
+    /// Waits for the app to play the latest run handed to it.
+    private(set) var handedOffRunWatch: Task<Void, Never>?
 
     private let canStartNewSpeak: @MainActor () -> Bool
     private let isStartingCommand: @MainActor () -> Bool
@@ -74,6 +76,7 @@ final class ShortcutSpeakCoordinator: ObservableObject {
         let trimmedText = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmedText.isEmpty == false else {
             handOffToApp(nil)
+            countHandedOffRunOncePlaying()
             return .needsApp
         }
 
@@ -87,6 +90,7 @@ final class ShortcutSpeakCoordinator: ObservableObject {
         )
         guard canStartNewSpeak() else {
             handOffToApp(request)
+            countHandedOffRunOncePlaying()
             return .needsApp
         }
 
@@ -98,6 +102,31 @@ final class ShortcutSpeakCoordinator: ObservableObject {
             playedRunCount += 1
         }
         return outcome
+    }
+
+    /// The action has to return for the app to come to the front, so a run handed to the app is
+    /// watched from here: it counts once Speak starts playing something it was not already
+    /// playing when the run was handed over. A run the app cannot play never counts.
+    private func countHandedOffRunOncePlaying() {
+        let playbackAtHandOff = playback()
+        handedOffRunWatch?.cancel()
+        handedOffRunWatch = Task { @MainActor [weak self] in
+            var waited: Duration = .zero
+            var hasLeftPlaybackAtHandOff = playbackAtHandOff.state != .playing
+            while waited < Self.playbackStartTimeout, Task.isCancelled == false {
+                guard let self else { return }
+                let current = playback()
+                if current.state != .playing || current.activeRequestID != playbackAtHandOff.activeRequestID {
+                    hasLeftPlaybackAtHandOff = true
+                }
+                if hasLeftPlaybackAtHandOff, current.state == .playing {
+                    playedRunCount += 1
+                    return
+                }
+                await sleep(Self.pollInterval)
+                waited += Self.pollInterval
+            }
+        }
     }
 
     /// An audio playback action has to stay running until its audio plays, or the system ends
