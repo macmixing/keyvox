@@ -51,7 +51,6 @@ struct TTSPlaybackCoordinatorLiveSeekTests {
 
         #expect(requiredRunway >= coordinator.activeRequiredStartSampleCount)
         #expect(requiredRunway >= coordinator.activeSilentStartSampleCount)
-        #expect(requiredRunway >= coordinator.latestComputeRunwaySampleCount)
         #expect(coordinator.liveSeekableEndSampleOffset == generatedSampleCount - requiredRunway)
         #expect(coordinator.liveSeekTimeline?.seekableEndSampleCount == generatedSampleCount - requiredRunway)
 

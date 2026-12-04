@@ -6,14 +6,14 @@ import Foundation
 /// so the start rule's guarantee that audio arrives before playback reaches it still holds after
 /// the seek.
 enum TTSLiveSeekPolicy {
-    /// The audio that has to stay ahead of the playhead: the compute runway the latest measured
-    /// frame asks for, and never less than what playback started on.
+    /// The audio that has to stay ahead of the playhead: what playback started on. Playback kept
+    /// up from that lead with the whole request still to generate, so the same lead holds for the
+    /// less that is left after a seek.
     static func requiredRunwaySampleCount(
-        latestComputeRunwaySampleCount: Int,
         activeRequiredStartSampleCount: Int,
         activeSilentStartSampleCount: Int
     ) -> Int {
-        max(0, latestComputeRunwaySampleCount, activeRequiredStartSampleCount, activeSilentStartSampleCount)
+        max(0, activeRequiredStartSampleCount, activeSilentStartSampleCount)
     }
 
     /// The furthest sample a forward seek may reach: the generated audio less the required runway,
