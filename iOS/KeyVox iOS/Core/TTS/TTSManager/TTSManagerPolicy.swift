@@ -22,4 +22,16 @@ enum TTSManagerPolicy {
             return false
         }
     }
+
+    /// Saved audio can be shared while it belongs to the Speak on show: either nothing is active,
+    /// or the active request is the one the audio was saved from. While a new Speak is still being
+    /// generated, the audio saved from the one before it is not the one on show.
+    static func canShareSavedPlayback(
+        hasReplayablePlayback: Bool,
+        activeRequestID: UUID?,
+        savedRequestID: UUID?
+    ) -> Bool {
+        guard hasReplayablePlayback, let savedRequestID else { return false }
+        return activeRequestID == nil || activeRequestID == savedRequestID
+    }
 }

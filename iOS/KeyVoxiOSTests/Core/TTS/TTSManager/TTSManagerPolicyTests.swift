@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import KeyVox_iOS
 
@@ -19,5 +20,45 @@ struct TTSManagerPolicyTests {
         #expect(TTSManagerPolicy.isActive(.idle) == false)
         #expect(TTSManagerPolicy.isActive(.finished) == false)
         #expect(TTSManagerPolicy.isActive(.error) == false)
+    }
+
+    @Test func savedPlaybackIsShareableOnlyForTheSpeakOnShow() {
+        let savedRequestID = UUID()
+
+        #expect(
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: nil,
+                savedRequestID: savedRequestID
+            )
+        )
+        #expect(
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: savedRequestID,
+                savedRequestID: savedRequestID
+            )
+        )
+        #expect(
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: UUID(),
+                savedRequestID: savedRequestID
+            ) == false
+        )
+        #expect(
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: false,
+                activeRequestID: nil,
+                savedRequestID: savedRequestID
+            ) == false
+        )
+        #expect(
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: nil,
+                savedRequestID: nil
+            ) == false
+        )
     }
 }
