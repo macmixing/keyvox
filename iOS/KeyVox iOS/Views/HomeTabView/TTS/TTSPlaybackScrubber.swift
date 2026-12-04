@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Speak's one playback bar, for live and replay playback alike. Only a drag that starts on the
 /// thumb seeks, and the thumb follows the finger from where it was; a tap, or a drag that starts
-/// anywhere else on the bar, leaves playback where it is and scrolls the page. A drag reaches back
-/// anywhere in the audio generated so far and forward only to the seekable end, and a released drag
-/// holds the thumb where it was dropped until playback reports reaching it. A scrub released at a
-/// new position gives one light haptic.
+/// anywhere else on the bar, leaves playback where it is and goes to what is behind the bar. A drag
+/// reaches back anywhere in the audio generated so far and forward only to the seekable end, and a
+/// released drag holds the thumb where it was dropped until playback reports reaching it. A scrub
+/// released at a new position gives one light haptic.
 struct TTSPlaybackScrubber: View {
     /// Where playback stands, in seconds. Replay has all its audio generated and reachable.
     struct Position: Equatable {
@@ -59,8 +59,8 @@ struct TTSPlaybackScrubber: View {
                     generated: position.generatedSeconds
                 )
                 .animation(.easeOut(duration: 0.25), value: position.totalSeconds)
-                // Only the thumb takes touches, so a scroll that starts anywhere else on the bar
-                // scrolls the page.
+                // Only the thumb takes touches, so a touch anywhere else on the bar goes to what is
+                // behind it, such as the Home page's scroll.
                 .contentShape(
                     Rectangle()
                         .size(width: thumbDiameter, height: thumbDiameter)
