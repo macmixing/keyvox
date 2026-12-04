@@ -126,6 +126,7 @@ iOS/
 │   │   │   └── KeyboardTypingLanguageSelection.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakIntroController.swift
+│   │   │   ├── TTSAudioShareController.swift
 │   │   │   └── TTSPurchaseController.swift
 │   │   ├── Promotions/
 │   │   │   ├── IOSPromotionFact.swift
@@ -274,10 +275,13 @@ iOS/
 │   │   │   ├── TTSEngine.swift
 │   │   │   ├── TTSPreviewPlayer.swift
 │   │   │   ├── TTSReplayCache.swift
+│   │   │   ├── TTSShareableAudio.swift
+│   │   │   ├── TTSShareableAudioFile.swift
 │   │   │   ├── TTSSystemPlaybackController.swift
 │   │   │   ├── TTSManager/
 │   │   │   │   ├── TTSManager.swift
 │   │   │   │   ├── TTSManager+AppLifecycle.swift
+│   │   │   │   ├── TTSManager+AudioSharing.swift
 │   │   │   │   ├── TTSManager+BackgroundSpeedLoss.swift
 │   │   │   │   ├── TTSManager+Loudness.swift
 │   │   │   │   ├── TTSManager+Playback.swift
@@ -435,6 +439,7 @@ iOS/
 │   │   │   ├── ModelUpdatePrompt.swift
 │   │   │   ├── NativeActivityIndicator.swift
 │   │   │   ├── PlaybackVoicePickerMenu.swift
+│   │   │   ├── ShareSheetPresenter.swift
 │   │   │   └── SpeakMark/
 │   │   │       ├── SpeakMarkBodyShape.swift
 │   │   │       ├── SpeakMarkGeometry.swift
@@ -471,8 +476,10 @@ iOS/
 │   │   │       ├── HomeTabView+TTS.swift
 │   │   │       ├── HomeTabView+TTSPresentation.swift
 │   │   │       ├── HomeTabView+TTSReader.swift
+│   │   │       ├── HomeTabView+TTSShare.swift
 │   │   │       ├── HomeTabView+TTSTranscript.swift
 │   │   │       ├── HomeTabView+TTSTransport.swift
+│   │   │       ├── TTSCardHeaderLayout.swift
 │   │   │       ├── TTSLiveProgressScrubber.swift
 │   │   │       ├── TTSPlaybackRow.swift
 │   │   │       ├── TTSPlaybackScrubber.swift
@@ -480,6 +487,7 @@ iOS/
 │   │   │       ├── TTSReplayProgressScrubber.swift
 │   │   │       ├── TTSScrubSettling.swift
 │   │   │       ├── TTSScrubberTrack.swift
+│   │   │       ├── TTSShareAudioButton.swift
 │   │   │       └── TTSTransportButton.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakFasterSceneView.swift
@@ -893,6 +901,7 @@ iOS/
 │   │   │   │   └── TTSSeekTransitionTests.swift
 │   │   │   ├── PocketTTSEngineTests.swift
 │   │   │   ├── TTSPlaybackCoordinatorBufferingPolicyTests.swift
+│   │   │   ├── TTSShareableAudioFileTests.swift
 │   │   │   └── TTSSystemPlaybackTests.swift
 │   │   └── Transcription/
 │   │       └── TranscriptionManagerTests.swift
@@ -1358,6 +1367,8 @@ Packages/
 - `KeyVox iOS/App/KeyVoxSpeak/TTSPurchaseController.swift`
   - App-owned one-time unlock and daily-usage owner for copied-text playback.
   - Loads the placeholder StoreKit non-consumable product, owns purchase and restore flows, caches last-known unlock state, tracks two free new speaks per local day, and exposes the shared unlock-sheet presentation state.
+- `KeyVox iOS/App/KeyVoxSpeak/TTSAudioShareController.swift`
+  - Share state for a saved Speak's audio: makes the file off the main thread through `TTSShareableAudioFile`, publishes that it is preparing, and hands the file's location to the share sheet, which clears it when it closes. A file that could not be made gives the warning haptic and shows no sheet.
 - `KeyVox iOS/App/KeyVoxVibes/KeyVoxVibesIntroController.swift`
   - App-owned cold-launch intro owner for the KeyVox Vibes presentation flow.
   - Mirrors the KeyVox Speak deferred-launch pattern, refuses to present over onboarding, return-to-host, or recording launches, and can reserve a usage-only scene path for future help entry points.
@@ -1739,10 +1750,15 @@ Packages/
   - `TTSManager+BackgroundSpeedLoss.swift` handles a synthesis that falls back partway to the app's runtime: playback follows the in-app rules from there, and already in the background, started playback that is not background safe pauses and playback that has not started waits for the app; it returns the compute mode the rest of the request runs in.
   - Honors the development-only force-regeneration flag so matching copied text can regenerate instead of reusing the replay cache during debugging.
   - `TTSManager+Loudness.swift` passes on the playback coordinator's loudness reading for views that move with the voice, which read it only while they are on screen.
+  - `TTSManager+AudioSharing.swift` says whether the Speak on show has all of its audio rendered and saved, by `TTSManagerPolicy.canShareSavedPlayback`, and hands that audio out as a `TTSShareableAudio`. While a new Speak is still being generated, the audio saved from the one before it is not shareable.
 - `KeyVox iOS/Core/TTS/TTSSystemPlaybackController.swift`
   - Public `MediaPlayer` integration owner for lock screen and Control Center now-playing metadata, replay scrubber command exposure, and remote transport command wiring.
 - `KeyVox iOS/Core/TTS/TTSReplayCache.swift`
   - Persistence layer for the last replayable rendered playback and paused replay sample offsets.
+- `KeyVox iOS/Core/TTS/TTSShareableAudio.swift`
+  - The audio of a saved Speak, all of it rendered: one channel of samples and their rate, with the voice's name and the time the Speak was made, which its file is named after.
+- `KeyVox iOS/Core/TTS/TTSShareableAudioFile.swift`
+  - Makes the file a saved Speak is shared as: an M4A at the AAC encoder's highest bit rate for one channel at Speak's sample rate. The file is named after the brand, the voice as the person sees it, and the time the Speak was made, written the same way in every language and region. There is one file, in the temporary directory, and each share replaces it; a write that fails leaves no file behind.
 - `KeyVox iOS/Core/TTS/TTSPreviewPlayer.swift`
   - Shared bundled-preview playback owner used by both the KeyVox Speak settings screen's voice previews and the KeyVox Speak intro demo.
 - `KeyVox iOS/Core/TTS/AudioModeCoordinator.swift`
@@ -1936,11 +1952,14 @@ Packages/
   - `KeyVox iOS/Views/Components/App/AppTranscriptSurface.swift` is that box's surface, a rounded cut-out filled with `AppTheme.screenBackground`, which the Latest Transcription card's empty and processing states also use.
   - `KeyVox iOS/Views/Components/App/AppRoundIconButton.swift` is a round icon-only button in the secondary button colors (`AppTheme.secondaryButtonFill` and `secondaryButtonStroke`, which `AppActionButton` also draws its secondary style with), with a tap area larger than its circle.
   - `KeyVox iOS/Views/Components/App/ScrollBottomHold.swift` keeps an `AppScrollScreen` still while held content gets shorter: it adds the lost height after the end of the content, only as much as keeps the screen from moving, and gives it back as the screen scrolls up or the held content grows; the held content takes its height from it, so both change in the same update.
-  - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, and loading-spinner handoff, and presents the Speak reader as a full-screen cover, which it closes when there is no transcript left.
+  - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, and loading-spinner handoff, and presents the Speak reader as a full-screen cover, which it closes when there is no transcript left. The card's header is two rows: the title and the controls in a `TTSCardHeaderLayout`, then the voice with the share button at the trailing edge, drawn over the row so it adds no height.
+  - `TTS/TTSCardHeaderLayout.swift` lays out the header's top row: the controls keep the width they ask for at the trailing edge and the title takes the rest; a title taller than the controls starts level with their top, and a shorter one is centered beside them.
+  - `TTS/HomeTabView+TTSShare.swift` shows the share button once `TTSManager.hasShareablePlayback` is true and hands the saved audio to Home's `TTSAudioShareController` on a tap.
+  - `TTS/TTSShareAudioButton.swift` draws the share button: a plain icon at its trailing edge that gives way to a spinner while the file is being made, with a tap area as wide as a round Speak control, reaching up to the controls above its row and down to the playback row below it without taking up that room.
   - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, and the Speak card's `AppTranscriptBox`, whose Full Screen button opens the Speak reader and whose Close button collapses the transcript.
   - `TTS/HomeTabView+TTSReader.swift` builds the Speak reader for the current transcript and hands it the Speak card's own transport button, playback row, and preparation progress slot for its dock.
   - `TTS/HomeTabView+TTSTransport.swift` owns the transport button's symbol, badge state, and action, replay and live scrubber gating, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state; it builds `TTSTransportButton` and `TTSPlaybackRow` from them.
-  - `TTS/TTSTransportButton.swift` draws the round transport button with its check mark badge, and `TTS/TTSPlaybackRow.swift` draws the row under Speak's title: the playback bar while playback can be scrubbed, otherwise the status line with its percentage or the warning in its place, led in the Speak card and centered in the Speak reader's dock. The Speak card and the Speak reader's dock both show them.
+  - `TTS/TTSTransportButton.swift` draws the round transport button with its check mark badge and holds the diameter of Speak's round controls, and `TTS/TTSPlaybackRow.swift` draws the row under Speak's title: the playback bar while playback can be scrubbed, otherwise the status line with its percentage or the warning in its place, led in the Speak card and centered in the Speak reader's dock. The Speak card and the Speak reader's dock both show them.
   - `TTS/HomeTabView+TTSPresentation.swift` owns preparation presentation state, the preparation progress slot the Speak card and the Speak reader's dock both show, loading-spinner/progress thresholds, warm-runtime indicator state, button titles, shared installed-voice selection binding, the hidden Home voice-picker shortcut, the unlock-title fallback, the question-mark KeyVox Speak help presentation selection, and Home-scoped TTS actions.
   - `TTS/TTSScrubSettling.swift` holds the one tolerance for a released scrub: the bar holds the dropped position until playback reports a position within it, so a seek that lands a moment later never shows the old position in between, and a scrub released within it of where it began has not moved to a new position.
   - `TTS/TTSPlaybackScrubber.swift` is Speak's one playback bar for live and replay playback: it owns the drag, which seeks only when it starts on the thumb, moves the thumb with the finger from where it was, and is held at the seekable end, while a tap, or a drag that starts elsewhere on the bar, leaves playback where it is: only the thumb takes touches, so a scroll that starts elsewhere on the bar on the Home card scrolls Home; it also owns the hand-back after release, the one light haptic for a scrub released at a new position, and the time labels; `TTS/TTSScrubberTrack.swift` draws its played fill, the lighter generated fill, and the thumb, easing to a new total length.
@@ -1977,6 +1996,8 @@ Packages/
   - `SpeakReaderCopy.swift` holds the reader's wording.
 - `KeyVox iOS/Views/Components/SpeakMark/`
   - The Speak mark drawn in code on its 100-unit square (`SpeakMarkGeometry.swift`): `SpeakMarkBodyShape.swift` is the speaker, `SpeakMarkWaveShape.swift` is the wave, whose rises and dips scale with an animatable amplitude around the line it rests on while its ends and thickness stay put, and `SpeakMarkView.swift` puts them together. At amplitude 1 it is the mark as drawn in the `speak-mark` asset. `SpeakMarkVoiceView.swift` moves the mark with a voice: while the voice is live, a `TimelineView` reads its level once a frame and the wave and the mark's glow ease to it, easing in from the resting shape over the voice's first moments rather than jumping to its first level; when the voice stops they ease back to the resting shape, and nothing is read.
+- `KeyVox iOS/Views/Components/ShareSheetPresenter.swift`
+  - Shows the system share sheet for a file once its binding holds one, and clears the binding when the sheet closes. The sheet opens over whatever is on screen and points at the view itself, which is what an iPad shows it beside; the Speak card places it under the share button. A file that arrives while the view is off screen is dropped.
 - `KeyVox iOS/Views/Components/NativeActivityIndicator.swift`
   - UIKit-backed spinner used when SwiftUI's default progress presentation is not visually centered enough for fixed-size controls.
 - `KeyVox iOS/Views/ThirdPartyNoticesView.swift`
