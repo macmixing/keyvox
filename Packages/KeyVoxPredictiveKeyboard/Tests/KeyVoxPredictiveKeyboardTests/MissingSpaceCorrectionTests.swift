@@ -54,6 +54,20 @@ final class MissingSpaceCorrectionTests: XCTestCase {
         XCTAssertEqual(try autocorrectionWithSpaceBar(typing: "itvactually"), "it actually")
     }
 
+    func testRecordedTapBesideSpaceBarSplits() throws {
+        XCTAssertEqual(
+            try autocorrectionWithSpaceBar(typing: "does not change the word tonthe", recordingTaps: true),
+            "to the"
+        )
+    }
+
+    func testRecordedTapFarFromSpaceBarIsNotReadAsSpace() throws {
+        XCTAssertNotEqual(
+            try autocorrectionWithSpaceBar(typing: "does not change the word tokthe", recordingTaps: true),
+            "to the"
+        )
+    }
+
     /// The space-bar replacement for the last typed word, lowercased, with each letter
     /// tapped at its key's center.
     private func autocorrection(typing text: String) throws -> String? {
@@ -62,8 +76,10 @@ final class MissingSpaceCorrectionTests: XCTestCase {
     }
 
     /// The same on the KeyVox letter page, with the engine told where the space bar is, as the
-    /// keyboard tells it.
-    private func autocorrectionWithSpaceBar(typing text: String) throws -> String? {
+    /// keyboard tells it. With `recordingTaps`, the session records a tap at the center of each
+    /// letter's key as it is typed, as the keyboard records touches; otherwise the engine aims at
+    /// the key centers itself.
+    private func autocorrectionWithSpaceBar(typing text: String, recordingTaps: Bool = false) throws -> String? {
         let engine = try PredictiveEngine(language: .english)
         let layout = KeyboardLayoutModel(language: engine.language)
         let computer = PredictionComputer(engine: engine)
@@ -72,7 +88,17 @@ final class MissingSpaceCorrectionTests: XCTestCase {
             spaceBars: layout.spaceBarFrames,
             keyboardSize: layout.keyboardSize
         )
-        let request = PredictiveTypingSession(language: .english).request(textBeforeCursor: text)
+        let session = PredictiveTypingSession(language: .english)
+        if recordingTaps {
+            var typed = ""
+            for character in text {
+                typed.append(character)
+                guard let center = layout.center(of: character) else { continue }
+                session.recordTap(at: center, textBeforeCursor: typed)
+            }
+        }
+        let request = session.request(textBeforeCursor: text)
+        XCTAssertEqual(request.touches.count, recordingTaps ? request.currentWord.count : 0)
         return try computer.compute(request).autocorrection?.lowercased()
     }
 }
