@@ -387,6 +387,96 @@ struct CloudSyncCoordinatorTests {
         #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.listFormattingEnabled) as? Bool == false)
     }
 
+    @Test(arguments: SpeakReaderLookPreset.allCases)
+    func localSpeakReaderLookChangePushesCloud(_ preset: SpeakReaderLookPreset) async throws {
+        let now = makeDate(year: 2026, month: 12, day: 3, hour: 9)
+        let harness = try makeHarness(now: now)
+        defer { harness.cleanup() }
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+
+        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        try await waitUntil { harness.cloudStore.object(forKey: preset.modifiedAtKey) as? Date == now }
+
+        #expect(harness.cloudStore.object(forKey: preset.valueKey) as? String == preset.localRawValue)
+        #expect(harness.defaults.object(forKey: preset.localModifiedAtKey) as? Date == now)
+    }
+
+    @Test(arguments: SpeakReaderLookPreset.allCases)
+    func newerCloudSpeakReaderLookWinsAtLaunch(_ preset: SpeakReaderLookPreset) async throws {
+        let localDate = makeDate(year: 2026, month: 12, day: 1, hour: 9)
+        let remoteDate = makeDate(year: 2026, month: 12, day: 2, hour: 9)
+        let harness = try makeHarness(now: remoteDate)
+        defer { harness.cleanup() }
+        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        harness.defaults.set(localDate, forKey: preset.localModifiedAtKey)
+        harness.cloudStore.seedValue(preset.remoteRawValue, forKey: preset.valueKey)
+        harness.cloudStore.seedValue(remoteDate, forKey: preset.modifiedAtKey)
+        harness.cloudStore.resetSetCounts()
+
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+
+        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.remoteRawValue)
+        #expect(harness.defaults.object(forKey: preset.localModifiedAtKey) as? Date == remoteDate)
+        #expect(harness.cloudStore.setCount(forKey: preset.valueKey) == 0)
+    }
+
+    @Test(arguments: SpeakReaderLookPreset.allCases)
+    func newerLocalSpeakReaderLookWinsAtLaunch(_ preset: SpeakReaderLookPreset) async throws {
+        let localDate = makeDate(year: 2026, month: 12, day: 2, hour: 9)
+        let remoteDate = makeDate(year: 2026, month: 12, day: 1, hour: 9)
+        let harness = try makeHarness(now: localDate)
+        defer { harness.cleanup() }
+        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        harness.defaults.set(localDate, forKey: preset.localModifiedAtKey)
+        harness.cloudStore.seedValue(preset.remoteRawValue, forKey: preset.valueKey)
+        harness.cloudStore.seedValue(remoteDate, forKey: preset.modifiedAtKey)
+
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+
+        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.localRawValue)
+        #expect(harness.cloudStore.object(forKey: preset.valueKey) as? String == preset.localRawValue)
+        #expect(harness.cloudStore.object(forKey: preset.modifiedAtKey) as? Date == localDate)
+    }
+
+    @Test(arguments: SpeakReaderLookPreset.allCases)
+    func externalSpeakReaderLookChangeAppliesLocally(_ preset: SpeakReaderLookPreset) async throws {
+        let remoteDate = makeDate(year: 2026, month: 12, day: 3, hour: 10)
+        let harness = try makeHarness(now: remoteDate)
+        defer { harness.cleanup() }
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+
+        harness.cloudStore.seedValue(preset.remoteRawValue, forKey: preset.valueKey)
+        harness.cloudStore.seedValue(remoteDate, forKey: preset.modifiedAtKey)
+        harness.cloudStore.resetSetCounts()
+        coordinator.processExternalChanges(for: [preset.valueKey, preset.modifiedAtKey])
+
+        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.remoteRawValue)
+        #expect(harness.defaults.object(forKey: preset.localModifiedAtKey) as? Date == remoteDate)
+        #expect(harness.cloudStore.setCount(forKey: preset.valueKey) == 0)
+    }
+
+    @Test(arguments: SpeakReaderLookPreset.allCases)
+    func unknownRemoteSpeakReaderLookFallsBackToDefault(_ preset: SpeakReaderLookPreset) async throws {
+        let localDate = makeDate(year: 2026, month: 12, day: 1, hour: 9)
+        let remoteDate = makeDate(year: 2026, month: 12, day: 3, hour: 11)
+        let harness = try makeHarness(now: remoteDate)
+        defer { harness.cleanup() }
+        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        harness.defaults.set(localDate, forKey: preset.localModifiedAtKey)
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+
+        harness.cloudStore.seedValue("not-a-preset", forKey: preset.valueKey)
+        harness.cloudStore.seedValue(remoteDate, forKey: preset.modifiedAtKey)
+        coordinator.processExternalChanges(for: [preset.valueKey, preset.modifiedAtKey])
+
+        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.defaultRawValue)
+    }
+
     @Test func emptyEverywhereBootstrapDoesNothing() async throws {
         let harness = try makeHarness(now: makeDate(year: 2026, month: 3, day: 12, hour: 15))
         defer { harness.cleanup() }
@@ -411,6 +501,7 @@ struct CloudSyncCoordinatorTests {
             ubiquitousStore: harness.cloudStore,
             notificationCenter: harness.notificationCenter,
             settingsStore: harness.settingsStore,
+            speakReaderLookStore: harness.speakReaderLookStore,
             dictionaryStore: harness.dictionaryStore,
             defaults: harness.defaults,
             hasExistingLocalInstallation: hasExistingLocalInstallation,
@@ -435,6 +526,7 @@ struct CloudSyncCoordinatorTests {
         return Harness(
             defaults: defaults,
             settingsStore: settingsStore,
+            speakReaderLookStore: SpeakReaderLookStore(defaults: defaults),
             dictionaryStore: dictionaryStore,
             cloudStore: InMemoryUbiquitousKeyValueStore(),
             notificationCenter: NotificationCenter(),
@@ -472,6 +564,7 @@ struct CloudSyncCoordinatorTests {
 private struct Harness {
     let defaults: UserDefaults
     let settingsStore: AppSettingsStore
+    let speakReaderLookStore: SpeakReaderLookStore
     let dictionaryStore: DictionaryStore
     let cloudStore: InMemoryUbiquitousKeyValueStore
     let notificationCenter: NotificationCenter
@@ -484,6 +577,89 @@ private struct Harness {
             try? FileManager.default.removeItem(at: baseDirectoryURL)
         }
         defaults.removePersistentDomain(forName: defaultsSuiteName)
+    }
+}
+
+/// One Speak reader look preset as the sync tests drive it: its cloud keys, the local key for the
+/// date it last changed, and the raw values it syncs as.
+nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
+    case textSize
+    case theme
+    case font
+    case lineSpacing
+
+    @MainActor var valueKey: String {
+        switch self {
+        case .textSize: return KeyVoxiCloudKeys.speakReaderTextSize
+        case .theme: return KeyVoxiCloudKeys.speakReaderTheme
+        case .font: return KeyVoxiCloudKeys.speakReaderFont
+        case .lineSpacing: return KeyVoxiCloudKeys.speakReaderLineSpacing
+        }
+    }
+
+    @MainActor var modifiedAtKey: String {
+        switch self {
+        case .textSize: return KeyVoxiCloudKeys.speakReaderTextSizeModifiedAt
+        case .theme: return KeyVoxiCloudKeys.speakReaderThemeModifiedAt
+        case .font: return KeyVoxiCloudKeys.speakReaderFontModifiedAt
+        case .lineSpacing: return KeyVoxiCloudKeys.speakReaderLineSpacingModifiedAt
+        }
+    }
+
+    @MainActor var localModifiedAtKey: String {
+        switch self {
+        case .textSize: return UserDefaultsKeys.iCloud.speakReaderTextSizeLastModifiedAt
+        case .theme: return UserDefaultsKeys.iCloud.speakReaderThemeLastModifiedAt
+        case .font: return UserDefaultsKeys.iCloud.speakReaderFontLastModifiedAt
+        case .lineSpacing: return UserDefaultsKeys.iCloud.speakReaderLineSpacingLastModifiedAt
+        }
+    }
+
+    @MainActor var defaultRawValue: String {
+        switch self {
+        case .textSize: return SpeakReaderTextSize.default.rawValue
+        case .theme: return SpeakReaderTheme.default.rawValue
+        case .font: return SpeakReaderFont.default.rawValue
+        case .lineSpacing: return SpeakReaderLineSpacing.default.rawValue
+        }
+    }
+
+    /// A choice other than the default, made on this device.
+    @MainActor var localRawValue: String {
+        switch self {
+        case .textSize: return SpeakReaderTextSize.large.rawValue
+        case .theme: return SpeakReaderTheme.paper.rawValue
+        case .font: return SpeakReaderFont.newYork.rawValue
+        case .lineSpacing: return SpeakReaderLineSpacing.relaxed.rawValue
+        }
+    }
+
+    /// A choice other than the default and the local one, made on another device.
+    @MainActor var remoteRawValue: String {
+        switch self {
+        case .textSize: return SpeakReaderTextSize.extraSmall.rawValue
+        case .theme: return SpeakReaderTheme.night.rawValue
+        case .font: return SpeakReaderFont.system.rawValue
+        case .lineSpacing: return SpeakReaderLineSpacing.compact.rawValue
+        }
+    }
+
+    @MainActor func rawValue(in store: SpeakReaderLookStore) -> String {
+        switch self {
+        case .textSize: return store.textSize.rawValue
+        case .theme: return store.theme.rawValue
+        case .font: return store.font.rawValue
+        case .lineSpacing: return store.lineSpacing.rawValue
+        }
+    }
+
+    @MainActor func setRawValue(_ rawValue: String, in store: SpeakReaderLookStore) {
+        switch self {
+        case .textSize: store.textSize = SpeakReaderTextSize(rawValue: rawValue)!
+        case .theme: store.theme = SpeakReaderTheme(rawValue: rawValue)!
+        case .font: store.font = SpeakReaderFont(rawValue: rawValue)!
+        case .lineSpacing: store.lineSpacing = SpeakReaderLineSpacing(rawValue: rawValue)!
+        }
     }
 }
 

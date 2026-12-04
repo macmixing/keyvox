@@ -2,25 +2,38 @@ import SwiftUI
 
 struct AppTintedScrollView<Content: View>: View {
     let content: Content
-    let contentPadding: CGFloat
+    let contentInsets: EdgeInsets
     let minimumHeight: CGFloat
     let maximumHeight: CGFloat
     let indicatorTint: Color
+    /// Outlines the indicator so it stays visible on a light background; nil for none.
+    let indicatorOutline: Color?
+    /// How far the content fades out at an edge more content continues past; zero for no fade.
+    let edgeFadeLength: CGFloat
+    /// How far the content fades out at the top edge when that differs from the bottom; nil for
+    /// the same length.
+    let topEdgeFadeLength: CGFloat?
 
     @State private var scrollMetrics = AppScrollMetrics.zero
 
     init(
-        contentPadding: CGFloat,
+        contentInsets: EdgeInsets,
         minimumHeight: CGFloat,
         maximumHeight: CGFloat,
         indicatorTint: Color = .yellow,
+        indicatorOutline: Color? = nil,
+        edgeFadeLength: CGFloat = 0,
+        topEdgeFadeLength: CGFloat? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.content = content()
-        self.contentPadding = contentPadding
+        self.contentInsets = contentInsets
         self.minimumHeight = minimumHeight
         self.maximumHeight = maximumHeight
         self.indicatorTint = indicatorTint
+        self.indicatorOutline = indicatorOutline
+        self.edgeFadeLength = edgeFadeLength
+        self.topEdgeFadeLength = topEdgeFadeLength
     }
 
     var body: some View {
@@ -28,7 +41,7 @@ struct AppTintedScrollView<Content: View>: View {
             content
         }
         .scrollIndicators(.hidden)
-        .contentMargins(.all, contentPadding, for: .scrollContent)
+        .contentMargins(.all, contentInsets, for: .scrollContent)
         .frame(
             minHeight: minimumHeight,
             maxHeight: maximumHeight,
@@ -47,8 +60,15 @@ struct AppTintedScrollView<Content: View>: View {
         } action: { _, newMetrics in
             scrollMetrics = newMetrics
         }
+        .mask {
+            AppScrollEdgeFade(
+                metrics: scrollMetrics,
+                topLength: topEdgeFadeLength ?? edgeFadeLength,
+                bottomLength: edgeFadeLength
+            )
+        }
         .overlay(alignment: .topTrailing) {
-            AppTintedScrollIndicator(metrics: scrollMetrics, tint: indicatorTint)
+            AppTintedScrollIndicator(metrics: scrollMetrics, tint: indicatorTint, outline: indicatorOutline)
         }
     }
 }

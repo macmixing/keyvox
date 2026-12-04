@@ -55,6 +55,12 @@ nonisolated enum UserDefaultsKeys {
         static let cachedAppUpdateUrgency = "KeyVox.App.CachedAppUpdateUrgency"
         static let lastAppUpdateCheckTime = "KeyVox.App.LastAppUpdateCheckTime"
         static let isTTSTranscriptExpanded = "KeyVox.App.IsTTSTranscriptExpanded"
+        /// The look the user chose for the full-screen Speak reader: text size, theme, font, and
+        /// line spacing, which `SpeakReaderLookStore` owns.
+        static let speakReaderTextSize = "KeyVox.App.SpeakReaderTextSize"
+        static let speakReaderTheme = "KeyVox.App.SpeakReaderTheme"
+        static let speakReaderFont = "KeyVox.App.SpeakReaderFont"
+        static let speakReaderLineSpacing = "KeyVox.App.SpeakReaderLineSpacing"
         static let isTTSUnlocked = "KeyVox.App.IsTTSUnlocked"
         static let ttsFreeSpeakUsageDayStart = "KeyVox.App.TTSFreeSpeakUsageDayStart"
         static let ttsFreeSpeakUsageCount = "KeyVox.App.TTSFreeSpeakUsageCount"
@@ -89,5 +95,9 @@ nonisolated enum UserDefaultsKeys {
         static let triggerBindingLastModifiedAt = "KeyVox.iCloud.TriggerBindingLastModifiedAt"
         static let autoParagraphsLastModifiedAt = "KeyVox.iCloud.AutoParagraphsLastModifiedAt"
         static let listFormattingLastModifiedAt = "KeyVox.iCloud.ListFormattingLastModifiedAt"
+        static let speakReaderTextSizeLastModifiedAt = "KeyVox.iCloud.SpeakReaderTextSizeLastModifiedAt"
+        static let speakReaderThemeLastModifiedAt = "KeyVox.iCloud.SpeakReaderThemeLastModifiedAt"
+        static let speakReaderFontLastModifiedAt = "KeyVox.iCloud.SpeakReaderFontLastModifiedAt"
+        static let speakReaderLineSpacingLastModifiedAt = "KeyVox.iCloud.SpeakReaderLineSpacingLastModifiedAt"
     }
 }

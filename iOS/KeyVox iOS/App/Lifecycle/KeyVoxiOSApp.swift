@@ -23,6 +23,7 @@ struct KeyVoxApp: App {
     @StateObject private var localRewriteModelManager: LocalRewriteModelManager
     @StateObject private var modelManager: ModelManager
     @StateObject private var settingsStore: AppSettingsStore
+    @StateObject private var speakReaderLookStore: SpeakReaderLookStore
     @StateObject private var onboardingStore: OnboardingStore
     @StateObject private var dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     @StateObject private var weeklyWordStatsStore: WeeklyWordStatsStore
@@ -52,6 +53,7 @@ struct KeyVoxApp: App {
         _localRewriteModelManager = StateObject(wrappedValue: services.localRewriteModelManager)
         _modelManager = StateObject(wrappedValue: services.modelManager)
         _settingsStore = StateObject(wrappedValue: services.settingsStore)
+        _speakReaderLookStore = StateObject(wrappedValue: services.speakReaderLookStore)
         _onboardingStore = StateObject(wrappedValue: services.onboardingStore)
         _dictationShortcutSetupIntroController = StateObject(
             wrappedValue: services.dictationShortcutSetupIntroController
@@ -104,6 +106,7 @@ struct KeyVoxApp: App {
                 .environmentObject(localRewriteModelManager)
                 .environmentObject(modelManager)
                 .environmentObject(settingsStore)
+                .environmentObject(speakReaderLookStore)
                 .environmentObject(onboardingStore)
                 .environmentObject(dictationShortcutSetupIntroController)
                 .environmentObject(weeklyWordStatsStore)

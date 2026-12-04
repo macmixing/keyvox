@@ -2,15 +2,9 @@ import SwiftUI
 
 extension HomeTabView {
     private enum TTSTranscriptLayout {
-        static let maximumExpandedHeight: CGFloat = 300
-        static let contentPadding: CGFloat = 16
-        static let copyButtonSize: CGFloat = 32
-        static let copyButtonInset: CGFloat = 4
-        static let minimumExpandedHeight = copyButtonSize + (contentPadding * 2)
         static let cardAnimationDuration = 0.14
         static let revealDelayNanoseconds: UInt64 = 100_000_000
         static let collapseContentDuration = 0.20
-
     }
 
     var ttsTranscriptToggleButton: some View {
@@ -36,67 +30,14 @@ extension HomeTabView {
     }
 
     var ttsTranscriptPanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            AppTintedScrollView(
-                contentPadding: TTSTranscriptLayout.contentPadding,
-                minimumHeight: TTSTranscriptLayout.minimumExpandedHeight,
-                maximumHeight: TTSTranscriptLayout.maximumExpandedHeight
-            ) {
-                Text(currentPlaybackTranscriptText)
-                    .font(.appFont(18, variant: .light))
-                    .foregroundStyle(.white)
-                    .frame(
-                        maxWidth: .infinity,
-                        minHeight: TTSTranscriptLayout.copyButtonSize,
-                        alignment: isSingleLineTTSTranscript ? .leading : .topLeading
-                    )
-                    .multilineTextAlignment(.leading)
-                    .textSelection(.enabled)
-            }
-            .id(currentPlaybackTranscriptScrollID)
-            .background(
-                RoundedRectangle(cornerRadius: AppTheme.rowCornerRadius)
-                    .fill(AppTheme.rowFill)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.rowCornerRadius))
-            .overlay(alignment: .topTrailing) {
-                Button {
-                    ttsTranscriptCopyFeedback.copy(currentPlaybackTranscriptText, appHaptics: appHaptics)
-                } label: {
-                    Image(systemName: ttsTranscriptCopyFeedback.didCopy ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 18, weight: ttsTranscriptCopyFeedback.didCopy ? .bold : .medium))
-                        .foregroundStyle(.white.opacity(0.88))
-                        .frame(
-                            width: TTSTranscriptLayout.copyButtonSize,
-                            height: TTSTranscriptLayout.copyButtonSize
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.top, TTSTranscriptLayout.copyButtonInset)
-                .padding(.trailing, TTSTranscriptLayout.copyButtonInset)
-                .animation(.easeInOut(duration: 0.18), value: ttsTranscriptCopyFeedback.didCopy)
-            }
-            .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.rowCornerRadius)
-                    .strokeBorder(AppTheme.rowStroke, lineWidth: 1)
-            )
-            .opacity(isTTSTranscriptPanelContentVisible ? 1 : 0)
-            .compositingGroup()
-
-            if showsTTSTranscriptIdleCloseButton {
-                Button {
-                    setTTSTranscriptExpanded(false)
-                } label: {
-                    Text("Close", comment: "Button that collapses the spoken text panel on the Home tab Speak Copied Text card.")
-                        .font(.appFont(13, variant: .medium))
-                        .foregroundStyle(.white.opacity(0.72))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .buttonStyle(.plain)
-                .opacity(isTTSTranscriptPanelContentVisible ? 1 : 0)
-            }
-        }
+        AppTranscriptBox(
+            text: currentPlaybackTranscriptText,
+            onFullScreen: { isTTSReaderPresented = true },
+            onClose: { setTTSTranscriptExpanded(false) }
+        )
+        .id(currentPlaybackTranscriptScrollID)
+        .opacity(isTTSTranscriptPanelContentVisible ? 1 : 0)
+        .compositingGroup()
         .padding(.top, 2)
         .clipped()
     }
@@ -121,16 +62,8 @@ extension HomeTabView {
             )
     }
 
-    var showsTTSTranscriptIdleCloseButton: Bool {
-        showsExpandedTTSTranscript && !showsTTSTranscriptToggle
-    }
-
     var currentPlaybackTranscriptText: String {
         ttsManager.currentPlaybackDisplayText ?? ""
-    }
-
-    var isSingleLineTTSTranscript: Bool {
-        currentPlaybackTranscriptText.rangeOfCharacter(from: .newlines) == nil
     }
 
     var currentPlaybackTranscriptScrollID: UUID? {

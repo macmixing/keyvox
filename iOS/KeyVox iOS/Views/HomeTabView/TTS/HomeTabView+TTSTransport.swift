@@ -29,29 +29,28 @@ extension HomeTabView {
     }
 
     var ttsTransportButton: some View {
-        Button(action: handleSecondaryTTSAction) {
-            ZStack {
-                Circle()
-                    .fill(Color.yellow)
+        TTSTransportButton(
+            symbolName: ttsTransportSymbolName,
+            symbolWeight: ttsTransportSymbolWeight,
+            showsBadge: showsTTSTransportBadge,
+            badgeColor: ttsTransportBadgeColor,
+            action: handleSecondaryTTSAction
+        )
+    }
 
-                Image(systemName: ttsTransportSymbolName)
-                    .font(.system(size: 22, weight: ttsTransportSymbolWeight))
-                    .foregroundStyle(.black)
-            }
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(ttsTransportBadgeColor)
-                    .background(Circle().fill(Color.black))
-                    .offset(x: 3, y: -1)
-                    .opacity(showsTTSTransportBadge ? 1 : 0)
-                    .scaleEffect(showsTTSTransportBadge ? 1 : 0.82)
-            }
-            .frame(width: 44, height: 44)
-            .shadow(color: .yellow.opacity(0.3), radius: 10)
-        }
-        .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.22), value: showsTTSTransportBadge)
+    var ttsPlaybackRow: some View {
+        TTSPlaybackRow(
+            ttsManager: ttsManager,
+            showsReplayScrubber: showsReplayScrubber,
+            showsLiveScrubber: showsLiveScrubber,
+            statusText: ttsStatusText,
+            percentageText: ttsPrimaryStatusPercentageText,
+            showsStatus: showsPrimaryTTSStatusRow,
+            warningText: mountsBackgroundSafetyWarningRow ? mountedTTSWarningText : nil,
+            showsWarning: showsBackgroundSafetyWarningRow,
+            onReplayScrub: handleReplayScrub,
+            onLiveScrub: handleLiveScrub
+        )
     }
 
     var showsTTSTransportButton: Bool {

@@ -3098,7 +3098,7 @@
       }
     },
     "Close" : {
-      "comment" : "Button that collapses the spoken text panel on the Home tab Speak Copied Text card.\nVoiceOver label for the button that closes the KeyVox Speak sheet.\nVoiceOver label for the button that closes the KeyVox Vibes sheet.\nVoiceOver label for the button that closes the Third-Party Notices screen.\nVoiceOver label for the button that closes the dictation shortcut setup.",
+      "comment" : "VoiceOver label for the button in the Home tab Speak Copied Text transcript box that collapses the transcript.\nVoiceOver label for the button that closes the KeyVox Speak sheet.\nVoiceOver label for the button that closes the KeyVox Vibes sheet.\nVoiceOver label for the button that closes the Third-Party Notices screen.\nVoiceOver label for the button that closes the dictation shortcut setup.\nVoiceOver label for the button that closes the full-screen Speak reader.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3128,6 +3128,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Fermer"
+          }
+        }
+      }
+    },
+    "Compact Line Spacing" : {
+      "comment" : "VoiceOver label for the tightest line spacing choice in the Speak reader's reading options.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enger Zeilenabstand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interlineado compacto"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interlineado compacto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interligne compact"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interligne compact"
           }
         }
       }
@@ -3203,7 +3238,7 @@
       }
     },
     "Copy" : {
-      "comment" : "Button on the Home tab transcription card that copies the latest transcription.\nContext menu button that copies a Dictionary entry.",
+      "comment" : "Button in a Home tab transcript box that copies the text shown in it.\nContext menu button that copies a Dictionary entry.\nVoiceOver label for the button in the full-screen Speak reader that copies the whole transcript.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6125,6 +6160,41 @@
         }
       }
     },
+    "Full Screen" : {
+      "comment" : "VoiceOver label for the button in the Home tab Speak Copied Text transcript box that opens the transcript in the full-screen reader.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vollbild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pantalla completa"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pantalla completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plein écran"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plein écran"
+          }
+        }
+      }
+    },
     "Get haptic feedback from KeyVox keyboard." : {
       "comment" : "Description under the Keyboard Haptics toggle.",
       "localizations" : {
@@ -6331,6 +6401,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Écoutez le texte copié dans n’importe quelle app, instantanément"
+          }
+        }
+      }
+    },
+    "Hide Playback Controls" : {
+      "comment" : "VoiceOver label for the button in the full-screen Speak reader that hides the floating playback controls at the bottom while they are showing. Playback keeps going.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wiedergabesteuerung ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ocultar controles de reproducción"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ocultar controles de reproducción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Masquer les commandes de lecture"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Masquer les commandes de lecture"
           }
         }
       }
@@ -8234,6 +8339,41 @@
         }
       }
     },
+    "KeyVox Theme" : {
+      "comment" : "VoiceOver label for the Speak reader's default theme, white text on the app's dark background. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox-Design"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème KeyVox"
+          }
+        }
+      }
+    },
     "KeyVox Vibes AI is installed and ready." : {
       "comment" : "Description on the KeyVox Vibes AI card in Settings once the model is installed. KeyVox Vibes AI is a brand name and stays in English.\nStatus on the Vibes AI install card when installed. KeyVox Vibes AI is a brand name and stays in English.",
       "localizations" : {
@@ -8545,6 +8685,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Langues"
+          }
+        }
+      }
+    },
+    "Larger Text" : {
+      "comment" : "VoiceOver label for the button in the Speak reader's reading options that makes the text one size larger.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Größerer Text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto más grande"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto más grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte plus grand"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte plus grand"
           }
         }
       }
@@ -10054,6 +10229,41 @@
         }
       }
     },
+    "Night Theme" : {
+      "comment" : "VoiceOver label for the Speak reader theme with light text on a black page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nacht-Design"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema Noche"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema Noche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème Nuit"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème Nuit"
+          }
+        }
+      }
+    },
     "No custom words added yet." : {
       "comment" : "Title of the empty state on the Dictionary tab.",
       "localizations" : {
@@ -10727,6 +10937,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Page %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Paper Theme" : {
+      "comment" : "VoiceOver label for the Speak reader theme with dark text on an off-white page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Papier-Design"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema Papel"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema Papel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème Papier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème Papier"
           }
         }
       }
@@ -11431,6 +11676,41 @@
         }
       }
     },
+    "Reading Options" : {
+      "comment" : "VoiceOver label for the button in the full-screen Speak reader that opens the panel for text size, theme, font, and line spacing.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leseoptionen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Opciones de lectura"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Opciones de lectura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Options de lecture"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Options de lecture"
+          }
+        }
+      }
+    },
     "Ready" : {
       "comment" : "Dictation model status when the model is installed and ready to use.",
       "localizations" : {
@@ -11497,6 +11777,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ajouts récents"
+          }
+        }
+      }
+    },
+    "Regular Line Spacing" : {
+      "comment" : "VoiceOver label for the middle line spacing choice in the Speak reader's reading options.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Normaler Zeilenabstand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interlineado normal"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interlineado normal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interligne normal"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interligne normal"
+          }
+        }
+      }
+    },
+    "Relaxed Line Spacing" : {
+      "comment" : "VoiceOver label for the loosest line spacing choice in the Speak reader's reading options.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weiter Zeilenabstand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interlineado amplio"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interlineado amplio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interligne large"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interligne large"
           }
         }
       }
@@ -11986,6 +12336,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sélectionnez KeyVox"
+          }
+        }
+      }
+    },
+    "Sepia Theme" : {
+      "comment" : "VoiceOver label for the Speak reader theme with brown text on a tan page.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sepia-Design"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema Sepia"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tema Sepia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème Sépia"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Thème Sépia"
           }
         }
       }
@@ -12480,6 +12865,41 @@
         }
       }
     },
+    "Show Playback Controls" : {
+      "comment" : "VoiceOver label for the button in the full-screen Speak reader that brings back the floating playback controls at the bottom while they are hidden.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wiedergabesteuerung einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar controles de reproducción"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar controles de reproducción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher les commandes de lecture"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher les commandes de lecture"
+          }
+        }
+      }
+    },
     "Show vibe examples" : {
       "comment" : "VoiceOver label for the button that expands the vibe examples on the Style tab. A vibe is one of the KeyVox Vibes rewrite styles.",
       "localizations" : {
@@ -12651,6 +13071,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Faites glisser votre doigt sur la barre d’espace pour changer de langue. Faites glisser une langue sélectionnée pour modifier l’ordre."
+          }
+        }
+      }
+    },
+    "Smaller Text" : {
+      "comment" : "VoiceOver label for the button in the Speak reader's reading options that makes the text one size smaller.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kleinerer Text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto más pequeño"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto más pequeño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte plus petit"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte plus petit"
           }
         }
       }
@@ -13677,6 +14132,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Faites défiler les options jusqu’à « Raccourci », puis touchez « Choisir un raccourci… »"
+          }
+        }
+      }
+    },
+    "System" : {
+      "comment" : "Font choice in the Speak reader's reading options: the device's standard system font. Shown beside the font names Kanit and New York, so keep it to one short word.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "System"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sistema"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Système"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Système"
           }
         }
       }

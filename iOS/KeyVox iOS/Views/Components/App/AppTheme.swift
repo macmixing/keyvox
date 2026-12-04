@@ -16,6 +16,8 @@ enum AppTheme {
     static let rowPressedFill = Color.white.opacity(0.08)
     static let rowStroke = Color.white.opacity(0.08)
     static let rowPressedStroke = Color.white.opacity(0.14)
+    static let secondaryButtonFill = Color.white.opacity(0.08)
+    static let secondaryButtonStroke = Color.white.opacity(0.12)
     static let iconFill = Color.indigo.opacity(0.15)
     static let screenPadding: CGFloat = 16
     /// The widest a screen's content gets on iPad, where it's centered in a column.

@@ -14,6 +14,7 @@ final class AppServiceRegistry {
 
     let dictionaryStore: DictionaryStore
     let settingsStore: AppSettingsStore
+    let speakReaderLookStore: SpeakReaderLookStore
     let onboardingStore: OnboardingStore
     let dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     let weeklyWordStatsStore: WeeklyWordStatsStore
@@ -363,8 +364,10 @@ final class AppServiceRegistry {
             isSpeakAnywhereSetupShowing: { speakAnywhereSetupPresence.isShowing }
         )
         ttsManagerRef = ttsManager
+        let speakReaderLookStore = SpeakReaderLookStore(defaults: settingsDefaults)
         let iCloudSyncCoordinator = CloudSyncCoordinator(
             settingsStore: settingsStore,
+            speakReaderLookStore: speakReaderLookStore,
             dictionaryStore: dictionaryStore,
             defaults: settingsDefaults,
             hasExistingLocalInstallation: !onboardingStore.hasResolvedPersistentState
@@ -481,6 +484,7 @@ final class AppServiceRegistry {
 
         self.dictionaryStore = dictionaryStore
         self.settingsStore = settingsStore
+        self.speakReaderLookStore = speakReaderLookStore
         self.onboardingStore = onboardingStore
         self.dictationShortcutSetupIntroController = dictationShortcutSetupIntroController
         self.weeklyWordStatsStore = weeklyWordStatsStore

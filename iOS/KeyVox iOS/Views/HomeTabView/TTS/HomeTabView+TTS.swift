@@ -110,46 +110,7 @@ extension HomeTabView {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .center, spacing: 12) {
-                        if showsReplayScrubber {
-                            TTSReplayProgressScrubber(
-                                playbackProgress: ttsManager.playbackProgressModel,
-                                ttsManager: ttsManager,
-                                onScrub: handleReplayScrub
-                            )
-                        } else if showsLiveScrubber {
-                            TTSLiveProgressScrubber(
-                                playbackProgress: ttsManager.playbackProgressModel,
-                                onScrub: handleLiveScrub
-                            )
-                        } else {
-                            ZStack(alignment: .topLeading) {
-                                HStack(alignment: .center, spacing: 12) {
-                                    Text(ttsStatusText)
-                                        .font(.appFont(14, variant: .light))
-                                        .foregroundStyle(.white.opacity(0.7))
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .opacity(showsPrimaryTTSStatusRow ? 1 : 0)
-
-                                    if let percentageText = ttsPrimaryStatusPercentageText {
-                                        Text(percentageText)
-                                            .font(.appFont(14, variant: .medium))
-                                            .foregroundStyle(.yellow)
-                                            .opacity(showsPrimaryTTSStatusRow ? 1 : 0)
-                                    }
-                                }
-                                .animation(.easeInOut(duration: 0.2), value: showsPrimaryTTSStatusRow)
-
-                                if mountsBackgroundSafetyWarningRow,
-                                   let mountedTTSWarningText {
-                                    InlineWarningRow(text: mountedTTSWarningText)
-                                        .opacity(showsBackgroundSafetyWarningRow ? 1 : 0)
-                                        .animation(.easeInOut(duration: 0.2), value: showsBackgroundSafetyWarningRow)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                        }
-                    }
+                    ttsPlaybackRow
 
                     if showsTTSCellularDownloadWarning {
                         InlineWarningRow(text: ttsCellularDownloadWarningText)
@@ -165,22 +126,7 @@ extension HomeTabView {
                     }
                 }
 
-                if showsTTSPreparationSlot {
-                    Color.clear
-                        .frame(
-                            height: isTTSPreparationSlotExpanded ? ttsPreparationSlotHeight : 0,
-                            alignment: .top
-                        )
-                        .overlay(alignment: .top) {
-                            ProgressView(value: ttsManager.preparationProgress)
-                                .progressViewStyle(KeyVoxProgressStyle(fillColor: .yellow))
-                                .frame(height: ttsPreparationSlotHeight)
-                                .opacity(isTTSPreparationVisible ? 1 : 0)
-                        }
-                        .allowsHitTesting(isTTSPreparationVisible)
-                        .accessibilityHidden(!isTTSPreparationVisible)
-                        .animation(.easeInOut(duration: ttsPreparationSlotAnimationDurationSeconds), value: isTTSPreparationSlotExpanded)
-                }
+                ttsPreparationProgressSlot
 
                 if showsExpandedTTSTranscript {
                     ttsTranscriptPanel
@@ -205,6 +151,14 @@ extension HomeTabView {
         }
         .onDisappear {
             ttsPreparationCollapseTask?.cancel()
+        }
+        .fullScreenCover(isPresented: $isTTSReaderPresented) {
+            ttsReader
+        }
+        .blocksAppReviewRequest(isTTSReaderPresented)
+        .onChange(of: currentPlaybackTranscriptText.isEmpty) { _, isEmpty in
+            guard isEmpty else { return }
+            isTTSReaderPresented = false
         }
     }
 }
