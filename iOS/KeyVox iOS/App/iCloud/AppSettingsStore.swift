@@ -49,6 +49,7 @@ enum SpeakTimeoutTiming: String, CaseIterable, Identifiable {
     case immediately
     case fiveMinutes
     case fifteenMinutes
+    case thirtyMinutes
     case oneHour
     case never
 
@@ -59,6 +60,7 @@ enum SpeakTimeoutTiming: String, CaseIterable, Identifiable {
         case .immediately: return String(localized: "Immediately", comment: "KeyVox Speak settings picker for when the Speak engine unloads after idle; timing option meaning right away.")
         case .fiveMinutes: return String(localized: "5 Minutes", comment: "KeyVox Speak settings picker for when the Speak engine unloads after idle; timing option.")
         case .fifteenMinutes: return String(localized: "15 Minutes", comment: "KeyVox Speak settings picker for when the Speak engine unloads after idle; timing option.")
+        case .thirtyMinutes: return String(localized: "30 Minutes", comment: "KeyVox Speak settings picker for when the Speak engine unloads after idle; timing option.")
         case .oneHour: return String(localized: "1 Hour", comment: "KeyVox Speak settings picker for when the Speak engine unloads after idle; timing option.")
         case .never: return String(localized: "Never", comment: "KeyVox Speak settings picker for when the Speak engine unloads after idle; timing option.")
         }
@@ -71,6 +73,7 @@ enum SpeakTimeoutTiming: String, CaseIterable, Identifiable {
         case .immediately, .never: return nil
         case .fiveMinutes: return 300
         case .fifteenMinutes: return 900
+        case .thirtyMinutes: return 1800
         case .oneHour: return 3600
         }
     }

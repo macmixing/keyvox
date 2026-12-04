@@ -1618,7 +1618,7 @@
       }
     },
     "30 Minutes" : {
-      "comment" : "Dictation settings picker for when the dictation session turns off after idle; timing option.",
+      "comment" : "Dictation settings picker for when the dictation session turns off after idle; timing option.\nKeyVox Speak settings picker for when the Speak engine unloads after idle; timing option.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
