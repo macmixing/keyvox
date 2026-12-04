@@ -6,6 +6,18 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
+## [2.1.0] - 2026-12-02
+
+A host can forget that the user turned down one correction, so a KeyVox Dictionary entry's own way of writing a word applies again after the user kept it typed another way.
+
+### Includes
+
+- `TypingMemory.forgetRejection(of:typed:)` forgets that the user turned down a correction of a typed word, for now or for good, as choosing the correction does, saves the change, and returns whether the user had turned it down.
+
+### Notes
+
+- `2.1.0` adds public API (`TypingMemory.forgetRejection(of:typed:)`); `TypingMemory.forget(_:)` is unchanged.
+
 ## [2.0.0] - 2026-11-26
 
 Typing languages, Apple's letter layouts, and swipe typing: each language the keyboard types in is read from its own folder, English first and German and Spanish beside it; each of Apple's letter layouts is bundled as data; and a finger sliding across the letter keys types the word it traces.
