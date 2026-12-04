@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Speak's one playback bar, for live and replay playback alike. A drag reaches back anywhere in
 /// the audio generated so far and forward only to the seekable end, and a released drag holds the
-/// thumb where it was dropped until playback reports reaching it.
+/// thumb where it was dropped until playback reports reaching it. A scrub released at a new
+/// position gives one light haptic.
 struct TTSPlaybackScrubber: View {
     /// Where playback stands, in seconds. Replay has all its audio generated and reachable.
     struct Position: Equatable {
@@ -19,6 +20,10 @@ struct TTSPlaybackScrubber: View {
     /// The dragged time, held after release until playback reports reaching it.
     @State private var scrubSeconds: Double?
     @State private var isSettling = false
+    /// Where the thumb was when the drag in progress began.
+    @State private var dragStartSeconds: Double?
+
+    @Environment(\.appHaptics) private var appHaptics
 
     private var thumbSeconds: Double {
         scrubSeconds ?? position.playedSeconds
@@ -37,11 +42,18 @@ struct TTSPlaybackScrubber: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { value in
+                            if dragStartSeconds == nil {
+                                dragStartSeconds = thumbSeconds
+                            }
                             isSettling = false
                             scrubSeconds = clampedSeconds(atX: value.location.x, width: geometry.size.width)
                         }
                         .onEnded { value in
-                            release(at: clampedSeconds(atX: value.location.x, width: geometry.size.width))
+                            release(
+                                at: clampedSeconds(atX: value.location.x, width: geometry.size.width),
+                                from: dragStartSeconds ?? thumbSeconds
+                            )
+                            dragStartSeconds = nil
                         }
                 )
             }
@@ -70,15 +82,20 @@ struct TTSPlaybackScrubber: View {
                 return position.playedSeconds / position.totalSeconds
             },
             set: { fraction in
-                release(at: clampedSeconds(forFraction: fraction))
+                release(at: clampedSeconds(forFraction: fraction), from: thumbSeconds)
             }
         )
     }
 
-    private func release(at seconds: Double) {
+    /// Commits a scrub that began with the thumb at `startSeconds`.
+    private func release(at seconds: Double, from startSeconds: Double) {
         scrubSeconds = seconds
         isSettling = true
         onScrub(seconds)
+
+        if TTSScrubSettling.isNewPosition(releasedSeconds: seconds, startSeconds: startSeconds) {
+            appHaptics.light()
+        }
     }
 
     private func clampedSeconds(atX x: CGFloat, width: CGFloat) -> Double {
