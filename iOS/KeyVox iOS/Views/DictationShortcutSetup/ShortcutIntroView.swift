@@ -103,9 +103,12 @@ struct ShortcutIntroView: View {
                     .padding(.bottom, 28)
 
                     DictationShortcutSetupVideoView(
-                        asset: videoAsset,
+                        asset: shownVideoAsset,
                         isActive: isActive
                     )
+                    // The hinge is reported after launch, so the player starts over on the
+                    // video that applies once it arrives.
+                    .id(shownVideoAsset.name)
                     .frame(width: Layout.videoSize, height: Layout.videoSize)
                     .accessibilityHidden(true)
                     .opacity(videoOpacity)
@@ -141,6 +144,10 @@ struct ShortcutIntroView: View {
             guard active, animatesEntrance else { return }
             startEntranceIfNeeded()
         }
+    }
+
+    private var shownVideoAsset: DictationShortcutSetupVideoAsset {
+        hingePresence.hasHinge ? DictationShortcutSetupPage.shortcutIntroHingeVideoAsset : videoAsset
     }
 
     private var featureItems: [FeatureItem] {
