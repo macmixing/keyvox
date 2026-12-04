@@ -22,13 +22,20 @@ struct TTSPlaybackScrubber: View {
     /// The dragged time, held after release until playback reports reaching it.
     @State private var scrubSeconds: Double?
     @State private var isSettling = false
-    /// The drag in progress: one that grabbed the thumb, or one that started elsewhere and is ignored.
+    /// The drag in progress: one that grabbed the thumb at touch-down, or one that started elsewhere
+    /// and is ignored. A finished drag clears it, and a cancelled one is cleared when the touch goes.
     @State private var drag: Drag?
+    /// Whether a touch is on the bar; it resets whether the drag ends or is cancelled.
+    @GestureState private var isTouchingBar = false
 
     private enum Drag: Equatable {
-        case thumb(startSeconds: Double, startX: CGFloat)
+        /// Seeks only once the finger has moved the scrub start distance.
+        case thumb(startSeconds: Double, startX: CGFloat, hasMoved: Bool)
         case ignored
     }
+
+    /// How far the finger moves before a grabbed thumb starts scrubbing, as for a drag gesture.
+    private static let scrubStartDistance: CGFloat = 10
 
     @Environment(\.appHaptics) private var appHaptics
 
@@ -47,18 +54,26 @@ struct TTSPlaybackScrubber: View {
                 .animation(.easeOut(duration: 0.25), value: position.totalSeconds)
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture()
+                    DragGesture(minimumDistance: 0)
+                        .updating($isTouchingBar) { _, isTouching, _ in
+                            isTouching = true
+                        }
                         .onChanged { value in
                             if drag == nil {
                                 drag = beginDrag(atX: value.startLocation.x, width: geometry.size.width)
                             }
-                            guard case let .thumb(_, startX) = drag else { return }
+                            guard case let .thumb(startSeconds, startX, hasMoved) = drag else { return }
+                            if !hasMoved {
+                                let distance = hypot(value.translation.width, value.translation.height)
+                                guard distance >= Self.scrubStartDistance else { return }
+                                drag = .thumb(startSeconds: startSeconds, startX: startX, hasMoved: true)
+                            }
                             isSettling = false
                             scrubSeconds = clampedSeconds(atX: startX + value.translation.width, width: geometry.size.width)
                         }
                         .onEnded { value in
                             defer { drag = nil }
-                            guard case let .thumb(startSeconds, startX) = drag else { return }
+                            guard case let .thumb(startSeconds, startX, true) = drag else { return }
                             release(
                                 at: clampedSeconds(atX: startX + value.translation.width, width: geometry.size.width),
                                 from: startSeconds
@@ -75,6 +90,15 @@ struct TTSPlaybackScrubber: View {
                 currentTimeSeconds: thumbSeconds,
                 durationSeconds: position.totalSeconds
             )
+        }
+        .onChange(of: isTouchingBar) { _, isTouching in
+            // A drag still held once the touch has gone was cancelled: it drops its unreleased
+            // preview and seeks nothing.
+            guard !isTouching, let cancelledDrag = drag else { return }
+            drag = nil
+            if case .thumb(_, _, true) = cancelledDrag {
+                scrubSeconds = nil
+            }
         }
         .onChange(of: position.playedSeconds) { _, playedSeconds in
             guard isSettling, let scrubSeconds else { return }
@@ -96,11 +120,11 @@ struct TTSPlaybackScrubber: View {
         )
     }
 
-    /// Grabs the thumb when the drag starts on it, and ignores the drag otherwise.
+    /// Grabs the thumb when the touch lands on it, and ignores the drag otherwise.
     private func beginDrag(atX x: CGFloat, width: CGFloat) -> Drag {
         let thumbX = TTSScrubberTrack.thumbCenterX(for: thumbSeconds, total: position.totalSeconds, width: width)
         guard abs(x - thumbX) <= TTSScrubberTrack.thumbDiameter / 2 else { return .ignored }
-        return .thumb(startSeconds: thumbSeconds, startX: thumbX)
+        return .thumb(startSeconds: thumbSeconds, startX: thumbX, hasMoved: false)
     }
 
     /// Commits a scrub that began with the thumb at `startSeconds`.
