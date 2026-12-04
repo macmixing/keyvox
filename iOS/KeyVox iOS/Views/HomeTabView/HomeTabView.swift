@@ -28,6 +28,7 @@ struct HomeTabView: View {
     @State var isTTSTranscriptPanelContentVisible = false
     @State var ttsTranscriptRevealTask: Task<Void, Never>?
     @State var ttsTranscriptCollapseTask: Task<Void, Never>?
+    @State var isTTSReaderPresented = false
     @State var hasReachedBackgroundSafeStateThisPlayback = false
     @State var mountsBackgroundSafetyWarningRow = false
     @State var showsBackgroundSafetyWarningRow = false
@@ -36,7 +37,6 @@ struct HomeTabView: View {
     @State var ttsStatusTransitionTask: Task<Void, Never>?
     @Binding var pendingDownloadConfirmation: PendingDownloadConfirmation?
     @StateObject var downloadNetworkMonitor = OnboardingDownloadNetworkMonitor()
-    @StateObject var ttsTranscriptCopyFeedback = CopyFeedbackController()
     @AppStorage(
         UserDefaultsKeys.App.isTTSTranscriptExpanded,
         store: SharedPaths.appGroupUserDefaults()
@@ -230,6 +230,7 @@ struct HomeTabView: View {
         .environmentObject(AppServiceRegistry.shared.pocketTTSModelManager)
         .environmentObject(AppServiceRegistry.shared.ttsPurchaseController)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
+        .environmentObject(AppServiceRegistry.shared.speakReaderLookStore)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)
         .environmentObject(AppServiceRegistry.shared.keyVoxSpeakIntroController)
         .environmentObject(AppServiceRegistry.shared.promotionCenter)

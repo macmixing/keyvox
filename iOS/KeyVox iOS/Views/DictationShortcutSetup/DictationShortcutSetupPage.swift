@@ -135,4 +135,12 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
             )
         }
     }
+
+    /// The intro page's video on an iPhone with a hinge: the glowing shortcut alone, with no
+    /// phone or arrow pointing at an Action Button it does not have.
+    static let shortcutIntroHingeVideoAsset = DictationShortcutSetupVideoAsset(
+        name: "ShortcutHeroGlow",
+        pixelWidth: 600,
+        pixelHeight: 600
+    )
 }

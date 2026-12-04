@@ -67,6 +67,28 @@ extension HomeTabView {
         }
     }
 
+    /// The preparation progress bar in the slot that opens for it, in the Speak card and in the
+    /// Speak reader's dock.
+    @ViewBuilder
+    var ttsPreparationProgressSlot: some View {
+        if showsTTSPreparationSlot {
+            Color.clear
+                .frame(
+                    height: isTTSPreparationSlotExpanded ? ttsPreparationSlotHeight : 0,
+                    alignment: .top
+                )
+                .overlay(alignment: .top) {
+                    ProgressView(value: ttsManager.preparationProgress)
+                        .progressViewStyle(KeyVoxProgressStyle(fillColor: .yellow))
+                        .frame(height: ttsPreparationSlotHeight)
+                        .opacity(isTTSPreparationVisible ? 1 : 0)
+                }
+                .allowsHitTesting(isTTSPreparationVisible)
+                .accessibilityHidden(!isTTSPreparationVisible)
+                .animation(.easeInOut(duration: ttsPreparationSlotAnimationDurationSeconds), value: isTTSPreparationSlotExpanded)
+        }
+    }
+
     var showsHomePlaybackVoiceShortcut: Bool {
         installedPlaybackVoices.count > 1
     }

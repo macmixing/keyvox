@@ -19,6 +19,7 @@ final class CloudSyncCoordinator {
     private let ubiquitousStore: any CloudKeyValueStoring
     private let notificationCenter: NotificationCenter
     private let settingsStore: AppSettingsStore
+    private let speakReaderLookStore: SpeakReaderLookStore
     private let dictionaryStore: DictionaryStore
     private let defaults: UserDefaults
     private let now: () -> Date
@@ -31,11 +32,13 @@ final class CloudSyncCoordinator {
     private var isApplyingRemoteTriggerBinding = false
     private var isApplyingRemoteAutoParagraphs = false
     private var isApplyingRemoteListFormatting = false
+    private var isApplyingRemoteSpeakReaderLook = false
 
     init(
         ubiquitousStore: any CloudKeyValueStoring = NSUbiquitousKeyValueStore.default,
         notificationCenter: NotificationCenter = .default,
         settingsStore: AppSettingsStore,
+        speakReaderLookStore: SpeakReaderLookStore,
         dictionaryStore: DictionaryStore,
         defaults: UserDefaults,
         hasExistingLocalInstallation: Bool = true,
@@ -45,6 +48,7 @@ final class CloudSyncCoordinator {
         self.ubiquitousStore = ubiquitousStore
         self.notificationCenter = notificationCenter
         self.settingsStore = settingsStore
+        self.speakReaderLookStore = speakReaderLookStore
         self.dictionaryStore = dictionaryStore
         self.defaults = defaults
         self.hasExistingLocalInstallation = hasExistingLocalInstallation
@@ -82,6 +86,11 @@ final class CloudSyncCoordinator {
         if changedKeys.contains(KeyVoxiCloudKeys.listFormattingEnabled)
             || changedKeys.contains(KeyVoxiCloudKeys.listFormattingModifiedAt) {
             applyRemoteListFormattingIfNewer()
+        }
+
+        for setting in SpeakReaderLookCloudSetting.allCases
+        where changedKeys.contains(setting.valueKey) || changedKeys.contains(setting.modifiedAtKey) {
+            applyRemoteSpeakReaderLookIfNewer(setting)
         }
     }
 
@@ -140,6 +149,23 @@ final class CloudSyncCoordinator {
                 )
             }
             .store(in: &cancellables)
+
+        for setting in SpeakReaderLookCloudSetting.allCases {
+            setting.rawValuePublisher(in: speakReaderLookStore)
+                .dropFirst()
+                .sink { [weak self] rawValue in
+                    guard let self, !self.isApplyingRemoteSpeakReaderLook else { return }
+                    let modifiedAt = self.now()
+                    self.setLocalSpeakReaderLookModifiedAt(modifiedAt, for: setting)
+                    self.pushSetting(
+                        rawValue,
+                        valueKey: setting.valueKey,
+                        modifiedAtKey: setting.modifiedAtKey,
+                        modifiedAt: modifiedAt
+                    )
+                }
+                .store(in: &cancellables)
+        }
     }
 
     private func registerForExternalChanges() {
@@ -170,6 +196,7 @@ final class CloudSyncCoordinator {
         bootstrapTriggerBinding()
         bootstrapAutoParagraphs()
         bootstrapListFormatting()
+        bootstrapSpeakReaderLook()
     }
 
     private func bootstrapDictionary() -> Bool {
@@ -282,6 +309,21 @@ final class CloudSyncCoordinator {
             },
             defaultValue: true
         )
+    }
+
+    private func bootstrapSpeakReaderLook() {
+        for setting in SpeakReaderLookCloudSetting.allCases {
+            bootstrapSetting(
+                localValue: setting.rawValue(in: speakReaderLookStore),
+                localModifiedAt: inferredLocalSpeakReaderLookModifiedAt(for: setting),
+                valueKey: setting.valueKey,
+                modifiedAtKey: setting.modifiedAtKey,
+                applyRemote: { [weak self] rawValue, modifiedAt in
+                    self?.applyRemoteSpeakReaderLook(setting, rawValue: rawValue, modifiedAt: modifiedAt)
+                },
+                defaultValue: setting.defaultRawValue
+            )
+        }
     }
 
     private func bootstrapSetting(
@@ -468,6 +510,31 @@ final class CloudSyncCoordinator {
         setLocalListFormattingModifiedAt(modifiedAt)
     }
 
+    private func applyRemoteSpeakReaderLookIfNewer(_ setting: SpeakReaderLookCloudSetting) {
+        guard
+            let remoteModifiedAt = ubiquitousStore.object(forKey: setting.modifiedAtKey) as? Date,
+            let remoteValue = ubiquitousStore.object(forKey: setting.valueKey) as? String
+        else {
+            return
+        }
+
+        let localModifiedAt = speakReaderLookModifiedAt(for: setting) ?? .distantPast
+        guard remoteModifiedAt > localModifiedAt else { return }
+        applyRemoteSpeakReaderLook(setting, rawValue: remoteValue, modifiedAt: remoteModifiedAt)
+    }
+
+    private func applyRemoteSpeakReaderLook(
+        _ setting: SpeakReaderLookCloudSetting,
+        rawValue: String,
+        modifiedAt: Date
+    ) {
+        isApplyingRemoteSpeakReaderLook = true
+        defer { isApplyingRemoteSpeakReaderLook = false }
+
+        setting.applyCloudRawValue(rawValue, to: speakReaderLookStore)
+        setLocalSpeakReaderLookModifiedAt(modifiedAt, for: setting)
+    }
+
     private func pushDictionary(entries: [DictionaryEntry], modifiedAt: Date) {
         let payload = KeyVoxDictionaryCloudPayload(modifiedAt: modifiedAt, entries: entries)
 
@@ -542,6 +609,14 @@ final class CloudSyncCoordinator {
         defaults.set(value, forKey: UserDefaultsKeys.iCloud.listFormattingLastModifiedAt)
     }
 
+    private func speakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {
+        defaults.object(forKey: setting.localModifiedAtKey) as? Date
+    }
+
+    private func setLocalSpeakReaderLookModifiedAt(_ value: Date, for setting: SpeakReaderLookCloudSetting) {
+        defaults.set(value, forKey: setting.localModifiedAtKey)
+    }
+
     private func updateLocalSettingTimestamp(for cloudModifiedAtKey: String, value: Date) {
         switch cloudModifiedAtKey {
         case KeyVoxiCloudKeys.triggerBindingModifiedAt:
@@ -551,7 +626,10 @@ final class CloudSyncCoordinator {
         case KeyVoxiCloudKeys.listFormattingModifiedAt:
             setLocalListFormattingModifiedAt(value)
         default:
-            break
+            guard let setting = SpeakReaderLookCloudSetting.allCases.first(where: { $0.modifiedAtKey == cloudModifiedAtKey }) else {
+                break
+            }
+            setLocalSpeakReaderLookModifiedAt(value, for: setting)
         }
     }
 
@@ -570,5 +648,10 @@ final class CloudSyncCoordinator {
 
     private func inferredLocalListFormattingModifiedAt(defaultValue: Bool) -> Date? {
         listFormattingModifiedAt() ?? (settingsStore.listFormattingEnabled == defaultValue ? nil : now())
+    }
+
+    private func inferredLocalSpeakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {
+        speakReaderLookModifiedAt(for: setting)
+            ?? (setting.rawValue(in: speakReaderLookStore) == setting.defaultRawValue ? nil : now())
     }
 }
