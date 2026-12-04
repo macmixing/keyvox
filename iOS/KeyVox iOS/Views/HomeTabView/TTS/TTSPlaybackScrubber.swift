@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Speak's one playback bar, for live and replay playback alike. A drag reaches back anywhere in
+/// Speak's one playback bar, for live and replay playback alike. Only a drag that starts on the
+/// thumb seeks, and the thumb follows the finger from where it was; a tap, or a drag that starts
+/// anywhere else on the bar, leaves playback where it is. A drag reaches back anywhere in
 /// the audio generated so far and forward only to the seekable end, and a released drag holds the
 /// thumb where it was dropped until playback reports reaching it. A scrub released at a new
 /// position gives one light haptic.
@@ -20,8 +22,13 @@ struct TTSPlaybackScrubber: View {
     /// The dragged time, held after release until playback reports reaching it.
     @State private var scrubSeconds: Double?
     @State private var isSettling = false
-    /// Where the thumb was when the drag in progress began.
-    @State private var dragStartSeconds: Double?
+    /// The drag in progress: one that grabbed the thumb, or one that started elsewhere and is ignored.
+    @State private var drag: Drag?
+
+    private enum Drag: Equatable {
+        case thumb(startSeconds: Double, startX: CGFloat)
+        case ignored
+    }
 
     @Environment(\.appHaptics) private var appHaptics
 
@@ -40,20 +47,22 @@ struct TTSPlaybackScrubber: View {
                 .animation(.easeOut(duration: 0.25), value: position.totalSeconds)
                 .contentShape(Rectangle())
                 .gesture(
-                    DragGesture(minimumDistance: 0)
+                    DragGesture()
                         .onChanged { value in
-                            if dragStartSeconds == nil {
-                                dragStartSeconds = thumbSeconds
+                            if drag == nil {
+                                drag = beginDrag(atX: value.startLocation.x, width: geometry.size.width)
                             }
+                            guard case let .thumb(_, startX) = drag else { return }
                             isSettling = false
-                            scrubSeconds = clampedSeconds(atX: value.location.x, width: geometry.size.width)
+                            scrubSeconds = clampedSeconds(atX: startX + value.translation.width, width: geometry.size.width)
                         }
                         .onEnded { value in
+                            defer { drag = nil }
+                            guard case let .thumb(startSeconds, startX) = drag else { return }
                             release(
-                                at: clampedSeconds(atX: value.location.x, width: geometry.size.width),
-                                from: dragStartSeconds ?? thumbSeconds
+                                at: clampedSeconds(atX: startX + value.translation.width, width: geometry.size.width),
+                                from: startSeconds
                             )
-                            dragStartSeconds = nil
                         }
                 )
             }
@@ -85,6 +94,13 @@ struct TTSPlaybackScrubber: View {
                 release(at: clampedSeconds(forFraction: fraction), from: thumbSeconds)
             }
         )
+    }
+
+    /// Grabs the thumb when the drag starts on it, and ignores the drag otherwise.
+    private func beginDrag(atX x: CGFloat, width: CGFloat) -> Drag {
+        let thumbX = TTSScrubberTrack.thumbCenterX(for: thumbSeconds, total: position.totalSeconds, width: width)
+        guard abs(x - thumbX) <= TTSScrubberTrack.thumbDiameter / 2 else { return .ignored }
+        return .thumb(startSeconds: thumbSeconds, startX: thumbX)
     }
 
     /// Commits a scrub that began with the thumb at `startSeconds`.
