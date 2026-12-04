@@ -196,6 +196,7 @@ It builds and wires:
 
 - `DictionaryStore`
 - `AppSettingsStore`
+- `SpeakReaderLookStore`
 - `OnboardingStore`
 - `AppReviewRequestStore`
 - `AppReviewRequestCoordinator`
@@ -824,6 +825,10 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.App.CachedAppUpdateUrgency`
 - `KeyVox.App.LastAppUpdateCheckTime`
 - `KeyVox.App.IsTTSTranscriptExpanded`
+- `KeyVox.App.SpeakReaderTextSize`
+- `KeyVox.App.SpeakReaderTheme`
+- `KeyVox.App.SpeakReaderFont`
+- `KeyVox.App.SpeakReaderLineSpacing`
 - `KeyVox.App.IsTTSUnlocked`
 - `KeyVox.App.TTSFreeSpeakUsageDayStart`
 - `KeyVox.App.TTSFreeSpeakUsageCount`
@@ -1477,6 +1482,7 @@ Primary owners:
 - the last completed rendered playback is cached independently of the clipboard and may be replayed later from the Home tab
 - paused replay state, including sample offset, is durable across app relaunches
 - replay transport uses a dedicated scrubber while cached replay is active
+- a scrub released at a new position gives one light haptic from the one playback bar, so the Home card and the reader's dock both give it; nothing plays during the drag, and nothing when the scrub is released within the settling tolerance of where it began
 - live playback of a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) shows the playback bar on Home in place of the status row, seekable while generating; the in-app synthesis gets the bar only for replay once its playback has finished
   - the live bar shows the audio played, a lighter fill for the audio generated so far, and a thumb; its length is the coordinator's running total estimate (`totalEstimatedPlaybackSampleCount`) until generation finishes, then the real length, and it eases to a new length instead of jumping
   - a seek back may reach any generated sample; a seek forward stops at the safe edge `generated − max(latestComputeRunwaySampleCount, activeRequiredStartSampleCount, activeSilentStartSampleCount)`, so the audio left ahead of the playhead is never less than the latest measured compute runway or what playback started on. The playhead itself always stays reachable. Once generation is complete, a seek may reach the last generated sample, as for replay, and the thumb is held at the seekable end while dragging
@@ -2003,8 +2009,11 @@ It reports:
 - trigger binding timestamps
 - auto paragraphs timestamps
 - list formatting timestamps
+- the Speak reader's look: text size, theme, font, and line spacing, each with its own timestamp
 
 Restored dictionary timestamps count as local dictionary data only when a persisted local dictionary snapshot exists. Without one, a cloud dictionary payload is applied and persisted locally even when its entries already match memory, and a missing local dictionary file never overwrites existing cloud contents.
+
+Each Speak reader look preset syncs on its own, as its raw value, the way a single setting does: a local change stamps its local modified date and is pushed, launch keeps whichever side changed last, and a newer change from another device is applied without being pushed back. `SpeakReaderLookCloudSetting` names each preset's keys (`kvx.settings.speakReaderTextSize.v1`, `speakReaderTheme`, `speakReaderFont`, and `speakReaderLineSpacing`, each with a `…ModifiedAt` key), its `KeyVox.iCloud.SpeakReader…LastModifiedAt` local date key, and its default. A local choice other than the default that has no saved date counts as changed now, so an existing choice is kept. A raw value this version does not know, such as a preset a newer version added, is applied as the default; a value that is not text is ignored. These keys are iOS only; the macOS app does not sync them.
 
 `KeyVox` is created as an ordinary dictionary entry only when onboarding is incomplete and no local dictionary snapshot, synchronized dictionary payload, or shared installation history exists. Existing installations record shared installation history without changing their dictionaries. The entry remains user-owned after creation, so deleting it is synchronized normally and does not cause it to be recreated later.
 
@@ -2648,7 +2657,9 @@ Current app-owned surfaces:
 
 - `HomeTabView`: filesystem-grouped Home feature with `HomeTabView.swift` for the main Home composition and a dedicated `HomeTabView/TTS/` split for copied-text playback layout, transport presentation, transcript behavior, and the one playback bar used for live and replay playback
 - Home copied-text playback UI stages status/warning rows, spinner-to-progress handoff, transcript expansion/collapse, and preparation progress so content does not snap, drift, or bleed through card animations.
-- Scrollable Home text surfaces that need a tinted indicator should use the shared `AppTintedScrollView`, `AppScrollMetrics`, and `AppTintedScrollIndicator` components under `Views/Components/App/`. These components keep SwiftUI's native scroll indicator hidden and derive thumb progress from `ScrollGeometry.visibleRect` rather than raw offset guesses so the thumb reaches the scroll box endpoints deterministically.
+- Scrollable text surfaces that need a tinted indicator should use the shared `AppTintedScrollView`, `AppScrollMetrics`, and `AppTintedScrollIndicator` components under `Views/Components/App/`. These components keep SwiftUI's native scroll indicator hidden and derive thumb progress from `ScrollGeometry.visibleRect` rather than raw offset guesses so the thumb reaches the scroll box endpoints deterministically. `AppTintedScrollView` can also fade its content out at an edge more content continues past (`AppScrollEdgeFade`) and outline the thumb for a light background.
+- `AppTranscriptBox`: the one transcript box the Home Speak Copied Text and Latest Transcription cards share, so the two always match. It is a rounded cut-out in its card filled with the screen background (`appTranscriptSurface()`), holding selectable text that scrolls past 300 points and a row of buttons under it: the yellow Copy button on the trailing side, and Full Screen and Close on the leading side only when their actions are given. The Speak card gives both; the Latest Transcription card gives neither, and its empty and processing states use the same surface without buttons. The Speak card's Show Transcript toggle, its saved state, and its staged reveal are unchanged, and the box's Close button does what the toggle does.
+- `SpeakReaderView`: the full-screen reader for a Speak transcript, presented from the Speak card's Full Screen button as a full-screen cover and closed again when no transcript is left. It shows the transcript in one centered column whose width follows the text size, never wider than `AppTheme.readableContentWidth`, with Reading Options, the dock button, Copy, and Close floating at its top leading corner and Speak's own transport button, playback row, and preparation progress in a dock, handed to it by `HomeTabView` so the card and the dock show the same controls. The reader has no top bar. The page runs to the top of the screen; its text starts below the top safe area inset and scrolls on behind the status items and the top controls, fading out through the inset so it is gone at the screen's top edge. The top controls take no room of their own, and only the buttons themselves, on a soft patch of the page's color, hide the text directly behind them. Where they sit follows the real top safe area inset: on the inner display of an open foldable iPhone, where the system draws its status items at the top trailing corner, they sit beside those items, centered in the inset, so the text starts right under the inset; everywhere else they sit just under the inset and the text starts below them. The system does not report where it draws its status items, so `SpeakReaderLayout` reads an open foldable's inner display from the hinge `AppHingePresence` reports and a display regular in both width and height, and requires the inset to be at least as tall as the controls. The dock button hides and shows the dock and nothing else: playback goes on, the dock slides away as the page takes its room and gives it back when the dock returns, and the choice is not saved, so the dock shows each time the reader opens. Its look is presets only: five text sizes, four themes, three typefaces (Kanit, the system serif, and the system font), and three line spacings, applied to the reader alone. `SpeakReaderLookStore` owns the four choices: it saves each to the App Group defaults as it changes, publishes it so an open reader follows a change from another device, and falls back to the default for a missing or unknown saved value. It is its own store rather than part of `AppSettingsStore` because that store is also compiled into the Transcription AU extension, which has no use for the reader's colors, fonts, and wording. The dock and the look panel keep the app's dark card look on every theme; a light theme changes only the page, the top bar's button color, and the status bar content. A transcript from another request starts the page from its top.
 - `CopyFeedbackController`: shared app-scoped interaction helper for pasteboard writes, success haptics, copied-state timing, and reset behavior used by multiple UI surfaces without forcing a shared button component
 - `PlaybackVoicePickerMenu`: reusable installed-voice menu surface shared between the release-facing KeyVox Speak settings screen and the hidden Home copied-text playback shortcut
 - `InlineWarningRules`: pure shared visibility rules under `App/Presentation/` for Wi-Fi caution rows across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings install flows

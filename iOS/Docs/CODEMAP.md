@@ -189,6 +189,8 @@ iOS/
 │   │   └── iCloud/
 │   │       ├── AppSettingsStore.swift
 │   │       ├── KeyVoxPlaybackVoice.swift
+│   │       ├── SpeakReaderLookCloudSetting.swift
+│   │       ├── SpeakReaderLookStore.swift
 │   │       ├── UserDefaultsKeys.swift
 │   │       ├── WeeklyWordStatsCloudSync.swift
 │   │       ├── CloudSyncCoordinator.swift
@@ -406,6 +408,8 @@ iOS/
 │   │   │   │   ├── AppIconTile.swift
 │   │   │   │   ├── AppPageIndicator.swift
 │   │   │   │   ├── AppReadableWidth.swift
+│   │   │   │   ├── AppRoundIconButton.swift
+│   │   │   │   ├── AppScrollEdgeFade.swift
 │   │   │   │   ├── AppScrollMetrics.swift
 │   │   │   │   ├── AppScrollScreen.swift
 │   │   │   │   ├── AppSheetBottomPadding.swift
@@ -413,6 +417,8 @@ iOS/
 │   │   │   │   ├── AppTintedScrollIndicator.swift
 │   │   │   │   ├── AppTintedScrollView.swift
 │   │   │   │   ├── AppToolbarContent.swift
+│   │   │   │   ├── AppTranscriptBox.swift
+│   │   │   │   ├── AppTranscriptSurface.swift
 │   │   │   │   ├── ScrollBottomHold.swift
 │   │   │   │   ├── SetupVideoCaptionView.swift
 │   │   │   │   └── ViewDidAppearObserver.swift
@@ -464,14 +470,17 @@ iOS/
 │   │   │   └── TTS/
 │   │   │       ├── HomeTabView+TTS.swift
 │   │   │       ├── HomeTabView+TTSPresentation.swift
+│   │   │       ├── HomeTabView+TTSReader.swift
 │   │   │       ├── HomeTabView+TTSTranscript.swift
 │   │   │       ├── HomeTabView+TTSTransport.swift
 │   │   │       ├── TTSLiveProgressScrubber.swift
+│   │   │       ├── TTSPlaybackRow.swift
 │   │   │       ├── TTSPlaybackScrubber.swift
 │   │   │       ├── TTSPlaybackTimeLabels.swift
 │   │   │       ├── TTSReplayProgressScrubber.swift
 │   │   │       ├── TTSScrubSettling.swift
-│   │   │       └── TTSScrubberTrack.swift
+│   │   │       ├── TTSScrubberTrack.swift
+│   │   │       └── TTSTransportButton.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakFasterSceneView.swift
 │   │   │   ├── KeyVoxSpeakIntroSheetView.swift
@@ -516,14 +525,31 @@ iOS/
 │   │   │       ├── OnboardingKeyboardTourSceneBView.swift
 │   │   │       ├── OnboardingKeyboardTourSceneCView.swift
 │   │   │       └── OnboardingKeyboardTourScreen.swift
-│   │   └── SpeakAnywhereSetup/
-│   │       ├── SpeakAnywhereSetupBrowsingView.swift
-│   │       ├── SpeakAnywhereSetupCopy.swift
-│   │       ├── SpeakAnywhereSetupErrorAlert.swift
-│   │       ├── SpeakAnywhereSetupPage.swift
-│   │       ├── SpeakAnywhereSetupPageView.swift
-│   │       ├── SpeakAnywhereSetupPresenceModifier.swift
-│   │       └── SpeakAnywhereTryItView.swift
+│   │   ├── SpeakAnywhereSetup/
+│   │   │   ├── SpeakAnywhereSetupBrowsingView.swift
+│   │   │   ├── SpeakAnywhereSetupCopy.swift
+│   │   │   ├── SpeakAnywhereSetupErrorAlert.swift
+│   │   │   ├── SpeakAnywhereSetupPage.swift
+│   │   │   ├── SpeakAnywhereSetupPageView.swift
+│   │   │   ├── SpeakAnywhereSetupPresenceModifier.swift
+│   │   │   └── SpeakAnywhereTryItView.swift
+│   │   └── SpeakReader/
+│   │       ├── SpeakReaderCopy.swift
+│   │       ├── SpeakReaderDock.swift
+│   │       ├── SpeakReaderFont.swift
+│   │       ├── SpeakReaderLayout.swift
+│   │       ├── SpeakReaderLineSpacing.swift
+│   │       ├── SpeakReaderLineSpacingIcon.swift
+│   │       ├── SpeakReaderLookOptionRow.swift
+│   │       ├── SpeakReaderLookPanel.swift
+│   │       ├── SpeakReaderLookTile.swift
+│   │       ├── SpeakReaderPage.swift
+│   │       ├── SpeakReaderTextSize.swift
+│   │       ├── SpeakReaderTextSizeRow.swift
+│   │       ├── SpeakReaderTheme.swift
+│   │       ├── SpeakReaderThemeRow.swift
+│   │       ├── SpeakReaderTopBar.swift
+│   │       └── SpeakReaderView.swift
 ├── KeyVox Transcription AU/
 │   ├── App/
 │   │   ├── TranscriptionAU.swift
@@ -1491,6 +1517,7 @@ Packages/
   - Also includes the KeyVox Vibes style-selection keys used by both `AppSettingsStore` and the keyboard extension's Vibes selector.
   - Also includes the shared Compact Keys availability and active-mode keys, the Split Keyboard setting and whether the user left the keyboard split or joined, and the keyboard theme key used by the containing app and keyboard extension.
   - Also includes the keyboard's typing languages in space-bar order and the letter layout chosen for each, written by the containing app.
+  - Also includes the Speak reader's look keys (text size, theme, font, line spacing) that `SpeakReaderLookStore` saves to, and the local modified dates iCloud sync keeps for them.
   - Also includes the shared keyboard typing settings (auto-capitalization, auto-correction, shift caps lock, predictive text, emoji keyboard, period shortcut, and Open on 123), the typing-memory reset generation, the keyboard's emoji Frequently Used and per-emoji skin-tone keys, and the app-owned review-request dates and last requested version.
 - `KeyVox iOS/App/iCloud/AppSettingsStore.swift`
   - Owns the device-local active dictation provider and Whisper language selection alongside the app's other persisted settings.
@@ -1502,6 +1529,10 @@ Packages/
   - Owns the keyboard theme choice, written to its shared App Group key and resolved through `KeyboardThemeID` so a missing or unknown saved value falls back to the KeyVox theme.
   - Owns the saved keyboard typing languages, in space-bar order, and the letter layout chosen for each, written to their shared App Group keys as saved; `KeyboardTypingLanguageSelection` resolves what the keyboard uses from them.
   - Owns the dictation timeout, defined by `SessionDisableTiming` with a single shared default of 15 minutes that also supplies `SessionPolicy`'s idle timeout.
+- `KeyVox iOS/App/iCloud/SpeakReaderLookStore.swift`
+  - Owns the Speak reader's look: text size, theme, font, and line spacing. Each is published, saved to its `KeyVox.App.SpeakReader…` App Group key as it changes, and restored at launch, with a missing or unknown saved value falling back to the default. Only the containing app compiles it, which is why it is not part of `AppSettingsStore`.
+- `KeyVox iOS/App/iCloud/SpeakReaderLookCloudSetting.swift`
+  - Names each Speak reader look preset as iCloud syncs it: its value and modified-date keys in `KeyVoxiCloudKeys`, its local modified-date key, its default, and how its raw value is read from, observed on, and applied to `SpeakReaderLookStore`, where an unknown raw value becomes the default. `CloudSyncCoordinator` syncs every case through the same helpers its other single settings use.
 - `KeyVox iOS/App/iCloud/KeyVoxPlaybackVoice.swift`
   - Dependency-free shared playback-voice catalog used by both `AppSettingsStore` and the share extension when resolving canonical TTS voice IDs and display names.
 - `KeyVox iOS/App/Integration/TranscriptionAUContract.swift`
@@ -1894,21 +1925,26 @@ Packages/
   - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height and the carousel's height follows the cards as they move, measured from its scroll position: a card over the page dots sets it, and a taller card beside them raises it as it nears them and lowers it as it leaves, so no card is cut off and none reaches the dots; the page dots follow the card that fills the carousel, given a height binding it reports its height there and shows the height it is given, and the shown card is kept when campaigns are added or removed, the neighbor gliding into place and the height easing when a card is closed. It shows a single campaign as a plain card.
   - `IOSPromotionCloseAnimation.swift` holds how a closed card leaves and the carousel then settles, shared by the card and the carousel.
   - `IOSPromotionCard.swift` renders one campaign supplied by `PromotionCenter` and performs its button, reporting its use to `PromotionCenter.recordAction(forCampaignID:)` first: a web action opens the page, a screen action goes through `IOSPromotionScreenOpener`. A `dismissible` campaign gets a close button in the card's corner, as on sheets, which eases the card down and fades it out before hiding it through `PromotionCenter.dismissCampaign(withID:)`, and its title wraps before that button; the card does not perform manifest selection or eligibility checks.
-  - `KeyVox iOS/Views/Components/App/AppTintedScrollView.swift`, `KeyVox iOS/Views/Components/App/AppScrollMetrics.swift`, and `KeyVox iOS/Views/Components/App/AppTintedScrollIndicator.swift` own the reusable hidden-native-scroll-indicator wrapper and custom tinted scroll thumb used by Home scrollable text surfaces.
+  - `KeyVox iOS/Views/Components/App/AppTintedScrollView.swift`, `KeyVox iOS/Views/Components/App/AppScrollMetrics.swift`, and `KeyVox iOS/Views/Components/App/AppTintedScrollIndicator.swift` own the reusable hidden-native-scroll-indicator wrapper and custom tinted scroll thumb used by the Home transcript box and the Speak reader's page. The wrapper takes its content insets per edge, can outline the thumb so it stays visible on a light page, and can fade its content out at an edge more content continues past, over its own length at the top when asked, through `KeyVox iOS/Views/Components/App/AppScrollEdgeFade.swift`.
+  - `KeyVox iOS/Views/Components/App/AppTranscriptBox.swift` is the transcript box inside a Home card, shared by the Speak Copied Text and Latest Transcription cards: selectable text that scrolls past 300 points behind the tinted scroll indicator and fades at an edge more text continues past, over a row of buttons. Copy, the yellow button backed by its own `CopyFeedbackController`, is always there; Full Screen and Close are `AppRoundIconButton`s shown only when their actions are given, which only the Speak card does.
+  - `KeyVox iOS/Views/Components/App/AppTranscriptSurface.swift` is that box's surface, a rounded cut-out filled with `AppTheme.screenBackground`, which the Latest Transcription card's empty and processing states also use.
+  - `KeyVox iOS/Views/Components/App/AppRoundIconButton.swift` is a round icon-only button in the secondary button colors (`AppTheme.secondaryButtonFill` and `secondaryButtonStroke`, which `AppActionButton` also draws its secondary style with), with a tap area larger than its circle.
   - `KeyVox iOS/Views/Components/App/ScrollBottomHold.swift` keeps an `AppScrollScreen` still while held content gets shorter: it adds the lost height after the end of the content, only as much as keeps the screen from moving, and gives it back as the screen scrolls up or the held content grows; the held content takes its height from it, so both change in the same update.
-  - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, loading-spinner handoff, and progress-slot rendering.
-  - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, transcript copy affordance, idle transcript dismissal, and the Home-specific content passed into the shared tinted scroller.
-  - `TTS/HomeTabView+TTSTransport.swift` owns the transport button, replay and live scrubber gating, badge state, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state.
-  - `TTS/HomeTabView+TTSPresentation.swift` owns preparation presentation state, loading-spinner/progress thresholds, warm-runtime indicator state, button titles, shared installed-voice selection binding, the hidden Home voice-picker shortcut, the unlock-title fallback, the question-mark KeyVox Speak help presentation selection, and Home-scoped TTS actions.
-  - `TTS/TTSScrubSettling.swift` decides when a released scrub hands the thumb back to playback: the bar holds the dropped position until playback reports a position within its tolerance, so a seek that lands a moment later never shows the old position in between.
-  - `TTS/TTSPlaybackScrubber.swift` is Speak's one playback bar for live and replay playback: it owns the drag, held at the seekable end, the hand-back after release, and the time labels; `TTS/TTSScrubberTrack.swift` draws its played fill, the lighter generated fill, and the thumb, easing to a new total length.
+  - `TTS/HomeTabView+TTS.swift` owns the main copied-text playback card layout, first-line title/help alignment, and loading-spinner handoff, and presents the Speak reader as a full-screen cover, which it closes when there is no transcript left.
+  - `TTS/HomeTabView+TTSTranscript.swift` owns transcript toggle behavior, staged expanded transcript presentation, and the Speak card's `AppTranscriptBox`, whose Full Screen button opens the Speak reader and whose Close button collapses the transcript.
+  - `TTS/HomeTabView+TTSReader.swift` builds the Speak reader for the current transcript and hands it the Speak card's own transport button, playback row, and preparation progress slot for its dock.
+  - `TTS/HomeTabView+TTSTransport.swift` owns the transport button's symbol, badge state, and action, replay and live scrubber gating, status copy, playback error presentation, and the idle monetization messaging for remaining free speaks or locked state; it builds `TTSTransportButton` and `TTSPlaybackRow` from them.
+  - `TTS/TTSTransportButton.swift` draws the round transport button with its check mark badge, and `TTS/TTSPlaybackRow.swift` draws the row under Speak's title: the playback bar while playback can be scrubbed, otherwise the status line with its percentage or the warning in its place. The Speak card and the Speak reader's dock both show them.
+  - `TTS/HomeTabView+TTSPresentation.swift` owns preparation presentation state, the preparation progress slot the Speak card and the Speak reader's dock both show, loading-spinner/progress thresholds, warm-runtime indicator state, button titles, shared installed-voice selection binding, the hidden Home voice-picker shortcut, the unlock-title fallback, the question-mark KeyVox Speak help presentation selection, and Home-scoped TTS actions.
+  - `TTS/TTSScrubSettling.swift` holds the one tolerance for a released scrub: the bar holds the dropped position until playback reports a position within it, so a seek that lands a moment later never shows the old position in between, and a scrub released within it of where it began has not moved to a new position.
+  - `TTS/TTSPlaybackScrubber.swift` is Speak's one playback bar for live and replay playback: it owns the drag, held at the seekable end, the hand-back after release, the one light haptic for a scrub released at a new position, and the time labels; `TTS/TTSScrubberTrack.swift` draws its played fill, the lighter generated fill, and the thumb, easing to a new total length.
   - `TTS/TTSReplayProgressScrubber.swift` feeds the bar during replay from playback progress, with all of the replay's audio generated and reachable.
   - `TTS/TTSLiveProgressScrubber.swift` feeds the bar the live seek timeline from playback progress while the synthesis is still generating.
   - `TTS/TTSPlaybackTimeLabels.swift` owns the playback bar's elapsed and total times.
 - `KeyVox iOS/App/Feedback/CopyFeedbackController.swift`
   - Shared app-scoped copy interaction state for pasteboard writes, success haptics, copied-state timing, and reset behavior used by multiple UI surfaces without forcing them into one visual component.
 - `KeyVox iOS/Views/HomeTabView/LastTranscriptionCardView.swift`
-  - Latest transcription card plus its shared tinted transcription scroller and trailing copy action, backed by the shared copy-feedback interaction controller instead of view-local pasteboard logic.
+  - Latest transcription card: its title over an `AppTranscriptBox` with Copy only, or the same surface holding the processing spinner or the empty-state message.
 - `KeyVox iOS/Views/Components/PlaybackVoicePickerMenu.swift`
   - Reusable installed-voice picker menu used by both the KeyVox Speak settings screen and the hidden Home copied-text playback shortcut.
 - `KeyVox iOS/Views/Components/InlineWarningRow.swift`
@@ -1921,6 +1957,16 @@ Packages/
   - `SpeakAnywhereSetupBrowsingView.swift` is the Speak settings cover: the steps the device shows in `ShortcutSetupPagerView` with close always available and buttons only on Add Shortcut and Action Button Shortcut Selection; when the system reports a hinge while an Action Button step is showing, it moves on to Try It. It marks itself as a Speak Anywhere setup on screen.
   - `SpeakAnywhereSetupPresenceModifier.swift` counts a view as a Speak Anywhere setup on screen for as long as it shows.
   - `SpeakAnywhereSetupCopy.swift` owns the steps' button titles and error alert wording; `SpeakAnywhereSetupErrorAlert.swift` shows the alert for a step that could not be carried out.
+- `KeyVox iOS/Views/SpeakReader/`
+  - The full-screen reader for a Speak transcript, opened from the Speak card's transcript box.
+  - `SpeakReaderView.swift` is the screen: the page, which runs to the top of the screen, the top controls floating over its top leading corner, and the dock under it, on the theme's page color. It reads the real top safe area inset and places the top controls from it: beside the system's status items where `SpeakReaderLayout` says the corner is free, otherwise just under the inset. It holds whether the dock is showing, which starts as showing each time the reader opens and animates the dock away and back while the page takes and returns its room. It reads the reader's look (text size, theme, font, line spacing) from `SpeakReaderLookStore` in the environment, which the look panel changes, and it keeps its controls in the app's dark look on every page while a light page asks only for dark status bar content.
+  - `SpeakReaderTopBar.swift` holds the top controls, a cluster with no bar behind it: Reading Options, which opens the look panel as a popover on every device, the button beside it that hides and shows the dock, with an icon and a VoiceOver label for each state, Copy for the whole transcript through its own `CopyFeedbackController`, and Close, all drawn in the page's text color on a soft patch of the page's color that hides the text directly behind them.
+  - `SpeakReaderPage.swift` shows the transcript, selectable, in one centered column in the chosen look, inside `AppTintedScrollView` with, on a light page, an outlined scroll thumb. It runs to the top of the screen: the text starts below the top safe area inset and whatever floats under it, scrolls on behind both, and fades out through the inset at the top and over a short length at the bottom.
+  - `SpeakReaderDock.swift` is an app card on the screen background, floating over the page whatever its theme, that holds the playback controls the presenter hands the reader.
+  - `SpeakReaderLayout.swift` holds the reader's measurements and placement rules: a text column 29 text sizes wide and never wider than `AppTheme.readableContentWidth`, page margins of 24 points under 600 points of width and 32 from there, the dock's and look panel's widths, and whether the top controls sit beside the system's status items (an open foldable's inner display, read from the reported hinge and a display regular in both width and height, with a top inset at least as tall as the controls) and how far they then rise into the inset.
+  - `SpeakReaderTextSize.swift`, `SpeakReaderTheme.swift`, `SpeakReaderFont.swift`, and `SpeakReaderLineSpacing.swift` are the presets: five text sizes (18 to 30 points), four themes (a page color and its text color each), three typefaces (the app's own, the system serif, and the system font, each at an exact size that does not follow the system text size), and three line spacings, each a line height multiple per typeface that is reached by adding space to the typeface's own line height.
+  - `SpeakReaderLookPanel.swift` lays out the look panel's four rows; `SpeakReaderTextSizeRow.swift` steps the text size between dots, `SpeakReaderThemeRow.swift` shows a swatch per theme, and `SpeakReaderLookOptionRow.swift` picks the font and the line spacing from tiles styled by `SpeakReaderLookTile.swift`, the line spacing ones drawn by `SpeakReaderLineSpacingIcon.swift`.
+  - `SpeakReaderCopy.swift` holds the reader's wording.
 - `KeyVox iOS/Views/Components/SpeakMark/`
   - The Speak mark drawn in code on its 100-unit square (`SpeakMarkGeometry.swift`): `SpeakMarkBodyShape.swift` is the speaker, `SpeakMarkWaveShape.swift` is the wave, whose rises and dips scale with an animatable amplitude around the line it rests on while its ends and thickness stay put, and `SpeakMarkView.swift` puts them together. At amplitude 1 it is the mark as drawn in the `speak-mark` asset. `SpeakMarkVoiceView.swift` moves the mark with a voice: while the voice is live, a `TimelineView` reads its level once a frame and the wave and the mark's glow ease to it, easing in from the resting shape over the voice's first moments rather than jumping to its first level; when the voice stops they ease back to the resting shape, and nothing is read.
 - `KeyVox iOS/Views/Components/NativeActivityIndicator.swift`
