@@ -3,17 +3,12 @@ import Foundation
 
 extension TTSPlaybackCoordinator {
     var shouldUseAsynchronousAudioSessionActivation: Bool {
-        if audioSession is AVAudioSession,
-           #available(iOS 27.0, *) {
-            return true
-        }
-        return false
+        audioSession.activatesAsynchronously
     }
 
     func activatePlaybackAudioSession() async throws {
-        if let systemAudioSession = audioSession as? AVAudioSession,
-           #available(iOS 27.0, *) {
-            try await systemAudioSession.activateForPlayback()
+        if shouldUseAsynchronousAudioSessionActivation {
+            try await audioSession.activateAsynchronously()
             hasActivatedAudioSession = true
             return
         }
@@ -28,9 +23,8 @@ extension TTSPlaybackCoordinator {
     }
 
     func deactivatePlaybackAudioSession(notifyOthers: Bool = false) async throws {
-        if let systemAudioSession = audioSession as? AVAudioSession,
-           #available(iOS 27.0, *) {
-            try await systemAudioSession.deactivateForPlayback(notifyOthers: notifyOthers)
+        if shouldUseAsynchronousAudioSessionActivation {
+            try await audioSession.deactivateAsynchronously(notifyOthers: notifyOthers)
             hasActivatedAudioSession = false
             configuredAudioSessionMode = nil
             return
@@ -62,9 +56,19 @@ extension TTSPlaybackCoordinator {
     }
 }
 
-private extension AVAudioSession {
-    @available(iOS 27.0, *)
-    func activateForPlayback() async throws {
+extension AVAudioSession {
+    var activatesAsynchronously: Bool {
+        if #available(iOS 27.0, *) {
+            return true
+        }
+        return false
+    }
+
+    func activateAsynchronously() async throws {
+        guard #available(iOS 27.0, *) else {
+            try setActive(true, options: [])
+            return
+        }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             activate(options: []) { activated, error in
                 if let error {
@@ -78,8 +82,11 @@ private extension AVAudioSession {
         }
     }
 
-    @available(iOS 27.0, *)
-    func deactivateForPlayback(notifyOthers: Bool) async throws {
+    func deactivateAsynchronously(notifyOthers: Bool) async throws {
+        guard #available(iOS 27.0, *) else {
+            try setActive(false, options: notifyOthers ? [.notifyOthersOnDeactivation] : [])
+            return
+        }
         let options: AVAudioSessionDeactivationOptions = notifyOthers ? [.notifyOthersOnDeactivation] : []
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             deactivate(options: options) { deactivated, error in
@@ -93,7 +100,9 @@ private extension AVAudioSession {
             }
         }
     }
+}
 
+private extension AVAudioSession {
     func performPlaybackConfiguration(_ operation: @escaping (AVAudioSession) throws -> Void) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             DispatchQueue.global(qos: .userInitiated).async {
