@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The transcript box inside a Home card, shared by the Speak Copied Text and Latest
 /// Transcription cards: selectable text that scrolls past its tallest size behind the tinted
-/// scroll indicator, over a row of buttons. Copy is always there; Full Screen and Close show
-/// only when their actions are given.
+/// scroll indicator, over a row of round buttons: Full Screen and Copy on the leading side and
+/// Close on the trailing side. Copy is always there; Full Screen and Close show only when their
+/// actions are given.
 struct AppTranscriptBox: View {
     private enum Layout {
         static let maximumTextHeight: CGFloat = 300
@@ -53,27 +54,20 @@ struct AppTranscriptBox: View {
                 )
             }
 
+            AppRoundIconButton(
+                systemImage: copyFeedback.didCopy ? "checkmark" : "doc.on.doc",
+                accessibilityLabel: String(localized: "Copy", comment: "Button in a Home tab transcript box that copies the text shown in it."),
+                action: { copyFeedback.copy(text, appHaptics: appHaptics) }
+            )
+
+            Spacer(minLength: 0)
+
             if let onClose {
                 AppRoundIconButton(
                     systemImage: "xmark",
                     accessibilityLabel: String(localized: "Close", comment: "VoiceOver label for the button in the Home tab Speak Copied Text transcript box that collapses the transcript."),
                     action: onClose
                 )
-            }
-
-            Spacer(minLength: 0)
-
-            AppActionButton(
-                title: String(localized: "Copy", comment: "Button in a Home tab transcript box that copies the text shown in it."),
-                systemImage: copyFeedback.didCopy ? "checkmark" : "doc.on.doc",
-                systemImageColor: copyFeedback.didCopy ? .black : nil,
-                systemImageWeight: copyFeedback.didCopy ? .black : .regular,
-                style: .primary,
-                minWidth: 84,
-                size: .compact,
-                fontSize: 15
-            ) {
-                copyFeedback.copy(text, appHaptics: appHaptics)
             }
         }
         .padding(Layout.actionRowInsets)
