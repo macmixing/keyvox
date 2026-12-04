@@ -72,7 +72,11 @@ final class TypingRegressionTests: XCTestCase {
         let engine = try PredictiveEngine(language: TypingLanguage.bundled(identifier: language))
         let layout = KeyboardLayoutModel(language: engine.language)
         let computer = PredictionComputer(engine: engine)
-        computer.updateKeyboardGeometry(layout.predictionGeometry, keyboardSize: layout.keyboardSize)
+        computer.updateKeyboardGeometry(
+            layout.predictionGeometry,
+            spaceBars: layout.spaceBarFrames,
+            keyboardSize: layout.keyboardSize
+        )
         return SessionTyper(
             computer: computer,
             typingLanguage: engine.language,
