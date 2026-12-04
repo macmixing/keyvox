@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Speak's one playback bar, for live and replay playback alike. Only a drag that starts on the
 /// thumb seeks, and the thumb follows the finger from where it was; a tap, or a drag that starts
-/// anywhere else on the bar, leaves playback where it is. A drag reaches back anywhere in
-/// the audio generated so far and forward only to the seekable end, and a released drag holds the
-/// thumb where it was dropped until playback reports reaching it. A scrub released at a new
-/// position gives one light haptic.
+/// anywhere else on the bar, leaves playback where it is and scrolls the page. A drag reaches back
+/// anywhere in the audio generated so far and forward only to the seekable end, and a released drag
+/// holds the thumb where it was dropped until playback reports reaching it. A scrub released at a
+/// new position gives one light haptic.
 struct TTSPlaybackScrubber: View {
     /// Where playback stands, in seconds. Replay has all its audio generated and reachable.
     struct Position: Equatable {
@@ -46,13 +46,26 @@ struct TTSPlaybackScrubber: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { geometry in
+                let thumbDiameter = TTSScrubberTrack.thumbDiameter
+                let thumbX = TTSScrubberTrack.thumbCenterX(
+                    for: thumbSeconds,
+                    total: position.totalSeconds,
+                    width: geometry.size.width
+                )
+
                 TTSScrubberTrack(
                     total: position.totalSeconds,
                     played: thumbSeconds,
                     generated: position.generatedSeconds
                 )
                 .animation(.easeOut(duration: 0.25), value: position.totalSeconds)
-                .contentShape(Rectangle())
+                // Only the thumb takes touches, so a scroll that starts anywhere else on the bar
+                // scrolls the page.
+                .contentShape(
+                    Rectangle()
+                        .size(width: thumbDiameter, height: thumbDiameter)
+                        .offset(x: thumbX - thumbDiameter / 2)
+                )
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .updating($isTouchingBar) { _, isTouching, _ in
