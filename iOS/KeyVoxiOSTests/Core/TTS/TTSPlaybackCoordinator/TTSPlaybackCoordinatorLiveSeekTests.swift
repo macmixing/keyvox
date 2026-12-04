@@ -51,7 +51,6 @@ struct TTSPlaybackCoordinatorLiveSeekTests {
 
         #expect(requiredRunway >= coordinator.activeRequiredStartSampleCount)
         #expect(requiredRunway >= coordinator.activeSilentStartSampleCount)
-        #expect(requiredRunway >= coordinator.latestComputeRunwaySampleCount)
         #expect(coordinator.liveSeekableEndSampleOffset == generatedSampleCount - requiredRunway)
         #expect(coordinator.liveSeekTimeline?.seekableEndSampleCount == generatedSampleCount - requiredRunway)
 
@@ -104,6 +103,109 @@ struct TTSPlaybackCoordinatorLiveSeekTests {
                         deliveredSampleCount += delivery.frame.sampleCount
                     }
                 }
+            }
+        }
+    }
+
+    @Test func seekForwardKeepsTheStartLeadWhileSynthesisKeepsItsPace() throws {
+        for costs in [Self.cool, Self.hot] {
+            let deliveries = Self.deliveries(for: Self.mediumText, costs: costs)
+            let coordinator = makeCoordinator(synthesisKeepsSpeedInBackground: true)
+            let startIndex = try #require(Self.deliver(deliveries, to: coordinator, untilAfterStart: 0))
+
+            let startLead = max(coordinator.activeRequiredStartSampleCount, coordinator.activeSilentStartSampleCount)
+
+            for delivery in deliveries[(startIndex + 1)...] {
+                coordinator.schedule(delivery.frame)
+                // One sample of rounding at most.
+                #expect(coordinator.liveSeekRequiredRunwaySampleCount <= startLead + 1)
+            }
+            coordinator.stop(emitCallback: false)
+        }
+    }
+
+    @Test func bufferAfterAForwardSeekCoversASlowdownAfterStart() throws {
+        let slowedChunkIndex = 4
+        let deliveries = Self.deliveries(for: Self.mediumText) { chunkIndex in
+            chunkIndex < slowedChunkIndex ? Self.cool : Self.hot
+        }
+        let probe = makeCoordinator(synthesisKeepsSpeedInBackground: true)
+        let startIndex = try #require(Self.deliver(deliveries, to: probe, untilAfterStart: 0))
+        probe.stop(emitCallback: false)
+        let firstSlowIndex = try #require(deliveries.firstIndex { $0.frame.chunkIndex == slowedChunkIndex })
+        #expect(startIndex < firstSlowIndex)
+
+        for seekIndex in firstSlowIndex..<(deliveries.count - 1) {
+            let coordinator = makeCoordinator(synthesisKeepsSpeedInBackground: true)
+            _ = Self.deliver(deliveries, to: coordinator, untilAfterStart: seekIndex - startIndex)
+            let startLead = max(coordinator.activeRequiredStartSampleCount, coordinator.activeSilentStartSampleCount)
+
+            #expect(coordinator.liveSeekRequiredRunwaySampleCount > startLead)
+            #expect(coordinator.seekLivePlayback(toSampleOffset: .max))
+            let bufferedSampleCount = coordinator.queuedSampleCount
+            coordinator.stop(emitCallback: false)
+
+            // Playing on from the seek, every later delivery arrives before playback reaches it.
+            var deliveredSampleCount = bufferedSampleCount
+            for delivery in deliveries[(seekIndex + 1)...] {
+                let playedSeconds = delivery.time - deliveries[seekIndex].time
+                let deliveredSeconds = Double(deliveredSampleCount) / SimulatedSynthesisTimeline.sampleRate
+                #expect(deliveredSeconds - playedSeconds >= 0)
+                deliveredSampleCount += delivery.frame.sampleCount
+            }
+        }
+    }
+
+    @Test func bufferAfterAForwardSeekCoversASlowdownPartwayThroughAChunk() throws {
+        let slowedChunkIndex = 4
+        let slowedGeneration = Costs(
+            prefillSecondsPerStep: Self.cool.prefillSecondsPerStep,
+            secondsPerGenerationStep: Self.hot.secondsPerGenerationStep
+        )
+        let slowedFromStep = SimulatedSynthesisTimeline.steadyBatchStepCount
+        let deliveries = SimulatedSynthesisTimeline.deliveries(for: Self.mediumText.enumerated().map { chunkIndex, prefillStepCount in
+            var chunk = SimulatedSynthesisChunk(
+                prefillStepCount: prefillStepCount,
+                generationStepCount: max(1, prefillStepCount * 19 / 10),
+                prefillSecondsPerStep: Self.cool.prefillSecondsPerStep,
+                secondsPerGenerationStep: chunkIndex < slowedChunkIndex
+                    ? Self.cool.secondsPerGenerationStep
+                    : slowedGeneration.secondsPerGenerationStep
+            )
+            if chunkIndex == slowedChunkIndex {
+                chunk.secondsPerGenerationStep = Self.cool.secondsPerGenerationStep
+                chunk.slowdown = SimulatedGenerationSlowdown(
+                    fromStep: slowedFromStep,
+                    secondsPerGenerationStep: slowedGeneration.secondsPerGenerationStep
+                )
+            }
+            return chunk
+        })
+        let probe = makeCoordinator(synthesisKeepsSpeedInBackground: true)
+        let startIndex = try #require(Self.deliver(deliveries, to: probe, untilAfterStart: 0))
+        probe.stop(emitCallback: false)
+        let firstSlowedChunkIndex = try #require(deliveries.firstIndex { $0.frame.chunkIndex == slowedChunkIndex })
+        // The chunk's first batch runs at the earlier pace; its second batch is the first slowed one.
+        let firstSlowedBatchIndex = firstSlowedChunkIndex + 1
+        #expect(startIndex < firstSlowedChunkIndex)
+
+        for seekIndex in firstSlowedBatchIndex..<(deliveries.count - 1) {
+            let coordinator = makeCoordinator(synthesisKeepsSpeedInBackground: true)
+            _ = Self.deliver(deliveries, to: coordinator, untilAfterStart: seekIndex - startIndex)
+            let startLead = max(coordinator.activeRequiredStartSampleCount, coordinator.activeSilentStartSampleCount)
+
+            #expect(coordinator.liveSeekRequiredRunwaySampleCount > startLead)
+            #expect(coordinator.seekLivePlayback(toSampleOffset: .max))
+            let bufferedSampleCount = coordinator.queuedSampleCount
+            coordinator.stop(emitCallback: false)
+
+            // Playing on from the seek, every later delivery arrives before playback reaches it.
+            var deliveredSampleCount = bufferedSampleCount
+            for delivery in deliveries[(seekIndex + 1)...] {
+                let playedSeconds = delivery.time - deliveries[seekIndex].time
+                let deliveredSeconds = Double(deliveredSampleCount) / SimulatedSynthesisTimeline.sampleRate
+                #expect(deliveredSeconds - playedSeconds >= 0)
+                deliveredSampleCount += delivery.frame.sampleCount
             }
         }
     }
@@ -222,8 +324,17 @@ struct TTSPlaybackCoordinatorLiveSeekTests {
         for prefillStepCounts: [Int],
         costs: Costs
     ) -> [SimulatedSynthesisDelivery] {
-        SimulatedSynthesisTimeline.deliveries(for: prefillStepCounts.map { prefillStepCount in
-            SimulatedSynthesisChunk(
+        deliveries(for: prefillStepCounts) { _ in costs }
+    }
+
+    /// Deliveries whose chunks each run at the costs given for their index.
+    private static func deliveries(
+        for prefillStepCounts: [Int],
+        costsForChunk: (Int) -> Costs
+    ) -> [SimulatedSynthesisDelivery] {
+        SimulatedSynthesisTimeline.deliveries(for: prefillStepCounts.enumerated().map { chunkIndex, prefillStepCount in
+            let costs = costsForChunk(chunkIndex)
+            return SimulatedSynthesisChunk(
                 prefillStepCount: prefillStepCount,
                 generationStepCount: max(1, prefillStepCount * 19 / 10),
                 prefillSecondsPerStep: costs.prefillSecondsPerStep,

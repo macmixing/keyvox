@@ -83,7 +83,8 @@ extension TTSPlaybackCoordinator {
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
         synthesisComputeMeter = TTSSynthesisComputeMeter()
-        latestComputeRunwaySampleCount = 0
+        liveSeekPaceMeter = TTSLiveSeekPaceMeter()
+        liveSeekCurrentLongestWaitSampleCount = 0
         liveSeekBaseSampleOffset = 0
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
@@ -287,7 +288,8 @@ extension TTSPlaybackCoordinator {
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
         synthesisComputeMeter = TTSSynthesisComputeMeter()
-        latestComputeRunwaySampleCount = 0
+        liveSeekPaceMeter = TTSLiveSeekPaceMeter()
+        liveSeekCurrentLongestWaitSampleCount = 0
         liveSeekBaseSampleOffset = 0
         totalScheduledSampleCount = 0
         totalEstimatedPlaybackSampleCount = 0
@@ -351,7 +353,8 @@ extension TTSPlaybackCoordinator {
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
         synthesisComputeMeter = TTSSynthesisComputeMeter()
-        latestComputeRunwaySampleCount = 0
+        liveSeekPaceMeter = TTSLiveSeekPaceMeter()
+        liveSeekCurrentLongestWaitSampleCount = 0
         liveSeekBaseSampleOffset = 0
         seekHandover = nil
         isWaitingForResumeBuffer = false

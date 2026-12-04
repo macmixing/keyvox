@@ -7,6 +7,14 @@ struct SimulatedSynthesisChunk {
     var generationStepCount: Int
     var prefillSecondsPerStep: Double
     var secondsPerGenerationStep: Double
+    /// A change of generation cost partway through the chunk.
+    var slowdown: SimulatedGenerationSlowdown? = nil
+}
+
+/// The generation cost a chunk runs at from one of its steps on, the step that ends it included.
+struct SimulatedGenerationSlowdown {
+    var fromStep: Int
+    var secondsPerGenerationStep: Double
 }
 
 /// A frame and the compute time, from the start of the synthesis, at which it is delivered.
@@ -72,9 +80,16 @@ enum SimulatedSynthesisTimeline {
                 ))
             }
 
+            func secondsPerGenerationStep(at step: Int) -> Double {
+                guard let slowdown = chunk.slowdown, step >= slowdown.fromStep else {
+                    return chunk.secondsPerGenerationStep
+                }
+                return slowdown.secondsPerGenerationStep
+            }
+
             var pendingStepCount = 0
-            for _ in 0..<chunk.generationStepCount {
-                time += chunk.secondsPerGenerationStep
+            for step in 0..<chunk.generationStepCount {
+                time += secondsPerGenerationStep(at: step)
                 pendingStepCount += 1
                 if pendingStepCount == batchStepCount {
                     deliver(stepCount: pendingStepCount, isChunkFinalBatch: false)
@@ -82,7 +97,7 @@ enum SimulatedSynthesisTimeline {
                 }
             }
             // The step that ends the chunk makes no audio.
-            time += chunk.secondsPerGenerationStep
+            time += secondsPerGenerationStep(at: chunk.generationStepCount)
             deliver(stepCount: pendingStepCount, isChunkFinalBatch: true)
         }
 

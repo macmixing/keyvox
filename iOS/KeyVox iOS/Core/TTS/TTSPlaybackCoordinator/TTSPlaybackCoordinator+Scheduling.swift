@@ -14,8 +14,8 @@ extension TTSPlaybackCoordinator {
         }
         recordCompletedSegmentIfNeeded(from: frame)
         updateStreamingPlaybackProgressEstimate(using: frame)
-        if didStartPlayback, synthesisKeepsSpeedInBackground, !isReplayingCachedAudio {
-            recordComputeRunway(for: frame)
+        if synthesisKeepsSpeedInBackground, !isReplayingCachedAudio {
+            recordLiveSeekCurrentLongestWait(for: frame)
         }
 
         if frame.samples.isEmpty {

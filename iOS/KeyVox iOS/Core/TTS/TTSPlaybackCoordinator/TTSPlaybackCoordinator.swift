@@ -114,8 +114,11 @@ final class TTSPlaybackCoordinator {
     /// The compute costs this request's frames have reported, which decide when playback of such
     /// a synthesis may start.
     var synthesisComputeMeter = TTSSynthesisComputeMeter()
-    /// The compute runway the latest measured frame of such a synthesis asks for.
-    var latestComputeRunwaySampleCount = 0
+    /// Measures such a synthesis's pace batch by batch.
+    var liveSeekPaceMeter = TTSLiveSeekPaceMeter()
+    /// The longest wait for audio still ahead at the pace the latest measured batch of such a
+    /// synthesis showed.
+    var liveSeekCurrentLongestWaitSampleCount = 0
     /// The sample of the generated audio that live playback counts on from: the start, or where
     /// the latest live seek landed.
     var liveSeekBaseSampleOffset = 0
