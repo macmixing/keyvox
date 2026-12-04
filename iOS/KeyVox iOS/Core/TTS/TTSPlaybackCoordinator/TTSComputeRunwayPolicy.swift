@@ -17,10 +17,45 @@ enum TTSComputeRunwayPolicy {
         maximumGenerationSampleCountBetweenBatches: Int,
         maximumRemainingSampleCount: Int
     ) -> Int {
-        let longestPrefillSamples = costs.prefillSecondsPerStep * Double(largestRemainingPrefillStepCount) * sampleRate
-        let longestGenerationSamples = costs.generationSecondsPerAudioSecond
-            * Double(maximumGenerationSampleCountBetweenBatches)
+        let longestWaitSamples = longestWaitSamples(
+            prefillSecondsPerStep: costs.prefillSecondsPerStep,
+            generationSecondsPerAudioSecond: costs.generationSecondsPerAudioSecond,
+            sampleRate: sampleRate,
+            largestRemainingPrefillStepCount: largestRemainingPrefillStepCount,
+            maximumGenerationSampleCountBetweenBatches: maximumGenerationSampleCountBetweenBatches
+        )
         let shortfallSamples = Double(maximumRemainingSampleCount) * max(0, (1.0 / costs.chunkSpeed) - 1.0)
-        return Int((longestPrefillSamples + longestGenerationSamples + shortfallSamples).rounded(.up))
+        return Int((longestWaitSamples + shortfallSamples).rounded(.up))
+    }
+
+    /// The longest wait for audio still ahead alone: a later chunk's text prefill at the given
+    /// cost per step, then the most generation between two batches at the given generation cost.
+    static func longestWaitSampleCount(
+        prefillSecondsPerStep: Double,
+        generationSecondsPerAudioSecond: Double,
+        sampleRate: Double,
+        largestRemainingPrefillStepCount: Int,
+        maximumGenerationSampleCountBetweenBatches: Int
+    ) -> Int {
+        Int(longestWaitSamples(
+            prefillSecondsPerStep: prefillSecondsPerStep,
+            generationSecondsPerAudioSecond: generationSecondsPerAudioSecond,
+            sampleRate: sampleRate,
+            largestRemainingPrefillStepCount: largestRemainingPrefillStepCount,
+            maximumGenerationSampleCountBetweenBatches: maximumGenerationSampleCountBetweenBatches
+        ).rounded(.up))
+    }
+
+    private static func longestWaitSamples(
+        prefillSecondsPerStep: Double,
+        generationSecondsPerAudioSecond: Double,
+        sampleRate: Double,
+        largestRemainingPrefillStepCount: Int,
+        maximumGenerationSampleCountBetweenBatches: Int
+    ) -> Double {
+        let longestPrefillSamples = prefillSecondsPerStep * Double(largestRemainingPrefillStepCount) * sampleRate
+        let longestGenerationSamples = generationSecondsPerAudioSecond
+            * Double(maximumGenerationSampleCountBetweenBatches)
+        return longestPrefillSamples + longestGenerationSamples
     }
 }

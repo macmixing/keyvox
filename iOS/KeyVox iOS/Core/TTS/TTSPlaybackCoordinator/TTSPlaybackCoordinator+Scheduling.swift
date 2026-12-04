@@ -14,6 +14,9 @@ extension TTSPlaybackCoordinator {
         }
         recordCompletedSegmentIfNeeded(from: frame)
         updateStreamingPlaybackProgressEstimate(using: frame)
+        if synthesisKeepsSpeedInBackground, !isReplayingCachedAudio {
+            recordLiveSeekCurrentLongestWait(for: frame)
+        }
 
         if frame.samples.isEmpty {
             handleChunkBoundary(frame)

@@ -15,7 +15,8 @@ extension TTSPlaybackCoordinator {
     var liveSeekRequiredRunwaySampleCount: Int {
         TTSLiveSeekPolicy.requiredRunwaySampleCount(
             activeRequiredStartSampleCount: activeRequiredStartSampleCount,
-            activeSilentStartSampleCount: activeSilentStartSampleCount
+            activeSilentStartSampleCount: activeSilentStartSampleCount,
+            currentLongestWaitSampleCount: liveSeekCurrentLongestWaitSampleCount
         )
     }
 
