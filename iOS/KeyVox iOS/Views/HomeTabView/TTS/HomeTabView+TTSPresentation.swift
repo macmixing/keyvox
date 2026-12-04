@@ -128,13 +128,14 @@ extension HomeTabView {
         return effectiveTTSVoice.displayName
     }
 
-    var ttsVoiceReadinessIconName: String {
+    /// The symbol shown beside the voice name, or nil to show the Speak voice mark.
+    var ttsVoiceReadinessSystemIconName: String? {
         if settingsStore.speakTimeoutTiming.keepsRuntimeWarmIndefinitely,
            isTTSVoiceReadyIndicatorActive {
             return "infinity.circle"
         }
 
-        return "waveform"
+        return nil
     }
 
     var ttsVoiceReadinessColor: Color {
