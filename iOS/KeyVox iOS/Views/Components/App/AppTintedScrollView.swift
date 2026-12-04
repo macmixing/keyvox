@@ -10,9 +10,9 @@ struct AppTintedScrollView<Content: View>: View {
     let indicatorOutline: Color?
     /// How far the content fades out at an edge more content continues past; zero for no fade.
     let edgeFadeLength: CGFloat
-    /// How far the content fades out at the top edge when that differs from the bottom; nil for
-    /// the same length.
-    let topEdgeFadeLength: CGFloat?
+    /// How far the content runs on above the scroll view's top edge, under a bar, fading out over
+    /// that distance; zero keeps it inside the scroll view.
+    let topUnderlap: CGFloat
 
     @State private var scrollMetrics = AppScrollMetrics.zero
 
@@ -23,7 +23,7 @@ struct AppTintedScrollView<Content: View>: View {
         indicatorTint: Color = .yellow,
         indicatorOutline: Color? = nil,
         edgeFadeLength: CGFloat = 0,
-        topEdgeFadeLength: CGFloat? = nil,
+        topUnderlap: CGFloat = 0,
         @ViewBuilder content: () -> Content
     ) {
         self.content = content()
@@ -33,7 +33,7 @@ struct AppTintedScrollView<Content: View>: View {
         self.indicatorTint = indicatorTint
         self.indicatorOutline = indicatorOutline
         self.edgeFadeLength = edgeFadeLength
-        self.topEdgeFadeLength = topEdgeFadeLength
+        self.topUnderlap = topUnderlap
     }
 
     var body: some View {
@@ -61,11 +61,7 @@ struct AppTintedScrollView<Content: View>: View {
             scrollMetrics = newMetrics
         }
         .mask {
-            AppScrollEdgeFade(
-                metrics: scrollMetrics,
-                topLength: topEdgeFadeLength ?? edgeFadeLength,
-                bottomLength: edgeFadeLength
-            )
+            AppScrollEdgeFade(metrics: scrollMetrics, length: edgeFadeLength, topUnderlap: topUnderlap)
         }
         .overlay(alignment: .topTrailing) {
             AppTintedScrollIndicator(metrics: scrollMetrics, tint: indicatorTint, outline: indicatorOutline)
