@@ -12,13 +12,16 @@ extension KeyVoxSpeakSettingsView {
                             .fill(AppTheme.accent.opacity(0.4))
                             .frame(width: 32, height: 32)
 
-                        Image(systemName: "speaker.wave.2.fill")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(.yellow)
+                        Image("speak-voice")
+                            .resizable()
+                            .renderingMode(.template)
+                            .scaledToFit()
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(.yellow)
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "KeyVox Speak")
+                        Text("Speak Voice", comment: "Title of the KeyVox Speak settings card that holds the Speak engine and its voices, above the name of the voice KeyVox Speak reads copied text aloud with. Speak is a brand name and stays in English.")
                             .font(.appFont(18))
                             .foregroundStyle(.white)
 

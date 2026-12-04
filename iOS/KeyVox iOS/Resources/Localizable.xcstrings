@@ -13579,6 +13579,41 @@
         }
       }
     },
+    "Speak Voice" : {
+      "comment" : "Title of the KeyVox Speak settings card that holds the Speak engine and its voices, above the name of the voice KeyVox Speak reads copied text aloud with. Speak is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak-Stimme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voz de Speak"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voz de Speak"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voix de Speak"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voix de Speak"
+          }
+        }
+      }
+    },
     "Speak with the Action Button." : {
       "comment" : "VoiceOver label and caption for the Speak Anywhere shortcut setup video introducing the Action Button, which starts KeyVox Speak reading copied text aloud. Use Apple's official name for the Action Button in this language.",
       "localizations" : {
