@@ -40,8 +40,17 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
     @StateObject private var copyFeedback = CopyFeedbackController()
     /// Where the system drew the Reading Options button, on screen.
     @State private var lookButtonFrame: CGRect = .zero
+    /// Where the system drew the button after it, on screen.
+    @State private var dockButtonFrame: CGRect = .zero
     /// Where the reader's content starts, on screen.
     @State private var contentOrigin: CGPoint = .zero
+
+    /// Whether the system laid the buttons out in a row or in a column, which the look panel
+    /// opens across so that it covers none of them.
+    private var buttonAxis: Axis {
+        let isRow = abs(dockButtonFrame.midX - lookButtonFrame.midX) >= abs(dockButtonFrame.midY - lookButtonFrame.midY)
+        return isRow ? .horizontal : .vertical
+    }
 
     func body(content: Content) -> some View {
         content
@@ -56,13 +65,13 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
             // The look panel opens from where the system drew its button. A popover attached to
             // the toolbar button itself opens from where that button would sit in a bar across the
             // top, which is not where the system puts it on an iPhone Duo.
-            .popover(
-                isPresented: $isLookPanelPresented,
-                attachmentAnchor: .rect(
-                    .rect(lookButtonFrame.offsetBy(dx: -contentOrigin.x, dy: -contentOrigin.y))
+            .background {
+                SpeakReaderLookPanelPresenter(
+                    isPresented: $isLookPanelPresented,
+                    sourceRect: lookButtonFrame.offsetBy(dx: -contentOrigin.x, dy: -contentOrigin.y),
+                    buttonAxis: buttonAxis,
+                    panel: lookPanel
                 )
-            ) {
-                lookPanel
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -122,7 +131,8 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
     private var dockButton: some View {
         barButton(
             systemImage: showsDock ? "rectangle.bottomthird.inset.filled" : "rectangle",
-            accessibilityLabel: showsDock ? SpeakReaderCopy.hidePlaybackControls : SpeakReaderCopy.showPlaybackControls
+            accessibilityLabel: showsDock ? SpeakReaderCopy.hidePlaybackControls : SpeakReaderCopy.showPlaybackControls,
+            onFrameChange: { dockButtonFrame = $0 }
         ) {
             showsDock.toggle()
         }

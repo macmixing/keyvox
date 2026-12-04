@@ -12,6 +12,7 @@ enum SpeakReaderLayout {
     static let dockMaximumWidth: CGFloat = 640
     static let dockSideMargin: CGFloat = 12
     static let lookPanelWidth: CGFloat = 300
+    static let lookPanelCornerRadius: CGFloat = 34
 
     /// The widest the text column gets at a text size; narrower readers hold it to their margins.
     static func columnWidth(for textSize: SpeakReaderTextSize) -> CGFloat {

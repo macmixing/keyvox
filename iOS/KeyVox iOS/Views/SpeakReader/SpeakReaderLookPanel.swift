@@ -43,10 +43,10 @@ struct SpeakReaderLookPanel: View {
         .padding(12)
         .frame(width: SpeakReaderLayout.lookPanelWidth)
         .environment(\.colorScheme, .dark)
-        .presentationBackground {
+        .background {
             AppTheme.screenBackground
                 .overlay(AppTheme.cardFill)
         }
-        .presentationCompactAdaptation(.popover)
+        .speakReaderLookPanelEdge()
     }
 }
