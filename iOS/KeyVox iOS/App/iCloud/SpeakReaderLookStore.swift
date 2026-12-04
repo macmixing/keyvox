@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 /// Owns the look the user chose for the full-screen Speak reader: its text size, theme, font,
-/// and line spacing. Each is saved as it changes and published, so an open reader follows a
+/// line spacing, and whether its dock of playback controls shows. Each is saved as it changes and published, so an open reader follows a
 /// change that arrives from another device. Only the containing app compiles this store.
 @MainActor
 final class SpeakReaderLookStore: ObservableObject {
@@ -30,6 +30,12 @@ final class SpeakReaderLookStore: ObservableObject {
         }
     }
 
+    @Published var dockVisibility: SpeakReaderDockVisibility {
+        didSet {
+            defaults.set(dockVisibility.rawValue, forKey: UserDefaultsKeys.App.speakReaderDockVisibility)
+        }
+    }
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults) {
@@ -43,6 +49,8 @@ final class SpeakReaderLookStore: ObservableObject {
             .flatMap(SpeakReaderFont.init(rawValue:)) ?? .default
         lineSpacing = defaults.string(forKey: UserDefaultsKeys.App.speakReaderLineSpacing)
             .flatMap(SpeakReaderLineSpacing.init(rawValue:)) ?? .default
+        dockVisibility = defaults.string(forKey: UserDefaultsKeys.App.speakReaderDockVisibility)
+            .flatMap(SpeakReaderDockVisibility.init(rawValue:)) ?? .default
     }
 
     func applyCloudTextSize(_ value: SpeakReaderTextSize) {
@@ -63,5 +71,10 @@ final class SpeakReaderLookStore: ObservableObject {
     func applyCloudLineSpacing(_ value: SpeakReaderLineSpacing) {
         guard lineSpacing != value else { return }
         lineSpacing = value
+    }
+
+    func applyCloudDockVisibility(_ value: SpeakReaderDockVisibility) {
+        guard dockVisibility != value else { return }
+        dockVisibility = value
     }
 }

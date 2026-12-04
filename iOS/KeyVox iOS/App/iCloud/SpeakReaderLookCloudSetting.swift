@@ -1,7 +1,7 @@
 import Combine
 import Foundation
 
-/// One of the Speak reader's look presets as iCloud syncs it: the keys it travels under, where
+/// One of the Speak reader's look presets, or whether its dock shows, as iCloud syncs it: the keys it travels under, where
 /// this device keeps the date it last changed, its default, and how it is read from and written
 /// to the look store. Each preset syncs as its raw value.
 enum SpeakReaderLookCloudSetting: CaseIterable {
@@ -9,6 +9,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
     case theme
     case font
     case lineSpacing
+    case dockVisibility
 
     var valueKey: String {
         switch self {
@@ -16,6 +17,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         case .theme: return KeyVoxiCloudKeys.speakReaderTheme
         case .font: return KeyVoxiCloudKeys.speakReaderFont
         case .lineSpacing: return KeyVoxiCloudKeys.speakReaderLineSpacing
+        case .dockVisibility: return KeyVoxiCloudKeys.speakReaderDockVisibility
         }
     }
 
@@ -25,6 +27,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         case .theme: return KeyVoxiCloudKeys.speakReaderThemeModifiedAt
         case .font: return KeyVoxiCloudKeys.speakReaderFontModifiedAt
         case .lineSpacing: return KeyVoxiCloudKeys.speakReaderLineSpacingModifiedAt
+        case .dockVisibility: return KeyVoxiCloudKeys.speakReaderDockVisibilityModifiedAt
         }
     }
 
@@ -34,6 +37,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         case .theme: return UserDefaultsKeys.iCloud.speakReaderThemeLastModifiedAt
         case .font: return UserDefaultsKeys.iCloud.speakReaderFontLastModifiedAt
         case .lineSpacing: return UserDefaultsKeys.iCloud.speakReaderLineSpacingLastModifiedAt
+        case .dockVisibility: return UserDefaultsKeys.iCloud.speakReaderDockVisibilityLastModifiedAt
         }
     }
 
@@ -43,6 +47,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         case .theme: return SpeakReaderTheme.default.rawValue
         case .font: return SpeakReaderFont.default.rawValue
         case .lineSpacing: return SpeakReaderLineSpacing.default.rawValue
+        case .dockVisibility: return SpeakReaderDockVisibility.default.rawValue
         }
     }
 
@@ -52,6 +57,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         case .theme: return store.theme.rawValue
         case .font: return store.font.rawValue
         case .lineSpacing: return store.lineSpacing.rawValue
+        case .dockVisibility: return store.dockVisibility.rawValue
         }
     }
 
@@ -61,6 +67,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         case .theme: return store.$theme.map(\.rawValue).eraseToAnyPublisher()
         case .font: return store.$font.map(\.rawValue).eraseToAnyPublisher()
         case .lineSpacing: return store.$lineSpacing.map(\.rawValue).eraseToAnyPublisher()
+        case .dockVisibility: return store.$dockVisibility.map(\.rawValue).eraseToAnyPublisher()
         }
     }
 
@@ -72,6 +79,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         case .theme: store.applyCloudTheme(SpeakReaderTheme(rawValue: rawValue) ?? .default)
         case .font: store.applyCloudFont(SpeakReaderFont(rawValue: rawValue) ?? .default)
         case .lineSpacing: store.applyCloudLineSpacing(SpeakReaderLineSpacing(rawValue: rawValue) ?? .default)
+        case .dockVisibility: store.applyCloudDockVisibility(SpeakReaderDockVisibility(rawValue: rawValue) ?? .default)
         }
     }
 }

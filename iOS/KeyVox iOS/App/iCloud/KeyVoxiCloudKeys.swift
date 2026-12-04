@@ -20,4 +20,6 @@ nonisolated enum KeyVoxiCloudKeys {
     static let speakReaderFontModifiedAt = "kvx.settings.speakReaderFontModifiedAt.v1"
     static let speakReaderLineSpacing = "kvx.settings.speakReaderLineSpacing.v1"
     static let speakReaderLineSpacingModifiedAt = "kvx.settings.speakReaderLineSpacingModifiedAt.v1"
+    static let speakReaderDockVisibility = "kvx.settings.speakReaderDockVisibility.v1"
+    static let speakReaderDockVisibilityModifiedAt = "kvx.settings.speakReaderDockVisibilityModifiedAt.v1"
 }

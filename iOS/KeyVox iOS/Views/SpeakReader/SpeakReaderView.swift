@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The full-screen reader for a Speak transcript: the page, which scrolls under a navigation
 /// toolbar that holds the reader's buttons, and a dock under the page that holds the playback
-/// controls its presenter hands it, in the look `SpeakReaderLookStore` holds.
+/// controls its presenter hands it, in the look `SpeakReaderLookStore` holds, which also keeps
+/// whether the dock shows.
 struct SpeakReaderView<Controls: View>: View {
     let text: String
     /// Changes when the transcript is another one, which starts the page from its top.
@@ -12,8 +13,6 @@ struct SpeakReaderView<Controls: View>: View {
 
     @EnvironmentObject private var lookStore: SpeakReaderLookStore
     @State private var isLookPanelPresented = false
-    /// Whether the dock is showing. It shows each time the reader opens.
-    @State private var showsDock = true
 
     init(
         text: String,
@@ -39,7 +38,7 @@ struct SpeakReaderView<Controls: View>: View {
                 )
                 .id(scrollID)
 
-                if showsDock {
+                if lookStore.dockVisibility.isShown {
                     SpeakReaderDock(isOnLightPage: lookStore.theme.isLight) {
                         controls
                     }
@@ -47,13 +46,13 @@ struct SpeakReaderView<Controls: View>: View {
                 }
             }
             // The page takes the dock's room as the dock leaves and gives it back as the dock returns.
-            .animation(.easeInOut(duration: 0.25), value: showsDock)
+            .animation(.easeInOut(duration: 0.25), value: lookStore.dockVisibility)
             .background(lookStore.theme.pageColor.ignoresSafeArea())
             .speakReaderToolbar(
                 text: text,
                 tint: lookStore.theme.textColor,
                 isLookPanelPresented: $isLookPanelPresented,
-                showsDock: $showsDock,
+                showsDock: showsDock,
                 onClose: onClose
             ) {
                 SpeakReaderLookPanel(
@@ -69,5 +68,13 @@ struct SpeakReaderView<Controls: View>: View {
         // navigation toolbar and dark status bar content.
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(lookStore.theme.isLight ? .light : .dark)
+    }
+
+    /// Whether the dock is showing, which the reader's dock button toggles.
+    private var showsDock: Binding<Bool> {
+        Binding(
+            get: { lookStore.dockVisibility.isShown },
+            set: { lookStore.dockVisibility = SpeakReaderDockVisibility(isShown: $0) }
+        )
     }
 }

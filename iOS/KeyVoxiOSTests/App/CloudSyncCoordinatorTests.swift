@@ -580,13 +580,14 @@ private struct Harness {
     }
 }
 
-/// One Speak reader look preset as the sync tests drive it: its cloud keys, the local key for the
+/// One Speak reader look preset, or whether its dock shows, as the sync tests drive it: its cloud keys, the local key for the
 /// date it last changed, and the raw values it syncs as.
 nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
     case textSize
     case theme
     case font
     case lineSpacing
+    case dockVisibility
 
     @MainActor var valueKey: String {
         switch self {
@@ -594,6 +595,7 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         case .theme: return KeyVoxiCloudKeys.speakReaderTheme
         case .font: return KeyVoxiCloudKeys.speakReaderFont
         case .lineSpacing: return KeyVoxiCloudKeys.speakReaderLineSpacing
+        case .dockVisibility: return KeyVoxiCloudKeys.speakReaderDockVisibility
         }
     }
 
@@ -603,6 +605,7 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         case .theme: return KeyVoxiCloudKeys.speakReaderThemeModifiedAt
         case .font: return KeyVoxiCloudKeys.speakReaderFontModifiedAt
         case .lineSpacing: return KeyVoxiCloudKeys.speakReaderLineSpacingModifiedAt
+        case .dockVisibility: return KeyVoxiCloudKeys.speakReaderDockVisibilityModifiedAt
         }
     }
 
@@ -612,6 +615,7 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         case .theme: return UserDefaultsKeys.iCloud.speakReaderThemeLastModifiedAt
         case .font: return UserDefaultsKeys.iCloud.speakReaderFontLastModifiedAt
         case .lineSpacing: return UserDefaultsKeys.iCloud.speakReaderLineSpacingLastModifiedAt
+        case .dockVisibility: return UserDefaultsKeys.iCloud.speakReaderDockVisibilityLastModifiedAt
         }
     }
 
@@ -621,6 +625,7 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         case .theme: return SpeakReaderTheme.default.rawValue
         case .font: return SpeakReaderFont.default.rawValue
         case .lineSpacing: return SpeakReaderLineSpacing.default.rawValue
+        case .dockVisibility: return SpeakReaderDockVisibility.default.rawValue
         }
     }
 
@@ -631,16 +636,19 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         case .theme: return SpeakReaderTheme.paper.rawValue
         case .font: return SpeakReaderFont.newYork.rawValue
         case .lineSpacing: return SpeakReaderLineSpacing.relaxed.rawValue
+        case .dockVisibility: return SpeakReaderDockVisibility.hidden.rawValue
         }
     }
 
-    /// A choice other than the default and the local one, made on another device.
+    /// A choice other than the local one, made on another device: other than the default too,
+    /// except for the dock, which has only two choices.
     @MainActor var remoteRawValue: String {
         switch self {
         case .textSize: return SpeakReaderTextSize.extraSmall.rawValue
         case .theme: return SpeakReaderTheme.night.rawValue
         case .font: return SpeakReaderFont.system.rawValue
         case .lineSpacing: return SpeakReaderLineSpacing.compact.rawValue
+        case .dockVisibility: return SpeakReaderDockVisibility.shown.rawValue
         }
     }
 
@@ -650,6 +658,7 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         case .theme: return store.theme.rawValue
         case .font: return store.font.rawValue
         case .lineSpacing: return store.lineSpacing.rawValue
+        case .dockVisibility: return store.dockVisibility.rawValue
         }
     }
 
@@ -659,6 +668,7 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         case .theme: store.theme = SpeakReaderTheme(rawValue: rawValue)!
         case .font: store.font = SpeakReaderFont(rawValue: rawValue)!
         case .lineSpacing: store.lineSpacing = SpeakReaderLineSpacing(rawValue: rawValue)!
+        case .dockVisibility: store.dockVisibility = SpeakReaderDockVisibility(rawValue: rawValue)!
         }
     }
 }
