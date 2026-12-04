@@ -47,9 +47,19 @@ extension HomeTabView {
                         }
 
                         HStack(alignment: .center, spacing: 6) {
-                            Image(systemName: ttsVoiceReadinessIconName)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(ttsVoiceReadinessColor)
+                            Group {
+                                if let systemIconName = ttsVoiceReadinessSystemIconName {
+                                    Image(systemName: systemIconName)
+                                        .font(.system(size: 11, weight: .medium))
+                                } else {
+                                    Image("speak-voice")
+                                        .resizable()
+                                        .renderingMode(.template)
+                                        .scaledToFit()
+                                        .frame(width: 12, height: 12)
+                                }
+                            }
+                            .foregroundStyle(ttsVoiceReadinessColor)
 
                             ttsVoiceShortcutLabel
                         }
