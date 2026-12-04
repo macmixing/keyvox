@@ -118,6 +118,11 @@ public struct KeyboardLayoutModel {
         )
     }
 
+    /// The space bar's frame, as the keyboard hands it to the engine beside the letter keys.
+    public var spaceBarFrames: [CGRect] {
+        allKeys.filter { $0.key == .space }.map(\.frame)
+    }
+
     /// Whether `letter` can be typed: it has a key, or a key's held popup offers it.
     public func types(_ letter: Character) -> Bool {
         keyFrames[letter] != nil || popupLetters[letter] != nil

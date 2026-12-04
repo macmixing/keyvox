@@ -80,16 +80,28 @@ public final class PredictiveEngine: @unchecked Sendable {
         KVPKEngineDestroy(nativeEngine)
     }
 
+    /// Hands the search where the letter keys are and where the space bars are, so a letter
+    /// tapped close to a space bar can also be read as the space it was meant for, splitting the
+    /// typed letters into two words there. Every search runs on the letter keys alone; the space
+    /// bars only add those two-word readings, for typed letters that are no dictionary word.
+    /// - Parameters:
+    ///   - geometry: The letter keys' frames.
+    ///   - spaceBars: The space bars' frames, in the same points; none leaves that reading out.
+    ///   - keyboardSize: The size of the area the frames are in.
     @discardableResult
     public func updateKeyboardGeometry(
         _ geometry: [PredictionKeyGeometry],
+        spaceBars: [CGRect] = [],
         keyboardSize: CGSize
     ) -> Bool {
-        let native = geometry.compactMap(Self.nativeGeometry)
-        guard native.isEmpty == false,
+        let letters = geometry.compactMap(Self.nativeGeometry)
+        guard letters.isEmpty == false,
               keyboardSize.width > 0,
               keyboardSize.height > 0 else {
             return false
+        }
+        let native = letters + spaceBars.compactMap {
+            Self.nativeGeometry(PredictionKeyGeometry(character: " ", frame: $0))
         }
         return native.withUnsafeBufferPointer { keys in
             KVPKEngineUpdateGeometry(
