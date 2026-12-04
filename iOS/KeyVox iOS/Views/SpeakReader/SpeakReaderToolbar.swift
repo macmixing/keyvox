@@ -4,7 +4,8 @@ extension View {
     /// The Speak reader's navigation toolbar: an inline bar with no title and no background, with
     /// Reading Options, which opens the look panel, the button that hides and shows the dock, and
     /// Copy as leading items and Close as the trailing item. The system places the items on each
-    /// device.
+    /// device: on an iPhone Duo's cover display it moves them into the strip beside the status
+    /// items, which leaves the page the full height.
     func speakReaderToolbar<LookPanel: View>(
         text: String,
         tint: Color,
@@ -126,6 +127,9 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
         )
     }
 
+    /// A toolbar button in the system's own toolbar button style. The system only moves a button
+    /// into an iPhone Duo's status strip when it keeps that style; one with the plain button style
+    /// stays in a bar across the top of the page.
     private func barButton(
         systemImage: String,
         weight: Font.Weight = .medium,
@@ -137,10 +141,7 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
             Image(systemName: systemImage)
                 .font(.system(size: 18, weight: weight))
                 .foregroundStyle(tint.opacity(isHighlighted ? 1 : 0.58))
-                .frame(width: SpeakReaderLayout.barButtonSize, height: SpeakReaderLayout.barButtonSize)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel)
     }
 }
