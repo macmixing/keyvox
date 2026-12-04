@@ -3,6 +3,9 @@ import SwiftUI
 /// Speak's round transport button, which pauses, resumes, or replays, with the check mark badge
 /// at its corner. The Speak card and the Speak reader's dock both show it.
 struct TTSTransportButton: View {
+    /// The diameter of Speak's round controls.
+    static let diameter: CGFloat = 44
+
     let symbolName: String
     let symbolWeight: Font.Weight
     let showsBadge: Bool
@@ -28,7 +31,7 @@ struct TTSTransportButton: View {
                     .opacity(showsBadge ? 1 : 0)
                     .scaleEffect(showsBadge ? 1 : 0.82)
             }
-            .frame(width: 44, height: 44)
+            .frame(width: Self.diameter, height: Self.diameter)
             .shadow(color: .yellow.opacity(0.3), radius: 10)
         }
         .buttonStyle(.plain)

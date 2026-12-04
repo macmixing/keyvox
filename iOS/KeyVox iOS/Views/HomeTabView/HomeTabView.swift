@@ -37,6 +37,7 @@ struct HomeTabView: View {
     @State var ttsStatusTransitionTask: Task<Void, Never>?
     @Binding var pendingDownloadConfirmation: PendingDownloadConfirmation?
     @StateObject var downloadNetworkMonitor = OnboardingDownloadNetworkMonitor()
+    @StateObject var ttsAudioShareController = TTSAudioShareController()
     @AppStorage(
         UserDefaultsKeys.App.isTTSTranscriptExpanded,
         store: SharedPaths.appGroupUserDefaults()
