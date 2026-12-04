@@ -2,6 +2,15 @@ import Foundation
 import SwiftUI
 
 extension HomeTabView {
+    /// The share button's tap area reaches into both of these spaces: up to the controls above
+    /// its row and down to the playback row below it.
+    private enum TTSCardLayout {
+        /// The space between the card's sections.
+        static let sectionSpacing: CGFloat = 12
+        /// The space between the title's row and the voice's row.
+        static let headerRowSpacing: CGFloat = 4
+    }
+
     private var speakClipboardTitleFirstLineCenterOffset: CGFloat {
         let fontSize: CGFloat = 17
         let font: UIFont
@@ -19,9 +28,9 @@ extension HomeTabView {
     @ViewBuilder
     var speakClipboardSection: some View {
         AppCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: TTSCardLayout.sectionSpacing) {
+                VStack(alignment: .leading, spacing: TTSCardLayout.headerRowSpacing) {
+                    TTSCardHeaderLayout(spacing: 12) {
                         HStack(alignment: .speakClipboardTitleFirstLineCenter, spacing: 4) {
                             Text("Speak Copied Text", comment: "Title of the Home tab card that reads copied text aloud with KeyVox Speak.")
                                 .font(.appFont(17))
@@ -46,77 +55,93 @@ extension HomeTabView {
                             }
                         }
 
-                        HStack(alignment: .center, spacing: 6) {
-                            Group {
-                                if let systemIconName = ttsVoiceReadinessSystemIconName {
-                                    Image(systemName: systemIconName)
-                                        .font(.system(size: 11, weight: .medium))
-                                } else {
-                                    Image("speak-voice")
-                                        .resizable()
-                                        .renderingMode(.template)
-                                        .scaledToFit()
-                                        .frame(width: 12, height: 12)
-                                }
+                        HStack(alignment: .center, spacing: 8) {
+                            if showsTTSTranscriptToggle {
+                                ttsTranscriptToggleButton
+                                    .padding(.trailing, 8)
                             }
-                            .foregroundStyle(ttsVoiceReadinessColor)
 
-                            ttsVoiceShortcutLabel
+                            if ttsManager.isActive {
+                                Button(action: handlePrimaryTTSAction) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color.yellow)
+
+                                        if showsPrimaryTTSLoadingSpinner {
+                                            NativeActivityIndicator(
+                                                color: .black,
+                                                style: .medium
+                                            )
+                                                .frame(width: 18, height: 18)
+                                                .transition(.opacity)
+                                        } else {
+                                            Image(systemName: "stop.fill")
+                                                .font(.system(size: 18, weight: .medium))
+                                                .foregroundStyle(.black)
+                                                .transition(.opacity)
+                                        }
+                                    }
+                                    .frame(width: TTSTransportButton.diameter, height: TTSTransportButton.diameter)
+                                    .shadow(color: .yellow.opacity(0.3), radius: 10)
+                                }
+                                .buttonStyle(.plain)
+                                .transition(.scale.combined(with: .opacity))
+
+                                if showsTTSTransportButton {
+                                    ttsTransportButton
+                                }
+                            } else {
+                                if showsTTSTransportButton {
+                                    ttsTransportButton
+                                }
+
+                                AppActionButton(
+                                    title: ttsButtonTitle,
+                                    style: .primary,
+                                    size: .compact,
+                                    fontSize: 15,
+                                    isEnabled: isTTSButtonEnabled,
+                                    action: handlePrimaryTTSAction
+                                )
+                                .transition(.scale.combined(with: .opacity))
+                            }
                         }
+                    }
+
+                    HStack(alignment: .center, spacing: 6) {
+                        Group {
+                            if let systemIconName = ttsVoiceReadinessSystemIconName {
+                                Image(systemName: systemIconName)
+                                    .font(.system(size: 11, weight: .medium))
+                            } else {
+                                Image("speak-voice")
+                                    .resizable()
+                                    .renderingMode(.template)
+                                    .scaledToFit()
+                                    .frame(width: 12, height: 12)
+                            }
+                        }
+                        .foregroundStyle(ttsVoiceReadinessColor)
+
+                        ttsVoiceShortcutLabel
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-
-                    HStack(alignment: .center, spacing: 8) {
-                        if showsTTSTranscriptToggle {
-                            ttsTranscriptToggleButton
-                                .padding(.trailing, 8)
-                        }
-
-                        if ttsManager.isActive {
-                            Button(action: handlePrimaryTTSAction) {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color.yellow)
-
-                                    if showsPrimaryTTSLoadingSpinner {
-                                        NativeActivityIndicator(
-                                            color: .black,
-                                            style: .medium
-                                        )
-                                            .frame(width: 18, height: 18)
-                                            .transition(.opacity)
-                                    } else {
-                                        Image(systemName: "stop.fill")
-                                            .font(.system(size: 18, weight: .medium))
-                                            .foregroundStyle(.black)
-                                            .transition(.opacity)
-                                    }
-                                }
-                                .frame(width: 44, height: 44)
-                                .shadow(color: .yellow.opacity(0.3), radius: 10)
-                            }
-                            .buttonStyle(.plain)
-                            .transition(.scale.combined(with: .opacity))
-
-                            if showsTTSTransportButton {
-                                ttsTransportButton
-                            }
-                        } else {
-                            if showsTTSTransportButton {
-                                ttsTransportButton
-                            }
-
-                            AppActionButton(
-                                title: ttsButtonTitle,
-                                style: .primary,
-                                size: .compact,
-                                fontSize: 15,
-                                isEnabled: isTTSButtonEnabled,
-                                action: handlePrimaryTTSAction
+                    .background(alignment: .trailing) {
+                        ShareSheetPresenter(fileURL: $ttsAudioShareController.sharedFileURL)
+                            .frame(width: TTSShareAudioButton.tapWidth)
+                    }
+                    .overlay(alignment: .trailing) {
+                        if showsTTSShareButton {
+                            TTSShareAudioButton(
+                                isPreparing: ttsAudioShareController.isPreparing,
+                                topTapOutset: TTSCardLayout.headerRowSpacing,
+                                bottomTapOutset: TTSCardLayout.sectionSpacing,
+                                action: handleShareTTSAudioAction
                             )
-                            .transition(.scale.combined(with: .opacity))
+                            .transition(.opacity)
                         }
                     }
+                    .animation(.easeInOut(duration: 0.2), value: showsTTSShareButton)
                 }
 
                 VStack(alignment: .leading, spacing: 4) {

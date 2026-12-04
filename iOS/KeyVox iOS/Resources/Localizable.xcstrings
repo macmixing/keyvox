@@ -12690,6 +12690,41 @@
         }
       }
     },
+    "Share Audio" : {
+      "comment" : "VoiceOver label for the share button on the Home tab Speak Copied Text card, which shares the spoken audio as a file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Audio teilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Compartir audio"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Compartir audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Partager l’audio"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Partager l’audio"
+          }
+        }
+      }
+    },
     "Share PDFs, websites, and images with text from any app." : {
       "comment" : "Row description on the KeyVox Speak page listing the ways to start Speak.",
       "localizations" : {
