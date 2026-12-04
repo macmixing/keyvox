@@ -148,6 +148,76 @@
         }
       }
     },
+    "KeyVox Speak couldn’t read this text aloud." : {
+      "comment" : "Error shown by the Speak Anywhere shortcut when KeyVox Speak can't play the text. KeyVox Speak is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak konnte diesen Text nicht vorlesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak no ha podido leer este texto en voz alta."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak no pudo leer este texto en voz alta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak n’a pas pu lire ce texte à voix haute."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak n’a pas pu lire ce texte à voix haute."
+          }
+        }
+      }
+    },
+    "KeyVox Speak is still starting. Try again in a moment." : {
+      "comment" : "Error shown by the Speak Anywhere shortcut while KeyVox is still starting an earlier request. Speak Anywhere and KeyVox Speak are brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak wird noch gestartet. Versuche es gleich erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak aún se está iniciando. Vuelve a intentarlo en un momento."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak aún se está iniciando. Vuelve a intentarlo en un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak est encore en cours de démarrage. Réessayez dans un instant."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Speak est encore en cours de démarrage. Réessayez dans un instant."
+          }
+        }
+      }
+    },
     "QWERTY" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
@@ -358,6 +428,41 @@
         }
       }
     },
+    "Reads text aloud with KeyVox Speak without opening the app." : {
+      "comment" : "Description of the Speak Anywhere action in the Shortcuts app. Speak Anywhere and KeyVox Speak are brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liest Text mit KeyVox Speak vor, ohne die App zu öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lee texto en voz alta con KeyVox Speak sin abrir la app."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lee texto en voz alta con KeyVox Speak sin abrir la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lit du texte à voix haute avec KeyVox Speak sans ouvrir l’app."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lit du texte à voix haute avec KeyVox Speak sans ouvrir l’app."
+          }
+        }
+      }
+    },
     "Reset Learned Words in %@?" : {
       "comment" : "Title of the confirmation shown before clearing the words the KeyVox keyboard has learned in one language. The placeholder is the language's name, such as English.",
       "localizations" : {
@@ -463,6 +568,41 @@
         }
       }
     },
+    "Speak in KeyVox" : {
+      "comment" : "Title of the KeyVox tile in the Shortcuts app and the Action Button's shortcut list that opens KeyVox and reads the copied text aloud there. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In KeyVox vorlesen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leer en voz alta en KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Leer en voz alta en KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lire à voix haute dans KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lire à voix haute dans KeyVox"
+          }
+        }
+      }
+    },
     "Split Keyboard" : {
       "comment" : "Keyboard settings toggle, shown on foldable iPhones, that lets the keyboard split in two on the open inner display. Use the term the system keyboard settings use in this language.",
       "localizations" : {
@@ -529,6 +669,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Saisie par glissement"
+          }
+        }
+      }
+    },
+    "Text" : {
+      "comment" : "Title of the Speak Anywhere action's input in the Shortcuts app: the text to read aloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texte"
           }
         }
       }
@@ -1586,6 +1761,41 @@
         }
       }
     },
+    "Add a quick shortcut to hear copied text anywhere." : {
+      "comment" : "Description under the Speak Anywhere row in KeyVox Speak settings, which opens the steps for adding a shortcut that reads copied text aloud from any app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Füge einen Kurzbefehl hinzu, um kopierten Text überall anzuhören."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añade un atajo rápido para escuchar el texto copiado desde cualquier lugar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrega un atajo rápido para escuchar el texto copiado desde cualquier lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez un raccourci rapide pour écouter le texte copié partout."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez un raccourci rapide pour écouter le texte copié partout."
+          }
+        }
+      }
+    },
     "Add a quick shortcut to toggle KeyVox dictation anywhere." : {
       "comment" : "Description under the Dictation Shortcut row. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -1657,7 +1867,7 @@
       }
     },
     "Add Shortcut" : {
-      "comment" : "Button in the dictation shortcut setup that adds the KeyVox shortcut to the Shortcuts app.",
+      "comment" : "Button in the Speak Anywhere shortcut setup that adds the Speak Anywhere shortcut to the Shortcuts app.\nButton in the dictation shortcut setup that adds the KeyVox shortcut to the Shortcuts app.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2072,6 +2282,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Une connexion Internet est requise pour télécharger le modèle."
+          }
+        }
+      }
+    },
+    "And it works anywhere." : {
+      "comment" : "Line under the title “Speak Is Way Faster” on the KeyVox Speak page for people who already use Speak. It completes the title's sentence and introduces the pages after it, which set up a shortcut that reads copied text aloud from any app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Und es funktioniert überall."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Y funciona en cualquier lugar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Y funciona en cualquier lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Et ça fonctionne partout."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Et ça fonctionne partout."
           }
         }
       }
@@ -2888,7 +3133,7 @@
       }
     },
     "Continue" : {
-      "comment" : "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.\nButton on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding keyboard languages screen that moves on to keyboard setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the dictation shortcut setup.",
+      "comment" : "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.\nButton on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding keyboard languages screen that moves on to keyboard setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the Speak Anywhere shortcut setup.\nButton that moves to the next page of the dictation shortcut setup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2918,6 +3163,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Continuer"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "comment" : "Shown on the Copy Text button of the Speak Anywhere try-it page for a moment after the passage has been copied.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kopiert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copié"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copié"
           }
         }
       }
@@ -2992,6 +3272,41 @@
         }
       }
     },
+    "Copy Text" : {
+      "comment" : "Button on the Speak Anywhere try-it page that copies the short passage shown above it, so the Speak Anywhere shortcut can read it aloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Text kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar texto"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copier le texte"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copier le texte"
+          }
+        }
+      }
+    },
     "Copy text. Hear it speak." : {
       "comment" : "Tagline on the KeyVox Speak intro page.",
       "localizations" : {
@@ -3023,6 +3338,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Copiez du texte. Écoutez-le."
+          }
+        }
+      }
+    },
+    "Copy the text below, then try the shortcut." : {
+      "comment" : "Instruction on the Speak Anywhere try-it page, shown above a short passage and its Copy Text button. The shortcut is the Speak Anywhere shortcut just set up, which reads the copied text aloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kopiere den Text unten und probiere dann den Kurzbefehl aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copia el texto de abajo y luego prueba el atajo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copia el texto de abajo y luego prueba el atajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiez le texte ci-dessous, puis essayez le raccourci."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiez le texte ci-dessous, puis essayez le raccourci."
           }
         }
       }
@@ -5950,6 +6300,41 @@
         }
       }
     },
+    "Hear copied text in any app, instantly" : {
+      "comment" : "Feature list item on the Speak Anywhere shortcut intro page: KeyVox Speak reads copied text aloud from any app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kopierten Text sofort in jeder App anhören"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escucha el texto copiado en cualquier app, al instante"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escucha el texto copiado en cualquier app, al instante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoutez le texte copié dans n’importe quelle app, instantanément"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écoutez le texte copié dans n’importe quelle app, instantanément"
+          }
+        }
+      }
+    },
     "Hide vibe examples" : {
       "comment" : "VoiceOver label for the button that collapses the vibe examples on the Style tab. A vibe is one of the KeyVox Vibes rewrite styles.",
       "localizations" : {
@@ -6582,6 +6967,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Installez l’app Raccourcis depuis l’App Store, puis réessayez d’ajouter le raccourci de dictée KeyVox."
+          }
+        }
+      }
+    },
+    "Install the Shortcuts app from the App Store, then try adding the Speak Anywhere shortcut again." : {
+      "comment" : "Error shown in the Speak Anywhere shortcut setup when the Shortcuts app is not installed. Use Apple's official names for the Shortcuts app and the App Store in this language. Speak Anywhere is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installiere die App „Kurzbefehle“ aus dem App Store und versuche dann erneut, den Kurzbefehl „Speak Anywhere“ hinzuzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instala la app Atajos desde el App Store y vuelve a intentar añadir el atajo Speak Anywhere."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instala la app Atajos desde el App Store y vuelve a intentar agregar el atajo Speak Anywhere."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installez l’app Raccourcis depuis l’App Store, puis réessayez d’ajouter le raccourci Speak Anywhere."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installez l’app Raccourcis à partir de l’App Store, puis réessayez d’ajouter le raccourci Speak Anywhere."
           }
         }
       }
@@ -8900,7 +9320,7 @@
       }
     },
     "Map to Control Center." : {
-      "comment" : "Row description on the KeyVox Speak page listing the ways to start Speak, shown on iPad. Use Apple's official name for Control Center in this language.",
+      "comment" : "Row description on the KeyVox Speak page listing the ways to start Speak, shown on devices without an Action Button. Use Apple's official name for Control Center in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9600,7 +10020,7 @@
       }
     },
     "Next" : {
-      "comment" : "Button that moves to the next page of the KeyVox Speak intro.\nButton that moves to the next page of the KeyVox Vibes intro.\nButton that moves to the next page of the dictation shortcut setup.",
+      "comment" : "Button that moves to the next page of the KeyVox Speak intro.\nButton that moves to the next page of the KeyVox Vibes intro.\nButton that moves to the next page of the Speak Anywhere shortcut setup.\nButton that moves to the next page of the dictation shortcut setup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9956,7 +10376,7 @@
       }
     },
     "OK" : {
-      "comment" : "Button that dismisses the dictation shortcut setup error alert.",
+      "comment" : "Button that dismisses the Speak Anywhere shortcut setup error alert.\nButton that dismisses the dictation shortcut setup error alert.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10021,41 +10441,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Styles d’écriture réversibles, sur l’appareil."
-          }
-        }
-      }
-    },
-    "One More Thing" : {
-      "comment" : "Title of the KeyVox Speak setup page in the intro.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Eine Sache noch"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Una cosa más"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Una cosa más"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Une dernière chose"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Une dernière chose"
           }
         }
       }
@@ -10166,7 +10551,7 @@
       }
     },
     "Open iPhone Settings and tap “Action Button.”" : {
-      "comment" : "VoiceOver label for the dictation shortcut setup video showing the Action Button page in Settings. Use Apple's official names for Settings and Action Button in this language.",
+      "comment" : "VoiceOver label for the Speak Anywhere shortcut setup video showing the Action Button page in Settings. Use Apple's official names for Settings and Action Button in this language.\nVoiceOver label for the dictation shortcut setup video showing the Action Button page in Settings. Use Apple's official names for Settings and Action Button in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10236,7 +10621,7 @@
       }
     },
     "Open Settings" : {
-      "comment" : "Button in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.\nButton on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding microphone step that opens the app's page in Settings after permission was denied. Use Apple's official name for Settings in this language.",
+      "comment" : "Button in the Speak Anywhere shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.\nButton on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding microphone step that opens the app's page in Settings after permission was denied. Use Apple's official name for Settings in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11641,7 +12026,7 @@
       }
     },
     "Set Up" : {
-      "comment" : "Button on the Dictation Shortcut row that opens the shortcut setup guide.",
+      "comment" : "Button on the Dictation Shortcut row that opens the shortcut setup guide.\nButton on the Speak Anywhere row in KeyVox Speak settings that opens the Speak Anywhere shortcut setup steps.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12310,36 +12695,40 @@
       "shouldTranslate" : false
     },
     "Speak Anywhere" : {
-      "comment" : "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.",
+      "comment" : "Button on the Speak Anywhere try-it page that closes the KeyVox Speak sheet. Speak Anywhere is a brand name and stays in English.\nTitle of the KeyVox Speak page listing the ways to start Speak. Speak Anywhere is a brand name and stays in English.",
+      "shouldTranslate" : false
+    },
+    "Speak Anywhere is ready to go." : {
+      "comment" : "Line under the “You’re all set” title on the Speak Anywhere try-it page, shown once the shortcut has started KeyVox Speak. Speak Anywhere is a brand name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak überall"
+            "value" : "Speak Anywhere ist startklar."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak en cualquier lugar"
+            "value" : "Speak Anywhere está listo para usar."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak en cualquier lugar"
+            "value" : "Speak Anywhere está listo para usar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak partout"
+            "value" : "Speak Anywhere est prêt à l’emploi."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak partout"
+            "value" : "Speak Anywhere est prêt à l’emploi."
           }
         }
       }
@@ -12735,6 +13124,41 @@
         }
       }
     },
+    "Speak with the Action Button." : {
+      "comment" : "VoiceOver label and caption for the Speak Anywhere shortcut setup video introducing the Action Button, which starts KeyVox Speak reading copied text aloud. Use Apple's official name for the Action Button in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nutze Speak mit der Aktionstaste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usa Speak con el botón de acción."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Usa Speak con el botón de acción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Utilisez Speak avec le bouton Action."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Utilisez Speak avec le bouton Action."
+          }
+        }
+      }
+    },
     "Speaking copied text." : {
       "comment" : "Status on the Home tab Speak Copied Text card while copied text is being read aloud.",
       "localizations" : {
@@ -13012,40 +13436,6 @@
         }
       }
     },
-    "Starts the KeyVox copied-text speech route." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Startet das Vorlesen von kopiertem Text in KeyVox."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inicia la lectura en voz alta del texto copiado con KeyVox."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inicia la lectura en voz alta del texto copiado con KeyVox."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lance la lecture KeyVox du texte copié."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lance la lecture KeyVox du texte copié."
-          }
-        }
-      }
-    },
     "Stop" : {
       "comment" : "Main button on the Home tab Speak Copied Text card that stops reading aloud.",
       "localizations" : {
@@ -13257,7 +13647,7 @@
       }
     },
     "Swipe through the options and find “Shortcut,” then tap “Choose a Shortcut…”" : {
-      "comment" : "VoiceOver label for the dictation shortcut setup video showing the Action Button options. Use Apple's official names for the Shortcut option and the Choose a Shortcut… button in this language.",
+      "comment" : "VoiceOver label for the Speak Anywhere shortcut setup video showing the Action Button options. Use Apple's official names for the Shortcut option and the Choose a Shortcut… button in this language.\nVoiceOver label for the dictation shortcut setup video showing the Action Button options. Use Apple's official names for the Shortcut option and the Choose a Shortcut… button in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13287,6 +13677,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Faites défiler les options jusqu’à « Raccourci », puis touchez « Choisir un raccourci… »"
+          }
+        }
+      }
+    },
+    "Tap “Speak Anywhere.”" : {
+      "comment" : "VoiceOver label and caption for the Speak Anywhere shortcut setup video showing the shortcut list. “Speak Anywhere” is the name of the bundled KeyVox shortcut and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf „Speak Anywhere“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca “Speak Anywhere”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca “Speak Anywhere”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez « Speak Anywhere »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez « Speak Anywhere »."
           }
         }
       }
@@ -13502,7 +13927,7 @@
       }
     },
     "Tap the button below to add the KeyVox shortcut." : {
-      "comment" : "VoiceOver label for the dictation shortcut setup video on the Add Shortcut page. KeyVox is a brand name and stays in English.",
+      "comment" : "VoiceOver label for the Speak Anywhere shortcut setup video on the Add Shortcut page. KeyVox is a brand name and stays in English.\nVoiceOver label for the dictation shortcut setup video on the Add Shortcut page. KeyVox is a brand name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13782,7 +14207,7 @@
       }
     },
     "The Settings app could not be opened." : {
-      "comment" : "Error message in the dictation shortcut setup when the Settings app could not be opened. Use Apple's official name for Settings in this language.",
+      "comment" : "Error message in the Speak Anywhere shortcut setup when the Settings app could not be opened. Use Apple's official name for Settings in this language.\nError message in the dictation shortcut setup when the Settings app could not be opened. Use Apple's official name for Settings in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13812,6 +14237,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Impossible d’ouvrir l’app Réglages."
+          }
+        }
+      }
+    },
+    "The Speak Anywhere shortcut could not be opened." : {
+      "comment" : "Error shown in the Speak Anywhere shortcut setup when the shortcut could not be opened for installation. Speak Anywhere is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Kurzbefehl „Speak Anywhere“ konnte nicht geöffnet werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha podido abrir el atajo Speak Anywhere."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo abrir el atajo Speak Anywhere."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’ouvrir le raccourci Speak Anywhere."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’ouvrir le raccourci Speak Anywhere."
+          }
+        }
+      }
+    },
+    "The Speak Anywhere shortcut is missing from this build." : {
+      "comment" : "Error shown in the Speak Anywhere shortcut setup when the bundled shortcut file is missing. Speak Anywhere is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Kurzbefehl „Speak Anywhere“ fehlt in diesem Build."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falta el atajo Speak Anywhere en esta compilación."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falta el atajo Speak Anywhere en esta compilación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le raccourci Speak Anywhere est absent de cette version."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le raccourci Speak Anywhere est absent de cette version."
           }
         }
       }
@@ -14344,7 +14839,7 @@
       }
     },
     "Unable to Complete Action" : {
-      "comment" : "Title of the alert shown when a dictation shortcut setup action fails.",
+      "comment" : "Title of the alert shown when a Speak Anywhere shortcut setup action fails.\nTitle of the alert shown when a dictation shortcut setup action fails.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15776,6 +16271,41 @@
         }
       }
     },
+    "You’ll Want This" : {
+      "comment" : "Title of the KeyVox Speak setup page in the intro, which asks people to install a voice. It means they will be glad to have it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das wird dir gefallen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esto te va a gustar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esto te va a gustar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ça va vous plaire"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ça va vous plaire"
+          }
+        }
+      }
+    },
     "You're all set" : {
       "comment" : "Title on the last page of the onboarding keyboard tour.",
       "localizations" : {
@@ -15795,6 +16325,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ya está todo listo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tout est prêt"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tout est prêt"
+          }
+        }
+      }
+    },
+    "You’re all set" : {
+      "comment" : "Title on the Speak Anywhere try-it page, shown next to a check mark once the Speak Anywhere shortcut has started KeyVox Speak reading the copied text aloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alles eingerichtet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todo listo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todo listo"
           }
         },
         "fr" : {

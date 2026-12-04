@@ -40,7 +40,13 @@ final class PocketTTSEngine: TTSEngine {
         }
     }
 
+    /// Prepares the runtime for a request. A runtime that fell back during an earlier request is
+    /// let go first, so one failure of its preferred synthesis does not last past that request.
     func prepareIfNeeded() async throws {
+        if runtime?.hasFallenBack == true {
+            Self.log("Letting go of the PocketTTS runtime that fell back.")
+            unloadIfNeeded()
+        }
         let wasPrepared = isPreparedForSynthesis
         let startTime = CFAbsoluteTimeGetCurrent()
         Self.log("PocketTTS model prepare begin warmStart=\(wasPrepared).")

@@ -9,20 +9,25 @@ struct KeyVoxSpeakSceneBView: View {
         let subtitle: String
     }
 
-    private static let accessMethods: [AccessMethod] = [
-        AccessMethod(id: 0, icon: "house.fill", title: String(localized: "Home Tab", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: from the app's Home tab."), subtitle: String(localized: "Tap Speak from the main screen.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. Speak is the name of the button and a brand name; it stays in English.")),
-        AccessMethod(id: 1, icon: "keyboard.fill", title: String(localized: "Keyboard Shortcut", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: a button on the KeyVox keyboard."), subtitle: String(localized: "Trigger directly from the KeyVox keyboard.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. KeyVox is a brand name and stays in English.")),
-        AccessMethod(id: 2, icon: "square.and.arrow.up.fill", title: String(localized: "Share to Speak", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: sharing content to KeyVox Speak from the share sheet. Speak is a brand name and stays in English."), subtitle: String(localized: "Share PDFs, websites, and images with text from any app.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak.")),
-        AccessMethod(
-            id: 3,
-            icon: "link",
-            title: String(localized: "Shortcuts & Actions", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: system shortcuts and the Action Button."),
-            subtitle: AppDevice.isPad ? String(localized: "Map to Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak, shown on iPad. Use Apple's official name for Control Center in this language.") : String(localized: "Map to Action Button or Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. Use Apple's official names for the Action Button and Control Center in this language.")
-        )
-    ]
+    /// A device without an Action Button leaves it out of the shortcuts row.
+    private static func accessMethods(hasActionButton: Bool) -> [AccessMethod] {
+        [
+            AccessMethod(id: 0, icon: "house.fill", title: String(localized: "Home Tab", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: from the app's Home tab."), subtitle: String(localized: "Tap Speak from the main screen.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. Speak is the name of the button and a brand name; it stays in English.")),
+            AccessMethod(id: 1, icon: "keyboard.fill", title: String(localized: "Keyboard Shortcut", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: a button on the KeyVox keyboard."), subtitle: String(localized: "Trigger directly from the KeyVox keyboard.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. KeyVox is a brand name and stays in English.")),
+            AccessMethod(id: 2, icon: "square.and.arrow.up.fill", title: String(localized: "Share to Speak", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: sharing content to KeyVox Speak from the share sheet. Speak is a brand name and stays in English."), subtitle: String(localized: "Share PDFs, websites, and images with text from any app.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak.")),
+            AccessMethod(
+                id: 3,
+                icon: "link",
+                title: String(localized: "Shortcuts & Actions", comment: "Row title on the KeyVox Speak page listing the ways to start Speak: system shortcuts and the Action Button."),
+                subtitle: hasActionButton ? String(localized: "Map to Action Button or Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak. Use Apple's official names for the Action Button and Control Center in this language.") : String(localized: "Map to Control Center.", comment: "Row description on the KeyVox Speak page listing the ways to start Speak, shown on devices without an Action Button. Use Apple's official name for Control Center in this language.")
+            )
+        ]
+    }
 
     let isVisible: Bool
     var isUnlockContext: Bool = false
+
+    @EnvironmentObject private var hingePresence: AppHingePresence
 
     @State private var circleOpacity: Double = 0
     @State private var circleScale: CGFloat = 0.8
@@ -31,6 +36,10 @@ struct KeyVoxSpeakSceneBView: View {
     @State private var disclosureOpacity: Double = 0
     @State private var animationTask: Task<Void, Never>?
     @State private var hasAnimated = false
+
+    private var accessMethods: [AccessMethod] {
+        Self.accessMethods(hasActionButton: hingePresence.hasActionButton)
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -56,7 +65,7 @@ struct KeyVoxSpeakSceneBView: View {
                     .padding(.bottom, 24)
 
                     VStack(spacing: 12) {
-                        ForEach(Self.accessMethods) { method in
+                        ForEach(accessMethods) { method in
                             accessMethodRow(method)
                                 .opacity(method.id < rowRevealProgress ? 1 : 0)
                                 .offset(y: method.id < rowRevealProgress ? 0 : 10)
@@ -99,7 +108,7 @@ struct KeyVoxSpeakSceneBView: View {
     private func headerText(alignment: HorizontalAlignment) -> some View {
         let textAlignment: TextAlignment = alignment == .center ? .center : .leading
         return VStack(alignment: alignment, spacing: -6) {
-            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak is a brand name and stays in English.")
+            Text("Speak Anywhere", comment: "Title of the KeyVox Speak page listing the ways to start Speak. Speak Anywhere is a brand name and stays in English.")
                 .font(.appFont(35, variant: .medium))
                 .keyVoxSpeakPageTitleTextSize()
                 .foregroundStyle(.white)
@@ -179,7 +188,7 @@ struct KeyVoxSpeakSceneBView: View {
                 headerOpacity = 1
             }
 
-            for index in Self.accessMethods.indices {
+            for index in accessMethods.indices {
                 try? await Task.sleep(for: .seconds(0.12))
                 guard !Task.isCancelled else { return }
 

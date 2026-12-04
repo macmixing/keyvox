@@ -94,6 +94,11 @@
             isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
+            key = "KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO"
+            value = "1"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+         <EnvironmentVariable
             key = "KEYVOX_FORCE_TTS_REGENERATION"
             value = "1"
             isEnabled = "NO">

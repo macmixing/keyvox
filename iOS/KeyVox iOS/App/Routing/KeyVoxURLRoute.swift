@@ -4,6 +4,8 @@ nonisolated enum KeyVoxURLRoute: Equatable, Sendable {
     case startRecording
     case stopRecording
     case startTTS
+    /// A run of the Speak Anywhere action that the app has to finish in front.
+    case startSpeakAnywhere
     case openSpeakSetup
     case openDictionary
     case openSettings
@@ -30,6 +32,8 @@ nonisolated enum KeyVoxURLRoute: Equatable, Sendable {
             switch normalizedPath {
             case "start":
                 self = .startTTS
+            case "speak-anywhere":
+                self = .startSpeakAnywhere
             case "setup":
                 self = .openSpeakSetup
             default:

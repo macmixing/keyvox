@@ -151,6 +151,119 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(controller.introPresentation.displayedScenes == helpScenes)
     }
 
+    @Test func speakStartingLeavesASheetWithTheTryItPageOpen() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+        let phonePages = SpeakAnywhereSetupPage.pages(hasActionButton: true)
+        let noActionButtonPages = SpeakAnywhereSetupPage.pages(hasActionButton: false)
+
+        for presentation in [
+            KeyVoxSpeakSheetView.IntroPresentation.full(speakAnywherePages: phonePages),
+            KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(speakAnywherePages: phonePages),
+            KeyVoxSpeakSheetView.IntroPresentation.full(speakAnywherePages: noActionButtonPages),
+            KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(speakAnywherePages: noActionButtonPages)
+        ] {
+            controller.present(introPresentation: presentation)
+            controller.markFeatureUsed()
+
+            #expect(controller.isPresented)
+            #expect(harness.defaults.bool(forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak))
+
+            controller.dismiss()
+            #expect(controller.isPresented == false)
+            #expect(harness.defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro))
+        }
+    }
+
+    @Test func speakStartingClosesASheetWithoutTheTryItPage() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+
+        controller.presentHelp(hasInstalledSpeakAssets: true)
+        controller.markFeatureUsed()
+        #expect(controller.isPresented == false)
+    }
+
+    @Test func theForcedIntroShowsTheNewUserSheetWithTheSpeakAnywhereSteps() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            forcePresentation: true,
+            presentationDelayNanoseconds: 0
+        )
+
+        controller.schedulePresentationIfEligible()
+
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.full.displayedScenes)
+    }
+
+    @Test func theForcedFasterIntroShowsTheExistingUserSheetToAnyone() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            forceFasterPresentation: true,
+            isSharedModelInstalled: { false },
+            presentationDelayNanoseconds: 0
+        )
+
+        controller.schedulePresentationIfEligible()
+
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction.displayedScenes)
+    }
+
+    @Test func theForcedFasterIntroComesBackOnTheNextActivationAfterItIsDismissed() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            forceFasterPresentation: true,
+            presentationDelayNanoseconds: 0
+        )
+        controller.schedulePresentationIfEligible()
+        controller.dismiss()
+        #expect(controller.isPresented == false)
+
+        controller.schedulePresentationIfEligible()
+
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.initialScene == .faster)
+    }
+
+    @Test func theNewUserFlagWinsWhenBothIntrosAreForced() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            forcePresentation: true,
+            forceFasterPresentation: true,
+            presentationDelayNanoseconds: 0
+        )
+
+        controller.schedulePresentationIfEligible()
+
+        #expect(controller.introPresentation.initialScene == .a)
+    }
+
+    @Test func theFasterIntroFlagIsReadFromTheLaunchEnvironment() {
+        #expect(RuntimeFlags(environment: [:]).forceKeyVoxSpeakFasterIntro == false)
+        #expect(
+            RuntimeFlags(
+                environment: [RuntimeFlags.forceKeyVoxSpeakFasterIntroEnvironmentKey: "1"]
+            ).forceKeyVoxSpeakFasterIntro
+        )
+        #expect(
+            RuntimeFlags(
+                environment: [RuntimeFlags.forceKeyVoxSpeakIntroEnvironmentKey: "1"]
+            ).forceKeyVoxSpeakFasterIntro == false
+        )
+    }
+
     private func settlePresentationTask() async {
         for _ in 0..<5 {
             await Task.yield()

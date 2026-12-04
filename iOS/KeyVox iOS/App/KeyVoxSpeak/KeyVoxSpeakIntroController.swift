@@ -8,6 +8,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
 
     private let defaults: UserDefaults
     private let forcePresentation: Bool
+    private let forceFasterPresentation: Bool
     private let isSharedModelInstalled: () -> Bool
     private let presentationDelayNanoseconds: UInt64
     private var pendingPresentationTask: Task<Void, Never>?
@@ -15,11 +16,13 @@ final class KeyVoxSpeakIntroController: ObservableObject {
     init(
         defaults: UserDefaults,
         forcePresentation: Bool = false,
+        forceFasterPresentation: Bool = false,
         isSharedModelInstalled: @escaping () -> Bool = { false },
         presentationDelayNanoseconds: UInt64 = 1_500_000_000
     ) {
         self.defaults = defaults
         self.forcePresentation = forcePresentation
+        self.forceFasterPresentation = forceFasterPresentation
         self.isSharedModelInstalled = isSharedModelInstalled
         self.presentationDelayNanoseconds = presentationDelayNanoseconds
         self.isPresented = false
@@ -36,8 +39,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         onboardingStore: OnboardingStore,
         isShowingReturnToHost: Bool
     ) {
-        if forcePresentation {
-            presentForcedIntroIfNeeded()
+        if let forcedIntroPresentation {
+            presentForcedIntroIfNeeded(forcedIntroPresentation)
             return
         }
 
@@ -65,8 +68,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
     }
 
     func schedulePresentationIfEligible() {
-        if forcePresentation {
-            presentForcedIntroIfNeeded()
+        if let forcedIntroPresentation {
+            presentForcedIntroIfNeeded(forcedIntroPresentation)
             return
         }
 
@@ -112,9 +115,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         cancelPendingPresentation()
         defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
         defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
-        if isPresented {
-            markPasteSetupSeenIfPresented()
-        }
+        guard isPresented, asksForSpeakWhileOpen == false else { return }
+        markPasteSetupSeenIfPresented()
         isPresented = false
     }
 
@@ -156,10 +158,24 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         defaults.set(hadSpeakSetUp == false, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
     }
 
+    /// The sheet a development launch flag asks for on every launch: the new-user intro, or
+    /// the sheet for people who already had Speak. The new-user intro wins when both are set.
+    private var forcedIntroPresentation: KeyVoxSpeakSheetView.IntroPresentation? {
+        if forcePresentation {
+            return .full
+        }
+
+        if forceFasterPresentation {
+            return .fasterIntroduction
+        }
+
+        return nil
+    }
+
     /// A sheet already open, such as one the user left for Settings, keeps its own pages.
-    private func presentForcedIntroIfNeeded() {
+    private func presentForcedIntroIfNeeded(_ forcedIntroPresentation: KeyVoxSpeakSheetView.IntroPresentation) {
         guard isPresented == false else { return }
-        introPresentation = .full
+        introPresentation = forcedIntroPresentation
         isPresented = true
     }
 
@@ -175,8 +191,14 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         return nil
     }
 
-    /// The faster sheet ends on the paste page too, so anyone who has been through the
-    /// paste page never needs the faster sheet afterwards.
+    /// A sheet with the try-it page asks people to start Speak from the shortcut while it is
+    /// open, so Speak starting must not close it.
+    private var asksForSpeakWhileOpen: Bool {
+        introPresentation.displayedScenes.contains(.speakAnywhere(.tryIt))
+    }
+
+    /// The faster sheet has the paste page too, so anyone who has been through a
+    /// presentation with the paste page never needs the faster sheet afterwards.
     private func markPasteSetupSeenIfPresented() {
         guard introPresentation.displayedScenes.contains(.paste) else { return }
         defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)

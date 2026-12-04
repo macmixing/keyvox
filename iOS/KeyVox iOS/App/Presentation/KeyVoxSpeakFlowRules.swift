@@ -1,17 +1,26 @@
 import Foundation
 
 enum KeyVoxSpeakFlowRules {
+    /// An intro shows the Speak Anywhere steps the device shows, so a device without an Action
+    /// Button leaves those steps out, including once the system reports a hinge after launch.
     static func displayedScenes(
         for mode: KeyVoxSpeakSheetView.Mode,
-        isReadyForSelectedVoice: Bool
+        isReadyForSelectedVoice: Bool,
+        hasActionButton: Bool
     ) -> [KeyVoxSpeakSheetView.Scene] {
         switch mode {
         case .intro(let presentation, _, _):
-            if presentation.hidesSetupSceneWhenReady && isReadyForSelectedVoice {
-                return presentation.displayedScenes.filter { $0 != .c }
+            let speakAnywherePages = SpeakAnywhereSetupPage.pages(hasActionButton: hasActionButton)
+            let scenes = presentation.displayedScenes.filter { scene in
+                guard case .speakAnywhere(let page) = scene else { return true }
+                return speakAnywherePages.contains(page)
             }
 
-            return presentation.displayedScenes
+            if presentation.hidesSetupSceneWhenReady && isReadyForSelectedVoice {
+                return scenes.filter { $0 != .c }
+            }
+
+            return scenes
         case .unlock:
             if isReadyForSelectedVoice {
                 return [.unlock, .b]
@@ -85,15 +94,24 @@ enum KeyVoxSpeakFlowRules {
             )
         }
 
-        return .full
+        // Help never walks through the Speak Anywhere steps; Speak settings has them.
+        return .full(speakAnywherePages: [])
     }
 
-    /// The scene whose finishing action the last page uses. The paste page only adds a
-    /// Settings step, so the flow finishes the way the scene before it would have.
+    /// The scene whose finishing action the last page uses. The Speak Anywhere steps and the
+    /// paste page only add setup after Speak's own pages, so the flow finishes the way the
+    /// scene before them would have, whichever of them is last.
     static func finishingScene(
         in displayedScenes: [KeyVoxSpeakSheetView.Scene]
     ) -> KeyVoxSpeakSheetView.Scene? {
-        displayedScenes.last { $0 != .paste }
+        displayedScenes.last { scene in
+            switch scene {
+            case .paste, .speakAnywhere:
+                false
+            case .a, .b, .c, .unlock, .faster:
+                true
+            }
+        }
     }
 
     /// The paste page asks people to open Settings until they come back from it.

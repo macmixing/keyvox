@@ -42,6 +42,8 @@ final class AppServiceRegistry {
     let weeklyWordStatsCloudSync: WeeklyWordStatsCloudSync
     let sessionLiveActivityCoordinator: KeyVoxSessionLiveActivityCoordinator
     let shortcutDictationCoordinator: ShortcutDictationCoordinator
+    let shortcutSpeakCoordinator: ShortcutSpeakCoordinator
+    let speakAnywhereSetupPresence: SpeakAnywhereSetupPresence
     let appUpdateCoordinator: AppUpdateCoordinator
     let hingePresence: AppHingePresence
     let promotionCenter: PromotionCenter
@@ -96,6 +98,7 @@ final class AppServiceRegistry {
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(
             defaults: settingsDefaults,
             forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
+            forceFasterPresentation: runtimeFlags.forceKeyVoxSpeakFasterIntro,
             isSharedModelInstalled: {
                 pocketTTSModelManagerReference?.isSharedModelReady() ?? false
             }
@@ -351,11 +354,13 @@ final class AppServiceRegistry {
                 await localRewriteInferenceService?.unload()
             }
         }
+        let speakAnywhereSetupPresence = SpeakAnywhereSetupPresence()
         let audioModeCoordinator = AudioModeCoordinator(
             transcriptionManager: transcriptionManager,
             ttsManager: ttsManager,
             appTabRouter: appTabRouter,
-            ttsPurchaseGate: ttsPurchaseController
+            ttsPurchaseGate: ttsPurchaseController,
+            isSpeakAnywhereSetupShowing: { speakAnywhereSetupPresence.isShowing }
         )
         ttsManagerRef = ttsManager
         let iCloudSyncCoordinator = CloudSyncCoordinator(
@@ -384,6 +389,30 @@ final class AppServiceRegistry {
         let shortcutDictationCoordinator = ShortcutDictationCoordinator(
             sessionController: transcriptionManager,
             liveActivityCoordinator: sessionLiveActivityCoordinator
+        )
+        let shortcutSpeakCoordinator = ShortcutSpeakCoordinator(
+            canStartNewSpeak: { ttsPurchaseController.canStartNewTTSSpeak },
+            isStartingCommand: { audioModeCoordinator.isTransitioning },
+            voiceID: { ttsManager.effectiveVoiceProvider().rawValue },
+            startSpeaking: { request in
+                KeyVoxIPCBridge.writeTTSRequest(request)
+                audioModeCoordinator.handleStartTTSFromPendingRequest(origin: .speakAnywhereAction)
+            },
+            handOffToApp: { request in
+                if let request {
+                    KeyVoxIPCBridge.writeTTSRequest(request)
+                }
+                KeyVoxIPCBridge.writePendingURLRoute(KeyVoxSpeakShortcutIntent.launchURL.absoluteString)
+            },
+            playback: {
+                ShortcutSpeakPlayback(
+                    activeRequestID: ttsManager.activeRequest?.id,
+                    activeRequestText: ttsManager.activeRequest?.trimmedText,
+                    activeRequestVoiceID: ttsManager.activeRequest?.voiceID,
+                    state: ttsManager.state,
+                    errorMessage: ttsManager.lastErrorMessage
+                )
+            }
         )
         let appUpdateCoordinator = AppUpdateCoordinator(defaults: settingsDefaults)
         let hingePresence = AppHingePresence()
@@ -480,6 +509,8 @@ final class AppServiceRegistry {
         self.weeklyWordStatsCloudSync = weeklyWordStatsCloudSync
         self.sessionLiveActivityCoordinator = sessionLiveActivityCoordinator
         self.shortcutDictationCoordinator = shortcutDictationCoordinator
+        self.shortcutSpeakCoordinator = shortcutSpeakCoordinator
+        self.speakAnywhereSetupPresence = speakAnywhereSetupPresence
         self.appUpdateCoordinator = appUpdateCoordinator
         self.hingePresence = hingePresence
         self.promotionCenter = promotionCenter

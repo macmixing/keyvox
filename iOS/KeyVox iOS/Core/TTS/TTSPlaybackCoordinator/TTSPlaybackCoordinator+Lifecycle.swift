@@ -54,12 +54,18 @@ extension TTSPlaybackCoordinator {
 
         do {
             configureAudioGraphIfNeeded()
-            try await configureAudioSession()
+            // A stop or a newer start that came in while the session was being set up called
+            // this playback off. Its turn then leaves the session alone, and a stop during its
+            // turn deactivates after it.
+            guard try await configureAudioSession(for: sessionID),
+                  playbackSessionID == sessionID else { return }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }
         } catch {
             Self.log("Playback setup failed: \(error.localizedDescription)")
+            // A failure of a playback called off meanwhile must not report on what replaced it.
+            guard playbackSessionID == sessionID else { return }
             onPlaybackFailed?(error)
             return
         }
@@ -206,10 +212,15 @@ extension TTSPlaybackCoordinator {
             return
         }
 
+        let sessionID = playbackSessionID
         do {
-            try await configureAudioSession()
+            guard try await configureAudioSession(for: sessionID),
+                  playbackSessionID == sessionID else { return }
             try await ensureAudioEngineReadyForPlayback(context: "resume")
+            // A stop that came in while the engine was being made ready called this resume off.
+            guard playbackSessionID == sessionID else { return }
         } catch {
+            guard playbackSessionID == sessionID else { return }
             handleFailure(error)
             return
         }
@@ -244,15 +255,22 @@ extension TTSPlaybackCoordinator {
             "Replaying cached playback samples=\(replayablePlaybackSamples.count) startOffset=\(safeStartSampleOffset) autoplay=\(shouldAutoplay)"
         )
         playbackSessionID = UUID()
+        let sessionID = playbackSessionID
 
         do {
             configureAudioGraphIfNeeded()
-            try await configureAudioSession()
+            // A stop or a newer start that came in while the session was being set up called
+            // this replay off. Its turn then leaves the session alone, and a stop during its
+            // turn deactivates after it.
+            guard try await configureAudioSession(for: sessionID),
+                  playbackSessionID == sessionID else { return }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }
         } catch {
             Self.log("Replay setup failed: \(error.localizedDescription)")
+            // A failure of a replay called off meanwhile must not report on what replaced it.
+            guard playbackSessionID == sessionID else { return }
             onPlaybackFailed?(error)
             return
         }
@@ -298,7 +316,13 @@ extension TTSPlaybackCoordinator {
                 playerNode.stop()
             }
             audioEngine.stop()
-            await handoffPausedAudioSessionIfNeeded()
+            if shouldUseAsynchronousAudioSessionActivation {
+                await enqueueAudioSessionOperation { [weak self] in
+                    await self?.handoffPausedAudioSessionIfNeeded(for: sessionID)
+                }.value
+            } else {
+                await handoffPausedAudioSessionIfNeeded(for: sessionID)
+            }
             Self.log("Replay prepared in paused state; audio engine stopped while keeping the playback session active.")
         }
     }
@@ -363,7 +387,9 @@ extension TTSPlaybackCoordinator {
 
     private func haltPlaybackForStop(deactivateAudioSession: Bool) {
         isFadingOut = false
-        if playerNode.isPlaying {
+        // A paused player node is not playing but still holds the audio it would resume with,
+        // which the next playback would otherwise play first, so it always stops.
+        if hasConfiguredAudioGraph {
             playerNode.stop()
         }
         audioEngine.stop()
@@ -390,8 +416,9 @@ extension TTSPlaybackCoordinator {
         }
         if audioSessionMode == .playbackWhilePreservingRecording {
             if shouldUseAsynchronousAudioSessionActivation {
-                Task { [weak self] in
-                    await self?.handoffPausedAudioSessionIfNeeded()
+                let sessionID = playbackSessionID
+                enqueueAudioSessionOperation { [weak self] in
+                    await self?.handoffPausedAudioSessionIfNeeded(for: sessionID)
                 }
             } else {
                 handoffPausedAudioSessionIfNeededSynchronously()
@@ -399,10 +426,34 @@ extension TTSPlaybackCoordinator {
         }
     }
 
-    func configureAudioSession() async throws {
+    /// Sets the session up for playback in its turn among the audio session operations. Returns
+    /// false, leaving the session alone, when the playback `sessionID` names was called off
+    /// before its turn came.
+    @discardableResult
+    func configureAudioSession(for sessionID: UUID? = nil) async throws -> Bool {
+        // Synchronous activation and deactivation finish before they return, so nothing can
+        // land out of order.
+        guard shouldUseAsynchronousAudioSessionActivation else {
+            return try await setUpAudioSession(for: sessionID)
+        }
+        let outcome = await enqueueAudioSessionOperation { [weak self] () -> Result<Bool, Error> in
+            guard let self else { return .success(false) }
+            do {
+                return .success(try await setUpAudioSession(for: sessionID))
+            } catch {
+                return .failure(error)
+            }
+        }.value
+        return try outcome.get()
+    }
+
+    private func setUpAudioSession(for sessionID: UUID?) async throws -> Bool {
+        if let sessionID, playbackSessionID != sessionID {
+            return false
+        }
         let targetAudioSessionMode = audioSessionMode
         if hasActivatedAudioSession, configuredAudioSessionMode == targetAudioSessionMode {
-            return
+            return true
         }
 
         if hasActivatedAudioSession {
@@ -446,6 +497,7 @@ extension TTSPlaybackCoordinator {
         }
         configuredAudioSessionMode = targetAudioSessionMode
         try await activatePlaybackAudioSession()
+        return true
     }
 
     func ensureAudioEngineReadyForPlayback(context: String) async throws {
@@ -453,7 +505,9 @@ extension TTSPlaybackCoordinator {
         if audioEngine.isRunning { return }
 
         Self.log("Audio engine was stopped before playback context=\(context); reconfiguring session and restarting engine.")
-        try await configureAudioSession()
+        let sessionID = playbackSessionID
+        guard try await configureAudioSession(for: sessionID),
+              playbackSessionID == sessionID else { return }
         try audioEngine.start()
     }
 
@@ -486,7 +540,7 @@ extension TTSPlaybackCoordinator {
         }
 
         if shouldUseAsynchronousAudioSessionActivation {
-            Task { [weak self] in
+            enqueueAudioSessionOperation { [weak self] in
                 try? await self?.deactivatePlaybackAudioSession(notifyOthers: true)
             }
         } else {
@@ -500,8 +554,11 @@ extension TTSPlaybackCoordinator {
         onPlaybackFailed?(error)
     }
 
-    private func handoffPausedAudioSessionIfNeeded() async {
-        guard audioSessionMode == .playbackWhilePreservingRecording else { return }
+    /// Hands the paused playback `sessionID` names off to a playback session, unless that
+    /// playback was stopped or replaced before the hand-off's turn came.
+    private func handoffPausedAudioSessionIfNeeded(for sessionID: UUID) async {
+        guard playbackSessionID == sessionID,
+              audioSessionMode == .playbackWhilePreservingRecording else { return }
 
         do {
             try await deactivatePlaybackAudioSession()

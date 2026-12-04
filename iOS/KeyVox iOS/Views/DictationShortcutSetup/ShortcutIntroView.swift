@@ -7,30 +7,46 @@ struct ShortcutIntroView: View {
     }
 
     private struct FeatureItem: Identifiable {
+        enum Icon {
+            case system(String)
+            case asset(String)
+        }
+
         let id: Int
-        let symbol: String
+        let icon: Icon
         let label: String
     }
 
-    private static let controlCenterItem = FeatureItem(id: 0, symbol: "switch.2", label: String(localized: "Add to Control Center", comment: "Feature list item on the dictation shortcut intro page. Use Apple's official name for Control Center in this language."))
-    private static let actionButtonItem = FeatureItem(id: 1, symbol: "hand.tap.fill", label: String(localized: "Map to Action Button", comment: "Feature list item on the dictation shortcut intro page about assigning the shortcut to the Action Button. Use Apple's official name for the Action Button in this language."))
-    private static let anyAppItem = FeatureItem(id: 2, symbol: "mic.fill", label: String(localized: "Dictate in any app, instantly", comment: "Feature list item on the dictation shortcut intro page."))
-
-    /// iPad has no Action Button, so it leaves that item out.
-    private static let featureItems: [FeatureItem] = AppDevice.isPad
-        ? [controlCenterItem, anyAppItem]
-        : [controlCenterItem, actionButtonItem, anyAppItem]
-
-    private static var subtitle: LocalizedStringKey {
-        AppDevice.isPad
-            ? "Use it from Control Center and more."
-            : "Use it from Control Center,\nthe Action Button, and more."
+    private static let controlCenterItem = FeatureItem(id: 0, icon: .system("switch.2"), label: String(localized: "Add to Control Center", comment: "Feature list item on the dictation shortcut intro page. Use Apple's official name for Control Center in this language."))
+    private static let actionButtonItem = FeatureItem(id: 1, icon: .system("hand.tap.fill"), label: String(localized: "Map to Action Button", comment: "Feature list item on the dictation shortcut intro page about assigning the shortcut to the Action Button. Use Apple's official name for the Action Button in this language."))
+    private static func anyAppItem(for purpose: ShortcutIntroPurpose) -> FeatureItem {
+        switch purpose {
+        case .dictation:
+            FeatureItem(id: 2, icon: .system("mic.fill"), label: String(localized: "Dictate in any app, instantly", comment: "Feature list item on the dictation shortcut intro page."))
+        case .speakAnywhere:
+            FeatureItem(id: 2, icon: .asset("speak-mark"), label: String(localized: "Hear copied text in any app, instantly", comment: "Feature list item on the Speak Anywhere shortcut intro page: KeyVox Speak reads copied text aloud from any app."))
+        }
     }
 
+    /// A device without an Action Button leaves that item out.
+    private static func featureItems(for purpose: ShortcutIntroPurpose, hasActionButton: Bool) -> [FeatureItem] {
+        hasActionButton
+            ? [controlCenterItem, actionButtonItem, anyAppItem(for: purpose)]
+            : [controlCenterItem, anyAppItem(for: purpose)]
+    }
+
+    private static func subtitle(hasActionButton: Bool) -> LocalizedStringKey {
+        hasActionButton
+            ? "Use it from Control Center,\nthe Action Button, and more."
+            : "Use it from Control Center and more."
+    }
+
+    let purpose: ShortcutIntroPurpose
     let videoAsset: DictationShortcutSetupVideoAsset
     let isActive: Bool
     let animatesEntrance: Bool
 
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @State private var titleOpacity: Double
     @State private var titleOffset: CGFloat
     @State private var subtitleOpacity: Double
@@ -42,10 +58,12 @@ struct ShortcutIntroView: View {
     @State private var hasAnimated: Bool
 
     init(
+        purpose: ShortcutIntroPurpose,
         videoAsset: DictationShortcutSetupVideoAsset,
         isActive: Bool,
         animatesEntrance: Bool
     ) {
+        self.purpose = purpose
         self.videoAsset = videoAsset
         self.isActive = isActive
         self.animatesEntrance = animatesEntrance
@@ -56,8 +74,9 @@ struct ShortcutIntroView: View {
         _subtitleOpacity = State(initialValue: showsCompletedState ? 1 : 0)
         _videoOpacity = State(initialValue: showsCompletedState ? 1 : 0)
         _videoOffset = State(initialValue: showsCompletedState ? 0 : 18)
+        // Every item any device lists, so a completed page starts with all of its items shown.
         _featureRevealProgress = State(
-            initialValue: showsCompletedState ? Self.featureItems.count : 0
+            initialValue: showsCompletedState ? Self.featureItems(for: purpose, hasActionButton: true).count : 0
         )
         _bottomTextOpacity = State(initialValue: showsCompletedState ? 1 : 0)
         _hasAnimated = State(initialValue: showsCompletedState)
@@ -68,14 +87,14 @@ struct ShortcutIntroView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     VStack(spacing: 10) {
-                        Text("Dictate Anywhere", comment: "Title of the dictation shortcut intro page.")
+                        title
                             .font(.appFont(35, variant: .medium))
                             .foregroundStyle(.white)
                             .multilineTextAlignment(.center)
                             .opacity(titleOpacity)
                             .offset(y: titleOffset)
 
-                        Text(Self.subtitle)
+                        Text(Self.subtitle(hasActionButton: hingePresence.hasActionButton))
                             .font(.appFont(17, variant: .light))
                             .foregroundStyle(.white.opacity(0.72))
                             .multilineTextAlignment(.center)
@@ -94,7 +113,7 @@ struct ShortcutIntroView: View {
                     .padding(.bottom, 28)
 
                     VStack(spacing: 10) {
-                        ForEach(Array(Self.featureItems.enumerated()), id: \.element.id) { index, item in
+                        ForEach(Array(featureItems.enumerated()), id: \.element.id) { index, item in
                             featureRow(item)
                                 .opacity(index < featureRevealProgress ? 1 : 0)
                                 .offset(y: index < featureRevealProgress ? 0 : 12)
@@ -124,6 +143,37 @@ struct ShortcutIntroView: View {
         }
     }
 
+    private var featureItems: [FeatureItem] {
+        Self.featureItems(for: purpose, hasActionButton: hingePresence.hasActionButton)
+    }
+
+    /// Speak Anywhere is a brand name and stays in English.
+    private var title: Text {
+        switch purpose {
+        case .dictation:
+            Text("Dictate Anywhere", comment: "Title of the dictation shortcut intro page.")
+        case .speakAnywhere:
+            Text(verbatim: "Speak Anywhere")
+        }
+    }
+
+    @ViewBuilder
+    private func featureIcon(_ icon: FeatureItem.Icon) -> some View {
+        switch icon {
+        case .system(let symbol):
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.yellow)
+        case .asset(let assetName):
+            Image(assetName)
+                .resizable()
+                .renderingMode(.template)
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+                .foregroundStyle(.yellow)
+        }
+    }
+
     private func featureRow(_ item: FeatureItem) -> some View {
         HStack(spacing: 14) {
             ZStack {
@@ -131,9 +181,7 @@ struct ShortcutIntroView: View {
                     .fill(AppTheme.accent.opacity(0.4))
                     .frame(width: 34, height: 34)
 
-                Image(systemName: item.symbol)
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.yellow)
+                featureIcon(item.icon)
             }
 
             Text(item.label)
@@ -191,7 +239,7 @@ struct ShortcutIntroView: View {
                 videoOffset = 0
             }
 
-            for index in Self.featureItems.indices {
+            for index in featureItems.indices {
                 try? await Task.sleep(for: .seconds(0.14))
                 guard !Task.isCancelled else { return }
 
