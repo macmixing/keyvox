@@ -18,6 +18,7 @@ enum CompareCommand {
         let computer = PredictionComputer(engine: setup.engine, parameters: options.parameters)
         computer.updateKeyboardGeometry(
             setup.layout.predictionGeometry,
+            spaceBars: setup.layout.spaceBarFrames,
             keyboardSize: setup.layout.keyboardSize
         )
         try computer.updateVocabulary(PersonalVocabulary(
