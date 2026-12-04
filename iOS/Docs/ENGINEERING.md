@@ -1482,6 +1482,7 @@ Primary owners:
 - the last completed rendered playback is cached independently of the clipboard and may be replayed later from the Home tab
 - paused replay state, including sample offset, is durable across app relaunches
 - replay transport uses a dedicated scrubber while cached replay is active
+- only a drag that starts on the playback bar's thumb seeks, and the thumb follows the finger from where it was; a tap, or a drag that starts elsewhere on the bar, leaves playback where it is
 - a scrub released at a new position gives one light haptic from the one playback bar, so the Home card and the reader's dock both give it; nothing plays during the drag, and nothing when the scrub is released within the settling tolerance of where it began
 - live playback of a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) shows the playback bar on Home in place of the status row, seekable while generating; the in-app synthesis gets the bar only for replay once its playback has finished
   - the live bar shows the audio played, a lighter fill for the audio generated so far, and a thumb; its length is the coordinator's running total estimate (`totalEstimatedPlaybackSampleCount`) until generation finishes, then the real length, and it eases to a new length instead of jumping
