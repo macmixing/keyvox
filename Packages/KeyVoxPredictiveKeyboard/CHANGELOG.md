@@ -8,16 +8,15 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ## [2.1.0] - 2026-12-02
 
-Forgetting a word also forgets the corrections of it the user turned down, so a KeyVox Dictionary entry's own way of writing a word applies again after the user kept it typed another way.
+A host can forget that the user turned down one correction, so a KeyVox Dictionary entry's own way of writing a word applies again after the user kept it typed another way.
 
 ### Includes
 
-- `CorrectionRejections.forget(typed:)` forgets every correction of a typed word the user turned down, for now or for good, and returns whether there was one.
-- `TypingMemory.forget(_:)` forgets the corrections of the word the user turned down along with its learned word or capitals, and reports a change of `learnedVocabulary` only when a learned word or capitals were forgotten.
+- `TypingMemory.forgetRejection(of:typed:)` forgets that the user turned down a correction of a typed word, for now or for good, as choosing the correction does, saves the change, and returns whether the user had turned it down.
 
 ### Notes
 
-- `2.1.0` adds public API (`CorrectionRejections.forget(typed:)`); hosts that already forget a word through `TypingMemory.forget(_:)` get the turned-down corrections forgotten with no change.
+- `2.1.0` adds public API (`TypingMemory.forgetRejection(of:typed:)`); `TypingMemory.forget(_:)` is unchanged.
 
 ## [2.0.0] - 2026-11-26
 
