@@ -56,6 +56,7 @@ struct SpeakAnywhereTryItView: View {
                 .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
             .scrollIndicators(.hidden)
+            .scrollClipDisabled()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 24)
