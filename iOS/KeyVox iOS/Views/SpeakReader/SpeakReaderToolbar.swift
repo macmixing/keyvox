@@ -38,9 +38,32 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
 
     @Environment(\.appHaptics) private var appHaptics
     @StateObject private var copyFeedback = CopyFeedbackController()
+    /// Where the system drew the Reading Options button, on screen.
+    @State private var lookButtonFrame: CGRect = .zero
+    /// Where the reader's content starts, on screen.
+    @State private var contentOrigin: CGPoint = .zero
 
     func body(content: Content) -> some View {
         content
+            .background {
+                GeometryReader { geometry in
+                    Color.clear
+                        .onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
+                            contentOrigin = frame.origin
+                        }
+                }
+            }
+            // The look panel opens from where the system drew its button. A popover attached to
+            // the toolbar button itself opens from where that button would sit in a bar across the
+            // top, which is not where the system puts it on an iPhone Duo.
+            .popover(
+                isPresented: $isLookPanelPresented,
+                attachmentAnchor: .rect(
+                    .rect(lookButtonFrame.offsetBy(dx: -contentOrigin.x, dy: -contentOrigin.y))
+                )
+            ) {
+                lookPanel
+            }
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text("")
@@ -89,12 +112,10 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
         barButton(
             systemImage: "textformat.size",
             isHighlighted: isLookPanelPresented,
-            accessibilityLabel: SpeakReaderCopy.readingOptions
+            accessibilityLabel: SpeakReaderCopy.readingOptions,
+            onFrameChange: { lookButtonFrame = $0 }
         ) {
             isLookPanelPresented = true
-        }
-        .popover(isPresented: $isLookPanelPresented) {
-            lookPanel
         }
     }
 
@@ -135,12 +156,23 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
         weight: Font.Weight = .medium,
         isHighlighted: Bool = false,
         accessibilityLabel: String,
+        onFrameChange: ((CGRect) -> Void)? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 18, weight: weight))
                 .foregroundStyle(tint.opacity(isHighlighted ? 1 : 0.58))
+                .background {
+                    if let onFrameChange {
+                        GeometryReader { geometry in
+                            Color.clear
+                                .onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
+                                    onFrameChange(frame)
+                                }
+                        }
+                    }
+                }
         }
         .accessibilityLabel(accessibilityLabel)
     }
