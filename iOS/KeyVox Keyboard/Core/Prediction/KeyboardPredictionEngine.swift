@@ -14,7 +14,7 @@ final class KeyboardPredictionEngine {
     let queue: DispatchQueue
     private var language: TypingLanguage
     private var computer: PredictionComputer?
-    private var pendingGeometry: (keys: [PredictionKeyGeometry], size: CGSize)?
+    private var pendingGeometry: (keys: [PredictionKeyGeometry], spaceBars: [CGRect], size: CGSize)?
     private var vocabulary: (words: PersonalVocabulary, everydayKnownNames: EverydayKnownNames)?
     private var learnedWords: LearnedVocabulary?
     private var isUnavailable = false
@@ -44,7 +44,11 @@ final class KeyboardPredictionEngine {
         }
         let computer = PredictionComputer(engine: engine)
         if let pendingGeometry {
-            computer.updateKeyboardGeometry(pendingGeometry.keys, keyboardSize: pendingGeometry.size)
+            computer.updateKeyboardGeometry(
+                pendingGeometry.keys,
+                spaceBars: pendingGeometry.spaceBars,
+                keyboardSize: pendingGeometry.size
+            )
             self.pendingGeometry = nil
         }
         if let vocabulary {
@@ -58,11 +62,11 @@ final class KeyboardPredictionEngine {
     }
 
     /// Call on `queue`.
-    func updateKeyboardGeometry(_ keys: [PredictionKeyGeometry], keyboardSize: CGSize) {
+    func updateKeyboardGeometry(_ keys: [PredictionKeyGeometry], spaceBars: [CGRect], keyboardSize: CGSize) {
         if let computer {
-            computer.updateKeyboardGeometry(keys, keyboardSize: keyboardSize)
+            computer.updateKeyboardGeometry(keys, spaceBars: spaceBars, keyboardSize: keyboardSize)
         } else {
-            pendingGeometry = (keys, keyboardSize)
+            pendingGeometry = (keys, spaceBars, keyboardSize)
         }
     }
 
