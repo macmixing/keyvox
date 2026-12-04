@@ -4,24 +4,15 @@ import SwiftUI
 /// with close always available, like the dictation shortcut guide opened from its settings.
 struct SpeakAnywhereSetupBrowsingView: View {
     @Environment(\.appHaptics) private var appHaptics
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @StateObject private var setupController = SpeakAnywhereSetupController()
-    @State private var selectedPage: SpeakAnywhereSetupPage
+    @State private var selectedPage = SpeakAnywhereSetupPage.shortcutIntro
 
-    private let pages: [SpeakAnywhereSetupPage]
-    private let onClose: () -> Void
-
-    init(
-        pages: [SpeakAnywhereSetupPage] = SpeakAnywhereSetupPage.available,
-        onClose: @escaping () -> Void
-    ) {
-        self.pages = pages
-        self.onClose = onClose
-        _selectedPage = State(initialValue: pages[0])
-    }
+    let onClose: () -> Void
 
     var body: some View {
         ShortcutSetupPagerView(
-            pages: pages,
+            pages: SpeakAnywhereSetupPage.pages(hasActionButton: hingePresence.hasActionButton),
             selectedPage: $selectedPage,
             showsCloseButton: true,
             onClose: onClose
@@ -34,6 +25,9 @@ struct SpeakAnywhereSetupBrowsingView: View {
             actionSlot(for: page)
         }
         .showsSpeakAnywhereSetup()
+        .onChange(of: hingePresence.hasActionButton) { _, hasActionButton in
+            selectedPage = selectedPage.shownPage(hasActionButton: hasActionButton)
+        }
         .speakAnywhereSetupErrorAlert(setupController)
     }
 

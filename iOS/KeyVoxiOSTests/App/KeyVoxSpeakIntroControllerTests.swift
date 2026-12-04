@@ -155,11 +155,14 @@ struct KeyVoxSpeakIntroControllerTests {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         let controller = harness.makeController(isSharedModelInstalled: true)
-        let phonePages = SpeakAnywhereSetupPage.pages(isPad: false)
+        let phonePages = SpeakAnywhereSetupPage.pages(hasActionButton: true)
+        let noActionButtonPages = SpeakAnywhereSetupPage.pages(hasActionButton: false)
 
         for presentation in [
             KeyVoxSpeakSheetView.IntroPresentation.full(speakAnywherePages: phonePages),
-            KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(speakAnywherePages: phonePages)
+            KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(speakAnywherePages: phonePages),
+            KeyVoxSpeakSheetView.IntroPresentation.full(speakAnywherePages: noActionButtonPages),
+            KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(speakAnywherePages: noActionButtonPages)
         ] {
             controller.present(introPresentation: presentation)
             controller.markFeatureUsed()
@@ -179,12 +182,6 @@ struct KeyVoxSpeakIntroControllerTests {
         let controller = harness.makeController(isSharedModelInstalled: true)
 
         controller.presentHelp(hasInstalledSpeakAssets: true)
-        controller.markFeatureUsed()
-        #expect(controller.isPresented == false)
-
-        controller.present(
-            introPresentation: .full(speakAnywherePages: SpeakAnywhereSetupPage.pages(isPad: true))
-        )
         controller.markFeatureUsed()
         #expect(controller.isPresented == false)
     }

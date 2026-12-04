@@ -1,17 +1,26 @@
 import Foundation
 
 enum KeyVoxSpeakFlowRules {
+    /// An intro shows the Speak Anywhere steps the device shows, so a device without an Action
+    /// Button leaves those steps out, including once the system reports a hinge after launch.
     static func displayedScenes(
         for mode: KeyVoxSpeakSheetView.Mode,
-        isReadyForSelectedVoice: Bool
+        isReadyForSelectedVoice: Bool,
+        hasActionButton: Bool
     ) -> [KeyVoxSpeakSheetView.Scene] {
         switch mode {
         case .intro(let presentation, _, _):
-            if presentation.hidesSetupSceneWhenReady && isReadyForSelectedVoice {
-                return presentation.displayedScenes.filter { $0 != .c }
+            let speakAnywherePages = SpeakAnywhereSetupPage.pages(hasActionButton: hasActionButton)
+            let scenes = presentation.displayedScenes.filter { scene in
+                guard case .speakAnywhere(let page) = scene else { return true }
+                return speakAnywherePages.contains(page)
             }
 
-            return presentation.displayedScenes
+            if presentation.hidesSetupSceneWhenReady && isReadyForSelectedVoice {
+                return scenes.filter { $0 != .c }
+            }
+
+            return scenes
         case .unlock:
             if isReadyForSelectedVoice {
                 return [.unlock, .b]

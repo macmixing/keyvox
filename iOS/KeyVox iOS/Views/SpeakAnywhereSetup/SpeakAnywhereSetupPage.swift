@@ -11,24 +11,29 @@ enum SpeakAnywhereSetupPage: Int, CaseIterable, Hashable {
     case actionButtonShortcutSelection
     case tryIt
 
-    /// The pages shown on this device.
-    static var available: [Self] {
-        pages(isPad: AppDevice.isPad)
+    /// The pages shown on a device. A device without an Action Button skips those pages and goes
+    /// from adding the shortcut to trying it.
+    static func pages(hasActionButton: Bool) -> [Self] {
+        hasActionButton ? allCases : allCases.filter { $0.isActionButtonPage == false }
     }
 
-    /// iPad has no Action Button, so it skips those pages and its steps end once the shortcut
-    /// is added.
-    static func pages(isPad: Bool) -> [Self] {
-        isPad ? allCases.filter { $0.isActionButtonPage == false } : allCases
+    /// This page when a device shows it, otherwise the first page the device shows after it. The
+    /// try-it page follows every Action Button page and shows everywhere, so a guide left on a
+    /// hidden page when the system reports a hinge moves on to it.
+    func shownPage(hasActionButton: Bool) -> Self {
+        let pages = Self.pages(hasActionButton: hasActionButton)
+        guard pages.contains(self) == false else { return self }
+        return pages.first { $0.rawValue > rawValue } ?? pages[pages.count - 1]
     }
 
-    /// Whether this page teaches, or needs, the Action Button.
+    /// Whether this page teaches the Action Button. Trying the shortcut works however it is
+    /// started, so every device shows the try-it page.
     var isActionButtonPage: Bool {
         switch self {
-        case .shortcutIntro, .addShortcut:
+        case .shortcutIntro, .addShortcut, .tryIt:
             false
         case .actionButtonIntro, .actionButtonSettings, .actionButtonShortcutOption,
-             .actionButtonShortcutSelection, .tryIt:
+             .actionButtonShortcutSelection:
             true
         }
     }

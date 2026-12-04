@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// The Speak Anywhere try-it step: copy a passage, press the Action Button, and hear it. The
+/// The Speak Anywhere try-it step: copy a passage, start the shortcut, and hear it. The
 /// Speak mark's wave moves with the voice while Speak plays and eases back when it stops, and a
 /// check appears once the shortcut starts Speak, so it shows the setup worked even with the
 /// volume low.
@@ -148,7 +148,7 @@ struct SpeakAnywhereTryItView: View {
     }
 
     private var successTitle: some View {
-        Text("You’re all set", comment: "Title on the Speak Anywhere try-it page, shown next to a check mark once pressing the Action Button has started KeyVox Speak reading the copied text aloud.")
+        Text("You’re all set", comment: "Title on the Speak Anywhere try-it page, shown next to a check mark once the Speak Anywhere shortcut has started KeyVox Speak reading the copied text aloud.")
             .font(.appFont(28, variant: .medium))
             .keyVoxSpeakPageTitleTextSize()
             .foregroundStyle(.white)
