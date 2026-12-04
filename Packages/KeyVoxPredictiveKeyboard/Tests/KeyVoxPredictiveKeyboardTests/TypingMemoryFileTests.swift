@@ -59,15 +59,15 @@ final class TypingMemoryFileTests: XCTestCase {
         XCTAssertEqual(changes, [false, false, false, true, true, false, true, true])
     }
 
-    /// Forgetting only a correction the user turned down is still a change to save, though not
-    /// one to what suggestions use.
-    func testForgettingOnlyATurnedDownCorrectionIsAChangeToSave() {
+    /// Forgetting a correction the user turned down is a change to save, though not one to what
+    /// suggestions use.
+    func testForgettingATurnedDownCorrectionIsAChangeToSave() {
         let memory = TypingMemory()
         var changes: [Bool] = []
         memory.recordRejection(of: "the", typed: "teh", at: start)
         memory.onChange = { changes.append($0) }
-        XCTAssertTrue(memory.forget("teh"))
-        XCTAssertFalse(memory.forget("teh"))
+        XCTAssertTrue(memory.forgetRejection(of: "the", typed: "teh"))
+        XCTAssertFalse(memory.forgetRejection(of: "the", typed: "teh"))
         XCTAssertEqual(changes, [false])
         XCTAssertEqual(memory.saved, TypingMemory.Saved())
     }

@@ -211,13 +211,18 @@ extension KeyboardViewController {
         handleTypingContextChange()
     }
 
-    /// Forgets a word the keyboard learned from the user's typing, the capitals it learned for a
-    /// dictionary word, and the corrections of the word the user turned down, such as one toward
-    /// a KeyVox Dictionary entry's own way of writing it, when the user presses and holds it in
-    /// the suggestion bar, with the toolbar's thump, and shows the suggestions without them; the
-    /// user's own entries stay. With nothing to forget, nothing is felt.
+    /// Forgets a word the keyboard learned from the user's typing, or the capitals it learned for
+    /// a dictionary word, when the user presses and holds it in the suggestion bar, with the
+    /// toolbar's thump, and shows the suggestions without it. Holding a word of one of the user's
+    /// KeyVox Dictionary entries also forgets that the user turned down the entry's way of
+    /// writing it, so it corrects to the entry again; the entries themselves stay. With nothing
+    /// to forget, nothing is felt.
     func handleSuggestionLongPressed(_ item: SuggestionBar.Item) {
-        guard KeyboardTypingMemory.current.memory.forget(item.text) else { return }
+        let memory = KeyboardTypingMemory.current.memory
+        let forgotLearned = memory.forget(item.text)
+        let forgotEntryRejection = userVocabulary.entryForm(of: item.text)
+            .map { memory.forgetRejection(of: $0, typed: item.text) } ?? false
+        guard forgotLearned || forgotEntryRejection else { return }
         interactionHaptics.emitMediumIfEnabled()
         refreshPredictions()
     }

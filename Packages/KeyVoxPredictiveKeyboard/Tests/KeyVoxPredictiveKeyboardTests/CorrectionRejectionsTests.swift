@@ -51,23 +51,6 @@ final class CorrectionRejectionsTests: XCTestCase {
         XCTAssertEqual(rejections.corrections(heldBackFor: "TEH", at: start), ["the"])
     }
 
-    /// Forgetting a typed word lets go of the corrections held back only while the keyboard runs,
-    /// undone or deleted into in any capitals, and keeps other words' holds.
-    func testForgettingATypedWordLetsGoOfItsHoldsWhileTheKeyboardRuns() {
-        var rejections = CorrectionRejections()
-        rejections.recordUndo(of: "the", typed: "teh")
-        rejections.recordDeletion(of: "tea", typed: "Teh")
-        rejections.recordUndo(of: "and", typed: "adn")
-        rejections.recordDeletion(of: "and", typed: "adn")
-
-        XCTAssertTrue(rejections.forget(typed: "teh"))
-        XCTAssertFalse(rejections.holdsBack("the", of: "teh", at: start))
-        XCTAssertFalse(rejections.holdsBack("tea", of: "Teh", at: start))
-        XCTAssertFalse(rejections.hasUndone("teh"))
-        XCTAssertTrue(rejections.holdsBack("and", of: "adn", at: start))
-        XCTAssertFalse(rejections.forget(typed: "teh"), "nothing is left to forget")
-    }
-
     /// The same rejections after the keyboard restarts: saved, without what was only undone.
     private func restarted(_ rejections: CorrectionRejections) -> CorrectionRejections {
         CorrectionRejections(rejections: rejections.rejections)

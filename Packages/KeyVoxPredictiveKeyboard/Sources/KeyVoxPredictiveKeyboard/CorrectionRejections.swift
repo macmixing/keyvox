@@ -12,8 +12,7 @@ import Foundation
 /// it apply again. Keeping the typed word in the suggestion bar while the
 /// correction waits turns it down for good: it is held back for a day, and each further time
 /// for four times as long as the time before, up to 180 days. Choosing the correction again
-/// lets it apply again, and forgetting the typed word lets every correction of it apply again.
-/// Words are compared the way personal words are.
+/// lets it apply again. Words are compared the way personal words are.
 public struct CorrectionRejections: Sendable, Equatable {
     /// A word as typed and the word a correction would have made it.
     public struct Pair: Hashable, Sendable {
@@ -131,20 +130,6 @@ public struct CorrectionRejections: Sendable, Equatable {
         undone.remove(pair)
         deletedInto = deletedInto.filter { Pair(typed: $0.typed, correction: $0.correction) != pair }
         rejections[pair] = nil
-    }
-
-    /// Forgets every correction of `typed` the user turned down, for now or for good, so each
-    /// may apply again. Returns whether there was one.
-    @discardableResult
-    public mutating func forget(typed: String) -> Bool {
-        let typedKey = PersonalVocabulary.key(typed)
-        let undoneCount = undone.count
-        let deletedIntoCount = deletedInto.count
-        let rejectionCount = rejections.count
-        undone = undone.filter { $0.typed != typedKey }
-        deletedInto = deletedInto.filter { PersonalVocabulary.key($0.typed) != typedKey }
-        rejections = rejections.filter { $0.key.typed != typedKey }
-        return undone.count != undoneCount || deletedInto.count != deletedIntoCount || rejections.count != rejectionCount
     }
 
     /// Whether the user undid or deleted into a correction of `typed` while the keyboard ran.
