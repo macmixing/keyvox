@@ -110,7 +110,7 @@ extension HomeTabView {
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    ttsPlaybackRow
+                    ttsPlaybackRow()
 
                     if showsTTSCellularDownloadWarning {
                         InlineWarningRow(text: ttsCellularDownloadWarningText)

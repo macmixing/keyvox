@@ -38,7 +38,8 @@ extension HomeTabView {
         )
     }
 
-    var ttsPlaybackRow: some View {
+    /// The playback row for the Speak card, or with its status line centered for the reader's dock.
+    func ttsPlaybackRow(centersStatus: Bool = false) -> some View {
         TTSPlaybackRow(
             ttsManager: ttsManager,
             showsReplayScrubber: showsReplayScrubber,
@@ -49,7 +50,8 @@ extension HomeTabView {
             warningText: mountsBackgroundSafetyWarningRow ? mountedTTSWarningText : nil,
             showsWarning: showsBackgroundSafetyWarningRow,
             onReplayScrub: handleReplayScrub,
-            onLiveScrub: handleLiveScrub
+            onLiveScrub: handleLiveScrub,
+            centersStatus: centersStatus
         )
     }
 

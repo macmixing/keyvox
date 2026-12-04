@@ -15,7 +15,7 @@ extension HomeTabView {
                         ttsTransportButton
                     }
 
-                    ttsPlaybackRow
+                    ttsPlaybackRow(centersStatus: true)
                 }
 
                 ttsPreparationProgressSlot

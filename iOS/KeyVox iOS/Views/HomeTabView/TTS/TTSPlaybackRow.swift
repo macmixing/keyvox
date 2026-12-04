@@ -18,6 +18,8 @@ struct TTSPlaybackRow: View {
     let onReplayScrub: (Double) -> Void
     /// Seeks to a sample of the audio generated so far.
     let onLiveScrub: (Int) -> Void
+    /// Centers the status line and the warning instead of leading them, as the reader's dock does.
+    var centersStatus = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -33,12 +35,13 @@ struct TTSPlaybackRow: View {
                     onScrub: onLiveScrub
                 )
             } else {
-                ZStack(alignment: .topLeading) {
+                ZStack(alignment: centersStatus ? .top : .topLeading) {
                     HStack(alignment: .center, spacing: 12) {
                         Text(statusText)
                             .font(.appFont(14, variant: .light))
                             .foregroundStyle(.white.opacity(0.7))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .multilineTextAlignment(centersStatus ? .center : .leading)
+                            .frame(maxWidth: .infinity, alignment: centersStatus ? .center : .leading)
                             .opacity(showsStatus ? 1 : 0)
 
                         if let percentageText {
@@ -51,12 +54,12 @@ struct TTSPlaybackRow: View {
                     .animation(.easeInOut(duration: 0.2), value: showsStatus)
 
                     if let warningText {
-                        InlineWarningRow(text: warningText)
+                        InlineWarningRow(text: warningText, alignmentMode: centersStatus ? .centered : .leading)
                             .opacity(showsWarning ? 1 : 0)
                             .animation(.easeInOut(duration: 0.2), value: showsWarning)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: centersStatus ? .top : .topLeading)
             }
         }
     }
