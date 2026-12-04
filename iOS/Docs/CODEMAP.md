@@ -336,7 +336,8 @@ iOS/
 │   │   │   ├── ActionButtonShortcutOption.mov
 │   │   │   ├── ActionButtonShortcutSelection.mov
 │   │   │   ├── AddShortcutPage.mov
-│   │   │   └── ShortcutHero.mov
+│   │   │   ├── ShortcutHero.mov
+│   │   │   └── ShortcutHeroGlow.mov
 │   │   ├── InfoPlist.xcstrings
 │   │   ├── Kanit-Light.ttf
 │   │   ├── Kanit-Medium.ttf
