@@ -18,7 +18,11 @@ struct EngineSetup {
         let started = ContinuousClock.now
         engine = try PredictiveEngine(language: TypingLanguage.bundled(identifier: languageIdentifier))
         layout = KeyboardLayoutModel(language: engine.language)
-        engine.updateKeyboardGeometry(layout.predictionGeometry, keyboardSize: layout.keyboardSize)
+        engine.updateKeyboardGeometry(
+            layout.predictionGeometry,
+            spaceBars: layout.spaceBarFrames,
+            keyboardSize: layout.keyboardSize
+        )
         startupMilliseconds = Self.milliseconds(since: started)
         startupFootprintBytes = MemoryFootprint.current() &- footprintBefore
         keys = KeyCenterMap(

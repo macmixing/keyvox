@@ -108,8 +108,8 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onNextKeyboardTouch = { [weak self] touchView, event in
             self?.handleInputModeList(from: touchView, with: event)
         }
-        rootContainerView.keyGridView.onCharacterGeometryChange = { [weak self] geometry, size in
-            self?.predictionCoordinator.updateGeometry(geometry, keyboardSize: size)
+        rootContainerView.keyGridView.onCharacterGeometryChange = { [weak self] geometry, spaceBars, size in
+            self?.predictionCoordinator.updateGeometry(geometry, spaceBars: spaceBars, keyboardSize: size)
         }
         rootContainerView.keyGridView.onSwipeEnded = { [weak self] path, heldPlace in
             self?.handleSwipe(path, heldSince: heldPlace)

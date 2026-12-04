@@ -39,9 +39,15 @@ public final class PredictionComputer: @unchecked Sendable {
         neighborKeySlips = NeighborKeySlips(keys: keys)
     }
 
-    /// Call whenever the letter keys move or resize.
-    public func updateKeyboardGeometry(_ geometry: [PredictionKeyGeometry], keyboardSize: CGSize) {
-        guard engine.updateKeyboardGeometry(geometry, keyboardSize: keyboardSize) else { return }
+    /// Call whenever the letter keys or the space bars move or resize.
+    /// - Parameter spaceBars: The space bars' frames, so a letter tapped close to one can be read
+    ///   as a missed space (`PredictiveEngine.updateKeyboardGeometry(_:spaceBars:keyboardSize:)`).
+    public func updateKeyboardGeometry(
+        _ geometry: [PredictionKeyGeometry],
+        spaceBars: [CGRect] = [],
+        keyboardSize: CGSize
+    ) {
+        guard engine.updateKeyboardGeometry(geometry, spaceBars: spaceBars, keyboardSize: keyboardSize) else { return }
         let keys = KeyCenterMap(geometry: geometry, offeringKeys: offeringKeys)
         let neighborKeySlips = NeighborKeySlips(keys: keys)
         lock.lock()
