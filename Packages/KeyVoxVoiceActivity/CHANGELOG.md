@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.1] - 2026-12-04
+
+Speech detection now picks up softer speech.
+
+### Includes
+
+- Lowered the standard speech threshold from `0.5` to `0.38`, keeping the 100 ms minimum speech and silence durations and the 30 ms speech padding.
+
+### Notes
+
+- `1.2.1` is a patch release because only the standard threshold value changes; the public `KeyVoxVoiceActivity` API is unchanged.
+
+---
+
 ## [1.2.0] - 2026-11-23
 
 A new live detector follows speech in audio as it is captured, so recording indicators can react to a voice instead of loudness.
