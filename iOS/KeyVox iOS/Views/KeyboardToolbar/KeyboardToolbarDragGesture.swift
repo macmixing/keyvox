@@ -3,8 +3,9 @@ import UIKit
 
 /// The slide that lifts a button on the Toolbar screen's preview. It starts only when the finger's
 /// first movement is more sideways than up or down, so a touch that starts on a button and moves up
-/// or down scrolls the page instead. Once started it follows the finger anywhere, and the page's
-/// scrolling waits for it to fail, so the page never scrolls under a lifted button.
+/// or down scrolls the page instead. Once started it follows the finger anywhere. Every other gesture
+/// the touch reaches, the page's scrolling and the swipe back to the previous screen included, waits
+/// for it to fail, so neither moves under a lifted button; a tap still selects once the finger lifts.
 struct KeyboardToolbarDragGesture: UIGestureRecognizerRepresentable {
     let coordinateSpace: NamedCoordinateSpace
     /// The finger's place, each time it moves once the slide has started.
@@ -37,7 +38,9 @@ struct KeyboardToolbarDragGesture: UIGestureRecognizerRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
-            let movement = pan.translation(in: pan.view)
+            // The pan's translation still reads zero when it asks to begin; its velocity already has
+            // the direction the finger is moving.
+            let movement = pan.velocity(in: pan.view)
             return abs(movement.x) > abs(movement.y)
         }
 
@@ -45,7 +48,7 @@ struct KeyboardToolbarDragGesture: UIGestureRecognizerRepresentable {
             _ gestureRecognizer: UIGestureRecognizer,
             shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
-            otherGestureRecognizer.view is UIScrollView
+            otherGestureRecognizer !== gestureRecognizer
         }
     }
 }
