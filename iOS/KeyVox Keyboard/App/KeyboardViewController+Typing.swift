@@ -78,11 +78,15 @@ extension KeyboardViewController {
     }
 
     /// Re-reads the field's typing traits after a local typing setting toggles on the toolbar,
-    /// updating shift state and predictions without resetting the active typing page or session.
+    /// updating shift state only when auto-capitalization changed and refreshing predictions
+    /// without resetting the active typing page or session.
     func refreshTypingTraitsForSettingChange() {
         guard awaitsFieldState == false else { return }
+        let previousAutocapitalization = typingTraits.autocapitalization
         typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
-        synchronizeLetterCase()
+        if typingTraits.autocapitalization != previousAutocapitalization {
+            synchronizeLetterCase()
+        }
         refreshPredictions()
     }
 
