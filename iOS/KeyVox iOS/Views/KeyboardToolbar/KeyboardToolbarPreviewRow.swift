@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The toolbar's row on the Toolbar screen's preview: the buttons, the microphone among them, in
 /// their spaces, and the empty spaces. A tap selects a button or opens the gallery for an empty
-/// space, a slide lifts a button to move it, and a pull below the tray removes it. VoiceOver reads
-/// each space as one element with move and remove actions.
+/// space, a sideways slide lifts a button to move it, and a pull below the tray removes it; a touch
+/// that starts on the row and moves up or down scrolls the page. VoiceOver reads each space as one
+/// element with move and remove actions.
 struct KeyboardToolbarPreviewRow: View {
     static let height: CGFloat = 52
     static let spacing: CGFloat = 4
@@ -131,7 +132,7 @@ struct KeyboardToolbarPreviewRow: View {
                     .opacity(drag?.button == button ? 0 : 1)
                     .contentShape(Rectangle())
                     .gesture(tap(on: button, geometry))
-                    .simultaneousGesture(dragGesture(for: button, geometry))
+                    .gesture(dragGesture(for: button, geometry))
                     .place(geometry.frame(ofColumns: columns))
                     .zIndex(isSelected ? 1 : 0)
                     // A button that arrives again, added, moved here, or put in another's place, pops in.
@@ -199,32 +200,30 @@ struct KeyboardToolbarPreviewRow: View {
         }
     }
 
-    private func dragGesture(for button: KeyboardToolbarButton, _ geometry: KeyboardToolbarRowGeometry) -> some Gesture {
-        DragGesture(minimumDistance: 6, coordinateSpace: .named(Self.coordinateSpace))
-            .onChanged { value in
-                if drag == nil {
-                    guard editor.canDrag else { return }
-                    editor.beginDrag()
-                } else if drag?.button != button || drag?.phase != .following {
-                    return
-                }
-                let drop = drop(of: button, at: value.location, geometry)
-                let landsSomewhereNew = editor.layout(dropping: button, at: drop) != nil
-                if drop != drag?.drop, landsSomewhereNew {
-                    editor.dragTargetChanged()
-                }
-                drag = Drag(
-                    button: button,
-                    center: CGPoint(x: value.location.x, y: value.location.y - Self.liftedKeyRise),
-                    drop: drop
-                )
-                editor.dragMoved(button, to: drop)
+    private func dragGesture(for button: KeyboardToolbarButton, _ geometry: KeyboardToolbarRowGeometry) -> KeyboardToolbarDragGesture {
+        KeyboardToolbarDragGesture(coordinateSpace: .named(Self.coordinateSpace)) { location in
+            if drag == nil {
+                guard editor.canDrag else { return }
+                editor.beginDrag()
+            } else if drag?.button != button || drag?.phase != .following {
+                return
             }
-            .onEnded { value in
-                guard let lifted = drag, lifted.button == button, lifted.phase == .following else { return }
-                editor.endDrag(button, at: drop(of: button, at: value.location, geometry))
-                settle(lifted, geometry)
+            let drop = drop(of: button, at: location, geometry)
+            let landsSomewhereNew = editor.layout(dropping: button, at: drop) != nil
+            if drop != drag?.drop, landsSomewhereNew {
+                editor.dragTargetChanged()
             }
+            drag = Drag(
+                button: button,
+                center: CGPoint(x: location.x, y: location.y - Self.liftedKeyRise),
+                drop: drop
+            )
+            editor.dragMoved(button, to: drop)
+        } onEnded: { location in
+            guard let lifted = drag, lifted.button == button, lifted.phase == .following else { return }
+            editor.endDrag(button, at: drop(of: button, at: location, geometry))
+            settle(lifted, geometry)
+        }
     }
 
     private func drop(

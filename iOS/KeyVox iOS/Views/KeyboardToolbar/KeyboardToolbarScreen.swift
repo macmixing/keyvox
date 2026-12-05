@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Toolbar screen, opened from the Toolbar card of Keyboard settings: the picture of the user's
-/// keyboard toolbar, which is the editor, pinned over a page with notes, the card that opens the
-/// button gallery, and Reset to Default. Every change saves as it happens.
+/// The Toolbar screen, opened from the Toolbar card of Keyboard settings: one page that scrolls as a
+/// whole, with the picture of the user's keyboard toolbar, which is the editor, then the note, the
+/// card that opens the button gallery, and Reset to Default. Every change saves as it happens.
 struct KeyboardToolbarScreen: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Environment(\.appHaptics) private var appHaptics
@@ -20,7 +20,6 @@ private struct KeyboardToolbarScreenContent: View {
     @StateObject private var editor: KeyboardToolbarEditor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(UserDefaultsKeys.keyboardActiveTypingLanguage, store: SharedPaths.appGroupUserDefaults())
     private var lastTypingLanguage: String?
     @State private var isPhoneDark = true
@@ -44,9 +43,7 @@ private struct KeyboardToolbarScreenContent: View {
     var body: some View {
         AppScrollScreen {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
-                if isPinned == false {
-                    yourToolbar
-                }
+                yourToolbar
                 notes
                 KeyboardToolbarAddButtonCard { editor.openGallery() }
                 resetButton
@@ -59,16 +56,6 @@ private struct KeyboardToolbarScreenContent: View {
                     .contentShape(Rectangle())
                     .onTapGesture { editor.tapBackground() }
                     .accessibilityHidden(true)
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if isPinned {
-                yourToolbar
-                    .padding(.horizontal, AppTheme.screenPadding)
-                    .padding(.top, 6)
-                    .padding(.bottom, 10)
-                    .appReadableWidth(horizontalPadding: AppTheme.screenPadding)
-                    .background(AppTheme.screenBackground)
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { screenBottom = $0 }
@@ -94,12 +81,6 @@ private struct KeyboardToolbarScreenContent: View {
 
     private var motion: KeyboardToolbarMotion {
         KeyboardToolbarMotion(reduceMotion: reduceMotion)
-    }
-
-    /// The preview stays at the top while the page scrolls under it, except at accessibility text
-    /// sizes, where it would crowd out the page.
-    private var isPinned: Bool {
-        dynamicTypeSize.isAccessibilitySize == false
     }
 
     private var yourToolbar: some View {
