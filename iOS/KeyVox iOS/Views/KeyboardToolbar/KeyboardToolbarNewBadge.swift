@@ -13,13 +13,13 @@ struct KeyboardToolbarNewBadge: View {
 
     var body: some View {
         Text(KeyboardToolbarCopy.newTitle)
-            .font(.appFont(size == .regular ? 12 : 10))
+            .font(.appFont(size == .regular ? 12 : 9))
             .foregroundStyle(.black)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, size == .regular ? 8 : 6)
-            .padding(.top, size == .regular ? 4 : 3)
-            .padding(.bottom, size == .regular ? 3 : 2)
+            .padding(.horizontal, size == .regular ? 8 : 5)
+            .padding(.top, size == .regular ? 4 : 2.5)
+            .padding(.bottom, size == .regular ? 3 : 1.5)
             .background(Capsule().fill(.yellow))
             .shadow(color: .black.opacity(size == .small ? 0.3 : 0), radius: 2, y: 1)
     }
