@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The Add a Button card of the Toolbar screen, built like the Toolbar card of Keyboard settings:
-/// the whole card is a button that opens the button gallery.
+/// the whole card is a button that opens the button gallery, with a filled plus in place of the
+/// Toolbar card's chevron.
 struct KeyboardToolbarAddButtonCard: View {
     let action: () -> Void
 
@@ -10,14 +11,14 @@ struct KeyboardToolbarAddButtonCard: View {
             AppCard {
                 HStack(alignment: .center, spacing: 12) {
                     SettingsRow(
-                        icon: "plus",
+                        icon: "hand.rays",
                         title: KeyboardToolbarCopy.addButtonTitle,
                         description: KeyboardToolbarCopy.addButtonDescription
                     ) {
                         EmptyView()
                     }
 
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "plus.app.fill")
                         .font(.system(size: 28, weight: .heavy))
                         .foregroundStyle(.yellow)
                         .frame(width: 56)
