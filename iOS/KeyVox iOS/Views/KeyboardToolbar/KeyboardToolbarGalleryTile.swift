@@ -2,9 +2,14 @@ import SwiftUI
 
 /// One button in the gallery, drawn as its real key on a plate in the keyboard's backdrop, with its
 /// name under it. A button already on the toolbar is dimmed and checked; a new one carries a New
-/// badge centered on the plate's top edge. Tapping a tile opens its details and never adds the
-/// button.
+/// badge sitting on the plate's top edge, clear of the key. Tapping a tile opens its details and
+/// never adds the button.
 struct KeyboardToolbarGalleryTile: View {
+    /// The space between the plate's edge and the key.
+    private static let platePadding: CGFloat = 5
+    /// How far the New badge reaches down into the plate's padding, short of the key.
+    private static let newBadgeDepth: CGFloat = 3
+
     let button: KeyboardToolbarButton
     let look: KeyboardToolbarLook
     let vibe: KeyboardToolbarVibeTitle
@@ -19,7 +24,7 @@ struct KeyboardToolbarGalleryTile: View {
                 KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe)
                     .frame(height: 44)
                     .opacity(isOnToolbar ? 0.4 : 1)
-                    .padding(5)
+                    .padding(Self.platePadding)
                     .background {
                         RoundedRectangle(cornerRadius: 11)
                             .fill(look.backdrop)
@@ -47,7 +52,9 @@ struct KeyboardToolbarGalleryTile: View {
                     .overlay(alignment: .top) {
                         if isNew {
                             KeyboardToolbarNewBadge(size: .small)
-                                .alignmentGuide(.top) { $0[VerticalAlignment.center] }
+                                .visualEffect { content, proxy in
+                                    content.offset(y: Self.newBadgeDepth - proxy.size.height)
+                                }
                                 .accessibilityHidden(true)
                         }
                     }
