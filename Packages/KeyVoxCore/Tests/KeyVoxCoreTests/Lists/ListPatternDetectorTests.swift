@@ -1,6 +1,7 @@
 import Foundation
 import XCTest
 @testable import KeyVoxCore
+import KeyVoxLinguistics
 
 final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
     func testDetectsNumberedListWithLeadIn() {
@@ -342,7 +343,11 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(detected?.items.map(\.content) == ["Du pain", "Du lait", "Des oeufs"])
     }
 
-    func testRemovesJoiningWordBetweenFrenchItems() {
+    func testRemovesJoiningWordBetweenFrenchItems() throws {
+        try XCTSkipUnless(
+            platformMarksLastWordAsJoiningWord(in: "acheter du lait et", languageCode: "fr"),
+            "Platform word roles do not mark the French joining word on this machine."
+        )
         let detector = ListPatternDetector()
         let text = "Pour aujourd'hui un acheter du lait et deux promener le chien et trois appeler maman"
 
@@ -352,7 +357,11 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(detected?.items.map(\.content), ["Acheter du lait", "Promener le chien", "Appeler maman"])
     }
 
-    func testRemovesJoiningWordBetweenGermanItems() {
+    func testRemovesJoiningWordBetweenGermanItems() throws {
+        try XCTSkipUnless(
+            platformMarksLastWordAsJoiningWord(in: "Milch kaufen und", languageCode: "de"),
+            "Platform word roles do not mark the German joining word on this machine."
+        )
         let detector = ListPatternDetector()
         let text = "Für heute eins Milch kaufen und zwei mit dem Hund gehen und drei Mama anrufen"
 
@@ -468,5 +477,13 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         let detected = detector.detectList(in: text, languageCode: "en")
 
         XCTAssertNil(detected)
+    }
+
+    private func platformMarksLastWordAsJoiningWord(in text: String, languageCode: String) -> Bool {
+        let nsText = text as NSString
+        let lastWord = TextLinguistics.analyze(text, languageCode: languageCode).tokens.last { token in
+            nsText.substring(with: token.range).rangeOfCharacter(from: .letters) != nil
+        }
+        return lastWord?.role == .conjunction
     }
 }
