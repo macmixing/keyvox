@@ -3,6 +3,9 @@ import SwiftUI
 /// The keyboard's round, yellow-ringed microphone button, as large as fits its frame up to
 /// `maximumDiameter`.
 struct KeyboardToolbarMicrophoneFace: View {
+    /// How wide the microphone is, as a share of the circle's diameter.
+    static let iconScale: CGFloat = 0.65
+
     let look: KeyboardToolbarLook
     var maximumDiameter: CGFloat = 52
 
@@ -24,7 +27,7 @@ struct KeyboardToolbarMicrophoneFace: View {
                     .resizable()
                     .renderingMode(.template)
                     .scaledToFit()
-                    .frame(width: diameter * 0.65, height: diameter * 0.65)
+                    .frame(width: diameter * Self.iconScale, height: diameter * Self.iconScale)
                     .foregroundStyle(look.microphoneForeground)
             }
             .frame(width: diameter, height: diameter)

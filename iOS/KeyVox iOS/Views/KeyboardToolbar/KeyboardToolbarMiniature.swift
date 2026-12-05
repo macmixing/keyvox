@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// A small strip showing the user's current toolbar on the Toolbar card of Keyboard settings: a
-/// filled key shape for each button, the microphone's ringed circle in its spaces, and an outline
-/// for each empty space, in the keyboard's theme and the phone's appearance. It draws no glyphs,
-/// takes no touches, and is hidden from VoiceOver.
+/// filled key shape for each button, the microphone's ringed circle with its microphone in its
+/// spaces, and an outline for each empty space, in the keyboard's theme and the phone's appearance.
+/// It draws no other glyphs, takes no touches, and is hidden from VoiceOver.
 struct KeyboardToolbarMiniature: View {
     private static let height: CGFloat = 26
     private static let padding: CGFloat = 4
@@ -55,6 +55,17 @@ struct KeyboardToolbarMiniature: View {
             Circle()
                 .fill(look.microphoneBackground)
                 .overlay { Circle().strokeBorder(look.microphoneRing, lineWidth: 1.5) }
+                .overlay {
+                    Image("microphone-icon")
+                        .resizable()
+                        .renderingMode(.template)
+                        .scaledToFit()
+                        .frame(
+                            width: Self.microphoneDiameter * KeyboardToolbarMicrophoneFace.iconScale,
+                            height: Self.microphoneDiameter * KeyboardToolbarMicrophoneFace.iconScale
+                        )
+                        .foregroundStyle(look.microphoneForeground)
+                }
                 .frame(width: Self.microphoneDiameter, height: Self.microphoneDiameter)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
