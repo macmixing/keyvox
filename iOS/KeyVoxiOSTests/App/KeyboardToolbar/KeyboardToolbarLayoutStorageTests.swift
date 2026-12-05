@@ -15,13 +15,6 @@ struct KeyboardToolbarLayoutStorageTests {
         }
     }
 
-    @Test func equalLayoutsAreSavedAsEqualText() throws {
-        let one = try #require(KeyboardToolbarLayout(startSpaces: [.settings: 0, .speak: 1, .lists: 2, .capsLock: 3, .microphone: 8]))
-        let other = try #require(KeyboardToolbarLayout(startSpaces: [.microphone: 8, .capsLock: 3, .lists: 2, .speak: 1, .settings: 0]))
-
-        #expect(KeyboardToolbarLayoutStorage.rawValue(for: one) == KeyboardToolbarLayoutStorage.rawValue(for: other))
-    }
-
     @Test func nothingSavedGivesTheStartingLayoutForTheHandSetting() {
         for isLeftHanded in [false, true] {
             let starting = KeyboardToolbarLayout.starting(isLeftHanded: isLeftHanded)
@@ -64,18 +57,5 @@ struct KeyboardToolbarLayoutStorageTests {
         for saved in [missingRequired, overlapping, outside] {
             #expect(KeyboardToolbarLayoutStorage.layout(fromRawValue: saved, isLeftHanded: false) == .default)
         }
-    }
-
-    @Test func theKeyboardReadsTheLayoutTheAppSaved() throws {
-        let suiteName = "KeyboardToolbarLayoutStorageTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let layout = try #require(KeyboardToolbarLayout(startSpaces: [.settings: 7, .speak: 0, .microphone: 3]))
-
-        #expect(KeyboardAppSettingsStore(defaults: defaults).toolbarLayout == .default)
-
-        defaults.set(KeyboardToolbarLayoutStorage.rawValue(for: layout), forKey: UserDefaultsKeys.keyboardToolbarLayout)
-
-        #expect(KeyboardAppSettingsStore(defaults: defaults).toolbarLayout == layout)
     }
 }

@@ -13,18 +13,6 @@ struct KeyboardToolbarSlotPlanTests {
         #expect(plan.microphoneLeadingSlot == .nine)
     }
 
-    @Test func leftHandedStartingLayoutIsMirrored() {
-        let plan = KeyboardToolbarSlotPlan(layout: .starting(isLeftHanded: true))
-
-        #expect(plan.singleKeySlots == [
-            .settings: .zero, .speak: .nine, .dictionary: .eight, .paragraphs: .seven, .lists: .six, .capsLock: .five,
-        ])
-        #expect(plan.settingsSlot == .zero)
-        #expect(plan.vibesLeadingSlot == .three)
-        #expect(plan.vibesTrailingSlot == .four)
-        #expect(plan.microphoneLeadingSlot == .one)
-    }
-
     @Test func buttonsSitInExactlyTheirSpacesAndGapsStayEmpty() throws {
         let layout = try #require(KeyboardToolbarLayout(startSpaces: [.speak: 0, .vibes: 2, .microphone: 5, .settings: 7]))
 

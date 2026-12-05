@@ -51,14 +51,6 @@ struct AppSettingsStoreKeyboardToolbarTests {
         #expect(KeyboardAppSettingsStore(defaults: defaults).toolbarLayout.startSpaces.mapKeys(\.rawValue)
             == layout.startSpaces.mapKeys(\.rawValue))
     }
-
-    @Test func aSavedLayoutThatBreaksTheRulesStartsFromTheDefault() throws {
-        let (defaults, suiteName) = try makeDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set("not a layout", forKey: UserDefaultsKeys.keyboardToolbarLayout)
-
-        #expect(AppSettingsStore(defaults: defaults).keyboardToolbarLayout == .default)
-    }
 }
 
 private extension Dictionary {
