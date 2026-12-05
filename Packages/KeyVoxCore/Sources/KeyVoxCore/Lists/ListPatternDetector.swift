@@ -3,7 +3,6 @@ import Foundation
 public struct ListPatternDetector {
     private let markerParser = ListPatternMarkerParser()
     private let runSelector = ListPatternRunSelector()
-    private let trailingSplitter = ListPatternTrailingSplitter()
     private let connectorTrimmer = ListItemConnectorTrimmer()
     private let capitalizer = ListTextCapitalizer()
 
@@ -31,7 +30,6 @@ public struct ListPatternDetector {
         let nsText = text as NSString
         let firstMarkerStart = bestRun[0].labelStart
         var items: [DetectedListItem] = []
-        var trailingText = ""
 
         for index in 0..<bestRun.count {
             let marker = bestRun[index]
@@ -53,25 +51,11 @@ public struct ListPatternDetector {
                 #endif
                 return nil
             }
-            let content: String
-            if index == bestRun.count - 1 {
-                let split = trailingSplitter.splitLastItemAndTrailing(rawContent, languageCode: languageCode)
-                guard let cleanedItem = sanitizeItemContent(split.itemText, languageCode: languageCode) else {
-                    #if DEBUG
-                    logDetector("reject reason=last_item_sanitize_failed item=\(debugTextSummary(split.itemText))")
-                    #endif
-                    return nil
-                }
-                content = cleanedItem
-                trailingText = split.trailingText
-            } else {
-                guard let cleanedItem = sanitizeItemContent(rawContent, languageCode: languageCode) else {
-                    #if DEBUG
-                    logDetector("reject reason=item_sanitize_failed item=\(debugTextSummary(rawContent))")
-                    #endif
-                    return nil
-                }
-                content = cleanedItem
+            guard let content = sanitizeItemContent(rawContent, languageCode: languageCode) else {
+                #if DEBUG
+                logDetector("reject reason=item_sanitize_failed item=\(debugTextSummary(rawContent))")
+                #endif
+                return nil
             }
             items.append(DetectedListItem(spokenIndex: marker.number, content: content))
         }
@@ -92,12 +76,11 @@ public struct ListPatternDetector {
             .joined(separator: ",")
         logDetector(
             "accept leading=\(debugTextSummary(leadingText)) " +
-            "items=[\(itemSummary)] " +
-            "trailing=\(debugTextSummary(trailingText))"
+            "items=[\(itemSummary)]"
         )
         #endif
 
-        return DetectedList(leadingText: leadingText, items: items, trailingText: trailingText)
+        return DetectedList(leadingText: leadingText, items: items)
     }
 
     private func sanitizeItemContent(_ raw: String, languageCode: String?) -> String? {

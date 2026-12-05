@@ -192,36 +192,6 @@ struct ListPatternMarkerParser {
         return ".):-,".contains(first)
     }
 
-    static func hasLeadingListMarkerPrefix(in text: String, languageCode: String?) -> Bool {
-        guard let marker = leadingMarker(in: text, languageCode: languageCode) else { return false }
-        let nsText = text as NSString
-        var index = marker.tokenRange.location + marker.tokenRange.length
-        let length = nsText.length
-
-        var hadRequiredWhitespace = false
-        while index < length {
-            let character = nsText.substring(with: NSRange(location: index, length: 1))
-            guard character == " " || character == "\t" else { break }
-            hadRequiredWhitespace = true
-            index += 1
-        }
-
-        if index < length {
-            let delimiter = nsText.substring(with: NSRange(location: index, length: 1))
-            if ".):-,".contains(delimiter) {
-                index += 1
-                while index < length {
-                    let character = nsText.substring(with: NSRange(location: index, length: 1))
-                    guard character == " " || character == "\t" else { break }
-                    hadRequiredWhitespace = true
-                    index += 1
-                }
-            }
-        }
-
-        return hadRequiredWhitespace && index < length
-    }
-
     func markers(in text: String, languageCode: String? = nil) -> [ListPatternMarker] {
         let nsText = text as NSString
         let range = NSRange(location: 0, length: nsText.length)

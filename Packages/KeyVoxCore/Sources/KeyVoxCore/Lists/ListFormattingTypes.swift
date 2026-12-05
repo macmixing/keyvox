@@ -18,11 +18,9 @@ public struct DetectedListItem {
 public struct DetectedList {
     public let leadingText: String
     public let items: [DetectedListItem]
-    public let trailingText: String
 
-    public init(leadingText: String, items: [DetectedListItem], trailingText: String) {
+    public init(leadingText: String, items: [DetectedListItem]) {
         self.leadingText = leadingText
         self.items = items
-        self.trailingText = trailingText
     }
 }
