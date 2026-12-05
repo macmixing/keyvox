@@ -1936,6 +1936,41 @@
         }
       }
     },
+    "Add Voices" : {
+      "comment" : "Heading over the voices that can be downloaded on the KeyVox Speak voices screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stimmen hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir voces"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar voces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter des voix"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter des voix"
+          }
+        }
+      }
+    },
     "Add Word" : {
       "comment" : "Title of the sheet for adding a word to the Dictionary.\nVoiceOver label for the floating plus button that adds a word to the Dictionary.",
       "localizations" : {
@@ -2713,7 +2748,7 @@
       }
     },
     "Change" : {
-      "comment" : "Button on the dictation Language setting that opens the language list.\nButton on the keyboard Languages setting that opens the list of keyboard languages.\nMenu button on the Dictation Model card that opens the list of installed models.\nMenu button on the KeyVox Speak card that opens the list of installed voices.\nMenu button on the KeyVox Vibes card that opens the list of vibes.\nMenu button on the keyboard Layout setting that opens the letter layouts to choose from, by language when the keyboard has several.\nMenu button that opens the choices for the Speak timeout.\nMenu button that opens the choices for the dictation timeout.",
+      "comment" : "Button on the KeyVox Speak card that opens the screen for choosing, downloading, and deleting voices.\nButton on the dictation Language setting that opens the language list.\nButton on the keyboard Languages setting that opens the list of keyboard languages.\nMenu button on the Dictation Model card that opens the list of installed models.\nMenu button on the KeyVox Vibes card that opens the list of vibes.\nMenu button on the keyboard Layout setting that opens the letter layouts to choose from, by language when the keyboard has several.\nMenu button that opens the choices for the Speak timeout.\nMenu button that opens the choices for the dictation timeout.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4463,7 +4498,7 @@
       }
     },
     "Done" : {
-      "comment" : "Button on the dictation language picker screen opened from Settings that confirms the choice.\nButton on the keyboard languages screen that saves the chosen languages.",
+      "comment" : "Button on the dictation language picker screen opened from Settings that confirms the choice.\nButton on the keyboard languages screen that saves the chosen languages.\nButton that closes the KeyVox Speak voices screen, and the button beside the Speak Voices heading that hides the Delete buttons again.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4533,7 +4568,7 @@
       }
     },
     "Download" : {
-      "comment" : "Button in the download confirmation that starts the download.\nButton in the model update prompt that downloads the updated model.\nButton on a KeyVox Speak voice row that downloads the voice.\nButton on a dictation model row that downloads the model.\nButton on the KeyVox Speak Engine row that downloads the engine.\nButton on the KeyVox Speak setup card that starts the download.\nButton on the KeyVox Vibes AI card in Settings that downloads the model.\nButton on the KeyVox Vibes card that downloads the Vibes AI model.\nButton on the Vibes AI install card that starts the download.\nButton on the onboarding model setup step that starts the model download.\nMain button on the Home tab Speak Copied Text card that downloads the KeyVox Speak engine or voice.",
+      "comment" : "Button in the download confirmation that starts the download.\nButton in the model update prompt that downloads the updated model.\nButton on a dictation model row that downloads the model.\nButton on the KeyVox Speak Engine row that downloads the engine.\nButton on the KeyVox Speak setup card that starts the download.\nButton on the KeyVox Vibes AI card in Settings that downloads the model.\nButton on the KeyVox Vibes card that downloads the Vibes AI model.\nButton on the Vibes AI install card that starts the download.\nButton on the onboarding model setup step that starts the model download.\nMain button on the Home tab Speak Copied Text card that downloads the KeyVox Speak engine or voice.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4563,6 +4598,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Télécharger"
+          }
+        }
+      }
+    },
+    "Download %@'s voice" : {
+      "comment" : "VoiceOver label for the button that downloads a KeyVox Speak voice. The placeholder is the voice name, which stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stimme von %@ laden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descargar la voz de %@"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descargar la voz de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Télécharger la voix de %@"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Télécharger la voix de %@"
           }
         }
       }
@@ -5251,7 +5321,7 @@
       }
     },
     "Downloading %@" : {
-      "comment" : "Status on a KeyVox Speak voice row while the voice downloads. The placeholder is the voice name, which stays in English.",
+      "comment" : "VoiceOver label for the progress ring on a KeyVox Speak voice while it downloads. The placeholder is the voice name, which stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5601,7 +5671,7 @@
       }
     },
     "Edit" : {
-      "comment" : "Context menu button that edits a Dictionary entry.\nSwipe action that edits a Dictionary entry.",
+      "comment" : "Button beside the Speak Voices heading that shows a Delete button on each installed voice.\nContext menu button that edits a Dictionary entry.\nSwipe action that edits a Dictionary entry.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6867,7 +6937,7 @@
       }
     },
     "Install failed" : {
-      "comment" : "Status on a KeyVox Speak voice row when the voice failed to install.\nStatus on the KeyVox Speak Engine row when the engine failed to install.\nStatus on the KeyVox Vibes AI card in Settings when the model failed to install.",
+      "comment" : "Status on the KeyVox Speak Engine row when the engine failed to install.\nStatus on the KeyVox Vibes AI card in Settings when the model failed to install.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6971,43 +7041,8 @@
         }
       }
     },
-    "Install the KeyVox Speak engine before downloading voices." : {
-      "comment" : "Status on a KeyVox Speak voice row when the engine is not installed yet. KeyVox Speak is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installiere die KeyVox Speak-Engine, bevor du Stimmen lädst."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instala el motor de KeyVox Speak antes de descargar voces."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instala el motor de KeyVox Speak antes de descargar voces."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installez le moteur KeyVox Speak avant de télécharger des voix."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installez le moteur KeyVox Speak avant de télécharger des voix."
-          }
-        }
-      }
-    },
     "Install the KeyVox Speak engine first, then you can download voices." : {
-      "comment" : "Description on the KeyVox Speak card when the engine is not installed. KeyVox Speak is a brand name and stays in English.",
+      "comment" : "Shown on the KeyVox Speak card and under the title of the KeyVox Speak voices screen when the engine is not installed. KeyVox Speak is a brand name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7216,76 +7251,6 @@
         }
       }
     },
-    "Install voice" : {
-      "comment" : "Shown in place of the Change button on the KeyVox Speak card when no voice is installed yet.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Stimme installieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalar voz"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalar voz"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installer une voix"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installer une voix"
-          }
-        }
-      }
-    },
-    "Installed" : {
-      "comment" : "Status on a KeyVox Speak voice row when the voice is installed.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installiert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalada"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalada"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installée"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installée"
-          }
-        }
-      }
-    },
     "Installing" : {
       "comment" : "Main button on the Home tab Speak Copied Text card while the engine or voice is downloading or installing.",
       "localizations" : {
@@ -7322,7 +7287,7 @@
       }
     },
     "Installing %@" : {
-      "comment" : "Status on a KeyVox Speak voice row while the voice installs. The placeholder is the voice name, which stays in English.",
+      "comment" : "VoiceOver label for the progress ring on a KeyVox Speak voice while it installs. The placeholder is the voice name, which stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10550,41 +10515,6 @@
         }
       }
     },
-    "Not installed (~%@)" : {
-      "comment" : "Status on a KeyVox Speak voice row when the voice is not installed. The placeholder is the approximate download size, already formatted with its unit.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nicht installiert (~%@)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No instalada (~%@)"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No instalada (~%@)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Non installée (~%@)"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Non installée (~%@)"
-          }
-        }
-      }
-    },
     "OK" : {
       "comment" : "Button that dismisses the Speak Anywhere shortcut setup error alert.\nButton that dismisses the dictation shortcut setup error alert.",
       "localizations" : {
@@ -12411,7 +12341,7 @@
       }
     },
     "Set Up" : {
-      "comment" : "Button on the Dictation Shortcut row that opens the shortcut setup guide.\nButton on the Speak Anywhere row in KeyVox Speak settings that opens the Speak Anywhere shortcut setup steps.",
+      "comment" : "Button on the Dictation Shortcut row that opens the shortcut setup guide.\nButton on the KeyVox Speak card, shown when no voice is installed, that opens the screen for downloading the Speak engine and voices.\nButton on the Speak Anywhere row in KeyVox Speak settings that opens the Speak Anywhere shortcut setup steps.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13615,7 +13545,7 @@
       }
     },
     "Speak Voice" : {
-      "comment" : "Title of the KeyVox Speak settings card that holds the Speak engine and its voices, above the name of the voice KeyVox Speak reads copied text aloud with. Speak is a brand name and stays in English.",
+      "comment" : "Title of the KeyVox Speak settings card that opens the Speak engine and its voices, above the name of the voice KeyVox Speak reads copied text aloud with. Speak is a brand name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13633,6 +13563,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Voz de Speak"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voix de Speak"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voix de Speak"
+          }
+        }
+      }
+    },
+    "Speak Voices" : {
+      "comment" : "Heading over the installed voices on the KeyVox Speak voices screen. Speak is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Speak-Stimmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voces de Speak"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voces de Speak"
           }
         },
         "fr" : {
@@ -14346,6 +14311,41 @@
         }
       }
     },
+    "Tap a voice to use it. Tap play to hear it first." : {
+      "comment" : "Advice under the title of the KeyVox Speak voices screen once a voice is installed. Play refers to the play button next to each voice.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf eine Stimme, um sie zu verwenden. Tippe auf die Wiedergabetaste, um sie vorher anzuhören."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca una voz para usarla. Toca reproducir para escucharla antes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca una voz para usarla. Toca reproducir para escucharla antes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez une voix pour l’utiliser. Touchez Lecture pour l’écouter d’abord."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez une voix pour l’utiliser. Touchez Lecture pour l’écouter d’abord."
+          }
+        }
+      }
+    },
     "Tap again to transcribe." : {
       "comment" : "Instruction in the onboarding keyboard tour for stopping dictation so the speech becomes text.",
       "localizations" : {
@@ -14417,7 +14417,7 @@
       }
     },
     "Tap play to preview a voice." : {
-      "comment" : "Status on the KeyVox Speak Engine row once the engine is installed, pointing to the play buttons next to each voice.",
+      "comment" : "Advice under the title of the KeyVox Speak voices screen while no voice is installed, pointing to the play buttons next to each voice.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16442,6 +16442,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Le téléchargement du modèle Vibes a été annulé."
+          }
+        }
+      }
+    },
+    "Voices" : {
+      "comment" : "Title of the full-screen list of KeyVox Speak voices, opened from the Speak Voice card in KeyVox Speak settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stimmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voces"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voix"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Voix"
           }
         }
       }

@@ -62,10 +62,7 @@ struct SettingsTabView: View {
         case .keyboardLanguages:
             KeyboardLanguagesSettingsView()
         case .keyVoxSpeak:
-            KeyVoxSpeakSettingsView(
-                pendingDeletionConfirmation: $pendingDeletionConfirmation,
-                pendingDownloadConfirmation: $pendingDownloadConfirmation
-            )
+            KeyVoxSpeakSettingsView()
         }
     }
 
