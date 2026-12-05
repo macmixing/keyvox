@@ -51,6 +51,63 @@ struct AppSettingsStoreKeyboardToolbarTests {
         #expect(KeyboardAppSettingsStore(defaults: defaults).toolbarLayout.startSpaces.mapKeys(\.rawValue)
             == layout.startSpaces.mapKeys(\.rawValue))
     }
+
+    @Test func aDropWinsOverARemoteLayoutThatArrivedDuringTheDrag() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = AppSettingsStore(defaults: defaults)
+        let editor = KeyboardToolbarEditor(
+            settingsStore: store,
+            defaults: defaults,
+            haptics: NoOpHaptics(),
+            motion: { KeyboardToolbarMotion(reduceMotion: true) }
+        )
+        let remote = try #require(AppToolbarLayout.default.removing(.speak))
+        let dropped = try #require(AppToolbarLayout.default.removing(.lists))
+
+        editor.beginDrag()
+        store.applyCloudKeyboardToolbarLayout(remote)
+        editor.dragMoved(.lists, to: .belowTray)
+        editor.endDrag(.lists, at: .belowTray)
+
+        #expect(editor.layout == dropped)
+        #expect(store.keyboardToolbarLayout == dropped)
+
+        // A later UI-only change must not overwrite the saved drop.
+        editor.tapBackground()
+        #expect(editor.layout == dropped)
+        #expect(store.keyboardToolbarLayout == dropped)
+    }
+
+    @Test func aRemoteLayoutThatArrivedDuringACancelledDragAppliesWhenItEnds() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = AppSettingsStore(defaults: defaults)
+        let editor = KeyboardToolbarEditor(
+            settingsStore: store,
+            defaults: defaults,
+            haptics: NoOpHaptics(),
+            motion: { KeyboardToolbarMotion(reduceMotion: true) }
+        )
+        let remote = try #require(AppToolbarLayout.default.removing(.speak))
+
+        editor.beginDrag()
+        store.applyCloudKeyboardToolbarLayout(remote)
+        editor.dragMoved(.settings, to: .belowTray)
+        editor.endDrag(.settings, at: .belowTray)
+
+        #expect(editor.layout == remote)
+        #expect(store.keyboardToolbarLayout == remote)
+    }
+}
+
+private final class NoOpHaptics: AppHapticsEmitting {
+    func emit(_ event: AppHapticEvent) {}
+    func light() {}
+    func medium() {}
+    func selection() {}
+    func success() {}
+    func warning() {}
 }
 
 private extension Dictionary {

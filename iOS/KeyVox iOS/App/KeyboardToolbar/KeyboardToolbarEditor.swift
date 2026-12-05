@@ -175,6 +175,7 @@ final class KeyboardToolbarEditor: ObservableObject {
 
     func endDrag(_ button: KeyboardToolbarButton, at drop: KeyboardToolbarDrop) {
         isDragging = false
+        let layoutBeforeDrop = layout
         if buttonHeldBelowTray != nil {
             change {
                 buttonHeldBelowTray = nil
@@ -206,8 +207,9 @@ final class KeyboardToolbarEditor: ObservableObject {
                 refuse(button, message: nil, shakes: true)
             }
         }
-        if let pendingRemoteLayout {
-            self.pendingRemoteLayout = nil
+        let pendingRemoteLayout = self.pendingRemoteLayout
+        self.pendingRemoteLayout = nil
+        if layout == layoutBeforeDrop, let pendingRemoteLayout {
             showRemoteLayout(pendingRemoteLayout)
         }
     }
@@ -370,8 +372,9 @@ final class KeyboardToolbarEditor: ObservableObject {
     /// Makes `changes` in one animated step, so the preview and the panel move together, then saves
     /// the layout if it changed. Without a motion of its own, the panel's resize animates it.
     private func change(_ animation: Animation? = nil, _ changes: () -> Void) {
+        let previousLayout = layout
         withAnimation(animation ?? motion().panelHeight, changes)
-        if settingsStore.keyboardToolbarLayout != layout {
+        if layout != previousLayout, settingsStore.keyboardToolbarLayout != layout {
             settingsStore.keyboardToolbarLayout = layout
         }
     }
@@ -399,12 +402,12 @@ final class KeyboardToolbarEditor: ObservableObject {
 
     /// The store's layout changed. A change this editor did not make came from another device.
     private func storeChanged(to updated: KeyboardToolbarLayout) {
-        guard updated != layout else { return }
         if isDragging {
-            pendingRemoteLayout = updated
-        } else {
-            showRemoteLayout(updated)
+            pendingRemoteLayout = updated == layout ? nil : updated
+            return
         }
+        guard updated != layout else { return }
+        showRemoteLayout(updated)
     }
 
     private func showRemoteLayout(_ updated: KeyboardToolbarLayout) {
