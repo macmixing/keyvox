@@ -1001,13 +1001,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "La voix de %@ est installée, sélectionnée et prête pour KeyVox Speak."
+            "value" : "La voix %@ est installée, sélectionnée et prête pour KeyVox Speak."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "La voix de %@ est installée, sélectionnée et prête pour KeyVox Speak."
+            "value" : "La voix %@ est installée, sélectionnée et prête pour KeyVox Speak."
           }
         }
       }
@@ -4515,7 +4515,7 @@
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "OK"
+            "value" : "Listo"
           }
         },
         "fr" : {
@@ -4626,13 +4626,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@"
+            "value" : "Télécharger la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@"
+            "value" : "Télécharger la voix %@"
           }
         }
       }
@@ -4667,13 +4667,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@ (%@) pour lire le texte copié sur cet appareil ?"
+            "value" : "Télécharger la voix %@ (%@) pour lire le texte copié sur cet appareil ?"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@ (%@) pour lire le texte copié sur cet appareil?"
+            "value" : "Télécharger la voix %@ (%@) pour lire le texte copié sur cet appareil?"
           }
         }
       }
@@ -4708,13 +4708,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargez la voix de %@ (%@) pour lire le texte copié."
+            "value" : "Téléchargez la voix %@ (%@) pour lire le texte copié."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargez la voix de %@ (%@) pour lire le texte copié."
+            "value" : "Téléchargez la voix %@ (%@) pour lire le texte copié."
           }
         }
       }
@@ -4743,13 +4743,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@ ?"
+            "value" : "Télécharger la voix %@ ?"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@?"
+            "value" : "Télécharger la voix %@?"
           }
         }
       }
@@ -5064,13 +5064,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger le moteur KeyVox Speak et la voix de %@ (%@ au total) pour lire le texte copié sur cet appareil ?"
+            "value" : "Télécharger le moteur KeyVox Speak et la voix %@ (%@ au total) pour lire le texte copié sur cet appareil ?"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger le moteur KeyVox Speak et la voix de %@ (%@ au total) pour lire le texte copié sur cet appareil?"
+            "value" : "Télécharger le moteur KeyVox Speak et la voix %@ (%@ au total) pour lire le texte copié sur cet appareil?"
           }
         }
       }
@@ -5332,25 +5332,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Descargando %@"
+            "value" : "Descargando la voz %@"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Descargando %@"
+            "value" : "Descargando la voz %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargement de %@"
+            "value" : "Téléchargement de la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargement de %@"
+            "value" : "Téléchargement de la voix %@"
           }
         }
       }
@@ -5414,13 +5414,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargement de la voix de %@..."
+            "value" : "Téléchargement de la voix %@..."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargement de la voix de %@..."
+            "value" : "Téléchargement de la voix %@..."
           }
         }
       }
@@ -6820,13 +6820,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installez la voix %@ : KeyVox téléchargera d’abord le moteur Speak, puis la voix de %@"
+            "value" : "Installez la voix %@ : KeyVox téléchargera d’abord le moteur Speak, puis la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installez la voix %@ : KeyVox téléchargera d’abord le moteur Speak, puis la voix de %@"
+            "value" : "Installez la voix %@ : KeyVox téléchargera d’abord le moteur Speak, puis la voix %@"
           }
         }
       }
@@ -6890,13 +6890,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installez la voix de %@ et KeyVox s’occupe du moteur Speak pour vous."
+            "value" : "Installez la voix %@ et KeyVox s’occupe du moteur Speak pour vous."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installez la voix de %@ et KeyVox s’occupe du moteur Speak pour vous."
+            "value" : "Installez la voix %@ et KeyVox s’occupe du moteur Speak pour vous."
           }
         }
       }
@@ -7298,25 +7298,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Instalando %@"
+            "value" : "Instalando la voz %@"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Instalando %@"
+            "value" : "Instalando la voz %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installation de %@"
+            "value" : "Installation de la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installation de %@"
+            "value" : "Installation de la voix %@"
           }
         }
       }
@@ -7380,13 +7380,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installation de la voix de %@..."
+            "value" : "Installation de la voix %@..."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installation de la voix de %@..."
+            "value" : "Installation de la voix %@..."
           }
         }
       }
@@ -8223,13 +8223,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le moteur KeyVox Speak est prêt. Il ne reste plus qu’à installer la voix de %@."
+            "value" : "Le moteur KeyVox Speak est prêt. Il ne reste plus qu’à installer la voix %@."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le moteur KeyVox Speak est prêt. Il ne reste plus qu’à installer la voix de %@."
+            "value" : "Le moteur KeyVox Speak est prêt. Il ne reste plus qu’à installer la voix %@."
           }
         }
       }
@@ -11070,13 +11070,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mettre en pause l’aperçu de %@"
+            "value" : "Mettre en pause l’aperçu de la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mettre en pause l’aperçu de %@"
+            "value" : "Mettre en pause l’aperçu de la voix %@"
           }
         }
       }
@@ -11210,13 +11210,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lire l’aperçu de %@"
+            "value" : "Lire l’aperçu de la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Lire l’aperçu de %@"
+            "value" : "Lire l’aperçu de la voix %@"
           }
         }
       }
@@ -14405,13 +14405,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Touchez Lecture pour écouter la voix de %@."
+            "value" : "Touchez Lecture pour écouter la voix %@."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Touchez Lecture pour écouter la voix de %@."
+            "value" : "Touchez Lecture pour écouter la voix %@."
           }
         }
       }
@@ -14895,13 +14895,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le moteur Speak est prêt. Installez la voix de %@ pour terminer, et vous pourrez lancer la lecture."
+            "value" : "Le moteur Speak est prêt. Installez la voix %@ pour terminer, et vous pourrez lancer la lecture."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le moteur Speak est prêt. Installez la voix de %@ pour terminer, et vous pourrez lancer la lecture."
+            "value" : "Le moteur Speak est prêt. Installez la voix %@ pour terminer, et vous pourrez lancer la lecture."
           }
         }
       }
