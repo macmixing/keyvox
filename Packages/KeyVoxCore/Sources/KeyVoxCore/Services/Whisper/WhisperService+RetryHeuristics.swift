@@ -4,7 +4,8 @@ import KeyVoxWhisper
 extension WhisperService {
     func transcribeChunkWithLeadingPhraseRetry(
         chunkFrames: [Float],
-        usedDictionaryHintPrompt: Bool
+        usedDictionaryHintPrompt: Bool,
+        trailingPaddingMilliseconds: Int = 0
     ) async throws -> WhisperTranscriptionResult {
         let primary = try await whisper?.transcribeWithMetadata(audioFrames: chunkFrames) ?? WhisperTranscriptionResult(segments: [], detectedLanguageCode: nil, detectedLanguageName: nil)
         let shouldRetryEmptyResult = shouldRetryEmptyChunkDecode(primary.segments, chunkFrames: chunkFrames)
@@ -15,7 +16,8 @@ extension WhisperService {
         )
         let shouldRetryTrailingCutoff = shouldRetryTrailingCutoffDecode(
             primary.segments,
-            chunkFrames: chunkFrames
+            chunkFrames: chunkFrames,
+            trailingPaddingMilliseconds: trailingPaddingMilliseconds
         )
         guard shouldRetryEmptyResult || shouldRetryLeadingShort || shouldRetryTrailingCutoff else {
             return primary
@@ -132,15 +134,18 @@ extension WhisperService {
 
     private func shouldRetryTrailingCutoffDecode(
         _ primary: [Segment],
-        chunkFrames: [Float]
+        chunkFrames: [Float],
+        trailingPaddingMilliseconds: Int
     ) -> Bool {
         guard let lastSegment = primary.max(by: { $0.endTime < $1.endTime }) else { return false }
 
+        let trailingPaddingFrames = max(0, Int((Double(trailingPaddingMilliseconds) / 1_000.0 * 16_000.0).rounded()))
+        let effectiveEndFrame = max(0, chunkFrames.count - trailingPaddingFrames)
         let trailingStartFrame = min(
             max(Int((Double(lastSegment.endTime) / 1_000.0) * 16_000.0), 0),
-            chunkFrames.count
+            effectiveEndFrame
         )
-        let trailingFrames = Array(chunkFrames[trailingStartFrame..<chunkFrames.count])
+        let trailingFrames = Array(chunkFrames[trailingStartFrame..<effectiveEndFrame])
         let duration = Double(chunkFrames.count) / 16_000.0
         return shouldRetryTrailingCutoffResult(
             segments: primary,
@@ -196,6 +201,19 @@ extension WhisperService {
 
         let primaryWords = wordCount(in: primaryText)
         let retryWords = wordCount(in: retryText)
+        guard retryWords > 0 else { return (primary, false) }
+
+        if !primary.isEmpty {
+            let primaryNoSpeech = averageNoSpeechProbability(primary)
+            let retryNoSpeech = averageNoSpeechProbability(retry)
+            if retryNoSpeech >= noSpeechSegmentProbabilityThreshold &&
+                primaryNoSpeech < noSpeechSegmentProbabilityThreshold {
+                return (primary, false)
+            }
+            if hasDegenerateRepetition(retryText) && !hasDegenerateRepetition(primaryText) {
+                return (primary, false)
+            }
+        }
 
         if acceptsSingleWordRecovery && retryWords > primaryWords {
             return (retry, true)
@@ -207,6 +225,39 @@ extension WhisperService {
             return (retry, true)
         }
         return (primary, false)
+    }
+
+    private func averageNoSpeechProbability(_ segments: [Segment]) -> Float {
+        guard !segments.isEmpty else { return 1.0 }
+        return segments.reduce(0) { $0 + $1.noSpeechProbability } / Float(segments.count)
+    }
+
+    private func hasDegenerateRepetition(_ text: String) -> Bool {
+        let tokens = text
+            .lowercased()
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
+        guard tokens.count >= 4 else { return false }
+
+        var consecutiveCount = 1
+        for index in 1..<tokens.count {
+            if tokens[index] == tokens[index - 1] {
+                consecutiveCount += 1
+                if consecutiveCount >= 4 {
+                    return true
+                }
+            } else {
+                consecutiveCount = 1
+            }
+        }
+
+        if tokens.count >= 8 {
+            let uniqueRatio = Double(Set(tokens).count) / Double(tokens.count)
+            if uniqueRatio < 0.35 {
+                return true
+            }
+        }
+        return false
     }
 
     private func compactSegmentText(_ segments: [Segment]) -> String {

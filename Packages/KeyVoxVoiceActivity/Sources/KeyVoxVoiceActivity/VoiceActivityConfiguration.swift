@@ -17,7 +17,7 @@ public struct VoiceActivityConfiguration: Equatable, Sendable {
     }
 
     public static let standard = VoiceActivityConfiguration(
-        threshold: 0.5,
+        threshold: 0.38,
         minimumSpeechDurationMilliseconds: 100,
         minimumSilenceDurationMilliseconds: 100,
         speechPaddingMilliseconds: 30

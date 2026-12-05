@@ -180,6 +180,7 @@ The audio utilities in this package are intentionally narrow and reusable:
 - `AudioSilenceGatePolicy` defines shared silence thresholds.
 - `AudioCaptureClassifier` applies shared capture-quality heuristics.
 - `AudioPostProcessing` keeps reusable frame-cleanup behavior out of host-specific recorder code.
+- `TranscriptionSignalConditioner` lifts quiet speech during transcription normalization with a soft limit, leaving normal-level captures, isolated clicks, and steady background noise alone.
 
 ## Pronunciation Resources
 

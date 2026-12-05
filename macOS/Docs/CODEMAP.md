@@ -731,7 +731,7 @@ KeyVox/
   - Schedules one off-main warmup task through `SpeechModelLoadQueue` that loads the detector before the model, installs results only from the current warmup handle, and cancels pending warmup on unload.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperService+TranscriptionCore.swift`
   - Owns VAD gating and speech-range-aware chunk transcription, awaits any pending warmup inside the request task, applies the current language and dictionary prompt before decoding, and handles retry selection, whitespace normalization, and debug segment logging.
-  - Rejects captures with no detected speech, skips chunks without speech overlap, compacts selected speech ranges with bounded internal silence, and falls back to full source chunks plus decoder safeguards when VAD analysis is unavailable.
+  - Rejects captures with no detected speech, skips chunks without speech overlap, compacts selected speech ranges, keeping short pauses as spoken and joining longer gaps with a bounded, faded slice of the source audio, and falls back to full source chunks plus decoder safeguards when VAD analysis is unavailable.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperSpeechRangePlanner.swift`
   - Converts shared VAD timestamps into padded, bounded frame ranges and compacts those ranges for Whisper decoding.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperSegmentTextAssembler.swift`
