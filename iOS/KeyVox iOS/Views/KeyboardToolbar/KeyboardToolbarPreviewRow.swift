@@ -19,7 +19,7 @@ struct KeyboardToolbarPreviewRow: View {
     let motion: KeyboardToolbarMotion
     /// How far the tray reaches below the row.
     let trayDepthBelowRow: CGFloat
-    /// Rises once, the first time the screen ever appears, to nudge the leftmost button.
+    /// Rises once each time the screen is entered, to nudge the leftmost button.
     let nudgeCount: Int
 
     @State private var drag: Drag?

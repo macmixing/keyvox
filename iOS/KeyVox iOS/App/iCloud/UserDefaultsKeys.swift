@@ -82,8 +82,6 @@ nonisolated enum UserDefaultsKeys {
         static let hasPendingKeyboardLanguageSetup = "KeyVox.App.HasPendingKeyboardLanguageSetup"
         static let hasSeenDictationShortcutSetup = "KeyVox.App.HasSeenDictationShortcutSetup"
         static let dismissedDictationModelUpdatePromptID = "KeyVox.App.DismissedDictationModelUpdatePromptID"
-        /// Whether the Toolbar screen has shown, once, that its buttons move.
-        static let hasSeenKeyboardToolbarMoveHint = "KeyVox.App.HasSeenKeyboardToolbarMoveHint"
         /// Whether the user has ever removed a button from the keyboard's toolbar.
         static let hasRemovedKeyboardToolbarButton = "KeyVox.App.HasRemovedKeyboardToolbarButton"
         static let hasSeenKeyVoxSpeakIntro = "KeyVox.App.HasSeenKeyVoxSpeakIntro"

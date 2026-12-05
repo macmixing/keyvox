@@ -23,8 +23,6 @@ private struct KeyboardToolbarScreenContent: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(UserDefaultsKeys.keyboardActiveTypingLanguage, store: SharedPaths.appGroupUserDefaults())
     private var lastTypingLanguage: String?
-    @AppStorage(UserDefaultsKeys.App.hasSeenKeyboardToolbarMoveHint, store: SharedPaths.appGroupUserDefaults())
-    private var hasSeenMoveHint = false
     @State private var isPhoneDark = true
     @State private var pendingReset: SettingsPendingDeletionConfirmation?
     @State private var nudgeCount = 0
@@ -86,7 +84,7 @@ private struct KeyboardToolbarScreenContent: View {
             )
         }
         .settingsDeletionConfirmation($pendingReset) { _ in editor.reset() }
-        .task { await showMoveHintOnce() }
+        .task { await showMoveHint() }
         .onDisappear { editor.screenDidDisappear() }
     }
 
@@ -177,11 +175,9 @@ private struct KeyboardToolbarScreenContent: View {
         )
     }
 
-    /// Half a second after the screen first ever appears, the leftmost button slides a little to
-    /// the side and back to show that it moves; not with Reduce Motion or VoiceOver.
-    private func showMoveHintOnce() async {
-        guard hasSeenMoveHint == false else { return }
-        hasSeenMoveHint = true
+    /// Half a second after the screen appears, each time it is entered, the leftmost button slides
+    /// a little to the side and back to show that it moves; not with Reduce Motion or VoiceOver.
+    private func showMoveHint() async {
         guard reduceMotion == false, isVoiceOverOn == false else { return }
         try? await Task.sleep(for: .milliseconds(500))
         guard Task.isCancelled == false else { return }
