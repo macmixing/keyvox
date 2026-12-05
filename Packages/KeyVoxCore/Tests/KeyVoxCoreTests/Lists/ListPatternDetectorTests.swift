@@ -371,6 +371,24 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(detected?.items.map(\.content), ["Milch kaufen", "Mit dem Hund gehen", "Mama anrufen"])
     }
 
+    func testKeepsMinusSignAtStartOfItems() {
+        let detector = ListPatternDetector()
+        let text = "1. -5 degrees 2. -10 degrees"
+
+        let detected = detector.detectList(in: text, languageCode: "en")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map { $0.content.lowercased() }, ["-5 degrees", "-10 degrees"])
+    }
+
+    func testKeepsNumberBeforeJoiningWordInsideItem() {
+        let detector = ListPatternDetector()
+        let text = "1. 10 and counting 2. Keep going"
+
+        let detected = detector.detectList(in: text, languageCode: "en")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map { $0.content.lowercased() }, ["10 and counting", "keep going"])
+    }
+
     func testDetectsClearlySpokenMarkersAroundMultiSentenceItem() {
         let detector = ListPatternDetector()
         let text = "One, the backup finished late. The logs were noisy. A retry fixed it. Two, the deploy needs a review."
