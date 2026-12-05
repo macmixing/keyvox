@@ -334,7 +334,6 @@ final class CloudSyncCoordinator {
     }
 
     private func bootstrapKeyboardToolbarLayout() {
-        let defaultValue = KeyboardToolbarLayoutStorage.rawValue(for: startingKeyboardToolbarLayout)
         bootstrapSetting(
             localValue: KeyboardToolbarLayoutStorage.rawValue(for: settingsStore.keyboardToolbarLayout),
             localModifiedAt: inferredLocalKeyboardToolbarLayoutModifiedAt(),
@@ -343,7 +342,7 @@ final class CloudSyncCoordinator {
             applyRemote: { [weak self] rawValue, modifiedAt in
                 self?.applyRemoteKeyboardToolbarLayout(rawValue: rawValue, modifiedAt: modifiedAt)
             },
-            defaultValue: defaultValue
+            isLocalDefault: isStartingKeyboardToolbarLayout
         )
     }
 
@@ -413,10 +412,28 @@ final class CloudSyncCoordinator {
         applyRemote: (String, Date) -> Void,
         defaultValue: String
     ) {
+        bootstrapSetting(
+            localValue: localValue,
+            localModifiedAt: localModifiedAt,
+            valueKey: valueKey,
+            modifiedAtKey: modifiedAtKey,
+            applyRemote: applyRemote,
+            isLocalDefault: localValue == defaultValue
+        )
+    }
+
+    private func bootstrapSetting(
+        localValue: String,
+        localModifiedAt: Date?,
+        valueKey: String,
+        modifiedAtKey: String,
+        applyRemote: (String, Date) -> Void,
+        isLocalDefault: Bool
+    ) {
         guard let remoteModifiedAt = ubiquitousStore.object(forKey: modifiedAtKey) as? Date else {
             if let localModifiedAt {
                 pushSetting(localValue, valueKey: valueKey, modifiedAtKey: modifiedAtKey, modifiedAt: localModifiedAt)
-            } else if localValue != defaultValue {
+            } else if !isLocalDefault {
                 let modifiedAt = now()
                 updateLocalSettingTimestamp(for: modifiedAtKey, value: modifiedAt)
                 pushSetting(localValue, valueKey: valueKey, modifiedAtKey: modifiedAtKey, modifiedAt: modifiedAt)
@@ -429,7 +446,7 @@ final class CloudSyncCoordinator {
         }
 
         guard let resolvedLocalModifiedAt = localModifiedAt else {
-            if localValue == defaultValue {
+            if isLocalDefault {
                 applyRemote(remoteValue, remoteModifiedAt)
             } else {
                 let modifiedAt = now()
@@ -724,12 +741,14 @@ final class CloudSyncCoordinator {
 
     private func inferredLocalKeyboardToolbarLayoutModifiedAt() -> Date? {
         keyboardToolbarLayoutModifiedAt()
-            ?? (settingsStore.keyboardToolbarLayout == startingKeyboardToolbarLayout ? nil : now())
+            ?? (isStartingKeyboardToolbarLayout ? nil : now())
     }
 
-    /// The layout this device started with, which counts as unchanged.
-    private var startingKeyboardToolbarLayout: KeyboardToolbarLayout {
-        .starting(isLeftHanded: settingsStore.leftHandedKeyboardLayoutEnabled)
+    /// Either starting layout counts as unchanged when no toolbar edit date was saved, so toggling
+    /// Left-Handed Number Pad alone never turns an untouched toolbar into a local edit.
+    private var isStartingKeyboardToolbarLayout: Bool {
+        let layout = settingsStore.keyboardToolbarLayout
+        return layout == .starting(isLeftHanded: false) || layout == .starting(isLeftHanded: true)
     }
 
     private func inferredLocalSpeakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {

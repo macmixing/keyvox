@@ -560,6 +560,67 @@ struct CloudSyncCoordinatorTests {
         #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) as? String == remote)
     }
 
+    @Test(arguments: [false, true])
+    func untouchedToolbarAfterTogglingLeftHandedDoesNotOverwriteCloudLayout(startedLeftHanded: Bool) async throws {
+        let remoteDate = makeDate(year: 2026, month: 12, day: 5, hour: 10)
+        let launchDate = makeDate(year: 2026, month: 12, day: 5, hour: 18)
+        let harness = try makeHarness(now: launchDate)
+        defer { harness.cleanup() }
+        // First launch saved the starting layout for `startedLeftHanded`, then only the hand setting changed.
+        harness.defaults.set(
+            AppToolbarLayoutStorage.rawValue(for: .starting(isLeftHanded: startedLeftHanded)),
+            forKey: UserDefaultsKeys.keyboardToolbarLayout
+        )
+        harness.defaults.set(!startedLeftHanded, forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled)
+        let relaunchedSettingsStore = AppSettingsStore(defaults: harness.defaults)
+        let remote = try #require(AppToolbarLayout(startSpaces: [.settings: 7, .speak: 0, .microphone: 3]))
+        let remoteRawValue = AppToolbarLayoutStorage.rawValue(for: remote)
+        harness.cloudStore.seedValue(remoteRawValue, forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
+        harness.cloudStore.seedValue(remoteDate, forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
+
+        let coordinator = CloudSyncCoordinator(
+            ubiquitousStore: harness.cloudStore,
+            notificationCenter: harness.notificationCenter,
+            settingsStore: relaunchedSettingsStore,
+            speakReaderLookStore: harness.speakReaderLookStore,
+            dictionaryStore: harness.dictionaryStore,
+            defaults: harness.defaults,
+            now: harness.now
+        )
+        _ = coordinator
+
+        #expect(relaunchedSettingsStore.keyboardToolbarLayout == remote)
+        #expect(harness.cloudStore.setCount(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) == 0)
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) as? String == remoteRawValue)
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) as? Date == remoteDate)
+    }
+
+    @Test func untouchedToolbarAfterTogglingLeftHandedDoesNotPushToEmptyCloud() async throws {
+        let harness = try makeHarness(now: makeDate(year: 2026, month: 12, day: 5, hour: 18))
+        defer { harness.cleanup() }
+        harness.defaults.set(
+            AppToolbarLayoutStorage.rawValue(for: .starting(isLeftHanded: false)),
+            forKey: UserDefaultsKeys.keyboardToolbarLayout
+        )
+        harness.defaults.set(true, forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled)
+        let relaunchedSettingsStore = AppSettingsStore(defaults: harness.defaults)
+
+        let coordinator = CloudSyncCoordinator(
+            ubiquitousStore: harness.cloudStore,
+            notificationCenter: harness.notificationCenter,
+            settingsStore: relaunchedSettingsStore,
+            speakReaderLookStore: harness.speakReaderLookStore,
+            dictionaryStore: harness.dictionaryStore,
+            defaults: harness.defaults,
+            now: harness.now
+        )
+        _ = coordinator
+
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) == nil)
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) == nil)
+        #expect(harness.defaults.object(forKey: UserDefaultsKeys.iCloud.keyboardToolbarLayoutLastModifiedAt) == nil)
+    }
+
     @Test func emptyEverywhereBootstrapDoesNothing() async throws {
         let harness = try makeHarness(now: makeDate(year: 2026, month: 3, day: 12, hour: 15))
         defer { harness.cleanup() }
