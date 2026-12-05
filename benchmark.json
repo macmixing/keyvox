@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "status": "complete",
+  "phase": "complete",
+  "publishedAt": "2026-12-05T09:28:38Z",
+  "lastBatchAt": "2026-12-05T09:28:24Z",
+  "startedAt": "2026-11-30T17:13:18Z",
+  "finishedAt": "2026-12-05T09:28:24Z",
+  "estimatedFinishAt": null,
+  "swipesPerKeyboard": 20000,
+  "swipesDone": 80000,
+  "device": "iPhone 13 Pro",
+  "versions": {
+    "ios": "27.2.1",
+    "gboard": "2.3.19",
+    "keyvox": "1.8.0",
+    "hex": "7f2d576b"
+  },
+  "keyboards": [
+    {
+      "id": "keyvox",
+      "name": "KeyVox",
+      "swipes": 20000,
+      "correct": 18029,
+      "top1": 90.14
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "swipes": 20000,
+      "correct": 17210,
+      "top1": 86.05
+    },
+    {
+      "id": "gboard",
+      "name": "Gboard",
+      "swipes": 20000,
+      "correct": 16780,
+      "top1": 83.9
+    },
+    {
+      "id": "hex",
+      "name": "Hex",
+      "swipes": 20000,
+      "correct": 16654,
+      "top1": 83.27
+    }
+  ],
+  "headToHead": [
+    {
+      "a": "keyvox",
+      "b": "apple",
+      "swipes": 20000,
+      "onlyA": 1266,
+      "onlyB": 447,
+      "pValue": 1.68e-90
+    },
+    {
+      "a": "keyvox",
+      "b": "gboard",
+      "swipes": 20000,
+      "onlyA": 1760,
+      "onlyB": 511,
+      "pValue": 9.47e-160
+    },
+    {
+      "a": "keyvox",
+      "b": "hex",
+      "swipes": 20000,
+      "onlyA": 1782,
+      "onlyB": 407,
+      "pValue": 2.37e-204
+    },
+    {
+      "a": "apple",
+      "b": "gboard",
+      "swipes": 20000,
+      "onlyA": 1412,
+      "onlyB": 982,
+      "pValue": 1.48e-18
+    },
+    {
+      "a": "apple",
+      "b": "hex",
+      "swipes": 20000,
+      "onlyA": 1473,
+      "onlyB": 917,
+      "pValue": 3.98e-30
+    },
+    {
+      "a": "gboard",
+      "b": "hex",
+      "swipes": 20000,
+      "onlyA": 1263,
+      "onlyB": 1137,
+      "pValue": 0.0107
+    }
+  ],
+  "stream": {
+    "youtubeId": "Twtjq3EegH8"
+  }
+}
