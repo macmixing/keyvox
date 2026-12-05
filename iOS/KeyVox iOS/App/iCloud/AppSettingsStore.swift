@@ -101,6 +101,10 @@ final class AppSettingsStore: ObservableObject {
                 store.refreshListFormattingFromDefaults()
             case KeyVoxIPCBridge.Notification.autoParagraphsChanged:
                 store.refreshAutoParagraphsFromDefaults()
+            case KeyVoxIPCBridge.Notification.autoCapitalizationChanged:
+                store.refreshAutoCapitalizationFromDefaults()
+            case KeyVoxIPCBridge.Notification.autoCorrectionChanged:
+                store.refreshAutoCorrectionFromDefaults()
             default:
                 break
             }
@@ -406,8 +410,8 @@ final class AppSettingsStore: ObservableObject {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
         splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
-        autoCapitalizationEnabled = defaults.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
-        autoCorrectionEnabled = defaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
+        autoCapitalizationEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
+        autoCorrectionEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
         predictiveTextEnabled = defaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
         swipeTypingEnabled = defaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
@@ -501,6 +505,14 @@ final class AppSettingsStore: ObservableObject {
         defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
     }
 
+    nonisolated static func resolvedAutoCapitalizationEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
+    }
+
+    nonisolated static func resolvedAutoCorrectionEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
+    }
+
     func refreshSelectedVibeFromDefaults() {
         let style = Self.resolvedSelectedVibe(
             from: defaults,
@@ -522,6 +534,18 @@ final class AppSettingsStore: ObservableObject {
         autoParagraphsEnabled = isEnabled
     }
 
+    func refreshAutoCapitalizationFromDefaults() {
+        let isEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
+        guard autoCapitalizationEnabled != isEnabled else { return }
+        autoCapitalizationEnabled = isEnabled
+    }
+
+    func refreshAutoCorrectionFromDefaults() {
+        let isEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
+        guard autoCorrectionEnabled != isEnabled else { return }
+        autoCorrectionEnabled = isEnabled
+    }
+
     private func registerKeyboardSettingObservers() {
         guard observesKeyboardSettingChanges == false else { return }
         observesKeyboardSettingChanges = true
@@ -531,6 +555,8 @@ final class AppSettingsStore: ObservableObject {
             KeyVoxIPCBridge.Notification.vibeSelectionChanged,
             KeyVoxIPCBridge.Notification.listFormattingChanged,
             KeyVoxIPCBridge.Notification.autoParagraphsChanged,
+            KeyVoxIPCBridge.Notification.autoCapitalizationChanged,
+            KeyVoxIPCBridge.Notification.autoCorrectionChanged,
         ].forEach { notificationName in
             CFNotificationCenterAddObserver(
                 center,

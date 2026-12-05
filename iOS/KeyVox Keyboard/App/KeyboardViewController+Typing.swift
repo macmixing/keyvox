@@ -77,6 +77,15 @@ extension KeyboardViewController {
         updateActiveInsertionVisualState()
     }
 
+    /// Re-reads the field's typing traits after a local typing setting toggles on the toolbar,
+    /// updating shift state and predictions without resetting the active typing page or session.
+    func refreshTypingTraitsForSettingChange() {
+        guard awaitsFieldState == false else { return }
+        typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
+        synchronizeLetterCase()
+        refreshPredictions()
+    }
+
     /// Whether the return key takes taps: always, unless the field turns it on only once it holds
     /// text and it holds none.
     private func fieldAllowsReturn() -> Bool {

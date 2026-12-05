@@ -32,6 +32,10 @@ extension KeyboardToolbarButton {
             return String(localized: "Vibes", comment: "Name of the keyboard toolbar button that shows and switches the rewrite style, shown on the Toolbar screen and in the Add a Button gallery. Vibes is a KeyVox feature name and stays in English.")
         case .microphone:
             return String(localized: "Microphone", comment: "Name of the keyboard toolbar button that starts and stops dictation, shown on the Toolbar screen.")
+        case .autoCapitalization:
+            return KeyboardSettingsCopy.autoCapitalizationTitle
+        case .autoCorrection:
+            return KeyboardSettingsCopy.autoCorrectionTitle
         }
     }
 
@@ -45,6 +49,8 @@ extension KeyboardToolbarButton {
         case .capsLock: return .system("capslock")
         case .vibes: return .asset("vibes-logo")
         case .microphone: return .asset("microphone-icon")
+        case .autoCapitalization: return .system("textformat")
+        case .autoCorrection: return .system("text.badge.checkmark")
         }
     }
 
@@ -61,11 +67,15 @@ extension KeyboardToolbarButton {
         case .lists:
             return String(localized: "Turns spoken numbered lists into neat lists. Press and hold to insert or remove a list on your last untouched dictation.", comment: "Description of the Lists keyboard toolbar button.")
         case .capsLock:
-            return String(localized: "Puts your dictation in all capitals. Press and hold to change the capitals in your last dictation.", comment: "Description of the Caps Lock keyboard toolbar button.")
+            return String(localized: "Puts your dictation in all capitals. Press and hold to change the capitals in your last untouched dictation.", comment: "Description of the Caps Lock keyboard toolbar button.")
         case .vibes:
             return String(localized: "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last untouched dictation. Takes two spaces.", comment: "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.")
         case .microphone:
             return String(localized: "Starts and stops dictation. While Speak reads aloud, pauses and resumes it.", comment: "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English.")
+        case .autoCapitalization:
+            return String(localized: "Capitalizes words for you as you type. Tap to turn it on or off.", comment: "Description of the Auto-Capitalization keyboard toolbar button.")
+        case .autoCorrection:
+            return String(localized: "Fixes misspelled words as you type. Tap to turn it on or off.", comment: "Description of the Auto-Correction keyboard toolbar button.")
         }
     }
 
@@ -73,6 +83,7 @@ extension KeyboardToolbarButton {
         switch self {
         case .settings, .speak, .dictionary: return .keyVox
         case .paragraphs, .lists, .capsLock, .vibes, .microphone: return .dictation
+        case .autoCapitalization, .autoCorrection: return .typing
         }
     }
 
@@ -94,6 +105,10 @@ extension KeyboardToolbarButton {
             return String(localized: "capitals uppercase shout", comment: "Extra search words for the Caps Lock keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         case .vibes:
             return String(localized: "style rewrite tone casual", comment: "Extra search words for the Vibes keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .autoCapitalization:
+            return String(localized: "shift uppercase sentences", comment: "Extra search words for the Auto-Capitalization keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .autoCorrection:
+            return String(localized: "spelling typos autocorrect", comment: "Extra search words for the Auto-Correction keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         }
     }
 }

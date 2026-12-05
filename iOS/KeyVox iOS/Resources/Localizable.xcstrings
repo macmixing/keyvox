@@ -708,6 +708,41 @@
         }
       }
     },
+    "Capitalizes words for you as you type. Tap to turn it on or off." : {
+      "comment" : "Description of the Auto-Capitalization keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schreibt Wörter beim Tippen automatisch groß. Tippe, um die Funktion ein- oder auszuschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pone las mayúsculas por ti mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pone las mayúsculas por ti mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Met les majuscules pour vous pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Met les majuscules pour vous pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        }
+      }
+    },
     "Caps Lock" : {
       "comment" : "Name of the keyboard toolbar button that puts dictation in all capitals, shown on the Toolbar screen and in the Add a Button gallery. Use the term the system keyboard uses in this language.",
       "localizations" : {
@@ -949,6 +984,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Emplacement vide, %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Fixes misspelled words as you type. Tap to turn it on or off." : {
+      "comment" : "Description of the Auto-Correction keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Korrigiert falsch geschriebene Wörter beim Tippen. Tippe, um die Funktion ein- oder auszuschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige las palabras mal escritas mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige las palabras mal escritas mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige les mots mal orthographiés pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige les mots mal orthographiés pendant la saisie. Touchez pour activer ou désactiver cette fonction."
           }
         }
       }
@@ -1583,37 +1653,37 @@
         }
       }
     },
-    "Puts your dictation in all capitals. Press and hold to change the capitals in your last dictation." : {
+    "Puts your dictation in all capitals. Press and hold to change the capitals in your last untouched dictation." : {
       "comment" : "Description of the Caps Lock keyboard toolbar button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Schreibt dein Diktat in Großbuchstaben. Halte die Taste gedrückt, um die Großschreibung deines letzten Diktats zu ändern."
+            "value" : "Schreibt dein Diktat in Großbuchstaben. Halte die Taste gedrückt, um die Großschreibung deines letzten unbearbeiteten Diktats zu ändern."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Escribe tu dictado en mayúsculas. Mantén pulsado para cambiar las mayúsculas de tu último dictado."
+            "value" : "Escribe tu dictado en mayúsculas. Mantén pulsado para cambiar las mayúsculas de tu último dictado sin editar."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Escribe tu dictado en mayúsculas. Mantén presionado para cambiar las mayúsculas de tu último dictado."
+            "value" : "Escribe tu dictado en mayúsculas. Mantén presionado para cambiar las mayúsculas de tu último dictado sin editar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Met votre dictée en majuscules. Maintenez le doigt dessus pour modifier les majuscules de votre dernière dictée."
+            "value" : "Met votre dictée en majuscules. Maintenez le doigt dessus pour modifier les majuscules de votre dernière dictée non modifiée."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Met votre dictée en majuscules. Maintenez le doigt dessus pour modifier les majuscules de votre dernière dictée."
+            "value" : "Met votre dictée en majuscules. Maintenez le doigt dessus pour modifier les majuscules de votre dernière dictée non modifiée."
           }
         }
       }
@@ -2773,6 +2843,41 @@
         }
       }
     },
+    "Typing" : {
+      "comment" : "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons that change how the keyboard types.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eingabe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escritura"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escritura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisie"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisie"
+          }
+        }
+      }
+    },
     "Vibes" : {
       "comment" : "Name of the keyboard toolbar button that shows and switches the rewrite style, shown on the Toolbar screen and in the Add a Button gallery. Vibes is a KeyVox feature name and stays in English.",
       "localizations" : {
@@ -3189,6 +3294,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "lire voix haute écouter"
+          }
+        }
+      }
+    },
+    "shift uppercase sentences" : {
+      "comment" : "Extra search words for the Auto-Capitalization keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Umschalttaste Grossbuchstaben Sätze"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mayúsculas frases"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mayúsculas enunciados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "majuscules phrases"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "maj majuscules phrases"
+          }
+        }
+      }
+    },
+    "spelling typos autocorrect" : {
+      "comment" : "Extra search words for the Auto-Correction keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechtschreibung Tippfehler Autokorrektur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ortografía erratas autocorrector"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ortografía errores autocorrector"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "orthographe fautes correcteur"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "orthographe fautes correcteur"
           }
         }
       }

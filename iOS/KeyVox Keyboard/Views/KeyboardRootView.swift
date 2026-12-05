@@ -15,6 +15,8 @@ final class KeyboardRootView: UIView {
     let paragraphButton = KeyboardSettingsToggleButton()
     let listsButton = KeyboardSettingsToggleButton()
     let dictionaryButton = KeyboardSettingsToggleButton()
+    let autoCapitalizationButton = KeyboardSettingsToggleButton()
+    let autoCorrectionButton = KeyboardSettingsToggleButton()
     let vibesButton = KeyboardVibesButton()
     let logoBarView = KeyboardLogoBarView()
     let keyGridView = KeyboardKeyGridView()
@@ -230,7 +232,8 @@ final class KeyboardRootView: UIView {
         }
         let toolbarViews: [UIView] = [
             settingsButton, cancelButton, speakButton, dictionaryButton, paragraphButton, listsButton,
-            capsLockButton, vibesButton, logoBarView, suggestionBarView,
+            capsLockButton, autoCapitalizationButton, autoCorrectionButton, vibesButton, logoBarView,
+            suggestionBarView,
         ]
         keyGridView.flip(
             toSplitState: state,
@@ -295,6 +298,8 @@ final class KeyboardRootView: UIView {
         paragraphButton.symbolScale = sizeScale
         listsButton.symbolScale = sizeScale
         dictionaryButton.symbolScale = sizeScale
+        autoCapitalizationButton.symbolScale = sizeScale
+        autoCorrectionButton.symbolScale = sizeScale
     }
 
     func apply(
@@ -317,6 +322,8 @@ final class KeyboardRootView: UIView {
         isVibesAvailable: Bool,
         isAutoParagraphsEnabled: Bool,
         isListFormattingEnabled: Bool,
+        isAutoCapitalizationEnabled: Bool,
+        isAutoCorrectionEnabled: Bool,
         isLeftHandedLayoutEnabled: Bool,
         toolbarLayout: KeyboardToolbarLayout,
         toolbarMode: KeyboardToolbarMode,
@@ -398,6 +405,14 @@ final class KeyboardRootView: UIView {
         listsButton.isTrackpadModeActive = isTrackpadModeActive
         listsButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
         listsButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.lists)
+        autoCapitalizationButton.isOn = isAutoCapitalizationEnabled
+        autoCapitalizationButton.isTrackpadModeActive = isTrackpadModeActive
+        autoCapitalizationButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
+        autoCapitalizationButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.autoCapitalization)
+        autoCorrectionButton.isOn = isAutoCorrectionEnabled
+        autoCorrectionButton.isTrackpadModeActive = isTrackpadModeActive
+        autoCorrectionButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
+        autoCorrectionButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.autoCorrection)
         dictionaryButton.isTrackpadModeActive = isTrackpadModeActive
         dictionaryButton.isEnabled = showsToolbarAccessories && hasCompletedOnboarding && !isTrackpadModeActive
         dictionaryButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.dictionary)
@@ -487,6 +502,12 @@ final class KeyboardRootView: UIView {
         listsButton.symbolName = "list.number"
         listsButton.accessibilityTitle = String(localized: "Lists", comment: "VoiceOver label for the keyboard toolbar toggle that turns automatic lists in dictation on or off.")
         listsButton.isHidden = true
+        autoCapitalizationButton.symbolName = "textformat"
+        autoCapitalizationButton.accessibilityTitle = String(localized: "Auto-Capitalization", comment: "VoiceOver label for the keyboard toolbar toggle that turns automatic capitalization while typing on or off.")
+        autoCapitalizationButton.isHidden = true
+        autoCorrectionButton.symbolName = "text.badge.checkmark"
+        autoCorrectionButton.accessibilityTitle = String(localized: "Auto-Correction", comment: "VoiceOver label for the keyboard toolbar toggle that turns automatic spelling correction while typing on or off.")
+        autoCorrectionButton.isHidden = true
         dictionaryButton.symbolName = "text.book.closed.fill"
         dictionaryButton.accessibilityTitle = String(localized: "Dictionary", comment: "VoiceOver label for the keyboard toolbar button that opens the KeyVox dictionary of custom words.")
         dictionaryButton.showsStateValue = false
@@ -496,6 +517,8 @@ final class KeyboardRootView: UIView {
         speakButton.translatesAutoresizingMaskIntoConstraints = false
         paragraphButton.translatesAutoresizingMaskIntoConstraints = false
         listsButton.translatesAutoresizingMaskIntoConstraints = false
+        autoCapitalizationButton.translatesAutoresizingMaskIntoConstraints = false
+        autoCorrectionButton.translatesAutoresizingMaskIntoConstraints = false
         dictionaryButton.translatesAutoresizingMaskIntoConstraints = false
         vibesButton.translatesAutoresizingMaskIntoConstraints = false
 
@@ -552,6 +575,8 @@ final class KeyboardRootView: UIView {
         addSubview(capsLockButton)
         addSubview(paragraphButton)
         addSubview(listsButton)
+        addSubview(autoCapitalizationButton)
+        addSubview(autoCorrectionButton)
         addSubview(dictionaryButton)
         addSubview(vibesButton)
         addSubview(speakButton)
@@ -720,6 +745,8 @@ final class KeyboardRootView: UIView {
                 paragraphButton: paragraphButton,
                 listsButton: listsButton,
                 dictionaryButton: dictionaryButton,
+                autoCapitalizationButton: autoCapitalizationButton,
+                autoCorrectionButton: autoCorrectionButton,
                 vibesButton: vibesButton,
                 logoBarView: logoBarView,
                 keyGridView: keyGridView,

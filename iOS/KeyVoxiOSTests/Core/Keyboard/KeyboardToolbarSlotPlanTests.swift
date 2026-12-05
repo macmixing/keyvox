@@ -59,4 +59,23 @@ struct KeyboardToolbarSlotPlanTests {
             #expect(plan.singleKeySlots[.microphone] == nil)
         }
     }
+
+    @Test func typingTogglesTakeSingleKeySlotsWhenPlaced() throws {
+        let layout = try #require(
+            KeyboardToolbarLayout(startSpaces: [
+                .settings: 0,
+                .autoCapitalization: 2,
+                .autoCorrection: 5,
+                .microphone: 8,
+            ])
+        )
+
+        let plan = KeyboardToolbarSlotPlan(layout: layout)
+
+        #expect(plan.singleKeySlots == [
+            .settings: .one,
+            .autoCapitalization: .three,
+            .autoCorrection: .six,
+        ])
+    }
 }

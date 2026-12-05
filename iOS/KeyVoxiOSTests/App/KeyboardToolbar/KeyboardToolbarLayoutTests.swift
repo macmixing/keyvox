@@ -311,11 +311,19 @@ struct KeyboardToolbarLayoutTests {
 
     @Test func everyOptionalButtonCanBeRemoved() throws {
         var layout = KeyboardToolbarLayout.default
-        for button in KeyboardToolbarButton.allCases where button.isRequired == false {
+        let offDefault = KeyboardToolbarButton.allCases.filter { $0.isRequired == false && layout.contains($0) == false }
+        #expect(offDefault == [.autoCapitalization, .autoCorrection])
+
+        for button in KeyboardToolbarButton.allCases where button.isRequired == false && layout.contains(button) {
             layout = try #require(layout.removing(button))
         }
-
         #expect(layout.startSpaces == [.settings: 0, .microphone: 8])
+
+        for button in offDefault {
+            let placed = try #require(layout.placing(button, at: 1))
+            let removed = try #require(placed.removing(button))
+            #expect(removed == layout)
+        }
     }
 
     @Test func placingPutsAButtonInExactlyTheEmptySpace() throws {
