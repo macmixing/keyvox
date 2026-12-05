@@ -201,6 +201,19 @@ extension WhisperService {
 
         let primaryWords = wordCount(in: primaryText)
         let retryWords = wordCount(in: retryText)
+        guard retryWords > 0 else { return (primary, false) }
+
+        if !primary.isEmpty {
+            let primaryNoSpeech = averageNoSpeechProbability(primary)
+            let retryNoSpeech = averageNoSpeechProbability(retry)
+            if retryNoSpeech >= noSpeechSegmentProbabilityThreshold &&
+                primaryNoSpeech < noSpeechSegmentProbabilityThreshold {
+                return (primary, false)
+            }
+            if hasDegenerateRepetition(retryText) && !hasDegenerateRepetition(primaryText) {
+                return (primary, false)
+            }
+        }
 
         if acceptsSingleWordRecovery && retryWords > primaryWords {
             return (retry, true)
@@ -212,6 +225,39 @@ extension WhisperService {
             return (retry, true)
         }
         return (primary, false)
+    }
+
+    private func averageNoSpeechProbability(_ segments: [Segment]) -> Float {
+        guard !segments.isEmpty else { return 1.0 }
+        return segments.reduce(0) { $0 + $1.noSpeechProbability } / Float(segments.count)
+    }
+
+    private func hasDegenerateRepetition(_ text: String) -> Bool {
+        let tokens = text
+            .lowercased()
+            .split { !$0.isLetter && !$0.isNumber }
+            .map(String.init)
+        guard tokens.count >= 4 else { return false }
+
+        var consecutiveCount = 1
+        for index in 1..<tokens.count {
+            if tokens[index] == tokens[index - 1] {
+                consecutiveCount += 1
+                if consecutiveCount >= 4 {
+                    return true
+                }
+            } else {
+                consecutiveCount = 1
+            }
+        }
+
+        if tokens.count >= 8 {
+            let uniqueRatio = Double(Set(tokens).count) / Double(tokens.count)
+            if uniqueRatio < 0.35 {
+                return true
+            }
+        }
+        return false
     }
 
     private func compactSegmentText(_ segments: [Segment]) -> String {
