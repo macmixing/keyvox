@@ -4,7 +4,8 @@ import KeyVoxWhisper
 extension WhisperService {
     func transcribeChunkWithLeadingPhraseRetry(
         chunkFrames: [Float],
-        usedDictionaryHintPrompt: Bool
+        usedDictionaryHintPrompt: Bool,
+        trailingPaddingMilliseconds: Int = 0
     ) async throws -> WhisperTranscriptionResult {
         let primary = try await whisper?.transcribeWithMetadata(audioFrames: chunkFrames) ?? WhisperTranscriptionResult(segments: [], detectedLanguageCode: nil, detectedLanguageName: nil)
         let shouldRetryEmptyResult = shouldRetryEmptyChunkDecode(primary.segments, chunkFrames: chunkFrames)
@@ -15,7 +16,8 @@ extension WhisperService {
         )
         let shouldRetryTrailingCutoff = shouldRetryTrailingCutoffDecode(
             primary.segments,
-            chunkFrames: chunkFrames
+            chunkFrames: chunkFrames,
+            trailingPaddingMilliseconds: trailingPaddingMilliseconds
         )
         guard shouldRetryEmptyResult || shouldRetryLeadingShort || shouldRetryTrailingCutoff else {
             return primary
@@ -132,15 +134,18 @@ extension WhisperService {
 
     private func shouldRetryTrailingCutoffDecode(
         _ primary: [Segment],
-        chunkFrames: [Float]
+        chunkFrames: [Float],
+        trailingPaddingMilliseconds: Int
     ) -> Bool {
         guard let lastSegment = primary.max(by: { $0.endTime < $1.endTime }) else { return false }
 
+        let trailingPaddingFrames = max(0, Int((Double(trailingPaddingMilliseconds) / 1_000.0 * 16_000.0).rounded()))
+        let effectiveEndFrame = max(0, chunkFrames.count - trailingPaddingFrames)
         let trailingStartFrame = min(
             max(Int((Double(lastSegment.endTime) / 1_000.0) * 16_000.0), 0),
-            chunkFrames.count
+            effectiveEndFrame
         )
-        let trailingFrames = Array(chunkFrames[trailingStartFrame..<chunkFrames.count])
+        let trailingFrames = Array(chunkFrames[trailingStartFrame..<effectiveEndFrame])
         let duration = Double(chunkFrames.count) / 16_000.0
         return shouldRetryTrailingCutoffResult(
             segments: primary,

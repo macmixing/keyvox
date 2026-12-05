@@ -20,7 +20,8 @@ struct WhisperSpeechRangePlanner: Sendable {
     func ranges(
         for chunk: AudioParagraphChunker.Chunk,
         speechSegments: [VoiceActivitySegment],
-        audioFrameCount: Int
+        audioFrameCount: Int,
+        additionalPaddingMilliseconds: Int = 0
     ) -> [FrameRange] {
         guard audioFrameCount > 0 else { return [] }
 
@@ -28,14 +29,24 @@ struct WhisperSpeechRangePlanner: Sendable {
         let chunkEndFrame = max(chunkStartFrame, min(chunk.endFrame, audioFrameCount))
         guard chunkEndFrame > chunkStartFrame else { return [] }
 
+        let paddingFrames = max(
+            0,
+            Int((Double(additionalPaddingMilliseconds) / 1_000.0 * sampleRate).rounded())
+        )
+
         let clippedRanges = speechSegments.compactMap { segment -> FrameRange? in
             guard let segmentStartFrame = frameIndex(forCentiseconds: segment.startTime),
                   let segmentEndFrame = frameIndex(forCentiseconds: segment.endTime) else {
                 return nil
             }
 
-            let startFrame = max(chunkStartFrame, segmentStartFrame)
-            let endFrame = min(chunkEndFrame, segmentEndFrame)
+            // Only include segments that actually overlap the chunk before padding expansion.
+            guard min(chunkEndFrame, segmentEndFrame) > max(chunkStartFrame, segmentStartFrame) else {
+                return nil
+            }
+
+            let startFrame = max(chunkStartFrame, segmentStartFrame - paddingFrames)
+            let endFrame = min(chunkEndFrame, segmentEndFrame + paddingFrames)
             guard endFrame > startFrame else { return nil }
 
             return FrameRange(startFrame: startFrame, endFrame: endFrame)
@@ -71,7 +82,9 @@ struct WhisperSpeechRangePlanner: Sendable {
         let totalRangeFrames = validRanges.reduce(0) { $0 + ($1.endFrame - $1.startFrame) }
         let separatorCount = max(0, validRanges.count - 1) * maximumInterRangeSilenceFrames
         var compacted = [Float]()
-        compacted.reserveCapacity(totalRangeFrames + separatorCount)
+        compacted.reserveCapacity(min(audioFrames.count, totalRangeFrames + separatorCount))
+
+        let taperFrames = max(1, Int((0.015 * sampleRate).rounded()))
 
         for (index, range) in validRanges.enumerated() {
             if index > 0 {
@@ -79,7 +92,22 @@ struct WhisperSpeechRangePlanner: Sendable {
                 let sourceGapFrames = max(0, range.startFrame - previousRange.endFrame)
                 let separatorFrames = min(sourceGapFrames, maximumInterRangeSilenceFrames)
                 if separatorFrames > 0 {
-                    compacted.append(contentsOf: repeatElement(0, count: separatorFrames))
+                    if sourceGapFrames <= maximumInterRangeSilenceFrames {
+                        compacted.append(contentsOf: audioFrames[previousRange.endFrame..<range.startFrame])
+                    } else {
+                        let leftCount = separatorFrames / 2
+                        let rightCount = separatorFrames - leftCount
+                        appendFadedOut(
+                            audioFrames[previousRange.endFrame..<(previousRange.endFrame + leftCount)],
+                            taperFrames: taperFrames,
+                            into: &compacted
+                        )
+                        appendFadedIn(
+                            audioFrames[(range.startFrame - rightCount)..<range.startFrame],
+                            taperFrames: taperFrames,
+                            into: &compacted
+                        )
+                    }
                 }
             }
 
@@ -87,6 +115,47 @@ struct WhisperSpeechRangePlanner: Sendable {
         }
 
         return compacted
+    }
+
+    private func appendFadedOut(
+        _ slice: ArraySlice<Float>,
+        taperFrames: Int,
+        into destination: inout [Float]
+    ) {
+        let count = slice.count
+        guard count > 0 else { return }
+        let fadeCount = min(taperFrames, count)
+        let unchangedCount = count - fadeCount
+        let baseIndex = slice.startIndex
+        if unchangedCount > 0 {
+            destination.append(contentsOf: slice[baseIndex..<(baseIndex + unchangedCount)])
+        }
+        for offset in 0..<fadeCount {
+            // Raised-cosine fade from 1.0 down to 0.0 at the splice midpoint.
+            let progress = Float(offset + 1) / Float(fadeCount)
+            let gain = 0.5 * (1.0 + cos(Float.pi * progress))
+            destination.append(slice[baseIndex + unchangedCount + offset] * gain)
+        }
+    }
+
+    private func appendFadedIn(
+        _ slice: ArraySlice<Float>,
+        taperFrames: Int,
+        into destination: inout [Float]
+    ) {
+        let count = slice.count
+        guard count > 0 else { return }
+        let fadeCount = min(taperFrames, count)
+        let baseIndex = slice.startIndex
+        for offset in 0..<fadeCount {
+            // Raised-cosine fade from 0.0 up to 1.0 away from the splice midpoint.
+            let progress = Float(offset) / Float(fadeCount)
+            let gain = 0.5 * (1.0 - cos(Float.pi * progress))
+            destination.append(slice[baseIndex + offset] * gain)
+        }
+        if count > fadeCount {
+            destination.append(contentsOf: slice[(baseIndex + fadeCount)..<slice.endIndex])
+        }
     }
 
     private func frameIndex(forCentiseconds timeCentiseconds: Float) -> Int? {

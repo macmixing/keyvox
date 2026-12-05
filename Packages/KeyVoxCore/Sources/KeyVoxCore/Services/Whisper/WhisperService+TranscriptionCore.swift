@@ -139,12 +139,15 @@ extension WhisperService {
                         : nil
                     let selectedSpeechRanges: [WhisperSpeechRangePlanner.FrameRange]?
                     let chunkFrames: [Float]
+                    let trailingPaddingMilliseconds: Int
 
                     if let speechSegments = voiceActivityAnalysis?.speechSegments {
+                        let additionalPaddingMilliseconds = 130
                         let ranges = speechRangePlanner.ranges(
                             for: chunk,
                             speechSegments: speechSegments,
-                            audioFrameCount: audioFrames.count
+                            audioFrameCount: audioFrames.count,
+                            additionalPaddingMilliseconds: additionalPaddingMilliseconds
                         )
                         selectedSpeechRanges = ranges
 
@@ -169,14 +172,16 @@ extension WhisperService {
                         chunkFrames = speechRangePlanner.compactedFrames(
                             from: audioFrames,
                             ranges: ranges,
-                            maximumInterRangeSilenceMilliseconds: Int(
-                                VoiceActivityConfiguration.standard.minimumSilenceDurationMilliseconds
-                            )
+                            maximumInterRangeSilenceMilliseconds: 300
                         )
+                        trailingPaddingMilliseconds = Int(
+                            VoiceActivityConfiguration.standard.speechPaddingMilliseconds
+                        ) + additionalPaddingMilliseconds
                         vadSelectedFrameCount += chunkFrames.count
                     } else {
                         selectedSpeechRanges = nil
                         chunkFrames = sourceChunkFrames
+                        trailingPaddingMilliseconds = 0
                     }
 
                     guard !chunkFrames.isEmpty else {
@@ -199,7 +204,8 @@ extension WhisperService {
 
                     let result = try await self.transcribeChunkWithLeadingPhraseRetry(
                         chunkFrames: chunkFrames,
-                        usedDictionaryHintPrompt: shouldUseDictionaryHintPrompt
+                        usedDictionaryHintPrompt: shouldUseDictionaryHintPrompt,
+                        trailingPaddingMilliseconds: trailingPaddingMilliseconds
                     )
                     let segments = result.segments
                     if detectedLanguageCode == nil {
