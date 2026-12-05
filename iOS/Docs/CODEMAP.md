@@ -2149,13 +2149,13 @@ Packages/
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift`
   - How a layout (its start spaces and microphone style) is saved in the App Group defaults and in iCloud, and how a saved layout is read: legacy start-spaces dictionaries and unknown microphone styles default to Large Circle, an unknown button is left out, and nothing saved or a layout that breaks the rules gives the starting layout. Shared by the containing app and the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarButton+Catalog.swift` and `KeyboardToolbarButtonGroup.swift`
-  - The containing app's catalog of each toolbar button's name, icon, description, gallery group, and search words, the VoiceOver names of the three microphone button styles, the buttons the gallery offers (every one that can leave the toolbar), and the gallery's groups in display order.
+  - The containing app's catalog of each toolbar button's name, icon, description, gallery group, and search words, the VoiceOver names of the three microphone button styles, the buttons the gallery offers (every one that can leave the toolbar), and the gallery's groups in display order (Dictation, KeyVox, Typing).
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGallerySearch.swift`
   - The button gallery's search: which of the buttons it offers match the typed text and in what order.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGalleryFilter.swift`
   - What the gallery shows while its search field is empty, chosen with its chips: every button, the new ones, or one group's.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarNewButtons.swift`
-  - Which toolbar buttons are marked New: the buttons the current update adds (none today), new while this device has not shown them and they are off the toolbar, and how the shown buttons are saved in the App Group defaults on each device, never synced.
+  - Which toolbar buttons are marked New: the buttons the current update adds (Auto-Capitalization and Auto-Correction), new while this device has not shown them and they are off the toolbar, and how the shown buttons are saved in the App Group defaults on each device, never synced.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarEditor.swift`, `KeyboardToolbarMessage.swift`, `KeyboardToolbarEffects.swift`, and `KeyboardToolbarDrop.swift`
   - The Toolbar screen's state owner: the layout shown, selection, microphone style changes, the panel's message, the gallery with its highlighted space and chosen chip, replacing, the buttons marked New for the visit, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
@@ -2363,9 +2363,10 @@ Packages/
   - Keyboard-local App Group settings bridge for controls that mirror containing-app settings.
   - Reads the toolbar layout the containing app saved (`toolbarLayout`) through `KeyboardToolbarLayoutStorage`.
   - Reads and writes the shared selected Vibe, paragraph, and list-formatting defaults, derives Vibe display text from `StyleRewriteStyle`, evaluates trial access using the shared Vibes trial duration policy, forces the resolved Vibe to `None` when access or Vibes AI install readiness is missing, and posts shared Darwin notifications so the containing app can refresh visible settings.
+  - Reads and writes the device-local `KeyVox.AutoCapitalizationEnabled` and `KeyVox.AutoCorrectionEnabled` defaults for their optional toolbar toggle buttons and posts their shared Darwin notifications so the containing app refreshes its Keyboard settings UI.
   - Reads Compact Keys availability and persists the active full/compact mode independently; availability defaults on while active mode defaults full.
   - Reads the Split Keyboard setting, defaulting on, and reads and writes whether the keyboard is split, defaulting split.
-  - Reads the shared keyboard typing settings and the left-handed number pad setting with the same defaults the containing app uses; the keyboard never writes them.
+  - Reads the other shared keyboard typing settings and the left-handed number pad setting with the same defaults the containing app uses; the keyboard never writes them.
   - Reads the shared Prefer Built-In Microphone setting with the containing app's default for dictation made in the keyboard; the keyboard never writes it.
   - Reads the saved keyboard theme through `KeyboardThemeID` and the containing app's onboarding-completion flag.
 - `KeyVox Keyboard/Core/Input/KeyboardCompactKeysHoldController.swift`
@@ -2461,7 +2462,7 @@ Packages/
 - `KeyVox Keyboard/Core/KeyboardTopRowAccessoryLayout.swift`
   - Owns top-row accessory alignment driven from the measured key grid, putting each button over the slots `KeyboardToolbarSlotPlan` gives it.
   - Keeps the Settings slot stable by showing Settings while idle and the existing Cancel control while recording, transcribing, or playing speech.
-  - In the default layout, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area; a customized layout puts each button, the logo bar included, over its own slots.
+  - In the default layout, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area; a customized layout puts each button, Auto-Capitalization, Auto-Correction, and the logo bar included, over its own slots.
   - Without the Vibes feature available, or with Vibes off the toolbar, hides the Vibes key while every other top-row accessory keeps its own slots. Missing local Vibes AI readiness gates cycling but does not hide the key.
   - Gives portrait single-key accessories a height that resolves in Auto Layout to the smaller of the reference key's width and the standard button size, so the height never depends on a width read before the key grid lays out.
   - In Large Circle, centers the logo bar across its two slots at its portrait or landscape diameter shrunk by the Display Zoom size scale, as the keys shrink; in Small Circle and Square, constrains it over its one slot to match a single-key toolbar button's width and height.
