@@ -54,6 +54,8 @@ final class KeyboardRootView: UIView {
     private var suggestionBarHorizontalConstraints: [NSLayoutConstraint] = []
     private var suggestionBarPlacement: SuggestionBarPlacement?
     private var isLeftHandedLayoutEnabled = false
+    /// Which buttons the user's toolbar shows and where.
+    private var toolbarLayout = KeyboardToolbarLayout.default
     /// Whether the keys and the toolbar are split into two halves.
     private var isSplit = false
     private var displayZoom = KeyboardDisplayZoom.none
@@ -87,13 +89,9 @@ final class KeyboardRootView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        let showsVibesButton = vibesButton.isHidden == false
-        let placeholderSlots = topRowAccessoryLayoutGeometry?.placeholderSlots(
-            showsVibesButton: showsVibesButton,
-            isLeftHandedLayoutEnabled: isLeftHandedLayoutEnabled
-        )
-        let leadingPlaceholderSlot = placeholderSlots?.leading ?? KeyboardTopRowAccessorySlot.one
-        let trailingPlaceholderSlot = placeholderSlots?.trailing ?? KeyboardTopRowAccessorySlot.zero
+        let slotPlan = KeyboardToolbarSlotPlan(layout: toolbarLayout, isLeftHanded: isLeftHandedLayoutEnabled)
+        let leadingPlaceholderSlot = slotPlan.microphoneLeadingSlot
+        let trailingPlaceholderSlot = slotPlan.settingsSlot
 
         let cancelReferenceWidth = keyGridView.topRowKeyView(for: leadingPlaceholderSlot)?.bounds.width ?? KeyboardStyle.cancelButtonSize
         if cancelReferenceWidth > 0,
@@ -145,8 +143,7 @@ final class KeyboardRootView: UIView {
         topRowAccessoryLayoutGeometry?.update(
             isLandscape: isLandscape,
             displayZoom: displayZoom,
-            showsVibesButton: showsVibesButton,
-            isLeftHandedLayoutEnabled: isLeftHandedLayoutEnabled
+            slotPlan: slotPlan
         )
         updateSuggestionBarHorizontalConstraints()
     }
@@ -305,6 +302,7 @@ final class KeyboardRootView: UIView {
         isAutoParagraphsEnabled: Bool,
         isListFormattingEnabled: Bool,
         isLeftHandedLayoutEnabled: Bool,
+        toolbarLayout: KeyboardToolbarLayout,
         toolbarMode: KeyboardToolbarMode,
         emojiPanel: KeyboardEmojiPanel,
         showsEmojiKey: Bool,
@@ -332,7 +330,7 @@ final class KeyboardRootView: UIView {
             && !shouldShowCancel
             && (showsPredictions || showsRescuedDictation)
         let showsToolbarAccessories = showsBrandedToolbar && !showsSuggestionBar
-        let shouldShowVibes = showsToolbarAccessories && isVibesAvailable
+        let shouldShowVibes = showsToolbarAccessories && isVibesAvailable && toolbarLayout.contains(.vibes)
         let wasVibesButtonHidden = vibesButton.isHidden
         let shouldEnableSpeak = showsToolbarAccessories
             && hasCompletedOnboarding
@@ -343,6 +341,10 @@ final class KeyboardRootView: UIView {
         if self.isLeftHandedLayoutEnabled != isLeftHandedLayoutEnabled {
             self.isLeftHandedLayoutEnabled = isLeftHandedLayoutEnabled
             keyGridView.isLeftHandedLayoutEnabled = isLeftHandedLayoutEnabled
+            setNeedsLayout()
+        }
+        if self.toolbarLayout != toolbarLayout {
+            self.toolbarLayout = toolbarLayout
             setNeedsLayout()
         }
         if self.displayZoom != displayZoom {
@@ -357,7 +359,7 @@ final class KeyboardRootView: UIView {
             && hasCompletedOnboarding
             && !isTrackpadModeActive
         settingsButton.isHidden = !showsToolbarAccessories || shouldShowCancel
-        speakButton.isHidden = !showsToolbarAccessories
+        speakButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.speak)
         speakButton.alpha = 1
         speakButton.transform = .identity
         
@@ -371,18 +373,18 @@ final class KeyboardRootView: UIView {
         capsLockButton.isDictationCapsUppercase = isDictationCapsUppercase
         capsLockButton.isTrackpadModeActive = isTrackpadModeActive
         capsLockButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
-        capsLockButton.isHidden = !showsToolbarAccessories
+        capsLockButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.capsLock)
         paragraphButton.isOn = isAutoParagraphsEnabled
         paragraphButton.isTrackpadModeActive = isTrackpadModeActive
         paragraphButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
-        paragraphButton.isHidden = !showsToolbarAccessories
+        paragraphButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.paragraphs)
         listsButton.isOn = isListFormattingEnabled
         listsButton.isTrackpadModeActive = isTrackpadModeActive
         listsButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
-        listsButton.isHidden = !showsToolbarAccessories
+        listsButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.lists)
         dictionaryButton.isTrackpadModeActive = isTrackpadModeActive
         dictionaryButton.isEnabled = showsToolbarAccessories && hasCompletedOnboarding && !isTrackpadModeActive
-        dictionaryButton.isHidden = !showsToolbarAccessories
+        dictionaryButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.dictionary)
         suggestionBarView.isHidden = !showsSuggestionBar
         suggestionBarView.isUserInteractionEnabled = showsSuggestionBar && !isTrackpadModeActive
         suggestionBarView.isTrackpadModeActive = isTrackpadModeActive

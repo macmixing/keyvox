@@ -136,6 +136,11 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
     }
 
+    /// Which buttons the user's toolbar shows and where, as saved in the KeyVox app.
+    var toolbarLayout: KeyboardToolbarLayout {
+        KeyboardToolbarLayoutStorage.layout(in: defaults)
+    }
+
     var keyboardTheme: KeyboardThemeID {
         KeyboardThemeID.resolved(rawValue: defaults?.string(forKey: UserDefaultsKeys.keyboardTheme))
     }
