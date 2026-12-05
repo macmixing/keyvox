@@ -14,6 +14,14 @@ extension View {
         }
     }
 
+    /// An empty space's outline, shown at its full width or squeezed to nothing toward its middle,
+    /// fading with it, so that it grows out and shrinks in as its space opens and closes. Its
+    /// height never changes; with Reduce Motion it only fades.
+    func keyboardToolbarOutlineReveal(isShown: Bool, motion: KeyboardToolbarMotion) -> some View {
+        scaleEffect(x: isShown || motion.reduceMotion ? 1 : 0, y: 1, anchor: .center)
+            .opacity(isShown ? 1 : 0)
+    }
+
     /// A slide a little to the side and back each time `count` rises, showing that a button moves.
     func keyboardToolbarNudge(count: Int) -> some View {
         keyframeAnimator(initialValue: CGFloat(0), trigger: count) { view, offset in

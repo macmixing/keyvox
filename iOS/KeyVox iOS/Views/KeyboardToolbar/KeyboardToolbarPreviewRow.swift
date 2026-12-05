@@ -50,11 +50,13 @@ struct KeyboardToolbarPreviewRow: View {
                     .accessibilityHidden(true)
 
                 emptySpaces(geometry)
-                dropTarget(geometry)
                 buttons(geometry)
                 glow(geometry)
                 liftedKey(geometry)
             }
+            // While a button is dragged, the others slide to where letting go would put them, and
+            // the outlines of the spaces that open and close grow and shrink with them.
+            .animation(motion.move, value: dragPreview)
             .coordinateSpace(.named(Self.coordinateSpace))
             // A layout from the user's other device replaces the row with a cross-fade.
             .id(editor.effects.remoteChanges)
@@ -64,42 +66,65 @@ struct KeyboardToolbarPreviewRow: View {
         .accessibilityElement(children: .contain)
     }
 
+    // MARK: Drag preview
+
+    /// What a drag shows while the button is held: which button, and the layout letting go would give.
+    private struct DragPreview: Equatable {
+        let button: KeyboardToolbarButton
+        let layout: KeyboardToolbarLayout?
+    }
+
+    private var dragPreview: DragPreview? {
+        guard let drag, drag.phase == .following else { return nil }
+        return DragPreview(button: drag.button, layout: editor.layout(dropping: drag.button, at: drag.drop))
+    }
+
+    /// The layout the row shows: where letting go of a held button would put every button, or else
+    /// the layout itself.
+    private var shownLayout: KeyboardToolbarLayout {
+        dragPreview?.layout ?? editor.layout
+    }
+
     // MARK: Empty spaces
 
+    /// Every space keeps its outline, shown while no button shows in it, the dragged button's
+    /// spaces included, so that it grows out from its middle or squeezes in toward it as its space
+    /// opens or closes, and never appears or goes at once. Over the outlines, each empty space is a
+    /// button of its own, with nothing to see, that opens the gallery and reads to VoiceOver.
     @ViewBuilder
     private func emptySpaces(_ geometry: KeyboardToolbarRowGeometry) -> some View {
+        let shown = shownLayout
+        let held = dragPreview?.button
+        ForEach(0..<KeyboardToolbarLayout.spaceCount, id: \.self) { space in
+            let occupant = shown.button(at: space)
+            // The held button's own spaces stay open until it is let go, then close as it lands.
+            let isShown = occupant == nil || (held != nil && occupant == held)
+            // A space a drag opens is drawn without a plus, since no button can be added to it.
+            let style: KeyboardToolbarEmptySpace.Style = if editor.layout.button(at: space) != nil {
+                .vacated
+            } else if editor.isGalleryPresented && editor.highlightedSpace == space {
+                .highlighted
+            } else {
+                .open
+            }
+            KeyboardToolbarEmptySpace(look: look, style: style)
+                .keyboardToolbarOutlineReveal(isShown: isShown, motion: motion)
+                .place(geometry.frame(ofColumns: space..<(space + 1)))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         ForEach(editor.layout.emptySpaces, id: \.self) { space in
-            let isHighlighted = editor.isGalleryPresented && editor.highlightedSpace == space
             Button {
                 editor.tapEmptySpace(space)
             } label: {
-                KeyboardToolbarEmptySpace(look: look, style: isHighlighted ? .highlighted : .open)
+                Color.clear
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .allowsHitTesting(drag == nil)
             .place(geometry.frame(ofColumns: space..<(space + 1)))
-            .transition(.opacity.animation(.easeOut(duration: 0.22)))
             .accessibilityLabel(KeyboardToolbarCopy.emptySpaceLabel(space + 1))
             .accessibilityHint(KeyboardToolbarCopy.emptySpaceHint)
-        }
-        if let drag, let columns = editor.layout.spaces(of: drag.button) {
-            KeyboardToolbarEmptySpace(look: look, style: .vacated)
-                .place(geometry.frame(ofColumns: columns))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// The outline on the empty space or spaces a dragged button would land in.
-    @ViewBuilder
-    private func dropTarget(_ geometry: KeyboardToolbarRowGeometry) -> some View {
-        if let drag, drag.phase == .following,
-           case let .startSpace(space) = drag.drop,
-           let moved = editor.layout(dropping: drag.button, at: drag.drop),
-           tradedButtons(to: moved, moving: drag.button).isEmpty {
-            KeyboardToolbarTargetOutline(look: look)
-                .place(geometry.frame(ofColumns: space..<(space + drag.button.spaceCount)))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
         }
     }
 
@@ -107,9 +132,9 @@ struct KeyboardToolbarPreviewRow: View {
 
     private func buttons(_ geometry: KeyboardToolbarRowGeometry) -> some View {
         let leftmost = leftmostButton
-        let wouldBe = drag.flatMap { $0.phase == .following ? editor.layout(dropping: $0.button, at: $0.drop) : nil }
+        let shown = shownLayout
         return ForEach(KeyboardToolbarButton.allCases.filter(editor.layout.contains), id: \.self) { button in
-            if let columns = editor.layout.spaces(of: button) {
+            if let columns = shown.spaces(of: button) {
                 let isSelected = editor.selection == button
                 let isReplaceable = editor.isReplacing && button.isRequired == false
                 KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe)
@@ -130,8 +155,6 @@ struct KeyboardToolbarPreviewRow: View {
                     .opacity(editor.isReplacing && button.isRequired ? 0.45 : 1)
                     .keyboardToolbarShake(count: editor.effects.shakes[button] ?? 0, motion: motion)
                     .keyboardToolbarNudge(count: button == leftmost ? nudgeCount : 0)
-                    .offset(x: lean(of: button, toward: wouldBe))
-                    .animation(.easeOut(duration: 0.18), value: wouldBe)
                     .opacity(drag?.button == button ? 0 : 1)
                     .contentShape(Rectangle())
                     .gesture(tap(on: button, geometry))
@@ -174,22 +197,6 @@ struct KeyboardToolbarPreviewRow: View {
             return KeyboardToolbarCopy.replaceLabel(button.name, with: replacement.name)
         }
         return KeyboardToolbarCopy.buttonLabel(button.name, at: editor.spaceNumbers(of: button))
-    }
-
-    /// The buttons other than `moving` that change spaces between the layout shown and `layout`.
-    private func tradedButtons(to layout: KeyboardToolbarLayout, moving: KeyboardToolbarButton) -> [KeyboardToolbarButton] {
-        layout.startSpaces.keys.filter { $0 != moving && layout.startSpaces[$0] != editor.layout.startSpaces[$0] }
-    }
-
-    /// How far a button leans toward the space it would trade to while another is dragged over it.
-    private func lean(of button: KeyboardToolbarButton, toward layout: KeyboardToolbarLayout?) -> CGFloat {
-        guard let layout, motion.reduceMotion == false,
-              let current = editor.layout.startSpaces[button],
-              let next = layout.startSpaces[button],
-              current != next, button != drag?.button else {
-            return 0
-        }
-        return next > current ? 3 : -3
     }
 
     // MARK: Gestures

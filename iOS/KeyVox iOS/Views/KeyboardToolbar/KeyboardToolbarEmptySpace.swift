@@ -2,12 +2,12 @@ import SwiftUI
 
 /// An empty space on the Toolbar screen's preview: a key-shaped dashed outline with a plus, or a
 /// solid outline with a faint fill while it is where the next button goes. A space a dragged
-/// button left shows the outline alone.
+/// button opens shows the dashed outline alone.
 struct KeyboardToolbarEmptySpace: View {
     enum Style {
         case open
         case highlighted
-        /// The space a dragged button left.
+        /// A space a dragged button opens.
         case vacated
     }
 
