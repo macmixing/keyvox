@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.3.17] - 2026-12-04
 
-Spoken lists now format when an item runs several sentences, everything said after the last number stays in the last item, and French and German items no longer end with a leftover joining word.
+Spoken lists now format when an item runs several sentences, everything said after the last number stays in the last item, and French and German items no longer end with a leftover joining word. Quiet speech is now lifted before transcription, and Whisper hears more of the audio around each stretch of speech.
 
 ### Includes
 
@@ -17,10 +17,15 @@ Spoken lists now format when an item runs several sentences, everything said aft
 - Removed `trailingText` from `DetectedList`, since a detected list no longer has text after it.
 - Removed a joining word left at the start or end of a list item by its word role in the dictation language instead of a fixed English word list. Languages without word roles keep item edges as spoken.
 - Added regression coverage for multi-sentence items between clearly spoken numbers, joining-word removal between French and German items, and speech kept on the last item.
+- Lifted quiet speech before transcription with a soft limit when a capture's speech level sits well below a normal level, so quiet dictation is less likely to come back empty or incomplete. Captures at a normal level, isolated clicks, and steady background noise are left as they were, and samples that are not finite numbers are treated as silence.
+- Padded each Whisper speech range by another 130 ms, kept pauses of up to 300 ms between ranges as spoken, and joined longer gaps with 300 ms of the surrounding source audio faded out and back in over 15 ms instead of inserted silence.
+- Left the added padding at the end of a Whisper chunk out of the trailing-cutoff retry check, so the padding alone no longer causes a second decode.
+- Kept the first Whisper result when its retry is more likely to be silence, or repeats words in a loop that the first result does not.
+- Added regression coverage for quiet speech, clicks, steady noise, non-finite samples, padded and faded Whisper speech ranges, and the stricter retry choice.
 
 ### Notes
 
-- `1.3.17` tracks multi-sentence list items, the removal of list end detection, and joining-word removal by word role.
+- `1.3.17` tracks multi-sentence list items, the removal of list end detection, joining-word removal by word role, quiet speech lifting, the wider Whisper speech ranges, and the stricter Whisper retry choice.
 
 ---
 
