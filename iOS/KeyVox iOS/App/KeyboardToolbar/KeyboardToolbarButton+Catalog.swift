@@ -9,12 +9,17 @@ extension KeyboardToolbarButton {
         case asset(String)
     }
 
+    /// The buttons the gallery offers, in catalog order: every one that can leave the toolbar.
+    static var galleryButtons: [KeyboardToolbarButton] {
+        allCases.filter { $0.isRequired == false }
+    }
+
     var name: String {
         switch self {
         case .settings:
-            return String(localized: "Settings", comment: "Name of the keyboard toolbar button that opens KeyVox settings, shown on the Toolbar screen and in the Add a Button gallery.")
+            return String(localized: "Settings", comment: "Name of the keyboard toolbar button that opens KeyVox settings, shown on the Toolbar screen.")
         case .speak:
-            return KeyboardToolbarButtonGroup.speak.name
+            return String(localized: "Speak", comment: "Name of the keyboard toolbar button that reads copied text aloud, shown on the Toolbar screen and in the Add a Button gallery. Speak is a KeyVox feature name and stays in English.")
         case .dictionary:
             return String(localized: "Dictionary", comment: "Name of the keyboard toolbar button that opens the user's list of custom words, shown on the Toolbar screen and in the Add a Button gallery.")
         case .paragraphs:
@@ -25,6 +30,8 @@ extension KeyboardToolbarButton {
             return String(localized: "Caps Lock", comment: "Name of the keyboard toolbar button that puts dictation in all capitals, shown on the Toolbar screen and in the Add a Button gallery. Use the term the system keyboard uses in this language.")
         case .vibes:
             return String(localized: "Vibes", comment: "Name of the keyboard toolbar button that shows and switches the rewrite style, shown on the Toolbar screen and in the Add a Button gallery. Vibes is a KeyVox feature name and stays in English.")
+        case .microphone:
+            return String(localized: "Microphone", comment: "Name of the keyboard toolbar button that starts and stops dictation, shown on the Toolbar screen.")
         }
     }
 
@@ -37,6 +44,7 @@ extension KeyboardToolbarButton {
         case .lists: return .system("list.number")
         case .capsLock: return .system("capslock")
         case .vibes: return .asset("vibes-logo")
+        case .microphone: return .asset("microphone-icon")
         }
     }
 
@@ -56,23 +64,24 @@ extension KeyboardToolbarButton {
             return String(localized: "Puts your dictation in all capitals. Press and hold to change the capitals in your last dictation.", comment: "Description of the Caps Lock keyboard toolbar button.")
         case .vibes:
             return String(localized: "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last dictation. Takes two spaces.", comment: "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.")
+        case .microphone:
+            return String(localized: "Starts and stops dictation. While Speak reads aloud, pauses and resumes it. Takes two spaces.", comment: "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English. A space is one of the toolbar's equal positions; this button is two of them wide.")
         }
     }
 
     var group: KeyboardToolbarButtonGroup {
         switch self {
-        case .settings, .dictionary: return .keyVox
-        case .speak: return .speak
-        case .paragraphs, .lists, .capsLock, .vibes: return .dictation
+        case .settings, .speak, .dictionary: return .keyVox
+        case .paragraphs, .lists, .capsLock, .vibes, .microphone: return .dictation
         }
     }
 
     /// Extra words the gallery's search matches besides the name and description, separated by
-    /// spaces.
+    /// spaces; none for the buttons that always stay, which the gallery never offers.
     var searchWords: String {
         switch self {
-        case .settings:
-            return String(localized: "options preferences cancel", comment: "Extra search words for the Settings keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .settings, .microphone:
+            return ""
         case .speak:
             return String(localized: "read aloud listen voice", comment: "Extra search words for the Speak keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         case .dictionary:

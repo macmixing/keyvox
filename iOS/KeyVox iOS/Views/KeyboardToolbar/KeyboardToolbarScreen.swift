@@ -143,16 +143,9 @@ private struct KeyboardToolbarScreenContent: View {
 
     @ViewBuilder
     private var notes: some View {
-        if settingsStore.predictiveTextEnabled || settingsStore.leftHandedKeyboardLayoutEnabled {
-            VStack(alignment: .leading, spacing: 6) {
-                if settingsStore.predictiveTextEnabled {
-                    note(KeyboardToolbarCopy.suggestionsNote)
-                }
-                if settingsStore.leftHandedKeyboardLayoutEnabled {
-                    note(KeyboardToolbarCopy.leftHandedNote)
-                }
-            }
-            .padding(.horizontal, AppTheme.cardPadding)
+        if settingsStore.predictiveTextEnabled {
+            note(KeyboardToolbarCopy.suggestionsNote)
+                .padding(.horizontal, AppTheme.cardPadding)
         }
     }
 

@@ -17,12 +17,15 @@ enum KeyboardToolbarCopy {
 
     static let restingFullHint = String(localized: "Tap a button to see what it does, move it, or remove it.", comment: "Guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has no empty space.")
     static let restingHint = String(localized: "Tap a button to see what it does. Tap + to add one.", comment: "Guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has an empty space. The plus sign is the symbol drawn in each empty space.")
-    static let moveLeftTitle = String(localized: "Move Left", comment: "Button and VoiceOver action on the Toolbar screen that moves the selected keyboard toolbar button one space to the left.")
-    static let moveRightTitle = String(localized: "Move Right", comment: "Button and VoiceOver action on the Toolbar screen that moves the selected keyboard toolbar button one space to the right.")
-    static let removeTitle = String(localized: "Remove", comment: "Button on the Toolbar screen that takes the selected button off the keyboard toolbar.")
-    static let dragHint = String(localized: "Or drag it where you want it.", comment: "Line under the Move Left, Move Right, and Remove buttons on the Toolbar screen. \"it\" is the selected keyboard toolbar button.")
-    static let settingsLockedHint = String(localized: "Settings always stays on your toolbar. You can move it anywhere.", comment: "Line shown in place of the Remove button when the Settings button is selected on the Toolbar screen. Settings is the name of that keyboard toolbar button.")
-    static let settingsStays = String(localized: "Settings always stays on your toolbar.", comment: "Message on the Toolbar screen when the user tries to drag the Settings button off the keyboard toolbar. Settings is the name of that keyboard toolbar button.")
+    static let moveLeftTitle = String(localized: "Move Left", comment: "VoiceOver label of the left arrow button on the Toolbar screen, and VoiceOver action, that moves the selected keyboard toolbar button one space to the left.")
+    static let moveRightTitle = String(localized: "Move Right", comment: "VoiceOver label of the right arrow button on the Toolbar screen, and VoiceOver action, that moves the selected keyboard toolbar button one space to the right.")
+    static let removeTitle = String(localized: "Remove", comment: "VoiceOver label of the remove button on the Toolbar screen that takes the selected button off the keyboard toolbar.")
+    static let dragHint = String(localized: "Or drag it where you want it.", comment: "Line under the arrow and remove buttons on the Toolbar screen. \"it\" is the selected keyboard toolbar button.")
+    static let settingsLockedHint = String(localized: "Settings doubles as the Cancel button while you dictate or listen, so it always stays on your toolbar. You can move it anywhere.", comment: "Line shown when the Settings button is selected on the Toolbar screen, which cannot be removed: on the keyboard the same button becomes Cancel while the user dictates or KeyVox reads text aloud. Settings is the name of that keyboard toolbar button; Cancel is the name of the button it becomes.")
+    static let microphoneLockedHint = String(localized: "The microphone always stays on your toolbar. You can move it anywhere.", comment: "Line shown when the Microphone button is selected on the Toolbar screen, which cannot be removed.")
+    static func staysOnToolbar(_ name: String) -> String {
+        String(localized: "\(name) always stays on your toolbar.", comment: "Message on the Toolbar screen when the user tries to drag a button that cannot be removed off the keyboard toolbar. The placeholder is the button's name.")
+    }
     static let releaseToRemove = String(localized: "Let go to remove.", comment: "Line on the Toolbar screen while the user holds a dragged keyboard toolbar button below the toolbar; lifting the finger removes the button.")
     static func replacePrompt(_ name: String) -> String {
         String(localized: "Your toolbar is full. Tap a button to replace it with \(name).", comment: "Line on the Toolbar screen after the user chose a button to add while the keyboard toolbar has no empty space. The placeholder is the name of the button being added.")
@@ -31,9 +34,8 @@ enum KeyboardToolbarCopy {
 
     // MARK: Messages
 
-    static let microphoneStays = String(localized: "The microphone always stays on this side. Left-Handed Layout moves it to the other side.", comment: "Message on the Toolbar screen when the user tries to move the microphone button or drop a button on it. Left-Handed Layout is the name of a Keyboard settings toggle; use that toggle's name in this language.")
-    static func vibesCannotTrade(_ name: String) -> String {
-        String(localized: "Vibes takes two spaces, so it can’t trade places with \(name). Move Vibes first.", comment: "Message on the Toolbar screen when the user drops a one-space button on the two-space Vibes button and the two are not next to each other. The placeholder is the name of the dropped button. Vibes is a KeyVox feature name and stays in English.")
+    static func twoSpaceButtonNotBeside(_ name: String) -> String {
+        String(localized: "\(name) takes two spaces, so it can only trade places with a button beside it.", comment: "Message on the Toolbar screen when the user drops a button over part of a two-space button that is not next to it. The placeholder is the two-space button's name.")
     }
     static let vibesNeedsRoom = String(localized: "Vibes needs two empty spaces side by side.", comment: "Message in the Add a Button gallery when the two-space Vibes button does not fit the chosen place on the keyboard toolbar. Vibes is a KeyVox feature name and stays in English.")
 
@@ -52,7 +54,6 @@ enum KeyboardToolbarCopy {
     // MARK: Notes
 
     static let suggestionsNote = String(localized: "While you type, word suggestions cover these buttons. The microphone always stays.", comment: "Note on the Toolbar screen, shown while Predictive Text is on: the suggestion bar covers the keyboard toolbar's buttons during typing, and only the microphone button stays visible.")
-    static let leftHandedNote = String(localized: "Left-Handed Layout is on, so your toolbar is flipped.", comment: "Note on the Toolbar screen while the Left-Handed Layout toggle is on. Use that toggle's name in this language.")
 
     // MARK: Reset
 
@@ -61,7 +62,7 @@ enum KeyboardToolbarCopy {
 
     // MARK: VoiceOver
 
-    /// A button's name with where it is, such as "Speak, space 2 of 8".
+    /// A button's name with where it is, such as "Speak, space 2 of 10".
     static func buttonLabel(_ name: String, at numbers: [Int]) -> String {
         if numbers.count == 2 {
             return String(localized: "\(name), spaces \(numbers[0]) and \(numbers[1]) of \(KeyboardToolbarLayout.spaceCount)", comment: "VoiceOver label of a two-space button on the picture of the keyboard toolbar. The placeholders are the button's name, the numbers of the two spaces it takes counted from the left, and how many spaces there are.")
@@ -72,7 +73,6 @@ enum KeyboardToolbarCopy {
         String(localized: "Empty space, \(number) of \(KeyboardToolbarLayout.spaceCount)", comment: "VoiceOver label of an empty space on the picture of the keyboard toolbar. The placeholders are the space's number counted from the left and how many spaces there are.")
     }
     static let emptySpaceHint = String(localized: "Double-tap to add a button here.", comment: "VoiceOver hint of an empty space on the picture of the keyboard toolbar.")
-    static let microphoneLabel = String(localized: "Microphone. Always stays here.", comment: "VoiceOver label of the microphone button on the picture of the keyboard toolbar, which cannot be moved or removed.")
     static let clearSearchLabel = String(localized: "Clear", comment: "VoiceOver label of the button that empties the search field in the Add a Button gallery.")
     static let removeFromToolbarTitle = String(localized: "Remove from Toolbar", comment: "VoiceOver action on a button on the picture of the keyboard toolbar that takes it off the toolbar.")
     static func onToolbarLabel(_ name: String) -> String {

@@ -481,7 +481,7 @@ struct CloudSyncCoordinatorTests {
         let remoteDate = makeDate(year: 2026, month: 12, day: 5, hour: 10)
         let harness = try makeHarness(now: remoteDate)
         defer { harness.cleanup() }
-        let remote = try #require(AppToolbarLayout(startSpaces: [.settings: 7, .speak: 0]))
+        let remote = try #require(AppToolbarLayout(startSpaces: [.settings: 7, .speak: 0, .microphone: 3]))
         harness.cloudStore.seedValue(AppToolbarLayoutStorage.rawValue(for: remote), forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
         harness.cloudStore.seedValue(remoteDate, forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
 
@@ -547,6 +547,7 @@ struct CloudSyncCoordinatorTests {
             AppToolbarButton.settings.rawValue: 0,
             "aButtonFromALaterVersion": 1,
             AppToolbarButton.lists.rawValue: 2,
+            AppToolbarButton.microphone.rawValue: 8,
         ]), as: UTF8.self)
         harness.cloudStore.seedValue(remote, forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
         harness.cloudStore.seedValue(remoteDate, forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
@@ -554,7 +555,7 @@ struct CloudSyncCoordinatorTests {
         let coordinator = makeCoordinator(harness: harness)
         _ = coordinator
 
-        #expect(harness.settingsStore.keyboardToolbarLayout.startSpaces == [.settings: 0, .lists: 2])
+        #expect(harness.settingsStore.keyboardToolbarLayout.startSpaces == [.settings: 0, .lists: 2, .microphone: 8])
         // The newer device's layout stays in iCloud as it was.
         #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) as? String == remote)
     }

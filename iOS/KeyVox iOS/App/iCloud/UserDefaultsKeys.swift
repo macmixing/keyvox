@@ -14,6 +14,8 @@ nonisolated enum UserDefaultsKeys {
     /// Whether the keyboard is split where it may split, as the user last spread or pinched its
     /// keys, written by the keyboard.
     static let splitKeyboardActive = "KeyVox.SplitKeyboardActive"
+    /// Whether the split keyboard's number pad sits at the left edge. The toolbar's starting layout
+    /// also reads it, once (`KeyboardToolbarLayout.starting(isLeftHanded:)`).
     static let leftHandedKeyboardLayoutEnabled = "KeyVox.LeftHandedKeyboardLayoutEnabled"
     /// Which buttons the keyboard's toolbar shows and where, as `KeyboardToolbarLayoutStorage`
     /// saves it.

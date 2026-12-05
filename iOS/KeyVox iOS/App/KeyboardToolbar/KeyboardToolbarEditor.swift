@@ -4,7 +4,6 @@ import SwiftUI
 /// Owns the state of the Toolbar screen: the layout it shows, what is selected, the message in its
 /// panel, the gallery and its highlighted space, and replacing on a full toolbar. Every change is
 /// saved to the settings store the moment it happens, with its haptic and VoiceOver announcement.
-/// Spaces are counted from the edge away from the microphone, as the layout saves them.
 @MainActor
 final class KeyboardToolbarEditor: ObservableObject {
     @Published private(set) var layout: KeyboardToolbarLayout
@@ -50,12 +49,13 @@ final class KeyboardToolbarEditor: ObservableObject {
             .store(in: &cancellables)
     }
 
-    var screenOrder: KeyboardToolbarScreenOrder {
-        KeyboardToolbarScreenOrder(isLeftHanded: settingsStore.leftHandedKeyboardLayoutEnabled)
-    }
-
     var isReplacing: Bool { replacement != nil }
-    var isDefaultLayout: Bool { layout == .default }
+    var isDefaultLayout: Bool { layout == startingLayout }
+
+    /// The layout Reset restores.
+    private var startingLayout: KeyboardToolbarLayout {
+        .starting(isLeftHanded: settingsStore.leftHandedKeyboardLayoutEnabled)
+    }
 
     // MARK: Taps on the preview
 
@@ -102,26 +102,23 @@ final class KeyboardToolbarEditor: ObservableObject {
         }
     }
 
-    func touchMicrophone() {
-        if isGalleryPresented {
-            closeGallery()
-        } else if isReplacing {
-            cancelReplacing()
-        } else {
-            refuseAtMicrophone()
-        }
-    }
-
     // MARK: Moving and removing
 
-    func canMove(_ button: KeyboardToolbarButton, _ direction: KeyboardToolbarScreenOrder.Direction) -> Bool {
-        layout.stepping(button, by: screenOrder.spaceStep(direction)) != nil
+    /// Whether `button` can move one space, `step` being 1 to the right or -1 to the left.
+    func canMove(_ button: KeyboardToolbarButton, by step: Int) -> Bool {
+        layout.stepping(button, by: step) != nil
     }
 
-    func move(_ button: KeyboardToolbarButton, _ direction: KeyboardToolbarScreenOrder.Direction) {
-        guard let moved = layout.stepping(button, by: screenOrder.spaceStep(direction)) else { return }
+    /// Moves `button` one space, `step` being 1 to the right or -1 to the left. The buttons it sends
+    /// to other spaces pop there rather than slide behind it.
+    func move(_ button: KeyboardToolbarButton, by step: Int) {
+        guard let moved = layout.stepping(button, by: step) else { return }
+        let sent = moved.startSpaces.keys.filter { $0 != button && moved.startSpaces[$0] != layout.startSpaces[$0] }
         change(motion().move) {
             message = nil
+            for other in sent {
+                effects.arrivals[other, default: 0] += 1
+            }
             layout = moved
         }
         haptics.selection()
@@ -189,13 +186,10 @@ final class KeyboardToolbarEditor: ObservableObject {
         switch drop {
         case .belowTray:
             if button.isRequired {
-                refuse(button, message: .settingsStays, shakes: false)
+                refuse(button, message: .staysOnToolbar(button), shakes: false)
             } else {
                 remove(button)
             }
-        case .microphone:
-            effects.shakes[button, default: 0] += 1
-            refuseAtMicrophone()
         case .outside:
             refuse(button, message: nil, shakes: true)
         case .startSpace(let space):
@@ -209,8 +203,8 @@ final class KeyboardToolbarEditor: ObservableObject {
                 announce(KeyboardToolbarCopy.moved(button.name, to: spaceNumbers(of: button)))
             case .stays:
                 break
-            case .refused(.twoSpaceButtonNotBeside):
-                refuse(button, message: .vibesCannotTrade(with: button), shakes: true)
+            case .refused(.twoSpaceButtonNotBeside(let twoSpaceButton)):
+                refuse(button, message: .twoSpaceButtonNotBeside(twoSpaceButton), shakes: true)
             case .refused(.notOffered):
                 refuse(button, message: nil, shakes: true)
             }
@@ -230,7 +224,7 @@ final class KeyboardToolbarEditor: ObservableObject {
             message = nil
             replacement = nil
             galleryDetails = nil
-            highlightedSpace = space ?? screenOrder.firstEmptySpace(in: layout)
+            highlightedSpace = space ?? layout.emptySpaces.first
         }
         isGalleryPresented = true
     }
@@ -304,7 +298,7 @@ final class KeyboardToolbarEditor: ObservableObject {
         announcement: (String, [Int]) -> String
     ) {
         guard let placed = layout.placing(button, at: space) else { return }
-        let nextSpace = screenOrder.firstEmptySpace(in: placed)
+        let nextSpace = placed.emptySpaces.first
         change(motion().move) {
             galleryDetails = nil
             // The button pops into its space rather than sliding there.
@@ -353,7 +347,7 @@ final class KeyboardToolbarEditor: ObservableObject {
             selection = nil
             message = nil
             replacement = nil
-            layout = .default
+            layout = startingLayout
         }
         haptics.success()
         announce(KeyboardToolbarCopy.resetAnnouncement)
@@ -369,9 +363,9 @@ final class KeyboardToolbarEditor: ObservableObject {
 
     // MARK: VoiceOver
 
-    /// Where `button` is among the spaces read left to right on screen.
+    /// Where `button` is among the spaces, counted from 1 at the left.
     func spaceNumbers(of button: KeyboardToolbarButton) -> [Int] {
-        (layout.spaces(of: button) ?? 0..<0).map { screenOrder.number(ofSpace: $0) }.sorted()
+        (layout.spaces(of: button) ?? 0..<0).map { $0 + 1 }
     }
 
     // MARK: Private
@@ -383,12 +377,6 @@ final class KeyboardToolbarEditor: ObservableObject {
         if settingsStore.keyboardToolbarLayout != layout {
             settingsStore.keyboardToolbarLayout = layout
         }
-    }
-
-    private func refuseAtMicrophone() {
-        effects.microphoneSqueezes += 1
-        haptics.warning()
-        show(.microphoneStays)
     }
 
     private func refuse(_ button: KeyboardToolbarButton, message: KeyboardToolbarMessage?, shakes: Bool) {
@@ -432,7 +420,7 @@ final class KeyboardToolbarEditor: ObservableObject {
             layout = updated
             effects.remoteChanges += 1
             if isGalleryPresented, highlightedSpace.map({ updated.button(at: $0) != nil }) ?? true {
-                highlightedSpace = screenOrder.firstEmptySpace(in: updated)
+                highlightedSpace = updated.emptySpaces.first
             }
         }
     }

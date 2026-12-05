@@ -16,11 +16,25 @@ struct AppSettingsStoreKeyboardToolbarTests {
         #expect(AppSettingsStore(defaults: defaults).keyboardToolbarLayout == .default)
     }
 
+    @Test func aLeftHandedNumberPadStartsWithTheMirroredLayoutAndKeepsIt() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(true, forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled)
+
+        #expect(AppSettingsStore(defaults: defaults).keyboardToolbarLayout == .starting(isLeftHanded: true))
+
+        AppSettingsStore(defaults: defaults).leftHandedKeyboardLayoutEnabled = false
+
+        #expect(AppSettingsStore(defaults: defaults).keyboardToolbarLayout == .starting(isLeftHanded: true))
+        #expect(KeyboardAppSettingsStore(defaults: defaults).toolbarLayout.startSpaces.mapKeys(\.rawValue)
+            == AppToolbarLayout.starting(isLeftHanded: true).startSpaces.mapKeys(\.rawValue))
+    }
+
     @Test func everyChangeIsSavedAndRestored() throws {
         let (defaults, suiteName) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = AppSettingsStore(defaults: defaults)
-        let layout = try #require(AppToolbarLayout(startSpaces: [.settings: 5, .vibes: 0, .lists: 7]))
+        let layout = try #require(AppToolbarLayout(startSpaces: [.settings: 5, .vibes: 0, .lists: 7, .microphone: 2]))
 
         store.keyboardToolbarLayout = layout
 

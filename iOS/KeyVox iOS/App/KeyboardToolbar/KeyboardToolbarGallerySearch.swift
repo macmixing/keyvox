@@ -1,6 +1,6 @@
 import Foundation
 
-/// The button gallery's search: every button whose name, description, search words, or group name
+/// The button gallery's search: every offered button whose name, description, search words, or group name
 /// contains the typed text, ignoring case. Buttons whose name starts with the text come first, then
 /// those whose name contains it, then the rest, each in catalog order.
 nonisolated enum KeyboardToolbarGallerySearch {
@@ -33,10 +33,10 @@ nonisolated enum KeyboardToolbarGallerySearch {
 }
 
 extension KeyboardToolbarGallerySearch {
-    /// The buttons that match `text`, read from the catalog.
+    /// The buttons the gallery offers that match `text`, read from the catalog.
     @MainActor
     static func results(for text: String) -> [KeyboardToolbarButton] {
-        results(for: text, in: KeyboardToolbarButton.allCases.map { button in
+        results(for: text, in: KeyboardToolbarButton.galleryButtons.map { button in
             Entry(
                 button: button,
                 name: button.name,

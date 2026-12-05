@@ -5,7 +5,7 @@ struct KeyboardToolbarRowGeometry: Equatable {
     let width: CGFloat
     let height: CGFloat
     let spacing: CGFloat
-    var columnCount = KeyboardToolbarLayout.columnCount
+    var columnCount = KeyboardToolbarLayout.spaceCount
 
     var columnWidth: CGFloat {
         max((width - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount), 0)

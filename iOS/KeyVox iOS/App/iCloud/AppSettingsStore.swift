@@ -213,7 +213,8 @@ final class AppSettingsStore: ObservableObject {
     }
 
     /// Which buttons the keyboard's toolbar shows and where. The keyboard reads the same saved
-    /// layout, and iCloud syncs it across the user's devices.
+    /// layout, and iCloud syncs it across the user's devices. The starting layout is saved the first
+    /// time the app runs, so the number pad's hand setting never moves the toolbar afterward.
     @Published var keyboardToolbarLayout: KeyboardToolbarLayout {
         didSet {
             defaults.set(
@@ -389,8 +390,13 @@ final class AppSettingsStore: ObservableObject {
         listFormattingEnabled = Self.resolvedListFormattingEnabled(from: defaults)
         capsLockEnabled = defaults.object(forKey: UserDefaultsKeys.capsLockEnabled) as? Bool ?? false
         keyboardHapticsEnabled = defaults.object(forKey: UserDefaultsKeys.keyboardHapticsEnabled) as? Bool ?? true
-        leftHandedKeyboardLayoutEnabled = defaults.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
-        keyboardToolbarLayout = KeyboardToolbarLayoutStorage.layout(in: defaults)
+        let isLeftHandedNumberPad = defaults.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
+        leftHandedKeyboardLayoutEnabled = isLeftHandedNumberPad
+        let toolbarLayout = KeyboardToolbarLayoutStorage.layout(in: defaults, isLeftHanded: isLeftHandedNumberPad)
+        keyboardToolbarLayout = toolbarLayout
+        if defaults.string(forKey: UserDefaultsKeys.keyboardToolbarLayout) == nil {
+            defaults.set(KeyboardToolbarLayoutStorage.rawValue(for: toolbarLayout), forKey: UserDefaultsKeys.keyboardToolbarLayout)
+        }
         keyboardTypingLanguages = defaults.stringArray(forKey: UserDefaultsKeys.keyboardTypingLanguages) ?? []
         keyboardLetterLayouts = defaults.dictionary(forKey: UserDefaultsKeys.keyboardLetterLayouts) as? [String: String] ?? [:]
         keyboardTheme = KeyboardThemeID.resolved(rawValue: defaults.string(forKey: UserDefaultsKeys.keyboardTheme))

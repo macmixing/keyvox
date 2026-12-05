@@ -27,8 +27,7 @@ struct KeyboardToolbarCard: View {
 
                     KeyboardToolbarMiniature(
                         layout: settingsStore.keyboardToolbarLayout,
-                        look: KeyboardToolbarLook(theme: settingsStore.keyboardTheme, isDark: isPhoneDark),
-                        order: KeyboardToolbarScreenOrder(isLeftHanded: settingsStore.leftHandedKeyboardLayoutEnabled)
+                        look: KeyboardToolbarLook(theme: settingsStore.keyboardTheme, isDark: isPhoneDark)
                     )
                 }
             }

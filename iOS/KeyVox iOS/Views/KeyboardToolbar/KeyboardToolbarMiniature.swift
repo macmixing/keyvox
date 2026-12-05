@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// A small strip showing the user's current toolbar on the Toolbar card of Keyboard settings: a
-/// filled key shape for each button, an outline for each empty space, and the microphone's ringed
-/// circle at its edge, in the keyboard's theme, the phone's appearance, and the hand setting. It
-/// draws no glyphs, takes no touches, and is hidden from VoiceOver.
+/// filled key shape for each button, the microphone's ringed circle in its spaces, and an outline
+/// for each empty space, in the keyboard's theme and the phone's appearance. It draws no glyphs,
+/// takes no touches, and is hidden from VoiceOver.
 struct KeyboardToolbarMiniature: View {
     private static let height: CGFloat = 26
     private static let padding: CGFloat = 4
@@ -13,7 +13,6 @@ struct KeyboardToolbarMiniature: View {
 
     let layout: KeyboardToolbarLayout
     let look: KeyboardToolbarLook
-    let order: KeyboardToolbarScreenOrder
 
     var body: some View {
         GeometryReader { proxy in
@@ -26,20 +25,14 @@ struct KeyboardToolbarMiniature: View {
                 ForEach(layout.emptySpaces, id: \.self) { space in
                     RoundedRectangle(cornerRadius: Self.shapeCornerRadius)
                         .strokeBorder(look.neutral.opacity(0.45), lineWidth: 1)
-                        .place(geometry.frame(ofColumns: order.columns(ofStartSpace: space, spaceCount: 1)))
+                        .place(geometry.frame(ofColumns: space..<(space + 1)))
                 }
                 ForEach(KeyboardToolbarButton.allCases.filter(layout.contains), id: \.self) { button in
-                    if let columns = order.columns(of: button, in: layout) {
-                        KeyboardToolbarKeyShape(look: look, cornerRadius: Self.shapeCornerRadius, showsShadow: false)
+                    if let columns = layout.spaces(of: button) {
+                        shape(of: button)
                             .place(geometry.frame(ofColumns: columns))
                     }
                 }
-                Circle()
-                    .fill(look.microphoneBackground)
-                    .overlay { Circle().strokeBorder(look.microphoneRing, lineWidth: 1.5) }
-                    .frame(width: Self.microphoneDiameter, height: Self.microphoneDiameter)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .place(geometry.frame(ofColumns: order.microphoneColumns))
             }
         }
         .padding(Self.padding)
@@ -54,5 +47,18 @@ struct KeyboardToolbarMiniature: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func shape(of button: KeyboardToolbarButton) -> some View {
+        if button == .microphone {
+            Circle()
+                .fill(look.microphoneBackground)
+                .overlay { Circle().strokeBorder(look.microphoneRing, lineWidth: 1.5) }
+                .frame(width: Self.microphoneDiameter, height: Self.microphoneDiameter)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            KeyboardToolbarKeyShape(look: look, cornerRadius: Self.shapeCornerRadius, showsShadow: false)
+        }
     }
 }

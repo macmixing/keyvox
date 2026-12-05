@@ -2,9 +2,9 @@
 /// moves any other button.
 nonisolated extension KeyboardToolbarLayout {
     /// The space `button` would start in when put at the empty `space`, or nil when it does not fit.
-    /// A one-space button fits any empty space. The two-space button takes that space and the one
-    /// beside it toward the microphone when both are free, or else that space and the one on its
-    /// other side; the spaces it already takes count as free.
+    /// A one-space button fits any empty space. A two-space button takes that space and the one to
+    /// its right when both are free, or else that space and the one to its left; the spaces it
+    /// already takes count as free.
     func startSpace(placing button: KeyboardToolbarButton, at space: Int) -> Int? {
         let isFree: (Int) -> Bool = { candidate in
             guard (0..<Self.spaceCount).contains(candidate) else { return false }

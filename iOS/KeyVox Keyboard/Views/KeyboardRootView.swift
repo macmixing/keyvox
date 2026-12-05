@@ -89,7 +89,7 @@ final class KeyboardRootView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        let slotPlan = KeyboardToolbarSlotPlan(layout: toolbarLayout, isLeftHanded: isLeftHandedLayoutEnabled)
+        let slotPlan = KeyboardToolbarSlotPlan(layout: toolbarLayout)
         let leadingPlaceholderSlot = slotPlan.microphoneLeadingSlot
         let trailingPlaceholderSlot = slotPlan.settingsSlot
 
@@ -145,16 +145,16 @@ final class KeyboardRootView: UIView {
             displayZoom: displayZoom,
             slotPlan: slotPlan
         )
-        updateSuggestionBarHorizontalConstraints()
+        updateSuggestionBarHorizontalConstraints(microphoneLeadingSlot: slotPlan.microphoneLeadingSlot)
     }
 
-    /// Spans the top-row slots from the keyboard's edge to the mic, which swap sides in the
-    /// left-handed layout; the settings button hides while the bar shows. While split the bar
-    /// keeps beside the mic and is as wide as four and a half of the split's slots, which makes
-    /// each of its three suggestions as wide as one and a half of the split's letter keys; it
-    /// reaches toward the empty middle rather than stretching across it.
-    private func updateSuggestionBarHorizontalConstraints() {
-        let placement = SuggestionBarPlacement(isSplit: isSplit, isLeftHanded: isLeftHandedLayoutEnabled)
+    /// Spans the top-row slots from the keyboard's edge to the mic, on whichever side of the mic
+    /// has more of them; the toolbar's buttons hide while the bar shows. While split the bar keeps
+    /// beside the mic and is as wide as four and a half of the split's slots, which makes each of
+    /// its three suggestions as wide as one and a half of the split's letter keys; it reaches
+    /// toward the empty middle rather than stretching across it.
+    private func updateSuggestionBarHorizontalConstraints(microphoneLeadingSlot: KeyboardTopRowAccessorySlot) {
+        let placement = SuggestionBarPlacement(isSplit: isSplit, microphoneLeadingSlot: microphoneLeadingSlot)
         guard placement != suggestionBarPlacement,
               let leadingReference = keyGridView.topRowKeyView(for: placement.leadingSlot),
               let trailingReference = keyGridView.topRowKeyView(for: placement.trailingSlot) else {
@@ -166,8 +166,8 @@ final class KeyboardRootView: UIView {
         if placement.isSplit {
             let slotCount = SuggestionBarPlacement.splitSlotCount
             suggestionBarHorizontalConstraints = [
-                // Beside the mic, on whichever side it is.
-                placement.isLeftHanded ? leading : trailing,
+                // Beside the mic, on whichever side the bar is.
+                placement.isRightOfMicrophone ? leading : trailing,
                 suggestionBarView.widthAnchor.constraint(
                     equalTo: leadingReference.widthAnchor,
                     multiplier: slotCount,
@@ -188,12 +188,26 @@ final class KeyboardRootView: UIView {
         static let splitSlotCount: CGFloat = 4.5
 
         let isSplit: Bool
-        let isLeftHanded: Bool
+        /// Whether the bar sits to the mic's right, where more slots are than to its left.
+        let isRightOfMicrophone: Bool
+        /// The slot the bar starts at.
+        let leadingSlot: KeyboardTopRowAccessorySlot
+        /// The slot the bar ends at.
+        let trailingSlot: KeyboardTopRowAccessorySlot
 
-        /// The slot the bar starts at, next to the mic in the left-handed layout.
-        var leadingSlot: KeyboardTopRowAccessorySlot { isLeftHanded ? .three : .one }
-        /// The slot the bar ends at, next to the mic in the right-handed layout.
-        var trailingSlot: KeyboardTopRowAccessorySlot { isLeftHanded ? .zero : .eight }
+        init(isSplit: Bool, microphoneLeadingSlot: KeyboardTopRowAccessorySlot) {
+            let microphoneSlots = microphoneLeadingSlot.rawValue...(microphoneLeadingSlot.rawValue + 1)
+            let slotsLeftOfMicrophone = microphoneSlots.lowerBound
+            let slotsRightOfMicrophone = KeyboardTopRowAccessorySlot.allCases.count - 1 - microphoneSlots.upperBound
+            self.isSplit = isSplit
+            isRightOfMicrophone = slotsRightOfMicrophone > slotsLeftOfMicrophone
+            leadingSlot = isRightOfMicrophone
+                ? KeyboardTopRowAccessorySlot(rawValue: microphoneSlots.upperBound + 1) ?? .one
+                : .one
+            trailingSlot = isRightOfMicrophone
+                ? .zero
+                : KeyboardTopRowAccessorySlot(rawValue: microphoneSlots.lowerBound - 1) ?? .zero
+        }
     }
 
     /// Splits the keys, the toolbar's buttons, and the suggestion bar into two halves or joins

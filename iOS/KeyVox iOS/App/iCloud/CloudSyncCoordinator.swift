@@ -334,7 +334,7 @@ final class CloudSyncCoordinator {
     }
 
     private func bootstrapKeyboardToolbarLayout() {
-        let defaultValue = KeyboardToolbarLayoutStorage.rawValue(for: .default)
+        let defaultValue = KeyboardToolbarLayoutStorage.rawValue(for: startingKeyboardToolbarLayout)
         bootstrapSetting(
             localValue: KeyboardToolbarLayoutStorage.rawValue(for: settingsStore.keyboardToolbarLayout),
             localModifiedAt: inferredLocalKeyboardToolbarLayoutModifiedAt(),
@@ -565,7 +565,10 @@ final class CloudSyncCoordinator {
         isApplyingRemoteKeyboardToolbarLayout = true
         defer { isApplyingRemoteKeyboardToolbarLayout = false }
 
-        settingsStore.applyCloudKeyboardToolbarLayout(KeyboardToolbarLayoutStorage.layout(fromRawValue: rawValue))
+        settingsStore.applyCloudKeyboardToolbarLayout(KeyboardToolbarLayoutStorage.layout(
+            fromRawValue: rawValue,
+            isLeftHanded: settingsStore.leftHandedKeyboardLayoutEnabled
+        ))
         setLocalKeyboardToolbarLayoutModifiedAt(modifiedAt)
     }
 
@@ -721,7 +724,12 @@ final class CloudSyncCoordinator {
 
     private func inferredLocalKeyboardToolbarLayoutModifiedAt() -> Date? {
         keyboardToolbarLayoutModifiedAt()
-            ?? (settingsStore.keyboardToolbarLayout == .default ? nil : now())
+            ?? (settingsStore.keyboardToolbarLayout == startingKeyboardToolbarLayout ? nil : now())
+    }
+
+    /// The layout this device started with, which counts as unchanged.
+    private var startingKeyboardToolbarLayout: KeyboardToolbarLayout {
+        .starting(isLeftHanded: settingsStore.leftHandedKeyboardLayoutEnabled)
     }
 
     private func inferredLocalSpeakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {

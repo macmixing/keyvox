@@ -5,8 +5,6 @@ import SwiftUI
 struct KeyboardToolbarMicrophoneFace: View {
     let look: KeyboardToolbarLook
     var maximumDiameter: CGFloat = 52
-    /// The lock that marks the microphone as fixed, on the Toolbar screen's preview.
-    var showsLock = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -30,16 +28,6 @@ struct KeyboardToolbarMicrophoneFace: View {
                     .foregroundStyle(look.microphoneForeground)
             }
             .frame(width: diameter, height: diameter)
-            .overlay(alignment: .topTrailing) {
-                if showsLock {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(look.neutral)
-                        .frame(width: 15, height: 15)
-                        .background(Circle().fill(look.backdrop))
-                        .offset(x: 2, y: -2)
-                }
-            }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
     }

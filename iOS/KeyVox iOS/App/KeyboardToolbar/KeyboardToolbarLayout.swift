@@ -1,18 +1,13 @@
 /// Which buttons the KeyVox keyboard's toolbar shows and where: the space each one starts in,
-/// counted from the edge away from the microphone, so one layout serves both hand settings
-/// (`KeyboardToolbarScreenOrder` puts it on screen). A button stays in exactly its space, and
-/// spaces may be empty. Every layout holds each required button, keeps every button inside the
-/// toolbar's spaces, and has no two buttons sharing a space. Shared by the KeyVox app and the
-/// keyboard extension.
+/// counted from the left. A button stays in exactly its space, and spaces may be empty. Every
+/// layout holds each required button, keeps every button inside the toolbar's spaces, and has no
+/// two buttons sharing a space. Shared by the KeyVox app and the keyboard extension.
 nonisolated struct KeyboardToolbarLayout: Equatable, Sendable {
-    /// How many spaces the buttons share; the microphone's are beyond them.
-    static let spaceCount = 8
-    /// How many spaces the microphone takes at its edge.
-    static let microphoneSpaceCount = 2
     /// How many equal spaces the whole toolbar is wide.
-    static let columnCount = spaceCount + microphoneSpaceCount
+    static let spaceCount = 10
 
-    /// The layout a new install starts with and Reset restores, with every space full.
+    /// The right-handed starting layout, with every space full and the microphone at the right
+    /// edge.
     static let `default` = KeyboardToolbarLayout(validStartSpaces: [
         .settings: 0,
         .speak: 1,
@@ -21,7 +16,17 @@ nonisolated struct KeyboardToolbarLayout: Equatable, Sendable {
         .lists: 4,
         .capsLock: 5,
         .vibes: 6,
+        .microphone: 8,
     ])
+
+    /// The layout a new install starts with and Reset restores: the default layout, or its mirror
+    /// image, with the microphone at the left edge, for someone who uses the left-handed number pad.
+    static func starting(isLeftHanded: Bool) -> KeyboardToolbarLayout {
+        guard isLeftHanded else { return .default }
+        return KeyboardToolbarLayout(validStartSpaces: Dictionary(uniqueKeysWithValues: Self.default.startSpaces.map { button, start in
+            (button, spaceCount - start - button.spaceCount)
+        }))
+    }
 
     /// The space each button on the toolbar starts in.
     let startSpaces: [KeyboardToolbarButton: Int]
@@ -63,7 +68,7 @@ nonisolated struct KeyboardToolbarLayout: Equatable, Sendable {
         }?.key
     }
 
-    /// The spaces no button takes, counted from the edge away from the microphone.
+    /// The spaces no button takes, from left to right.
     var emptySpaces: [Int] {
         (0..<Self.spaceCount).filter { button(at: $0) == nil }
     }

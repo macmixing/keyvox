@@ -1,6 +1,5 @@
 /// A button the KeyVox keyboard's toolbar offers, in catalog order, each saved by its raw value.
-/// The microphone is not one of them: it is always on the toolbar, at its own edge. Shared by the
-/// KeyVox app and the keyboard extension.
+/// Shared by the KeyVox app and the keyboard extension.
 nonisolated enum KeyboardToolbarButton: String, CaseIterable, Sendable {
     case settings
     case speak
@@ -9,14 +8,18 @@ nonisolated enum KeyboardToolbarButton: String, CaseIterable, Sendable {
     case lists
     case capsLock
     case vibes
+    case microphone
 
     /// How many of the toolbar's spaces the button takes.
     var spaceCount: Int {
-        self == .vibes ? 2 : 1
+        switch self {
+        case .vibes, .microphone: return 2
+        default: return 1
+        }
     }
 
     /// Whether the button always stays on the toolbar: it can move, but never be removed.
     var isRequired: Bool {
-        self == .settings
+        self == .settings || self == .microphone
     }
 }

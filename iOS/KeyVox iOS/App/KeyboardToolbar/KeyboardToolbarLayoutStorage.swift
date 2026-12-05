@@ -15,22 +15,23 @@ nonisolated enum KeyboardToolbarLayoutStorage {
 
     /// The layout saved as `rawValue`. A button this version does not know, such as one a newer
     /// version added, is left out and its space is empty. Nothing saved, text that is no layout,
-    /// or a layout that breaks the rules gives the default layout.
-    static func layout(fromRawValue rawValue: String?) -> KeyboardToolbarLayout {
+    /// or a layout that breaks the rules gives the starting layout for the number pad's hand
+    /// setting (`KeyboardToolbarLayout.starting(isLeftHanded:)`).
+    static func layout(fromRawValue rawValue: String?, isLeftHanded: Bool) -> KeyboardToolbarLayout {
         guard let rawValue,
               let saved = try? JSONDecoder().decode([String: Int].self, from: Data(rawValue.utf8)) else {
-            return .default
+            return .starting(isLeftHanded: isLeftHanded)
         }
         var startSpaces: [KeyboardToolbarButton: Int] = [:]
         for (name, start) in saved {
             guard let button = KeyboardToolbarButton(rawValue: name) else { continue }
             startSpaces[button] = start
         }
-        return KeyboardToolbarLayout(startSpaces: startSpaces) ?? .default
+        return KeyboardToolbarLayout(startSpaces: startSpaces) ?? .starting(isLeftHanded: isLeftHanded)
     }
 
     /// The layout saved in `defaults`.
-    static func layout(in defaults: UserDefaults?) -> KeyboardToolbarLayout {
-        layout(fromRawValue: defaults?.string(forKey: UserDefaultsKeys.keyboardToolbarLayout))
+    static func layout(in defaults: UserDefaults?, isLeftHanded: Bool) -> KeyboardToolbarLayout {
+        layout(fromRawValue: defaults?.string(forKey: UserDefaultsKeys.keyboardToolbarLayout), isLeftHanded: isLeftHanded)
     }
 }

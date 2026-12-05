@@ -113,6 +113,9 @@
         }
       }
     },
+    "%@ always stays on your toolbar." : {
+      "comment" : "Message on the Toolbar screen when the user tries to drag a button that cannot be removed off the keyboard toolbar. The placeholder is the button's name."
+    },
     "%@ moved. Now space %lld of %lld." : {
       "comment" : "VoiceOver announcement after a button moved on the keyboard toolbar. The placeholders are the button's name, the number of its space counted from the left, and how many spaces there are.",
       "localizations" : {
@@ -252,6 +255,9 @@
           }
         }
       }
+    },
+    "%@ takes two spaces, so it can only trade places with a button beside it." : {
+      "comment" : "Message on the Toolbar screen when the user drops a button over part of a two-space button that is not next to it. The placeholder is the two-space button's name."
     },
     "%@, on your toolbar" : {
       "comment" : "VoiceOver label of a tile in the Add a Button gallery for a button that is already on the keyboard toolbar. The placeholder is the button's name.",
@@ -814,7 +820,7 @@
       }
     },
     "KeyVox" : {
-      "comment" : "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons that open parts of the KeyVox app. KeyVox is a brand name and stays in English.",
+      "comment" : "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons for KeyVox's own features. KeyVox is a brand name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -921,41 +927,6 @@
     "Left-Handed Number Pad" : {
       "comment" : "Keyboard settings toggle, shown on foldable iPhones under Split Keyboard, that puts the number pad at the left edge of the split keyboard instead of the right."
     },
-    "Left-Handed Layout is on, so your toolbar is flipped." : {
-      "comment" : "Note on the Toolbar screen while the Left-Handed Layout toggle is on. Use that toggle's name in this language.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "„Linkshänder-Layout“ ist aktiviert, daher ist deine Symbolleiste gespiegelt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "“Disposición para zurdos” está activada, así que tu barra de herramientas está invertida."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "“Disposición para zurdos” está activada, así que tu barra de herramientas está invertida."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "L’option Disposition pour gaucher est activée, votre barre d’outils est donc inversée."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "L’option Disposition pour gaucher est activée, votre barre d’outils est donc inversée."
-          }
-        }
-      }
-    },
     "Let go to remove." : {
       "comment" : "Line on the Toolbar screen while the user holds a dragged keyboard toolbar button below the toolbar; lifting the finger removes the button.",
       "localizations" : {
@@ -991,40 +962,8 @@
         }
       }
     },
-    "Microphone. Always stays here." : {
-      "comment" : "VoiceOver label of the microphone button on the picture of the keyboard toolbar, which cannot be moved or removed.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mikrofon. Bleibt immer hier."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Micrófono. Siempre se queda aquí."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Micrófono. Siempre se queda aquí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Micro. Reste toujours ici."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Micro. Reste toujours ici."
-          }
-        }
-      }
+    "Microphone" : {
+      "comment" : "Name of the keyboard toolbar button that starts and stops dictation, shown on the Toolbar screen."
     },
     "Move Here" : {
       "comment" : "Button in the Add a Button gallery that moves a button already on the keyboard toolbar into the highlighted empty space.",
@@ -1062,7 +1001,7 @@
       }
     },
     "Move Left" : {
-      "comment" : "Button and VoiceOver action on the Toolbar screen that moves the selected keyboard toolbar button one space to the left.",
+      "comment" : "VoiceOver label of the left arrow button on the Toolbar screen, and VoiceOver action, that moves the selected keyboard toolbar button one space to the left.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1097,7 +1036,7 @@
       }
     },
     "Move Right" : {
-      "comment" : "Button and VoiceOver action on the Toolbar screen that moves the selected keyboard toolbar button one space to the right.",
+      "comment" : "VoiceOver label of the right arrow button on the Toolbar screen, and VoiceOver action, that moves the selected keyboard toolbar button one space to the right.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1272,7 +1211,7 @@
       }
     },
     "Or drag it where you want it." : {
-      "comment" : "Line under the Move Left, Move Right, and Remove buttons on the Toolbar screen. \"it\" is the selected keyboard toolbar button.",
+      "comment" : "Line under the arrow and remove buttons on the Toolbar screen. \"it\" is the selected keyboard toolbar button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1657,7 +1596,7 @@
       }
     },
     "Remove" : {
-      "comment" : "Button on the Toolbar screen that takes the selected button off the keyboard toolbar.",
+      "comment" : "VoiceOver label of the remove button on the Toolbar screen that takes the selected button off the keyboard toolbar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1971,75 +1910,8 @@
         }
       }
     },
-    "Settings always stays on your toolbar." : {
-      "comment" : "Message on the Toolbar screen when the user tries to drag the Settings button off the keyboard toolbar. Settings is the name of that keyboard toolbar button.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "„Einstellungen“ bleibt immer in deiner Symbolleiste."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El botón Ajustes siempre se queda en tu barra de herramientas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El botón Configuración siempre se queda en tu barra de herramientas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le bouton Réglages reste toujours dans votre barre d’outils."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le bouton Réglages reste toujours dans votre barre d’outils."
-          }
-        }
-      }
-    },
-    "Settings always stays on your toolbar. You can move it anywhere." : {
-      "comment" : "Line shown in place of the Remove button when the Settings button is selected on the Toolbar screen. Settings is the name of that keyboard toolbar button.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "„Einstellungen“ bleibt immer in deiner Symbolleiste. Du kannst die Taste beliebig verschieben."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El botón Ajustes siempre se queda en tu barra de herramientas. Puedes moverlo a cualquier lugar."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El botón Configuración siempre se queda en tu barra de herramientas. Puedes moverlo a cualquier lugar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le bouton Réglages reste toujours dans votre barre d’outils. Vous pouvez le déplacer où vous voulez."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le bouton Réglages reste toujours dans votre barre d’outils. Vous pouvez le déplacer où vous voulez."
-          }
-        }
-      }
+    "Settings doubles as the Cancel button while you dictate or listen, so it always stays on your toolbar. You can move it anywhere." : {
+      "comment" : "Line shown when the Settings button is selected on the Toolbar screen, which cannot be removed: on the keyboard the same button becomes Cancel while the user dictates or KeyVox reads text aloud. Settings is the name of that keyboard toolbar button; Cancel is the name of the button it becomes."
     },
     "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last dictation. Takes two spaces." : {
       "comment" : "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.",
@@ -2145,6 +2017,9 @@
           }
         }
       }
+    },
+    "Starts and stops dictation. While Speak reads aloud, pauses and resumes it. Takes two spaces." : {
+      "comment" : "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English. A space is one of the toolbar's equal positions; this button is two of them wide."
     },
     "Swipe Typing" : {
       "comment" : "Keyboard settings toggle that lets the user type a word by sliding a finger across its letters.",
@@ -2286,40 +2161,8 @@
         }
       }
     },
-    "The microphone always stays on this side. Left-Handed Layout moves it to the other side." : {
-      "comment" : "Message on the Toolbar screen when the user tries to move the microphone button or drop a button on it. Left-Handed Layout is the name of a Keyboard settings toggle; use that toggle's name in this language.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Das Mikrofon bleibt immer auf dieser Seite. Mit „Linkshänder-Layout“ wechselt es auf die andere Seite."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El micrófono siempre se queda en este lado. “Disposición para zurdos” lo pasa al otro lado."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "El micrófono siempre se queda en este lado. “Disposición para zurdos” lo pasa al otro lado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le micro reste toujours de ce côté. L’option Disposition pour gaucher le place de l’autre côté."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le micro reste toujours de ce côté. L’option Disposition pour gaucher le place de l’autre côté."
-          }
-        }
-      }
+    "The microphone always stays on your toolbar. You can move it anywhere." : {
+      "comment" : "Line shown when the Microphone button is selected on the Toolbar screen, which cannot be removed."
     },
     "Toolbar" : {
       "comment" : "Title of the screen that customizes the row of buttons above the KeyVox keyboard's keys, and of the Keyboard settings card that opens it.",
@@ -2492,41 +2335,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vibes a besoin de deux emplacements vides côte à côte."
-          }
-        }
-      }
-    },
-    "Vibes takes two spaces, so it can’t trade places with %@. Move Vibes first." : {
-      "comment" : "Message on the Toolbar screen when the user drops a one-space button on the two-space Vibes button and the two are not next to each other. The placeholder is the name of the dropped button. Vibes is a KeyVox feature name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes belegt zwei Plätze und kann daher nicht mit %@ tauschen. Verschiebe zuerst Vibes."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes ocupa dos espacios, así que no puede intercambiarse con %@. Mueve Vibes primero."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes ocupa dos espacios, así que no puede intercambiarse con %@. Mueve Vibes primero."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes occupe deux emplacements et ne peut donc pas échanger sa place avec %@. Déplacez d’abord Vibes."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes occupe deux emplacements et ne peut donc pas échanger sa place avec %@. Déplacez d’abord Vibes."
           }
         }
       }
@@ -2842,41 +2650,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "majuscules capitales crier"
-          }
-        }
-      }
-    },
-    "options preferences cancel" : {
-      "comment" : "Extra search words for the Settings keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Optionen Präferenzen abbrechen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "opciones preferencias configuración cancelar"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "opciones preferencias ajustes cancelar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "options préférences paramètres annuler"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "options préférences paramètres annuler"
           }
         }
       }
@@ -14689,7 +14462,7 @@
       }
     },
     "Settings" : {
-      "comment" : "Name of the app's Settings tab, used as its screen title.\nName of the keyboard toolbar button that opens KeyVox settings, shown on the Toolbar screen and in the Add a Button gallery.",
+      "comment" : "Name of the app's Settings tab, used as its screen title.\nName of the keyboard toolbar button that opens KeyVox settings, shown on the Toolbar screen.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15284,7 +15057,7 @@
       }
     },
     "Speak" : {
-      "comment" : "Main button on the Home tab Speak Copied Text card that starts reading the copied text aloud. This is a verb, not the KeyVox Speak brand name.\nName of a group of keyboard toolbar buttons in the Add a Button gallery, and of the toolbar button that reads copied text aloud. Speak is a KeyVox feature name and stays in English.",
+      "comment" : "Main button on the Home tab Speak Copied Text card that starts reading the copied text aloud. This is a verb, not the KeyVox Speak brand name.\nName of the keyboard toolbar button that reads copied text aloud, shown on the Toolbar screen and in the Add a Button gallery. Speak is a KeyVox feature name and stays in English.",
       "shouldTranslate" : false
     },
     "Speak Anywhere" : {

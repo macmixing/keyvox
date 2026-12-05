@@ -25,18 +25,6 @@ extension View {
             }
         }
     }
-
-    /// A squeeze and release each time `count` rises, when something that cannot move is touched.
-    func keyboardToolbarSqueeze(count: Int) -> some View {
-        keyframeAnimator(initialValue: CGFloat(1), trigger: count) { view, scale in
-            view.scaleEffect(scale)
-        } keyframes: { _ in
-            KeyframeTrack {
-                CubicKeyframe(0.96, duration: 0.11)
-                CubicKeyframe(1, duration: 0.17)
-            }
-        }
-    }
 }
 
 /// The soft accent outline that breathes on each button a new one can replace. With Reduce Motion

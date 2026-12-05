@@ -22,19 +22,23 @@ struct KeyboardToolbarKeyShape: View {
 }
 
 /// A toolbar button drawn as its key on the keyboard: the real key fill, border, and glyph for the
-/// theme and appearance. The Vibes key shows the user's current style name, with the Vibes mark
-/// beside it while no style is chosen, as on the keyboard. Its glyphs keep the keyboard's sizes at
-/// every text size.
+/// theme and appearance, or the microphone's round button. The Vibes key shows the user's current
+/// style name, with the Vibes mark beside it while no style is chosen, as on the keyboard. Its
+/// glyphs keep the keyboard's sizes at every text size.
 struct KeyboardToolbarKeyFace: View {
     let button: KeyboardToolbarButton
     let look: KeyboardToolbarLook
     let vibe: KeyboardToolbarVibeTitle
 
     var body: some View {
-        ZStack {
-            KeyboardToolbarKeyShape(look: look)
-            glyph
-                .foregroundStyle(look.keyLabel)
+        if button == .microphone {
+            KeyboardToolbarMicrophoneFace(look: look)
+        } else {
+            ZStack {
+                KeyboardToolbarKeyShape(look: look)
+                glyph
+                    .foregroundStyle(look.keyLabel)
+            }
         }
     }
 

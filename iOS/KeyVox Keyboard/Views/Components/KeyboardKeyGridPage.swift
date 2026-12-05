@@ -187,7 +187,7 @@ final class KeyboardKeyGridPage {
     /// Sizes the rows whose keys are not all the same width to the grid's current width, and
     /// centers the number pad's rows in `numberPadWidth`; while split, puts the keys in their
     /// halves and the number pad, as wide as the system's is then, at the grid's right edge, as
-    /// the system's sits, or at its left edge in the left-handed layout.
+    /// the system's sits, or at its left edge with the left-handed number pad on.
     func updateRowLayouts(isLandscape: Bool, numberPadWidth: CGFloat, gridWidth: CGFloat, isLeftHanded: Bool) {
         let padWidth = isSplit ? KeyboardSplitGeometry.numberPadWidth(gridWidth: gridWidth) : numberPadWidth
         if isNumberPad {

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The toolbar's row on the Toolbar screen's preview: the buttons in their spaces, the empty
-/// spaces, and the microphone at its edge, for the current hand setting. A tap selects a button or
-/// opens the gallery for an empty space, a slide lifts a button to move it, and a pull below the
-/// tray removes it. VoiceOver reads each space as one element with move and remove actions.
+/// The toolbar's row on the Toolbar screen's preview: the buttons, the microphone among them, in
+/// their spaces, and the empty spaces. A tap selects a button or opens the gallery for an empty
+/// space, a slide lifts a button to move it, and a pull below the tray removes it. VoiceOver reads
+/// each space as one element with move and remove actions.
 struct KeyboardToolbarPreviewRow: View {
     static let height: CGFloat = 52
     static let spacing: CGFloat = 4
@@ -50,7 +50,6 @@ struct KeyboardToolbarPreviewRow: View {
 
                 emptySpaces(geometry)
                 dropTarget(geometry)
-                microphone(geometry)
                 buttons(geometry)
                 glow(geometry)
                 liftedKey(geometry)
@@ -64,8 +63,6 @@ struct KeyboardToolbarPreviewRow: View {
         .accessibilityElement(children: .contain)
     }
 
-    private var order: KeyboardToolbarScreenOrder { editor.screenOrder }
-
     // MARK: Empty spaces
 
     @ViewBuilder
@@ -78,12 +75,12 @@ struct KeyboardToolbarPreviewRow: View {
                 KeyboardToolbarEmptySpace(look: look, style: isHighlighted ? .highlighted : .open)
             }
             .buttonStyle(.plain)
-            .place(geometry.frame(ofColumns: order.columns(ofStartSpace: space, spaceCount: 1)))
+            .place(geometry.frame(ofColumns: space..<(space + 1)))
             .transition(.opacity.animation(.easeOut(duration: 0.22)))
-            .accessibilityLabel(KeyboardToolbarCopy.emptySpaceLabel(order.number(ofSpace: space)))
+            .accessibilityLabel(KeyboardToolbarCopy.emptySpaceLabel(space + 1))
             .accessibilityHint(KeyboardToolbarCopy.emptySpaceHint)
         }
-        if let drag, let columns = order.columns(of: drag.button, in: editor.layout) {
+        if let drag, let columns = editor.layout.spaces(of: drag.button) {
             KeyboardToolbarEmptySpace(look: look, style: .vacated)
                 .place(geometry.frame(ofColumns: columns))
                 .allowsHitTesting(false)
@@ -99,26 +96,10 @@ struct KeyboardToolbarPreviewRow: View {
            let moved = editor.layout(dropping: drag.button, at: drag.drop),
            tradedButtons(to: moved, moving: drag.button).isEmpty {
             KeyboardToolbarTargetOutline(look: look)
-                .place(geometry.frame(ofColumns: order.columns(ofStartSpace: space, spaceCount: drag.button.spaceCount)))
+                .place(geometry.frame(ofColumns: space..<(space + drag.button.spaceCount)))
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-    }
-
-    // MARK: Microphone
-
-    private func microphone(_ geometry: KeyboardToolbarRowGeometry) -> some View {
-        KeyboardToolbarMicrophoneFace(look: look, showsLock: true)
-            .keyboardToolbarSqueeze(count: editor.effects.microphoneSqueezes)
-            .opacity(editor.isReplacing ? 0.45 : 1)
-            .contentShape(Rectangle())
-            .onTapGesture { editor.touchMicrophone() }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 6).onEnded { _ in editor.touchMicrophone() }
-            )
-            .place(geometry.frame(ofColumns: order.microphoneColumns))
-            .accessibilityElement()
-            .accessibilityLabel(KeyboardToolbarCopy.microphoneLabel)
     }
 
     // MARK: Buttons
@@ -127,7 +108,7 @@ struct KeyboardToolbarPreviewRow: View {
         let leftmost = leftmostButton
         let wouldBe = drag.flatMap { $0.phase == .following ? editor.layout(dropping: $0.button, at: $0.drop) : nil }
         return ForEach(KeyboardToolbarButton.allCases.filter(editor.layout.contains), id: \.self) { button in
-            if let columns = order.columns(of: button, in: editor.layout) {
+            if let columns = editor.layout.spaces(of: button) {
                 let isSelected = editor.selection == button
                 let isReplaceable = editor.isReplacing && button.isRequired == false
                 KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe)
@@ -164,11 +145,11 @@ struct KeyboardToolbarPreviewRow: View {
                     }
                     .accessibilityActions {
                         if editor.isReplacing == false {
-                            if editor.canMove(button, .left) {
-                                Button(KeyboardToolbarCopy.moveLeftTitle) { editor.move(button, .left) }
+                            if editor.canMove(button, by: -1) {
+                                Button(KeyboardToolbarCopy.moveLeftTitle) { editor.move(button, by: -1) }
                             }
-                            if editor.canMove(button, .right) {
-                                Button(KeyboardToolbarCopy.moveRightTitle) { editor.move(button, .right) }
+                            if editor.canMove(button, by: 1) {
+                                Button(KeyboardToolbarCopy.moveRightTitle) { editor.move(button, by: 1) }
                             }
                             if button.isRequired == false {
                                 Button(KeyboardToolbarCopy.removeFromToolbarTitle) { editor.remove(button) }
@@ -179,11 +160,9 @@ struct KeyboardToolbarPreviewRow: View {
         }
     }
 
-    /// The button furthest left on screen.
+    /// The button furthest left.
     private var leftmostButton: KeyboardToolbarButton? {
-        editor.layout.startSpaces.keys.min {
-            (order.columns(of: $0, in: editor.layout)?.lowerBound ?? 0) < (order.columns(of: $1, in: editor.layout)?.lowerBound ?? 0)
-        }
+        editor.layout.startSpaces.min { $0.value < $1.value }?.key
     }
 
     private func accessibilityLabel(for button: KeyboardToolbarButton) -> String {
@@ -201,8 +180,8 @@ struct KeyboardToolbarPreviewRow: View {
     /// How far a button leans toward the space it would trade to while another is dragged over it.
     private func lean(of button: KeyboardToolbarButton, toward layout: KeyboardToolbarLayout?) -> CGFloat {
         guard let layout, motion.reduceMotion == false,
-              let current = order.columns(of: button, in: editor.layout)?.lowerBound,
-              let next = order.columns(of: button, in: layout)?.lowerBound,
+              let current = editor.layout.startSpaces[button],
+              let next = layout.startSpaces[button],
               current != next, button != drag?.button else {
             return 0
         }
@@ -213,7 +192,7 @@ struct KeyboardToolbarPreviewRow: View {
 
     private func tap(on button: KeyboardToolbarButton, _ geometry: KeyboardToolbarRowGeometry) -> some Gesture {
         SpatialTapGesture(coordinateSpace: .named(Self.coordinateSpace)).onEnded { value in
-            let tapped = geometry.column(atX: value.location.x).flatMap(order.space(atColumn:))
+            let tapped = geometry.column(atX: value.location.x)
             let spaces = editor.layout.spaces(of: button)
             let space = tapped.flatMap { spaces?.contains($0) == true ? $0 : nil } ?? spaces?.lowerBound ?? 0
             editor.tapButton(button, atSpace: space)
@@ -256,26 +235,16 @@ struct KeyboardToolbarPreviewRow: View {
         if location.y > Self.height + trayDepthBelowRow + Self.removalDistance {
             return .belowTray
         }
-        guard let column = geometry.column(atX: location.x) else { return .outside }
-        if order.microphoneColumns.contains(column) {
-            return .microphone
-        }
         guard button.spaceCount > 1 else {
-            return order.space(atColumn: column).map(KeyboardToolbarDrop.startSpace) ?? .outside
+            return geometry.column(atX: location.x).map(KeyboardToolbarDrop.startSpace) ?? .outside
         }
-        // The side-by-side spaces centered under the finger, kept off the microphone's columns.
-        let lowest = order.isLeftHanded ? order.microphoneColumns.upperBound : 0
-        let highest = lowest + KeyboardToolbarLayout.spaceCount - button.spaceCount
-        guard let centered = geometry.leadingColumn(ofSpan: button.spaceCount, centeredAtX: location.x) else {
-            return .outside
-        }
-        let leading = min(max(centered, lowest), highest)
-        return .startSpace(order.startSpace(ofLeadingColumn: leading, spaceCount: button.spaceCount))
+        // The side-by-side spaces centered under the finger.
+        return geometry.leadingColumn(ofSpan: button.spaceCount, centeredAtX: location.x).map(KeyboardToolbarDrop.startSpace) ?? .outside
     }
 
     /// Lets the lifted key spring to where its button now is, or shrink away if it was removed.
     private func settle(_ lifted: Drag, _ geometry: KeyboardToolbarRowGeometry) {
-        if let columns = order.columns(of: lifted.button, in: editor.layout) {
+        if let columns = editor.layout.spaces(of: lifted.button) {
             let frame = geometry.frame(ofColumns: columns)
             withAnimation(motion.move) {
                 drag = Drag(button: lifted.button, center: CGPoint(x: frame.midX, y: frame.midY), drop: lifted.drop, phase: .landing)
@@ -325,7 +294,7 @@ struct KeyboardToolbarPreviewRow: View {
     private func glow(_ geometry: KeyboardToolbarRowGeometry) -> some View {
         if let glow = editor.effects.glow {
             KeyboardToolbarGlow(look: look, motion: motion, count: glow.count)
-                .place(geometry.frame(ofColumns: order.columns(ofStartSpace: glow.spaces.lowerBound, spaceCount: glow.spaces.count)))
+                .place(geometry.frame(ofColumns: glow.spaces))
                 .accessibilityHidden(true)
         }
     }

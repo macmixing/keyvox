@@ -138,7 +138,7 @@ final class KeyboardAppSettingsStore {
 
     /// Which buttons the user's toolbar shows and where, as saved in the KeyVox app.
     var toolbarLayout: KeyboardToolbarLayout {
-        KeyboardToolbarLayoutStorage.layout(in: defaults)
+        KeyboardToolbarLayoutStorage.layout(in: defaults, isLeftHanded: isLeftHandedKeyboardLayoutEnabled)
     }
 
     var keyboardTheme: KeyboardThemeID {
