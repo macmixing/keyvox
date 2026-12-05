@@ -21,13 +21,14 @@ nonisolated extension KeyboardToolbarLayout {
 
     /// What moving `button` so that it starts at `target` does.
     func moving(_ button: KeyboardToolbarButton, toStartSpace target: Int) -> MoveOutcome {
+        let buttonWidth = spaceCount(of: button)
         guard let current = startSpaces[button],
-              target >= 0, target + button.spaceCount <= Self.spaceCount else {
+              target >= 0, target + buttonWidth <= Self.spaceCount else {
             return .refused(.notOffered)
         }
         guard target != current else { return .stays }
 
-        let taken = target..<(target + button.spaceCount)
+        let taken = target..<(target + buttonWidth)
         let occupants = Set(taken.compactMap { self.button(at: $0) }).subtracting([button])
         var updated = startSpaces
         updated[button] = target
@@ -46,9 +47,10 @@ nonisolated extension KeyboardToolbarLayout {
 
             var rightEdge = target
             for (other, start) in candidates {
-                let end = start + other.spaceCount
+                let otherWidth = spaceCount(of: other)
+                let end = start + otherWidth
                 if end > rightEdge {
-                    let shifted = rightEdge - other.spaceCount
+                    let shifted = rightEdge - otherWidth
                     updated[other] = shifted
                     rightEdge = shifted
                 } else {
@@ -64,21 +66,23 @@ nonisolated extension KeyboardToolbarLayout {
             }
 
             let candidates = startSpaces
-                .filter { $0.key != button && $0.value + $0.key.spaceCount > taken.lowerBound }
+                .filter { $0.key != button && $0.value + spaceCount(of: $0.key) > taken.lowerBound }
                 .sorted { $0.value < $1.value }
 
             var leftEdge = taken.upperBound
             for (other, start) in candidates {
                 if start < leftEdge {
                     updated[other] = leftEdge
-                    leftEdge += other.spaceCount
+                    leftEdge += spaceCount(of: other)
                 } else {
                     break
                 }
             }
         }
 
-        guard let moved = KeyboardToolbarLayout(startSpaces: updated) else { return .refused(.notOffered) }
+        guard let moved = KeyboardToolbarLayout(startSpaces: updated, microphoneStyle: microphoneStyle) else {
+            return .refused(.notOffered)
+        }
         return .moved(moved)
     }
 
@@ -91,8 +95,9 @@ nonisolated extension KeyboardToolbarLayout {
         toStartSpace target: Int,
         currentlyAt shownStartSpace: Int
     ) -> Int? {
+        let buttonWidth = spaceCount(of: button)
         guard let current = startSpaces[button],
-              target >= 0, target + button.spaceCount <= Self.spaceCount else {
+              target >= 0, target + buttonWidth <= Self.spaceCount else {
             return nil
         }
         switch moving(button, toStartSpace: target) {
@@ -103,8 +108,8 @@ nonisolated extension KeyboardToolbarLayout {
             let leftSide: Int
             let rightSide: Int
             if target > current {
-                leftSide = blockerSpaces.lowerBound - button.spaceCount
-                rightSide = blockerSpaces.upperBound - button.spaceCount
+                leftSide = blockerSpaces.lowerBound - buttonWidth
+                rightSide = blockerSpaces.upperBound - buttonWidth
             } else {
                 leftSide = blockerSpaces.lowerBound
                 rightSide = blockerSpaces.upperBound
@@ -127,7 +132,7 @@ nonisolated extension KeyboardToolbarLayout {
         case .refused(.twoSpaceButtonNotBeside(let blocker)):
             guard let blockerSpaces = self.spaces(of: blocker) else { return nil }
             let across = spaces > 0
-                ? blockerSpaces.upperBound - button.spaceCount
+                ? blockerSpaces.upperBound - spaceCount(of: button)
                 : blockerSpaces.lowerBound
             guard case let .moved(layout) = moving(button, toStartSpace: across) else {
                 return nil
