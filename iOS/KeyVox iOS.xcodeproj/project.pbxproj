@@ -168,6 +168,15 @@
 			);
 			target = 8E9E385E2F5BF1F200EAFA72 /* KeyVox iOSTests */;
 		};
+		7B0A00012FF9000100AA0001 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOS" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Core/KeyboardStyle.swift,
+				"Core/Theme/KeyboardThemeColor+UIKit.swift",
+				Core/Theme/KeyboardThemeTrait.swift,
+			);
+			target = 8E9E38512F5BF1F000EAFA72 /* KeyVox iOS */;
+		};
 		8E7DB1A62F809A1C009E3576 /* Exceptions for "KeyVox Share" folder in "KeyVox Share" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -192,6 +201,12 @@
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageSelection.swift,
+				App/KeyboardToolbar/KeyboardToolbarButton.swift,
+				"App/KeyboardToolbar/KeyboardToolbarLayout+Moves.swift",
+				"App/KeyboardToolbar/KeyboardToolbarLayout+Placement.swift",
+				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
+				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
+				App/KeyboardToolbar/KeyboardToolbarScreenOrder.swift,
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityAttributes.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityCoordinator.swift,
@@ -213,6 +228,12 @@
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageSelection.swift,
+				App/KeyboardToolbar/KeyboardToolbarButton.swift,
+				"App/KeyboardToolbar/KeyboardToolbarLayout+Moves.swift",
+				"App/KeyboardToolbar/KeyboardToolbarLayout+Placement.swift",
+				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
+				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
+				App/KeyboardToolbar/KeyboardToolbarScreenOrder.swift,
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
 				Resources/Assets.xcassets,
 				"Resources/Kanit-Light.ttf",
@@ -288,6 +309,9 @@
 				App/Integration/KeyVoxIPCBridge.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
+				App/KeyboardToolbar/KeyboardToolbarButton.swift,
+				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
+				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
 				App/Stats/WeeklyWordStatsStore.swift,
 				Core/Audio/AudioCaptureTuning.swift,
 				"Core/Audio/AudioRecorder+Streaming.swift",
@@ -357,6 +381,7 @@
 			exceptions = (
 				8E10F5912F65C82E00A0AA65 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOSTests" target */,
 				8E7EC05A2F5C28B00080C762 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox Keyboard" target */,
+				7B0A00012FF9000100AA0001 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOS" target */,
 			);
 			path = "KeyVox Keyboard";
 			sourceTree = "<group>";
