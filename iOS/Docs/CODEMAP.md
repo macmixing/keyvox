@@ -542,6 +542,7 @@ iOS/
 │   │   │   ├── KeyboardToolbarGallerySearchField.swift
 │   │   │   ├── KeyboardToolbarGallerySheet.swift
 │   │   │   ├── KeyboardToolbarGalleryTile.swift
+│   │   │   ├── KeyboardToolbarGalleryTileName.swift
 │   │   │   ├── KeyboardToolbarKeyFace.swift
 │   │   │   ├── KeyboardToolbarLetterRow.swift
 │   │   │   ├── KeyboardToolbarLook.swift
@@ -2174,8 +2175,8 @@ Packages/
   - The panel's pieces: the Button Style card for the microphone (Large Circle, Small Circle, and Square drawn as the real button, dimming Large Circle with an inline warning when no space is empty), the Move row with its hint and joined left and right arrow pill, the full-width red-tinted Remove button, and the resting guidance with its arrows badge.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCard.swift`, `KeyboardToolbarMiniature.swift`, and `KeyboardToolbarAddButtonCard.swift`
   - The Toolbar card of Keyboard settings with its New capsule while the current update adds a button not yet shown, and its small picture of the current toolbar (reflecting the microphone's chosen style), and the Toolbar screen's Add a Button card with its New capsule while the gallery holds a new button.
-- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarGallerySheet.swift`, `KeyboardToolbarGalleryGrid.swift`, `KeyboardToolbarGalleryRows.swift`, `KeyboardToolbarGalleryTile.swift`, `KeyboardToolbarGalleryDetails.swift`, `KeyboardToolbarGalleryChips.swift`, and `KeyboardToolbarGallerySearchField.swift`
-  - The Add a Button sheet: its two heights, header, hint, search field, and chips (All, New, and the groups) over the New section and group sections of tiles, the grid's columns and rows for a width and text size, a tile drawn as its real key with a New capsule on a new button, and the details that open under a tile's row, a new button's only in the New section, with Add to Toolbar or Move Here.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarGallerySheet.swift`, `KeyboardToolbarGalleryGrid.swift`, `KeyboardToolbarGalleryRows.swift`, `KeyboardToolbarGalleryTile.swift`, `KeyboardToolbarGalleryTileName.swift`, `KeyboardToolbarGalleryDetails.swift`, `KeyboardToolbarGalleryChips.swift`, and `KeyboardToolbarGallerySearchField.swift`
+  - The Add a Button sheet: its two heights, header, hint, search field, and chips (All, New, and the groups) over the New section and group sections of tiles, the grid's columns and rows for a width and text size, a tile drawn as its real key with a New capsule on a new button, its name never broken inside a word (on one line when it fits, otherwise broken only after its hyphens, and shrunk evenly when a line still does not fit), and the details that open under a tile's row, a new button's only in the New section, with Add to Toolbar or Move Here.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarNewBadge.swift`
   - The yellow New capsule beside a card's title and, smaller, on a new button's gallery tile.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCopy.swift`
