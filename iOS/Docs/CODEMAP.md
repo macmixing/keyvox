@@ -531,6 +531,7 @@ iOS/
 │   │   │   ├── KeyboardToolbarButtonEffects.swift
 │   │   │   ├── KeyboardToolbarCard.swift
 │   │   │   ├── KeyboardToolbarCopy.swift
+│   │   │   ├── KeyboardToolbarDragGesture.swift
 │   │   │   ├── KeyboardToolbarEmptySpace.swift
 │   │   │   ├── KeyboardToolbarGalleryChips.swift
 │   │   │   ├── KeyboardToolbarGalleryDetails.swift
@@ -546,11 +547,14 @@ iOS/
 │   │   │   ├── KeyboardToolbarMicrophoneFace.swift
 │   │   │   ├── KeyboardToolbarMiniature.swift
 │   │   │   ├── KeyboardToolbarMotion.swift
+│   │   │   ├── KeyboardToolbarMoveRow.swift
 │   │   │   ├── KeyboardToolbarPanel.swift
 │   │   │   ├── KeyboardToolbarPicture.swift
 │   │   │   ├── KeyboardToolbarPlacement.swift
 │   │   │   ├── KeyboardToolbarPreview.swift
 │   │   │   ├── KeyboardToolbarPreviewRow.swift
+│   │   │   ├── KeyboardToolbarRemoveButton.swift
+│   │   │   ├── KeyboardToolbarRestingGuide.swift
 │   │   │   ├── KeyboardToolbarRowGeometry.swift
 │   │   │   └── KeyboardToolbarScreen.swift
 │   │   ├── LanguageList/
@@ -2148,15 +2152,17 @@ Packages/
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
   - The top letter row of a bundled letter layout, read from the keyboard extension's copy of the typing data through `LetterKeyLayoutFile`.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarScreen.swift`
-  - The Toolbar screen pushed from Keyboard settings: the pinned Your Toolbar card with the preview and panel, the notes, the Add a Button card, Reset to Default with its confirmation, the gallery sheet, and the nudge each time the screen is entered.
-- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPreview.swift`, `KeyboardToolbarPreviewRow.swift`, `KeyboardToolbarLetterRow.swift`, and `KeyboardToolbarRowGeometry.swift`
-  - The picture of the user's toolbar that is the editor: the tray, the interactive row of buttons, the microphone among them, and empty spaces with their taps, drags, and VoiceOver actions, the dimmed top letter row of the user's keyboard, and the row's column geometry.
+  - The Toolbar screen pushed from Keyboard settings, one page that scrolls as a whole: the Your Toolbar card with the preview and panel, the notes, the Add a Button card, Reset to Default with its confirmation, the gallery sheet, and the nudge each time the screen is entered.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPreview.swift`, `KeyboardToolbarPreviewRow.swift`, `KeyboardToolbarDragGesture.swift`, `KeyboardToolbarLetterRow.swift`, and `KeyboardToolbarRowGeometry.swift`
+  - The picture of the user's toolbar that is the editor: the tray, the interactive row of buttons, the microphone among them, and empty spaces with their taps, drags, and VoiceOver actions, the sideways slide that lifts a button while a slide up or down scrolls the page, the dimmed top letter row of the user's keyboard, and the row's column geometry.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarKeyFace.swift`, `KeyboardToolbarMicrophoneFace.swift`, `KeyboardToolbarEmptySpace.swift`, `KeyboardToolbarMagnifiedKey.swift`, `KeyboardToolbarButtonEffects.swift`, and `KeyboardToolbarPlacement.swift`
   - The pieces the pictures are drawn from: a button as its real key, the microphone as its round button, an empty or targeted space, the lifted key, the shake, nudge, pulse, and glow, and placing a view at a frame.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarLook.swift`, `KeyboardToolbarPicture.swift`, `KeyboardPhoneAppearanceReader.swift`, and `KeyboardToolbarMotion.swift`
   - The keyboard's colors for a theme and appearance, resolved from the keyboard's own `KeyboardStyle`; what a picture of the toolbar is drawn from; the phone's own light or dark appearance, read from the screen because the app's screens are always dark; and the screen's animations with their Reduce Motion forms.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPanel.swift`
-  - The text and actions under the preview for the current state, its text always in full, with the selected button's arrow and remove icon buttons and the lock line of a button that always stays, and the icon, name, and description summary of a button that the gallery's details share.
+  - The text and actions under the preview for the current state, its text always in full, with the selected button's Move row and Remove button or the lock line of a button that always stays, and the icon, name, and description summary of a button that the gallery's details share.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarMoveRow.swift`, `KeyboardToolbarRemoveButton.swift`, and `KeyboardToolbarRestingGuide.swift`
+  - The panel's pieces: the Move row with its hint and joined left and right arrow pill, the full-width red-tinted Remove button, and the resting guidance with its arrows badge.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCard.swift`, `KeyboardToolbarMiniature.swift`, and `KeyboardToolbarAddButtonCard.swift`
   - The Toolbar card of Keyboard settings with its small picture of the current toolbar, and the Toolbar screen's Add a Button card.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarGallerySheet.swift`, `KeyboardToolbarGalleryGrid.swift`, `KeyboardToolbarGalleryRows.swift`, `KeyboardToolbarGalleryTile.swift`, `KeyboardToolbarGalleryDetails.swift`, `KeyboardToolbarGalleryChips.swift`, and `KeyboardToolbarGallerySearchField.swift`
