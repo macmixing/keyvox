@@ -132,12 +132,14 @@ iOS/
 │   │   │   ├── KeyboardToolbarDrop.swift
 │   │   │   ├── KeyboardToolbarEditor.swift
 │   │   │   ├── KeyboardToolbarEffects.swift
+│   │   │   ├── KeyboardToolbarGalleryFilter.swift
 │   │   │   ├── KeyboardToolbarGallerySearch.swift
 │   │   │   ├── KeyboardToolbarLayout.swift
 │   │   │   ├── KeyboardToolbarLayout+Moves.swift
 │   │   │   ├── KeyboardToolbarLayout+Placement.swift
 │   │   │   ├── KeyboardToolbarLayoutStorage.swift
-│   │   │   └── KeyboardToolbarMessage.swift
+│   │   │   ├── KeyboardToolbarMessage.swift
+│   │   │   └── KeyboardToolbarNewButtons.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakIntroController.swift
 │   │   │   ├── TTSAudioShareController.swift
@@ -549,6 +551,7 @@ iOS/
 │   │   │   ├── KeyboardToolbarMiniature.swift
 │   │   │   ├── KeyboardToolbarMotion.swift
 │   │   │   ├── KeyboardToolbarMoveRow.swift
+│   │   │   ├── KeyboardToolbarNewBadge.swift
 │   │   │   ├── KeyboardToolbarPanel.swift
 │   │   │   ├── KeyboardToolbarPicture.swift
 │   │   │   ├── KeyboardToolbarPlacement.swift
@@ -874,7 +877,8 @@ iOS/
 │   │   │   ├── AppSettingsStoreKeyboardToolbarTests.swift
 │   │   │   ├── KeyboardToolbarGallerySearchTests.swift
 │   │   │   ├── KeyboardToolbarLayoutStorageTests.swift
-│   │   │   └── KeyboardToolbarLayoutTests.swift
+│   │   │   ├── KeyboardToolbarLayoutTests.swift
+│   │   │   └── KeyboardToolbarNewButtonsTests.swift
 │   │   ├── KeyVoxSessionLiveActivityCoordinatorTests.swift
 │   │   ├── KeyVoxSpeakIntroControllerTests.swift
 │   │   ├── KeyVoxURLRouterTests.swift
@@ -1600,7 +1604,7 @@ Packages/
   - Also includes the KeyVox Vibes style-selection keys used by both `AppSettingsStore` and the keyboard extension's Vibes selector.
   - Also includes the shared Compact Keys availability and active-mode keys, the Split Keyboard setting and whether the user left the keyboard split or joined, and the keyboard theme key used by the containing app and keyboard extension.
   - Also includes the keyboard's typing languages in space-bar order and the letter layout chosen for each, written by the containing app.
-  - Also includes the keyboard toolbar's layout key, written by the containing app and read by the keyboard extension, the local modified date iCloud sync keeps for it, and the app-local flag for the Toolbar screen's first removal.
+  - Also includes the keyboard toolbar's layout key, written by the containing app and read by the keyboard extension, the local modified date iCloud sync keeps for it, the app-local flag for the Toolbar screen's first removal, and the app-local list of toolbar buttons this device has shown as new.
   - Also includes the Speak reader's look keys (text size, theme, font, line spacing) and its dock visibility key that `SpeakReaderLookStore` saves to, and the local modified dates iCloud sync keeps for them.
   - Also includes the shared keyboard typing settings (auto-capitalization, auto-correction, shift caps lock, predictive text, emoji keyboard, period shortcut, and Open on 123), the typing-memory reset generation, the keyboard's emoji Frequently Used and per-emoji skin-tone keys, and the app-owned review-request dates and last requested version.
 - `KeyVox iOS/App/iCloud/AppSettingsStore.swift`
@@ -2148,8 +2152,12 @@ Packages/
   - The containing app's catalog of each toolbar button's name, icon, description, gallery group, and search words, the VoiceOver names of the three microphone button styles, the buttons the gallery offers (every one that can leave the toolbar), and the gallery's groups in display order.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGallerySearch.swift`
   - The button gallery's search: which of the buttons it offers match the typed text and in what order.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGalleryFilter.swift`
+  - What the gallery shows while its search field is empty, chosen with its chips: every button, the new ones, or one group's.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarNewButtons.swift`
+  - Which toolbar buttons are marked New: the buttons the current update adds (none today), new while this device has not shown them and they are off the toolbar, and how the shown buttons are saved in the App Group defaults on each device, never synced.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarEditor.swift`, `KeyboardToolbarMessage.swift`, `KeyboardToolbarEffects.swift`, and `KeyboardToolbarDrop.swift`
-  - The Toolbar screen's state owner: the layout shown, selection, microphone style changes, the panel's message, the gallery and its highlighted space, replacing, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
+  - The Toolbar screen's state owner: the layout shown, selection, microphone style changes, the panel's message, the gallery with its highlighted space and chosen chip, replacing, the buttons marked New for the visit, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
   - The top letter row of a bundled letter layout, read from the keyboard extension's copy of the typing data through `LetterKeyLayoutFile`.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarScreen.swift`
@@ -2165,9 +2173,11 @@ Packages/
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarMicrophoneStyleRow.swift`, `KeyboardToolbarMoveRow.swift`, `KeyboardToolbarRemoveButton.swift`, and `KeyboardToolbarRestingGuide.swift`
   - The panel's pieces: the Button Style card for the microphone (Large Circle, Small Circle, and Square drawn as the real button, dimming Large Circle with an inline warning when no space is empty), the Move row with its hint and joined left and right arrow pill, the full-width red-tinted Remove button, and the resting guidance with its arrows badge.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCard.swift`, `KeyboardToolbarMiniature.swift`, and `KeyboardToolbarAddButtonCard.swift`
-  - The Toolbar card of Keyboard settings with its small picture of the current toolbar (reflecting the microphone's chosen style), and the Toolbar screen's Add a Button card.
+  - The Toolbar card of Keyboard settings with its New capsule while the current update adds a button not yet shown, and its small picture of the current toolbar (reflecting the microphone's chosen style), and the Toolbar screen's Add a Button card with its New capsule while the gallery holds a new button.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarGallerySheet.swift`, `KeyboardToolbarGalleryGrid.swift`, `KeyboardToolbarGalleryRows.swift`, `KeyboardToolbarGalleryTile.swift`, `KeyboardToolbarGalleryDetails.swift`, `KeyboardToolbarGalleryChips.swift`, and `KeyboardToolbarGallerySearchField.swift`
-  - The Add a Button sheet: its two heights, header, hint, search field, and group chips over the grid of tiles, the grid's columns and rows for a width and text size, a tile drawn as its real key, and the details that open under a tile's row with Add to Toolbar or Move Here.
+  - The Add a Button sheet: its two heights, header, hint, search field, and chips (All, New, and the groups) over the New section and group sections of tiles, the grid's columns and rows for a width and text size, a tile drawn as its real key with a New capsule on a new button, and the details that open under a tile's row, a new button's only in the New section, with Add to Toolbar or Move Here.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarNewBadge.swift`
+  - The yellow New capsule beside a card's title and, smaller, on a new button's gallery tile.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCopy.swift`
   - The wording of the Toolbar screen, the gallery, the Toolbar card, and their VoiceOver labels and announcements.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLayoutsCard.swift`
@@ -2187,7 +2197,7 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/SettingsValueRow.swift`
   - Shared settings-row layout for a setting's current value: an icon, a title, the value under it, trailing content such as a Change button, and an optional description under them styled like `SettingsRow`'s.
 - `KeyVox iOS/Views/SettingsTabView/SettingsRow.swift`
-  - Shared settings-row layout with mutually exclusive SF Symbol and template-rendered asset icon support and an optional description for single-line rows.
+  - Shared settings-row layout with mutually exclusive SF Symbol and template-rendered asset icon support, optional content right after the title, and an optional description for single-line rows.
 - `KeyVox iOS/Views/SettingsTabView/DictationSettingsView+Model.swift`
   - Release-facing `Dictation Model` section, provider selection, per-model install actions, and not-installed size labels.
   - Attaches the Language section beneath the model card: Whisper uses the shared model catalog for its picker, while Parakeet remains visible as Auto Detect with FAQ guidance because it has no native forced-language selection.

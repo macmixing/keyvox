@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The Add a Button card of the Toolbar screen, built like the Toolbar card of Keyboard settings:
 /// the whole card is a button that opens the button gallery, with a filled plus in place of the
-/// Toolbar card's chevron.
+/// Toolbar card's chevron. A New badge follows the title while the gallery holds a new button.
 struct KeyboardToolbarAddButtonCard: View {
+    let hasNewButtons: Bool
     let action: () -> Void
 
     var body: some View {
@@ -15,6 +16,10 @@ struct KeyboardToolbarAddButtonCard: View {
                         title: KeyboardToolbarCopy.addButtonTitle,
                         description: KeyboardToolbarCopy.addButtonDescription
                     ) {
+                        if hasNewButtons {
+                            KeyboardToolbarNewBadge()
+                        }
+                    } trailingContent: {
                         EmptyView()
                     }
 

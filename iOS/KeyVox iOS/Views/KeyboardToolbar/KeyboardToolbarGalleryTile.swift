@@ -1,13 +1,15 @@
 import SwiftUI
 
 /// One button in the gallery, drawn as its real key on a plate in the keyboard's backdrop, with its
-/// name under it. A button already on the toolbar is dimmed and checked. Tapping a tile opens its
-/// details and never adds the button.
+/// name under it. A button already on the toolbar is dimmed and checked; a new one carries a New
+/// badge centered on the plate's top edge, clear of the key's icon. Tapping a tile opens its details
+/// and never adds the button.
 struct KeyboardToolbarGalleryTile: View {
     let button: KeyboardToolbarButton
     let look: KeyboardToolbarLook
     let vibe: KeyboardToolbarVibeTitle
     let isOnToolbar: Bool
+    let isNew: Bool
     let showsDetails: Bool
     let action: () -> Void
 
@@ -42,6 +44,16 @@ struct KeyboardToolbarGalleryTile: View {
                                 .accessibilityHidden(true)
                         }
                     }
+                    .overlay(alignment: .top) {
+                        if isNew {
+                            KeyboardToolbarNewBadge(size: .small)
+                                // Its vertical center on the plate's top edge.
+                                .visualEffect { content, proxy in
+                                    content.offset(y: -proxy.size.height / 2)
+                                }
+                                .accessibilityHidden(true)
+                        }
+                    }
 
                 Text(button.name)
                     .font(.appFont(12, variant: .light))
@@ -53,6 +65,7 @@ struct KeyboardToolbarGalleryTile: View {
         }
         .buttonStyle(PlatePressStyle())
         .accessibilityLabel(isOnToolbar ? KeyboardToolbarCopy.onToolbarLabel(button.name) : button.name)
+        .accessibilityValue(isNew ? KeyboardToolbarCopy.newTitle : "")
         .accessibilityAddTraits(showsDetails ? .isSelected : [])
     }
 

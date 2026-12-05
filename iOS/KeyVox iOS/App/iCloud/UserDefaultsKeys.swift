@@ -86,6 +86,8 @@ nonisolated enum UserDefaultsKeys {
         static let dismissedDictationModelUpdatePromptID = "KeyVox.App.DismissedDictationModelUpdatePromptID"
         /// Whether the user has ever removed a button from the keyboard's toolbar.
         static let hasRemovedKeyboardToolbarButton = "KeyVox.App.HasRemovedKeyboardToolbarButton"
+        /// The keyboard toolbar buttons this device has shown as new (`KeyboardToolbarNewButtons`).
+        static let shownNewKeyboardToolbarButtons = "KeyVox.App.ShownNewKeyboardToolbarButtons"
         static let hasSeenKeyVoxSpeakIntro = "KeyVox.App.HasSeenKeyVoxSpeakIntro"
         static let hasUsedKeyVoxSpeak = "KeyVox.App.HasUsedKeyVoxSpeak"
         static let shouldShowKeyVoxSpeakIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch"

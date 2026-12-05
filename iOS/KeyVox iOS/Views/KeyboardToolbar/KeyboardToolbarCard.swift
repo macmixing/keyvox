@@ -1,9 +1,13 @@
 import SwiftUI
 
 /// The Toolbar card of Keyboard settings, which opens `KeyboardToolbarScreen`: built like the
-/// Languages card, with a small picture of the user's current toolbar under its description.
+/// Languages card, with a small picture of the user's current toolbar under its description. While
+/// the current update adds a button this device has not shown and that is off the toolbar, a New
+/// badge follows the title until the Toolbar screen opens.
 struct KeyboardToolbarCard: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
+    @AppStorage(UserDefaultsKeys.App.shownNewKeyboardToolbarButtons, store: SharedPaths.appGroupUserDefaults())
+    private var shownNewButtons: String?
     @State private var isPhoneDark = true
 
     var body: some View {
@@ -16,6 +20,10 @@ struct KeyboardToolbarCard: View {
                             title: KeyboardToolbarCopy.screenTitle,
                             description: KeyboardToolbarCopy.cardDescription
                         ) {
+                            if hasNewButtons {
+                                KeyboardToolbarNewBadge()
+                            }
+                        } trailingContent: {
                             EmptyView()
                         }
 
@@ -35,5 +43,13 @@ struct KeyboardToolbarCard: View {
         }
         .buttonStyle(.plain)
         .readsPhoneAppearance(isDark: $isPhoneDark)
+    }
+
+    private var hasNewButtons: Bool {
+        KeyboardToolbarNewButtons.newButtons(
+            added: KeyboardToolbarNewButtons.addedInThisUpdate,
+            shownRawValue: shownNewButtons,
+            layout: settingsStore.keyboardToolbarLayout
+        ).isEmpty == false
     }
 }

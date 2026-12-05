@@ -47,7 +47,9 @@ private struct KeyboardToolbarScreenContent: View {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 yourToolbar
                 notes
-                KeyboardToolbarAddButtonCard { editor.openGallery() }
+                KeyboardToolbarAddButtonCard(hasNewButtons: editor.newButtons.isEmpty == false) {
+                    editor.openGallery()
+                }
                 resetButton
             }
         }
@@ -79,6 +81,7 @@ private struct KeyboardToolbarScreenContent: View {
         }
         .settingsDeletionConfirmation($pendingReset) { _ in editor.reset() }
         .task { await showMoveHint() }
+        .onAppear { editor.screenDidAppear() }
         .onDisappear { editor.screenDidDisappear() }
     }
 

@@ -33,9 +33,10 @@ struct KeyboardToolbarGallerySheet: View {
                 .padding(.horizontal, AppTheme.screenPadding)
 
             KeyboardToolbarGalleryChips(
-                selection: editor.galleryGroup,
+                selection: editor.galleryFilter,
+                showsNew: editor.newButtons.isEmpty == false,
                 isSearching: isSearching,
-                onChoose: editor.chooseGalleryGroup
+                onChoose: editor.chooseGalleryFilter
             )
 
             grid
@@ -109,18 +110,21 @@ struct KeyboardToolbarGallerySheet: View {
                                 tiles(results)
                             }
                         }
-                    } else if let group = editor.galleryGroup {
-                        card { tiles(group.buttons) }
                     } else {
-                        ForEach(KeyboardToolbarButtonGroup.shown, id: \.self) { group in
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(group.name)
-                                    .font(.appFont(15, variant: .light))
-                                    .foregroundStyle(.white.opacity(0.7))
-                                    .padding(.horizontal, AppTheme.cardPadding)
-                                    .accessibilityAddTraits(.isHeader)
-                                card { tiles(group.buttons) }
+                        switch editor.galleryFilter {
+                        case .all:
+                            // New buttons come first, and also show in their own group.
+                            let newButtons = editor.newGalleryButtons
+                            if newButtons.isEmpty == false {
+                                section(KeyboardToolbarCopy.newTitle, buttons: newButtons)
                             }
+                            ForEach(KeyboardToolbarButtonGroup.shown, id: \.self) { group in
+                                section(group.name, buttons: group.buttons, detailsShownAbove: editor.newButtons)
+                            }
+                        case .new:
+                            card { tiles(editor.newGalleryButtons) }
+                        case .group(let group):
+                            card { tiles(group.buttons) }
                         }
                     }
                 }
@@ -131,7 +135,7 @@ struct KeyboardToolbarGallerySheet: View {
                 editor.gallerySearchChanged()
                 scroller.scrollTo(Self.topID, anchor: .top)
             }
-            .onChange(of: editor.galleryGroup) {
+            .onChange(of: editor.galleryFilter) {
                 scroller.scrollTo(Self.topID, anchor: .top)
             }
             // Scrolls just enough to show all of the details that opened.
@@ -146,8 +150,34 @@ struct KeyboardToolbarGallerySheet: View {
         }
     }
 
-    private func tiles(_ buttons: [KeyboardToolbarButton]) -> some View {
-        KeyboardToolbarGalleryGrid(buttons: buttons, editor: editor, look: look, vibe: vibe)
+    /// A heading over a card of tiles. `detailsShownAbove` are buttons whose details open in an
+    /// earlier section instead of this one.
+    private func section(
+        _ title: String,
+        buttons: [KeyboardToolbarButton],
+        detailsShownAbove: Set<KeyboardToolbarButton> = []
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.appFont(15, variant: .light))
+                .foregroundStyle(.white.opacity(0.7))
+                .padding(.horizontal, AppTheme.cardPadding)
+                .accessibilityAddTraits(.isHeader)
+            card { tiles(buttons, detailsShownElsewhere: detailsShownAbove) }
+        }
+    }
+
+    private func tiles(
+        _ buttons: [KeyboardToolbarButton],
+        detailsShownElsewhere: Set<KeyboardToolbarButton> = []
+    ) -> some View {
+        KeyboardToolbarGalleryGrid(
+            buttons: buttons,
+            editor: editor,
+            look: look,
+            vibe: vibe,
+            detailsShownElsewhere: detailsShownElsewhere
+        )
     }
 
     private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {

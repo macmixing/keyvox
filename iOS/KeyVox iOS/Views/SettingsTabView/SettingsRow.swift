@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SettingsRow<TrailingContent: View>: View {
+struct SettingsRow<TrailingContent: View, TitleAccessory: View>: View {
     private enum Icon {
         case system(String)
         case asset(String)
@@ -11,6 +11,23 @@ struct SettingsRow<TrailingContent: View>: View {
     /// Shown under the title; nil for a single-line row.
     let description: String?
     let trailingContent: TrailingContent
+    /// Shown right after the title, on its line.
+    let titleAccessory: TitleAccessory
+
+    init(
+        icon: String? = nil,
+        assetIcon: String? = nil,
+        title: String,
+        description: String? = nil,
+        @ViewBuilder titleAccessory: () -> TitleAccessory,
+        @ViewBuilder trailingContent: () -> TrailingContent
+    ) {
+        self.icon = assetIcon.map(Icon.asset) ?? icon.map(Icon.system)
+        self.title = title
+        self.description = description
+        self.titleAccessory = titleAccessory()
+        self.trailingContent = trailingContent()
+    }
 
     init(
         icon: String? = nil,
@@ -18,10 +35,11 @@ struct SettingsRow<TrailingContent: View>: View {
         title: String,
         description: String? = nil,
         @ViewBuilder trailingContent: () -> TrailingContent
-    ) {
+    ) where TitleAccessory == EmptyView {
         self.icon = assetIcon.map(Icon.asset) ?? icon.map(Icon.system)
         self.title = title
         self.description = description
+        self.titleAccessory = EmptyView()
         self.trailingContent = trailingContent()
     }
     
@@ -31,10 +49,11 @@ struct SettingsRow<TrailingContent: View>: View {
         title: String,
         description: String? = nil,
         isOn: Binding<Bool>
-    ) where TrailingContent == AnyView {
+    ) where TrailingContent == AnyView, TitleAccessory == EmptyView {
         self.icon = assetIcon.map(Icon.asset) ?? icon.map(Icon.system)
         self.title = title
         self.description = description
+        self.titleAccessory = EmptyView()
         self.trailingContent = AnyView(
             Toggle("", isOn: isOn)
                 .labelsHidden()
@@ -49,10 +68,14 @@ struct SettingsRow<TrailingContent: View>: View {
                     iconView(icon)
                 }
                 
-                Text(title)
-                    .font(.appFont(18))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) {
+                    Text(title)
+                        .font(.appFont(18))
+                        .foregroundStyle(.white)
+
+                    titleAccessory
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
                 trailingContent
             }
