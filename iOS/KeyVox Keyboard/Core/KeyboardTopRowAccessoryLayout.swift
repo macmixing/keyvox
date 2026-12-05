@@ -345,15 +345,9 @@ extension KeyboardLayoutGeometry {
 
             let style = slotPlan.microphoneStyle
             let typedLogoBarView = logoBarView as? KeyboardLogoBarView
-            typedLogoBarView?.microphoneStyle = style
-            if style == .largeCircle {
-                // Shrinks under Display Zoom by the same amount as the keys.
-                typedLogoBarView?.applyToolbarDiameter(
-                    (isLandscape
-                        ? KeyboardLogoBarView.landscapeToolbarDiameter
-                        : KeyboardLogoBarView.toolbarDiameter) * displayZoom.sizeScale
-                )
-            }
+            let diameter = (isLandscape
+                ? KeyboardLogoBarView.landscapeToolbarDiameter
+                : KeyboardLogoBarView.toolbarDiameter) * displayZoom.sizeScale
             let usesCapsLockVerticalPosition = !isLandscape && capsLockButton != nil
             let shouldRefreshLogoConstraints =
                 logoLeadingReferenceView !== currentLogoLeadingReferenceView
@@ -370,6 +364,15 @@ extension KeyboardLayoutGeometry {
 
                 logoBarWidthConstraint = nil
                 logoBarHeightConstraints = []
+
+                // Change the style after removing the old size constraints so the large circle's
+                // fixed size never coexists with one-space constraints, and before activating new
+                // one-space constraints so the fixed size is deactivated first.
+                typedLogoBarView?.microphoneStyle = style
+                if style == .largeCircle {
+                    // Shrinks under Display Zoom by the same amount as the keys.
+                    typedLogoBarView?.applyToolbarDiameter(diameter)
+                }
 
                 if style == .largeCircle {
                     logoBarCenterXConstraint = logoBarView.centerXAnchor.constraint(
@@ -437,6 +440,9 @@ extension KeyboardLayoutGeometry {
                     logoBarVerticalConstraint,
                     logoBarWidthConstraint,
                 ].compactMap { $0 } + logoBarHeightConstraints)
+            } else if style == .largeCircle {
+                // Shrinks under Display Zoom by the same amount as the keys.
+                typedLogoBarView?.applyToolbarDiameter(diameter)
             }
         }
 

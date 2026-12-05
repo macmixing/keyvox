@@ -426,7 +426,6 @@ final class KeyboardRootView: UIView {
         fullAccessWarningContainer.isHidden = !showsToolbarWarning
         fullAccessInfoButton.isHidden = !showsToolbar || !toolbarMode.showsWarningInfoButton
         fullAccessInfoButton.isEnabled = showsToolbar && toolbarMode.showsWarningInfoButton
-        logoBarView.microphoneStyle = toolbarLayout.microphoneStyle
         logoBarView.applyKeyboardState(state)
         logoBarView.isEnabled = showsBrandedToolbar && state.isIndicatorEnabled
 
