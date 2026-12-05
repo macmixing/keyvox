@@ -244,15 +244,17 @@ struct KeyboardToolbarLayoutTests {
 
     @Test func everyMoveKeepsTheLayoutValidAndPreservesOrder() throws {
         let gappy = try layout([.settings: 9, .vibes: 0, .lists: 3, .microphone: 5])
-        for start in [KeyboardToolbarLayout.default, .starting(isLeftHanded: true), gappy] {
+        let compactMic = try #require(KeyboardToolbarLayout.default.settingMicrophoneStyle(.smallCircle))
+        for start in [KeyboardToolbarLayout.default, .starting(isLeftHanded: true), gappy, compactMic] {
             for button in KeyboardToolbarButton.allCases {
                 guard let orig = start.startSpaces[button] else { continue }
+                let buttonWidth = start.spaceCount(of: button)
                 let othersBefore = start.startSpaces
                     .filter { $0.key != button }
                     .sorted { $0.value < $1.value }
                     .map(\.key)
 
-                for target in 0...(KeyboardToolbarLayout.spaceCount - button.spaceCount) {
+                for target in 0...(KeyboardToolbarLayout.spaceCount - buttonWidth) {
                     let resolved = try #require(start.dragStartSpace(moving: button, toStartSpace: target, currentlyAt: orig))
                     switch start.moving(button, toStartSpace: resolved) {
                     case .moved, .stays:
@@ -262,7 +264,13 @@ struct KeyboardToolbarLayoutTests {
                     }
 
                     if case let .moved(result) = start.moving(button, toStartSpace: target) {
-                        #expect(KeyboardToolbarLayout(startSpaces: result.startSpaces) == result)
+                        #expect(
+                            KeyboardToolbarLayout(
+                                startSpaces: result.startSpaces,
+                                microphoneStyle: result.microphoneStyle
+                            ) == result
+                        )
+                        #expect(result.microphoneStyle == start.microphoneStyle)
                         #expect(Set(result.startSpaces.keys) == Set(start.startSpaces.keys))
                         #expect(result.startSpaces[button] == target)
 
@@ -275,9 +283,9 @@ struct KeyboardToolbarLayoutTests {
                         for other in othersBefore {
                             let delta = result.startSpaces[other]! - start.startSpaces[other]!
                             if target > orig {
-                                #expect(delta <= 0 && delta >= -button.spaceCount)
+                                #expect(delta <= 0 && delta >= -buttonWidth)
                             } else {
-                                #expect(delta >= 0 && delta <= button.spaceCount)
+                                #expect(delta >= 0 && delta <= buttonWidth)
                             }
                         }
                     }
@@ -375,5 +383,141 @@ struct KeyboardToolbarLayoutTests {
         #expect(start.replacingButton(at: 1, with: .speak) == nil)
         #expect(start.replacingButton(at: 1, with: .vibes) == nil)
         #expect(start.replacingButton(at: 4, with: .lists) == nil)
+    }
+
+    // MARK: Microphone style
+
+    @Test func shrinkingAndGrowingMicrophoneRoundTripsToTheNearerEdge() throws {
+        let rightSmall = try #require(KeyboardToolbarLayout.default.settingMicrophoneStyle(.smallCircle))
+        #expect(rightSmall.microphoneStyle == .smallCircle)
+        #expect(rightSmall.startSpaces[.microphone] == 9)
+        #expect(rightSmall.emptySpaces == [8])
+
+        let rightSquare = try #require(rightSmall.settingMicrophoneStyle(.square))
+        #expect(rightSquare.microphoneStyle == .square)
+        #expect(rightSquare.startSpaces[.microphone] == 9)
+
+        let rightLarge = try #require(rightSquare.settingMicrophoneStyle(.largeCircle))
+        #expect(rightLarge == .default)
+
+        let leftDefault = KeyboardToolbarLayout.starting(isLeftHanded: true)
+        let leftSmall = try #require(leftDefault.settingMicrophoneStyle(.smallCircle))
+        #expect(leftSmall.startSpaces[.microphone] == 0)
+        #expect(leftSmall.emptySpaces == [1])
+        #expect(leftSmall.settingMicrophoneStyle(.largeCircle) == leftDefault)
+    }
+
+    @Test func largeCircleSlidesInterveningButtonsTowardNearestEmptySpace() throws {
+        // Square in the last space, Vibes next to it, empty space on Vibes' other side -> Vibes slides left.
+        let vibesNextToSquare = try #require(
+            KeyboardToolbarLayout(
+                startSpaces: [
+                    .settings: 0,
+                    .speak: 1,
+                    .dictionary: 2,
+                    .paragraphs: 3,
+                    .lists: 4,
+                    .capsLock: 5,
+                    .vibes: 7,
+                    .microphone: 9,
+                ],
+                microphoneStyle: .square
+            )
+        )
+        #expect(vibesNextToSquare.emptySpaces == [6])
+        let grownFromVibes = try #require(vibesNextToSquare.settingMicrophoneStyle(.largeCircle))
+        #expect(grownFromVibes == .default)
+
+        // Multiple buttons between the microphone and the only empty space all slide together in order.
+        let farEmptyLeft = try #require(
+            KeyboardToolbarLayout(
+                startSpaces: [
+                    .settings: 0,
+                    .speak: 1,
+                    .dictionary: 2,
+                    .paragraphs: 4,
+                    .lists: 5,
+                    .capsLock: 6,
+                    .vibes: 7,
+                    .microphone: 9,
+                ],
+                microphoneStyle: .smallCircle
+            )
+        )
+        let grownLeft = try #require(farEmptyLeft.settingMicrophoneStyle(.largeCircle))
+        #expect(grownLeft.microphoneStyle == .largeCircle)
+        #expect(grownLeft.startSpaces == [
+            .settings: 0,
+            .speak: 1,
+            .dictionary: 2,
+            .paragraphs: 3,
+            .lists: 4,
+            .capsLock: 5,
+            .vibes: 6,
+            .microphone: 8,
+        ])
+
+        // Slides right when the empty space is only to the right of the microphone.
+        let emptyRight = try #require(
+            KeyboardToolbarLayout(
+                startSpaces: [
+                    .microphone: 0,
+                    .vibes: 1,
+                    .capsLock: 4,
+                    .lists: 5,
+                    .paragraphs: 6,
+                    .dictionary: 7,
+                    .speak: 8,
+                    .settings: 9,
+                ],
+                microphoneStyle: .square
+            )
+        )
+        let grownRight = try #require(emptyRight.settingMicrophoneStyle(.largeCircle))
+        #expect(grownRight == .starting(isLeftHanded: true))
+    }
+
+    @Test func largeCirclePicksSideThatMovesFewestButtonsAndBreaksTiesByNearestEmpty() throws {
+        // Left has 1 button (Vibes at 4..5, empty at 3); right has 2 buttons (lists at 7, capsLock at 8, empty at 9).
+        let fewerOnLeft = try #require(
+            KeyboardToolbarLayout(
+                startSpaces: [
+                    .settings: 0,
+                    .vibes: 4,
+                    .microphone: 6,
+                    .lists: 7,
+                    .capsLock: 8,
+                ],
+                microphoneStyle: .smallCircle
+            )
+        )
+        let leftChosen = try #require(fewerOnLeft.settingMicrophoneStyle(.largeCircle))
+        #expect(leftChosen.startSpaces == [
+            .settings: 0,
+            .vibes: 3,
+            .microphone: 5,
+            .lists: 7,
+            .capsLock: 8,
+        ])
+
+        // Both sides move 1 button, but the empty space on the right is closer (distance 2 vs 3).
+        let closerOnRight = try #require(
+            KeyboardToolbarLayout(
+                startSpaces: [
+                    .settings: 0,
+                    .vibes: 4,
+                    .microphone: 6,
+                    .lists: 7,
+                ],
+                microphoneStyle: .smallCircle
+            )
+        )
+        let rightChosen = try #require(closerOnRight.settingMicrophoneStyle(.largeCircle))
+        #expect(rightChosen.startSpaces == [
+            .settings: 0,
+            .vibes: 4,
+            .microphone: 6,
+            .lists: 8,
+        ])
     }
 }

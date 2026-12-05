@@ -10,6 +10,7 @@ struct KeyboardToolbarMiniature: View {
     private static let spacing: CGFloat = 3
     private static let shapeCornerRadius: CGFloat = 4
     private static let microphoneDiameter: CGFloat = 18
+    private static let smallMicrophoneDiameter: CGFloat = 15
 
     let layout: KeyboardToolbarLayout
     let look: KeyboardToolbarLook
@@ -52,22 +53,45 @@ struct KeyboardToolbarMiniature: View {
     @ViewBuilder
     private func shape(of button: KeyboardToolbarButton) -> some View {
         if button == .microphone {
-            Circle()
-                .fill(look.microphoneBackground)
-                .overlay { Circle().strokeBorder(look.microphoneRing, lineWidth: 1.5) }
-                .overlay {
-                    Image("microphone-icon")
-                        .resizable()
-                        .renderingMode(.template)
-                        .scaledToFit()
-                        .frame(
-                            width: Self.microphoneDiameter * KeyboardToolbarMicrophoneFace.iconScale,
-                            height: Self.microphoneDiameter * KeyboardToolbarMicrophoneFace.iconScale
-                        )
-                        .foregroundStyle(look.microphoneForeground)
-                }
-                .frame(width: Self.microphoneDiameter, height: Self.microphoneDiameter)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if layout.microphoneStyle == .square {
+                RoundedRectangle(cornerRadius: Self.shapeCornerRadius)
+                    .fill(look.microphoneBackground)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Self.shapeCornerRadius)
+                            .strokeBorder(look.microphoneRing, lineWidth: 1.5)
+                    }
+                    .overlay {
+                        Image("microphone-icon")
+                            .resizable()
+                            .renderingMode(.template)
+                            .scaledToFit()
+                            .frame(
+                                width: Self.smallMicrophoneDiameter * KeyboardToolbarMicrophoneFace.iconScale,
+                                height: Self.smallMicrophoneDiameter * KeyboardToolbarMicrophoneFace.iconScale
+                            )
+                            .foregroundStyle(look.microphoneForeground)
+                    }
+            } else {
+                let diameter = layout.microphoneStyle == .largeCircle
+                    ? Self.microphoneDiameter
+                    : Self.smallMicrophoneDiameter
+                Circle()
+                    .fill(look.microphoneBackground)
+                    .overlay { Circle().strokeBorder(look.microphoneRing, lineWidth: 1.5) }
+                    .overlay {
+                        Image("microphone-icon")
+                            .resizable()
+                            .renderingMode(.template)
+                            .scaledToFit()
+                            .frame(
+                                width: diameter * KeyboardToolbarMicrophoneFace.iconScale,
+                                height: diameter * KeyboardToolbarMicrophoneFace.iconScale
+                            )
+                            .foregroundStyle(look.microphoneForeground)
+                    }
+                    .frame(width: diameter, height: diameter)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         } else {
             KeyboardToolbarKeyShape(look: look, cornerRadius: Self.shapeCornerRadius, showsShadow: false)
         }

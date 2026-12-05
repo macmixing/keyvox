@@ -8,8 +8,10 @@ struct KeyboardToolbarLayoutStorageTests {
 
     @Test func everyLayoutReadsBackAsItWasSaved() throws {
         let gappy = try #require(KeyboardToolbarLayout(startSpaces: [.settings: 6, .vibes: 2, .lists: 0, .microphone: 8]))
+        let smallCircle = try #require(KeyboardToolbarLayout.default.settingMicrophoneStyle(.smallCircle))
+        let square = try #require(KeyboardToolbarLayout.default.settingMicrophoneStyle(.square))
 
-        for layout in [KeyboardToolbarLayout.default, .starting(isLeftHanded: true), gappy] {
+        for layout in [KeyboardToolbarLayout.default, .starting(isLeftHanded: true), gappy, smallCircle, square] {
             let saved = KeyboardToolbarLayoutStorage.rawValue(for: layout)
             #expect(KeyboardToolbarLayoutStorage.layout(fromRawValue: saved, isLeftHanded: false) == layout)
         }
@@ -22,6 +24,28 @@ struct KeyboardToolbarLayoutStorageTests {
             #expect(KeyboardToolbarLayoutStorage.layout(fromRawValue: "", isLeftHanded: isLeftHanded) == starting)
             #expect(KeyboardToolbarLayoutStorage.layout(fromRawValue: "[1, 2]", isLeftHanded: isLeftHanded) == starting)
         }
+    }
+
+    @Test func legacyDictionaryPayloadDefaultsToLargeCircle() throws {
+        let saved = try rawValue([
+            KeyboardToolbarButton.settings.rawValue: 0,
+            KeyboardToolbarButton.speak.rawValue: 1,
+            KeyboardToolbarButton.microphone.rawValue: 8,
+        ])
+
+        let layout = KeyboardToolbarLayoutStorage.layout(fromRawValue: saved, isLeftHanded: false)
+
+        #expect(layout.microphoneStyle == .largeCircle)
+        #expect(layout.startSpaces == [.settings: 0, .speak: 1, .microphone: 8])
+    }
+
+    @Test func unknownMicrophoneStyleFallsBackToLargeCircle() {
+        let saved = #"{"microphoneStyle":"futureShape","startSpaces":{"microphone":8,"settings":0}}"#
+
+        let layout = KeyboardToolbarLayoutStorage.layout(fromRawValue: saved, isLeftHanded: false)
+
+        #expect(layout.microphoneStyle == .largeCircle)
+        #expect(layout.startSpaces == [.settings: 0, .microphone: 8])
     }
 
     @Test func aButtonThisVersionDoesNotKnowIsLeftOutAndItsSpaceIsEmpty() throws {

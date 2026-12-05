@@ -673,6 +673,41 @@
         }
       }
     },
+    "Button Style" : {
+      "comment" : "Title of the card on the Toolbar screen, shown when the Microphone button is selected, that chooses the microphone button's shape and size.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tastenstil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilo del botón"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilo del botón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Style du bouton"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Style du bouton"
+          }
+        }
+      }
+    },
     "Caps Lock" : {
       "comment" : "Name of the keyboard toolbar button that puts dictation in all capitals, shown on the Toolbar screen and in the Add a Button gallery. Use the term the system keyboard uses in this language.",
       "localizations" : {
@@ -1019,6 +1054,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "KeyVox Speak est encore en cours de démarrage. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Large Circle" : {
+      "comment" : "VoiceOver name of the two-space round microphone button style in the Button Style card on the Toolbar screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Großer Kreis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo grande"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle"
+          }
+        }
+      }
+    },
+    "Large Circle needs two empty spaces side by side." : {
+      "comment" : "Message in the Button Style card on the Toolbar screen when the two-space Large Circle microphone style does not fit on the keyboard toolbar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Großer Kreis“ braucht zwei freie Plätze nebeneinander."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Círculo grande” necesita dos espacios vacíos contiguos."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Círculo grande” necesita dos espacios vacíos contiguos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle a besoin de deux emplacements vides côte à côte."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle a besoin de deux emplacements vides côte à côte."
           }
         }
       }
@@ -2143,6 +2248,41 @@
         }
       }
     },
+    "Small Circle" : {
+      "comment" : "VoiceOver name of the one-space round microphone button style in the Button Style card on the Toolbar screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kleiner Kreis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo pequeño"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo pequeño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Petit cercle"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Petit cercle"
+          }
+        }
+      }
+    },
     "Speak in KeyVox" : {
       "comment" : "Title of the KeyVox tile in the Shortcuts app and the Action Button's shortcut list that opens KeyVox and reads the copied text aloud there. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -2213,37 +2353,72 @@
         }
       }
     },
-    "Starts and stops dictation. While Speak reads aloud, pauses and resumes it. Takes two spaces." : {
-      "comment" : "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English. A space is one of the toolbar's equal positions; this button is two of them wide.",
+    "Square" : {
+      "comment" : "VoiceOver name of the one-space square microphone button style in the Button Style card on the Toolbar screen.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Startet und beendet das Diktieren. Pausiert Speak beim Vorlesen und setzt es fort. Belegt zwei Plätze."
+            "value" : "Quadrat"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Inicia y detiene el dictado. Mientras Speak lee en voz alta, pausa y reanuda la lectura. Ocupa dos espacios."
+            "value" : "Cuadrado"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Inicia y detiene el dictado. Mientras Speak lee en voz alta, pausa y reanuda la lectura. Ocupa dos espacios."
+            "value" : "Cuadrado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Démarre et arrête la dictée. Pendant que Speak lit à voix haute, met la lecture en pause et la reprend. Occupe deux emplacements."
+            "value" : "Carré"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Démarre et arrête la dictée. Pendant que Speak lit à voix haute, met la lecture en pause et la reprend. Occupe deux emplacements."
+            "value" : "Carré"
+          }
+        }
+      }
+    },
+    "Starts and stops dictation. While Speak reads aloud, pauses and resumes it." : {
+      "comment" : "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Startet und beendet das Diktieren. Pausiert Speak beim Vorlesen und setzt es fort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inicia y detiene el dictado. Mientras Speak lee en voz alta, pausa y reanuda la lectura."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inicia y detiene el dictado. Mientras Speak lee en voz alta, pausa y reanuda la lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarre et arrête la dictée. Pendant que Speak lit à voix haute, met la lecture en pause et la reprend."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarre et arrête la dictée. Pendant que Speak lit à voix haute, met la lecture en pause et la reprend."
           }
         }
       }
@@ -19281,7 +19456,6 @@
         }
       }
     }
-
   },
   "version" : "1.0"
 }

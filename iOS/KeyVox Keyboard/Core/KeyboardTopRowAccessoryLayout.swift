@@ -47,9 +47,12 @@ extension KeyboardLayoutGeometry {
         private var vibesButtonPortraitHeight: CGFloat = 0
         private var logoBarCenterXConstraint: NSLayoutConstraint?
         private var logoBarVerticalConstraint: NSLayoutConstraint?
+        private var logoBarWidthConstraint: NSLayoutConstraint?
+        private var logoBarHeightConstraints: [NSLayoutConstraint] = []
         private weak var logoLeadingReferenceView: UIView?
         private var logoBarUsesLandscapeVerticalPosition = false
         private var logoBarUsesCapsLockVerticalPosition = false
+        private var logoBarMicrophoneStyle: KeyboardToolbarMicrophoneStyle?
 
         private struct SingleKeyAccessory {
             let id: KeyboardToolbarButton
@@ -340,53 +343,106 @@ extension KeyboardLayoutGeometry {
                 return
             }
 
-            // Shrinks under Display Zoom by the same amount as the keys.
-            (logoBarView as? KeyboardLogoBarView)?.applyToolbarDiameter(
-                (isLandscape
-                    ? KeyboardLogoBarView.landscapeToolbarDiameter
-                    : KeyboardLogoBarView.toolbarDiameter) * displayZoom.sizeScale
-            )
+            let style = slotPlan.microphoneStyle
+            let typedLogoBarView = logoBarView as? KeyboardLogoBarView
+            let diameter = (isLandscape
+                ? KeyboardLogoBarView.landscapeToolbarDiameter
+                : KeyboardLogoBarView.toolbarDiameter) * displayZoom.sizeScale
             let usesCapsLockVerticalPosition = !isLandscape && capsLockButton != nil
             let shouldRefreshLogoConstraints =
                 logoLeadingReferenceView !== currentLogoLeadingReferenceView
                 || logoBarUsesLandscapeVerticalPosition != isLandscape
                 || logoBarUsesCapsLockVerticalPosition != usesCapsLockVerticalPosition
+                || logoBarMicrophoneStyle != style
 
             if shouldRefreshLogoConstraints {
                 NSLayoutConstraint.deactivate([
                     logoBarCenterXConstraint,
                     logoBarVerticalConstraint,
-                ].compactMap { $0 })
+                    logoBarWidthConstraint,
+                ].compactMap { $0 } + logoBarHeightConstraints)
 
-                logoBarCenterXConstraint = logoBarView.centerXAnchor.constraint(
-                    equalTo: currentLogoLeadingReferenceView.trailingAnchor,
-                    constant: KeyboardStyle.keySpacing / 2
-                )
-                if isLandscape {
-                    logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
-                        equalTo: currentLogoLeadingReferenceView.topAnchor,
-                        constant: -KeyboardStyle.keyboardRowSpacing
-                    )
-                } else if let capsLockButton {
-                    // Level with the caps lock button, which keeps its place while hidden;
-                    // the Vibes button beside it loses its constraints when hidden.
-                    logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
-                        equalTo: capsLockButton.bottomAnchor
-                    )
-                } else {
-                    logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
-                        equalTo: currentLogoLeadingReferenceView.topAnchor,
-                        constant: -(KeyboardStyle.keyboardRowSpacing + 10)
-                    )
+                logoBarWidthConstraint = nil
+                logoBarHeightConstraints = []
+
+                // Change the style after removing the old size constraints so the large circle's
+                // fixed size never coexists with one-space constraints, and before activating new
+                // one-space constraints so the fixed size is deactivated first.
+                typedLogoBarView?.microphoneStyle = style
+                if style == .largeCircle {
+                    // Shrinks under Display Zoom by the same amount as the keys.
+                    typedLogoBarView?.applyToolbarDiameter(diameter)
                 }
+
+                if style == .largeCircle {
+                    logoBarCenterXConstraint = logoBarView.centerXAnchor.constraint(
+                        equalTo: currentLogoLeadingReferenceView.trailingAnchor,
+                        constant: KeyboardStyle.keySpacing / 2
+                    )
+                    if isLandscape {
+                        logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
+                            equalTo: currentLogoLeadingReferenceView.topAnchor,
+                            constant: -KeyboardStyle.keyboardRowSpacing
+                        )
+                    } else if let capsLockButton {
+                        // Level with the caps lock button, which keeps its place while hidden;
+                        // the Vibes button beside it loses its constraints when hidden.
+                        logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
+                            equalTo: capsLockButton.bottomAnchor
+                        )
+                    } else {
+                        logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
+                            equalTo: currentLogoLeadingReferenceView.topAnchor,
+                            constant: -(KeyboardStyle.keyboardRowSpacing + 10)
+                        )
+                    }
+                } else {
+                    logoBarCenterXConstraint = logoBarView.centerXAnchor.constraint(
+                        equalTo: currentLogoLeadingReferenceView.centerXAnchor
+                    )
+                    logoBarWidthConstraint = logoBarView.widthAnchor.constraint(
+                        equalTo: currentLogoLeadingReferenceView.widthAnchor
+                    )
+                    if isLandscape {
+                        logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
+                            equalTo: currentLogoLeadingReferenceView.topAnchor,
+                            constant: -KeyboardStyle.keyboardRowSpacing
+                        )
+                        logoBarHeightConstraints = [
+                            logoBarView.heightAnchor.constraint(equalTo: currentLogoLeadingReferenceView.heightAnchor)
+                        ]
+                    } else if let capsLockButton {
+                        logoBarVerticalConstraint = logoBarView.centerYAnchor.constraint(
+                            equalTo: capsLockButton.centerYAnchor
+                        )
+                        logoBarHeightConstraints = [
+                            logoBarView.heightAnchor.constraint(equalTo: capsLockButton.heightAnchor)
+                        ]
+                    } else {
+                        logoBarVerticalConstraint = logoBarView.bottomAnchor.constraint(
+                            equalTo: currentLogoLeadingReferenceView.topAnchor,
+                            constant: -KeyboardStyle.keyboardRowSpacing
+                        )
+                        logoBarHeightConstraints = portraitHeightConstraints(
+                            for: logoBarView,
+                            referenceView: currentLogoLeadingReferenceView
+                        )
+                    }
+                }
+
                 logoLeadingReferenceView = currentLogoLeadingReferenceView
                 logoBarUsesLandscapeVerticalPosition = isLandscape
                 logoBarUsesCapsLockVerticalPosition = usesCapsLockVerticalPosition
+                logoBarMicrophoneStyle = style
 
                 NSLayoutConstraint.activate([
-                    logoBarCenterXConstraint!,
-                    logoBarVerticalConstraint!,
-                ])
+                    logoBarCenterXConstraint,
+                    logoBarVerticalConstraint,
+                    logoBarWidthConstraint,
+                ].compactMap { $0 } + logoBarHeightConstraints)
+            } else if style == .largeCircle {
+                // Shrinks under Display Zoom by the same amount as the keys.
+                typedLogoBarView?.applyToolbarDiameter(diameter)
             }
         }
 

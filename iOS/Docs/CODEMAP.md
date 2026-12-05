@@ -545,6 +545,7 @@ iOS/
 │   │   │   ├── KeyboardToolbarLook.swift
 │   │   │   ├── KeyboardToolbarMagnifiedKey.swift
 │   │   │   ├── KeyboardToolbarMicrophoneFace.swift
+│   │   │   ├── KeyboardToolbarMicrophoneStyleRow.swift
 │   │   │   ├── KeyboardToolbarMiniature.swift
 │   │   │   ├── KeyboardToolbarMotion.swift
 │   │   │   ├── KeyboardToolbarMoveRow.swift
@@ -2138,17 +2139,17 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesCard.swift`
   - The Languages card of the keyboard's Languages settings: the typing language by name when there is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen` full screen, and a description under them saying that choosing more than one lets the user switch between them from the keyboard anytime.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarButton.swift`
-  - The buttons the keyboard's toolbar offers, the microphone among them, in catalog order, each saved by its raw value, with how many spaces it takes and whether it is required. Shared by the containing app and the keyboard extension.
+  - The microphone's three button styles (`KeyboardToolbarMicrophoneStyle`: Large Circle at two spaces as the default, Small Circle at one space, and Square at one space) and the buttons the keyboard's toolbar offers, the microphone among them, in catalog order, each saved by its raw value, with how many spaces it takes for a given microphone style and whether it is required. Shared by the containing app and the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarLayout.swift`, `KeyboardToolbarLayout+Moves.swift`, and `KeyboardToolbarLayout+Placement.swift`
-  - The toolbar layout: the space each button starts in, counted from the left, its rules (Settings and the microphone present, every button inside the ten spaces, no shared space), the default layout, and the starting layout, mirrored for the left-handed number pad. `+Moves` owns where a button may move by dragging or one step at a time, trades included; `+Placement` owns putting a button into an empty space, removing one, and replacing one. Shared by the containing app and the keyboard extension.
+  - The toolbar layout: the space each button starts in, counted from the left, its `microphoneStyle` (defaulting to Large Circle), its rules (Settings and the microphone present, every button inside the ten spaces, no shared space), the default layout, the starting layout mirrored for the left-handed number pad, and `settingMicrophoneStyle(_:)` (keeping buttons in place on same-width switches, anchoring to the nearer edge when shrinking, and sliding buttons toward the nearest empty space when switching to Large Circle). `+Moves` owns where a button may move by dragging or one step at a time, trades included; `+Placement` owns putting a button into an empty space, removing one, and replacing one. Shared by the containing app and the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift`
-  - How a layout is saved in the App Group defaults and in iCloud, and how a saved layout is read: an unknown button left out, the starting layout for nothing saved or a layout that breaks the rules. Shared by the containing app and the keyboard extension.
+  - How a layout (its start spaces and microphone style) is saved in the App Group defaults and in iCloud, and how a saved layout is read: legacy start-spaces dictionaries and unknown microphone styles default to Large Circle, an unknown button is left out, and nothing saved or a layout that breaks the rules gives the starting layout. Shared by the containing app and the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarButton+Catalog.swift` and `KeyboardToolbarButtonGroup.swift`
-  - The containing app's catalog of each toolbar button's name, icon, description, gallery group, and search words, the buttons the gallery offers (every one that can leave the toolbar), and the gallery's groups in display order.
+  - The containing app's catalog of each toolbar button's name, icon, description, gallery group, and search words, the VoiceOver names of the three microphone button styles, the buttons the gallery offers (every one that can leave the toolbar), and the gallery's groups in display order.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGallerySearch.swift`
   - The button gallery's search: which of the buttons it offers match the typed text and in what order.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarEditor.swift`, `KeyboardToolbarMessage.swift`, `KeyboardToolbarEffects.swift`, and `KeyboardToolbarDrop.swift`
-  - The Toolbar screen's state owner: the layout shown, selection, the panel's message, the gallery and its highlighted space, replacing, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
+  - The Toolbar screen's state owner: the layout shown, selection, microphone style changes, the panel's message, the gallery and its highlighted space, replacing, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
   - The top letter row of a bundled letter layout, read from the keyboard extension's copy of the typing data through `LetterKeyLayoutFile`.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarScreen.swift`
@@ -2156,15 +2157,15 @@ Packages/
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPreview.swift`, `KeyboardToolbarPreviewRow.swift`, `KeyboardToolbarDragGesture.swift`, `KeyboardToolbarLetterRow.swift`, and `KeyboardToolbarRowGeometry.swift`
   - The picture of the user's toolbar that is the editor: the tray, the interactive row of buttons, the microphone among them, and empty spaces with their taps, drags, and VoiceOver actions, the sideways slide that lifts a button while a slide up or down scrolls the page, the dimmed top letter row of the user's keyboard, and the row's column geometry.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarKeyFace.swift`, `KeyboardToolbarMicrophoneFace.swift`, `KeyboardToolbarEmptySpace.swift`, `KeyboardToolbarMagnifiedKey.swift`, `KeyboardToolbarButtonEffects.swift`, and `KeyboardToolbarPlacement.swift`
-  - The pieces the pictures are drawn from: a button as its real key, the microphone as its round button, an empty or targeted space, the lifted key, the shake, nudge, pulse, and glow, and placing a view at a frame.
+  - The pieces the pictures are drawn from: a button as its real key, the microphone in its chosen button style (Large Circle, Small Circle, or Square), an empty or targeted space, the lifted key, the shake, nudge, pulse, and glow, and placing a view at a frame.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarLook.swift`, `KeyboardToolbarPicture.swift`, `KeyboardPhoneAppearanceReader.swift`, and `KeyboardToolbarMotion.swift`
   - The keyboard's colors for a theme and appearance, resolved from the keyboard's own `KeyboardStyle`; what a picture of the toolbar is drawn from; the phone's own light or dark appearance, read from the screen because the app's screens are always dark; and the screen's animations with their Reduce Motion forms.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPanel.swift`
-  - The text and actions under the preview for the current state, its text always in full, with the selected button's Move row and Remove button or the lock line of a button that always stays, and the icon, name, and description summary of a button that the gallery's details share.
-- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarMoveRow.swift`, `KeyboardToolbarRemoveButton.swift`, and `KeyboardToolbarRestingGuide.swift`
-  - The panel's pieces: the Move row with its hint and joined left and right arrow pill, the full-width red-tinted Remove button, and the resting guidance with its arrows badge.
+  - The text and actions under the preview for the current state, its text always in full, with the microphone's Button Style card when the microphone is selected, the selected button's Move row and Remove button or the lock line of a button that always stays, and the icon, name, and description summary of a button that the gallery's details share.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarMicrophoneStyleRow.swift`, `KeyboardToolbarMoveRow.swift`, `KeyboardToolbarRemoveButton.swift`, and `KeyboardToolbarRestingGuide.swift`
+  - The panel's pieces: the Button Style card for the microphone (Large Circle, Small Circle, and Square drawn as the real button, dimming Large Circle with an inline warning when no space is empty), the Move row with its hint and joined left and right arrow pill, the full-width red-tinted Remove button, and the resting guidance with its arrows badge.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCard.swift`, `KeyboardToolbarMiniature.swift`, and `KeyboardToolbarAddButtonCard.swift`
-  - The Toolbar card of Keyboard settings with its small picture of the current toolbar, and the Toolbar screen's Add a Button card.
+  - The Toolbar card of Keyboard settings with its small picture of the current toolbar (reflecting the microphone's chosen style), and the Toolbar screen's Add a Button card.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarGallerySheet.swift`, `KeyboardToolbarGalleryGrid.swift`, `KeyboardToolbarGalleryRows.swift`, `KeyboardToolbarGalleryTile.swift`, `KeyboardToolbarGalleryDetails.swift`, `KeyboardToolbarGalleryChips.swift`, and `KeyboardToolbarGallerySearchField.swift`
   - The Add a Button sheet: its two heights, header, hint, search field, and group chips over the grid of tiles, the grid's columns and rows for a width and text size, a tile drawn as its real key, and the details that open under a tile's row with Add to Toolbar or Move Here.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCopy.swift`
@@ -2446,14 +2447,14 @@ Packages/
 - `KeyVox Keyboard/Core/KeyboardSymbolLayout.swift`
   - Defines the letter page (its letter rows from `KeyboardLetterRows`), the number and alternate symbol pages, and the number pad page, whether a page shows the toolbar (`showsToolbar`, every page but the number pad) and keeps the toolbar's row (`keepsToolbarRow`, also while the emoji page or search is open), the key kinds, whether a key edits the text, and their titles, symbols, and accessibility labels, the Compact Keys rows, the emoji search's bottom row, the field's bottom row and return key look, and the bottom-row variants without the emoji key or with the globe key.
 - `KeyVox Keyboard/Core/KeyboardToolbarSlotPlan.swift`
-  - Which of the ten top-row slots each toolbar button takes for the user's toolbar layout: each one-space button's slot, the two slots Vibes spans, the microphone's first slot, and the slot Settings and Cancel share; a button off the toolbar has none.
+  - Which of the ten top-row slots each toolbar button takes for the user's toolbar layout: each one-space accessory button's slot, the two slots Vibes spans, the microphone's style and leading and trailing slots (equal for one-space styles), and the slot Settings and Cancel share; a button off the toolbar has none.
 - `KeyVox Keyboard/Core/KeyboardTopRowAccessoryLayout.swift`
   - Owns top-row accessory alignment driven from the measured key grid, putting each button over the slots `KeyboardToolbarSlotPlan` gives it.
   - Keeps the Settings slot stable by showing Settings while idle and the existing Cancel control while recording, transcribing, or playing speech.
   - In the default layout, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area; a customized layout puts each button, the logo bar included, over its own slots.
   - Without the Vibes feature available, or with Vibes off the toolbar, hides the Vibes key while every other top-row accessory keeps its own slots. Missing local Vibes AI readiness gates cycling but does not hide the key.
   - Gives portrait single-key accessories a height that resolves in Auto Layout to the smaller of the reference key's width and the standard button size, so the height never depends on a width read before the key grid lays out.
-  - Sizes the logo bar to its portrait or landscape diameter shrunk by the Display Zoom size scale, as the keys shrink.
+  - In Large Circle, centers the logo bar across its two slots at its portrait or landscape diameter shrunk by the Display Zoom size scale, as the keys shrink; in Small Circle and Square, constrains it over its one slot to match a single-key toolbar button's width and height.
 - `KeyVox Keyboard/Views/KeyboardRootView.swift`
   - Stable keyboard chrome and key grid.
   - Hosts the branded toolbar row and the shared warning overlay for dictation model, Full Access, and microphone permission warnings.
@@ -2477,7 +2478,7 @@ Packages/
   - Reusable top-row settings icon key for keyboard controls backed by containing-app settings or containing-app shortcuts.
   - Uses normal key styling and indicates enabled state through icon tint instead of a permanently pressed visual state.
 - `KeyVox Keyboard/Views/Components/KeyboardLogoBarView.swift`
-  - Proprietary keyboard logo-bar rendering and animation surface protected by the KeyVox branding license.
+  - Proprietary keyboard logo-bar rendering and animation surface protected by the KeyVox branding license, drawing the microphone in its chosen `KeyboardToolbarMicrophoneStyle` (circle or key-cornered rounded square, with speaking progress sweeping clockwise from 12 o'clock).
   - Intentionally limited to visual drawing, layout, and animation behavior only.
 - `KeyVox Keyboard/Core/Transport/KeyboardTransportDisplayState.swift`
   - Non-visual keyboard logo transport state, accessibility labels, and playback/dictation presentation inputs kept separate from the proprietary logo-bar rendering file.

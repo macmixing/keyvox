@@ -137,7 +137,7 @@ struct KeyboardToolbarPreviewRow: View {
             if let columns = shown.spaces(of: button) {
                 let isSelected = editor.selection == button
                 let isReplaceable = editor.isReplacing && button.isRequired == false
-                KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe)
+                KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe, microphoneStyle: shown.microphoneStyle)
                     .overlay {
                         if isSelected {
                             RoundedRectangle(cornerRadius: KeyboardStyle.keyCornerRadius + 1.5)
@@ -245,9 +245,10 @@ struct KeyboardToolbarPreviewRow: View {
         if location.y > Self.height + trayDepthBelowRow + Self.removalDistance {
             return .belowTray
         }
-        let rawSpace: Int? = if button.spaceCount > 1 {
+        let span = editor.layout.spaceCount(of: button)
+        let rawSpace: Int? = if span > 1 {
             // The side-by-side spaces centered under the finger.
-            geometry.leadingColumn(ofSpan: button.spaceCount, centeredAtX: location.x)
+            geometry.leadingColumn(ofSpan: span, centeredAtX: location.x)
         } else {
             geometry.column(atX: location.x)
         }
@@ -284,7 +285,7 @@ struct KeyboardToolbarPreviewRow: View {
     @ViewBuilder
     private func liftedKey(_ geometry: KeyboardToolbarRowGeometry) -> some View {
         if let drag {
-            let size = geometry.frame(ofColumns: 0..<drag.button.spaceCount).size
+            let size = geometry.frame(ofColumns: 0..<editor.layout.spaceCount(of: drag.button)).size
             // Held below the tray, a button that can leave fades and shrinks; one that cannot stays.
             let isLeaving = drag.drop == .belowTray && drag.button.isRequired == false
             let scale: CGFloat = switch drag.phase {
@@ -292,7 +293,13 @@ struct KeyboardToolbarPreviewRow: View {
             case .landing: 1
             case .leaving: 0.5
             }
-            KeyboardToolbarMagnifiedKey(button: drag.button, look: look, vibe: vibe, showsName: drag.phase == .following)
+            KeyboardToolbarMagnifiedKey(
+                button: drag.button,
+                look: look,
+                vibe: vibe,
+                microphoneStyle: editor.layout.microphoneStyle,
+                showsName: drag.phase == .following
+            )
                 .frame(width: size.width, height: size.height)
                 .scaleEffect(scale)
                 .opacity(drag.phase == .leaving ? 0 : (isLeaving ? 0.5 : 1))

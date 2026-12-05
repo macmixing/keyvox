@@ -65,7 +65,7 @@ struct KeyboardToolbarGalleryDetails: View {
 
     /// Whether the two-space button's action is off because it has no two free spaces side by side.
     private func showsNoRoomWarning(isOnToolbar: Bool) -> Bool {
-        guard button.spaceCount > 1 else { return false }
+        guard editor.layout.spaceCount(of: button) > 1 else { return false }
         if isOnToolbar {
             return editor.highlightedSpace != nil && editor.fitsHighlightedSpace(button) == false
         }

@@ -18,6 +18,7 @@ enum KeyboardToolbarCopy {
     static let restingDragHint = String(localized: "Drag any button to move it.", comment: "First line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected.")
     static let restingFullHint = String(localized: "Tap a button to see what it does, nudge it, or remove it.", comment: "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has no empty space. To nudge a button is to move it one space with the arrow buttons.")
     static let restingHint = String(localized: "Tap a button to see what it does or remove it. Tap + to add one.", comment: "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has an empty space. The plus sign is the symbol drawn in each empty space.")
+    static let buttonStyleTitle = String(localized: "Button Style", comment: "Title of the card on the Toolbar screen, shown when the Microphone button is selected, that chooses the microphone button's shape and size.")
     static let moveTitle = String(localized: "Move", comment: "Label of the row on the Toolbar screen that holds the left and right arrow buttons moving the selected keyboard toolbar button.")
     static let moveHint = String(localized: "Tap arrows or drag above", comment: "Hint under the Move label on the Toolbar screen: tap the arrow buttons beside it, or drag the button in the picture of the toolbar above, to move the selected keyboard toolbar button.")
     static let moveLeftTitle = String(localized: "Move Left", comment: "VoiceOver label of the left arrow button on the Toolbar screen, and VoiceOver action, that moves the selected keyboard toolbar button one space to the left.")
@@ -40,6 +41,7 @@ enum KeyboardToolbarCopy {
         String(localized: "\(name) takes two spaces, so it can only trade places with a button beside it.", comment: "Message on the Toolbar screen when the user drops a button over part of a two-space button that is not next to it. The placeholder is the two-space button's name.")
     }
     static let vibesNeedsRoom = String(localized: "Vibes needs two empty spaces side by side.", comment: "Message in the Add a Button gallery when the two-space Vibes button does not fit the chosen place on the keyboard toolbar. Vibes is a KeyVox feature name and stays in English.")
+    static let largeCircleNeedsRoom = String(localized: "Large Circle needs two empty spaces side by side.", comment: "Message in the Button Style card on the Toolbar screen when the two-space Large Circle microphone style does not fit on the keyboard toolbar.")
 
     // MARK: Gallery
 
