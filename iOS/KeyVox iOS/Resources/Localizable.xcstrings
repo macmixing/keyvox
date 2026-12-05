@@ -4515,7 +4515,7 @@
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "OK"
+            "value" : "Listo"
           }
         },
         "fr" : {
@@ -4626,13 +4626,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@"
+            "value" : "Télécharger la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Télécharger la voix de %@"
+            "value" : "Télécharger la voix %@"
           }
         }
       }
@@ -5332,25 +5332,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Descargando %@"
+            "value" : "Descargando la voz %@"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Descargando %@"
+            "value" : "Descargando la voz %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargement de %@"
+            "value" : "Téléchargement de la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Téléchargement de %@"
+            "value" : "Téléchargement de la voix %@"
           }
         }
       }
@@ -7298,25 +7298,25 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Instalando %@"
+            "value" : "Instalando la voz %@"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Instalando %@"
+            "value" : "Instalando la voz %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installation de %@"
+            "value" : "Installation de la voix %@"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Installation de %@"
+            "value" : "Installation de la voix %@"
           }
         }
       }
