@@ -145,7 +145,9 @@ final class KeyboardRootView: UIView {
             displayZoom: displayZoom,
             slotPlan: slotPlan
         )
-        updateSuggestionBarHorizontalConstraints(microphoneLeadingSlot: slotPlan.microphoneLeadingSlot)
+        updateSuggestionBarHorizontalConstraints(
+            microphoneSlots: slotPlan.microphoneLeadingSlot...slotPlan.microphoneTrailingSlot
+        )
     }
 
     /// Spans the top-row slots from the keyboard's edge to the mic, on whichever side of the mic
@@ -153,8 +155,8 @@ final class KeyboardRootView: UIView {
     /// beside the mic and is as wide as four and a half of the split's slots, which makes each of
     /// its three suggestions as wide as one and a half of the split's letter keys; it reaches
     /// toward the empty middle rather than stretching across it.
-    private func updateSuggestionBarHorizontalConstraints(microphoneLeadingSlot: KeyboardTopRowAccessorySlot) {
-        let placement = SuggestionBarPlacement(isSplit: isSplit, microphoneLeadingSlot: microphoneLeadingSlot)
+    private func updateSuggestionBarHorizontalConstraints(microphoneSlots: ClosedRange<KeyboardTopRowAccessorySlot>) {
+        let placement = SuggestionBarPlacement(isSplit: isSplit, microphoneSlots: microphoneSlots)
         guard placement != suggestionBarPlacement,
               let leadingReference = keyGridView.topRowKeyView(for: placement.leadingSlot),
               let trailingReference = keyGridView.topRowKeyView(for: placement.trailingSlot) else {
@@ -195,18 +197,18 @@ final class KeyboardRootView: UIView {
         /// The slot the bar ends at.
         let trailingSlot: KeyboardTopRowAccessorySlot
 
-        init(isSplit: Bool, microphoneLeadingSlot: KeyboardTopRowAccessorySlot) {
-            let microphoneSlots = microphoneLeadingSlot.rawValue...(microphoneLeadingSlot.rawValue + 1)
-            let slotsLeftOfMicrophone = microphoneSlots.lowerBound
-            let slotsRightOfMicrophone = KeyboardTopRowAccessorySlot.allCases.count - 1 - microphoneSlots.upperBound
+        init(isSplit: Bool, microphoneSlots: ClosedRange<KeyboardTopRowAccessorySlot>) {
+            let slotIndices = microphoneSlots.lowerBound.rawValue...microphoneSlots.upperBound.rawValue
+            let slotsLeftOfMicrophone = slotIndices.lowerBound
+            let slotsRightOfMicrophone = KeyboardTopRowAccessorySlot.allCases.count - 1 - slotIndices.upperBound
             self.isSplit = isSplit
             isRightOfMicrophone = slotsRightOfMicrophone > slotsLeftOfMicrophone
             leadingSlot = isRightOfMicrophone
-                ? KeyboardTopRowAccessorySlot(rawValue: microphoneSlots.upperBound + 1) ?? .one
+                ? KeyboardTopRowAccessorySlot(rawValue: slotIndices.upperBound + 1) ?? .one
                 : .one
             trailingSlot = isRightOfMicrophone
                 ? .zero
-                : KeyboardTopRowAccessorySlot(rawValue: microphoneSlots.lowerBound - 1) ?? .zero
+                : KeyboardTopRowAccessorySlot(rawValue: slotIndices.lowerBound - 1) ?? .zero
         }
     }
 
@@ -424,6 +426,7 @@ final class KeyboardRootView: UIView {
         fullAccessWarningContainer.isHidden = !showsToolbarWarning
         fullAccessInfoButton.isHidden = !showsToolbar || !toolbarMode.showsWarningInfoButton
         fullAccessInfoButton.isEnabled = showsToolbar && toolbarMode.showsWarningInfoButton
+        logoBarView.microphoneStyle = toolbarLayout.microphoneStyle
         logoBarView.applyKeyboardState(state)
         logoBarView.isEnabled = showsBrandedToolbar && state.isIndicatorEnabled
 

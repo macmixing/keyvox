@@ -39,12 +39,24 @@ struct KeyboardToolbarSlotPlanTests {
     @Test func buttonsNeverSitOnTheMicrophonesSlots() {
         for isLeftHanded in [false, true] {
             let plan = KeyboardToolbarSlotPlan(layout: .starting(isLeftHanded: isLeftHanded))
-            let microphone = [plan.microphoneLeadingSlot.rawValue, plan.microphoneLeadingSlot.rawValue + 1]
+            let microphone = [plan.microphoneLeadingSlot.rawValue, plan.microphoneTrailingSlot.rawValue]
             let taken = plan.singleKeySlots.values.map(\.rawValue)
                 + [plan.vibesLeadingSlot, plan.vibesTrailingSlot].compactMap { $0?.rawValue }
 
             #expect(Set(taken + microphone).count == KeyboardToolbarLayout.spaceCount)
             #expect(taken.allSatisfy { microphone.contains($0) == false })
+        }
+    }
+
+    @Test func compactMicrophoneStylesTakeOneSlotAndStayOutOfSingleKeySlots() throws {
+        for style in [KeyboardToolbarMicrophoneStyle.smallCircle, .square] {
+            let layout = try #require(KeyboardToolbarLayout.default.settingMicrophoneStyle(style))
+            let plan = KeyboardToolbarSlotPlan(layout: layout)
+
+            #expect(plan.microphoneStyle == style)
+            #expect(plan.microphoneLeadingSlot == .zero)
+            #expect(plan.microphoneTrailingSlot == .zero)
+            #expect(plan.singleKeySlots[.microphone] == nil)
         }
     }
 }
