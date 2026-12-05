@@ -894,7 +894,11 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternDetector.swift`
   - Detects monotonic list markers (digits + locale-aware spoken number cues) with false-positive guards.
   - Splits leading/list/trailing segments to preserve non-list prose around list blocks.
-  - Delegates leading domain-token lowercasing to `WebsiteNormalizer`.
+  - Cleans each item through `ListItemConnectorTrimmer` and capitalizes it through `ListTextCapitalizer`.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListItemConnectorTrimmer.swift`
+  - Removes a joining word left at the start or end of a list item, found by its word role in the dictation language rather than by listed words; text in a language without word roles keeps its edges as spoken.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListTextCapitalizer.swift`
+  - Capitalizes the start of a list item or of multiline text after a list, delegating leading domain-token lowercasing to `WebsiteNormalizer` and keeping a first word with stylized capitals as spelled.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternMarkerParser.swift`
   - Parses spoken/typed marker tokens into canonical marker metadata used by list detection.
   - Handles markers attached to domains, spoken `to` as list marker 2 in email-list shapes, and time-component false-positive suppression.
@@ -903,14 +907,17 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternRunSelector.swift`
   - Selects best monotonic list run and enforces confidence guards before formatting.
   - Treats one word repeated before every marker in the run as a label: the spoken number-label word is removed with its markers, and any other repeated label leaves the dictation unformatted.
+  - Limits how many sentences may sit between adjacent markers, except between markers that each open a sentence and are followed by their delimiter; word and character limits apply to every pair.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternTrailingSplitter.swift`
   - Splits trailing prose off list items while preserving valid list item content.
   - Uses scored deterministic split candidates with email-boundary-aware preference.
+  - Ends the last item only at a sentence end, a paragraph break, a comma followed by a new sentence, or after an email address; no transition words are listed, so unpunctuated speech after the last marker stays in the item.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternMarker.swift`
   - Shared marker model for parser/detector/run-selection helpers.
   - `labelStart` records where a marker's spoken label begins so the detector ends each item before the next label; `ListPatternMarkerBounds` owns the shared preceding-word lookup.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListRenderer.swift`
   - Renders detected lists as multiline (`1. ...`) or single-line inline (`1. ...; 2. ...`) based on target context.
+  - Capitalizes multiline text after the list, which begins its own paragraph, and leaves inline text after the list as spoken.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListFormattingTypes.swift`
   - Shared types for list render mode and detected list segments/items.
 - `Tools/Pronunciation/build_lexicon.sh`
