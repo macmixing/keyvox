@@ -197,3 +197,22 @@ cd Tools/KeyVoxSwipeModel
 <data-dir>/venv/bin/python train.py <data-dir> <run> --extra
 <data-dir>/venv/bin/python evaluate.py <data-dir> <run> <unigrams.tsv> --split val
 ```
+
+## Speak Voices
+
+### `KeyVoxVoiceCreation/`
+
+Swift command-line tool that makes a KeyVox Speak voice from a recording of a person speaking:
+it finds the passages in the recording, encodes a 10-second clip into the voice prompt file the
+app downloads, and speaks text with it through the app's own Speak runtime so the voice can be
+heard before it ships. It downloads the engine and voice encoder from `KeyVoxTTS`'s
+`PocketTTSModelSource`, the list the app installs from.
+[`KeyVoxVoiceCreation/README.md`](KeyVoxVoiceCreation/README.md) documents recording and every
+step.
+
+```bash
+cd Tools/KeyVoxVoiceCreation
+swift run KeyVoxVoiceCreation takes <recording>
+swift run KeyVoxVoiceCreation make <recording> --start <seconds> --out <folder>
+swift run KeyVoxVoiceCreation speak <folder>/audio_prompt.bin --out <folder>/preview.wav
+```

@@ -1,0 +1,36 @@
+import Foundation
+import KeyVoxTTS
+
+/// Speaks text with a new voice prompt through the same Speak runtime the app uses, before the
+/// voice has a place in the app. The runtime only speaks the voices it knows, so the preview sets
+/// up its own engine folder in which a known voice's slot holds the new prompt.
+enum VoicePreviewSpeaker {
+    static let defaultText = "Here is how this voice sounds reading something you copied. It should sound clear and natural, with the same warmth and pace as the recording it came from."
+
+    /// The voice slot whose prompt file the preview replaces in its own folder.
+    private static let previewSlot = KeyVoxTTSVoice.alba
+    /// The same seed every time, so previews of different takes differ only by the voice.
+    private static let seed: UInt64 = 1
+
+    static func speak(text: String, promptURL: URL, engineDirectoryURL: URL) async throws -> [Float] {
+        let previewRootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KeyVoxVoicePreview-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: previewRootURL) }
+
+        let layout = KeyVoxTTSAssetLayout(rootDirectoryURL: previewRootURL)
+        let slotDirectoryURL = layout.voiceDirectoryURL.appendingPathComponent(previewSlot.rawValue, isDirectory: true)
+        try FileManager.default.createDirectory(at: slotDirectoryURL, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: layout.modelDirectoryURL, withDestinationURL: engineDirectoryURL)
+        try FileManager.default.copyItem(
+            at: promptURL,
+            to: slotDirectoryURL.appendingPathComponent(VoicePromptFile.fileName, isDirectory: false)
+        )
+
+        let runtime = KeyVoxPocketTTSRuntime(assetLayout: layout, loadsBackgroundSafeModels: false)
+        var samples: [Float] = []
+        for try await frame in try await runtime.synthesizeStreaming(text: text, voice: previewSlot, seed: seed) {
+            samples.append(contentsOf: frame.samples)
+        }
+        return samples
+    }
+}
