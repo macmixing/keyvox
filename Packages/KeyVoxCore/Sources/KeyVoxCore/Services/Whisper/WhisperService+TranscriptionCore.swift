@@ -143,12 +143,16 @@ extension WhisperService {
 
                     if let speechSegments = voiceActivityAnalysis?.speechSegments {
                         let additionalPaddingMilliseconds = 130
-                        let ranges = speechRangePlanner.ranges(
+                        let plannedRanges = speechRangePlanner.planRanges(
                             for: chunk,
                             speechSegments: speechSegments,
                             audioFrameCount: audioFrames.count,
-                            additionalPaddingMilliseconds: additionalPaddingMilliseconds
+                            additionalPaddingMilliseconds: additionalPaddingMilliseconds,
+                            speechPaddingMilliseconds: Int(
+                                VoiceActivityConfiguration.standard.speechPaddingMilliseconds
+                            )
                         )
+                        let ranges = plannedRanges.ranges
                         selectedSpeechRanges = ranges
 
                         guard !ranges.isEmpty else {
@@ -174,9 +178,7 @@ extension WhisperService {
                             ranges: ranges,
                             maximumInterRangeSilenceMilliseconds: 300
                         )
-                        trailingPaddingMilliseconds = Int(
-                            VoiceActivityConfiguration.standard.speechPaddingMilliseconds
-                        ) + additionalPaddingMilliseconds
+                        trailingPaddingMilliseconds = plannedRanges.trailingPaddingMilliseconds
                         vadSelectedFrameCount += chunkFrames.count
                     } else {
                         selectedSpeechRanges = nil

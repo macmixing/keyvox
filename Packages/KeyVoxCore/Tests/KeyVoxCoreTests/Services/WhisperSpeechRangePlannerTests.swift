@@ -142,4 +142,75 @@ final class WhisperSpeechRangePlannerTests: LinguisticAnalyzerTestCase {
 
         XCTAssertTrue(compacted.isEmpty)
     }
+
+    func testPlanRangesTracksFullTrailingPaddingWhenUnclipped() {
+        let chunk = AudioParagraphChunker.Chunk(startFrame: 0, endFrame: 80_000)
+        let segments = [VoiceActivitySegment(startTime: 50, endTime: 450)] // 0.50s..4.50s inside 5.00s
+
+        let planned = planner.planRanges(
+            for: chunk,
+            speechSegments: segments,
+            audioFrameCount: 80_000,
+            additionalPaddingMilliseconds: 130,
+            speechPaddingMilliseconds: 30
+        )
+
+        XCTAssertEqual(planned.trailingPaddingMilliseconds, 160)
+    }
+
+    func testPlanRangesTracksPartialAdditionalPaddingWhenClippedAtEnd() {
+        let chunk = AudioParagraphChunker.Chunk(startFrame: 0, endFrame: 80_000)
+        // Ends at 4.95s (50ms before 5.00s recording end): full 30ms VAD pad + 50ms retained planner pad.
+        let segments = [VoiceActivitySegment(startTime: 50, endTime: 495)]
+
+        let planned = planner.planRanges(
+            for: chunk,
+            speechSegments: segments,
+            audioFrameCount: 80_000,
+            additionalPaddingMilliseconds: 130,
+            speechPaddingMilliseconds: 30
+        )
+
+        XCTAssertEqual(planned.trailingPaddingMilliseconds, 80)
+    }
+
+    func testPlanRangesReportsZeroTrailingPaddingWhenSpeechHitsRecordingEnd() {
+        let chunk = AudioParagraphChunker.Chunk(startFrame: 0, endFrame: 80_000)
+        // Speech runs right to 5.00s recording end: both planner and VAD pads may be clipped.
+        let segments = [VoiceActivitySegment(startTime: 50, endTime: 500)]
+
+        let planned = planner.planRanges(
+            for: chunk,
+            speechSegments: segments,
+            audioFrameCount: 80_000,
+            additionalPaddingMilliseconds: 130,
+            speechPaddingMilliseconds: 30
+        )
+
+        XCTAssertEqual(planned.trailingPaddingMilliseconds, 0)
+    }
+
+    func testPlanRangesTracksClippedChunkBoundaryTrailingPadding() {
+        let chunk = AudioParagraphChunker.Chunk(startFrame: 0, endFrame: 48_000) // 0.00s..3.00s
+
+        // Speech continues well past chunk boundary (ends at 4.00s inside 5.00s audio): 0ms retained in chunk.
+        let midSpeechSplit = planner.planRanges(
+            for: chunk,
+            speechSegments: [VoiceActivitySegment(startTime: 100, endTime: 400)],
+            audioFrameCount: 80_000,
+            additionalPaddingMilliseconds: 130,
+            speechPaddingMilliseconds: 30
+        )
+        XCTAssertEqual(midSpeechSplit.trailingPaddingMilliseconds, 0)
+
+        // Segment extends 10ms past chunk boundary (ends at 3.01s inside 5.00s audio): 20ms of 30ms VAD pad inside chunk.
+        let partialVadOverlap = planner.planRanges(
+            for: chunk,
+            speechSegments: [VoiceActivitySegment(startTime: 100, endTime: 301)],
+            audioFrameCount: 80_000,
+            additionalPaddingMilliseconds: 130,
+            speechPaddingMilliseconds: 30
+        )
+        XCTAssertEqual(partialVadOverlap.trailingPaddingMilliseconds, 20)
+    }
 }

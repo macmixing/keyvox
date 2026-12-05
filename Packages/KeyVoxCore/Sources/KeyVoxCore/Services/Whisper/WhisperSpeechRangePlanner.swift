@@ -11,6 +11,11 @@ struct WhisperSpeechRangePlanner: Sendable {
         }
     }
 
+    struct PlannedRanges: Equatable, Sendable {
+        let ranges: [FrameRange]
+        let trailingPaddingMilliseconds: Int
+    }
+
     private let sampleRate: Double
 
     init(sampleRate: Double = 16_000) {
@@ -23,36 +28,97 @@ struct WhisperSpeechRangePlanner: Sendable {
         audioFrameCount: Int,
         additionalPaddingMilliseconds: Int = 0
     ) -> [FrameRange] {
-        guard audioFrameCount > 0 else { return [] }
+        planRanges(
+            for: chunk,
+            speechSegments: speechSegments,
+            audioFrameCount: audioFrameCount,
+            additionalPaddingMilliseconds: additionalPaddingMilliseconds
+        ).ranges
+    }
+
+    func planRanges(
+        for chunk: AudioParagraphChunker.Chunk,
+        speechSegments: [VoiceActivitySegment],
+        audioFrameCount: Int,
+        additionalPaddingMilliseconds: Int = 0,
+        speechPaddingMilliseconds: Int = 0
+    ) -> PlannedRanges {
+        guard audioFrameCount > 0 else {
+            return PlannedRanges(ranges: [], trailingPaddingMilliseconds: 0)
+        }
 
         let chunkStartFrame = max(0, min(chunk.startFrame, audioFrameCount))
         let chunkEndFrame = max(chunkStartFrame, min(chunk.endFrame, audioFrameCount))
-        guard chunkEndFrame > chunkStartFrame else { return [] }
+        guard chunkEndFrame > chunkStartFrame else {
+            return PlannedRanges(ranges: [], trailingPaddingMilliseconds: 0)
+        }
 
         let paddingFrames = max(
             0,
             Int((Double(additionalPaddingMilliseconds) / 1_000.0 * sampleRate).rounded())
         )
+        let vadPaddingFrames = max(
+            0,
+            Int((Double(speechPaddingMilliseconds) / 1_000.0 * sampleRate).rounded())
+        )
 
-        let clippedRanges = speechSegments.compactMap { segment -> FrameRange? in
+        var clippedRanges: [FrameRange] = []
+        var lastOverlappingSegment: (startFrame: Int, endFrame: Int)?
+
+        for segment in speechSegments {
             guard let segmentStartFrame = frameIndex(forCentiseconds: segment.startTime),
                   let segmentEndFrame = frameIndex(forCentiseconds: segment.endTime) else {
-                return nil
+                continue
             }
 
             // Only include segments that actually overlap the chunk before padding expansion.
             guard min(chunkEndFrame, segmentEndFrame) > max(chunkStartFrame, segmentStartFrame) else {
-                return nil
+                continue
             }
 
             let startFrame = max(chunkStartFrame, segmentStartFrame - paddingFrames)
             let endFrame = min(chunkEndFrame, segmentEndFrame + paddingFrames)
-            guard endFrame > startFrame else { return nil }
+            guard endFrame > startFrame else { continue }
 
-            return FrameRange(startFrame: startFrame, endFrame: endFrame)
+            clippedRanges.append(FrameRange(startFrame: startFrame, endFrame: endFrame))
+            if let currentLast = lastOverlappingSegment {
+                if segmentEndFrame > currentLast.endFrame ||
+                    (segmentEndFrame == currentLast.endFrame && segmentStartFrame > currentLast.startFrame) {
+                    lastOverlappingSegment = (segmentStartFrame, segmentEndFrame)
+                }
+            } else {
+                lastOverlappingSegment = (segmentStartFrame, segmentEndFrame)
+            }
         }
 
-        return mergeOverlappingRanges(clippedRanges)
+        let mergedRanges = mergeOverlappingRanges(clippedRanges)
+        guard let finalRange = mergedRanges.last,
+              let finalSegment = lastOverlappingSegment else {
+            return PlannedRanges(ranges: [], trailingPaddingMilliseconds: 0)
+        }
+
+        let unpaddedClampedEnd = min(chunkEndFrame, finalSegment.endFrame)
+        let retainedAdditionalFrames = max(0, finalRange.endFrame - unpaddedClampedEnd)
+
+        let retainedVadFrames: Int
+        if finalSegment.endFrame < audioFrameCount, vadPaddingFrames > 0 {
+            let vadPadStart = max(
+                finalSegment.startFrame,
+                max(chunkStartFrame, finalSegment.endFrame - vadPaddingFrames)
+            )
+            let vadPadEnd = min(chunkEndFrame, finalSegment.endFrame)
+            retainedVadFrames = max(0, vadPadEnd - vadPadStart)
+        } else {
+            // Segment hit recording end, so Silero's trailing pad may have been clipped to real speech.
+            retainedVadFrames = 0
+        }
+
+        let totalRetainedFrames = retainedAdditionalFrames + retainedVadFrames
+        let retainedMilliseconds = Int((Double(totalRetainedFrames) / sampleRate * 1_000.0).rounded())
+        return PlannedRanges(
+            ranges: mergedRanges,
+            trailingPaddingMilliseconds: retainedMilliseconds
+        )
     }
 
     func compactedFrames(
