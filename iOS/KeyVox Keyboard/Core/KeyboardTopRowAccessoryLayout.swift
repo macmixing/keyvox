@@ -35,7 +35,7 @@ extension KeyboardLayoutGeometry {
         private var cancelButtonLandscapeHeightConstraint: NSLayoutConstraint?
         private weak var cancelLandscapeReferenceView: UIView?
         private var cancelUsesLandscapePosition = false
-        private var singleKeyAccessoryStates: [SingleKeyAccessoryID: SingleKeyAccessoryConstraintState] = [:]
+        private var singleKeyAccessoryStates: [KeyboardToolbarButton: SingleKeyAccessoryConstraintState] = [:]
         private var vibesButtonLeadingConstraint: NSLayoutConstraint?
         private var vibesButtonTrailingConstraint: NSLayoutConstraint?
         private var vibesButtonVerticalConstraint: NSLayoutConstraint?
@@ -51,24 +51,8 @@ extension KeyboardLayoutGeometry {
         private var logoBarUsesLandscapeVerticalPosition = false
         private var logoBarUsesCapsLockVerticalPosition = false
 
-        private struct TopRowAccessorySlotPlan {
-            let singleKeySlots: [SingleKeyAccessoryID: KeyboardTopRowAccessorySlot]
-            let vibesLeading: KeyboardTopRowAccessorySlot?
-            let vibesTrailing: KeyboardTopRowAccessorySlot?
-            let logoLeading: KeyboardTopRowAccessorySlot
-            let utilitySlot: KeyboardTopRowAccessorySlot
-        }
-
-        private enum SingleKeyAccessoryID: CaseIterable {
-            case speak
-            case dictionary
-            case paragraph
-            case lists
-            case capsLock
-        }
-
         private struct SingleKeyAccessory {
-            let id: SingleKeyAccessoryID
+            let id: KeyboardToolbarButton
             weak var button: UIView?
         }
 
@@ -137,49 +121,34 @@ extension KeyboardLayoutGeometry {
             self.capsLockButtonWidthConstraint = capsLockButtonWidthConstraint
             self.capsLockButtonHeightConstraint = capsLockButtonHeightConstraint
             singleKeyAccessoryStates = Dictionary(
-                uniqueKeysWithValues: SingleKeyAccessoryID.allCases.map { ($0, SingleKeyAccessoryConstraintState()) }
+                uniqueKeysWithValues: singleKeyAccessories.map { ($0.id, SingleKeyAccessoryConstraintState()) }
             )
         }
 
+        /// Puts each button over the slots `slotPlan` gives it.
         func update(
             isLandscape: Bool,
             displayZoom: KeyboardDisplayZoom,
-            showsVibesButton: Bool,
-            isLeftHandedLayoutEnabled: Bool
+            slotPlan: KeyboardToolbarSlotPlan
         ) {
             guard let keyGridView else { return }
-            let slotPlan = topRowAccessorySlotPlan(
-                showsVibesButton: showsVibesButton,
-                isLeftHandedLayoutEnabled: isLeftHandedLayoutEnabled
-            )
 
             updateSingleKeyAccessories(isLandscape: isLandscape, slotPlan: slotPlan, keyGridView: keyGridView)
-            updateVibesButton(isLandscape: isLandscape, showsVibesButton: showsVibesButton, slotPlan: slotPlan, keyGridView: keyGridView)
+            updateVibesButton(isLandscape: isLandscape, slotPlan: slotPlan, keyGridView: keyGridView)
             updateLogoBar(isLandscape: isLandscape, displayZoom: displayZoom, slotPlan: slotPlan, keyGridView: keyGridView)
             updateCancelButton(isLandscape: isLandscape, slotPlan: slotPlan, keyGridView: keyGridView)
         }
 
-        func placeholderSlots(
-            showsVibesButton: Bool,
-            isLeftHandedLayoutEnabled: Bool
-        ) -> (leading: KeyboardTopRowAccessorySlot, trailing: KeyboardTopRowAccessorySlot) {
-            let slotPlan = topRowAccessorySlotPlan(
-                showsVibesButton: showsVibesButton,
-                isLeftHandedLayoutEnabled: isLeftHandedLayoutEnabled
-            )
-            return (slotPlan.logoLeading, slotPlan.utilitySlot)
-        }
-
         private func updateSingleKeyAccessories(
             isLandscape: Bool,
-            slotPlan: TopRowAccessorySlotPlan,
+            slotPlan: KeyboardToolbarSlotPlan,
             keyGridView: KeyboardKeyGridView
         ) {
             for accessory in singleKeyAccessories {
-                guard let slot = slotPlan.singleKeySlots[accessory.id],
-                      let state = singleKeyAccessoryStates[accessory.id] else {
-                    continue
-                }
+                guard let state = singleKeyAccessoryStates[accessory.id] else { continue }
+                // A button off the toolbar is hidden, and waits over the Settings slot so that Caps
+                // Lock, which the other buttons level with, always has a place.
+                let slot = slotPlan.singleKeySlots[accessory.id] ?? slotPlan.settingsSlot
 
                 updateSingleKeyAccessory(
                     accessory.button,
@@ -264,7 +233,7 @@ extension KeyboardLayoutGeometry {
             [
                 SingleKeyAccessory(id: .speak, button: speakButton),
                 SingleKeyAccessory(id: .dictionary, button: dictionaryButton),
-                SingleKeyAccessory(id: .paragraph, button: paragraphButton),
+                SingleKeyAccessory(id: .paragraphs, button: paragraphButton),
                 SingleKeyAccessory(id: .lists, button: listsButton),
                 SingleKeyAccessory(id: .capsLock, button: capsLockButton),
             ]
@@ -272,11 +241,10 @@ extension KeyboardLayoutGeometry {
 
         private func updateVibesButton(
             isLandscape: Bool,
-            showsVibesButton: Bool,
-            slotPlan: TopRowAccessorySlotPlan,
+            slotPlan: KeyboardToolbarSlotPlan,
             keyGridView: KeyboardKeyGridView
         ) {
-            if showsVibesButton == false {
+            if slotPlan.vibesLeadingSlot == nil {
                 NSLayoutConstraint.deactivate([
                     vibesButtonLeadingConstraint,
                     vibesButtonTrailingConstraint,
@@ -293,8 +261,8 @@ extension KeyboardLayoutGeometry {
             }
 
             guard let vibesButton,
-                  let vibesLeadingSlot = slotPlan.vibesLeading,
-                  let vibesTrailingSlot = slotPlan.vibesTrailing,
+                  let vibesLeadingSlot = slotPlan.vibesLeadingSlot,
+                  let vibesTrailingSlot = slotPlan.vibesTrailingSlot,
                   let currentVibesLeadingReferenceView = keyGridView.topRowKeyView(for: vibesLeadingSlot),
                   let currentVibesTrailingReferenceView = keyGridView.topRowKeyView(for: vibesTrailingSlot) else {
                 return
@@ -364,11 +332,11 @@ extension KeyboardLayoutGeometry {
         private func updateLogoBar(
             isLandscape: Bool,
             displayZoom: KeyboardDisplayZoom,
-            slotPlan: TopRowAccessorySlotPlan,
+            slotPlan: KeyboardToolbarSlotPlan,
             keyGridView: KeyboardKeyGridView
         ) {
             guard let logoBarView,
-                  let currentLogoLeadingReferenceView = keyGridView.topRowKeyView(for: slotPlan.logoLeading) else {
+                  let currentLogoLeadingReferenceView = keyGridView.topRowKeyView(for: slotPlan.microphoneLeadingSlot) else {
                 return
             }
 
@@ -424,7 +392,7 @@ extension KeyboardLayoutGeometry {
 
         private func updateCancelButton(
             isLandscape: Bool,
-            slotPlan: TopRowAccessorySlotPlan,
+            slotPlan: KeyboardToolbarSlotPlan,
             keyGridView: KeyboardKeyGridView
         ) {
             settingsButtonLeadingConstraint.isActive = false
@@ -440,7 +408,7 @@ extension KeyboardLayoutGeometry {
             capsLockButtonWidthConstraint.isActive = false
             capsLockButtonHeightConstraint.isActive = false
 
-            guard let cancelReferenceView = keyGridView.topRowKeyView(for: slotPlan.utilitySlot) else {
+            guard let cancelReferenceView = keyGridView.topRowKeyView(for: slotPlan.settingsSlot) else {
                 NSLayoutConstraint.deactivate([
                     settingsButtonLandscapeCenterXConstraint,
                     settingsButtonLandscapeBottomConstraint,
@@ -540,52 +508,6 @@ extension KeyboardLayoutGeometry {
                     cancelButtonLandscapeHeightConstraint!,
                 ].compactMap { $0 })
             }
-        }
-
-        private func topRowAccessorySlotPlan(
-            showsVibesButton: Bool,
-            isLeftHandedLayoutEnabled: Bool
-        ) -> TopRowAccessorySlotPlan {
-            var singleKeySlots: [SingleKeyAccessoryID: KeyboardTopRowAccessorySlot] = [:]
-            let vibesSlots: (leading: KeyboardTopRowAccessorySlot, trailing: KeyboardTopRowAccessorySlot)?
-
-            if isLeftHandedLayoutEnabled, showsVibesButton {
-                singleKeySlots[.speak] = .nine
-                singleKeySlots[.dictionary] = .eight
-                singleKeySlots[.paragraph] = .seven
-                singleKeySlots[.lists] = .six
-                singleKeySlots[.capsLock] = .five
-                vibesSlots = (.three, .four)
-            } else if isLeftHandedLayoutEnabled {
-                singleKeySlots[.speak] = .seven
-                singleKeySlots[.dictionary] = .six
-                singleKeySlots[.paragraph] = .five
-                singleKeySlots[.lists] = .four
-                singleKeySlots[.capsLock] = .three
-                vibesSlots = nil
-            } else if showsVibesButton {
-                singleKeySlots[.speak] = .two
-                singleKeySlots[.dictionary] = .three
-                singleKeySlots[.paragraph] = .four
-                singleKeySlots[.lists] = .five
-                singleKeySlots[.capsLock] = .six
-                vibesSlots = (.seven, .eight)
-            } else {
-                singleKeySlots[.speak] = .four
-                singleKeySlots[.dictionary] = .five
-                singleKeySlots[.paragraph] = .six
-                singleKeySlots[.lists] = .seven
-                singleKeySlots[.capsLock] = .eight
-                vibesSlots = nil
-            }
-
-            return TopRowAccessorySlotPlan(
-                singleKeySlots: singleKeySlots,
-                vibesLeading: vibesSlots?.leading,
-                vibesTrailing: vibesSlots?.trailing,
-                logoLeading: isLeftHandedLayoutEnabled ? .one : .nine,
-                utilitySlot: isLeftHandedLayoutEnabled ? .zero : .one
-            )
         }
     }
 }

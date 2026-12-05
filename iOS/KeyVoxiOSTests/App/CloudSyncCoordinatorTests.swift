@@ -477,6 +477,150 @@ struct CloudSyncCoordinatorTests {
         #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.defaultRawValue)
     }
 
+    @Test func newerCloudKeyboardToolbarLayoutAppliesLocallyAsAWhole() async throws {
+        let remoteDate = makeDate(year: 2026, month: 12, day: 5, hour: 10)
+        let harness = try makeHarness(now: remoteDate)
+        defer { harness.cleanup() }
+        let remote = try #require(AppToolbarLayout(startSpaces: [.settings: 7, .speak: 0, .microphone: 3]))
+        harness.cloudStore.seedValue(AppToolbarLayoutStorage.rawValue(for: remote), forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
+        harness.cloudStore.seedValue(remoteDate, forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
+
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+
+        #expect(harness.settingsStore.keyboardToolbarLayout == remote)
+    }
+
+    @Test func olderCloudKeyboardToolbarLayoutIsIgnored() async throws {
+        let localDate = makeDate(year: 2026, month: 12, day: 5, hour: 12)
+        let harness = try makeHarness(now: localDate)
+        defer { harness.cleanup() }
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+        let local = try #require(AppToolbarLayout.default.removing(.lists))
+        harness.settingsStore.keyboardToolbarLayout = local
+        try await waitUntil { harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) as? Date == localDate }
+
+        harness.cloudStore.seedValue(AppToolbarLayoutStorage.rawValue(for: .default), forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
+        harness.cloudStore.seedValue(makeDate(year: 2026, month: 12, day: 5, hour: 11), forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
+        coordinator.processExternalChanges(for: [KeyVoxiCloudKeys.keyboardToolbarLayout, KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt])
+
+        #expect(harness.settingsStore.keyboardToolbarLayout == local)
+    }
+
+    @Test func localKeyboardToolbarLayoutChangePushesCloud() async throws {
+        let now = makeDate(year: 2026, month: 12, day: 5, hour: 13)
+        let harness = try makeHarness(now: now)
+        defer { harness.cleanup() }
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+        let layout = try #require(AppToolbarLayout.default.removing(.speak))
+
+        harness.settingsStore.keyboardToolbarLayout = layout
+        try await waitUntil { harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) as? Date == now }
+
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) as? String == AppToolbarLayoutStorage.rawValue(for: layout))
+    }
+
+    @Test func remoteKeyboardToolbarLayoutApplyDoesNotLoopPush() async throws {
+        let remoteDate = makeDate(year: 2026, month: 12, day: 5, hour: 14)
+        let harness = try makeHarness(now: makeDate(year: 2026, month: 12, day: 5, hour: 15))
+        defer { harness.cleanup() }
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+        let remote = try #require(AppToolbarLayout.default.removing(.vibes))
+
+        harness.cloudStore.seedValue(AppToolbarLayoutStorage.rawValue(for: remote), forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
+        harness.cloudStore.seedValue(remoteDate, forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
+        coordinator.processExternalChanges(for: [KeyVoxiCloudKeys.keyboardToolbarLayout, KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt])
+
+        #expect(harness.settingsStore.keyboardToolbarLayout == remote)
+        #expect(harness.cloudStore.setCount(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) == 0)
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) as? Date == remoteDate)
+    }
+
+    @Test func cloudKeyboardToolbarLayoutWithAnUnknownButtonLeavesItsSpaceEmpty() async throws {
+        let remoteDate = makeDate(year: 2026, month: 12, day: 5, hour: 16)
+        let harness = try makeHarness(now: remoteDate)
+        defer { harness.cleanup() }
+        let remote = String(decoding: try JSONEncoder().encode([
+            AppToolbarButton.settings.rawValue: 0,
+            "aButtonFromALaterVersion": 1,
+            AppToolbarButton.lists.rawValue: 2,
+            AppToolbarButton.microphone.rawValue: 8,
+        ]), as: UTF8.self)
+        harness.cloudStore.seedValue(remote, forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
+        harness.cloudStore.seedValue(remoteDate, forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
+
+        let coordinator = makeCoordinator(harness: harness)
+        _ = coordinator
+
+        #expect(harness.settingsStore.keyboardToolbarLayout.startSpaces == [.settings: 0, .lists: 2, .microphone: 8])
+        // The newer device's layout stays in iCloud as it was.
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) as? String == remote)
+    }
+
+    @Test(arguments: [false, true])
+    func untouchedToolbarAfterTogglingLeftHandedDoesNotOverwriteCloudLayout(startedLeftHanded: Bool) async throws {
+        let remoteDate = makeDate(year: 2026, month: 12, day: 5, hour: 10)
+        let launchDate = makeDate(year: 2026, month: 12, day: 5, hour: 18)
+        let harness = try makeHarness(now: launchDate)
+        defer { harness.cleanup() }
+        // First launch saved the starting layout for `startedLeftHanded`, then only the hand setting changed.
+        harness.defaults.set(
+            AppToolbarLayoutStorage.rawValue(for: .starting(isLeftHanded: startedLeftHanded)),
+            forKey: UserDefaultsKeys.keyboardToolbarLayout
+        )
+        harness.defaults.set(!startedLeftHanded, forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled)
+        let relaunchedSettingsStore = AppSettingsStore(defaults: harness.defaults)
+        let remote = try #require(AppToolbarLayout(startSpaces: [.settings: 7, .speak: 0, .microphone: 3]))
+        let remoteRawValue = AppToolbarLayoutStorage.rawValue(for: remote)
+        harness.cloudStore.seedValue(remoteRawValue, forKey: KeyVoxiCloudKeys.keyboardToolbarLayout)
+        harness.cloudStore.seedValue(remoteDate, forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt)
+
+        let coordinator = CloudSyncCoordinator(
+            ubiquitousStore: harness.cloudStore,
+            notificationCenter: harness.notificationCenter,
+            settingsStore: relaunchedSettingsStore,
+            speakReaderLookStore: harness.speakReaderLookStore,
+            dictionaryStore: harness.dictionaryStore,
+            defaults: harness.defaults,
+            now: harness.now
+        )
+        _ = coordinator
+
+        #expect(relaunchedSettingsStore.keyboardToolbarLayout == remote)
+        #expect(harness.cloudStore.setCount(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) == 0)
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) as? String == remoteRawValue)
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) as? Date == remoteDate)
+    }
+
+    @Test func untouchedToolbarAfterTogglingLeftHandedDoesNotPushToEmptyCloud() async throws {
+        let harness = try makeHarness(now: makeDate(year: 2026, month: 12, day: 5, hour: 18))
+        defer { harness.cleanup() }
+        harness.defaults.set(
+            AppToolbarLayoutStorage.rawValue(for: .starting(isLeftHanded: false)),
+            forKey: UserDefaultsKeys.keyboardToolbarLayout
+        )
+        harness.defaults.set(true, forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled)
+        let relaunchedSettingsStore = AppSettingsStore(defaults: harness.defaults)
+
+        let coordinator = CloudSyncCoordinator(
+            ubiquitousStore: harness.cloudStore,
+            notificationCenter: harness.notificationCenter,
+            settingsStore: relaunchedSettingsStore,
+            speakReaderLookStore: harness.speakReaderLookStore,
+            dictionaryStore: harness.dictionaryStore,
+            defaults: harness.defaults,
+            now: harness.now
+        )
+        _ = coordinator
+
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) == nil)
+        #expect(harness.cloudStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) == nil)
+        #expect(harness.defaults.object(forKey: UserDefaultsKeys.iCloud.keyboardToolbarLayoutLastModifiedAt) == nil)
+    }
+
     @Test func emptyEverywhereBootstrapDoesNothing() async throws {
         let harness = try makeHarness(now: makeDate(year: 2026, month: 3, day: 12, hour: 15))
         defer { harness.cleanup() }
@@ -724,3 +868,8 @@ private final class InMemoryUbiquitousKeyValueStore: CloudKeyValueStoring {
         setCounts.removeAll()
     }
 }
+
+/// The containing app's toolbar types; the test target compiles its own copies for the keyboard.
+private typealias AppToolbarLayout = KeyVox_iOS.KeyboardToolbarLayout
+private typealias AppToolbarLayoutStorage = KeyVox_iOS.KeyboardToolbarLayoutStorage
+private typealias AppToolbarButton = KeyVox_iOS.KeyboardToolbarButton

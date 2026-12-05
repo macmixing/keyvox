@@ -498,6 +498,7 @@ final class KeyboardViewController: UIInputViewController {
             isAutoParagraphsEnabled: dictationChangeController.displayedAutoParagraphsEnabled,
             isListFormattingEnabled: dictationChangeController.displayedListFormattingEnabled,
             isLeftHandedLayoutEnabled: appSettingsStore.isLeftHandedKeyboardLayoutEnabled,
+            toolbarLayout: appSettingsStore.toolbarLayout,
             toolbarMode: toolbarMode,
             emojiPanel: emojiPanel,
             showsEmojiKey: appSettingsStore.isEmojiKeyboardEnabled,

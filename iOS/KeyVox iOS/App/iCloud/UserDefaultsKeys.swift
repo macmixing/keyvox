@@ -14,7 +14,12 @@ nonisolated enum UserDefaultsKeys {
     /// Whether the keyboard is split where it may split, as the user last spread or pinched its
     /// keys, written by the keyboard.
     static let splitKeyboardActive = "KeyVox.SplitKeyboardActive"
+    /// Whether the split keyboard's number pad sits at the left edge. The toolbar's starting layout
+    /// also reads it, once (`KeyboardToolbarLayout.starting(isLeftHanded:)`).
     static let leftHandedKeyboardLayoutEnabled = "KeyVox.LeftHandedKeyboardLayoutEnabled"
+    /// Which buttons the keyboard's toolbar shows and where, as `KeyboardToolbarLayoutStorage`
+    /// saves it.
+    static let keyboardToolbarLayout = "KeyVox.KeyboardToolbarLayout"
     static let autoCapitalizationEnabled = "KeyVox.AutoCapitalizationEnabled"
     static let autoCorrectionEnabled = "KeyVox.AutoCorrectionEnabled"
     static let shiftCapsLockEnabled = "KeyVox.ShiftCapsLockEnabled"
@@ -79,6 +84,8 @@ nonisolated enum UserDefaultsKeys {
         static let hasPendingKeyboardLanguageSetup = "KeyVox.App.HasPendingKeyboardLanguageSetup"
         static let hasSeenDictationShortcutSetup = "KeyVox.App.HasSeenDictationShortcutSetup"
         static let dismissedDictationModelUpdatePromptID = "KeyVox.App.DismissedDictationModelUpdatePromptID"
+        /// Whether the user has ever removed a button from the keyboard's toolbar.
+        static let hasRemovedKeyboardToolbarButton = "KeyVox.App.HasRemovedKeyboardToolbarButton"
         static let hasSeenKeyVoxSpeakIntro = "KeyVox.App.HasSeenKeyVoxSpeakIntro"
         static let hasUsedKeyVoxSpeak = "KeyVox.App.HasUsedKeyVoxSpeak"
         static let shouldShowKeyVoxSpeakIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch"
@@ -96,6 +103,7 @@ nonisolated enum UserDefaultsKeys {
         static let triggerBindingLastModifiedAt = "KeyVox.iCloud.TriggerBindingLastModifiedAt"
         static let autoParagraphsLastModifiedAt = "KeyVox.iCloud.AutoParagraphsLastModifiedAt"
         static let listFormattingLastModifiedAt = "KeyVox.iCloud.ListFormattingLastModifiedAt"
+        static let keyboardToolbarLayoutLastModifiedAt = "KeyVox.iCloud.KeyboardToolbarLayoutLastModifiedAt"
         static let speakReaderTextSizeLastModifiedAt = "KeyVox.iCloud.SpeakReaderTextSizeLastModifiedAt"
         static let speakReaderThemeLastModifiedAt = "KeyVox.iCloud.SpeakReaderThemeLastModifiedAt"
         static let speakReaderFontLastModifiedAt = "KeyVox.iCloud.SpeakReaderFontLastModifiedAt"

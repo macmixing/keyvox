@@ -115,7 +115,7 @@ struct SpeakVoicesScreen: View {
 
     private func performDeletionConfirmation(_ confirmation: SettingsPendingDeletionConfirmation) {
         switch confirmation {
-        case .dictationModel, .keyVoxVibesAI, .learnedWords:
+        case .dictationModel, .keyVoxVibesAI, .learnedWords, .keyboardToolbar:
             break
         case .sharedTTSModel:
             pocketTTSModelManager.deleteSharedModel()

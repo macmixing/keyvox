@@ -12,6 +12,8 @@ nonisolated enum KeyVoxiCloudKeys {
     static let autoParagraphsModifiedAt = "kvx.settings.autoParagraphsModifiedAt.v1"
     static let listFormattingEnabled = "kvx.settings.listFormattingEnabled.v1"
     static let listFormattingModifiedAt = "kvx.settings.listFormattingModifiedAt.v1"
+    static let keyboardToolbarLayout = "kvx.settings.keyboardToolbarLayout.v1"
+    static let keyboardToolbarLayoutModifiedAt = "kvx.settings.keyboardToolbarLayoutModifiedAt.v1"
     static let speakReaderTextSize = "kvx.settings.speakReaderTextSize.v1"
     static let speakReaderTextSizeModifiedAt = "kvx.settings.speakReaderTextSizeModifiedAt.v1"
     static let speakReaderTheme = "kvx.settings.speakReaderTheme.v1"

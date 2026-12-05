@@ -16,8 +16,7 @@ enum KeyboardSettingsCopy {
     static let periodShortcutDescription = String(localized: "Double tap the space bar to type a period followed by a space.", comment: "Description under the period shortcut toggle in keyboard settings.")
     static let hapticsTitle = String(localized: "Keyboard Haptics", comment: "Keyboard settings toggle for vibration feedback on key taps.")
     static let hapticsDescription = String(localized: "Get haptic feedback from KeyVox keyboard.", comment: "Description under the Keyboard Haptics toggle.")
-    static let leftHandedLayoutTitle = String(localized: "Left-Handed Layout", comment: "Keyboard settings toggle that mirrors the keyboard's control buttons for left-hand use.")
-    static let leftHandedLayoutDescription = String(localized: "Mirror KeyVox controls for easier left-hand access.", comment: "Description under the Left-Handed Layout toggle.")
+    static let leftHandedNumberPadTitle = String(localized: "Left-Handed Number Pad", comment: "Keyboard settings toggle, shown on foldable iPhones under Split Keyboard, that puts the number pad at the left edge of the split keyboard instead of the right.")
     static let classicThemeTitle = String(localized: "Classic Theme", comment: "Keyboard settings toggle that switches the keyboard to neutral key colors.")
     static let classicThemeDescription = String(localized: "Use neutral keys instead of KeyVox colors.", comment: "Description under the Classic Theme toggle.")
     static let compactKeysTitle = "Compact Keys"

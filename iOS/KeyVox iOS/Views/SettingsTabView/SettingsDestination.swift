@@ -5,5 +5,6 @@ enum SettingsDestination: Hashable {
     /// Keyboard settings, opened with one of its sections as high on screen as it can go.
     case keyboardSection(KeyboardSettingsSection)
     case keyboardLanguages
+    case keyboardToolbar
     case keyVoxSpeak
 }
