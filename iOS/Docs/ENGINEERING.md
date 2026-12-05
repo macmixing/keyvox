@@ -1349,7 +1349,8 @@ Copied-text synthesis runs in the Speak AU extension, which keeps the GPU while 
 Primary owners:
 
 - `PocketTTSModelManager` owns shared PocketTTS Core ML runtime install state plus per-voice install state.
-- `PocketTTSModelCatalog` owns shared-runtime artifact metadata plus approximate per-voice download size metadata used by settings.
+- `KeyVoxTTS.PocketTTSModelSource` is the shared source of truth for the PocketTTS repository and revision, the engine and voice encoder files with their SHA-256 values and sizes, the voice prompt size, and download URLs; `Tools/KeyVoxVoiceCreation` makes new voices from the same list.
+- `PocketTTSModelCatalog` owns the iOS install layout of those files, each voice prompt's SHA-256 value, and approximate per-voice download size metadata used by settings.
 - `PocketTTSEngine` owns PocketTTS runtime access through `PocketTTSEngineRuntime`, app-side runtime injection, explicit preparation/unload, the prewarm outside the app, prepared-runtime compute-mode guards, debug load/unload visibility, and streaming synthesis.
 - `FallbackPocketTTSEngineRuntime` owns the choice between synthesis in the Speak AU extension and in the app's own runtime, and the resume of a request cut off partway.
 - `SpeakAUPocketTTSRuntime` and `SpeakAUClient`, the app's `SpeakAUConnection`, own hosting the Speak AU extension and exchanging `SpeakAUContract` messages with it.
