@@ -918,6 +918,9 @@
         }
       }
     },
+    "Left-Handed Number Pad" : {
+      "comment" : "Keyboard settings toggle, shown on foldable iPhones under Split Keyboard, that puts the number pad at the left edge of the split keyboard instead of the right."
+    },
     "Left-Handed Layout is on, so your toolbar is flipped." : {
       "comment" : "Note on the Toolbar screen while the Left-Handed Layout toggle is on. Use that toggle's name in this language.",
       "localizations" : {
@@ -11139,41 +11142,6 @@
         }
       }
     },
-    "Left-Handed Layout" : {
-      "comment" : "Keyboard settings toggle that mirrors the keyboard's control buttons for left-hand use.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Linkshänder-Layout"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposición para zurdos"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposición para zurdos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposition pour gaucher"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposition pour gaucher"
-          }
-        }
-      }
-    },
     "Let's go" : {
       "comment" : "Button on the onboarding welcome screen that starts setup.",
       "localizations" : {
@@ -11800,41 +11768,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "L’accès au micro est requis pour lancer l’enregistrement."
-          }
-        }
-      }
-    },
-    "Mirror KeyVox controls for easier left-hand access." : {
-      "comment" : "Description under the Left-Handed Layout toggle.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Spiegelt die KeyVox-Bedienelemente für eine einfachere Bedienung mit der linken Hand."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Refleja los controles de KeyVox para usarlos más fácilmente con la mano izquierda."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Refleja los controles de KeyVox para usarlos más fácilmente con la mano izquierda."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inverse les commandes KeyVox pour faciliter l’utilisation de la main gauche."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inverse les commandes KeyVox pour faciliter l’utilisation de la main gauche."
           }
         }
       }
@@ -19281,6 +19214,7 @@
         }
       }
     }
+
   },
   "version" : "1.0"
 }

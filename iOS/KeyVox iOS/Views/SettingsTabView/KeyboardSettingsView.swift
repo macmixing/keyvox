@@ -34,7 +34,6 @@ struct KeyboardSettingsView: View {
                         .appHighlightGlow(isActive: glowingSection == .compactKeys)
                         .id(KeyboardSettingsSection.compactKeys)
                     openOnNumberPageSection
-                    leftHandedLayoutSection
                     resetLearnedWordsSection
                 }
                 // A scroll asked for while the screen slides in is undone as it settles, so the
@@ -154,17 +153,6 @@ struct KeyboardSettingsView: View {
         }
     }
 
-    private var leftHandedLayoutSection: some View {
-        AppCard {
-            SettingsRow(
-                icon: "switch.2",
-                title: KeyboardSettingsCopy.leftHandedLayoutTitle,
-                description: KeyboardSettingsCopy.leftHandedLayoutDescription,
-                isOn: $settingsStore.leftHandedKeyboardLayoutEnabled
-            )
-        }
-    }
-
     private var classicThemeSection: some View {
         AppCard {
             SettingsRow(
@@ -180,15 +168,23 @@ struct KeyboardSettingsView: View {
     }
 
     /// The Split Keyboard switch with how to split and join the keys, which the keyboard itself
-    /// never explains.
+    /// never explains, and the switch that puts the split keyboard's number pad at the left edge.
     private var splitKeyboardSection: some View {
         AppCard {
-            SettingsRow(
-                icon: "rectangle.split.2x1",
-                title: KeyboardSettingsCopy.splitKeyboardTitle,
-                description: KeyboardSettingsCopy.splitKeyboardDescription,
-                isOn: $settingsStore.splitKeyboardEnabled
-            )
+            VStack(spacing: 16) {
+                SettingsRow(
+                    icon: "rectangle.split.2x1",
+                    title: KeyboardSettingsCopy.splitKeyboardTitle,
+                    description: KeyboardSettingsCopy.splitKeyboardDescription,
+                    isOn: $settingsStore.splitKeyboardEnabled
+                )
+                divider
+                SettingsRow(
+                    icon: "hand.point.left",
+                    title: KeyboardSettingsCopy.leftHandedNumberPadTitle,
+                    isOn: $settingsStore.leftHandedKeyboardLayoutEnabled
+                )
+            }
         }
     }
 
