@@ -520,6 +520,26 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(detected?.items.map(\.content) == ["Du pain", "Du lait", "Des oeufs"])
     }
 
+    func testRemovesJoiningWordBetweenFrenchItems() {
+        let detector = ListPatternDetector()
+        let text = "Pour aujourd'hui un acheter du lait et deux promener le chien et trois appeler maman"
+
+        let detected = detector.detectList(in: text, languageCode: "fr")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
+        XCTAssertEqual(detected?.items.map(\.content), ["Acheter du lait", "Promener le chien", "Appeler maman"])
+    }
+
+    func testRemovesJoiningWordBetweenGermanItems() {
+        let detector = ListPatternDetector()
+        let text = "Für heute eins Milch kaufen und zwei mit dem Hund gehen und drei Mama anrufen"
+
+        let detected = detector.detectList(in: text, languageCode: "de")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
+        XCTAssertEqual(detected?.items.map(\.content), ["Milch kaufen", "Mit dem Hund gehen", "Mama anrufen"])
+    }
+
     func testDetectsClearlySpokenMarkersAroundMultiSentenceItem() {
         let detector = ListPatternDetector()
         let text = "One, the backup finished late. The logs were noisy. A retry fixed it. Two, the deploy needs a review."

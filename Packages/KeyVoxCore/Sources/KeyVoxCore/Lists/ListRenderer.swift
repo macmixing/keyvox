@@ -1,6 +1,8 @@
 import Foundation
 
 public struct ListRenderer {
+    private let capitalizer = ListTextCapitalizer()
+
     public init() {}
 
     public func render(_ list: DetectedList, mode: ListRenderMode) -> String {
@@ -15,7 +17,7 @@ public struct ListRenderer {
         }
 
         let leadIn = formattedLeadIn(list.leadingText)
-        let trailing = normalizedTrailingText(list.trailingText)
+        let trailing = normalizedTrailingText(list.trailingText, mode: mode)
         var composed = listText
 
         if !leadIn.isEmpty {
@@ -51,20 +53,16 @@ public struct ListRenderer {
         return leadIn + ":"
     }
 
-    private func normalizedTrailingText(_ text: String) -> String {
+    // Multiline text after the list begins its own paragraph; inline text continues the line.
+    private func normalizedTrailingText(_ text: String, mode: ListRenderMode) -> String {
         let trailing = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trailing.isEmpty else { return "" }
 
-        let transitionPattern = #"(?i)^(and|then|now|so|because|since|as|also|anyway|anyways|next|finally|after that)\b"#
-        guard trailing.range(of: transitionPattern, options: .regularExpression) != nil else {
+        switch mode {
+        case .multiline:
+            return capitalizer.capitalizingStart(of: trailing)
+        case .singleLineInline:
             return trailing
         }
-
-        return capitalizingFirstLetter(in: trailing)
-    }
-
-    private func capitalizingFirstLetter(in text: String) -> String {
-        guard let first = text.first else { return text }
-        return String(first).uppercased() + text.dropFirst()
     }
 }
