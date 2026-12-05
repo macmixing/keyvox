@@ -120,10 +120,25 @@ iOS/
 │   │   │   └── KeyboardWarmStartPolicy.swift
 │   │   ├── KeyboardLanguages/
 │   │   │   ├── AppSettingsStore+KeyboardTypingLanguages.swift
+│   │   │   ├── KeyboardBundledLetterLayouts.swift
 │   │   │   ├── KeyboardBundledTypingLanguages.swift
 │   │   │   ├── KeyboardLetterLayoutName.swift
 │   │   │   ├── KeyboardTypingLanguageName.swift
 │   │   │   └── KeyboardTypingLanguageSelection.swift
+│   │   ├── KeyboardToolbar/
+│   │   │   ├── KeyboardToolbarButton.swift
+│   │   │   ├── KeyboardToolbarButton+Catalog.swift
+│   │   │   ├── KeyboardToolbarButtonGroup.swift
+│   │   │   ├── KeyboardToolbarDrop.swift
+│   │   │   ├── KeyboardToolbarEditor.swift
+│   │   │   ├── KeyboardToolbarEffects.swift
+│   │   │   ├── KeyboardToolbarGallerySearch.swift
+│   │   │   ├── KeyboardToolbarLayout.swift
+│   │   │   ├── KeyboardToolbarLayout+Moves.swift
+│   │   │   ├── KeyboardToolbarLayout+Placement.swift
+│   │   │   ├── KeyboardToolbarLayoutStorage.swift
+│   │   │   ├── KeyboardToolbarMessage.swift
+│   │   │   └── KeyboardToolbarScreenOrder.swift
 │   │   ├── KeyVoxSpeak/
 │   │   │   ├── KeyVoxSpeakIntroController.swift
 │   │   │   ├── TTSAudioShareController.swift
@@ -511,6 +526,34 @@ iOS/
 │   │   │   ├── KeyVoxVibesSheetView.swift
 │   │   │   ├── KeyVoxVibesUnlockScene.swift
 │   │   │   └── KeyVoxVibesUnlockSheetView.swift
+│   │   ├── KeyboardToolbar/
+│   │   │   ├── KeyboardPhoneAppearanceReader.swift
+│   │   │   ├── KeyboardToolbarAddButtonCard.swift
+│   │   │   ├── KeyboardToolbarButtonEffects.swift
+│   │   │   ├── KeyboardToolbarCard.swift
+│   │   │   ├── KeyboardToolbarCopy.swift
+│   │   │   ├── KeyboardToolbarEmptySpace.swift
+│   │   │   ├── KeyboardToolbarGalleryChips.swift
+│   │   │   ├── KeyboardToolbarGalleryDetails.swift
+│   │   │   ├── KeyboardToolbarGalleryGrid.swift
+│   │   │   ├── KeyboardToolbarGalleryRows.swift
+│   │   │   ├── KeyboardToolbarGallerySearchField.swift
+│   │   │   ├── KeyboardToolbarGallerySheet.swift
+│   │   │   ├── KeyboardToolbarGalleryTile.swift
+│   │   │   ├── KeyboardToolbarKeyFace.swift
+│   │   │   ├── KeyboardToolbarLetterRow.swift
+│   │   │   ├── KeyboardToolbarLook.swift
+│   │   │   ├── KeyboardToolbarMagnifiedKey.swift
+│   │   │   ├── KeyboardToolbarMicrophoneFace.swift
+│   │   │   ├── KeyboardToolbarMiniature.swift
+│   │   │   ├── KeyboardToolbarMotion.swift
+│   │   │   ├── KeyboardToolbarPanel.swift
+│   │   │   ├── KeyboardToolbarPicture.swift
+│   │   │   ├── KeyboardToolbarPlacement.swift
+│   │   │   ├── KeyboardToolbarPreview.swift
+│   │   │   ├── KeyboardToolbarPreviewRow.swift
+│   │   │   ├── KeyboardToolbarRowGeometry.swift
+│   │   │   └── KeyboardToolbarScreen.swift
 │   │   ├── LanguageList/
 │   │   │   ├── LanguageListOption.swift
 │   │   │   ├── LanguageListRow.swift
@@ -728,6 +771,7 @@ iOS/
 │   │   ├── KeyboardSymbolLayout.swift
 │   │   ├── KeyboardTopRowAccessoryLayout.swift
 │   │   ├── KeyboardToolbarMode.swift
+│   │   ├── KeyboardToolbarSlotPlan.swift
 │   │   └── KeyboardTypography.swift
 │   ├── Info.plist
 │   ├── InfoPlist.xcstrings
@@ -822,6 +866,12 @@ iOS/
 │   │   ├── KeyboardLanguages/
 │   │   │   ├── KeyboardLetterLayoutNameTests.swift
 │   │   │   └── KeyboardTypingLanguageSelectionTests.swift
+│   │   ├── KeyboardToolbar/
+│   │   │   ├── AppSettingsStoreKeyboardToolbarTests.swift
+│   │   │   ├── KeyboardToolbarGallerySearchTests.swift
+│   │   │   ├── KeyboardToolbarLayoutStorageTests.swift
+│   │   │   ├── KeyboardToolbarLayoutTests.swift
+│   │   │   └── KeyboardToolbarScreenOrderTests.swift
 │   │   ├── KeyVoxSessionLiveActivityCoordinatorTests.swift
 │   │   ├── KeyVoxSpeakIntroControllerTests.swift
 │   │   ├── KeyVoxURLRouterTests.swift
@@ -882,6 +932,7 @@ iOS/
 │   │   │   ├── KeyboardSwipeTestPath.swift
 │   │   │   ├── KeyboardSwipedWordDeletionTests.swift
 │   │   │   ├── KeyboardToolbarModeTests.swift
+│   │   │   ├── KeyboardToolbarSlotPlanTests.swift
 │   │   │   ├── KeyboardTextInputControllerTests.swift
 │   │   │   ├── KeyboardTypingMemoryLanguageTests.swift
 │   │   │   ├── KeyboardTypingMemoryResetTests.swift
@@ -954,11 +1005,11 @@ Packages/
 │   │   │   ├── HeldKeyPopupLayout.swift
 │   │   │   ├── KeyCenterMap.swift
 │   │   │   ├── KeyVoxPredictiveKeyboardResources.swift
+│   │   │   ├── KeyVoxTypingLanguageCatalog+Exported.swift
 │   │   │   ├── LearnedCapitals.swift
 │   │   │   ├── LearnedVocabulary.swift
 │   │   │   ├── LearnedWords.swift
 │   │   │   ├── LetterKeyLayout.swift
-│   │   │   ├── LetterKeyRow.swift
 │   │   │   ├── MissingApostrophe.swift
 │   │   │   ├── MissingSpaceCorrector.swift
 │   │   │   ├── NeighborKeySlips.swift
@@ -1010,6 +1061,8 @@ Packages/
 │   │   │   ├── WordCasing.swift
 │   │   │   └── WordFollowers.swift
 │   │   ├── KeyVoxTypingLanguageCatalog/
+│   │   │   ├── LetterKeyLayoutFile.swift
+│   │   │   ├── LetterKeyRow.swift
 │   │   │   ├── TypingLanguageCatalog.swift
 │   │   │   └── TypingLanguageLetterLayouts.swift
 │   │   ├── KeyVoxTypingSimulation/
@@ -1544,6 +1597,7 @@ Packages/
   - Also includes the KeyVox Vibes style-selection keys used by both `AppSettingsStore` and the keyboard extension's Vibes selector.
   - Also includes the shared Compact Keys availability and active-mode keys, the Split Keyboard setting and whether the user left the keyboard split or joined, and the keyboard theme key used by the containing app and keyboard extension.
   - Also includes the keyboard's typing languages in space-bar order and the letter layout chosen for each, written by the containing app.
+  - Also includes the keyboard toolbar's layout key, written by the containing app and read by the keyboard extension, the local modified date iCloud sync keeps for it, and the app-local flags for the Toolbar screen's first-visit nudge and first removal.
   - Also includes the Speak reader's look keys (text size, theme, font, line spacing) and its dock visibility key that `SpeakReaderLookStore` saves to, and the local modified dates iCloud sync keeps for them.
   - Also includes the shared keyboard typing settings (auto-capitalization, auto-correction, shift caps lock, predictive text, emoji keyboard, period shortcut, and Open on 123), the typing-memory reset generation, the keyboard's emoji Frequently Used and per-emoji skin-tone keys, and the app-owned review-request dates and last requested version.
 - `KeyVox iOS/App/iCloud/AppSettingsStore.swift`
@@ -1554,6 +1608,7 @@ Packages/
   - Owns the Split Keyboard toggle, which defaults on and, when turned back on, saves the keyboard as split again.
   - Owns the published keyboard typing settings shown on the Keyboard settings screen; every toggle defaults on except Open on 123, which defaults off, and each writes its shared App Group key for the keyboard extension to read.
   - Owns the keyboard theme choice, written to its shared App Group key and resolved through `KeyboardThemeID` so a missing or unknown saved value falls back to the KeyVox theme.
+  - Owns the keyboard toolbar's layout (`keyboardToolbarLayout`), written to its shared App Group key as `KeyboardToolbarLayoutStorage` saves it and synced through iCloud.
   - Owns the saved keyboard typing languages, in space-bar order, and the letter layout chosen for each, written to their shared App Group keys as saved; `KeyboardTypingLanguageSelection` resolves what the keyboard uses from them.
   - Owns the dictation timeout, defined by `SessionDisableTiming` with a single shared default of 15 minutes that also supplies `SessionPolicy`'s idle timeout.
 - `KeyVox iOS/App/iCloud/SpeakReaderLookStore.swift`
@@ -2059,7 +2114,7 @@ Packages/
   - Top-level settings composition: the Dictation, Keyboard, and KeyVox Speak rows, the KeyVox Vibes AI card, then the About sections.
   - Owns the deletion- and download-confirmation request bindings, third-party notices sheet presentation, and the single navigation destination for the Dictation, Keyboard (also opened at a section), keyboard Languages, and KeyVox Speak screens, which hides the tab bar on each; an `AppTabRouter` model-section request opens the Dictation screen with its dictation model card expanded.
 - `KeyVox iOS/Views/SettingsTabView/SettingsDestination.swift`
-  - The Dictation, Keyboard, keyboard Languages, and KeyVox Speak screens the Settings tab pushes onto its navigation stack, including Keyboard settings opened at one of its sections.
+  - The Dictation, Keyboard, keyboard Languages, keyboard Toolbar, and KeyVox Speak screens the Settings tab pushes onto its navigation stack, including Keyboard settings opened at one of its sections.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardSettingsSection.swift`
   - The Keyboard settings sections another screen can bring into view: Classic Theme and Compact Keys.
 - `KeyVox Keyboard/Core/KeyboardToolbarMode.swift`
@@ -2075,11 +2130,43 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/DictationSettingsCopy.swift`
   - Copy owner for the Dictation settings screen and the Settings row that opens it.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardSettingsView.swift`
-  - Keyboard settings screen: single-line typing toggles for keyboard haptics (hidden on iPad), auto-capitalization, auto-correction, caps lock, predictive text, swipe typing, the emoji keyboard, and the period shortcut, then the Languages row that opens `KeyboardLanguagesSettingsView`, then Classic Theme, Split Keyboard (only on a device with a hinge, from `AppHingePresence`), Compact Keys, Open on 123, and Left-Handed Layout with descriptions, then Reset Learned Words through the shared deletion confirmation.
+  - Keyboard settings screen: single-line typing toggles for keyboard haptics (hidden on iPad), auto-capitalization, auto-correction, caps lock, predictive text, swipe typing, the emoji keyboard, and the period shortcut, then the Languages row that opens `KeyboardLanguagesSettingsView`, then the Toolbar card (`KeyboardToolbarCard`) that opens `KeyboardToolbarScreen`, then Classic Theme, Split Keyboard (only on a device with a hinge, from `AppHingePresence`), Compact Keys, Open on 123, and Left-Handed Layout with descriptions, then Reset Learned Words through the shared deletion confirmation.
   - The Classic Theme toggle switches the saved keyboard theme between Classic and KeyVox.
   - Opened through `SettingsDestination.keyboardSection`, it scrolls that `KeyboardSettingsSection` as high on screen as it can go once the screen has finished appearing, then glows it once with `appHighlightGlow`.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesCard.swift`
   - The Languages card of the keyboard's Languages settings: the typing language by name when there is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen` full screen, and a description under them saying that choosing more than one lets the user switch between them from the keyboard anytime.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarButton.swift`
+  - The buttons the keyboard's toolbar offers, in catalog order, each saved by its raw value, with how many spaces it takes and whether it is required. Shared by the containing app and the keyboard extension.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarLayout.swift`, `KeyboardToolbarLayout+Moves.swift`, and `KeyboardToolbarLayout+Placement.swift`
+  - The toolbar layout: the space each button starts in, counted from the edge away from the microphone, its rules (Settings present, every button inside the eight spaces, no shared space), and the default layout. `+Moves` owns where a button may move by dragging or one step at a time, trades included; `+Placement` owns putting a button into an empty space, removing one, and replacing one. Shared by the containing app and the keyboard extension.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarScreenOrder.swift`
+  - How a layout reads on screen for a hand setting: each space's column, the microphone's columns, space numbers counted from the left, the step left and right are, and the first empty space; the left-handed toolbar is the mirror image. Shared by the containing app and the keyboard extension.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift`
+  - How a layout is saved in the App Group defaults and in iCloud, and how a saved layout is read: an unknown button left out, the default layout for nothing saved or a layout that breaks the rules. Shared by the containing app and the keyboard extension.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarButton+Catalog.swift` and `KeyboardToolbarButtonGroup.swift`
+  - The containing app's catalog of each toolbar button's name, icon, description, gallery group, and search words, and the gallery's groups in display order.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGallerySearch.swift`
+  - The button gallery's search: which buttons match the typed text and in what order.
+- `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarEditor.swift`, `KeyboardToolbarMessage.swift`, `KeyboardToolbarEffects.swift`, and `KeyboardToolbarDrop.swift`
+  - The Toolbar screen's state owner: the layout shown, selection, the panel's message, the gallery and its highlighted space, replacing, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
+- `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
+  - The top letter row of a bundled letter layout, read from the keyboard extension's copy of the typing data through `LetterKeyLayoutFile`.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarScreen.swift`
+  - The Toolbar screen pushed from Keyboard settings: the pinned Your Toolbar card with the preview and panel, the notes, the Add a Button card, Reset to Default with its confirmation, the gallery sheet, and the first-visit nudge.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPreview.swift`, `KeyboardToolbarPreviewRow.swift`, `KeyboardToolbarLetterRow.swift`, and `KeyboardToolbarRowGeometry.swift`
+  - The picture of the user's toolbar that is the editor: the tray, the interactive row of buttons, empty spaces, and microphone with its taps, drags, and VoiceOver actions, the dimmed top letter row of the user's keyboard, and the row's column geometry.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarKeyFace.swift`, `KeyboardToolbarMicrophoneFace.swift`, `KeyboardToolbarEmptySpace.swift`, `KeyboardToolbarMagnifiedKey.swift`, `KeyboardToolbarButtonEffects.swift`, and `KeyboardToolbarPlacement.swift`
+  - The pieces the pictures are drawn from: a button as its real key, the microphone, an empty or targeted space, the lifted key, the shake, nudge, squeeze, pulse, and glow, and placing a view at a frame.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarLook.swift`, `KeyboardToolbarPicture.swift`, `KeyboardPhoneAppearanceReader.swift`, and `KeyboardToolbarMotion.swift`
+  - The keyboard's colors for a theme and appearance, resolved from the keyboard's own `KeyboardStyle`; what a picture of the toolbar is drawn from; the phone's own light or dark appearance, read from the screen because the app's screens are always dark; and the screen's animations with their Reduce Motion forms.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPanel.swift`
+  - The text and actions under the preview for the current state, and the icon, name, and description summary of a button that the gallery's details share.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCard.swift`, `KeyboardToolbarMiniature.swift`, and `KeyboardToolbarAddButtonCard.swift`
+  - The Toolbar card of Keyboard settings with its small picture of the current toolbar, and the Toolbar screen's Add a Button card.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarGallerySheet.swift`, `KeyboardToolbarGalleryGrid.swift`, `KeyboardToolbarGalleryRows.swift`, `KeyboardToolbarGalleryTile.swift`, `KeyboardToolbarGalleryDetails.swift`, `KeyboardToolbarGalleryChips.swift`, and `KeyboardToolbarGallerySearchField.swift`
+  - The Add a Button sheet: its two heights, header, hint, search field, and group chips over the grid of tiles, the grid's columns and rows for a width and text size, a tile drawn as its real key, and the details that open under a tile's row with Add to Toolbar or Move Here.
+- `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarCopy.swift`
+  - The wording of the Toolbar screen, the gallery, the Toolbar card, and their VoiceOver labels and announcements.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLayoutsCard.swift`
   - The Layout card of the keyboard's Languages settings, with one Change menu: one language shows its layout and the menu lists the layouts it offers in Apple's order, default first, with no menu when it offers one layout; several languages show a description in place of the layouts, and the menu lists every language in space-bar order with its layout under its name, each opening its layouts unless it offers only one. Layouts show by the name the system's settings show for them (`KeyboardLetterLayoutName`).
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesSettingsView.swift`
@@ -2118,7 +2205,7 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/SettingsTabView+About.swift`
   - Rate-and-review, GitHub support, shared Speak/Vibes restore-purchases, version footer, and third-party notices launcher extracted from the settings root view.
 - `KeyVox iOS/Views/Components/DeletionConfirmation.swift`
-  - Shared destructive confirmation component used by the settings model sections, the KeyVox Speak voices screen, and the Keyboard screen's learned-words reset, with per-case title, message, and confirm-button wording; a learned-words reset's wording names the language it resets, or all languages, when the keyboard has several.
+  - Shared destructive confirmation component used by the settings model sections, the KeyVox Speak voices screen, the Keyboard screen's learned-words reset, and the Toolbar screen's reset, with per-case title, message, and confirm-button wording; a learned-words reset's wording names the language it resets, or all languages, when the keyboard has several.
 - `KeyVox iOS/Views/Components/DownloadConfirmation.swift`
   - Shared non-destructive download confirmation component used before model and voice downloads. It carries separate copy for Whisper Base, Parakeet TDT v3, KeyVox Vibes AI, the Speak engine, individual Speak voices, and combined first-use Speak engine-plus-voice setup.
 - `KeyVox iOS/Views/Components/ModelDownloaderCardView.swift`
@@ -2261,6 +2348,7 @@ Packages/
   - Preserves fresh recording/transcribing state across short heartbeat gaps, but treats a cold state with an expired or missing recording timestamp as stale.
 - `KeyVox Keyboard/Core/Settings/KeyboardAppSettingsStore.swift`
   - Keyboard-local App Group settings bridge for controls that mirror containing-app settings.
+  - Reads the toolbar layout the containing app saved (`toolbarLayout`) through `KeyboardToolbarLayoutStorage`.
   - Reads and writes the shared selected Vibe, paragraph, and list-formatting defaults, derives Vibe display text from `StyleRewriteStyle`, evaluates trial access using the shared Vibes trial duration policy, forces the resolved Vibe to `None` when access or Vibes AI install readiness is missing, and posts shared Darwin notifications so the containing app can refresh visible settings.
   - Reads Compact Keys availability and persists the active full/compact mode independently; availability defaults on while active mode defaults full.
   - Reads the Split Keyboard setting, defaulting on, and reads and writes whether the keyboard is split, defaulting split.
@@ -2355,9 +2443,11 @@ Packages/
   - Where a suggestion word too long for its slot sits, as on Apple's keyboard: its end against the slot's trailing inset and its beginning past the slot's leading edge, and where its fade out toward that edge starts and ends; a word that fits gets no placement.
 - `KeyVox Keyboard/Core/KeyboardSymbolLayout.swift`
   - Defines the letter page (its letter rows from `KeyboardLetterRows`), the number and alternate symbol pages, and the number pad page, whether a page shows the toolbar (`showsToolbar`, every page but the number pad) and keeps the toolbar's row (`keepsToolbarRow`, also while the emoji page or search is open), the key kinds, whether a key edits the text, and their titles, symbols, and accessibility labels, the Compact Keys rows, the emoji search's bottom row, the field's bottom row and return key look, and the bottom-row variants without the emoji key or with the globe key.
+- `KeyVox Keyboard/Core/KeyboardToolbarSlotPlan.swift`
+  - Which of the ten top-row slots each toolbar button takes for the user's toolbar layout and hand setting: each one-space button's slot, the two slots Vibes spans, the microphone's first slot, and the slot Settings and Cancel share; a button off the toolbar has none.
 - `KeyVox Keyboard/Core/KeyboardTopRowAccessoryLayout.swift`
-  - Owns top-row accessory alignment driven from the measured key grid.
-  - Keeps the left accessory slot stable by showing Settings while idle and the existing Cancel control while recording, transcribing, or playing speech.
+  - Owns top-row accessory alignment driven from the measured key grid, putting each button over the slots `KeyboardToolbarSlotPlan` gives it.
+  - Keeps the Settings slot stable by showing Settings while idle and the existing Cancel control while recording, transcribing, or playing speech.
   - With Vibes available, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area.
   - Without the Vibes feature available, removes the Vibes key and compacts the remaining top-row accessories against the logo area so hidden feature keys do not leave gaps. Missing local Vibes AI readiness gates cycling but does not hide the key.
   - Mirrors the control strip for the left-handed layout setting without changing typed symbol order.
@@ -2366,6 +2456,7 @@ Packages/
 - `KeyVox Keyboard/Views/KeyboardRootView.swift`
   - Stable keyboard chrome and key grid.
   - Hosts the branded toolbar row and the shared warning overlay for dictation model, Full Access, and microphone permission warnings.
+  - Shows the toolbar buttons the user's toolbar layout holds, each over its own slots, and hides the ones that are off the toolbar.
   - On the number pad, hides the toolbar and moves its row above the keyboard's top, out of sight, so the keys take its place, unless the emoji page or search is open, whose field keeps the row's place.
   - Shows the suggestion bar in place of the toolbar accessories on the full keyboard's letter page while predictions are offered, and on any page with the toolbar, Compact Keys included, while a rescued dictation is offered, when no cancel control is showing, spanning from the keyboard edge to the logo control.
   - Hosts the emoji page over the key grid's place, the emoji search field in the toolbar's place, and the search results above the keys while searching.
@@ -2432,8 +2523,8 @@ Packages/
 - `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/TypingLanguage.swift`, `TypingLanguageManifest.swift`, and `TypingLanguageResources.swift`
   - One bundled typing language read from its `PredictiveData/<language>` folder: its files (a regional variant's data files from the folder its `language.json` names in `sharedDataFolder` where it has none of its own), and from its `language.json` its default letter layout and the alternatives Apple's keyboard offers in Apple's order, edit letters, vowels, always-capitalized words (`WordCasing`), quotation marks (`SmartQuotes`) with the space the quote key types inside double marks, such as French's no-break space, its accent key (`AccentKey`), and text rules (`TypingTextRules`: the apostrophe it types inside words, whether a period after a digit ends a sentence, and the marks that open a sentence before its first word, which `startsSentence(after:)` reads); `offersSwipeTyping` tells whether it bundles a swipe model. The bundled languages are English (`en`), German (`de`), Spanish (`es`), Latin American Spanish (`es-419`), French (`fr`), and French (Canada) (`fr-CA`).
 - `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxTypingLanguageCatalog/`
-  - The `KeyVoxTypingLanguageCatalog` product: `TypingLanguageCatalog` lists every folder in a copy of `PredictiveData` that has a `language.json`, reading only that file, and finds the copy inside another bundle by the typing package's resource bundle name; `TypingLanguageLetterLayouts` decodes a language's identifier, default layout, and alternatives from it, the single reader of those fields, which `TypingLanguage` uses too. `TypingLanguageCatalog+Bundled.swift` in the main target reads the package's own copy.
-- `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/LetterKeyLayout.swift` and `LetterKeyRow.swift`
+  - The `KeyVoxTypingLanguageCatalog` product: `TypingLanguageCatalog` lists every folder in a copy of `PredictiveData` that has a `language.json`, reading only that file, and finds the copy inside another bundle by the typing package's resource bundle name; `TypingLanguageLetterLayouts` decodes a language's identifier, default layout, and alternatives from it, the single reader of those fields, which `TypingLanguage` uses too. `TypingLanguageCatalog+Bundled.swift` in the main target reads the package's own copy. `LetterKeyLayoutFile` reads one letter layout's file, its name, its rows (`LetterKeyRow`), and how its shift and delete keys are drawn, from a copy of the data inside another bundle, opening only that file, so the containing app can draw the top row of the user's letter layout; `LetterKeyLayout` decodes the same file through it, and the main target re-exports this product (`KeyVoxTypingLanguageCatalog+Exported.swift`), so hosts that import `KeyVoxPredictiveKeyboard` use `LetterKeyRow` as part of it.
+- `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/LetterKeyLayout.swift` and `Sources/KeyVoxTypingLanguageCatalog/LetterKeyRow.swift`
   - One of Apple's letter layouts read from `PredictiveData/letter_layouts/<layout>.json`, one file per Apple layout name (QWERTY, QWERTZ, QWERTZ-German, AZERTY, AZERTY-French, QWERTY-Spanish, QWERTY-Accents, QWERTZ-Accents, Dvorak) holding the letter rows of Apple's iOS 27.2 iPhone keyboard: each row's character keys, shift and delete keys, and padding, with their widths in letter keys, every row equally wide, and whether shift and delete fill the padding beside them (`shiftAndDeleteFillPadding`, only QWERTY). The engine aims touches at its letters before the keyboard reports its key frames (`defaultGeometry`), and the keyboard draws its rows from the same layout.
 - `Packages/KeyVoxPredictiveKeyboard/Sources/KeyVoxPredictiveKeyboard/KeyVoxPredictiveKeyboardResources.swift`
   - Lets a host outside an app bundle, such as the Android engine, point the typing package at its unchanged SwiftPM resource bundle before the first typing language loads.
@@ -2536,6 +2627,7 @@ Packages/
   - Builds dynamic `UIColor`s that resolve a palette color from the theme and light or dark appearance in the traits they resolve with, mapping package system colors to UIKit system colors.
 - `KeyVox Keyboard/Core/KeyboardStyle.swift`
   - Takes the themed key, popup, active-key, cancel-border, microphone-background, and microphone colors and the themed key tint opacity from the palette.
+  - Also compiled by the containing app, with the two `Core/Theme/` files, so its pictures of the keyboard toolbar use the keyboard's own colors and key measurements.
 
 ### Tests
 
