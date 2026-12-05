@@ -2162,7 +2162,7 @@ Packages/
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
   - The top letter row of a bundled letter layout, read from the keyboard extension's copy of the typing data through `LetterKeyLayoutFile`.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarScreen.swift`
-  - The Toolbar screen pushed from Keyboard settings, one page that scrolls as a whole: the Your Toolbar card with the preview and panel, the notes, the Add a Button card, Reset to Default with its confirmation, the gallery sheet, and the nudge each time the screen is entered.
+  - The Toolbar screen pushed from Keyboard settings, one page that scrolls as a whole: the toolbar card with the preview and panel, the notes, the Add a Button card, Reset to Default with its confirmation, the gallery sheet, and the nudge each time the screen is entered.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarPreview.swift`, `KeyboardToolbarPreviewRow.swift`, `KeyboardToolbarDragGesture.swift`, `KeyboardToolbarLetterRow.swift`, and `KeyboardToolbarRowGeometry.swift`
   - The picture of the user's toolbar that is the editor: the tray, the interactive row of buttons, the microphone among them, and empty spaces with their taps, drags, and VoiceOver actions, the sideways slide that lifts a button while a slide up or down scrolls the page, the dimmed top letter row of the user's keyboard, and the row's column geometry.
 - `KeyVox iOS/Views/KeyboardToolbar/KeyboardToolbarKeyFace.swift`, `KeyboardToolbarMicrophoneFace.swift`, `KeyboardToolbarEmptySpace.swift`, `KeyboardToolbarMagnifiedKey.swift`, `KeyboardToolbarButtonEffects.swift`, and `KeyboardToolbarPlacement.swift`

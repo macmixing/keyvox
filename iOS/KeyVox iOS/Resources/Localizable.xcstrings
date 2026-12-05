@@ -3018,41 +3018,6 @@
         }
       }
     },
-    "Your Toolbar" : {
-      "comment" : "Heading over the picture of the user's keyboard toolbar on the Toolbar screen.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deine Symbolleiste"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tu barra de herramientas"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tu barra de herramientas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Votre barre d’outils"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Votre barre d’outils"
-          }
-        }
-      }
-    },
     "Your toolbar is full. Pick a button, then choose the one it replaces." : {
       "comment" : "Line under the title of the Add a Button gallery while the keyboard toolbar has no empty space.",
       "localizations" : {
