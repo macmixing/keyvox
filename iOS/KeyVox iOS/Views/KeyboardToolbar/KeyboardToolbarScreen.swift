@@ -13,6 +13,7 @@ struct KeyboardToolbarScreen: View {
 }
 
 private struct KeyboardToolbarScreenContent: View {
+    private static let coordinateSpace = "KeyboardToolbarScreen"
     /// The gap between the preview's tray and the top of the gallery at its resting height.
     private static let galleryGapBelowTray: CGFloat = 14
 
@@ -25,8 +26,9 @@ private struct KeyboardToolbarScreenContent: View {
     @State private var isPhoneDark = true
     @State private var pendingReset: SettingsPendingDeletionConfirmation?
     @State private var nudgeCount = 0
-    /// Where the preview's tray ends and the screen's safe area ends, in the window, which set the
-    /// gallery's resting height.
+    /// Where the preview sits on screen (left uncovered by the dismissal overlay) and where its
+    /// tray and the screen's safe area end in the window, which set the gallery's resting height.
+    @State private var previewFrame: CGRect = .zero
     @State private var trayBottom: CGFloat = 0
     @State private var screenBottom: CGFloat = 0
 
@@ -49,15 +51,20 @@ private struct KeyboardToolbarScreenContent: View {
                 resetButton
             }
         }
-        // While the gallery is open or a button is being replaced, a tap anywhere else ends it.
+        // While the gallery is open or a button is being replaced, a tap anywhere outside the
+        // preview ends it while keeping the preview interactive underneath.
         .overlay {
             if editor.isGalleryPresented || editor.isReplacing {
                 Color.clear
-                    .contentShape(Rectangle())
+                    .contentShape(
+                        KeyboardToolbarDismissalCutout(excludedRect: previewFrame),
+                        eoFill: true
+                    )
                     .onTapGesture { editor.tapBackground() }
                     .accessibilityHidden(true)
             }
         }
+        .coordinateSpace(.named(Self.coordinateSpace))
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { screenBottom = $0 }
         .navigationTitle(KeyboardToolbarCopy.screenTitle)
         .navigationBarTitleDisplayMode(.inline)
@@ -101,6 +108,7 @@ private struct KeyboardToolbarScreenContent: View {
                         letterRow: picture.letterRow,
                         nudgeCount: nudgeCount
                     )
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.coordinateSpace)) } action: { previewFrame = $0 }
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { trayBottom = $0 }
                     // Above the panel, so a lifted key is never under it.
                     .zIndex(1)
@@ -156,5 +164,21 @@ private struct KeyboardToolbarScreenContent: View {
         try? await Task.sleep(for: .milliseconds(500))
         guard Task.isCancelled == false else { return }
         nudgeCount += 1
+    }
+}
+
+/// The screen area outside the toolbar preview, so the dismissal layer intercepts taps everywhere
+/// else while leaving the preview itself interactive underneath.
+private struct KeyboardToolbarDismissalCutout: Shape {
+    let excludedRect: CGRect
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.addRect(rect)
+        let cutout = excludedRect.intersection(rect)
+        if cutout.isNull == false, cutout.isEmpty == false {
+            path.addRect(cutout)
+        }
+        return path
     }
 }
