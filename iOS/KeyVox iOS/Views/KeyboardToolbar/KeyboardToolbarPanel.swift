@@ -1,14 +1,10 @@
 import SwiftUI
 
 /// The text and actions under the Toolbar screen's preview. It always describes the current state:
-/// the resting guidance, the selected button with its move and remove actions, a refusal's message,
-/// what replacing on a full toolbar asks for, or what letting go of a dragged button would do. Its
-/// text always shows in full.
+/// the resting guidance, the selected button with its Move row and Remove button or lock line, a
+/// refusal's message, what replacing on a full toolbar asks for, or what letting go of a dragged
+/// button would do. Its text always shows in full.
 struct KeyboardToolbarPanel: View {
-    /// The gap between the arrow and remove buttons, wide enough that a tap meant for one never
-    /// lands on another.
-    private static let actionSpacing: CGFloat = 28
-
     @ObservedObject var editor: KeyboardToolbarEditor
 
     var body: some View {
@@ -65,7 +61,7 @@ struct KeyboardToolbarPanel: View {
             if let selection = editor.selection {
                 selected(selection)
             } else if editor.message == nil {
-                guidance(editor.layout.isFull ? KeyboardToolbarCopy.restingFullHint : KeyboardToolbarCopy.restingHint)
+                KeyboardToolbarRestingGuide(hasEmptySpace: editor.layout.isFull == false)
             }
         }
     }
@@ -81,32 +77,30 @@ struct KeyboardToolbarPanel: View {
     private func selected(_ button: KeyboardToolbarButton) -> some View {
         KeyboardToolbarButtonSummary(button: button)
 
-        HStack(spacing: Self.actionSpacing) {
-            action(systemImage: "arrow.left", color: .yellow, label: KeyboardToolbarCopy.moveLeftTitle, isEnabled: editor.canMove(button, by: -1)) {
-                editor.move(button, by: -1)
-            }
-            if button.isRequired == false {
-                action(systemImage: "xmark.circle.fill", color: .red, label: KeyboardToolbarCopy.removeTitle, isEnabled: true) {
-                    editor.remove(button)
-                }
-            }
-            action(systemImage: "arrow.right", color: .yellow, label: KeyboardToolbarCopy.moveRightTitle, isEnabled: editor.canMove(button, by: 1)) {
-                editor.move(button, by: 1)
-            }
-        }
-        .frame(maxWidth: .infinity)
+        KeyboardToolbarMoveRow(
+            canMoveLeft: editor.canMove(button, by: -1),
+            canMoveRight: editor.canMove(button, by: 1),
+            moveLeft: { editor.move(button, by: -1) },
+            moveRight: { editor.move(button, by: 1) }
+        )
 
         if let lockedHint = lockedHint(for: button) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.46))
                     .accessibilityHidden(true)
-                guidance(lockedHint)
+                Text(lockedHint)
+                    .font(.appFont(13, variant: .light))
+                    .foregroundStyle(.white.opacity(0.62))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .padding(.horizontal, 4)
+            .padding(.top, 4)
+            .padding(.bottom, 2)
+        } else {
+            KeyboardToolbarRemoveButton { editor.remove(button) }
         }
-
-        guidance(KeyboardToolbarCopy.dragHint)
     }
 
     /// Why a button that always stays cannot be removed; nil for every other button.
@@ -116,27 +110,6 @@ struct KeyboardToolbarPanel: View {
         case .microphone: return KeyboardToolbarCopy.microphoneLockedHint
         default: return nil
         }
-    }
-
-    /// A small icon button with a touch area of the system's minimum size.
-    private func action(
-        systemImage: String,
-        color: Color,
-        label: String,
-        isEnabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(color)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(isEnabled == false)
-        .opacity(isEnabled ? 1 : 0.3)
-        .accessibilityLabel(label)
     }
 }
 

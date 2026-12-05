@@ -813,6 +813,41 @@
         }
       }
     },
+    "Drag any button to move it." : {
+      "comment" : "First line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ziehe eine beliebige Taste, um sie zu verschieben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra cualquier botón para moverlo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra cualquier botón para moverlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser n’importe quel bouton pour le déplacer."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser n’importe quel bouton pour le déplacer."
+          }
+        }
+      }
+    },
     "Dvorak" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
@@ -1093,6 +1128,41 @@
         }
       }
     },
+    "Move" : {
+      "comment" : "Label of the row on the Toolbar screen that holds the left and right arrow buttons moving the selected keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trasladar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trasladar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer"
+          }
+        }
+      }
+    },
     "Move Here" : {
       "comment" : "Button in the Add a Button gallery that moves a button already on the keyboard toolbar into the highlighted empty space.",
       "localizations" : {
@@ -1334,41 +1404,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ouvre votre liste de mots personnalisés."
-          }
-        }
-      }
-    },
-    "Or drag it where you want it." : {
-      "comment" : "Line under the arrow and remove buttons on the Toolbar screen. \"it\" is the selected keyboard toolbar button.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Oder ziehe sie an die gewünschte Stelle."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "O arrástralo adonde quieras."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "O arrástralo adonde quieras."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ou faites-le glisser où vous voulez."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ou faites-le glisser où vous voulez."
           }
         }
       }
@@ -1724,7 +1759,7 @@
       }
     },
     "Remove" : {
-      "comment" : "VoiceOver label of the remove button on the Toolbar screen that takes the selected button off the keyboard toolbar.",
+      "comment" : "Button on the Toolbar screen that takes the selected button off the keyboard toolbar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2038,37 +2073,37 @@
         }
       }
     },
-    "Settings doubles as the Cancel button while you dictate or listen, so it always stays on your toolbar. You can move it anywhere." : {
+    "Settings doubles as the Cancel button while you dictate or listen, so it always stays on your toolbar." : {
       "comment" : "Line shown when the Settings button is selected on the Toolbar screen, which cannot be removed: on the keyboard the same button becomes Cancel while the user dictates or KeyVox reads text aloud. Settings is the name of that keyboard toolbar button; Cancel is the name of the button it becomes.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "„Einstellungen“ dient beim Diktieren oder Zuhören auch als Taste „Abbrechen“ und bleibt daher immer in deiner Symbolleiste. Du kannst die Taste beliebig verschieben."
+            "value" : "„Einstellungen“ dient beim Diktieren oder Zuhören auch als Taste „Abbrechen“ und bleibt daher immer in deiner Symbolleiste."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "El botón Ajustes también funciona como botón Cancelar mientras dictas o escuchas, así que siempre se queda en tu barra de herramientas. Puedes moverlo a cualquier lugar."
+            "value" : "El botón Ajustes también funciona como botón Cancelar mientras dictas o escuchas, así que siempre se queda en tu barra de herramientas."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "El botón Configuración también funciona como botón Cancelar mientras dictas o escuchas, así que siempre se queda en tu barra de herramientas. Puedes moverlo a cualquier lugar."
+            "value" : "El botón Configuración también funciona como botón Cancelar mientras dictas o escuchas, así que siempre se queda en tu barra de herramientas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le bouton Réglages sert aussi de bouton Annuler pendant que vous dictez ou écoutez. Il reste donc toujours dans votre barre d’outils. Vous pouvez le déplacer où vous voulez."
+            "value" : "Le bouton Réglages sert aussi de bouton Annuler pendant que vous dictez ou écoutez. Il reste donc toujours dans votre barre d’outils."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le bouton Réglages sert aussi de bouton Annuler pendant que vous dictez ou écoutez. Il reste donc toujours dans votre barre d’outils. Vous pouvez le déplacer où vous voulez."
+            "value" : "Le bouton Réglages sert aussi de bouton Annuler pendant que vous dictez ou écoutez. Il reste donc toujours dans votre barre d’outils."
           }
         }
       }
@@ -2248,72 +2283,107 @@
         }
       }
     },
-    "Tap a button to see what it does, move it, or remove it." : {
-      "comment" : "Guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has no empty space.",
+    "Tap a button to see what it does or remove it. Tap + to add one." : {
+      "comment" : "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has an empty space. The plus sign is the symbol drawn in each empty space.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tippe auf eine Taste, um zu sehen, was sie tut, oder um sie zu verschieben oder zu entfernen."
+            "value" : "Tippe auf eine Taste, um zu sehen, was sie tut, oder um sie zu entfernen. Tippe auf +, um eine hinzuzufügen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Toca un botón para ver qué hace, moverlo o eliminarlo."
+            "value" : "Toca un botón para ver qué hace o eliminarlo. Toca + para añadir uno."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Toca un botón para ver qué hace, moverlo o eliminarlo."
+            "value" : "Toca un botón para ver qué hace o eliminarlo. Toca + para agregar uno."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Touchez un bouton pour voir à quoi il sert, le déplacer ou le supprimer."
+            "value" : "Touchez un bouton pour voir à quoi il sert ou le supprimer. Touchez + pour en ajouter un."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Touchez un bouton pour voir à quoi il sert, le déplacer ou le supprimer."
+            "value" : "Touchez un bouton pour voir à quoi il sert ou le supprimer. Touchez + pour en ajouter un."
           }
         }
       }
     },
-    "Tap a button to see what it does. Tap + to add one." : {
-      "comment" : "Guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has an empty space. The plus sign is the symbol drawn in each empty space.",
+    "Tap a button to see what it does, nudge it, or remove it." : {
+      "comment" : "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has no empty space. To nudge a button is to move it one space with the arrow buttons.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tippe auf eine Taste, um zu sehen, was sie tut. Tippe auf +, um eine hinzuzufügen."
+            "value" : "Tippe auf eine Taste, um zu sehen, was sie tut, oder um sie einen Platz zu verschieben oder zu entfernen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Toca un botón para ver qué hace. Toca + para añadir uno."
+            "value" : "Toca un botón para ver qué hace, moverlo un espacio o eliminarlo."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Toca un botón para ver qué hace. Toca + para agregar uno."
+            "value" : "Toca un botón para ver qué hace, moverlo un espacio o eliminarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Touchez un bouton pour voir à quoi il sert. Touchez + pour en ajouter un."
+            "value" : "Touchez un bouton pour voir à quoi il sert, le décaler ou le supprimer."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Touchez un bouton pour voir à quoi il sert. Touchez + pour en ajouter un."
+            "value" : "Touchez un bouton pour voir à quoi il sert, le décaler ou le supprimer."
+          }
+        }
+      }
+    },
+    "Tap arrows or drag above" : {
+      "comment" : "Hint under the Move label on the Toolbar screen: tap the arrow buttons beside it, or drag the button in the picture of the toolbar above, to move the selected keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf Pfeile tippen oder oben ziehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca las flechas o arrastra arriba"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca las flechas o arrastra arriba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez les flèches ou faites glisser ci-dessus"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez les flèches ou faites glisser ci-dessus"
           }
         }
       }
@@ -2353,37 +2423,37 @@
         }
       }
     },
-    "The microphone always stays on your toolbar. You can move it anywhere." : {
+    "The microphone always stays on your toolbar." : {
       "comment" : "Line shown when the Microphone button is selected on the Toolbar screen, which cannot be removed.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Das Mikrofon bleibt immer in deiner Symbolleiste. Du kannst es beliebig verschieben."
+            "value" : "Das Mikrofon bleibt immer in deiner Symbolleiste."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "El micrófono siempre se queda en tu barra de herramientas. Puedes moverlo a cualquier lugar."
+            "value" : "El micrófono siempre se queda en tu barra de herramientas."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "El micrófono siempre se queda en tu barra de herramientas. Puedes moverlo a cualquier lugar."
+            "value" : "El micrófono siempre se queda en tu barra de herramientas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le micro reste toujours dans votre barre d’outils. Vous pouvez le déplacer où vous voulez."
+            "value" : "Le micro reste toujours dans votre barre d’outils."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Le micro reste toujours dans votre barre d’outils. Vous pouvez le déplacer où vous voulez."
+            "value" : "Le micro reste toujours dans votre barre d’outils."
           }
         }
       }
