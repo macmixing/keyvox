@@ -1,10 +1,10 @@
 import KeyVoxKeyboardThemes
 import SwiftUI
 
-/// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the typing
-/// toggles as single-line rows, then the Languages row that opens `KeyboardLanguagesSettingsView`,
-/// then the Toolbar card that opens `KeyboardToolbarScreen`, then the layout options with their
-/// descriptions, then resetting what the keyboard learned from the user's typing.
+/// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
+/// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then the Languages
+/// row that opens `KeyboardLanguagesSettingsView`, then the layout options with their descriptions,
+/// then resetting what the keyboard learned from the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
@@ -20,9 +20,9 @@ struct KeyboardSettingsView: View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
             ScrollViewReader { scroller in
                 VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                    KeyboardToolbarCard()
                     typingSection
                     languagesSection
-                    KeyboardToolbarCard()
                     classicThemeSection
                         .appHighlightGlow(isActive: glowingSection == .classicTheme)
                         .id(KeyboardSettingsSection.classicTheme)
