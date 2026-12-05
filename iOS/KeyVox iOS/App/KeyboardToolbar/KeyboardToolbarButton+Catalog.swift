@@ -57,13 +57,13 @@ extension KeyboardToolbarButton {
         case .dictionary:
             return String(localized: "Opens your list of custom words.", comment: "Description of the Dictionary keyboard toolbar button.")
         case .paragraphs:
-            return String(localized: "Adds paragraph breaks as you dictate. Press and hold to add them to your last dictation.", comment: "Description of the Paragraphs keyboard toolbar button.")
+            return String(localized: "Adds paragraph breaks as you dictate. Press and hold to add them to your last untouched dictation.", comment: "Description of the Paragraphs keyboard toolbar button.")
         case .lists:
-            return String(localized: "Turns spoken lists into neat lists. Press and hold to fix your last dictation.", comment: "Description of the Lists keyboard toolbar button.")
+            return String(localized: "Turns spoken numbered lists into neat lists. Press and hold to insert or remove a list on your last untouched dictation.", comment: "Description of the Lists keyboard toolbar button.")
         case .capsLock:
             return String(localized: "Puts your dictation in all capitals. Press and hold to change the capitals in your last dictation.", comment: "Description of the Caps Lock keyboard toolbar button.")
         case .vibes:
-            return String(localized: "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last dictation. Takes two spaces.", comment: "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.")
+            return String(localized: "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last untouched dictation. Takes two spaces.", comment: "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.")
         case .microphone:
             return String(localized: "Starts and stops dictation. While Speak reads aloud, pauses and resumes it. Takes two spaces.", comment: "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English. A space is one of the toolbar's equal positions; this button is two of them wide.")
         }

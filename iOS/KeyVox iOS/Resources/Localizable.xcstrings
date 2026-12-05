@@ -568,37 +568,37 @@
         }
       }
     },
-    "Adds paragraph breaks as you dictate. Press and hold to add them to your last dictation." : {
+    "Adds paragraph breaks as you dictate. Press and hold to add them to your last untouched dictation." : {
       "comment" : "Description of the Paragraphs keyboard toolbar button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Fügt beim Diktieren Absätze ein. Halte die Taste gedrückt, um sie in dein letztes Diktat einzufügen."
+            "value" : "Fügt beim Diktieren Absätze ein. Halte die Taste gedrückt, um sie in dein letztes unbearbeitetes Diktat einzufügen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Añade saltos de párrafo mientras dictas. Mantén pulsado para añadirlos a tu último dictado."
+            "value" : "Añade saltos de párrafo mientras dictas. Mantén pulsado para añadirlos a tu último dictado sin editar."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Agrega saltos de párrafo mientras dictas. Mantén presionado para agregarlos a tu último dictado."
+            "value" : "Agrega saltos de párrafo mientras dictas. Mantén presionado para agregarlos a tu último dictado sin editar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ajoute des sauts de paragraphe pendant que vous dictez. Maintenez le doigt dessus pour les ajouter à votre dernière dictée."
+            "value" : "Ajoute des sauts de paragraphe pendant que vous dictez. Maintenez le doigt dessus pour les ajouter à votre dernière dictée non modifiée."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ajoute des sauts de paragraphe pendant que vous dictez. Maintenez le doigt dessus pour les ajouter à votre dernière dictée."
+            "value" : "Ajoute des sauts de paragraphe pendant que vous dictez. Maintenez le doigt dessus pour les ajouter à votre dernière dictée non modifiée."
           }
         }
       }
@@ -2108,37 +2108,37 @@
         }
       }
     },
-    "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last dictation. Takes two spaces." : {
+    "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last untouched dictation. Takes two spaces." : {
       "comment" : "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Zeigt deinen Schreibstil. Tippe, um den Stil zu wechseln. Halte die Taste gedrückt, um dein letztes Diktat umzugestalten. Belegt zwei Plätze."
+            "value" : "Zeigt deinen Schreibstil. Tippe, um den Stil zu wechseln. Halte die Taste gedrückt, um dein letztes unbearbeitetes Diktat umzugestalten. Belegt zwei Plätze."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Muestra tu estilo de reescritura. Toca para cambiar de estilo. Mantén pulsado para cambiar el estilo de tu último dictado. Ocupa dos espacios."
+            "value" : "Muestra tu estilo de reescritura. Toca para cambiar de estilo. Mantén pulsado para cambiar el estilo de tu último dictado sin editar. Ocupa dos espacios."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Muestra tu estilo de reescritura. Toca para cambiar de estilo. Mantén presionado para cambiar el estilo de tu último dictado. Ocupa dos espacios."
+            "value" : "Muestra tu estilo de reescritura. Toca para cambiar de estilo. Mantén presionado para cambiar el estilo de tu último dictado sin editar. Ocupa dos espacios."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Affiche votre style de réécriture. Touchez pour changer de style. Maintenez le doigt dessus pour changer le style de votre dernière dictée. Occupe deux emplacements."
+            "value" : "Affiche votre style de réécriture. Touchez pour changer de style. Maintenez le doigt dessus pour changer le style de votre dernière dictée non modifiée. Occupe deux emplacements."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Affiche votre style de réécriture. Touchez pour changer de style. Maintenez le doigt dessus pour changer le style de votre dernière dictée. Occupe deux emplacements."
+            "value" : "Affiche votre style de réécriture. Touchez pour changer de style. Maintenez le doigt dessus pour changer le style de votre dernière dictée non modifiée. Occupe deux emplacements."
           }
         }
       }
@@ -2528,37 +2528,37 @@
         }
       }
     },
-    "Turns spoken lists into neat lists. Press and hold to fix your last dictation." : {
+    "Turns spoken numbered lists into neat lists. Press and hold to insert or remove a list on your last untouched dictation." : {
       "comment" : "Description of the Lists keyboard toolbar button.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Macht aus gesprochenen Listen saubere Listen. Halte die Taste gedrückt, um dein letztes Diktat zu korrigieren."
+            "value" : "Macht aus gesprochenen nummerierten Listen saubere Listen. Halte die Taste gedrückt, um eine Liste in dein letztes unbearbeitetes Diktat einzufügen oder daraus zu entfernen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Convierte las listas dictadas en listas bien organizadas. Mantén pulsado para corregir tu último dictado."
+            "value" : "Convierte las listas numeradas dictadas en listas bien organizadas. Mantén pulsado para insertar o eliminar una lista en tu último dictado sin editar."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Convierte las listas dictadas en listas bien organizadas. Mantén presionado para corregir tu último dictado."
+            "value" : "Convierte las listas numeradas dictadas en listas bien organizadas. Mantén presionado para insertar o eliminar una lista en tu último dictado sin editar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Transforme les listes dictées en listes bien présentées. Maintenez le doigt dessus pour corriger votre dernière dictée."
+            "value" : "Transforme les listes numérotées dictées en listes bien présentées. Maintenez le doigt dessus pour insérer ou supprimer une liste dans votre dernière dictée non modifiée."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Transforme les listes dictées en listes bien présentées. Maintenez le doigt dessus pour corriger votre dernière dictée."
+            "value" : "Transforme les listes numérotées dictées en listes bien présentées. Maintenez le doigt dessus pour insérer ou supprimer une liste dans votre dernière dictée non modifiée."
           }
         }
       }
