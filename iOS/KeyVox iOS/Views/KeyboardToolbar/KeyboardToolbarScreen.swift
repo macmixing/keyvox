@@ -41,7 +41,7 @@ private struct KeyboardToolbarScreenContent: View {
     }
 
     var body: some View {
-        AppScrollScreen {
+        AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 yourToolbar
                 notes
