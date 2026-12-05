@@ -66,15 +66,9 @@ struct KeyboardToolbarPreviewRow: View {
 
     // MARK: Empty spaces
 
-    /// Every space keeps its outline view, shown only while the space is empty, so an outline an
-    /// arrow move holds (`KeyboardToolbarEffects.heldSpaces`) disappears at once and comes back only
-    /// once the moving button has arrived.
     @ViewBuilder
     private func emptySpaces(_ geometry: KeyboardToolbarRowGeometry) -> some View {
-        ForEach(0..<KeyboardToolbarLayout.spaceCount, id: \.self) { space in
-            let isEmpty = editor.layout.button(at: space) == nil
-            let isHeld = editor.effects.heldSpaces.contains(space)
-            let isShown = isEmpty && isHeld == false
+        ForEach(editor.layout.emptySpaces, id: \.self) { space in
             let isHighlighted = editor.isGalleryPresented && editor.highlightedSpace == space
             Button {
                 editor.tapEmptySpace(space)
@@ -83,10 +77,7 @@ struct KeyboardToolbarPreviewRow: View {
             }
             .buttonStyle(.plain)
             .place(geometry.frame(ofColumns: space..<(space + 1)))
-            .opacity(isShown ? 1 : 0)
-            .animation(isHeld ? nil : .easeOut(duration: 0.22), value: isShown)
-            .allowsHitTesting(isEmpty)
-            .accessibilityHidden(isEmpty == false)
+            .transition(.opacity.animation(.easeOut(duration: 0.22)))
             .accessibilityLabel(KeyboardToolbarCopy.emptySpaceLabel(space + 1))
             .accessibilityHint(KeyboardToolbarCopy.emptySpaceHint)
         }
@@ -121,7 +112,6 @@ struct KeyboardToolbarPreviewRow: View {
             if let columns = editor.layout.spaces(of: button) {
                 let isSelected = editor.selection == button
                 let isReplaceable = editor.isReplacing && button.isRequired == false
-                let isHeld = editor.effects.heldButtons.contains(button)
                 KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe)
                     .overlay {
                         if isSelected {
@@ -134,26 +124,21 @@ struct KeyboardToolbarPreviewRow: View {
                         }
                     }
                     .shadow(color: .black.opacity(isSelected ? 0.25 : 0), radius: 4, y: 3)
+                    // The key fills are see-through, so each key sits on the tray's own color: it
+                    // looks as it does on the tray, and no key sliding under it shows through.
+                    .background(look.backdrop)
                     .opacity(editor.isReplacing && button.isRequired ? 0.45 : 1)
                     .keyboardToolbarShake(count: editor.effects.shakes[button] ?? 0, motion: motion)
                     .keyboardToolbarNudge(count: button == leftmost ? nudgeCount : 0)
                     .offset(x: lean(of: button, toward: wouldBe))
                     .animation(.easeOut(duration: 0.18), value: wouldBe)
-                    .opacity(drag?.button == button || isHeld ? 0 : 1)
+                    .opacity(drag?.button == button ? 0 : 1)
                     .contentShape(Rectangle())
                     .gesture(tap(on: button, geometry))
                     .gesture(dragGesture(for: button, geometry))
                     .place(geometry.frame(ofColumns: columns))
-                    // Sent elsewhere by an arrow move, it vanishes and takes its new space at once,
-                    // with nothing to animate, and pops in once the moving button has arrived.
-                    .transaction { transaction in
-                        if isHeld {
-                            transaction.animation = nil
-                        }
-                    }
-                    .zIndex(isSelected ? 1 : 0)
-                    // A button that arrives again, added, moved here, put in another's place, or sent
-                    // elsewhere by an arrow move, pops in.
+                    .zIndex(button == editor.effects.arrowMovingButton ? 2 : (isSelected ? 1 : 0))
+                    // A button that arrives again, added, moved here, or put in another's place, pops in.
                     .id("\(button.rawValue)-\(editor.effects.arrivals[button] ?? 0)")
                     .transition(motion.buttonTransition)
                     .accessibilityElement()
@@ -310,16 +295,8 @@ struct KeyboardToolbarPreviewRow: View {
     @ViewBuilder
     private func glow(_ geometry: KeyboardToolbarRowGeometry) -> some View {
         if let glow = editor.effects.glow {
-            // A glow on the way of an arrow move goes out at once.
-            let isHeld = editor.effects.heldSpaces.isDisjoint(with: glow.spaces) == false
             KeyboardToolbarGlow(look: look, motion: motion, count: glow.count)
                 .place(geometry.frame(ofColumns: glow.spaces))
-                .opacity(isHeld ? 0 : 1)
-                .transaction { transaction in
-                    if isHeld {
-                        transaction.animation = nil
-                    }
-                }
                 .accessibilityHidden(true)
         }
     }

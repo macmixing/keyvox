@@ -109,24 +109,15 @@ final class KeyboardToolbarEditor: ObservableObject {
         layout.stepping(button, by: step) != nil
     }
 
-    /// Moves `button` one space, `step` being 1 to the right or -1 to the left. Nothing shows behind
-    /// it on the way: the buttons it sends to other spaces, and the empty-space outlines it passes,
-    /// are held out of sight until it has arrived, and then the sent buttons pop into their spaces.
+    /// Moves `button` one space, `step` being 1 to the right or -1 to the left. It and any button
+    /// it trades places with slide at the same time, the moving one drawn over the others.
     func move(_ button: KeyboardToolbarButton, by step: Int) {
-        guard let moved = layout.stepping(button, by: step),
-              let from = layout.spaces(of: button),
-              let to = moved.spaces(of: button) else { return }
-        let sent = moved.startSpaces.keys.filter { $0 != button && moved.startSpaces[$0] != layout.startSpaces[$0] }
-        let moveNumber = effects.arrowMoves + 1
-        change(motion().move, {
+        guard let moved = layout.stepping(button, by: step) else { return }
+        change(motion().move) {
             message = nil
-            effects.arrowMoves = moveNumber
-            effects.heldButtons.formUnion(sent)
-            effects.heldSpaces.formUnion(min(from.lowerBound, to.lowerBound)..<max(from.upperBound, to.upperBound))
+            effects.arrowMovingButton = button
             layout = moved
-        }, completion: { [weak self] in
-            self?.releaseHeld(afterMove: moveNumber)
-        })
+        }
         haptics.selection()
         announce(KeyboardToolbarCopy.moved(button.name, to: spaceNumbers(of: button)))
     }
@@ -378,31 +369,10 @@ final class KeyboardToolbarEditor: ObservableObject {
 
     /// Makes `changes` in one animated step, so the preview and the panel move together, then saves
     /// the layout if it changed. Without a motion of its own, the panel's resize animates it.
-    /// `completion` runs once the animation has fully ended.
-    private func change(_ animation: Animation? = nil, _ changes: () -> Void, completion: (() -> Void)? = nil) {
-        if let completion {
-            withAnimation(animation ?? motion().panelHeight, completionCriteria: .removed, changes, completion: completion)
-        } else {
-            withAnimation(animation ?? motion().panelHeight, changes)
-        }
+    private func change(_ animation: Animation? = nil, _ changes: () -> Void) {
+        withAnimation(animation ?? motion().panelHeight, changes)
         if settingsStore.keyboardToolbarLayout != layout {
             settingsStore.keyboardToolbarLayout = layout
-        }
-    }
-
-    /// The arrow move `moveNumber` has ended. Unless another has started since, the buttons it sent
-    /// elsewhere pop into their spaces, the outlines it held show again, and a glow it hid is gone.
-    private func releaseHeld(afterMove moveNumber: Int) {
-        guard effects.arrowMoves == moveNumber else { return }
-        withAnimation(motion().move) {
-            for button in effects.heldButtons where layout.contains(button) {
-                effects.arrivals[button, default: 0] += 1
-            }
-            if let glow = effects.glow, effects.heldSpaces.isDisjoint(with: glow.spaces) == false {
-                effects.glow = nil
-            }
-            effects.heldButtons = []
-            effects.heldSpaces = []
         }
     }
 
