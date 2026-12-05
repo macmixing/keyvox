@@ -61,6 +61,8 @@ struct SettingsTabView: View {
             KeyboardSettingsView(pendingDeletionConfirmation: $pendingDeletionConfirmation, initialSection: section)
         case .keyboardLanguages:
             KeyboardLanguagesSettingsView()
+        case .keyboardToolbar:
+            KeyboardToolbarScreen()
         case .keyVoxSpeak:
             KeyVoxSpeakSettingsView()
         }

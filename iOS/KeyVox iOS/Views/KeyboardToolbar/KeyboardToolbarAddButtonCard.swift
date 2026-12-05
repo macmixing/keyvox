@@ -1,0 +1,30 @@
+import SwiftUI
+
+/// The Add a Button card of the Toolbar screen, built like the Toolbar card of Keyboard settings:
+/// the whole card is a button that opens the button gallery.
+struct KeyboardToolbarAddButtonCard: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            AppCard {
+                HStack(alignment: .center, spacing: 12) {
+                    SettingsRow(
+                        icon: "plus",
+                        title: KeyboardToolbarCopy.addButtonTitle,
+                        description: KeyboardToolbarCopy.addButtonDescription
+                    ) {
+                        EmptyView()
+                    }
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 28, weight: .heavy))
+                        .foregroundStyle(.yellow)
+                        .frame(width: 56)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

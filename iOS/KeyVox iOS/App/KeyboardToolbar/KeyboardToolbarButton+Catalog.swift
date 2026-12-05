@@ -1,0 +1,90 @@
+import Foundation
+
+/// What the KeyVox app shows for each toolbar button: its name, icon, description, gallery group,
+/// and the extra words the gallery's search matches. The Toolbar screen's preview, its panel, and
+/// the button gallery all read from here.
+extension KeyboardToolbarButton {
+    enum Icon: Equatable {
+        case system(String)
+        case asset(String)
+    }
+
+    var name: String {
+        switch self {
+        case .settings:
+            return String(localized: "Settings", comment: "Name of the keyboard toolbar button that opens KeyVox settings, shown on the Toolbar screen and in the Add a Button gallery.")
+        case .speak:
+            return KeyboardToolbarButtonGroup.speak.name
+        case .dictionary:
+            return String(localized: "Dictionary", comment: "Name of the keyboard toolbar button that opens the user's list of custom words, shown on the Toolbar screen and in the Add a Button gallery.")
+        case .paragraphs:
+            return String(localized: "Paragraphs", comment: "Name of the keyboard toolbar button that turns automatic paragraph breaks in dictation on or off, shown on the Toolbar screen and in the Add a Button gallery.")
+        case .lists:
+            return String(localized: "Lists", comment: "Name of the keyboard toolbar button that turns automatic lists in dictation on or off, shown on the Toolbar screen and in the Add a Button gallery.")
+        case .capsLock:
+            return String(localized: "Caps Lock", comment: "Name of the keyboard toolbar button that puts dictation in all capitals, shown on the Toolbar screen and in the Add a Button gallery. Use the term the system keyboard uses in this language.")
+        case .vibes:
+            return String(localized: "Vibes", comment: "Name of the keyboard toolbar button that shows and switches the rewrite style, shown on the Toolbar screen and in the Add a Button gallery. Vibes is a KeyVox feature name and stays in English.")
+        }
+    }
+
+    var icon: Icon {
+        switch self {
+        case .settings: return .system("gearshape.fill")
+        case .speak: return .asset("speak-mark")
+        case .dictionary: return .system("text.book.closed.fill")
+        case .paragraphs: return .system("text.alignleft")
+        case .lists: return .system("list.number")
+        case .capsLock: return .system("capslock")
+        case .vibes: return .asset("vibes-logo")
+        }
+    }
+
+    var buttonDescription: String {
+        switch self {
+        case .settings:
+            return String(localized: "Opens KeyVox settings. Turns into Cancel while you dictate or listen.", comment: "Description of the Settings keyboard toolbar button. While the user dictates or KeyVox reads text aloud, the same button becomes a Cancel button. KeyVox is a brand name and stays in English.")
+        case .speak:
+            return String(localized: "Reads text you copied out loud.", comment: "Description of the Speak keyboard toolbar button.")
+        case .dictionary:
+            return String(localized: "Opens your list of custom words.", comment: "Description of the Dictionary keyboard toolbar button.")
+        case .paragraphs:
+            return String(localized: "Adds paragraph breaks as you dictate. Press and hold to add them to your last dictation.", comment: "Description of the Paragraphs keyboard toolbar button.")
+        case .lists:
+            return String(localized: "Turns spoken lists into neat lists. Press and hold to fix your last dictation.", comment: "Description of the Lists keyboard toolbar button.")
+        case .capsLock:
+            return String(localized: "Puts your dictation in all capitals. Press and hold to change the capitals in your last dictation.", comment: "Description of the Caps Lock keyboard toolbar button.")
+        case .vibes:
+            return String(localized: "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last dictation. Takes two spaces.", comment: "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.")
+        }
+    }
+
+    var group: KeyboardToolbarButtonGroup {
+        switch self {
+        case .settings, .dictionary: return .keyVox
+        case .speak: return .speak
+        case .paragraphs, .lists, .capsLock, .vibes: return .dictation
+        }
+    }
+
+    /// Extra words the gallery's search matches besides the name and description, separated by
+    /// spaces.
+    var searchWords: String {
+        switch self {
+        case .settings:
+            return String(localized: "options preferences cancel", comment: "Extra search words for the Settings keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .speak:
+            return String(localized: "read aloud listen voice", comment: "Extra search words for the Speak keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .dictionary:
+            return String(localized: "words names spelling", comment: "Extra search words for the Dictionary keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .paragraphs:
+            return String(localized: "breaks spacing", comment: "Extra search words for the Paragraphs keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .lists:
+            return String(localized: "bullets numbered steps", comment: "Extra search words for the Lists keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .capsLock:
+            return String(localized: "capitals uppercase shout", comment: "Extra search words for the Caps Lock keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .vibes:
+            return String(localized: "style rewrite tone casual", comment: "Extra search words for the Vibes keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        }
+    }
+}
