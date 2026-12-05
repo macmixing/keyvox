@@ -519,6 +519,19 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(detected?.items.map(\.content) == ["Du pain", "Du lait", "Des oeufs"])
     }
 
+    func testDetectsClearlySpokenMarkersAroundMultiSentenceItem() {
+        let detector = ListPatternDetector()
+        let text = "One, the backup finished late. The logs were noisy. A retry fixed it. Two, the deploy needs a review."
+
+        let detected = detector.detectList(in: text, languageCode: "en")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2])
+        XCTAssertEqual(
+            detected?.items.map(\.content),
+            ["The backup finished late. The logs were noisy. A retry fixed it.", "The deploy needs a review."]
+        )
+    }
+
     func testSpokenMarkersNotDetectedForMismatchedLanguage() {
         let detector = ListPatternDetector()
         let text = "un buy groceries deux walk dog"
