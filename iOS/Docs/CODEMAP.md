@@ -541,29 +541,39 @@ iOS/
 │   │   │   ├── SpeakAnywhereSetupPageView.swift
 │   │   │   ├── SpeakAnywhereSetupPresenceModifier.swift
 │   │   │   └── SpeakAnywhereTryItView.swift
-│   │   └── SpeakReader/
-│   │       ├── SpeakReaderCopy.swift
-│   │       ├── SpeakReaderDock.swift
-│   │       ├── SpeakReaderDockVisibility.swift
-│   │       ├── SpeakReaderFont.swift
-│   │       ├── SpeakReaderLayout.swift
-│   │       ├── SpeakReaderLineSpacing.swift
-│   │       ├── SpeakReaderLineSpacingIcon.swift
-│   │       ├── SpeakReaderLookOptionRow.swift
-│   │       ├── SpeakReaderLookPanel.swift
-│   │       ├── SpeakReaderLookPanelBackgroundView.swift
-│   │       ├── SpeakReaderLookPanelEdge.swift
-│   │       ├── SpeakReaderLookPanelHostingController.swift
-│   │       ├── SpeakReaderLookPanelPresenter.swift
-│   │       ├── SpeakReaderLookPanelTransition.swift
-│   │       ├── SpeakReaderLookTile.swift
-│   │       ├── SpeakReaderPage.swift
-│   │       ├── SpeakReaderTextSize.swift
-│   │       ├── SpeakReaderTextSizeRow.swift
-│   │       ├── SpeakReaderTheme.swift
-│   │       ├── SpeakReaderThemeRow.swift
-│   │       ├── SpeakReaderToolbar.swift
-│   │       └── SpeakReaderView.swift
+│   │   ├── SpeakReader/
+│   │   │   ├── SpeakReaderCopy.swift
+│   │   │   ├── SpeakReaderDock.swift
+│   │   │   ├── SpeakReaderDockVisibility.swift
+│   │   │   ├── SpeakReaderFont.swift
+│   │   │   ├── SpeakReaderLayout.swift
+│   │   │   ├── SpeakReaderLineSpacing.swift
+│   │   │   ├── SpeakReaderLineSpacingIcon.swift
+│   │   │   ├── SpeakReaderLookOptionRow.swift
+│   │   │   ├── SpeakReaderLookPanel.swift
+│   │   │   ├── SpeakReaderLookPanelBackgroundView.swift
+│   │   │   ├── SpeakReaderLookPanelEdge.swift
+│   │   │   ├── SpeakReaderLookPanelHostingController.swift
+│   │   │   ├── SpeakReaderLookPanelPresenter.swift
+│   │   │   ├── SpeakReaderLookPanelTransition.swift
+│   │   │   ├── SpeakReaderLookTile.swift
+│   │   │   ├── SpeakReaderPage.swift
+│   │   │   ├── SpeakReaderTextSize.swift
+│   │   │   ├── SpeakReaderTextSizeRow.swift
+│   │   │   ├── SpeakReaderTheme.swift
+│   │   │   ├── SpeakReaderThemeRow.swift
+│   │   │   ├── SpeakReaderToolbar.swift
+│   │   │   └── SpeakReaderView.swift
+│   │   └── SpeakVoices/
+│   │       ├── SpeakInstallProgressText.swift
+│   │       ├── SpeakVoiceDownloadRing.swift
+│   │       ├── SpeakVoicePreviewButton.swift
+│   │       ├── SpeakVoicesAddSection.swift
+│   │       ├── SpeakVoicesCopy.swift
+│   │       ├── SpeakVoicesEngineCard.swift
+│   │       ├── SpeakVoicesInstalledSection.swift
+│   │       ├── SpeakVoicesScreen.swift
+│   │       └── SpeakVoicesSectionHeading.swift
 ├── KeyVox Transcription AU/
 │   ├── App/
 │   │   ├── TranscriptionAU.swift
@@ -1678,7 +1688,7 @@ Packages/
 - `KeyVox iOS/Core/TTS/PocketTTSModelManager+BackgroundLifecycle.swift`
   - Creates or resumes persisted Speak download jobs, maps their progress into public install state, performs foreground-owned finalization, and starts the queued voice only after a combined Home engine-plus-voice request finishes installing the shared engine.
 - `KeyVox iOS/Core/TTS/PocketTTSModelManager+InstallLifecycle.swift`
-  - Public install, repair, and delete entry points for PocketTTS runtime and voice assets.
+  - Public install, repair, and delete entry points for PocketTTS runtime and voice assets. Deleting the shared runtime removes the whole install root with every voice; repairing it clears only the runtime's own files and manifest before downloading again, so installed voices stay.
 - `KeyVox iOS/Core/TTS/PocketTTSModelManager+Support.swift`
   - Shared staging, manifest, filesystem replacement, and install-helper utilities used by the PocketTTS manager lifecycle split.
 - `KeyVox iOS/Core/TTS/PocketTTSBackgroundDownloadJob.swift`
@@ -1971,7 +1981,7 @@ Packages/
 - `KeyVox iOS/Views/HomeTabView/LastTranscriptionCardView.swift`
   - Latest transcription card: its title over an `AppTranscriptBox` with Copy only, or the same surface holding the processing spinner or the empty-state message.
 - `KeyVox iOS/Views/Components/PlaybackVoicePickerMenu.swift`
-  - Reusable installed-voice picker menu used by both the KeyVox Speak settings screen and the hidden Home copied-text playback shortcut.
+  - Reusable installed-voice picker menu used by the hidden Home copied-text playback shortcut.
 - `KeyVox iOS/Views/Components/InlineWarningRow.swift`
   - Shared yellow warning row treatment for inline caution copy, including the reused cellular-download warning shown across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings model surfaces.
 - `KeyVox iOS/Views/SpeakAnywhereSetup/`
@@ -1982,6 +1992,13 @@ Packages/
   - `SpeakAnywhereSetupBrowsingView.swift` is the Speak settings cover: the steps the device shows in `ShortcutSetupPagerView` with close always available and buttons only on Add Shortcut and Action Button Shortcut Selection; when the system reports a hinge while an Action Button step is showing, it moves on to Try It. It marks itself as a Speak Anywhere setup on screen.
   - `SpeakAnywhereSetupPresenceModifier.swift` counts a view as a Speak Anywhere setup on screen for as long as it shows.
   - `SpeakAnywhereSetupCopy.swift` owns the steps' button titles and error alert wording; `SpeakAnywhereSetupErrorAlert.swift` shows the alert for a step that could not be carried out.
+- `KeyVox iOS/Views/SpeakVoices/`
+  - The full-screen KeyVox Speak voices screen the Speak Voice card in KeyVox Speak settings opens.
+  - `SpeakVoicesScreen.swift` owns the layout (title and advice, the engine's card, the installed voices, the voices that can be added, and the bottom button that closes the screen), hides both voice sections until the shared engine is ready, and owns its own download and delete confirmation overlays, since a full-screen cover sits above the `MainTabView` ones. Every download and every delete asks first; a confirmed download of a failed install runs the repair path instead.
+  - `SpeakVoicesEngineCard.swift` owns the engine's card: status, the download, delete, or repair button, the cellular warning, and the progress bar while the engine installs.
+  - `SpeakVoicesInstalledSection.swift` owns the installed voices: each with its preview button and a check circle on the voice in use, chosen by tapping the row; the heading's button swaps the check circles for delete buttons.
+  - `SpeakVoicesAddSection.swift` owns the voices that are not installed: each with its preview button, download size and download button, a progress ring and percentage while it downloads, or its error and a repair button after a failed install; the buttons are disabled while another install runs.
+  - `SpeakVoicesSectionHeading.swift` owns a section heading with its optional trailing button; `SpeakVoicePreviewButton.swift` owns the play and pause button for a voice's bundled sample; `SpeakVoiceDownloadRing.swift` owns the progress ring; `SpeakInstallProgressText.swift` formats an install's percentage; `SpeakVoicesCopy.swift` owns the screen's wording.
 - `KeyVox iOS/Views/SpeakReader/`
   - The full-screen reader for a Speak transcript, opened from the Speak card's transcript box.
   - `SpeakReaderView.swift` is the screen: a `NavigationStack` holding the page and, under it, the dock, on the theme's page color, with the reader's buttons in its navigation toolbar. It holds whether the look panel is open, and animates the dock away and back while the page takes and returns its room. It reads the reader's look (text size, theme, font, line spacing) and whether the dock shows from `SpeakReaderLookStore` in the environment, which the look panel and the dock button change, and it keeps its controls in the app's dark look on every page while a light page asks only for a light navigation toolbar and dark status bar content.
@@ -2085,15 +2102,15 @@ Packages/
   - Release-facing `Dictation Model` section, provider selection, per-model install actions, and not-installed size labels.
   - Attaches the Language section beneath the model card: Whisper uses the shared model catalog for its picker, while Parakeet remains visible as Auto Detect with FAQ guidance because it has no native forced-language selection.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView.swift`
-  - KeyVox Speak settings screen opened from the KeyVox Speak row: the card with the Speak Timeout and the Speak Anywhere row, then the KeyVox Speak engine and voices card.
-  - Owns the full-screen Speak Anywhere setup presentation, blocks the app review request while it shows, and defers the automatic KeyVox Vibes and KeyVox Speak introductions when it opens and when the app comes back to it.
-  - Stops voice previews when the card collapses or the screen goes away, and expands the card when the shared Speak engine becomes ready.
+  - KeyVox Speak settings screen opened from the KeyVox Speak row: the card with the Speak Timeout and the Speak Anywhere row, then the Speak Voice card.
+  - Owns the full-screen Speak Anywhere setup presentation and defers the automatic KeyVox Vibes and KeyVox Speak introductions when it opens and when the app comes back to it.
+  - Owns the full-screen voices screen (`SpeakVoicesScreen`) the Speak Voice card opens, and blocks the app review request while either full-screen presentation shows.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView+Timeout.swift`
   - The Speak settings card: the Speak Timeout, then, under a divider, the Speak Anywhere row, the way the Dictation settings card holds the Dictation Shortcut row.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView+SpeakAnywhere.swift`
   - The Speak Anywhere row, with the Speak mark and a Set Up button that opens the Speak Anywhere steps, and the deferral of automatic feature introductions while they show.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsView+Voices.swift`
-  - Release-facing `Speak Voice` section for PocketTTS runtime install state, per-voice install actions, voice previews, playback voice selection, and the `KeyVox Speak Unlimited` unlock row placed beneath the model section, including the shared installed-voice picker menu.
+  - The `Speak Voice` card: the voice in use, a Change button that opens the voices screen (a Set Up button while no voice is installed), a description that follows the install state, and the `KeyVox Speak Unlimited` unlock row beneath while Speak is locked.
 - `KeyVox iOS/Views/SettingsTabView/KeyVoxSpeakSettingsCopy.swift`
   - Copy owner for the KeyVox Speak settings screen and the Settings row that opens it.
 - `KeyVox iOS/Views/SettingsTabView/SettingsTabView+VibesAI.swift`
@@ -2101,7 +2118,7 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/SettingsTabView+About.swift`
   - Rate-and-review, GitHub support, shared Speak/Vibes restore-purchases, version footer, and third-party notices launcher extracted from the settings root view.
 - `KeyVox iOS/Views/Components/DeletionConfirmation.swift`
-  - Shared destructive confirmation component used by the settings model sections and the Keyboard screen's learned-words reset, with per-case title, message, and confirm-button wording; a learned-words reset's wording names the language it resets, or all languages, when the keyboard has several.
+  - Shared destructive confirmation component used by the settings model sections, the KeyVox Speak voices screen, and the Keyboard screen's learned-words reset, with per-case title, message, and confirm-button wording; a learned-words reset's wording names the language it resets, or all languages, when the keyboard has several.
 - `KeyVox iOS/Views/Components/DownloadConfirmation.swift`
   - Shared non-destructive download confirmation component used before model and voice downloads. It carries separate copy for Whisper Base, Parakeet TDT v3, KeyVox Vibes AI, the Speak engine, individual Speak voices, and combined first-use Speak engine-plus-voice setup.
 - `KeyVox iOS/Views/Components/ModelDownloaderCardView.swift`
