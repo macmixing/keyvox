@@ -1373,6 +1373,41 @@
         }
       }
     },
+    "New" : {
+      "comment" : "Marks keyboard toolbar buttons that the latest KeyVox update added: a small badge after the Toolbar card's title in Keyboard settings, after the Add a Button card's title, and on each new button in the Add a Button gallery; also the gallery's chip and section heading that show only the new buttons. Keep it as short as possible.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuevo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nouveau"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nouveau"
+          }
+        }
+      }
+    },
     "No buttons found" : {
       "comment" : "Shown in the Add a Button gallery when no keyboard toolbar button matches the search.",
       "localizations" : {

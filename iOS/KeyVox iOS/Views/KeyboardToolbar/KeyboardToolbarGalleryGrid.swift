@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A grid of gallery tiles in equal columns, with the open tile's details directly under its row,
-/// as wide as the grid. Four columns on iPhone; more where tiles at least
+/// as wide as the grid, unless they open in another grid of the gallery. Four columns on iPhone; more where tiles at least
 /// `KeyboardToolbarGalleryRows.minimumTileWidth` wide fit; fewer, down to two, at accessibility text
 /// sizes, where the narrowest tile grows with the text.
 struct KeyboardToolbarGalleryGrid: View {
@@ -12,6 +12,8 @@ struct KeyboardToolbarGalleryGrid: View {
     @ObservedObject var editor: KeyboardToolbarEditor
     let look: KeyboardToolbarLook
     let vibe: KeyboardToolbarVibeTitle
+    /// Buttons whose details open in another grid, where the same button is also shown.
+    let detailsShownElsewhere: Set<KeyboardToolbarButton>
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var scaledMinimumTileWidth = KeyboardToolbarGalleryRows.minimumTileWidth
@@ -35,6 +37,7 @@ struct KeyboardToolbarGalleryGrid: View {
                             look: look,
                             vibe: vibe,
                             isOnToolbar: editor.layout.contains(button),
+                            isNew: editor.newButtons.contains(button),
                             showsDetails: editor.galleryDetails == button
                         ) {
                             editor.tapTile(button)
@@ -42,7 +45,8 @@ struct KeyboardToolbarGalleryGrid: View {
                         .frame(width: grid.width(of: button))
                     }
                 }
-                if let details = editor.galleryDetails, row.contains(details) {
+                if let details = editor.galleryDetails, row.contains(details),
+                   detailsShownElsewhere.contains(details) == false {
                     KeyboardToolbarGalleryDetails(button: details, editor: editor)
                         .id(Self.detailsID)
                         .transition(.opacity)

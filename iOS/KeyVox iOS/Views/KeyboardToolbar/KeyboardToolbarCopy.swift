@@ -51,6 +51,7 @@ enum KeyboardToolbarCopy {
     static let searchPlaceholder = String(localized: "Search buttons", comment: "Placeholder of the search field in the Add a Button gallery of keyboard toolbar buttons.")
     static let noResults = String(localized: "No buttons found", comment: "Shown in the Add a Button gallery when no keyboard toolbar button matches the search.")
     static let allGroupsTitle = String(localized: "All", comment: "Chip in the Add a Button gallery that shows the keyboard toolbar buttons of every group.")
+    static let newTitle = String(localized: "New", comment: "Marks keyboard toolbar buttons that the latest KeyVox update added: a small badge after the Toolbar card's title in Keyboard settings, after the Add a Button card's title, and on each new button in the Add a Button gallery; also the gallery's chip and section heading that show only the new buttons. Keep it as short as possible.")
     static let addToToolbarTitle = String(localized: "Add to Toolbar", comment: "Button in the Add a Button gallery that puts the chosen button on the keyboard toolbar.")
     static let onToolbar = String(localized: "On your toolbar.", comment: "Line in the Add a Button gallery for a button that is already on the keyboard toolbar.")
     static let moveHereTitle = String(localized: "Move Here", comment: "Button in the Add a Button gallery that moves a button already on the keyboard toolbar into the highlighted empty space.")

@@ -2,11 +2,14 @@ import Combine
 import SwiftUI
 
 /// Owns the state of the Toolbar screen: the layout it shows, what is selected, the message in its
-/// panel, the gallery and its highlighted space, and replacing on a full toolbar. Every change is
-/// saved to the settings store the moment it happens, with its haptic and VoiceOver announcement.
+/// panel, the gallery and its highlighted space, replacing on a full toolbar, and which buttons are
+/// marked New during this visit. Every change is saved to the settings store the moment it happens,
+/// with its haptic and VoiceOver announcement.
 @MainActor
 final class KeyboardToolbarEditor: ObservableObject {
-    @Published private(set) var layout: KeyboardToolbarLayout
+    @Published private(set) var layout: KeyboardToolbarLayout {
+        didSet { forgetNewButtonsOnToolbar() }
+    }
     @Published private(set) var selection: KeyboardToolbarButton?
     @Published private(set) var message: KeyboardToolbarMessage?
     /// The button waiting to take another's place on a full toolbar.
@@ -15,13 +18,17 @@ final class KeyboardToolbarEditor: ObservableObject {
     /// The empty space the gallery's next button goes to.
     @Published private(set) var highlightedSpace: Int?
     @Published var gallerySearchText = ""
-    /// The gallery's chosen group chip, or nil for All.
-    @Published private(set) var galleryGroup: KeyboardToolbarButtonGroup?
+    /// What the gallery's chosen chip shows.
+    @Published private(set) var galleryFilter = KeyboardToolbarGalleryFilter.all
     /// The tile whose details are open in the gallery.
     @Published private(set) var galleryDetails: KeyboardToolbarButton?
     /// The button being held below the tray, where letting go would remove it.
     @Published private(set) var buttonHeldBelowTray: KeyboardToolbarButton?
     @Published private(set) var effects = KeyboardToolbarEffects()
+    /// The buttons marked New during this visit to the screen (`KeyboardToolbarNewButtons`). A
+    /// button leaves for good once it is on the toolbar, and every one leaves when the screen goes
+    /// away.
+    @Published private(set) var newButtons: Set<KeyboardToolbarButton> = []
     /// Whether a button is being dragged; a layout from another device waits until it is dropped.
     private(set) var isDragging = false
 
@@ -29,6 +36,8 @@ final class KeyboardToolbarEditor: ObservableObject {
     private let defaults: UserDefaults
     private let haptics: any AppHapticsEmitting
     private let motion: () -> KeyboardToolbarMotion
+    /// The buttons the current update adds.
+    private let buttonsAddedInThisUpdate: Set<KeyboardToolbarButton>
     private var pendingRemoteLayout: KeyboardToolbarLayout?
     private var cancellables = Set<AnyCancellable>()
 
@@ -36,12 +45,14 @@ final class KeyboardToolbarEditor: ObservableObject {
         settingsStore: AppSettingsStore,
         defaults: UserDefaults,
         haptics: any AppHapticsEmitting,
-        motion: @escaping () -> KeyboardToolbarMotion
+        motion: @escaping () -> KeyboardToolbarMotion,
+        buttonsAddedInThisUpdate: Set<KeyboardToolbarButton> = KeyboardToolbarNewButtons.addedInThisUpdate
     ) {
         self.settingsStore = settingsStore
         self.defaults = defaults
         self.haptics = haptics
         self.motion = motion
+        self.buttonsAddedInThisUpdate = buttonsAddedInThisUpdate
         layout = settingsStore.keyboardToolbarLayout
 
         settingsStore.$keyboardToolbarLayout
@@ -50,6 +61,10 @@ final class KeyboardToolbarEditor: ObservableObject {
     }
 
     var isReplacing: Bool { replacement != nil }
+    /// The buttons marked New, in catalog order.
+    var newGalleryButtons: [KeyboardToolbarButton] {
+        KeyboardToolbarButton.galleryButtons.filter(newButtons.contains)
+    }
     var isDefaultLayout: Bool { layout == startingLayout }
 
     /// The layout Reset restores.
@@ -258,10 +273,10 @@ final class KeyboardToolbarEditor: ObservableObject {
         }
     }
 
-    func chooseGalleryGroup(_ group: KeyboardToolbarButtonGroup?) {
+    func chooseGalleryFilter(_ filter: KeyboardToolbarGalleryFilter) {
         gallerySearchText = ""
         galleryDetails = nil
-        galleryGroup = group
+        galleryFilter = filter
     }
 
     func gallerySearchChanged() {
@@ -370,12 +385,33 @@ final class KeyboardToolbarEditor: ObservableObject {
         announce(KeyboardToolbarCopy.resetAnnouncement)
     }
 
-    /// The screen went away: the gallery closes and forgets its search and chip.
+    // MARK: Screen
+
+    /// The screen appeared: the buttons the current update adds that this device has not shown as
+    /// new and that are off the toolbar are marked New for this visit, and every button the update
+    /// adds is saved as shown, so the next visit marks none.
+    func screenDidAppear() {
+        guard buttonsAddedInThisUpdate.isEmpty == false else { return }
+        let shown = defaults.string(forKey: UserDefaultsKeys.App.shownNewKeyboardToolbarButtons)
+        newButtons = KeyboardToolbarNewButtons.newButtons(
+            added: buttonsAddedInThisUpdate,
+            shownRawValue: shown,
+            layout: layout
+        )
+        defaults.set(
+            KeyboardToolbarNewButtons.rawValue(showing: buttonsAddedInThisUpdate, in: shown),
+            forKey: UserDefaultsKeys.App.shownNewKeyboardToolbarButtons
+        )
+    }
+
+    /// The screen went away: the gallery closes and forgets its search and chip, and no button is
+    /// marked New any more.
     func screenDidDisappear() {
         closeGallery()
         gallerySearchText = ""
-        galleryGroup = nil
+        galleryFilter = .all
         replacement = nil
+        newButtons = []
     }
 
     // MARK: VoiceOver
@@ -394,6 +430,17 @@ final class KeyboardToolbarEditor: ObservableObject {
         withAnimation(animation ?? motion().panelHeight, changes)
         if layout != previousLayout, settingsStore.keyboardToolbarLayout != layout {
             settingsStore.keyboardToolbarLayout = layout
+        }
+    }
+
+    /// A button marked New that is now on the toolbar, by any change, is no longer new; the New chip
+    /// goes with the last one, leaving the gallery on All.
+    private func forgetNewButtonsOnToolbar() {
+        let onToolbar = newButtons.filter(layout.contains)
+        guard onToolbar.isEmpty == false else { return }
+        newButtons.subtract(onToolbar)
+        if newButtons.isEmpty, galleryFilter == .new {
+            galleryFilter = .all
         }
     }
 

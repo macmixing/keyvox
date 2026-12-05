@@ -1,29 +1,33 @@
 import SwiftUI
 
-/// The gallery's row of group chips, which scrolls sideways: All, then one chip for each group that
-/// holds a button. No chip is selected while the search field holds text.
+/// The gallery's row of chips, which scrolls sideways: All, then New while a button is marked new,
+/// then one chip for each group that holds a button. No chip is selected while the search field
+/// holds text.
 struct KeyboardToolbarGalleryChips: View {
-    /// The chosen group, or nil for All.
-    let selection: KeyboardToolbarButtonGroup?
+    let selection: KeyboardToolbarGalleryFilter
+    let showsNew: Bool
     let isSearching: Bool
-    let onChoose: (KeyboardToolbarButtonGroup?) -> Void
+    let onChoose: (KeyboardToolbarGalleryFilter) -> Void
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(KeyboardToolbarCopy.allGroupsTitle, group: nil)
+                chip(KeyboardToolbarCopy.allGroupsTitle, filter: .all)
+                if showsNew {
+                    chip(KeyboardToolbarCopy.newTitle, filter: .new)
+                }
                 ForEach(KeyboardToolbarButtonGroup.shown, id: \.self) { group in
-                    chip(group.name, group: group)
+                    chip(group.name, filter: .group(group))
                 }
             }
             .padding(.horizontal, AppTheme.screenPadding)
         }
     }
 
-    private func chip(_ title: String, group: KeyboardToolbarButtonGroup?) -> some View {
-        let isSelected = isSearching == false && selection == group
+    private func chip(_ title: String, filter: KeyboardToolbarGalleryFilter) -> some View {
+        let isSelected = isSearching == false && selection == filter
         return Button {
-            onChoose(group)
+            onChoose(filter)
         } label: {
             Text(title)
                 .font(.appFont(14))
