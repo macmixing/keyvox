@@ -45,7 +45,7 @@ private struct KeyboardToolbarScreenContent: View {
     var body: some View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
-                yourToolbar
+                toolbarCard
                 notes
                 KeyboardToolbarAddButtonCard(hasNewButtons: editor.newButtons.isEmpty == false) {
                     editor.openGallery()
@@ -93,42 +93,35 @@ private struct KeyboardToolbarScreenContent: View {
         KeyboardToolbarMotion(reduceMotion: reduceMotion)
     }
 
-    private var yourToolbar: some View {
+    private var toolbarCard: some View {
         let picture = picture
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(KeyboardToolbarCopy.previewHeading)
-                .font(.appFont(15, variant: .light))
-                .foregroundStyle(.white.opacity(0.7))
-                .padding(.horizontal, AppTheme.cardPadding)
+        return AppCard(contentInsets: EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) {
+            VStack(spacing: 0) {
+                KeyboardToolbarPreview(
+                    editor: editor,
+                    look: picture.look,
+                    vibe: picture.vibe,
+                    motion: motion,
+                    letterRow: picture.letterRow,
+                    nudgeCount: nudgeCount
+                )
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.coordinateSpace)) } action: { previewFrame = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { trayBottom = $0 }
+                // Above the panel, so a lifted key is never under it.
+                .zIndex(1)
 
-            AppCard(contentInsets: EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) {
-                VStack(spacing: 0) {
-                    KeyboardToolbarPreview(
-                        editor: editor,
-                        look: picture.look,
-                        vibe: picture.vibe,
-                        motion: motion,
-                        letterRow: picture.letterRow,
-                        nudgeCount: nudgeCount
-                    )
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.coordinateSpace)) } action: { previewFrame = $0 }
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { trayBottom = $0 }
-                    // Above the panel, so a lifted key is never under it.
-                    .zIndex(1)
+                Divider()
+                    .overlay(.white.opacity(0.22))
+                    .padding(.horizontal, 8)
+                    .padding(.top, 12)
 
-                    Divider()
-                        .overlay(.white.opacity(0.22))
-                        .padding(.horizontal, 8)
-                        .padding(.top, 12)
-
-                    KeyboardToolbarPanel(editor: editor, look: picture.look)
-                }
+                KeyboardToolbarPanel(editor: editor, look: picture.look)
             }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if editor.isGalleryPresented || editor.isReplacing {
-                    editor.tapBackground()
-                }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if editor.isGalleryPresented || editor.isReplacing {
+                editor.tapBackground()
             }
         }
     }

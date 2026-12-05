@@ -8,7 +8,6 @@ enum KeyboardToolbarCopy {
 
     static let screenTitle = String(localized: "Toolbar", comment: "Title of the screen that customizes the row of buttons above the KeyVox keyboard's keys, and of the Keyboard settings card that opens it.")
     static let cardDescription = String(localized: "Choose the buttons above your keys and where they go.", comment: "Description under the Toolbar card in Keyboard settings.")
-    static let previewHeading = String(localized: "Your Toolbar", comment: "Heading over the picture of the user's keyboard toolbar on the Toolbar screen.")
     static let addButtonTitle = String(localized: "Add a Button", comment: "Title of the card on the Toolbar screen that opens the gallery of keyboard toolbar buttons, and title of that gallery.")
     static let addButtonDescription = String(localized: "Browse every button and see what each one does.", comment: "Description under the Add a Button card on the Toolbar screen.")
     static let resetTitle = String(localized: "Reset to Default", comment: "Button at the bottom of the Toolbar screen that restores the keyboard toolbar KeyVox comes with.")
