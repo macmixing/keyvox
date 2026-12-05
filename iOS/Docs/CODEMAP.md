@@ -1888,7 +1888,7 @@ Packages/
 - `KeyVox Transcription AU/Core/TranscriptionAUSelectedVibe.swift`
   - Holds the Vibe the keyboard sent with the current dictation's `begin`, replaced by the one it sends with `finish`.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperService+TranscriptionCore.swift`
-  - Runs shared voice-activity analysis before Whisper decoding, rejects captures with no detected speech, skips chunks without speech overlap, and compacts selected speech ranges with bounded internal silence.
+  - Runs shared voice-activity analysis before Whisper decoding, rejects captures with no detected speech, skips chunks without speech overlap, and compacts selected speech ranges, keeping short pauses as spoken and joining longer gaps with a bounded, faded slice of the source audio.
   - Falls back to full source chunks and the existing decoder no-speech safeguards when VAD analysis is unavailable.
   - Starts or reuses the in-flight background warmup, waits for it inside the transcription task, and applies the configured language and dictionary hint prompt only after loading finishes.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperService+ModelLifecycle.swift`
