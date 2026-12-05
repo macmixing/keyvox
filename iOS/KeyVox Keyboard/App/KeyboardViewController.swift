@@ -497,6 +497,8 @@ final class KeyboardViewController: UIInputViewController {
             isVibesAvailable: appSettingsStore.isVibesAvailable,
             isAutoParagraphsEnabled: dictationChangeController.displayedAutoParagraphsEnabled,
             isListFormattingEnabled: dictationChangeController.displayedListFormattingEnabled,
+            isAutoCapitalizationEnabled: appSettingsStore.isAutoCapitalizationEnabled,
+            isAutoCorrectionEnabled: appSettingsStore.isAutoCorrectionEnabled,
             isLeftHandedLayoutEnabled: appSettingsStore.isLeftHandedKeyboardLayoutEnabled,
             toolbarLayout: appSettingsStore.toolbarLayout,
             toolbarMode: toolbarMode,
@@ -674,6 +676,22 @@ final class KeyboardViewController: UIInputViewController {
 
         _ = appSettingsStore.toggleListFormatting()
         interactionHaptics.emitLightIfEnabled()
+        updateUI()
+    }
+
+    @objc
+    func handleAutoCapitalizationTap() {
+        _ = appSettingsStore.toggleAutoCapitalization()
+        interactionHaptics.emitLightIfEnabled()
+        refreshTypingTraitsForSettingChange()
+        updateUI()
+    }
+
+    @objc
+    func handleAutoCorrectionTap() {
+        _ = appSettingsStore.toggleAutoCorrection()
+        interactionHaptics.emitLightIfEnabled()
+        refreshTypingTraitsForSettingChange()
         updateUI()
     }
 

@@ -8,7 +8,10 @@ import Foundation
 nonisolated enum KeyboardToolbarNewButtons {
     /// The buttons the current update adds. They arrive off the toolbar: an update never changes
     /// anyone's layout.
-    static let addedInThisUpdate: Set<KeyboardToolbarButton> = []
+    static let addedInThisUpdate: Set<KeyboardToolbarButton> = [
+        .autoCapitalization,
+        .autoCorrection,
+    ]
 
     /// The buttons of `added` that are new: not yet shown on this device, per `shownRawValue`, and
     /// not on `layout`.

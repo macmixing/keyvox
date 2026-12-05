@@ -25,6 +25,8 @@ nonisolated enum KeyboardToolbarButton: String, CaseIterable, Sendable {
     case capsLock
     case vibes
     case microphone
+    case autoCapitalization
+    case autoCorrection
 
     /// How many of the toolbar's spaces the button takes for a given microphone style.
     func spaceCount(microphoneStyle: KeyboardToolbarMicrophoneStyle) -> Int {

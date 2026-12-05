@@ -9,6 +9,8 @@ extension KeyboardLayoutGeometry {
         private weak var paragraphButton: UIView?
         private weak var listsButton: UIView?
         private weak var dictionaryButton: UIView?
+        private weak var autoCapitalizationButton: UIView?
+        private weak var autoCorrectionButton: UIView?
         private weak var vibesButton: UIView?
         private weak var logoBarView: UIView?
         private weak var keyGridView: KeyboardKeyGridView?
@@ -85,6 +87,8 @@ extension KeyboardLayoutGeometry {
             paragraphButton: UIView,
             listsButton: UIView,
             dictionaryButton: UIView,
+            autoCapitalizationButton: UIView,
+            autoCorrectionButton: UIView,
             vibesButton: UIView,
             logoBarView: UIView,
             keyGridView: KeyboardKeyGridView,
@@ -108,6 +112,8 @@ extension KeyboardLayoutGeometry {
             self.paragraphButton = paragraphButton
             self.listsButton = listsButton
             self.dictionaryButton = dictionaryButton
+            self.autoCapitalizationButton = autoCapitalizationButton
+            self.autoCorrectionButton = autoCorrectionButton
             self.vibesButton = vibesButton
             self.logoBarView = logoBarView
             self.keyGridView = keyGridView
@@ -239,6 +245,8 @@ extension KeyboardLayoutGeometry {
                 SingleKeyAccessory(id: .paragraphs, button: paragraphButton),
                 SingleKeyAccessory(id: .lists, button: listsButton),
                 SingleKeyAccessory(id: .capsLock, button: capsLockButton),
+                SingleKeyAccessory(id: .autoCapitalization, button: autoCapitalizationButton),
+                SingleKeyAccessory(id: .autoCorrection, button: autoCorrectionButton),
             ]
         }
 

@@ -115,6 +115,8 @@ enum KeyVoxIPCBridge {
         static let vibeSelectionChanged = "com.cueit.keyvox.vibeSelectionChanged"
         static let listFormattingChanged = "com.cueit.keyvox.listFormattingChanged"
         static let autoParagraphsChanged = "com.cueit.keyvox.autoParagraphsChanged"
+        static let autoCapitalizationChanged = "com.cueit.keyvox.autoCapitalizationChanged"
+        static let autoCorrectionChanged = "com.cueit.keyvox.autoCorrectionChanged"
         static let styleRewriteRequested = "com.cueit.keyvox.styleRewriteRequested"
     }
     
@@ -313,6 +315,14 @@ enum KeyVoxIPCBridge {
 
     static func publishAutoParagraphsChanged() {
         postDarwinNotification(named: Notification.autoParagraphsChanged)
+    }
+
+    static func publishAutoCapitalizationChanged() {
+        postDarwinNotification(named: Notification.autoCapitalizationChanged)
+    }
+
+    static func publishAutoCorrectionChanged() {
+        postDarwinNotification(named: Notification.autoCorrectionChanged)
     }
 
     static func consumePendingURLRoute() -> URL? {

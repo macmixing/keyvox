@@ -4,6 +4,7 @@ import Foundation
 enum KeyboardToolbarButtonGroup: CaseIterable, Hashable {
     case dictation
     case keyVox
+    case typing
 
     var name: String {
         switch self {
@@ -11,6 +12,8 @@ enum KeyboardToolbarButtonGroup: CaseIterable, Hashable {
             return String(localized: "Dictation", comment: "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons that change how dictation is written.")
         case .keyVox:
             return String(localized: "KeyVox", comment: "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons for KeyVox's own features. KeyVox is a brand name and stays in English.")
+        case .typing:
+            return String(localized: "Typing", comment: "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons that change how the keyboard types.")
         }
     }
 

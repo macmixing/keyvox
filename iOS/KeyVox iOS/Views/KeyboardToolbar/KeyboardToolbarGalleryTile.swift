@@ -55,11 +55,8 @@ struct KeyboardToolbarGalleryTile: View {
                         }
                     }
 
-                Text(button.name)
-                    .font(.appFont(12, variant: .light))
+                KeyboardToolbarGalleryTileName(name: button.name)
                     .foregroundStyle(.white.opacity(isOnToolbar ? 0.5 : 0.88))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
             }
             .contentShape(Rectangle())
         }

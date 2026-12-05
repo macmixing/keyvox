@@ -95,6 +95,14 @@ struct KeyboardToolbarNewButtonsTests {
 
         #expect(editor.newButtons.isEmpty)
     }
+
+    @Test func typingTogglesAreMarkedNewAndGroupedUnderTyping() {
+        #expect(NewButtons.addedInThisUpdate == [.autoCapitalization, .autoCorrection])
+        #expect(Layout.default.contains(.autoCapitalization) == false)
+        #expect(Layout.default.contains(.autoCorrection) == false)
+        #expect(KeyboardToolbarButtonGroup.shown == [.dictation, .keyVox, .typing])
+        #expect(KeyboardToolbarButtonGroup.typing.buttons == [.autoCapitalization, .autoCorrection])
+    }
 }
 
 private final class NoOpHaptics: AppHapticsEmitting {

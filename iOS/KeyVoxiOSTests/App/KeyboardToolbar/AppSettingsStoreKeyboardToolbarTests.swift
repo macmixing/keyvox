@@ -99,6 +99,27 @@ struct AppSettingsStoreKeyboardToolbarTests {
         #expect(editor.layout == remote)
         #expect(store.keyboardToolbarLayout == remote)
     }
+
+    @Test func keyboardTypingTogglesPersistLocallyAndRefreshAppSettingsStore() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let appStore = AppSettingsStore(defaults: defaults)
+        let keyboardStore = KeyboardAppSettingsStore(defaults: defaults)
+
+        #expect(appStore.autoCapitalizationEnabled == true)
+        #expect(appStore.autoCorrectionEnabled == true)
+
+        #expect(keyboardStore.toggleAutoCapitalization() == false)
+        #expect(keyboardStore.toggleAutoCorrection() == false)
+
+        appStore.refreshAutoCapitalizationFromDefaults()
+        appStore.refreshAutoCorrectionFromDefaults()
+
+        #expect(appStore.autoCapitalizationEnabled == false)
+        #expect(appStore.autoCorrectionEnabled == false)
+        #expect(keyboardStore.isAutoCapitalizationEnabled == false)
+        #expect(keyboardStore.isAutoCorrectionEnabled == false)
+    }
 }
 
 private final class NoOpHaptics: AppHapticsEmitting {

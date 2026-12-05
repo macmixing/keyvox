@@ -246,6 +246,76 @@
         }
       }
     },
+    "Auto-Capitalization" : {
+      "comment" : "VoiceOver label for the keyboard toolbar toggle that turns automatic capitalization while typing on or off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auto-Großschreibung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mayúsculas automáticas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mayúsculas automáticas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Majuscules automatiques"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Majuscules automatiques"
+          }
+        }
+      }
+    },
+    "Auto-Correction" : {
+      "comment" : "VoiceOver label for the keyboard toolbar toggle that turns automatic spelling correction while typing on or off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auto-Korrektur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Autocorrección"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Autocorrección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Correction automatique"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Correction automatique"
+          }
+        }
+      }
+    },
     "Back to keyboard" : {
       "comment" : "VoiceOver label for the back button on the keyboard's Full Access instructions screen.",
       "localizations" : {

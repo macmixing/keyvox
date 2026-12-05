@@ -238,4 +238,20 @@ final class KeyboardAppSettingsStore {
         KeyVoxIPCBridge.publishAutoParagraphsChanged()
         return updatedValue
     }
+
+    @discardableResult
+    func toggleAutoCapitalization() -> Bool {
+        let updatedValue = !isAutoCapitalizationEnabled
+        defaults?.set(updatedValue, forKey: UserDefaultsKeys.autoCapitalizationEnabled)
+        KeyVoxIPCBridge.publishAutoCapitalizationChanged()
+        return updatedValue
+    }
+
+    @discardableResult
+    func toggleAutoCorrection() -> Bool {
+        let updatedValue = !isAutoCorrectionEnabled
+        defaults?.set(updatedValue, forKey: UserDefaultsKeys.autoCorrectionEnabled)
+        KeyVoxIPCBridge.publishAutoCorrectionChanged()
+        return updatedValue
+    }
 }
