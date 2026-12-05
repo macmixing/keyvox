@@ -6,6 +6,21 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.0] - 2026-12-04
+
+KeyVox Speak voices can now be made from a recording with the same engine version the app runs.
+
+### Includes
+
+- Added `PocketTTSModelSource`, which names the repository and revision the engine comes from, the engine files and the voice encoder files with their SHA-256 values and sizes, the size of a voice prompt, and the download URL of each file.
+- Added `PocketTTSModelFile`, one file of that list.
+
+### Notes
+
+- `1.3.0` adds the public model source.
+
+---
+
 ## [1.2.0] - 2026-12-01
 
 KeyVox Speak can now run its speech engine in another process and start speaking sooner.
