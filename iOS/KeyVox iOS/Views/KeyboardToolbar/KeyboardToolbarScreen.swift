@@ -118,7 +118,7 @@ private struct KeyboardToolbarScreenContent: View {
                         .padding(.horizontal, 8)
                         .padding(.top, 12)
 
-                    KeyboardToolbarPanel(editor: editor)
+                    KeyboardToolbarPanel(editor: editor, look: picture.look)
                 }
             }
             .contentShape(Rectangle())

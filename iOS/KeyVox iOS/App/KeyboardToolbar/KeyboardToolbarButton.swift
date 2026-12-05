@@ -35,10 +35,6 @@ nonisolated enum KeyboardToolbarButton: String, CaseIterable, Sendable {
         }
     }
 
-    var spaceCount: Int {
-        spaceCount(microphoneStyle: .largeCircle)
-    }
-
     /// Whether the button always stays on the toolbar: it can move, but never be removed.
     var isRequired: Bool {
         self == .settings || self == .microphone

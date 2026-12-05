@@ -102,7 +102,25 @@ final class KeyboardToolbarEditor: ObservableObject {
         }
     }
 
-    // MARK: Moving and removing
+    // MARK: Moving, microphone style, and removing
+
+    /// Whether the microphone can use `style` in the current toolbar layout.
+    func canChooseMicrophoneStyle(_ style: KeyboardToolbarMicrophoneStyle) -> Bool {
+        layout.settingMicrophoneStyle(style) != nil
+    }
+
+    /// Switches the microphone button to `style` when it fits, saving immediately.
+    func chooseMicrophoneStyle(_ style: KeyboardToolbarMicrophoneStyle) {
+        guard layout.microphoneStyle != style,
+              let updated = layout.settingMicrophoneStyle(style) else {
+            return
+        }
+        change(motion().move) {
+            message = nil
+            layout = updated
+        }
+        haptics.selection()
+    }
 
     /// Whether `button` can move one space, `step` being 1 to the right or -1 to the left.
     func canMove(_ button: KeyboardToolbarButton, by step: Int) -> Bool {
@@ -269,7 +287,7 @@ final class KeyboardToolbarEditor: ObservableObject {
     /// Whether `Add to Toolbar` does anything for `button`: it fits the highlighted space, or the
     /// toolbar is full and a one-space button can take another's place.
     func canAdd(_ button: KeyboardToolbarButton) -> Bool {
-        highlightedSpace == nil ? button.spaceCount == 1 : fitsHighlightedSpace(button)
+        highlightedSpace == nil ? layout.spaceCount(of: button) == 1 : fitsHighlightedSpace(button)
     }
 
     func addFromGallery(_ button: KeyboardToolbarButton) {

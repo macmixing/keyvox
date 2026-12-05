@@ -29,10 +29,11 @@ struct KeyboardToolbarKeyFace: View {
     let button: KeyboardToolbarButton
     let look: KeyboardToolbarLook
     let vibe: KeyboardToolbarVibeTitle
+    var microphoneStyle: KeyboardToolbarMicrophoneStyle = .largeCircle
 
     var body: some View {
         if button == .microphone {
-            KeyboardToolbarMicrophoneFace(look: look)
+            KeyboardToolbarMicrophoneFace(look: look, style: microphoneStyle)
         } else {
             ZStack {
                 KeyboardToolbarKeyShape(look: look)

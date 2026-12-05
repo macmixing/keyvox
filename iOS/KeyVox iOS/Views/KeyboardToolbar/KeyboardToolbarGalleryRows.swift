@@ -24,7 +24,7 @@ struct KeyboardToolbarGalleryRows: Equatable {
         var rows: [[KeyboardToolbarButton]] = []
         var used = columnCount
         for button in buttons {
-            let span = min(button.spaceCount, columnCount)
+            let span = min(button.spaceCount(microphoneStyle: .largeCircle), columnCount)
             if used + span > columnCount {
                 rows.append([])
                 used = 0
@@ -36,7 +36,7 @@ struct KeyboardToolbarGalleryRows: Equatable {
     }
 
     func width(of button: KeyboardToolbarButton) -> CGFloat {
-        let span = CGFloat(min(button.spaceCount, columnCount))
+        let span = CGFloat(min(button.spaceCount(microphoneStyle: .largeCircle), columnCount))
         return columnWidth * span + Self.columnSpacing * (span - 1)
     }
 }

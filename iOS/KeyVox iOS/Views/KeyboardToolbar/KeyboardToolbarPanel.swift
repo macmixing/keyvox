@@ -6,6 +6,7 @@ import SwiftUI
 /// button would do. Its text always shows in full.
 struct KeyboardToolbarPanel: View {
     @ObservedObject var editor: KeyboardToolbarEditor
+    let look: KeyboardToolbarLook
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -36,7 +37,7 @@ struct KeyboardToolbarPanel: View {
             replacement: editor.replacement,
             selection: editor.selection,
             message: editor.message?.text,
-            hasEmptySpace: editor.layout.isFull == false
+            hasEmptySpace: editor.selection == nil && editor.layout.isFull == false
         )
     }
 
@@ -76,6 +77,15 @@ struct KeyboardToolbarPanel: View {
     @ViewBuilder
     private func selected(_ button: KeyboardToolbarButton) -> some View {
         KeyboardToolbarButtonSummary(button: button)
+
+        if button == .microphone {
+            KeyboardToolbarMicrophoneStyleRow(
+                selectedStyle: editor.layout.microphoneStyle,
+                canChooseLargeCircle: editor.canChooseMicrophoneStyle(.largeCircle),
+                look: look,
+                choose: editor.chooseMicrophoneStyle
+            )
+        }
 
         KeyboardToolbarMoveRow(
             canMoveLeft: editor.canMove(button, by: -1),

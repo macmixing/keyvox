@@ -6,13 +6,14 @@ struct KeyboardToolbarMagnifiedKey: View {
     let button: KeyboardToolbarButton
     let look: KeyboardToolbarLook
     let vibe: KeyboardToolbarVibeTitle
+    var microphoneStyle: KeyboardToolbarMicrophoneStyle = .largeCircle
     let showsName: Bool
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: KeyboardStyle.keyCornerRadius)
                 .fill(look.backdrop)
-            KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe)
+            KeyboardToolbarKeyFace(button: button, look: look, vibe: vibe, microphoneStyle: microphoneStyle)
             RoundedRectangle(cornerRadius: KeyboardStyle.keyCornerRadius)
                 .strokeBorder(look.accent, lineWidth: 1.5)
         }

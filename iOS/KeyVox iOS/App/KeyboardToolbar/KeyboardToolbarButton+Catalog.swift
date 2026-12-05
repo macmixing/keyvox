@@ -65,7 +65,7 @@ extension KeyboardToolbarButton {
         case .vibes:
             return String(localized: "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last untouched dictation. Takes two spaces.", comment: "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.")
         case .microphone:
-            return String(localized: "Starts and stops dictation. While Speak reads aloud, pauses and resumes it. Takes two spaces.", comment: "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English. A space is one of the toolbar's equal positions; this button is two of them wide.")
+            return String(localized: "Starts and stops dictation. While Speak reads aloud, pauses and resumes it.", comment: "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English.")
         }
     }
 
@@ -94,6 +94,19 @@ extension KeyboardToolbarButton {
             return String(localized: "capitals uppercase shout", comment: "Extra search words for the Caps Lock keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         case .vibes:
             return String(localized: "style rewrite tone casual", comment: "Extra search words for the Vibes keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        }
+    }
+}
+
+extension KeyboardToolbarMicrophoneStyle {
+    var name: String {
+        switch self {
+        case .largeCircle:
+            return String(localized: "Large Circle", comment: "VoiceOver name of the two-space round microphone button style in the Button Style card on the Toolbar screen.")
+        case .smallCircle:
+            return String(localized: "Small Circle", comment: "VoiceOver name of the one-space round microphone button style in the Button Style card on the Toolbar screen.")
+        case .square:
+            return String(localized: "Square", comment: "VoiceOver name of the one-space square microphone button style in the Button Style card on the Toolbar screen.")
         }
     }
 }
