@@ -893,8 +893,12 @@ KeyVox/
   - Applies conservative numeric list formatting only when reliable list patterns are detected.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternDetector.swift`
   - Detects monotonic list markers (digits + locale-aware spoken number cues) with false-positive guards.
-  - Splits leading/list/trailing segments to preserve non-list prose around list blocks.
-  - Delegates leading domain-token lowercasing to `WebsiteNormalizer`.
+  - Keeps prose before the first marker as the lead-in; everything spoken after the last marker belongs to the last item, so no list end is detected.
+  - Cleans each item through `ListItemConnectorTrimmer` and capitalizes it through `ListTextCapitalizer`.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListItemConnectorTrimmer.swift`
+  - Removes a joining word left at the start or end of a list item, found by its word role in the dictation language rather than by listed words; text in a language without word roles keeps its edges as spoken.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListTextCapitalizer.swift`
+  - Capitalizes the start of a list item, delegating leading domain-token lowercasing to `WebsiteNormalizer` and keeping a first word with stylized capitals as spelled.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternMarkerParser.swift`
   - Parses spoken/typed marker tokens into canonical marker metadata used by list detection.
   - Handles markers attached to domains, spoken `to` as list marker 2 in email-list shapes, and time-component false-positive suppression.
@@ -903,9 +907,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternRunSelector.swift`
   - Selects best monotonic list run and enforces confidence guards before formatting.
   - Treats one word repeated before every marker in the run as a label: the spoken number-label word is removed with its markers, and any other repeated label leaves the dictation unformatted.
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternTrailingSplitter.swift`
-  - Splits trailing prose off list items while preserving valid list item content.
-  - Uses scored deterministic split candidates with email-boundary-aware preference.
+  - Limits how many sentences may sit between adjacent markers, except between markers that each open a sentence and are followed by their delimiter; word and character limits apply to every pair.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternMarker.swift`
   - Shared marker model for parser/detector/run-selection helpers.
   - `labelStart` records where a marker's spoken label begins so the detector ends each item before the next label; `ListPatternMarkerBounds` owns the shared preceding-word lookup.

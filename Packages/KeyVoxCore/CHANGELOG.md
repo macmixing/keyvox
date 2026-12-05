@@ -6,6 +6,24 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.17] - 2026-12-04
+
+Spoken lists now format when an item runs several sentences, everything said after the last number stays in the last item, and French and German items no longer end with a leftover joining word.
+
+### Includes
+
+- Allowed several sentences between two list numbers when each number starts its own sentence and is followed by its delimiter, such as `One, … Two, …`. The word and character limits still apply to every pair of numbers, so long prose that happens to contain two numbers stays unformatted.
+- Removed list end detection. Everything spoken after the last list number now stays in the last item instead of being split off at a sentence end, a paragraph break, a comma, an email address, or a listed English transition word.
+- Removed `trailingText` from `DetectedList`, since a detected list no longer has text after it.
+- Removed a joining word left at the start or end of a list item by its word role in the dictation language instead of a fixed English word list. Languages without word roles keep item edges as spoken.
+- Added regression coverage for multi-sentence items between clearly spoken numbers, joining-word removal between French and German items, and speech kept on the last item.
+
+### Notes
+
+- `1.3.17` tracks multi-sentence list items, the removal of list end detection, and joining-word removal by word role.
+
+---
+
 ## [1.3.16] - 2026-11-29
 
 A spoken letter followed by a word no longer turns into a dictionary entry that only shares the word's spelling, and laughter written with hyphens, such as `ha-ha`, now loses the hyphens.
