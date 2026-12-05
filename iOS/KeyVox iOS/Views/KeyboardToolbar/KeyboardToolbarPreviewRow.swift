@@ -212,15 +212,16 @@ struct KeyboardToolbarPreviewRow: View {
 
     private func dragGesture(for button: KeyboardToolbarButton, _ geometry: KeyboardToolbarRowGeometry) -> KeyboardToolbarDragGesture {
         KeyboardToolbarDragGesture(coordinateSpace: .named(Self.coordinateSpace)) { location in
-            if drag == nil {
+            let isStarting = drag == nil
+            if isStarting {
                 guard editor.canDrag else { return }
                 editor.beginDrag()
             } else if drag?.button != button || drag?.phase != .following {
                 return
             }
             let drop = drop(of: button, at: location, geometry)
-            let landsSomewhereNew = editor.layout(dropping: button, at: drop) != nil
-            if drop != drag?.drop, landsSomewhereNew {
+            let changedSlot = drop != drag?.drop
+            if changedSlot, case .startSpace = drop, (isStarting == false || editor.layout(dropping: button, at: drop) != nil) {
                 editor.dragTargetChanged()
             }
             drag = Drag(
@@ -244,11 +245,20 @@ struct KeyboardToolbarPreviewRow: View {
         if location.y > Self.height + trayDepthBelowRow + Self.removalDistance {
             return .belowTray
         }
-        guard button.spaceCount > 1 else {
-            return geometry.column(atX: location.x).map(KeyboardToolbarDrop.startSpace) ?? .outside
+        let rawSpace: Int? = if button.spaceCount > 1 {
+            // The side-by-side spaces centered under the finger.
+            geometry.leadingColumn(ofSpan: button.spaceCount, centeredAtX: location.x)
+        } else {
+            geometry.column(atX: location.x)
         }
-        // The side-by-side spaces centered under the finger.
-        return geometry.leadingColumn(ofSpan: button.spaceCount, centeredAtX: location.x).map(KeyboardToolbarDrop.startSpace) ?? .outside
+        guard let rawSpace else { return .outside }
+        let shownStart = shownLayout.startSpaces[button] ?? editor.layout.startSpaces[button] ?? rawSpace
+        let resolved = editor.layout.dragStartSpace(
+            moving: button,
+            toStartSpace: rawSpace,
+            currentlyAt: shownStart
+        ) ?? rawSpace
+        return .startSpace(resolved)
     }
 
     /// Lets the lifted key spring to where its button now is, or shrink away if it was removed.

@@ -73,13 +73,34 @@ struct KeyboardToolbarLayoutTests {
         #expect(result.startSpaces == [.settings: 0, .speak: 6, .lists: 4, .microphone: 8])
     }
 
-    @Test func oneSpaceButtonsTradePlaces() throws {
+    @Test func oneSpaceButtonSlidesButtonsInTheWayLeftWhenMovingRight() throws {
         let result = try moved(KeyboardToolbarLayout.default.moving(.settings, toStartSpace: 4))
 
-        #expect(result.startSpaces[.settings] == 4)
-        #expect(result.startSpaces[.lists] == 0)
-        #expect(result.startSpaces.filter { $0.key != .settings && $0.key != .lists }
-            == KeyboardToolbarLayout.default.startSpaces.filter { $0.key != .settings && $0.key != .lists })
+        #expect(result.startSpaces == [
+            .speak: 0,
+            .dictionary: 1,
+            .paragraphs: 2,
+            .lists: 3,
+            .settings: 4,
+            .capsLock: 5,
+            .vibes: 6,
+            .microphone: 8,
+        ])
+    }
+
+    @Test func oneSpaceButtonSlidesButtonsInTheWayRightWhenMovingLeft() throws {
+        let result = try moved(KeyboardToolbarLayout.default.moving(.capsLock, toStartSpace: 1))
+
+        #expect(result.startSpaces == [
+            .settings: 0,
+            .capsLock: 1,
+            .speak: 2,
+            .dictionary: 3,
+            .paragraphs: 4,
+            .lists: 5,
+            .vibes: 6,
+            .microphone: 8,
+        ])
     }
 
     @Test func movingOntoItsOwnSpaceLeavesTheButtonWhereItIs() {
@@ -87,23 +108,69 @@ struct KeyboardToolbarLayoutTests {
         #expect(KeyboardToolbarLayout.default.moving(.vibes, toStartSpace: 6) == .stays)
     }
 
-    @Test func oneSpaceButtonAndItsTwoSpaceNeighborChangeSides() throws {
-        let fromEitherHalf = try [6, 7].map { try moved(KeyboardToolbarLayout.default.moving(.capsLock, toStartSpace: $0)) }
+    @Test func oneSpaceButtonSlidesTwoSpaceButtonsInBothDirections() throws {
+        let pastVibes = try moved(KeyboardToolbarLayout.default.moving(.speak, toStartSpace: 7))
+        #expect(pastVibes.startSpaces == [
+            .settings: 0,
+            .dictionary: 1,
+            .paragraphs: 2,
+            .lists: 3,
+            .capsLock: 4,
+            .vibes: 5,
+            .speak: 7,
+            .microphone: 8,
+        ])
 
-        for result in fromEitherHalf {
-            #expect(result.startSpaces[.vibes] == 5)
-            #expect(result.startSpaces[.capsLock] == 7)
-        }
+        let pastMic = try moved(KeyboardToolbarLayout.default.moving(.speak, toStartSpace: 9))
+        #expect(pastMic.startSpaces == [
+            .settings: 0,
+            .dictionary: 1,
+            .paragraphs: 2,
+            .lists: 3,
+            .capsLock: 4,
+            .vibes: 5,
+            .microphone: 7,
+            .speak: 9,
+        ])
 
         let start = try layout([.settings: 0, .vibes: 2, .speak: 4, .microphone: 8])
         let back = try moved(start.moving(.speak, toStartSpace: 2))
         #expect(back.startSpaces == [.settings: 0, .speak: 2, .vibes: 3, .microphone: 8])
     }
 
-    @Test func oneSpaceButtonCannotTradeWithATwoSpaceButtonThatIsNotBesideIt() {
+    @Test func movingPartwayAcrossATwoSpaceButtonIsRefusedAndSteppingJumpsAcrossIt() throws {
         #expect(KeyboardToolbarLayout.default.moving(.speak, toStartSpace: 6) == .refused(.twoSpaceButtonNotBeside(.vibes)))
-        #expect(KeyboardToolbarLayout.default.moving(.speak, toStartSpace: 7) == .refused(.twoSpaceButtonNotBeside(.vibes)))
-        #expect(KeyboardToolbarLayout.default.moving(.speak, toStartSpace: 9) == .refused(.twoSpaceButtonNotBeside(.microphone)))
+        #expect(KeyboardToolbarLayout.default.moving(.speak, toStartSpace: 8) == .refused(.twoSpaceButtonNotBeside(.microphone)))
+
+        let steppedRight = try #require(KeyboardToolbarLayout.default.stepping(.capsLock, by: 1))
+        #expect(steppedRight.startSpaces[.vibes] == 5)
+        #expect(steppedRight.startSpaces[.capsLock] == 7)
+
+        let leftHanded = KeyboardToolbarLayout.starting(isLeftHanded: true)
+        #expect(leftHanded.moving(.speak, toStartSpace: 3) == .refused(.twoSpaceButtonNotBeside(.vibes)))
+        let steppedLeft = try #require(leftHanded.stepping(.capsLock, by: -1))
+        #expect(steppedLeft.startSpaces[.capsLock] == 2)
+        #expect(steppedLeft.startSpaces[.vibes] == 3)
+    }
+
+    @Test func dragStartSpaceHoldsSideAcrossTwoSpaceButtonsWithoutJitter() {
+        let start = KeyboardToolbarLayout.default
+        // Dragging Speak (1) right across Vibes (6..7) and Mic (8..9):
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 6, currentlyAt: 5) == 5)
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 7, currentlyAt: 5) == 7)
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 8, currentlyAt: 7) == 7)
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 9, currentlyAt: 7) == 9)
+        // Dragging Speak back left:
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 8, currentlyAt: 9) == 9)
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 7, currentlyAt: 9) == 7)
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 6, currentlyAt: 7) == 7)
+        #expect(start.dragStartSpace(moving: .speak, toStartSpace: 5, currentlyAt: 7) == 5)
+
+        // Dragging Microphone (8..9) left across Vibes (6..7) and back right:
+        #expect(start.dragStartSpace(moving: .microphone, toStartSpace: 7, currentlyAt: 8) == 8)
+        #expect(start.dragStartSpace(moving: .microphone, toStartSpace: 6, currentlyAt: 8) == 6)
+        #expect(start.dragStartSpace(moving: .microphone, toStartSpace: 7, currentlyAt: 6) == 6)
+        #expect(start.dragStartSpace(moving: .microphone, toStartSpace: 8, currentlyAt: 6) == 8)
     }
 
     @Test func microphoneMovesLikeAnyTwoSpaceButton() throws {
@@ -112,31 +179,44 @@ struct KeyboardToolbarLayoutTests {
         #expect(stepped.startSpaces[.vibes] == 8)
 
         let dropped = try moved(KeyboardToolbarLayout.default.moving(.microphone, toStartSpace: 0))
-        #expect(dropped.startSpaces[.microphone] == 0)
-        #expect(dropped.startSpaces[.settings] == 8)
-        #expect(dropped.startSpaces[.speak] == 9)
+        #expect(dropped.startSpaces == [
+            .microphone: 0,
+            .settings: 2,
+            .speak: 3,
+            .dictionary: 4,
+            .paragraphs: 5,
+            .lists: 6,
+            .capsLock: 7,
+            .vibes: 8,
+        ])
     }
 
-    @Test func twoSpaceButtonsTradeWholeOrAsNeighborsOnly() throws {
+    @Test func twoSpaceButtonsSlideOutOfTheWayInBothDirections() throws {
         let start = try layout([.settings: 0, .vibes: 1, .speak: 3, .microphone: 5])
 
-        let whole = try moved(start.moving(.vibes, toStartSpace: 5))
-        #expect(whole.startSpaces == [.settings: 0, .microphone: 1, .speak: 3, .vibes: 5])
+        let right = try moved(start.moving(.vibes, toStartSpace: 5))
+        #expect(right.startSpaces == [.settings: 0, .speak: 2, .microphone: 3, .vibes: 5])
 
         #expect(start.moving(.vibes, toStartSpace: 4) == .refused(.twoSpaceButtonNotBeside(.microphone)))
 
         let neighbors = try layout([.settings: 0, .vibes: 3, .microphone: 5])
-        let traded = try moved(neighbors.moving(.vibes, toStartSpace: 4))
-        #expect(traded.startSpaces == [.settings: 0, .microphone: 3, .vibes: 5])
+        let stepped = try #require(neighbors.stepping(.vibes, by: 1))
+        #expect(stepped.startSpaces == [.settings: 0, .microphone: 3, .vibes: 5])
     }
 
-    @Test func twoSpaceButtonSendsWhatWasThereToTheSpacesItLeftInOrder() throws {
+    @Test func twoSpaceButtonSlidesButtonsInTheWayRightIntoTheNextSpaces() throws {
         let result = try moved(KeyboardToolbarLayout.default.moving(.vibes, toStartSpace: 1))
 
-        #expect(result.startSpaces[.vibes] == 1)
-        #expect(result.startSpaces[.speak] == 6)
-        #expect(result.startSpaces[.dictionary] == 7)
-        #expect(result.startSpaces[.settings] == 0)
+        #expect(result.startSpaces == [
+            .settings: 0,
+            .vibes: 1,
+            .speak: 3,
+            .dictionary: 4,
+            .paragraphs: 5,
+            .lists: 6,
+            .capsLock: 7,
+            .microphone: 8,
+        ])
     }
 
     @Test func twoSpaceButtonMovesOverAnEmptySpaceAndAButton() throws {
@@ -144,7 +224,7 @@ struct KeyboardToolbarLayoutTests {
 
         let result = try moved(start.moving(.vibes, toStartSpace: 2))
 
-        #expect(result.startSpaces == [.settings: 0, .vibes: 2, .speak: 7, .microphone: 8])
+        #expect(result.startSpaces == [.settings: 0, .vibes: 2, .speak: 4, .microphone: 8])
     }
 
     @Test func twoSpaceButtonSteppingOneSpaceTradesWithItsNeighbor() throws {
@@ -162,14 +242,44 @@ struct KeyboardToolbarLayoutTests {
         #expect(KeyboardToolbarLayout.default.stepping(.microphone, by: 1) == nil)
     }
 
-    @Test func everyMoveKeepsTheLayoutValid() throws {
+    @Test func everyMoveKeepsTheLayoutValidAndPreservesOrder() throws {
         let gappy = try layout([.settings: 9, .vibes: 0, .lists: 3, .microphone: 5])
         for start in [KeyboardToolbarLayout.default, .starting(isLeftHanded: true), gappy] {
             for button in KeyboardToolbarButton.allCases {
-                for target in 0..<KeyboardToolbarLayout.spaceCount {
+                guard let orig = start.startSpaces[button] else { continue }
+                let othersBefore = start.startSpaces
+                    .filter { $0.key != button }
+                    .sorted { $0.value < $1.value }
+                    .map(\.key)
+
+                for target in 0...(KeyboardToolbarLayout.spaceCount - button.spaceCount) {
+                    let resolved = try #require(start.dragStartSpace(moving: button, toStartSpace: target, currentlyAt: orig))
+                    switch start.moving(button, toStartSpace: resolved) {
+                    case .moved, .stays:
+                        break
+                    case .refused:
+                        Issue.record("dragStartSpace returned refused target \(resolved)")
+                    }
+
                     if case let .moved(result) = start.moving(button, toStartSpace: target) {
                         #expect(KeyboardToolbarLayout(startSpaces: result.startSpaces) == result)
                         #expect(Set(result.startSpaces.keys) == Set(start.startSpaces.keys))
+                        #expect(result.startSpaces[button] == target)
+
+                        let othersAfter = result.startSpaces
+                            .filter { $0.key != button }
+                            .sorted { $0.value < $1.value }
+                            .map(\.key)
+                        #expect(othersAfter == othersBefore)
+
+                        for other in othersBefore {
+                            let delta = result.startSpaces[other]! - start.startSpaces[other]!
+                            if target > orig {
+                                #expect(delta <= 0 && delta >= -button.spaceCount)
+                            } else {
+                                #expect(delta >= 0 && delta <= button.spaceCount)
+                            }
+                        }
                     }
                 }
             }
