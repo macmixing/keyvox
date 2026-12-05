@@ -42,12 +42,6 @@ public struct ListPatternTrailingSplitter {
         if let candidate = commaBoundaryCandidate(in: normalized, languageCode: languageCode) {
             candidates.append(candidate)
         }
-        if let candidate = causalBoundaryCandidate(in: normalized, languageCode: languageCode) {
-            candidates.append(candidate)
-        }
-        if let candidate = softBoundaryCandidate(in: normalized, languageCode: languageCode) {
-            candidates.append(candidate)
-        }
 
         if let best = bestCandidate(from: candidates) {
             return (
@@ -127,13 +121,13 @@ public struct ListPatternTrailingSplitter {
             return nil
         }
 
+        // An email address is complete, so a comma after it ends the item.
         guard wordCount(split.0) <= 4, endsWithEmail(split.0) else { return nil }
         return makeCandidate(
             item: split.0,
             trailing: split.1,
             score: 120,
             minItemWords: 1,
-            requiresContinuationShape: true,
             languageCode: languageCode
         )
     }
@@ -229,40 +223,6 @@ public struct ListPatternTrailingSplitter {
         )
     }
 
-    private func causalBoundaryCandidate(in text: String, languageCode: String?) -> SplitCandidate? {
-        guard let split = firstRegexSplit(
-            text,
-            pattern: #"(?i)^(.{8,}?)\s+((?:and\s+)?(?:because|since|as)\b.+)$"#
-        ) else {
-            return nil
-        }
-        guard !containsInternalSentenceBoundary(split.0) else { return nil }
-        return makeCandidate(
-            item: split.0,
-            trailing: split.1,
-            score: 55,
-            requiresContinuationShape: true,
-            languageCode: languageCode
-        )
-    }
-
-    private func softBoundaryCandidate(in text: String, languageCode: String?) -> SplitCandidate? {
-        guard let split = firstRegexSplit(
-            text,
-            pattern: #"(?i)^(.{8,}?)\s+((?:and\s+)?(?:now|then|so|anyway|also)\b.+)$"#
-        ) else {
-            return nil
-        }
-        guard !containsInternalSentenceBoundary(split.0) else { return nil }
-        return makeCandidate(
-            item: split.0,
-            trailing: split.1,
-            score: 105,
-            requiresContinuationShape: true,
-            languageCode: languageCode
-        )
-    }
-
     private func endsWithEmail(_ text: String) -> Bool {
         text.range(
             of: #"(?i)[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}[.!?]?$"#,
@@ -272,10 +232,6 @@ public struct ListPatternTrailingSplitter {
 
     private func wordCount(_ text: String) -> Int {
         text.split(whereSeparator: \.isWhitespace).count
-    }
-
-    private func containsInternalSentenceBoundary(_ text: String) -> Bool {
-        text.range(of: #"(?i)[.!?]\s+\S"#, options: .regularExpression) != nil
     }
 
     private func startsLikeListMarker(_ text: String, languageCode: String?) -> Bool {
@@ -348,14 +304,6 @@ public struct ListPatternTrailingSplitter {
             return true
         }
 
-        if looksLikeSentenceStyleCommentary(trimmed) {
-            return true
-        }
-
-        let lower = trimmed.lowercased()
-        return lower.range(
-            of: #"^(?:and|but|so|then|because|since|as|now|anyway|also|please|be|you|i|we|he|she|they|it|that|this)\b"#,
-            options: .regularExpression
-        ) != nil
+        return looksLikeSentenceStyleCommentary(trimmed)
     }
 }
