@@ -121,17 +121,19 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         }
     }
 
-    func schedulePresentationIfEligible() {
+    /// Returns a function that waits for the scheduled presentation task to finish.
+    @discardableResult
+    func schedulePresentationIfEligible() -> (@Sendable () async -> Void)? {
         if let forcedIntroPresentation {
             presentForcedIntroIfNeeded(forcedIntroPresentation)
-            return
+            return nil
         }
 
-        guard automaticPresentation != nil else { return }
-        guard isPresented == false else { return }
-        guard pendingPresentationTask == nil else { return }
+        guard automaticPresentation != nil else { return nil }
+        guard isPresented == false else { return nil }
+        guard pendingPresentationTask == nil else { return nil }
 
-        pendingPresentationTask = Task { @MainActor [weak self] in
+        let presentationTask = Task { @MainActor [weak self] in
             guard let self else { return }
             try? await Task.sleep(nanoseconds: self.presentationDelayNanoseconds)
             guard Task.isCancelled == false else { return }
@@ -141,6 +143,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
             isPresented = true
             pendingPresentationTask = nil
         }
+        pendingPresentationTask = presentationTask
+        return { await presentationTask.value }
     }
 
     func present(
