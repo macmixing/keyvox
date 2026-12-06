@@ -13,7 +13,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
     private let isSpeakWaitingForCheckmark: () -> Bool
     private let presentationDelayNanoseconds: UInt64
     private var pendingPresentationTask: Task<Void, Never>?
-    /// Set when Speak reads text copied in another app; the paste page waits until KeyVox has
+    /// Set when iOS asks to paste during a Speak read; the paste page waits until KeyVox has
     /// left the foreground, so it shows the next time KeyVox opens.
     private var isPasteSetupDueAfterLeaving = false
 
@@ -81,8 +81,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         }
     }
 
-    /// Speak has read text copied in another app, so iOS has asked to paste and KeyVox's page
-    /// in Settings now shows Paste from Other Apps. The paste page shows on its own once.
+    /// iOS asked to paste during a Speak read, so KeyVox's page in Settings now shows Paste
+    /// from Other Apps. The paste page shows on its own once.
     func markPasteSetupDue() {
         guard hasSeenPasteSetup == false else { return }
         isPasteSetupDueAfterLeaving = true
