@@ -1529,6 +1529,7 @@ Primary owners:
   - a new synthesis or replay whose setup fails (session activation or engine start) reports it through `onPlaybackFailed` only while it is still the current playback: the failure of one called off meanwhile never reports on what replaced it
 - lock screen and Control Center transport must stay enabled for active replay playback through public `MediaPlayer` APIs only
 - live stream transport in system playback controls is play/pause only, also when Home can seek live playback; replay transport may expose elapsed time, duration, and scrubbing
+- a system play or play/pause command acts only while Speak offers its playback in the system controls (playing, paused, or a finished replay still shown there). `MediaPlayer` describes a command's enabled flag as whether its button is enabled and tappable, so Speak does not rely on it: a command that arrives after a stop, such as the play a car or headset sends when it connects over Bluetooth, is ignored in `TTSManager+SystemPlayback.swift` and never replays the last audio
 - a paused replay scrub must restamp paused replay state without rebuilding a live autoplaying transport
 - `TTSManager` consumes a free daily speak only after the new PocketTTS generation has successfully begun, not on button tap alone
 - no free speak is consumed while the TTS free-speak bypass runtime flag is enabled

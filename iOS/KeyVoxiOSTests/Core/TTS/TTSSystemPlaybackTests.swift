@@ -304,6 +304,70 @@ struct TTSSystemPlaybackTests {
         #expect(MPRemoteCommandCenter.shared().changePlaybackPositionCommand.isEnabled == false)
     }
 
+    @Test func stoppedSpeakIgnoresSystemPlayAndTogglePlayPauseCommands() async {
+        let audioSession = SpyPlaybackAudioSession()
+        let harness = makeHarness(
+            includeSystemPlaybackController: true,
+            playbackCoordinator: TTSPlaybackCoordinator(audioSession: audioSession)
+        )
+        defer { harness.cleanup() }
+
+        let request = makeRequest(
+            text: "Stopped playback must stay stopped when an accessory sends a play command.",
+            createdAt: 4
+        )
+        harness.manager.playbackCoordinator.setAudioSessionMode(.playback)
+        harness.manager.playbackCoordinator.restoreReplayablePlayback(
+            samples: Array(repeating: Float(0.25), count: 96_000)
+        )
+        harness.manager.activeRequest = request
+        harness.manager.lastReplayableRequest = request
+        harness.manager.hasReplayablePlayback = true
+        harness.manager.updateState(.playing)
+
+        await harness.manager.stopPlayback()
+        let activationCountAfterStop = audioSession.activeCalls.filter(\.active).count
+
+        harness.systemPlaybackController?.onPlay?()
+        harness.systemPlaybackController?.onTogglePlayPause?()
+        for _ in 0..<10 {
+            await Task.yield()
+        }
+
+        #expect(harness.manager.state == .idle)
+        #expect(harness.manager.activeRequest == nil)
+        #expect(harness.manager.hasReplayablePlayback == true)
+        #expect(harness.manager.playbackCoordinator.isReplayingCachedAudio == false)
+        #expect(audioSession.activeCalls.filter(\.active).count == activationCountAfterStop)
+    }
+
+    @Test func finishedSpeakStillReplaysFromSystemPlayCommand() {
+        let audioSession = SpyPlaybackAudioSession()
+        let harness = makeHarness(
+            includeSystemPlaybackController: true,
+            playbackCoordinator: TTSPlaybackCoordinator(audioSession: audioSession)
+        )
+        defer { harness.cleanup() }
+
+        let request = makeRequest(
+            text: "Finished playback offered in system controls should replay from a play command.",
+            createdAt: 5
+        )
+        harness.manager.playbackCoordinator.setAudioSessionMode(.playback)
+        harness.manager.playbackCoordinator.restoreReplayablePlayback(
+            samples: Array(repeating: Float(0.25), count: 96_000)
+        )
+        harness.manager.lastReplayableRequest = request
+        harness.manager.hasReplayablePlayback = true
+        harness.manager.shouldExposeFinishedSystemPlayback = true
+        harness.manager.updateState(.finished)
+        #expect(MPRemoteCommandCenter.shared().playCommand.isEnabled == true)
+
+        harness.systemPlaybackController?.onPlay?()
+
+        #expect(harness.manager.activeRequest?.id == request.id)
+    }
+
     private func makeHarness(
         includeSystemPlaybackController: Bool = false,
         playbackCoordinator: TTSPlaybackCoordinator? = nil
