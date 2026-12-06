@@ -21,7 +21,7 @@ KeyVox Speak can now run its speech engine in another process and start speaking
 - Added `PocketTTSModelSource`, which names the repository and revision the engine comes from, the engine files and the voice encoder files with their SHA-256 values and sizes, the size of each voice prompt frame, the longest voice prompt the engine accepts, and the download URL of each file.
 - Added `PocketTTSModelFile`, one file of that list.
 - Added `KeyVoxVoiceSource`, which names the repository and revision the voices KeyVox makes itself come from, the directory of their voice prompts, and the download URL of each file.
-- Added the Keaton voice to `KeyVoxTTSVoice`.
+- Added the Keaton and Violet voices to `KeyVoxTTSVoice`.
 - Added the `anna`, `caro_davy`, `charles`, `george`, `jane`, `mary`, `michael`, and `paul` voices to `KeyVoxTTSVoice`.
 - Removed the `cosette` and `jean` voices from `KeyVoxTTSVoice`.
 - Added `playbackGainDecibels` to `KeyVoxTTSVoice`, which streaming synthesis applies to each voice's speech so every voice plays at the same loudness, -23 LUFS; a caller can give another gain.
