@@ -53,18 +53,23 @@ struct HomeTabView: View {
     var body: some View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop, bottomHold: bottomHold) {
             VStack(alignment: .leading, spacing: 16) {
-                weeklyStatsSection
+                if !ScreenshotCapture.speakComposed {
+                    weeklyStatsSection
+                }
                 speakClipboardSection
-                lastTranscriptionSection
-                if !ScreenshotCapture.showsHomeSamples {
-                    promotionSection
-                    #if DEBUG
-                    diagnosticsSection
-                    #endif
+                if !ScreenshotCapture.speakComposed {
+                    lastTranscriptionSection
+                    if !ScreenshotCapture.showsHomeSamples {
+                        promotionSection
+                        #if DEBUG
+                        diagnosticsSection
+                        #endif
+                    }
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: promotionCenter.currentCampaign?.id)
         }
+        .toolbarVisibility(ScreenshotCapture.speakComposed ? .hidden : .automatic, for: .tabBar)
         .onAppear {
             weeklyWordStatsStore.refreshWeeklyWordStatsIfNeeded()
             syncTTSTranscriptPresentation()

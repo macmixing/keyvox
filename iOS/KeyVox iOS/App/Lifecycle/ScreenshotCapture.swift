@@ -4,6 +4,7 @@ import Foundation
 enum ScreenshotCapture {
     static var home: Bool { UserDefaults.standard.bool(forKey: "ScreenshotHome") }
     static var speakPlaying: Bool { UserDefaults.standard.bool(forKey: "ScreenshotSpeakPlaying") }
+    static var speakComposed: Bool { UserDefaults.standard.bool(forKey: "ScreenshotSpeakComposed") }
     static var reader: Bool { UserDefaults.standard.bool(forKey: "ScreenshotReader") }
     static var toolbar: Bool { UserDefaults.standard.bool(forKey: "ScreenshotToolbar") }
 
