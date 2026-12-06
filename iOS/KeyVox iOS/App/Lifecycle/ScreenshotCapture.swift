@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Launch-only fixtures for the English App Store captures on the screenshot branch.
 enum ScreenshotCapture {
@@ -7,6 +8,15 @@ enum ScreenshotCapture {
     static var speakComposed: Bool { UserDefaults.standard.bool(forKey: "ScreenshotSpeakComposed") }
     static var reader: Bool { UserDefaults.standard.bool(forKey: "ScreenshotReader") }
     static var toolbar: Bool { UserDefaults.standard.bool(forKey: "ScreenshotToolbar") }
+    static var raisedReaderDock: Bool {
+        reader && UserDefaults.standard.bool(forKey: "ScreenshotReaderRaisedDock")
+    }
+
+    /// The fraction of the portrait screen to leave below the dock for the card fade.
+    @MainActor
+    static var readerBottomClearance: CGFloat {
+        UIDevice.current.userInterfaceIdiom == .pad ? 0.38 : 0.33
+    }
 
     static var showsHomeSamples: Bool { home || speakPlaying }
 
@@ -35,11 +45,12 @@ enum ScreenshotCapture {
 
     @MainActor
     static func makeReaderLook() -> SpeakReaderLookStore {
-        SpeakReaderLookStore(
-            textSize: .medium,
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        return SpeakReaderLookStore(
+            textSize: raisedReaderDock && isPad ? .extraLarge : .medium,
             theme: .sepia,
             font: .kanit,
-            lineSpacing: .regular,
+            lineSpacing: raisedReaderDock ? .relaxed : .regular,
             dockVisibility: .init(isShown: true)
         )
     }

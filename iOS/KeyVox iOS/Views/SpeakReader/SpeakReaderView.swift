@@ -27,6 +27,26 @@ struct SpeakReaderView<Controls: View>: View {
     }
 
     var body: some View {
+        Group {
+            if ScreenshotCapture.raisedReaderDock {
+                GeometryReader { geometry in
+                    let safeArea = geometry.safeAreaInsets
+                    let screenHeight = geometry.size.height + safeArea.top + safeArea.bottom
+                    let clearance = screenHeight * ScreenshotCapture.readerBottomClearance
+                    reader(bottomPadding: max(0, clearance - safeArea.bottom))
+                }
+            } else {
+                reader(bottomPadding: 0)
+            }
+        }
+        .tint(.yellow)
+        // The controls keep the app's dark look on every page; a light page only asks for a light
+        // navigation toolbar and dark status bar content.
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(lookStore.theme.isLight ? .light : .dark)
+    }
+
+    private func reader(bottomPadding: CGFloat) -> some View {
         NavigationStack {
             VStack(spacing: 0) {
                 SpeakReaderPage(
@@ -45,6 +65,7 @@ struct SpeakReaderView<Controls: View>: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .padding(.bottom, bottomPadding)
             // The page takes the dock's room as the dock leaves and gives it back as the dock returns.
             .animation(.easeInOut(duration: 0.25), value: lookStore.dockVisibility)
             .background(lookStore.theme.pageColor.ignoresSafeArea())
@@ -66,11 +87,6 @@ struct SpeakReaderView<Controls: View>: View {
                 lookPanel
             }
         }
-        .tint(.yellow)
-        // The controls keep the app's dark look on every page; a light page only asks for a light
-        // navigation toolbar and dark status bar content.
-        .environment(\.colorScheme, .dark)
-        .preferredColorScheme(lookStore.theme.isLight ? .light : .dark)
     }
 
     private var lookPanel: some View {
