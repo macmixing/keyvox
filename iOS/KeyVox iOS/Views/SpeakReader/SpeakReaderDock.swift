@@ -19,8 +19,8 @@ struct SpeakReaderDock<Content: View>: View {
         .shadow(color: .black.opacity(isOnLightPage ? 0.18 : 0), radius: 10, y: 4)
         .frame(maxWidth: SpeakReaderLayout.dockMaximumWidth)
         .padding(.horizontal, SpeakReaderLayout.dockSideMargin)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
+        .padding(.top, SpeakReaderLayout.dockTopPadding)
+        .padding(.bottom, SpeakReaderLayout.dockBottomPadding)
         .frame(maxWidth: .infinity)
     }
 }

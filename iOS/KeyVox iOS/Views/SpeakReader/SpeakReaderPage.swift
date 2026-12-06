@@ -9,11 +9,31 @@ struct SpeakReaderPage: View {
     let theme: SpeakReaderTheme
     let font: SpeakReaderFont
     let lineSpacing: SpeakReaderLineSpacing
+    let captureLookPanelHeight: CGFloat?
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { geometry in
-            scrollView(in: geometry)
+            if let captureLookPanelHeight {
+                centeredCapture(in: geometry, below: captureLookPanelHeight)
+            } else {
+                scrollView(in: geometry)
+            }
         }
+    }
+
+    private func centeredCapture(in geometry: GeometryProxy, below panelHeight: CGFloat) -> some View {
+        let margin = SpeakReaderLayout.pageMargin(forReaderWidth: geometry.size.width)
+        let dockTop = geometry.size.height + SpeakReaderLayout.dockTopPadding
+
+        return passage
+            .padding(.horizontal, margin)
+            .fixedSize(horizontal: false, vertical: true)
+            .offset(y: ScreenshotCapture.readerInkCenterAdjustment / displayScale)
+            .frame(height: max(0, dockTop - panelHeight))
+            .clipped()
+            .padding(.top, panelHeight)
+            .opacity(panelHeight > 0 ? 1 : 0)
     }
 
     /// The toolbar keeps its place while the page scrolls.
@@ -43,14 +63,18 @@ struct SpeakReaderPage: View {
             edgeFadeLength: SpeakReaderLayout.edgeFadeLength,
             topUnderlap: geometry.safeAreaInsets.top
         ) {
-            Text(text)
-                .font(font.font(size: textSize.pointSize))
-                .lineSpacing(lineSpacing.addedSpacing(for: font, textSize: textSize))
-                .foregroundStyle(theme.textColor)
-                .multilineTextAlignment(.leading)
-                .textSelection(.enabled)
-                .frame(maxWidth: SpeakReaderLayout.columnWidth(for: textSize), alignment: .leading)
-                .frame(maxWidth: .infinity)
+            passage
         }
+    }
+
+    private var passage: some View {
+        Text(text)
+            .font(font.font(size: textSize.pointSize))
+            .lineSpacing(lineSpacing.addedSpacing(for: font, textSize: textSize))
+            .foregroundStyle(theme.textColor)
+            .multilineTextAlignment(.leading)
+            .textSelection(.enabled)
+            .frame(maxWidth: SpeakReaderLayout.columnWidth(for: textSize), alignment: .leading)
+            .frame(maxWidth: .infinity)
     }
 }

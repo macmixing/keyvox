@@ -12,10 +12,16 @@ enum ScreenshotCapture {
         reader && UserDefaults.standard.bool(forKey: "ScreenshotReaderRaisedDock")
     }
 
-    /// The fraction of the portrait screen to leave below the dock for the card fade.
+    /// The bottom edge of the playback card in the portrait capture, in pixels.
     @MainActor
-    static var readerBottomClearance: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? 0.38 : 0.33
+    static var readerDockBottomY: CGFloat {
+        UIDevice.current.userInterfaceIdiom == .pad ? 1560 : 1995
+    }
+
+    /// Pixel correction for centering the visible Kanit glyphs within the capture gap.
+    @MainActor
+    static var readerInkCenterAdjustment: CGFloat {
+        UIDevice.current.userInterfaceIdiom == .pad ? -1.5 : -8.5
     }
 
     static var showsHomeSamples: Bool { home || speakPlaying }
@@ -50,7 +56,7 @@ enum ScreenshotCapture {
             textSize: raisedReaderDock && isPad ? .extraLarge : .medium,
             theme: .sepia,
             font: .kanit,
-            lineSpacing: raisedReaderDock ? .relaxed : .regular,
+            lineSpacing: .regular,
             dockVisibility: .init(isShown: true)
         )
     }

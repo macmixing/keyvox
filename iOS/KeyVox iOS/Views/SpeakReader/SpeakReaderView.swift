@@ -12,7 +12,9 @@ struct SpeakReaderView<Controls: View>: View {
     let controls: Controls
 
     @EnvironmentObject private var lookStore: SpeakReaderLookStore
+    @Environment(\.displayScale) private var displayScale
     @State private var isLookPanelPresented = ScreenshotCapture.reader
+    @State private var captureLookPanelHeight: CGFloat = 0
 
     init(
         text: String,
@@ -30,10 +32,9 @@ struct SpeakReaderView<Controls: View>: View {
         Group {
             if ScreenshotCapture.raisedReaderDock {
                 GeometryReader { geometry in
-                    let safeArea = geometry.safeAreaInsets
-                    let screenHeight = geometry.size.height + safeArea.top + safeArea.bottom
-                    let clearance = screenHeight * ScreenshotCapture.readerBottomClearance
-                    reader(bottomPadding: max(0, clearance - safeArea.bottom))
+                    let availableBottom = geometry.size.height + geometry.safeAreaInsets.top
+                    let dockBottom = ScreenshotCapture.readerDockBottomY / displayScale
+                    reader(bottomPadding: max(0, availableBottom - dockBottom - SpeakReaderLayout.dockBottomPadding))
                 }
             } else {
                 reader(bottomPadding: 0)
@@ -54,7 +55,8 @@ struct SpeakReaderView<Controls: View>: View {
                     textSize: lookStore.textSize,
                     theme: lookStore.theme,
                     font: lookStore.font,
-                    lineSpacing: lookStore.lineSpacing
+                    lineSpacing: lookStore.lineSpacing,
+                    captureLookPanelHeight: ScreenshotCapture.raisedReaderDock ? captureLookPanelHeight : nil
                 )
                 .id(scrollID)
 
@@ -75,6 +77,11 @@ struct SpeakReaderView<Controls: View>: View {
                         .shadow(color: .black.opacity(0.115), radius: 17, y: 8)
                         .padding(.leading, 16)
                         .padding(.top, 4)
+                        .onGeometryChange(for: CGFloat.self) { geometry in
+                            geometry.size.height
+                        } action: { height in
+                            captureLookPanelHeight = height
+                        }
                 }
             }
             .speakReaderToolbar(

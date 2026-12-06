@@ -11,6 +11,8 @@ enum SpeakReaderLayout {
     static let edgeFadeLength: CGFloat = 28
     static let dockMaximumWidth: CGFloat = 640
     static let dockSideMargin: CGFloat = 12
+    static let dockTopPadding: CGFloat = 10
+    static let dockBottomPadding: CGFloat = 8
     static let lookPanelWidth: CGFloat = 300
     static let lookPanelCornerRadius: CGFloat = 34
 
