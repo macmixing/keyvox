@@ -9,10 +9,11 @@ enum VoicePreviewSpeaker {
 
     /// The voice slot whose prompt file the preview replaces in its own folder.
     private static let previewSlot = KeyVoxTTSVoice.alba
-    /// The same seed every time, so previews of different takes differ only by the voice.
-    private static let seed: UInt64 = 1
+    /// The seed a preview uses unless another is given. The same seed gives the same preview,
+    /// so previews of different voices with one seed differ only by the voice.
+    static let defaultSeed: UInt64 = 1
 
-    static func speak(text: String, promptURL: URL, engineDirectoryURL: URL) async throws -> [Float] {
+    static func speak(text: String, promptURL: URL, engineDirectoryURL: URL, seed: UInt64) async throws -> [Float] {
         let previewRootURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyVoxVoicePreview-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: previewRootURL) }

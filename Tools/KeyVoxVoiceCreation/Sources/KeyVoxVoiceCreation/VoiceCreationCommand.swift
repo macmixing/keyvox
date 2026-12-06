@@ -9,9 +9,8 @@ struct VoiceCreationCommand {
 
       fetch                                   Download the Speak engine and voice encoder.
       takes <recording>                       List the spoken passages in a recording.
-      make <recording> --start <seconds> --out <folder>
-                                              Make a voice from the clip that starts there.
-      speak <audio_prompt.bin> --out <file.wav> [--text <text>]
+      make <source> --out <folder>            Make a voice from a source recording, as it is.
+      speak <audio_prompt.bin> --out <file.wav> [--text <text>] [--seed <number>]
                                               Speak text with a voice through the app's Speak runtime.
 
     Every command that needs the models accepts --models <folder> (default: \(ModelFileStore.defaultRootURL.path)).
@@ -42,19 +41,22 @@ struct VoiceCreationCommand {
             let recordingURL = fileURL(try options.requiredPositional(1, name: "recording"))
             try listTakes(in: recordingURL)
         case "make":
-            let recordingURL = fileURL(try options.requiredPositional(1, name: "recording"))
-            guard let start = Double(try options.requiredValue(for: "--start")) else {
-                throw VoiceCreationError("--start needs a number of seconds.")
-            }
+            let sourceURL = fileURL(try options.requiredPositional(1, name: "source"))
             let outputURL = fileURL(try options.requiredValue(for: "--out"))
             try await store.fetchAll()
-            try VoiceMaker.make(recordingURL: recordingURL, startSeconds: start, outputURL: outputURL, store: store)
+            try VoiceMaker.make(sourceURL: sourceURL, outputURL: outputURL, store: store)
         case "speak":
             let promptURL = fileURL(try options.requiredPositional(1, name: "audio_prompt.bin"))
             let outputURL = fileURL(try options.requiredValue(for: "--out"))
             let text = options.value(for: "--text") ?? VoicePreviewSpeaker.defaultText
+            let seed = try options.value(for: "--seed").map { value in
+                guard let seed = UInt64(value) else {
+                    throw VoiceCreationError("--seed needs a whole number from 0 to \(UInt64.max).")
+                }
+                return seed
+            } ?? VoicePreviewSpeaker.defaultSeed
             try await store.fetchAll()
-            let samples = try await VoicePreviewSpeaker.speak(text: text, promptURL: promptURL, engineDirectoryURL: store.engineDirectoryURL)
+            let samples = try await VoicePreviewSpeaker.speak(text: text, promptURL: promptURL, engineDirectoryURL: store.engineDirectoryURL, seed: seed)
             try WAVFileWriter.write(samples, sampleRate: PocketTTSModelSource.audioSampleRate, to: outputURL)
             print("Wrote \(outputURL.path)")
         default:

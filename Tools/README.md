@@ -203,9 +203,9 @@ cd Tools/KeyVoxSwipeModel
 ### `KeyVoxVoiceCreation/`
 
 Swift command-line tool that makes a KeyVox Speak voice from a recording of a person speaking:
-it finds the passages in the recording, encodes a 10-second clip into the voice prompt file the
-app downloads, and speaks text with it through the app's own Speak runtime so the voice can be
-heard before it ships. It downloads the engine and voice encoder from `KeyVoxTTS`'s
+it finds the passages in a recording, encodes a prepared source recording of up to 20 seconds
+into the voice prompt file the app downloads, and speaks text with it through the app's own
+Speak runtime so the voice can be heard before it ships. It downloads the engine and voice encoder from `KeyVoxTTS`'s
 `PocketTTSModelSource`, the list the app installs from.
 [`KeyVoxVoiceCreation/README.md`](KeyVoxVoiceCreation/README.md) documents recording and every
 step.
@@ -213,6 +213,6 @@ step.
 ```bash
 cd Tools/KeyVoxVoiceCreation
 swift run KeyVoxVoiceCreation takes <recording>
-swift run KeyVoxVoiceCreation make <recording> --start <seconds> --out <folder>
-swift run KeyVoxVoiceCreation speak <folder>/audio_prompt.bin --out <folder>/preview.wav
+swift run KeyVoxVoiceCreation make <source> --out <folder>
+swift run KeyVoxVoiceCreation speak <folder>/audio_prompt.bin --out <folder>/preview.wav [--seed <number>]
 ```
