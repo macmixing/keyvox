@@ -13,7 +13,7 @@ nonisolated protocol SpeakAUConnection: AnyObject, Sendable {
     func disconnect()
 }
 
-extension SpeakAUConnection {
+nonisolated extension SpeakAUConnection {
     func send(_ command: SpeakAUContract.Command) -> [AnyHashable: Any]? {
         send(command, [:])
     }

@@ -56,17 +56,17 @@ final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
         let requestID = UUID().uuidString
         let client = client
         let assetRootPath = assetRootPath
-        let reply = await perform {
+        let accepted: Bool? = await perform {
             client.sendStartingExtensionIfNeeded(.synthesize, [
                 Key.assetRootPath: assetRootPath,
                 Key.requestID: requestID,
                 Key.text: text,
                 Key.voice: voice.rawValue,
                 Key.startingChunkIndex: startingChunkIndex,
-            ])
+            ]).map { $0[Key.accepted] as? Bool == true }
         }
-        guard let reply else { throw SpeakAUError.unavailable }
-        guard reply[Key.accepted] as? Bool == true else {
+        guard let accepted else { throw SpeakAUError.unavailable }
+        guard accepted else {
             throw SpeakAUError.failed(nil, message: nil)
         }
         return frameStream(requestID: requestID)
