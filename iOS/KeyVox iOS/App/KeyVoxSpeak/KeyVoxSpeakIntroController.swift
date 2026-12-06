@@ -171,7 +171,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         present(
             introPresentation: KeyVoxSpeakFlowRules.helpPresentation(
                 hasInstalledSpeakAssets: hasInstalledSpeakAssets,
-                hasUsedKeyVoxSpeak: hasUsedKeyVoxSpeak
+                hasUsedKeyVoxSpeak: hasUsedKeyVoxSpeak,
+                showsPastePage: hasBeenAskedToPaste
             )
         )
     }
@@ -349,6 +350,14 @@ final class KeyVoxSpeakIntroController: ObservableObject {
 
     private var hasSeenPasteSetup: Bool {
         defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakPasteSetup)
+    }
+
+    /// iOS has asked to paste during a Speak read: the paste sheet is waiting for KeyVox to
+    /// leave, is due, or has been seen.
+    private var hasBeenAskedToPaste: Bool {
+        isPasteSetupDueAfterLeaving
+            || defaults.bool(forKey: UserDefaultsKeys.App.isKeyVoxSpeakPasteSetupDue)
+            || hasSeenPasteSetup
     }
 
     private var hasUsedKeyVoxSpeak: Bool {
