@@ -18,16 +18,12 @@ public enum PocketTTSModelSource {
     /// The compiled voice encoder that turns speech into a voice prompt for this engine.
     public static let voiceEncoderModelName = "mimi_encoder"
 
-    /// Frames in each voice prompt in this repository: 10 seconds of speech.
-    public static let voicePromptFrameCount = 125
     /// Values in each voice prompt frame.
     public static let voicePromptFrameWidth = PocketTTSConstants.embeddingDimension
     /// Speech samples the voice encoder turns into one voice prompt frame.
     public static let voicePromptFrameSampleCount = PocketTTSConstants.samplesPerFrame
     /// The most frames a voice prompt may have; the engine refuses a longer one.
     public static let maxVoicePromptFrameCount = PocketTTSConstants.maxVoicePromptFrames
-    /// Size of each voice prompt file in this repository.
-    public static let voicePromptByteCount = Int64(voicePromptFrameCount * voicePromptFrameWidth * MemoryLayout<Float>.size)
 
     public static func downloadURL(for path: String) -> URL {
         HuggingFaceFileURL.make(repositoryID: repositoryID, revision: revision, path: path)
