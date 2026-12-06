@@ -8,6 +8,7 @@ enum IOSPromotionScreen: String, CaseIterable {
     /// Keyboard settings, scrolled to the Compact Keys setting.
     case compactKeys = "keyboard-compact-keys"
     case keyboardLanguages = "keyboard-languages"
+    case keyboardToolbar = "keyboard-toolbar"
     case systemSettings = "ios-settings"
 
     /// Every screen name, for the promotions audience.

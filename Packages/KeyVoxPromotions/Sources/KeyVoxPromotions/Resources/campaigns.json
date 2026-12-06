@@ -2,6 +2,55 @@
   "schemaVersion": 2,
   "campaigns": [
     {
+      "id": "ios-keyboard-toolbar",
+      "targets": [
+        {
+          "platform": "ios",
+          "minimumAppVersion": "1.9.0"
+        }
+      ],
+      "icon": {
+        "kind": "systemImage",
+        "name": "rectangle.topthird.inset.filled"
+      },
+      "title": "Customize your keyboard toolbar",
+      "message": "Choose the buttons above your keys, rearrange them, and pick your microphone style in Settings > Keyboard > Toolbar.",
+      "buttonTitle": "Open Settings",
+      "action": {
+        "kind": "screen",
+        "screen": "keyboard-toolbar"
+      },
+      "hideAfterAction": true,
+      "dismissible": true,
+      "localizations": {
+        "de": {
+          "title": "Passe die Symbolleiste deiner Tastatur an",
+          "message": "Unter Einstellungen > Tastatur > Symbolleiste kannst du die Tasten über deiner Tastatur wählen, sie neu anordnen und deinen Mikrofonstil festlegen.",
+          "buttonTitle": "Einstellungen öffnen"
+        },
+        "es": {
+          "title": "Personaliza la barra de herramientas de tu teclado",
+          "message": "Elige los botones que aparecen sobre las teclas, reordénalos y selecciona el estilo del micrófono en Ajustes > Teclado > Barra de herramientas.",
+          "buttonTitle": "Abrir Ajustes"
+        },
+        "es-419": {
+          "title": "Personaliza la barra de herramientas de tu teclado",
+          "message": "Elige los botones que aparecen sobre las teclas, reorganízalos y selecciona el estilo del micrófono en Configuración > Teclado > Barra de herramientas.",
+          "buttonTitle": "Abrir Configuración"
+        },
+        "fr": {
+          "title": "Personnalisez la barre d’outils de votre clavier",
+          "message": "Choisissez les boutons au-dessus des touches, réorganisez-les et sélectionnez le style du micro dans Réglages > Clavier > Barre d’outils.",
+          "buttonTitle": "Ouvrir Réglages"
+        },
+        "fr-CA": {
+          "title": "Personnalisez la barre d’outils de votre clavier",
+          "message": "Choisissez les boutons au-dessus des touches, réorganisez-les et sélectionnez le style du micro dans Réglages > Clavier > Barre d’outils.",
+          "buttonTitle": "Ouvrir Réglages"
+        }
+      }
+    },
+    {
       "id": "ios-swipe-typing",
       "targets": [
         {
@@ -36,6 +85,44 @@
         "fr-CA": {
           "title": "La saisie par glissement est là",
           "message": "Touchez pour parler. Glissez pour écrire. En plus de la dictée, vous pouvez faire glisser votre doigt d’une lettre à l’autre et le lever pour terminer chaque mot."
+        }
+      }
+    },
+    {
+      "id": "ios-speak-voices",
+      "targets": [
+        {
+          "platform": "ios",
+          "minimumAppVersion": "1.9.0"
+        }
+      ],
+      "icon": {
+        "kind": "asset",
+        "name": "speak-mark"
+      },
+      "title": "New voices in KeyVox Speak",
+      "message": "Choose from 16 voices and preview them in Settings > KeyVox Speak.",
+      "dismissible": true,
+      "localizations": {
+        "de": {
+          "title": "Neue Stimmen in KeyVox Speak",
+          "message": "Wähle aus 16 Stimmen und hör dir unter Einstellungen > KeyVox Speak eine Vorschau an."
+        },
+        "es": {
+          "title": "Nuevas voces en KeyVox Speak",
+          "message": "Elige entre 16 voces y previsualízalas en Ajustes > KeyVox Speak."
+        },
+        "es-419": {
+          "title": "Nuevas voces en KeyVox Speak",
+          "message": "Elige entre 16 voces y previsualízalas en Configuración > KeyVox Speak."
+        },
+        "fr": {
+          "title": "Nouvelles voix dans KeyVox Speak",
+          "message": "Choisissez parmi 16 voix et écoutez-en un aperçu dans Réglages > KeyVox Speak."
+        },
+        "fr-CA": {
+          "title": "Nouvelles voix dans KeyVox Speak",
+          "message": "Choisissez parmi 16 voix et écoutez-en un aperçu dans Réglages > KeyVox Speak."
         }
       }
     },

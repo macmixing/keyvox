@@ -13,6 +13,8 @@ enum IOSPromotionScreenOpener {
             appTabRouter.openSettings(path: [.keyboardSection(.compactKeys)])
         case .keyboardLanguages:
             appTabRouter.openSettings(path: [.keyboard, .keyboardLanguages])
+        case .keyboardToolbar:
+            appTabRouter.openSettings(path: [.keyboard, .keyboardToolbar])
         case .systemSettings:
             Task {
                 _ = await DictationShortcutSettingsOpener.open()
