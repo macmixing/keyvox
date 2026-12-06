@@ -86,6 +86,14 @@ final class TTSManager: ObservableObject {
         return hasReplayablePlayback && activeRequest.id == lastReplayableRequest.id
     }
 
+    /// A Speak is under way and the check mark on its transport button, which says it can keep
+    /// going with KeyVox in the background, has not appeared yet.
+    var isWaitingForBackgroundSafeCheckmark: Bool {
+        guard isActive, isReplayingCachedPlayback == false else { return false }
+        let showsBackgroundSafeCheckmark = state == .playing && isBackgroundSafe
+        return showsBackgroundSafeCheckmark == false && isCurrentRequestReplayReady == false
+    }
+
     var currentPlaybackDisplayText: String? {
         if let activeRequest, activeRequest.trimmedText.isEmpty == false {
             return activeRequest.trimmedText

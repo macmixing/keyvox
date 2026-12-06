@@ -15,7 +15,6 @@ struct KeyboardToolbarPreview: View {
     let vibe: KeyboardToolbarVibeTitle
     let motion: KeyboardToolbarMotion
     let letterRow: LetterKeyRow?
-    let nudgeCount: Int
 
     var body: some View {
         VStack(spacing: Self.rowGapAboveLetters) {
@@ -24,8 +23,7 @@ struct KeyboardToolbarPreview: View {
                 look: look,
                 vibe: vibe,
                 motion: motion,
-                trayDepthBelowRow: Self.rowGapAboveLetters + KeyboardToolbarLetterRow.visibleHeight,
-                nudgeCount: nudgeCount
+                trayDepthBelowRow: Self.rowGapAboveLetters + KeyboardToolbarLetterRow.visibleHeight
             )
             // Drawn over the letter row, so a lifted key and its shadow are never under it.
             .zIndex(1)

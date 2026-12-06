@@ -135,7 +135,7 @@ private extension PocketTTSModelManager {
     func finalizeBackgroundInstall(_ job: PocketTTSBackgroundDownloadJob) async throws {
         let stagingRootURL = try Self.makeStagingRootURL(fileManager: fileManager, target: job.target)
         let manifest = PocketTTSInstallManifest(
-            sourceRepository: PocketTTSModelCatalog.repositoryID,
+            sourceRepository: PocketTTSModelCatalog.repositoryID(for: job.target),
             artifactSizesByRelativePath: Dictionary(
                 uniqueKeysWithValues: job.artifacts.map { ($0.relativePath, $0.expectedByteCount) }
             )

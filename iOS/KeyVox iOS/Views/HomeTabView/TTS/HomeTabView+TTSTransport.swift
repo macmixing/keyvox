@@ -126,7 +126,7 @@ extension HomeTabView {
         if pocketTTSModelManager.isSharedModelReady() == false {
             switch pocketTTSModelManager.sharedModelInstallState {
             case .notInstalled:
-                return String(localized: "Download the KeyVox Speak engine and Theo's voice (\(ApproximateDownloadSize.speakEngineAndVoice)) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card before anything is installed. KeyVox Speak is a brand name and stays in English. Theo is a voice name and stays in English. The value in parentheses is the approximate download size.")
+                return String(localized: "Download the KeyVox Speak engine and Theo's voice (\(ApproximateDownloadSize.speakEngineAndVoice(.alba))) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card before anything is installed. KeyVox Speak is a brand name and stays in English. Theo is a voice name and stays in English. The value in parentheses is the approximate download size.")
             case .downloading:
                 return String(localized: "Downloading KeyVox Speak engine...", comment: "Status on the Home tab Speak Copied Text card while the text-to-speech engine downloads. KeyVox Speak is a brand name and stays in English.")
             case .installing:
@@ -140,7 +140,7 @@ extension HomeTabView {
 
         switch pocketTTSModelManager.installState(for: effectiveTTSVoice) {
         case .notInstalled:
-            return String(localized: "Download \(effectiveTTSVoice.displayName)'s voice (\(ApproximateDownloadSize.speakVoice)) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card when the selected voice is not installed. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate download size.")
+            return String(localized: "Download \(effectiveTTSVoice.displayName)'s voice (\(ApproximateDownloadSize.speakVoice(effectiveTTSVoice))) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card when the selected voice is not installed. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate download size.")
         case .downloading:
             return String(localized: "Downloading \(effectiveTTSVoice.displayName)'s voice...", comment: "Status on the Home tab Speak Copied Text card while a voice downloads. The placeholder is the voice name, which stays in English.")
         case .installing:

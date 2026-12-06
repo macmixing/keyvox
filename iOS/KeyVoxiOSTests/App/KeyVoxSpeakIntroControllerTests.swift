@@ -4,19 +4,19 @@ import Testing
 
 @MainActor
 struct KeyVoxSpeakIntroControllerTests {
-    @Test func newPeopleGetTheFullIntroEvenWithTheEngineInstalled() async {
+    @Test func newPeopleGetTheFullIntroEvenWithTheEngineInstalled() async throws {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
 
         let controller = harness.makeController(isSharedModelInstalled: true)
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        await waitForCompletion()
 
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.full.displayedScenes)
     }
 
-    @Test func existingPeopleWithTheEngineGetTheFasterIntroOnce() async {
+    @Test func existingPeopleWithTheEngineGetTheFasterIntroOnce() async throws {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
@@ -24,8 +24,8 @@ struct KeyVoxSpeakIntroControllerTests {
 
         let controller = harness.makeController(isSharedModelInstalled: true)
         #expect(controller.wantsPresentationOnEligibleLaunch)
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        await waitForCompletion()
 
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction.displayedScenes)
@@ -34,26 +34,26 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(harness.defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro))
         #expect(controller.isFasterIntroEligible == false)
 
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let repeatPresentation = controller.schedulePresentationIfEligible()
 
+        #expect(repeatPresentation == nil)
         #expect(controller.isPresented == false)
     }
 
-    @Test func existingPeopleWithoutTheEngineDoNotGetTheFasterIntro() async {
+    @Test func existingPeopleWithoutTheEngineDoNotGetTheFasterIntro() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
 
         let controller = harness.makeController(isSharedModelInstalled: false)
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let presentation = controller.schedulePresentationIfEligible()
 
+        #expect(presentation == nil)
         #expect(controller.isPresented == false)
         #expect(controller.wantsPresentationOnEligibleLaunch == false)
     }
 
-    @Test func finishingAnIntroWithThePastePageMarksTheFasterIntroSeen() {
+    @Test func finishingAnIntroWithTheSpeakAnywhereStepsMarksTheFasterIntroSeen() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
 
@@ -65,7 +65,7 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(controller.isFasterIntroEligible == false)
     }
 
-    @Test func helpWithoutThePastePageLeavesTheFasterIntroUnseen() {
+    @Test func aSheetWithoutTheSpeakAnywhereStepsLeavesTheFasterIntroUnseen() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
@@ -96,7 +96,94 @@ struct KeyVoxSpeakIntroControllerTests {
         }
     }
 
-    @Test func peopleWhoSetUpSpeakAfterThisVersionNeverGetTheFasterIntro() async {
+    @Test func thePasteSetupShowsOnceTheNextTimeKeyVoxOpensAfterSpeakReadsTextFromAnotherApp() async {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+
+        controller.markPasteSetupDue()
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+
+        controller.handleAppDidEnterBackground()
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes)
+
+        controller.dismiss()
+        controller.markPasteSetupDue()
+        controller.handleAppDidEnterBackground()
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+    }
+
+    @Test func thePasteSetupWaitsWhileOnboardingOrTheReturnToHostScreenShows() async {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+        controller.markPasteSetupDue()
+        controller.handleAppDidEnterBackground()
+
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: true, isShowingReturnToHost: false)
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: true)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented)
+    }
+
+    @Test func thePasteSetupWaitsForSpeaksCheckmark() async {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        var isSpeakWaitingForCheckmark = true
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            isSpeakWaitingForCheckmark: { isSpeakWaitingForCheckmark },
+            presentationDelayNanoseconds: 0
+        )
+        controller.markPasteSetupDue()
+        controller.handleAppDidEnterBackground()
+
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+
+        isSpeakWaitingForCheckmark = false
+        await settlePresentationTask()
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes)
+    }
+
+    @Test func speakStartingLeavesThePasteSetupOpenAndUnseen() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+
+        controller.present(introPresentation: .pasteSetup)
+        controller.markFeatureUsed()
+
+        #expect(controller.isPresented)
+        #expect(harness.defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakPasteSetup) == false)
+    }
+
+    @Test func thePasteSetupLeavesTheFasterIntroUnseen() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
+        let controller = harness.makeController(isSharedModelInstalled: true)
+
+        controller.present(introPresentation: .pasteSetup)
+        controller.dismiss()
+
+        #expect(controller.isFasterIntroEligible)
+    }
+
+    @Test func peopleWhoSetUpSpeakAfterThisVersionNeverGetTheFasterIntro() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         var isEngineInstalled = false
@@ -110,9 +197,9 @@ struct KeyVoxSpeakIntroControllerTests {
 
         isEngineInstalled = true
         controller.markFeatureUsed()
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let presentation = controller.schedulePresentationIfEligible()
 
+        #expect(presentation == nil)
         #expect(controller.isFasterIntroEligible == false)
         #expect(controller.isPresented == false)
     }

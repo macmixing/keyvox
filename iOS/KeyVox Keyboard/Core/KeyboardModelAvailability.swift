@@ -3,13 +3,20 @@ import Foundation
 enum KeyboardModelAvailability {
     private static let supportedTTSVoiceIDs = [
         "alba",
+        "anna",
         "azelma",
-        "cosette",
+        "caro_davy",
+        "charles",
         "eponine",
         "fantine",
+        "george",
+        "jane",
         "javert",
-        "jean",
+        "keaton",
         "marius",
+        "mary",
+        "michael",
+        "paul",
     ]
 
     private static func modelsDirectoryURL(fileManager: FileManager) -> URL? {
@@ -88,11 +95,7 @@ enum KeyboardModelAvailability {
             return preferredVoiceID
         }
 
-        for voiceID in supportedTTSVoiceIDs where installedVoiceIDs.contains(voiceID) {
-            return voiceID
-        }
-
-        return installedVoiceIDs.sorted().first
+        return supportedTTSVoiceIDs.first { installedVoiceIDs.contains($0) }
     }
 
     private static func installedTTSVoiceIDs(fileManager: FileManager) -> Set<String> {
@@ -109,7 +112,7 @@ enum KeyboardModelAvailability {
             candidateURLs
                 .filter { $0.hasDirectoryPath }
                 .map { $0.lastPathComponent }
-                .filter { isTTSVoiceInstalled($0, fileManager: fileManager) }
+                .filter { supportedTTSVoiceIDs.contains($0) && isTTSVoiceInstalled($0, fileManager: fileManager) }
         )
     }
 

@@ -2,13 +2,20 @@ import Foundation
 
 public enum KeyVoxTTSVoice: String, CaseIterable, Codable, Identifiable, Sendable {
     case alba
+    case anna
     case azelma
-    case cosette
+    case caroDavy = "caro_davy"
+    case charles
     case eponine
     case fantine
+    case george
+    case jane
     case javert
-    case jean
+    case keaton
     case marius
+    case mary
+    case michael
+    case paul
 
     public var id: String { rawValue }
 }

@@ -4,7 +4,7 @@ import Testing
 struct KeyVoxSpeakFlowRulesTests {
     private static let phoneSpeakAnywherePages = SpeakAnywhereSetupPage.pages(hasActionButton: true)
     private static let padSpeakAnywherePages = SpeakAnywhereSetupPage.pages(hasActionButton: false)
-    /// The shortcut steps through picking the shortcut, the paste page, then the try-it page.
+    /// The shortcut steps through picking the shortcut, then the try-it page.
     private static let phoneSetupScenes: [KeyVoxSpeakSheetView.Scene] = [
         .speakAnywhere(.shortcutIntro),
         .speakAnywhere(.addShortcut),
@@ -12,11 +12,10 @@ struct KeyVoxSpeakFlowRulesTests {
         .speakAnywhere(.actionButtonSettings),
         .speakAnywhere(.actionButtonShortcutOption),
         .speakAnywhere(.actionButtonShortcutSelection),
-        .paste,
         .speakAnywhere(.tryIt)
     ]
 
-    @Test func fullIntroShowsSpeakPagesThenShortcutStepsThenPasteThenTryIt() {
+    @Test func fullIntroShowsSpeakPagesThenShortcutStepsThenTryIt() {
         let presentation = KeyVoxSpeakSheetView.IntroPresentation.full(
             speakAnywherePages: Self.phoneSpeakAnywherePages
         )
@@ -54,7 +53,7 @@ struct KeyVoxSpeakFlowRulesTests {
         #expect(scenes == [.a, .b, .c] + Self.phoneSetupScenes)
     }
 
-    @Test func fasterIntroductionShowsFasterThenShortcutStepsThenPasteThenTryIt() {
+    @Test func fasterIntroductionShowsFasterThenShortcutStepsThenTryIt() {
         let presentation = KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(
             speakAnywherePages: Self.phoneSpeakAnywherePages
         )
@@ -74,7 +73,7 @@ struct KeyVoxSpeakFlowRulesTests {
         #expect(presentation.initialScene == .faster)
     }
 
-    @Test func introsWithoutAnActionButtonAddTheShortcutThenShowPasteThenTryIt() {
+    @Test func introsWithoutAnActionButtonAddTheShortcutThenShowTryIt() {
         let full = KeyVoxSpeakSheetView.IntroPresentation.full(
             speakAnywherePages: Self.padSpeakAnywherePages
         )
@@ -84,7 +83,6 @@ struct KeyVoxSpeakFlowRulesTests {
         let setupScenes: [KeyVoxSpeakSheetView.Scene] = [
             .speakAnywhere(.shortcutIntro),
             .speakAnywhere(.addShortcut),
-            .paste,
             .speakAnywhere(.tryIt)
         ]
 
@@ -113,7 +111,7 @@ struct KeyVoxSpeakFlowRulesTests {
         }
     }
 
-    @Test func anIntroOnAnActionButtonStepMovesOnToThePastePageWhenAHingeIsReported() {
+    @Test func anIntroOnAnActionButtonStepMovesOnToTheTryItPageWhenAHingeIsReported() {
         let mode = KeyVoxSpeakSheetView.Mode.intro(presentation: .full, onTryNow: {}, onDismiss: {})
         let scenes = KeyVoxSpeakFlowRules.displayedScenes(
             for: mode,
@@ -128,8 +126,30 @@ struct KeyVoxSpeakFlowRulesTests {
                 mode: mode
             )
 
-            #expect(scene == .paste)
+            #expect(scene == .speakAnywhere(.tryIt))
         }
+    }
+
+    @Test func theIntrosLeaveOutThePastePage() {
+        for presentation in [
+            KeyVoxSpeakSheetView.IntroPresentation.full,
+            KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction
+        ] {
+            #expect(presentation.displayedScenes.contains(.paste) == false)
+        }
+    }
+
+    @Test func thePasteSetupShowsThePastePageAlone() {
+        let presentation = KeyVoxSpeakSheetView.IntroPresentation.pasteSetup
+        let scenes = KeyVoxSpeakFlowRules.displayedScenes(
+            for: .intro(presentation: presentation, onTryNow: {}, onDismiss: {}),
+            isReadyForSelectedVoice: false,
+            hasActionButton: true
+        )
+
+        #expect(scenes == [.paste])
+        #expect(presentation.initialScene == .paste)
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: scenes) == nil)
     }
 
     @Test func theIntrosCarryEveryStepForTheSheetToNarrow() {

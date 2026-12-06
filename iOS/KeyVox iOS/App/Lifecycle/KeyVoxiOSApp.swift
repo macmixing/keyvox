@@ -35,6 +35,7 @@ struct KeyVoxApp: App {
     private let appHaptics: AppHaptics
     private let urlRouter: KeyVoxURLRouter
     private let dictionaryStore: DictionaryStore
+    private let speakClipboardReader: SpeakClipboardReader
 
     init() {
         let services = AppServiceRegistry.shared
@@ -67,6 +68,7 @@ struct KeyVoxApp: App {
         appHaptics = services.appHaptics
         urlRouter = services.urlRouter
         dictionaryStore = services.dictionaryStore
+        speakClipboardReader = services.speakClipboardReader
         let segmentedControlAppearance = UISegmentedControl.appearance()
         segmentedControlAppearance.selectedSegmentTintColor = .systemIndigo
         segmentedControlAppearance.setTitleTextAttributes(
@@ -135,6 +137,7 @@ struct KeyVoxApp: App {
                         if let initialRoute {
                             handle(route: initialRoute, shouldPresentReturnToHost: true)
                         }
+                        speakClipboardReader.handleAppDidBecomeActive()
                         transcriptionManager.handleAppDidBecomeActive()
                         transcriptionManager.adoptSharedLastTranscription()
                         weeklyWordStatsStore.adoptPersistedSnapshot()
@@ -178,6 +181,8 @@ struct KeyVoxApp: App {
                         ttsManager.handleAppDidEnterBackground()
                         modelManager.handleAppDidEnterBackground()
                         onboardingStore.handleAppDidEnterBackground()
+                        keyVoxSpeakIntroController.handleAppDidEnterBackground()
+                        speakClipboardReader.handleAppDidEnterBackground()
                     case .inactive:
                         ttsManager.handleAppWillResignActive()
                         pocketTTSModelManager.handleAppWillResignActive()

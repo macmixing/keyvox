@@ -228,10 +228,10 @@ struct KeyVoxSpeakInstallCardView: View {
     private var installSizeAnnotation: String? {
         if pocketTTSReadyForAlba { return nil }
 
-        if case .notInstalled = sharedModelState { return String(localized: " (\(ApproximateDownloadSize.speakEngineAndVoice) total).", comment: "Approximate download size shown right after the install status sentence on the KeyVox Speak setup card; keep the leading space.") }
+        if case .notInstalled = sharedModelState { return String(localized: " (\(ApproximateDownloadSize.speakEngineAndVoice(.alba)) total).", comment: "Approximate download size shown right after the install status sentence on the KeyVox Speak setup card; keep the leading space.") }
 
         if case .ready = sharedModelState,
-           case .notInstalled = albaVoiceState { return String(localized: " (\(ApproximateDownloadSize.speakVoice)).", comment: "Approximate voice download size shown right after the install status sentence on the KeyVox Speak setup card; keep the leading space.") }
+           case .notInstalled = albaVoiceState { return String(localized: " (\(ApproximateDownloadSize.speakVoice(.alba))).", comment: "Approximate voice download size shown right after the install status sentence on the KeyVox Speak setup card; keep the leading space.") }
 
         return nil
     }

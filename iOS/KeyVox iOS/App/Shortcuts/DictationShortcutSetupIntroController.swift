@@ -22,14 +22,18 @@ final class DictationShortcutSetupIntroController: ObservableObject {
         hasSeenIntro == false
     }
 
-    func schedulePresentationIfEligible(onboardingStore: OnboardingStore) {
-        guard onboardingStore.hasCompletedOnboarding else { return }
-        guard onboardingStore.hasCompletedOnboardingThisLaunch == false else { return }
-        guard hasSeenIntro == false else { return }
-        guard isPresented == false else { return }
-        guard pendingPresentationTask == nil else { return }
+    /// Returns a function that waits for the scheduled presentation task to finish.
+    @discardableResult
+    func schedulePresentationIfEligible(
+        onboardingStore: OnboardingStore
+    ) -> (@Sendable () async -> Void)? {
+        guard onboardingStore.hasCompletedOnboarding else { return nil }
+        guard onboardingStore.hasCompletedOnboardingThisLaunch == false else { return nil }
+        guard hasSeenIntro == false else { return nil }
+        guard isPresented == false else { return nil }
+        guard pendingPresentationTask == nil else { return nil }
 
-        pendingPresentationTask = Task { @MainActor [weak self, weak onboardingStore] in
+        let presentationTask = Task { @MainActor [weak self, weak onboardingStore] in
             guard let self, let onboardingStore else { return }
             defer { pendingPresentationTask = nil }
             try? await Task.sleep(nanoseconds: presentationDelayNanoseconds)
@@ -41,6 +45,8 @@ final class DictationShortcutSetupIntroController: ObservableObject {
             hasPresentedThisLaunch = true
             isPresented = true
         }
+        pendingPresentationTask = presentationTask
+        return { await presentationTask.value }
     }
 
     func markHandled() {

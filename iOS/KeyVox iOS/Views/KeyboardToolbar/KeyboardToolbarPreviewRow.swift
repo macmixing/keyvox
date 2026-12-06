@@ -20,8 +20,6 @@ struct KeyboardToolbarPreviewRow: View {
     let motion: KeyboardToolbarMotion
     /// How far the tray reaches below the row.
     let trayDepthBelowRow: CGFloat
-    /// Rises once each time the screen is entered, to nudge the leftmost button.
-    let nudgeCount: Int
 
     @State private var drag: Drag?
 
@@ -131,7 +129,6 @@ struct KeyboardToolbarPreviewRow: View {
     // MARK: Buttons
 
     private func buttons(_ geometry: KeyboardToolbarRowGeometry) -> some View {
-        let leftmost = leftmostButton
         let shown = shownLayout
         return ForEach(KeyboardToolbarButton.allCases.filter(editor.layout.contains), id: \.self) { button in
             if let columns = shown.spaces(of: button) {
@@ -154,7 +151,7 @@ struct KeyboardToolbarPreviewRow: View {
                     .background(look.backdrop)
                     .opacity(editor.isReplacing && button.isRequired ? 0.45 : 1)
                     .keyboardToolbarShake(count: editor.effects.shakes[button] ?? 0, motion: motion)
-                    .keyboardToolbarNudge(count: button == leftmost ? nudgeCount : 0)
+                    .keyboardToolbarNudge(count: editor.effects.nudges[button] ?? 0)
                     .opacity(drag?.button == button ? 0 : 1)
                     .contentShape(Rectangle())
                     .gesture(tap(on: button, geometry))
@@ -185,11 +182,6 @@ struct KeyboardToolbarPreviewRow: View {
                     }
             }
         }
-    }
-
-    /// The button furthest left.
-    private var leftmostButton: KeyboardToolbarButton? {
-        editor.layout.startSpaces.min { $0.value < $1.value }?.key
     }
 
     private func accessibilityLabel(for button: KeyboardToolbarButton) -> String {

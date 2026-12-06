@@ -25,6 +25,8 @@ It provides a package-owned API boundary for local TTS inference, asset layout, 
 
 - public runtime loading and streaming entry points through `KeyVoxPocketTTSRuntime`
 - local asset layout and model loading through `KeyVoxTTSAssetLayout` and `PocketTTSAssetLoader`
+- the model source through `PocketTTSModelSource`: the repository and revision the engine comes from, the engine files and the voice encoder files with their SHA-256 values and sizes, and their download URLs, shared by every host that installs the engine and by `Tools/KeyVoxVoiceCreation`
+- the source of the voices KeyVox makes itself through `KeyVoxVoiceSource`: the repository and revision they come from and their download URLs
 - streamed audio frame models through `KeyVoxTTSAudioFrame`, each carrying its chunk's compute report through `KeyVoxTTSChunkCompute`
 - voice and error modeling through `KeyVoxTTSVoice` and `KeyVoxTTSError`
 - text normalization and chunk planning through `PocketTTSTextNormalizer` and `PocketTTSChunkPlanner`
@@ -38,7 +40,7 @@ This package intentionally does not own:
 
 - app playback orchestration
 - replay caching or transport UI
-- download catalogs, install flows, or model repair UI
+- voice catalogs, install layout and state, install flows, or model repair UI
 - unlock logic, monetization, or settings presentation
 - app lifecycle routing or scene coordination
 - transcript UI or transport copy
@@ -69,8 +71,18 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Package-owned runtime and asset-loading errors; their messages are translatable.
 - `Sources/KeyVoxTTS/Resources/Localizable.xcstrings`
   Translations of the error messages, read with `NSLocalizedString` from the package bundle.
+- `Sources/KeyVoxTTS/PocketTTSModelSource.swift`
+  Public model source: repository, revision, engine and voice encoder files, and download URLs.
+- `Sources/KeyVoxTTS/KeyVoxVoiceSource.swift`
+  Public source of the voices KeyVox makes itself: repository, revision, voice prompt directory, and download URLs.
+- `Sources/KeyVoxTTS/HuggingFaceFileURL.swift`
+  Internal download URL builder shared by both sources.
+- `Sources/KeyVoxTTS/PocketTTSModelFile.swift`
+  Public model file entry: repository path, SHA-256 value, and size.
 - `Sources/KeyVoxTTS/KeyVoxTTSVoice.swift`
   Voice metadata surface for installed PocketTTS voices.
+- `Sources/KeyVoxTTS/KeyVoxTTSVoice+PlaybackGain.swift`
+  Each voice's playback gain, which the runtime applies to its speech so every voice plays at the same loudness.
 - `Sources/KeyVoxTTS/PocketTTSAssetLoader.swift`
   Internal asset-loading helpers.
 - `Sources/KeyVoxTTS/PocketTTSChunkPlanner.swift`
