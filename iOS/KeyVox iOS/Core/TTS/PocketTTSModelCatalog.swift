@@ -67,7 +67,7 @@ enum PocketTTSModelCatalog {
         case .alba, .anna, .azelma, .caroDavy, .charles, .eponine, .fantine, .george, .jane, .javert, .marius, .mary,
              .michael, .paul:
             return false
-        case .keaton:
+        case .keaton, .violet:
             return true
         }
     }
@@ -113,6 +113,8 @@ enum PocketTTSModelCatalog {
             return ("3a317a655617949c9f76020d70b8c6cf57d9ceec8b685f2874fcd8f2cb512a5c", 602_112)
         case .paul:
             return ("201c6dc765ce5f42bbdb74b047abd2f2d9ed48897f0d4052fc609a9d798bb6d1", 577_536)
+        case .violet:
+            return ("a6ff587fc34a396aa28a79f42e74ad5d13d5cfca4d8905aea97d47c9d2d9954a", 413_696)
         }
     }
 }

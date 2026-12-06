@@ -17,6 +17,7 @@ enum KeyboardModelAvailability {
         "mary",
         "michael",
         "paul",
+        "violet",
     ]
 
     private static func modelsDirectoryURL(fileManager: FileManager) -> URL? {

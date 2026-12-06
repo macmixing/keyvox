@@ -21,6 +21,7 @@ extension KeyVoxTTSVoice {
         case .mary: return -2.9
         case .michael: return -1.7
         case .paul: return -3.0
+        case .violet: return 1.1
         }
     }
 }

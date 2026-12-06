@@ -16,6 +16,7 @@ enum KeyVoxPlaybackVoice: String, CaseIterable, Identifiable, Codable, Sendable 
     case mary
     case michael
     case paul
+    case violet
 
     var id: String { rawValue }
 
@@ -56,6 +57,8 @@ enum KeyVoxPlaybackVoice: String, CaseIterable, Identifiable, Codable, Sendable 
             return "Luke"
         case .paul:
             return "Nathan"
+        case .violet:
+            return "Violet"
         }
     }
 }
