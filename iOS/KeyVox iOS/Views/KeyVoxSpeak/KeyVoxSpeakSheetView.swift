@@ -40,7 +40,7 @@ struct KeyVoxSpeakSheetView: View {
             fasterIntroduction(speakAnywherePages: SpeakAnywhereSetupPage.allCases)
         }
 
-        /// Speak's own pages, then the Speak Anywhere steps and the paste page.
+        /// Speak's own pages, then the Speak Anywhere steps.
         static func full(speakAnywherePages: [SpeakAnywhereSetupPage]) -> IntroPresentation {
             IntroPresentation(
                 displayedScenes: [.a, .b, .c] + setupScenes(speakAnywherePages: speakAnywherePages),
@@ -50,7 +50,7 @@ struct KeyVoxSpeakSheetView: View {
             )
         }
 
-        /// The faster page, then the Speak Anywhere steps and the paste page.
+        /// The faster page, then the Speak Anywhere steps.
         static func fasterIntroduction(speakAnywherePages: [SpeakAnywhereSetupPage]) -> IntroPresentation {
             IntroPresentation(
                 displayedScenes: [.faster] + setupScenes(speakAnywherePages: speakAnywherePages),
@@ -60,12 +60,20 @@ struct KeyVoxSpeakSheetView: View {
             )
         }
 
-        /// The Speak Anywhere steps with the paste page before the try-it page, so trying the
-        /// shortcut is the last thing a sheet asks for. Without a try-it page the paste page is last.
+        /// The paste page on its own, shown once after Speak first reads text copied in
+        /// another app. Only then does KeyVox's page in Settings show Paste from Other Apps, so
+        /// the intros leave the page out.
+        static var pasteSetup: IntroPresentation {
+            IntroPresentation(
+                displayedScenes: [.paste],
+                initialScene: .paste,
+                sceneCTitleOverride: nil,
+                hidesSetupSceneWhenReady: false
+            )
+        }
+
         private static func setupScenes(speakAnywherePages: [SpeakAnywhereSetupPage]) -> [Scene] {
-            let tryItPages = speakAnywherePages.filter { $0 == .tryIt }
-            let stepsBeforeTryIt = speakAnywherePages.filter { $0 != .tryIt }
-            return stepsBeforeTryIt.map(Scene.speakAnywhere) + [.paste] + tryItPages.map(Scene.speakAnywhere)
+            speakAnywherePages.map(Scene.speakAnywhere)
         }
     }
 

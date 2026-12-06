@@ -24,6 +24,7 @@ final class AppServiceRegistry {
     let appHaptics: AppHaptics
     let ttsPurchaseController: TTSPurchaseController
     let keyVoxSpeakIntroController: KeyVoxSpeakIntroController
+    let speakClipboardReader: SpeakClipboardReader
     let keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     let keyVoxVibesIntroController: KeyVoxVibesIntroController
     let ttsPreviewPlayer: TTSPreviewPlayer
@@ -96,12 +97,23 @@ final class AppServiceRegistry {
             bypassFreeSpeakLimit: runtimeFlags.bypassTTSFreeSpeakLimit
         )
         weak var pocketTTSModelManagerReference: PocketTTSModelManager?
+        weak var ttsManagerReference: TTSManager?
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(
             defaults: settingsDefaults,
             forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
             forceFasterPresentation: runtimeFlags.forceKeyVoxSpeakFasterIntro,
             isSharedModelInstalled: {
                 pocketTTSModelManagerReference?.isSharedModelReady() ?? false
+            },
+            isSpeakWaitingForCheckmark: {
+                ttsManagerReference?.isWaitingForBackgroundSafeCheckmark ?? false
+            }
+        )
+        let speakClipboardReader = SpeakClipboardReader(
+            pasteboard: UIPasteboard.general,
+            defaults: settingsDefaults,
+            onReadTextCopiedInAnotherApp: { [weak keyVoxSpeakIntroController] in
+                keyVoxSpeakIntroController?.markPasteSetupDue()
             }
         )
         var settingsStoreReference: AppSettingsStore?
@@ -333,6 +345,9 @@ final class AppServiceRegistry {
             purchaseGate: ttsPurchaseController,
             systemPlaybackController: ttsSystemPlaybackController,
             forceRegenerationForMatchingTranscript: runtimeFlags.forceTTSRegeneration,
+            clipboardTextProvider: { [speakClipboardReader] in
+                speakClipboardReader.readText()
+            },
             effectiveVoiceProvider: { [weak settingsStore, weak pocketTTSModelManager] in
                 guard let settingsStore else { return .alba }
                 guard let pocketTTSModelManager else { return settingsStore.ttsVoice }
@@ -345,6 +360,7 @@ final class AppServiceRegistry {
                 keyVoxSpeakIntroController?.markFeatureUsed()
             }
         )
+        ttsManagerReference = ttsManager
         pocketTTSModelManager.onDidInvalidateInstalledAssets = { [weak ttsManager] in
             Task { @MainActor [weak ttsManager] in
                 ttsManager?.unloadRuntimeImmediately(reason: .assetInvalidated)
@@ -494,6 +510,7 @@ final class AppServiceRegistry {
         self.appHaptics = appHaptics
         self.ttsPurchaseController = ttsPurchaseController
         self.keyVoxSpeakIntroController = keyVoxSpeakIntroController
+        self.speakClipboardReader = speakClipboardReader
         self.keyVoxVibesPurchaseController = keyVoxVibesPurchaseController
         self.keyVoxVibesIntroController = keyVoxVibesIntroController
         self.ttsPreviewPlayer = ttsPreviewPlayer
