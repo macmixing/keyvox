@@ -9,7 +9,11 @@ final class KeyVoxSpeakIntroController: ObservableObject {
     private let defaults: UserDefaults
     private let forcePresentation: Bool
     private let forceFasterPresentation: Bool
+    private let forceReinviteNeverUsedPresentation: Bool
+    private let forceReinviteUsedBeforePresentation: Bool
     private let isSharedModelInstalled: () -> Bool
+    private let firstLaunchAt: () -> Date?
+    private let now: () -> Date
     private let isSpeakWaitingForCheckmark: () -> Bool
     private let presentationDelayNanoseconds: UInt64
     private var pendingPresentationTask: Task<Void, Never>?
@@ -21,14 +25,22 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         defaults: UserDefaults,
         forcePresentation: Bool = false,
         forceFasterPresentation: Bool = false,
+        forceReinviteNeverUsedPresentation: Bool = false,
+        forceReinviteUsedBeforePresentation: Bool = false,
         isSharedModelInstalled: @escaping () -> Bool = { false },
+        firstLaunchAt: @escaping () -> Date? = { nil },
+        now: @escaping () -> Date = Date.init,
         isSpeakWaitingForCheckmark: @escaping () -> Bool = { false },
         presentationDelayNanoseconds: UInt64 = 1_500_000_000
     ) {
         self.defaults = defaults
         self.forcePresentation = forcePresentation
         self.forceFasterPresentation = forceFasterPresentation
+        self.forceReinviteNeverUsedPresentation = forceReinviteNeverUsedPresentation
+        self.forceReinviteUsedBeforePresentation = forceReinviteUsedBeforePresentation
         self.isSharedModelInstalled = isSharedModelInstalled
+        self.firstLaunchAt = firstLaunchAt
+        self.now = now
         self.isSpeakWaitingForCheckmark = isSpeakWaitingForCheckmark
         self.presentationDelayNanoseconds = presentationDelayNanoseconds
         self.isPresented = false
@@ -195,7 +207,15 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         let wantsFullIntro = (shouldShowOnNextEligibleLaunch || isAutomaticPresentationEligible)
             && hasSeenIntro == false
             && hasUsedKeyVoxSpeak == false
-        return wantsFullIntro || isFasterIntroEligible
+        return wantsFullIntro || isFasterIntroEligible || isReinviteEligible
+    }
+
+    /// Settles who the one-time faster sheet and re-invite are for, as the app launches, so
+    /// the answer comes from what someone had before this version and never from what they
+    /// set up after it, a new install included.
+    func settleOneTimeSheetAudiences() {
+        settleFasterIntroAudienceIfNeeded()
+        settleReinviteAudienceIfNeeded()
     }
 
     /// People who already set up Speak see what changed once; anyone who has not been
@@ -207,8 +227,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
             && isSharedModelInstalled()
     }
 
-    /// Settled once, the first time this version asks: only people who already had Speak set
-    /// up, with its engine installed, are told it got faster. Anyone else, a new install
+    /// Settled once, at the first launch of this version: only people who already had Speak
+    /// set up, with its engine installed, are told it got faster. Anyone else, a new install
     /// included, never gets that sheet, even after setting Speak up later.
     private func settleFasterIntroAudienceIfNeeded() {
         guard defaults.object(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro) == nil else { return }
@@ -216,8 +236,29 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         defaults.set(hadSpeakSetUp == false, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
     }
 
-    /// The sheet a development launch flag asks for on every launch: the new-user intro, or
-    /// the sheet for people who already had Speak. The new-user intro wins when both are set.
+    /// People who went through the Speak intro and still do not have Speak set up are asked
+    /// once more, if they had KeyVox long enough when this version first opened.
+    var isReinviteEligible: Bool {
+        settleReinviteAudienceIfNeeded()
+        return hasSeenReinvite == false && isSharedModelInstalled() == false
+    }
+
+    /// Settled once, at the first launch of this version, by `KeyVoxSpeakReinvitePolicy`.
+    /// Anyone outside it then, a new install included, never gets the re-invite.
+    private func settleReinviteAudienceIfNeeded() {
+        guard defaults.object(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakReinvite) == nil else { return }
+        let isInAudience = KeyVoxSpeakReinvitePolicy.isInAudience(
+            hasSeenIntro: hasSeenIntro,
+            isSharedModelInstalled: isSharedModelInstalled(),
+            firstLaunchAt: firstLaunchAt(),
+            now: now()
+        )
+        defaults.set(isInAudience == false, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakReinvite)
+    }
+
+    /// The sheet a development launch flag asks for on every launch: the new-user intro, the
+    /// sheet for people who already had Speak, or either re-invite. The first of those wins
+    /// when several are set.
     private var forcedIntroPresentation: KeyVoxSpeakSheetView.IntroPresentation? {
         if forcePresentation {
             return .full
@@ -225,6 +266,14 @@ final class KeyVoxSpeakIntroController: ObservableObject {
 
         if forceFasterPresentation {
             return .fasterIntroduction
+        }
+
+        if forceReinviteNeverUsedPresentation {
+            return .reinvite(hasUsedKeyVoxSpeak: false)
+        }
+
+        if forceReinviteUsedBeforePresentation {
+            return .reinvite(hasUsedKeyVoxSpeak: true)
         }
 
         return nil
@@ -246,6 +295,10 @@ final class KeyVoxSpeakIntroController: ObservableObject {
             return .fasterIntroduction
         }
 
+        if isReinviteEligible {
+            return .reinvite(hasUsedKeyVoxSpeak: hasUsedKeyVoxSpeak)
+        }
+
         return nil
     }
 
@@ -258,8 +311,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
             || displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes
     }
 
-    /// The faster sheet teaches the Speak Anywhere steps, so anyone who has been through a
-    /// presentation with them never needs the faster sheet afterwards. The paste page on its
+    /// The faster sheet and the re-invite teach the Speak Anywhere steps, so anyone who has been
+    /// through a presentation with them never needs either afterwards. The paste page on its
     /// own shows once.
     private func markPresentedSheetSeen() {
         let displayedScenes = introPresentation.displayedScenes
@@ -269,6 +322,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         }
         if showsSpeakAnywhereSteps {
             defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
+            defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakReinvite)
         }
 
         if displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes {
@@ -283,6 +337,10 @@ final class KeyVoxSpeakIntroController: ObservableObject {
 
     private var hasSeenFasterIntro: Bool {
         defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro)
+    }
+
+    private var hasSeenReinvite: Bool {
+        defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakReinvite)
     }
 
     private var isPasteSetupDue: Bool {

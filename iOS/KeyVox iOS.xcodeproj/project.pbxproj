@@ -310,6 +310,7 @@
 				App/KeyboardToolbar/KeyboardToolbarButton.swift,
 				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
 				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
+				App/Lifecycle/AppFirstLaunchStore.swift,
 				App/Stats/WeeklyWordStatsStore.swift,
 				Core/Audio/AudioCaptureTuning.swift,
 				"Core/Audio/AudioRecorder+Streaming.swift",

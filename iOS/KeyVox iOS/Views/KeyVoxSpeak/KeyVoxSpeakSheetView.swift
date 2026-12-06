@@ -60,6 +60,31 @@ struct KeyVoxSpeakSheetView: View {
             )
         }
 
+        /// The one-time re-invite for people who saw the Speak intro but do not have Speak set
+        /// up, with every Speak Anywhere step. It opens on what changed, so it never looks like
+        /// the intro they already saw; people who never used Speak hear the voice next.
+        static func reinvite(hasUsedKeyVoxSpeak: Bool) -> IntroPresentation {
+            reinvite(
+                hasUsedKeyVoxSpeak: hasUsedKeyVoxSpeak,
+                speakAnywherePages: SpeakAnywhereSetupPage.allCases
+            )
+        }
+
+        /// The faster page, the voice page for people who never used Speak, the setup page,
+        /// then the Speak Anywhere steps.
+        static func reinvite(
+            hasUsedKeyVoxSpeak: Bool,
+            speakAnywherePages: [SpeakAnywhereSetupPage]
+        ) -> IntroPresentation {
+            let voiceScenes: [Scene] = hasUsedKeyVoxSpeak ? [] : [.a]
+            return IntroPresentation(
+                displayedScenes: [.faster] + voiceScenes + [.c] + setupScenes(speakAnywherePages: speakAnywherePages),
+                initialScene: .faster,
+                sceneCTitleOverride: nil,
+                hidesSetupSceneWhenReady: false
+            )
+        }
+
         /// The paste page on its own, shown once after Speak first reads text copied in
         /// another app. Only then does KeyVox's page in Settings show Paste from Other Apps, so
         /// the intros leave the page out.

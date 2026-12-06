@@ -92,6 +92,9 @@ nonisolated enum UserDefaultsKeys {
         static let hasUsedKeyVoxSpeak = "KeyVox.App.HasUsedKeyVoxSpeak"
         static let shouldShowKeyVoxSpeakIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch"
         static let hasSeenKeyVoxSpeakFasterIntro = "KeyVox.App.HasSeenKeyVoxSpeakFasterIntro"
+        /// Whether the one-time Speak re-invite is done with, settled at the first launch of the
+        /// version that adds it (`KeyVoxSpeakIntroController`).
+        static let hasSeenKeyVoxSpeakReinvite = "KeyVox.App.HasSeenKeyVoxSpeakReinvite"
         /// Whether the paste page shows on its own the next time KeyVox opens, set once iOS has
         /// asked to paste during a Speak read (`KeyVoxSpeakIntroController`).
         static let isKeyVoxSpeakPasteSetupDue = "KeyVox.App.IsKeyVoxSpeakPasteSetupDue"
@@ -104,7 +107,9 @@ nonisolated enum UserDefaultsKeys {
         static let hasSeenKeyVoxVibesIntro = "KeyVox.App.HasSeenKeyVoxVibesIntro"
         static let hasInteractedWithKeyVoxVibes = "KeyVox.App.HasInteractedWithKeyVoxVibes"
         static let shouldShowKeyVoxVibesIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxVibesIntroOnNextEligibleLaunch"
-        static let reviewFirstLaunchAt = "KeyVox.App.Review.FirstLaunchAt"
+        /// When KeyVox first opened on this device (`AppFirstLaunchStore`). The stored name
+        /// comes from the review request, which recorded it first, so the dates it saved carry on.
+        static let firstLaunchAt = "KeyVox.App.Review.FirstLaunchAt"
         static let reviewLastSuccessfulDictationAt = "KeyVox.App.Review.LastSuccessfulDictationAt"
         static let reviewLastRequestedVersion = "KeyVox.App.Review.LastRequestedVersion"
     }

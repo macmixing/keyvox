@@ -99,6 +99,16 @@
             isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
+            key = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED"
+            value = "1"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE"
+            value = "1"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+         <EnvironmentVariable
             key = "KEYVOX_FORCE_TTS_REGENERATION"
             value = "1"
             isEnabled = "NO">
