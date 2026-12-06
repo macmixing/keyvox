@@ -5793,7 +5793,7 @@
       }
     },
     "Close" : {
-      "comment" : "VoiceOver label for the button in the Home tab Speak Copied Text transcript box that collapses the transcript.\nVoiceOver label for the button that closes the KeyVox Speak sheet.\nVoiceOver label for the button that closes the KeyVox Vibes sheet.\nVoiceOver label for the button that closes the Third-Party Notices screen.\nVoiceOver label for the button that closes the dictation shortcut setup.\nVoiceOver label for the button that closes the full-screen Speak reader.",
+      "comment" : "VoiceOver label for the button in the Home tab Speak Copied Text transcript box that collapses the transcript.\nVoiceOver label for the button that closes a promotion card on the Home tab for good.\nVoiceOver label for the button that closes the KeyVox Speak sheet.\nVoiceOver label for the button that closes the KeyVox Vibes sheet.\nVoiceOver label for the button that closes the Third-Party Notices screen.\nVoiceOver label for the button that closes the dictation shortcut setup.\nVoiceOver label for the button that closes the full-screen Speak reader.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10750,9 +10750,6 @@
           }
         }
       }
-    },
-    "KeyVox Speak" : {
-      "shouldTranslate" : false
     },
     "KeyVox Speak Engine" : {
       "comment" : "Title of the row for the downloadable text-to-speech engine. KeyVox Speak is a brand name and stays in English.",
