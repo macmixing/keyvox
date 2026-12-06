@@ -17,8 +17,10 @@ struct DictationShortcutSetupIntroControllerTests {
         )
         defer { withExtendedLifetime(onboardingStore) {} }
 
-        let presentation = try #require(controller.schedulePresentationIfEligible(onboardingStore: onboardingStore))
-        await presentation.value
+        let waitForCompletion = try #require(
+            controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
+        )
+        await waitForCompletion()
 
         #expect(controller.isPresented)
         #expect(controller.hasPresentedThisLaunch)

@@ -9,8 +9,8 @@ struct KeyVoxSpeakIntroControllerTests {
         defer { harness.cleanup() }
 
         let controller = harness.makeController(isSharedModelInstalled: true)
-        let presentation = try #require(controller.schedulePresentationIfEligible())
-        await presentation.value
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        await waitForCompletion()
 
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.full.displayedScenes)
@@ -24,8 +24,8 @@ struct KeyVoxSpeakIntroControllerTests {
 
         let controller = harness.makeController(isSharedModelInstalled: true)
         #expect(controller.wantsPresentationOnEligibleLaunch)
-        let presentation = try #require(controller.schedulePresentationIfEligible())
-        await presentation.value
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        await waitForCompletion()
 
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction.displayedScenes)
