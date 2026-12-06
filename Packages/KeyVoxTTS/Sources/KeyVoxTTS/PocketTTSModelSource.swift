@@ -30,9 +30,7 @@ public enum PocketTTSModelSource {
     public static let voicePromptByteCount = Int64(voicePromptFrameCount * voicePromptFrameWidth * MemoryLayout<Float>.size)
 
     public static func downloadURL(for path: String) -> URL {
-        var components = URLComponents(string: "https://huggingface.co/\(repositoryID)/resolve/\(revision)/\(path)")!
-        components.queryItems = [URLQueryItem(name: "download", value: "true")]
-        return components.url!
+        HuggingFaceFileURL.make(repositoryID: repositoryID, revision: revision, path: path)
     }
 
     /// The shared engine: the four compiled models and their constants.

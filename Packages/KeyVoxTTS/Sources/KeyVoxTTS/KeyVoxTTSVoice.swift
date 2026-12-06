@@ -8,6 +8,7 @@ public enum KeyVoxTTSVoice: String, CaseIterable, Codable, Identifiable, Sendabl
     case fantine
     case javert
     case jean
+    case keaton
     case marius
 
     public var id: String { rawValue }

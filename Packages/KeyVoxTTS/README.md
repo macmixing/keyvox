@@ -26,6 +26,7 @@ It provides a package-owned API boundary for local TTS inference, asset layout, 
 - public runtime loading and streaming entry points through `KeyVoxPocketTTSRuntime`
 - local asset layout and model loading through `KeyVoxTTSAssetLayout` and `PocketTTSAssetLoader`
 - the model source through `PocketTTSModelSource`: the repository and revision the engine comes from, the engine files and the voice encoder files with their SHA-256 values and sizes, and their download URLs, shared by every host that installs the engine and by `Tools/KeyVoxVoiceCreation`
+- the source of the voices KeyVox makes itself through `KeyVoxVoiceSource`: the repository and revision they come from and their download URLs
 - streamed audio frame models through `KeyVoxTTSAudioFrame`, each carrying its chunk's compute report through `KeyVoxTTSChunkCompute`
 - voice and error modeling through `KeyVoxTTSVoice` and `KeyVoxTTSError`
 - text normalization and chunk planning through `PocketTTSTextNormalizer` and `PocketTTSChunkPlanner`
@@ -72,6 +73,10 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Translations of the error messages, read with `NSLocalizedString` from the package bundle.
 - `Sources/KeyVoxTTS/PocketTTSModelSource.swift`
   Public model source: repository, revision, engine and voice encoder files, and download URLs.
+- `Sources/KeyVoxTTS/KeyVoxVoiceSource.swift`
+  Public source of the voices KeyVox makes itself: repository, revision, voice prompt directory, and download URLs.
+- `Sources/KeyVoxTTS/HuggingFaceFileURL.swift`
+  Internal download URL builder shared by both sources.
 - `Sources/KeyVoxTTS/PocketTTSModelFile.swift`
   Public model file entry: repository path, SHA-256 value, and size.
 - `Sources/KeyVoxTTS/KeyVoxTTSVoice.swift`
