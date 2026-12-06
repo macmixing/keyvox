@@ -67,11 +67,11 @@ final class TTSManager: ObservableObject {
     }
 
     var replayCurrentTimeSeconds: Double {
-        playbackCoordinator.currentPlaybackSeconds
+        ScreenshotCapture.playbackTranscript != nil ? ScreenshotCapture.playbackElapsed : playbackCoordinator.currentPlaybackSeconds
     }
 
     var replayDurationSeconds: Double {
-        playbackCoordinator.totalPlaybackSeconds
+        ScreenshotCapture.playbackTranscript != nil ? ScreenshotCapture.playbackDuration : playbackCoordinator.totalPlaybackSeconds
     }
 
     /// Live playback of the current request can seek within the audio generated so far.
@@ -95,6 +95,7 @@ final class TTSManager: ObservableObject {
     }
 
     var currentPlaybackDisplayText: String? {
+        if let transcript = ScreenshotCapture.playbackTranscript { return transcript }
         if let activeRequest, activeRequest.trimmedText.isEmpty == false {
             return activeRequest.trimmedText
         }
@@ -234,7 +235,14 @@ final class TTSManager: ObservableObject {
             }
             .store(in: &cancellables)
 
-        restoreReplayablePlaybackIfNeeded()
+        if ScreenshotCapture.playbackTranscript != nil {
+            hasReplayablePlayback = true
+            isReplayingCachedPlayback = true
+            playbackProgress = ScreenshotCapture.playbackElapsed / ScreenshotCapture.playbackDuration
+            state = .playing
+        } else if !ScreenshotCapture.home {
+            restoreReplayablePlaybackIfNeeded()
+        }
         configureSystemPlaybackController()
         updateIdleSleepPrevention()
     }

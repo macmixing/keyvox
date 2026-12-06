@@ -31,7 +31,12 @@ struct SpeakReaderPage: View {
         let margin = SpeakReaderLayout.pageMargin(forReaderWidth: geometry.size.width)
 
         return AppTintedScrollView(
-            contentInsets: EdgeInsets(top: 14, leading: margin, bottom: 28, trailing: margin),
+            contentInsets: EdgeInsets(
+                top: ScreenshotCapture.reader ? 242 : 14,
+                leading: margin,
+                bottom: 28,
+                trailing: margin
+            ),
             minimumHeight: 0,
             maximumHeight: .infinity,
             indicatorOutline: theme.isLight ? theme.textColor : nil,

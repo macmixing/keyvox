@@ -46,11 +46,11 @@ private struct KeyboardToolbarScreenContent: View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
             VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                 toolbarCard
-                notes
+                if !ScreenshotCapture.toolbar { notes }
                 KeyboardToolbarAddButtonCard(hasNewButtons: editor.newButtons.isEmpty == false) {
                     editor.openGallery()
                 }
-                resetButton
+                if !ScreenshotCapture.toolbar { resetButton }
             }
         }
         // While the gallery is open or a button is being replaced, a tap anywhere outside the

@@ -28,7 +28,7 @@ struct HomeTabView: View {
     @State var isTTSTranscriptPanelContentVisible = false
     @State var ttsTranscriptRevealTask: Task<Void, Never>?
     @State var ttsTranscriptCollapseTask: Task<Void, Never>?
-    @State var isTTSReaderPresented = false
+    @State var isTTSReaderPresented = ScreenshotCapture.reader
     @State var hasReachedBackgroundSafeStateThisPlayback = false
     @State var mountsBackgroundSafetyWarningRow = false
     @State var showsBackgroundSafetyWarningRow = false
@@ -41,7 +41,14 @@ struct HomeTabView: View {
     @AppStorage(
         UserDefaultsKeys.App.isTTSTranscriptExpanded,
         store: SharedPaths.appGroupUserDefaults()
-    ) var isTTSTranscriptExpanded = false
+    ) private var savedTTSTranscriptExpanded = false
+
+    var isTTSTranscriptExpanded: Bool {
+        get { ScreenshotCapture.speakPlaying || savedTTSTranscriptExpanded }
+        nonmutating set {
+            if !ScreenshotCapture.speakPlaying { savedTTSTranscriptExpanded = newValue }
+        }
+    }
 
     var body: some View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop, bottomHold: bottomHold) {
@@ -49,10 +56,12 @@ struct HomeTabView: View {
                 weeklyStatsSection
                 speakClipboardSection
                 lastTranscriptionSection
-                promotionSection
-                #if DEBUG
-                diagnosticsSection
-                #endif
+                if !ScreenshotCapture.showsHomeSamples {
+                    promotionSection
+                    #if DEBUG
+                    diagnosticsSection
+                    #endif
+                }
             }
             .animation(.easeInOut(duration: 0.2), value: promotionCenter.currentCampaign?.id)
         }
@@ -92,9 +101,12 @@ struct HomeTabView: View {
 
     @ViewBuilder
     private var weeklyStatsSection: some View {
+        let wordCount = ScreenshotCapture.showsHomeSamples
+            ? ScreenshotCapture.weeklyWords
+            : weeklyWordStatsStore.combinedWordCount
         AppCard {
             VStack(alignment: .center, spacing: -4) {
-                Text(verbatim: AppTypography.fontSupportedSpacing(weeklyWordStatsStore.combinedWordCount.formatted()))
+                Text(verbatim: AppTypography.fontSupportedSpacing(wordCount.formatted()))
                     .font(.appFont(65))
                     .fontWeight(.heavy)
                     .foregroundStyle(.yellow)
@@ -112,10 +124,14 @@ struct HomeTabView: View {
 
     @ViewBuilder
     private var lastTranscriptionSection: some View {
-        LastTranscriptionCardView(
-            text: transcriptionManager.isRecoveringInterruptedCapture ? nil : transcriptionManager.lastTranscriptionText,
-            isLoading: transcriptionManager.isRecoveringInterruptedCapture
-        )
+        if ScreenshotCapture.showsHomeSamples {
+            LastTranscriptionCardView(text: ScreenshotCapture.latestTranscription, isLoading: false)
+        } else {
+            LastTranscriptionCardView(
+                text: transcriptionManager.isRecoveringInterruptedCapture ? nil : transcriptionManager.lastTranscriptionText,
+                isLoading: transcriptionManager.isRecoveringInterruptedCapture
+            )
+        }
     }
 
     @ViewBuilder

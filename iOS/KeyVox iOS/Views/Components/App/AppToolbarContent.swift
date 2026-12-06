@@ -10,7 +10,8 @@ struct AppToolbarContent: ToolbarContent {
     @State private var pendingToolbarToggleTarget: Bool?
 
     private var isSessionEnabled: Bool {
-        transcriptionManager.isSessionActive && !transcriptionManager.sessionDisablePending
+        if ScreenshotCapture.showsHomeSamples { return !ScreenshotCapture.speakPlaying }
+        return transcriptionManager.isSessionActive && !transcriptionManager.sessionDisablePending
     }
 
     var body: some ToolbarContent {

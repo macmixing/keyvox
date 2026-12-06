@@ -8,35 +8,35 @@ import Foundation
 final class SpeakReaderLookStore: ObservableObject {
     @Published var textSize: SpeakReaderTextSize {
         didSet {
-            defaults.set(textSize.rawValue, forKey: UserDefaultsKeys.App.speakReaderTextSize)
+            defaults?.set(textSize.rawValue, forKey: UserDefaultsKeys.App.speakReaderTextSize)
         }
     }
 
     @Published var theme: SpeakReaderTheme {
         didSet {
-            defaults.set(theme.rawValue, forKey: UserDefaultsKeys.App.speakReaderTheme)
+            defaults?.set(theme.rawValue, forKey: UserDefaultsKeys.App.speakReaderTheme)
         }
     }
 
     @Published var font: SpeakReaderFont {
         didSet {
-            defaults.set(font.rawValue, forKey: UserDefaultsKeys.App.speakReaderFont)
+            defaults?.set(font.rawValue, forKey: UserDefaultsKeys.App.speakReaderFont)
         }
     }
 
     @Published var lineSpacing: SpeakReaderLineSpacing {
         didSet {
-            defaults.set(lineSpacing.rawValue, forKey: UserDefaultsKeys.App.speakReaderLineSpacing)
+            defaults?.set(lineSpacing.rawValue, forKey: UserDefaultsKeys.App.speakReaderLineSpacing)
         }
     }
 
     @Published var dockVisibility: SpeakReaderDockVisibility {
         didSet {
-            defaults.set(dockVisibility.rawValue, forKey: UserDefaultsKeys.App.speakReaderDockVisibility)
+            defaults?.set(dockVisibility.rawValue, forKey: UserDefaultsKeys.App.speakReaderDockVisibility)
         }
     }
 
-    private let defaults: UserDefaults
+    private let defaults: UserDefaults?
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -51,6 +51,22 @@ final class SpeakReaderLookStore: ObservableObject {
             .flatMap(SpeakReaderLineSpacing.init(rawValue:)) ?? .default
         dockVisibility = defaults.string(forKey: UserDefaultsKeys.App.speakReaderDockVisibility)
             .flatMap(SpeakReaderDockVisibility.init(rawValue:)) ?? .default
+    }
+
+    /// An in-memory look for the reader capture.
+    init(
+        textSize: SpeakReaderTextSize,
+        theme: SpeakReaderTheme,
+        font: SpeakReaderFont,
+        lineSpacing: SpeakReaderLineSpacing,
+        dockVisibility: SpeakReaderDockVisibility
+    ) {
+        defaults = nil
+        self.textSize = textSize
+        self.theme = theme
+        self.font = font
+        self.lineSpacing = lineSpacing
+        self.dockVisibility = dockVisibility
     }
 
     func applyCloudTextSize(_ value: SpeakReaderTextSize) {

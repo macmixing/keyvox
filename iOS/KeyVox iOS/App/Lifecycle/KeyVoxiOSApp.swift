@@ -54,7 +54,9 @@ struct KeyVoxApp: App {
         _localRewriteModelManager = StateObject(wrappedValue: services.localRewriteModelManager)
         _modelManager = StateObject(wrappedValue: services.modelManager)
         _settingsStore = StateObject(wrappedValue: services.settingsStore)
-        _speakReaderLookStore = StateObject(wrappedValue: services.speakReaderLookStore)
+        _speakReaderLookStore = StateObject(
+            wrappedValue: ScreenshotCapture.reader ? ScreenshotCapture.makeReaderLook() : services.speakReaderLookStore
+        )
         _onboardingStore = StateObject(wrappedValue: services.onboardingStore)
         _dictationShortcutSetupIntroController = StateObject(
             wrappedValue: services.dictationShortcutSetupIntroController

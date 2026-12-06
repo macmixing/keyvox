@@ -12,7 +12,7 @@ struct SpeakReaderView<Controls: View>: View {
     let controls: Controls
 
     @EnvironmentObject private var lookStore: SpeakReaderLookStore
-    @State private var isLookPanelPresented = false
+    @State private var isLookPanelPresented = ScreenshotCapture.reader
 
     init(
         text: String,
@@ -48,6 +48,14 @@ struct SpeakReaderView<Controls: View>: View {
             // The page takes the dock's room as the dock leaves and gives it back as the dock returns.
             .animation(.easeInOut(duration: 0.25), value: lookStore.dockVisibility)
             .background(lookStore.theme.pageColor.ignoresSafeArea())
+            .overlay(alignment: .topLeading) {
+                if ScreenshotCapture.reader && isLookPanelPresented {
+                    lookPanel
+                        .shadow(color: .black.opacity(0.115), radius: 17, y: 8)
+                        .padding(.leading, 16)
+                        .padding(.top, 4)
+                }
+            }
             .speakReaderToolbar(
                 text: text,
                 tint: lookStore.theme.textColor,
@@ -55,12 +63,7 @@ struct SpeakReaderView<Controls: View>: View {
                 showsDock: showsDock,
                 onClose: onClose
             ) {
-                SpeakReaderLookPanel(
-                    textSize: $lookStore.textSize,
-                    theme: $lookStore.theme,
-                    font: $lookStore.font,
-                    lineSpacing: $lookStore.lineSpacing
-                )
+                lookPanel
             }
         }
         .tint(.yellow)
@@ -68,6 +71,15 @@ struct SpeakReaderView<Controls: View>: View {
         // navigation toolbar and dark status bar content.
         .environment(\.colorScheme, .dark)
         .preferredColorScheme(lookStore.theme.isLight ? .light : .dark)
+    }
+
+    private var lookPanel: some View {
+        SpeakReaderLookPanel(
+            textSize: $lookStore.textSize,
+            theme: $lookStore.theme,
+            font: $lookStore.font,
+            lineSpacing: $lookStore.lineSpacing
+        )
     }
 
     /// Whether the dock is showing, which the reader's dock button toggles.

@@ -66,12 +66,14 @@ private struct SpeakReaderToolbar<LookPanel: View>: ViewModifier {
             // the toolbar button itself opens from where that button would sit in a bar across the
             // top, which is not where the system puts it on an iPhone Duo.
             .background {
-                SpeakReaderLookPanelPresenter(
-                    isPresented: $isLookPanelPresented,
-                    sourceRect: lookButtonFrame.offsetBy(dx: -contentOrigin.x, dy: -contentOrigin.y),
-                    buttonAxis: buttonAxis,
-                    panel: lookPanel
-                )
+                if !ScreenshotCapture.reader {
+                    SpeakReaderLookPanelPresenter(
+                        isPresented: $isLookPanelPresented,
+                        sourceRect: lookButtonFrame.offsetBy(dx: -contentOrigin.x, dy: -contentOrigin.y),
+                        buttonAxis: buttonAxis,
+                        panel: lookPanel
+                    )
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
