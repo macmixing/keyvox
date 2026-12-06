@@ -40,7 +40,7 @@ struct KeyVoxSpeakFasterSceneView: View {
                         .opacity(titleOpacity)
                         .padding(.bottom, 10)
 
-                    Text("Speak now starts talking in seconds, even on long text, and keeps going wherever you are.\nChoose from \(AppSettingsStore.TTSVoice.userFacingCases.count) voices and preview them in Settings under KeyVox Speak.", comment: "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster, keeps playing after they leave the app, and offers more voices. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab, and KeyVox Speak is the name of its row there. Speak and KeyVox Speak are brand names and stay in English.")
+                    Text("Speak now starts talking in seconds, even on long text, and keeps going wherever you are.\n\nChoose from \(AppSettingsStore.TTSVoice.userFacingCases.count) voices and preview them in Settings under KeyVox Speak.", comment: "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster, keeps playing after they leave the app, and offers more voices. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab, and KeyVox Speak is the name of its row there. Speak and KeyVox Speak are brand names and stay in English.")
                         .font(.appFont(18, variant: .light))
                         .foregroundStyle(.white.opacity(0.7))
                         .multilineTextAlignment(.center)

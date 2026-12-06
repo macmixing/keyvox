@@ -16061,37 +16061,37 @@
         }
       }
     },
-    "Speak now starts talking in seconds, even on long text, and keeps going wherever you are.\nChoose from %lld voices and preview them in Settings under KeyVox Speak." : {
+    "Speak now starts talking in seconds, even on long text, and keeps going wherever you are.\n\nChoose from %lld voices and preview them in Settings under KeyVox Speak." : {
       "comment" : "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster, keeps playing after they leave the app, and offers more voices. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab, and KeyVox Speak is the name of its row there. Speak and KeyVox Speak are brand names and stay in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak beginnt jetzt in Sekunden mit dem Vorlesen, selbst bei langen Texten, und läuft weiter, wo immer du bist.\nWähle aus %lld Stimmen und hör dir in den Einstellungen unter KeyVox Speak eine Vorschau an."
+            "value" : "Speak beginnt jetzt in Sekunden mit dem Vorlesen, selbst bei langen Texten, und läuft weiter, wo immer du bist.\n\nWähle aus %lld Stimmen und hör dir in den Einstellungen unter KeyVox Speak eine Vorschau an."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés.\nElige entre %lld voces y previsualízalas en Ajustes, en KeyVox Speak."
+            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés.\n\nElige entre %lld voces y previsualízalas en Ajustes, en KeyVox Speak."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés.\nElige entre %lld voces y previsualízalas en Configuración, en KeyVox Speak."
+            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés.\n\nElige entre %lld voces y previsualízalas en Configuración, en KeyVox Speak."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez.\nChoisissez parmi %lld voix et écoutez-en un aperçu dans les Réglages, sous KeyVox Speak."
+            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez.\n\nChoisissez parmi %lld voix et écoutez-en un aperçu dans les Réglages, sous KeyVox Speak."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez.\nChoisissez parmi %lld voix et écoutez-en un aperçu dans les Réglages, sous KeyVox Speak."
+            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez.\n\nChoisissez parmi %lld voix et écoutez-en un aperçu dans les Réglages, sous KeyVox Speak."
           }
         }
       }
