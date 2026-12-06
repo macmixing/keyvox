@@ -85,11 +85,34 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(controller.isFasterIntroEligible)
     }
 
-    @Test func helpPresentationsAlwaysEndOnThePastePage() {
+    @Test func helpLeavesOutThePastePageUntilIOSAsksToPaste() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
 
         let controller = harness.makeController(isSharedModelInstalled: true)
+        for hasInstalledSpeakAssets in [false, true] {
+            controller.presentHelp(hasInstalledSpeakAssets: hasInstalledSpeakAssets)
+            #expect(controller.introPresentation.displayedScenes.contains(.paste) == false)
+        }
+    }
+
+    @Test func helpEndsOnThePastePageOnceIOSHasAskedToPaste() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+
+        let controller = harness.makeController(isSharedModelInstalled: true)
+        controller.markPasteSetupDue()
+        controller.presentHelp(hasInstalledSpeakAssets: true)
+        #expect(controller.introPresentation.displayedScenes.last == .paste)
+        controller.dismiss()
+
+        controller.handleAppDidEnterBackground()
+        controller.presentHelp(hasInstalledSpeakAssets: false)
+        #expect(controller.introPresentation.displayedScenes.last == .paste)
+        controller.dismiss()
+
+        controller.present(introPresentation: .pasteSetup)
+        controller.dismiss()
         for hasInstalledSpeakAssets in [false, true] {
             controller.presentHelp(hasInstalledSpeakAssets: hasInstalledSpeakAssets)
             #expect(controller.introPresentation.displayedScenes.last == .paste)

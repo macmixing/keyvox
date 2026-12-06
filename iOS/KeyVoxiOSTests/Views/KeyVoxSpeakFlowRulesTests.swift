@@ -197,7 +197,8 @@ struct KeyVoxSpeakFlowRulesTests {
             for hasUsedKeyVoxSpeak in [false, true] {
                 let presentation = KeyVoxSpeakFlowRules.helpPresentation(
                     hasInstalledSpeakAssets: hasInstalledSpeakAssets,
-                    hasUsedKeyVoxSpeak: hasUsedKeyVoxSpeak
+                    hasUsedKeyVoxSpeak: hasUsedKeyVoxSpeak,
+                    showsPastePage: true
                 )
 
                 #expect(presentation.displayedScenes.allSatisfy { scene in
@@ -211,7 +212,8 @@ struct KeyVoxSpeakFlowRulesTests {
     @Test func introFlowKeepsPasteSceneWhenSetupSceneIsHiddenAfterReadiness() {
         let presentation = KeyVoxSpeakFlowRules.helpPresentation(
             hasInstalledSpeakAssets: false,
-            hasUsedKeyVoxSpeak: true
+            hasUsedKeyVoxSpeak: true,
+            showsPastePage: true
         )
 
         let scenes = KeyVoxSpeakFlowRules.displayedScenes(
@@ -292,7 +294,8 @@ struct KeyVoxSpeakFlowRulesTests {
     @Test func introFlowMovesToPasteSceneWhenSceneCDisappearsBeforeIt() {
         let presentation = KeyVoxSpeakFlowRules.helpPresentation(
             hasInstalledSpeakAssets: false,
-            hasUsedKeyVoxSpeak: true
+            hasUsedKeyVoxSpeak: true,
+            showsPastePage: true
         )
 
         let scene = KeyVoxSpeakFlowRules.syncedSelectedScene(
@@ -319,51 +322,63 @@ struct KeyVoxSpeakFlowRulesTests {
     }
 
     @Test func questionMarkFlowShowsFullIntroBeforeAssetsOrUsage() {
-        let presentation = KeyVoxSpeakFlowRules.helpPresentation(
-            hasInstalledSpeakAssets: false,
-            hasUsedKeyVoxSpeak: false
-        )
+        for showsPastePage in [false, true] {
+            let presentation = KeyVoxSpeakFlowRules.helpPresentation(
+                hasInstalledSpeakAssets: false,
+                hasUsedKeyVoxSpeak: false,
+                showsPastePage: showsPastePage
+            )
 
-        #expect(presentation.displayedScenes == [.a, .b, .c, .paste])
-        #expect(presentation.initialScene == .a)
-        #expect(presentation.sceneCTitleOverride == nil)
-        #expect(presentation.hidesSetupSceneWhenReady == false)
+            #expect(presentation.displayedScenes == [.a, .b, .c] + (showsPastePage ? [.paste] : []))
+            #expect(presentation.initialScene == .a)
+            #expect(presentation.sceneCTitleOverride == nil)
+            #expect(presentation.hidesSetupSceneWhenReady == false)
+        }
     }
 
     @Test func questionMarkFlowStartsAtSceneAWhenAssetsAreReadyButFeatureIsUnused() {
-        let presentation = KeyVoxSpeakFlowRules.helpPresentation(
-            hasInstalledSpeakAssets: true,
-            hasUsedKeyVoxSpeak: false
-        )
+        for showsPastePage in [false, true] {
+            let presentation = KeyVoxSpeakFlowRules.helpPresentation(
+                hasInstalledSpeakAssets: true,
+                hasUsedKeyVoxSpeak: false,
+                showsPastePage: showsPastePage
+            )
 
-        #expect(presentation.displayedScenes == [.a, .b, .paste])
-        #expect(presentation.initialScene == .a)
-        #expect(presentation.sceneCTitleOverride == nil)
-        #expect(presentation.hidesSetupSceneWhenReady == false)
+            #expect(presentation.displayedScenes == [.a, .b] + (showsPastePage ? [.paste] : []))
+            #expect(presentation.initialScene == .a)
+            #expect(presentation.sceneCTitleOverride == nil)
+            #expect(presentation.hidesSetupSceneWhenReady == false)
+        }
     }
 
     @Test func questionMarkFlowStartsAtSceneBWhenAssetsAreReadyAndFeatureWasUsed() {
-        let presentation = KeyVoxSpeakFlowRules.helpPresentation(
-            hasInstalledSpeakAssets: true,
-            hasUsedKeyVoxSpeak: true
-        )
+        for showsPastePage in [false, true] {
+            let presentation = KeyVoxSpeakFlowRules.helpPresentation(
+                hasInstalledSpeakAssets: true,
+                hasUsedKeyVoxSpeak: true,
+                showsPastePage: showsPastePage
+            )
 
-        #expect(presentation.displayedScenes == [.b, .paste])
-        #expect(presentation.initialScene == .b)
-        #expect(presentation.sceneCTitleOverride == nil)
-        #expect(presentation.hidesSetupSceneWhenReady == false)
+            #expect(presentation.displayedScenes == [.b] + (showsPastePage ? [.paste] : []))
+            #expect(presentation.initialScene == .b)
+            #expect(presentation.sceneCTitleOverride == nil)
+            #expect(presentation.hidesSetupSceneWhenReady == false)
+        }
     }
 
     @Test func questionMarkFlowKeepsSetupBranchForUsedFeatureWithoutInstalledAssets() {
-        let presentation = KeyVoxSpeakFlowRules.helpPresentation(
-            hasInstalledSpeakAssets: false,
-            hasUsedKeyVoxSpeak: true
-        )
+        for showsPastePage in [false, true] {
+            let presentation = KeyVoxSpeakFlowRules.helpPresentation(
+                hasInstalledSpeakAssets: false,
+                hasUsedKeyVoxSpeak: true,
+                showsPastePage: showsPastePage
+            )
 
-        #expect(presentation.displayedScenes == [.b, .c, .paste])
-        #expect(presentation.initialScene == .b)
-        #expect(presentation.sceneCTitleOverride == "One Tap Away")
-        #expect(presentation.hidesSetupSceneWhenReady)
+            #expect(presentation.displayedScenes == [.b, .c] + (showsPastePage ? [.paste] : []))
+            #expect(presentation.initialScene == .b)
+            #expect(presentation.sceneCTitleOverride == "One Tap Away")
+            #expect(presentation.hidesSetupSceneWhenReady)
+        }
     }
 
     @Test func pastePageAsksToOpenSettingsUntilPeopleReturn() {

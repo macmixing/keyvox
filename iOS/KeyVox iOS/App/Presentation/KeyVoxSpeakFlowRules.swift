@@ -63,14 +63,19 @@ enum KeyVoxSpeakFlowRules {
         }
     }
 
+    /// The help sheet ends on the paste page only once iOS has asked to paste during a Speak
+    /// read, since only then does KeyVox's page in Settings show Paste from Other Apps.
     static func helpPresentation(
         hasInstalledSpeakAssets: Bool,
-        hasUsedKeyVoxSpeak: Bool
+        hasUsedKeyVoxSpeak: Bool,
+        showsPastePage: Bool
     ) -> KeyVoxSpeakSheetView.IntroPresentation {
+        let pasteScenes: [KeyVoxSpeakSheetView.Scene] = showsPastePage ? [.paste] : []
+
         if hasInstalledSpeakAssets {
             if hasUsedKeyVoxSpeak {
                 return .init(
-                    displayedScenes: [.b, .paste],
+                    displayedScenes: [.b] + pasteScenes,
                     initialScene: .b,
                     sceneCTitleOverride: nil,
                     hidesSetupSceneWhenReady: false
@@ -78,7 +83,7 @@ enum KeyVoxSpeakFlowRules {
             }
 
             return .init(
-                displayedScenes: [.a, .b, .paste],
+                displayedScenes: [.a, .b] + pasteScenes,
                 initialScene: .a,
                 sceneCTitleOverride: nil,
                 hidesSetupSceneWhenReady: false
@@ -87,7 +92,7 @@ enum KeyVoxSpeakFlowRules {
 
         if hasUsedKeyVoxSpeak {
             return .init(
-                displayedScenes: [.b, .c, .paste],
+                displayedScenes: [.b, .c] + pasteScenes,
                 initialScene: .b,
                 sceneCTitleOverride: String(localized: "One Tap Away", comment: "Title of the KeyVox Speak intro setup page shown to people who have used Speak before but have not installed it."),
                 hidesSetupSceneWhenReady: true
@@ -96,7 +101,7 @@ enum KeyVoxSpeakFlowRules {
 
         // Help never walks through the Speak Anywhere steps; Speak settings has them.
         return .init(
-            displayedScenes: [.a, .b, .c, .paste],
+            displayedScenes: [.a, .b, .c] + pasteScenes,
             initialScene: .a,
             sceneCTitleOverride: nil,
             hidesSetupSceneWhenReady: false
