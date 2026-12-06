@@ -42,7 +42,7 @@ struct KeyVoxSpeakSceneCView: View {
                     .opacity(headerOpacity)
                     .padding(.bottom, 10)
 
-                    Text("You can download up to 8 total voices in Settings.", comment: "Note on the KeyVox Speak setup page. Settings is the KeyVox app's Settings tab.")
+                    Text("You can download up to \(AppSettingsStore.TTSVoice.userFacingCases.count) total voices in Settings.", comment: "Note on the KeyVox Speak setup page. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab.")
                         .font(.appFont(16, variant: .medium))
                         .foregroundStyle(.yellow)
                         .fixedSize(horizontal: false, vertical: true)

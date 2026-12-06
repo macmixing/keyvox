@@ -16064,37 +16064,37 @@
         }
       }
     },
-    "Speak now starts talking in seconds, even on long text, and keeps going wherever you are." : {
-      "comment" : "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster and keeps playing after they leave the app. Speak is the KeyVox Speak brand name and stays in English.",
+    "Speak now starts talking in seconds, even on long text, and keeps going wherever you are. Choose from %lld voices and preview them in Settings under KeyVox Speak." : {
+      "comment" : "Body of the KeyVox Speak page telling people who already use Speak that it now starts much faster, keeps playing after they leave the app, and offers more voices. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab, and KeyVox Speak is the name of its row there. Speak and KeyVox Speak are brand names and stay in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak beginnt jetzt in Sekunden mit dem Vorlesen, selbst bei langen Texten, und läuft weiter, wo immer du bist."
+            "value" : "Speak beginnt jetzt in Sekunden mit dem Vorlesen, selbst bei langen Texten, und läuft weiter, wo immer du bist. Wähle aus %lld Stimmen und hör dir in den Einstellungen unter KeyVox Speak eine Vorschau an."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés."
+            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés. Elige entre %lld voces y previsualízalas en Ajustes, en KeyVox Speak."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés."
+            "value" : "Ahora Speak empieza a hablar en segundos, incluso con textos largos, y continúa estés donde estés. Elige entre %lld voces y previsualízalas en Configuración, en KeyVox Speak."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez."
+            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez. Choisissez parmi %lld voix et écoutez-en un aperçu dans les Réglages, sous KeyVox Speak."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez."
+            "value" : "Speak commence maintenant à parler en quelques secondes, même avec de longs textes, et continue où que vous soyez. Choisissez parmi %lld voix et écoutez-en un aperçu dans les Réglages, sous KeyVox Speak."
           }
         }
       }
@@ -18478,37 +18478,37 @@
         }
       }
     },
-    "Up to 8 on-device AI voices" : {
-      "comment" : "Feature note on the KeyVox Speak intro page.",
+    "Up to %lld on-device AI voices" : {
+      "comment" : "Feature note on the KeyVox Speak intro page. The placeholder is the number of voices KeyVox Speak offers.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bis zu 8 KI-Stimmen auf dem Gerät"
+            "value" : "Bis zu %lld KI-Stimmen auf dem Gerät"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hasta 8 voces de IA en el dispositivo"
+            "value" : "Hasta %lld voces de IA integradas"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Hasta 8 voces de IA en el dispositivo"
+            "value" : "Hasta %lld voces de IA en el dispositivo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Jusqu’à 8 voix IA sur l’appareil"
+            "value" : "Jusqu’à %lld voix IA sur l’appareil"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Jusqu’à 8 voix IA sur l’appareil"
+            "value" : "Jusqu’à %lld voix IA sur l’appareil"
           }
         }
       }
@@ -19421,37 +19421,37 @@
         }
       }
     },
-    "You can download up to 8 total voices in Settings." : {
-      "comment" : "Note on the KeyVox Speak setup page. Settings is the KeyVox app's Settings tab.",
+    "You can download up to %lld total voices in Settings." : {
+      "comment" : "Note on the KeyVox Speak setup page. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "In den Einstellungen kannst du insgesamt bis zu 8 Stimmen laden."
+            "value" : "In den Einstellungen kannst du insgesamt bis zu %lld Stimmen laden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Puedes descargar hasta 8 voces en total en Ajustes."
+            "value" : "Puedes descargar hasta %lld voces en total en Ajustes."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Puedes descargar hasta 8 voces en total en Configuración."
+            "value" : "Puedes descargar hasta %lld voces en total en Configuración."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Vous pouvez télécharger jusqu’à 8 voix au total dans les Réglages."
+            "value" : "Vous pouvez télécharger jusqu’à %lld voix au total dans les Réglages."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Vous pouvez télécharger jusqu’à 8 voix au total dans les Réglages."
+            "value" : "Vous pouvez télécharger jusqu’à %lld voix au total dans les Réglages."
           }
         }
       }
