@@ -84,8 +84,8 @@ public enum PocketTTSModelSource {
         file("mimi_decoder_v2.mlmodelc/weights/weight.bin", "6eafaad7bad7fbe02f32805b5c38590a0b1cf5374e2894f4816f59b87b35f625", 41_244_992),
     ]
 
-    /// The voice encoder. Encoding a catalog voice's source recording with it gives back that
-    /// voice's shipped prompt, which is how the voice creation tool checks it.
+    /// The voice encoder, which turns a voice's source recording into its voice prompt for this
+    /// engine.
     public static let voiceEncoderFiles: [PocketTTSModelFile] = [
         file("mimi_encoder.mlmodelc/analytics/coremldata.bin", "2a988bbb13a4def26551000104951060686984c549f8bff4a56a38094d6d2829", 243),
         file("mimi_encoder.mlmodelc/coremldata.bin", "85d8ff9e2879d15c60fe0426147373c628eda0c517b6b7f85c6e35292f6a0880", 396),
