@@ -123,13 +123,15 @@ public actor KeyVoxPocketTTSRuntime {
 
     /// Streams the text's speech. `startingChunkIndex` skips the chunks before it, so a host can
     /// pick up a request where an earlier stream of the same text stopped; frames keep their
-    /// indices in the whole text.
+    /// indices in the whole text. The speech plays at the voice's `playbackGainDecibels` unless
+    /// `playbackGainDecibels` gives another gain.
     public func synthesizeStreaming(
         text: String,
         voice: KeyVoxTTSVoice,
         fastModeEnabled: Bool = false,
         seed: UInt64? = nil,
-        startingChunkIndex: Int = 0
+        startingChunkIndex: Int = 0,
+        playbackGainDecibels: Float? = nil
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         try await prepareIfNeeded()
 
@@ -187,7 +189,8 @@ public actor KeyVoxPocketTTSRuntime {
             beginningOfSequenceEmbedding: try PocketTTSInferenceUtilities.createBeginningOfSequenceEmbedding(constants.beginningOfSequenceEmbedding),
             voiceKVSnapshot: voiceKVSnapshot,
             computeModeController: computeModeController,
-            seed: seed ?? UInt64.random(in: 0...UInt64.max)
+            seed: seed ?? UInt64.random(in: 0...UInt64.max),
+            outputGain: powf(10, (playbackGainDecibels ?? voice.playbackGainDecibels) / 20)
         )
 
         return AsyncThrowingStream { continuation in

@@ -3,7 +3,8 @@ import KeyVoxTTS
 
 /// Speaks text with a new voice prompt through the same Speak runtime the app uses, before the
 /// voice has a place in the app. The runtime only speaks the voices it knows, so the preview sets
-/// up its own engine folder in which a known voice's slot holds the new prompt.
+/// up its own engine folder in which a known voice's slot holds the new prompt, and speaks it
+/// without that voice's playback gain, at the new prompt's own loudness.
 enum VoicePreviewSpeaker {
     static let defaultText = "Here is how this voice sounds reading something you copied. It should sound clear and natural, with the same warmth and pace as the recording it came from."
 
@@ -29,7 +30,7 @@ enum VoicePreviewSpeaker {
 
         let runtime = KeyVoxPocketTTSRuntime(assetLayout: layout, loadsBackgroundSafeModels: false)
         var samples: [Float] = []
-        for try await frame in try await runtime.synthesizeStreaming(text: text, voice: previewSlot, seed: seed) {
+        for try await frame in try await runtime.synthesizeStreaming(text: text, voice: previewSlot, seed: seed, playbackGainDecibels: 0) {
             samples.append(contentsOf: frame.samples)
         }
         return samples
