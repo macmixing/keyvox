@@ -120,6 +120,60 @@ struct AppSettingsStoreKeyboardToolbarTests {
         #expect(keyboardStore.isAutoCapitalizationEnabled == false)
         #expect(keyboardStore.isAutoCorrectionEnabled == false)
     }
+
+    @Test func moveHintNudgesOnlyTheInitialLeftmostButtonAcrossReorders() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = AppSettingsStore(defaults: defaults)
+        let editor = KeyboardToolbarEditor(
+            settingsStore: store,
+            defaults: defaults,
+            haptics: NoOpHaptics(),
+            motion: { KeyboardToolbarMotion(reduceMotion: true) }
+        )
+
+        #expect(editor.effects.nudges.isEmpty)
+
+        editor.showMoveHint()
+        #expect(editor.effects.nudges == [.settings: 1])
+
+        // Moving the second button into the leftmost slot and back must not change any nudge counts.
+        editor.move(.speak, by: -1)
+        #expect(editor.layout.startSpaces[.speak] == 0)
+        #expect(editor.layout.startSpaces[.settings] == 1)
+        #expect(editor.effects.nudges == [.settings: 1])
+
+        editor.move(.speak, by: 1)
+        #expect(editor.layout.startSpaces[.settings] == 0)
+        #expect(editor.layout.startSpaces[.speak] == 1)
+        #expect(editor.effects.nudges == [.settings: 1])
+    }
+
+    @Test func moveHintSkipsWhileUserIsInteracting() throws {
+        let (defaults, suiteName) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = AppSettingsStore(defaults: defaults)
+        let editor = KeyboardToolbarEditor(
+            settingsStore: store,
+            defaults: defaults,
+            haptics: NoOpHaptics(),
+            motion: { KeyboardToolbarMotion(reduceMotion: true) }
+        )
+
+        editor.tapButton(.speak, atSpace: 1)
+        editor.showMoveHint()
+        #expect(editor.effects.nudges.isEmpty)
+
+        editor.tapBackground()
+        editor.beginDrag()
+        editor.showMoveHint()
+        #expect(editor.effects.nudges.isEmpty)
+
+        editor.endDrag(.speak, at: .startSpace(1))
+        editor.openGallery()
+        editor.showMoveHint()
+        #expect(editor.effects.nudges.isEmpty)
+    }
 }
 
 private final class NoOpHaptics: AppHapticsEmitting {

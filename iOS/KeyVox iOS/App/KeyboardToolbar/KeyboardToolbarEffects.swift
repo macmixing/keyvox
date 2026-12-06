@@ -15,6 +15,8 @@ struct KeyboardToolbarEffects: Equatable {
     var arrowMovingButton: KeyboardToolbarButton?
     /// The latest glow on a space or button.
     var glow: Glow?
+    /// How many times each button has nudged to show that buttons move.
+    var nudges: [KeyboardToolbarButton: Int] = [:]
     /// How many times each button has shaken after a refused drop.
     var shakes: [KeyboardToolbarButton: Int] = [:]
     /// How many layouts have arrived from the user's other device.

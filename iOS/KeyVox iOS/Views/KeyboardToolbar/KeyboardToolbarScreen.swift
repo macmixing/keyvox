@@ -25,7 +25,7 @@ private struct KeyboardToolbarScreenContent: View {
     private var lastTypingLanguage: String?
     @State private var isPhoneDark = true
     @State private var pendingReset: SettingsPendingDeletionConfirmation?
-    @State private var nudgeCount = 0
+    @State private var hasShownMoveHint = false
     /// Where the preview sits on screen (left uncovered by the dismissal overlay) and where its
     /// tray and the screen's safe area end in the window, which set the gallery's resting height.
     @State private var previewFrame: CGRect = .zero
@@ -102,8 +102,7 @@ private struct KeyboardToolbarScreenContent: View {
                     look: picture.look,
                     vibe: picture.vibe,
                     motion: motion,
-                    letterRow: picture.letterRow,
-                    nudgeCount: nudgeCount
+                    letterRow: picture.letterRow
                 )
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.coordinateSpace)) } action: { previewFrame = $0 }
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { trayBottom = $0 }
@@ -156,10 +155,22 @@ private struct KeyboardToolbarScreenContent: View {
     /// Half a second after the screen appears, each time it is entered, the leftmost button slides
     /// a little to the side and back to show that it moves; not with Reduce Motion or VoiceOver.
     private func showMoveHint() async {
-        guard reduceMotion == false, isVoiceOverOn == false else { return }
+        guard hasShownMoveHint == false,
+              reduceMotion == false,
+              isVoiceOverOn == false else {
+            return
+        }
+        let initialLayout = editor.layout
         try? await Task.sleep(for: .milliseconds(500))
-        guard Task.isCancelled == false else { return }
-        nudgeCount += 1
+        guard Task.isCancelled == false,
+              hasShownMoveHint == false,
+              reduceMotion == false,
+              isVoiceOverOn == false,
+              editor.layout == initialLayout else {
+            return
+        }
+        hasShownMoveHint = true
+        editor.showMoveHint()
     }
 }
 

@@ -404,6 +404,19 @@ final class KeyboardToolbarEditor: ObservableObject {
         )
     }
 
+    /// Nudges the leftmost button once to show that buttons move, unless the user is already
+    /// interacting with the toolbar.
+    func showMoveHint() {
+        guard isDragging == false,
+              selection == nil,
+              isGalleryPresented == false,
+              isReplacing == false,
+              let leftmost = layout.startSpaces.min(by: { $0.value < $1.value })?.key else {
+            return
+        }
+        effects.nudges[leftmost, default: 0] += 1
+    }
+
     /// The screen went away: the gallery closes and forgets its search and chip, and no button is
     /// marked New any more.
     func screenDidDisappear() {
