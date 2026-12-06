@@ -12,10 +12,10 @@ enum ScreenshotCapture {
         reader && UserDefaults.standard.bool(forKey: "ScreenshotReaderRaisedDock")
     }
 
-    /// The bottom edge of the playback card in the portrait capture, in pixels.
+    /// The capture-space playback card edge that puts the progress line just inside the card fade.
     @MainActor
     static var readerDockBottomY: CGFloat {
-        UIDevice.current.userInterfaceIdiom == .pad ? 1560 : 1995
+        UIDevice.current.userInterfaceIdiom == .pad ? 1836 : 2169
     }
 
     /// Pixel correction for centering the visible Kanit glyphs within the capture gap.
