@@ -121,15 +121,16 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         }
     }
 
-    func schedulePresentationIfEligible() {
+    @discardableResult
+    func schedulePresentationIfEligible() -> Task<Void, Never>? {
         if let forcedIntroPresentation {
             presentForcedIntroIfNeeded(forcedIntroPresentation)
-            return
+            return nil
         }
 
-        guard automaticPresentation != nil else { return }
-        guard isPresented == false else { return }
-        guard pendingPresentationTask == nil else { return }
+        guard automaticPresentation != nil else { return nil }
+        guard isPresented == false else { return nil }
+        guard pendingPresentationTask == nil else { return nil }
 
         pendingPresentationTask = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -141,6 +142,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
             isPresented = true
             pendingPresentationTask = nil
         }
+        return pendingPresentationTask
     }
 
     func present(

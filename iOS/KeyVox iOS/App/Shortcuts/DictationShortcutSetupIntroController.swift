@@ -22,12 +22,13 @@ final class DictationShortcutSetupIntroController: ObservableObject {
         hasSeenIntro == false
     }
 
-    func schedulePresentationIfEligible(onboardingStore: OnboardingStore) {
-        guard onboardingStore.hasCompletedOnboarding else { return }
-        guard onboardingStore.hasCompletedOnboardingThisLaunch == false else { return }
-        guard hasSeenIntro == false else { return }
-        guard isPresented == false else { return }
-        guard pendingPresentationTask == nil else { return }
+    @discardableResult
+    func schedulePresentationIfEligible(onboardingStore: OnboardingStore) -> Task<Void, Never>? {
+        guard onboardingStore.hasCompletedOnboarding else { return nil }
+        guard onboardingStore.hasCompletedOnboardingThisLaunch == false else { return nil }
+        guard hasSeenIntro == false else { return nil }
+        guard isPresented == false else { return nil }
+        guard pendingPresentationTask == nil else { return nil }
 
         pendingPresentationTask = Task { @MainActor [weak self, weak onboardingStore] in
             guard let self, let onboardingStore else { return }
@@ -41,6 +42,7 @@ final class DictationShortcutSetupIntroController: ObservableObject {
             hasPresentedThisLaunch = true
             isPresented = true
         }
+        return pendingPresentationTask
     }
 
     func markHandled() {

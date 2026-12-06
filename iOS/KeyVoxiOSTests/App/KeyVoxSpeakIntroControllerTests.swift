@@ -4,19 +4,19 @@ import Testing
 
 @MainActor
 struct KeyVoxSpeakIntroControllerTests {
-    @Test func newPeopleGetTheFullIntroEvenWithTheEngineInstalled() async {
+    @Test func newPeopleGetTheFullIntroEvenWithTheEngineInstalled() async throws {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
 
         let controller = harness.makeController(isSharedModelInstalled: true)
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let presentation = try #require(controller.schedulePresentationIfEligible())
+        await presentation.value
 
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.full.displayedScenes)
     }
 
-    @Test func existingPeopleWithTheEngineGetTheFasterIntroOnce() async {
+    @Test func existingPeopleWithTheEngineGetTheFasterIntroOnce() async throws {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
@@ -24,8 +24,8 @@ struct KeyVoxSpeakIntroControllerTests {
 
         let controller = harness.makeController(isSharedModelInstalled: true)
         #expect(controller.wantsPresentationOnEligibleLaunch)
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let presentation = try #require(controller.schedulePresentationIfEligible())
+        await presentation.value
 
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction.displayedScenes)
@@ -34,21 +34,21 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(harness.defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakFasterIntro))
         #expect(controller.isFasterIntroEligible == false)
 
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let repeatPresentation = controller.schedulePresentationIfEligible()
 
+        #expect(repeatPresentation == nil)
         #expect(controller.isPresented == false)
     }
 
-    @Test func existingPeopleWithoutTheEngineDoNotGetTheFasterIntro() async {
+    @Test func existingPeopleWithoutTheEngineDoNotGetTheFasterIntro() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
 
         let controller = harness.makeController(isSharedModelInstalled: false)
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let presentation = controller.schedulePresentationIfEligible()
 
+        #expect(presentation == nil)
         #expect(controller.isPresented == false)
         #expect(controller.wantsPresentationOnEligibleLaunch == false)
     }
@@ -183,7 +183,7 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(controller.isFasterIntroEligible)
     }
 
-    @Test func peopleWhoSetUpSpeakAfterThisVersionNeverGetTheFasterIntro() async {
+    @Test func peopleWhoSetUpSpeakAfterThisVersionNeverGetTheFasterIntro() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         var isEngineInstalled = false
@@ -197,9 +197,9 @@ struct KeyVoxSpeakIntroControllerTests {
 
         isEngineInstalled = true
         controller.markFeatureUsed()
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let presentation = controller.schedulePresentationIfEligible()
 
+        #expect(presentation == nil)
         #expect(controller.isFasterIntroEligible == false)
         #expect(controller.isPresented == false)
     }
