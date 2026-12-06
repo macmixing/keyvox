@@ -53,7 +53,7 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(controller.wantsPresentationOnEligibleLaunch == false)
     }
 
-    @Test func finishingAnIntroWithThePastePageMarksTheFasterIntroSeen() {
+    @Test func finishingAnIntroWithTheSpeakAnywhereStepsMarksTheFasterIntroSeen() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
 
@@ -65,7 +65,7 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(controller.isFasterIntroEligible == false)
     }
 
-    @Test func helpWithoutThePastePageLeavesTheFasterIntroUnseen() {
+    @Test func aSheetWithoutTheSpeakAnywhereStepsLeavesTheFasterIntroUnseen() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
@@ -94,6 +94,71 @@ struct KeyVoxSpeakIntroControllerTests {
             controller.presentHelp(hasInstalledSpeakAssets: hasInstalledSpeakAssets)
             #expect(controller.introPresentation.displayedScenes.last == .paste)
         }
+    }
+
+    @Test func thePasteSetupShowsOnceTheNextTimeKeyVoxOpensAfterSpeakReadsTextFromAnotherApp() async {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+
+        controller.markPasteSetupDue()
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+
+        controller.handleAppDidEnterBackground()
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes)
+
+        controller.dismiss()
+        controller.markPasteSetupDue()
+        controller.handleAppDidEnterBackground()
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+    }
+
+    @Test func thePasteSetupWaitsWhileOnboardingOrTheReturnToHostScreenShows() async {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+        controller.markPasteSetupDue()
+        controller.handleAppDidEnterBackground()
+
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: true, isShowingReturnToHost: false)
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: true)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented)
+    }
+
+    @Test func speakStartingLeavesThePasteSetupOpenAndUnseen() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let controller = harness.makeController(isSharedModelInstalled: true)
+
+        controller.present(introPresentation: .pasteSetup)
+        controller.markFeatureUsed()
+
+        #expect(controller.isPresented)
+        #expect(harness.defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakPasteSetup) == false)
+    }
+
+    @Test func thePasteSetupLeavesTheFasterIntroUnseen() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
+        let controller = harness.makeController(isSharedModelInstalled: true)
+
+        controller.present(introPresentation: .pasteSetup)
+        controller.dismiss()
+
+        #expect(controller.isFasterIntroEligible)
     }
 
     @Test func peopleWhoSetUpSpeakAfterThisVersionNeverGetTheFasterIntro() async {

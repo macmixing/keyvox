@@ -92,6 +92,10 @@ nonisolated enum UserDefaultsKeys {
         static let hasUsedKeyVoxSpeak = "KeyVox.App.HasUsedKeyVoxSpeak"
         static let shouldShowKeyVoxSpeakIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch"
         static let hasSeenKeyVoxSpeakFasterIntro = "KeyVox.App.HasSeenKeyVoxSpeakFasterIntro"
+        /// Whether the paste page shows on its own the next time KeyVox opens, set once Speak
+        /// has read text copied in another app (`KeyVoxSpeakIntroController`).
+        static let isKeyVoxSpeakPasteSetupDue = "KeyVox.App.IsKeyVoxSpeakPasteSetupDue"
+        static let hasSeenKeyVoxSpeakPasteSetup = "KeyVox.App.HasSeenKeyVoxSpeakPasteSetup"
         /// The clipboard's change count when KeyVox last left the foreground (`SpeakClipboardReader`).
         static let speakClipboardChangeCountWhenLeft = "KeyVox.App.SpeakClipboardChangeCountWhenLeft"
         static let hasSeenKeyVoxVibesIntro = "KeyVox.App.HasSeenKeyVoxVibesIntro"
