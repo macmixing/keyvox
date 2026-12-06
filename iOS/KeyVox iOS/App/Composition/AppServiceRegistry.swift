@@ -88,7 +88,11 @@ final class AppServiceRegistry {
             defaults: settingsDefaults
         )
         let weeklyWordStatsStore = WeeklyWordStatsStore(defaults: settingsDefaults)
-        let appReviewRequestStore = AppReviewRequestStore(defaults: settingsDefaults)
+        let appFirstLaunchStore = AppFirstLaunchStore(defaults: settingsDefaults)
+        let appReviewRequestStore = AppReviewRequestStore(
+            defaults: settingsDefaults,
+            firstLaunchStore: appFirstLaunchStore
+        )
         let appReviewRequestCoordinator = AppReviewRequestCoordinator(store: appReviewRequestStore)
         let appTabRouter = AppTabRouter()
         let appHaptics = AppHaptics()
@@ -102,9 +106,12 @@ final class AppServiceRegistry {
             defaults: settingsDefaults,
             forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
             forceFasterPresentation: runtimeFlags.forceKeyVoxSpeakFasterIntro,
+            forceReinviteNeverUsedPresentation: runtimeFlags.forceKeyVoxSpeakReinviteNeverUsed,
+            forceReinviteUsedBeforePresentation: runtimeFlags.forceKeyVoxSpeakReinviteUsedBefore,
             isSharedModelInstalled: {
                 pocketTTSModelManagerReference?.isSharedModelReady() ?? false
             },
+            firstLaunchAt: { appFirstLaunchStore.firstLaunchAt },
             isSpeakWaitingForCheckmark: {
                 ttsManagerReference?.isWaitingForBackgroundSafeCheckmark ?? false
             }
@@ -336,6 +343,7 @@ final class AppServiceRegistry {
             backgroundDownloadCoordinator: pocketTTSBackgroundDownloadCoordinator
         )
         pocketTTSModelManagerReference = pocketTTSModelManager
+        keyVoxSpeakIntroController.settleOneTimeSheetAudiences()
         let ttsManager = TTSManager(
             settingsStore: settingsStore,
             appHaptics: appHaptics,

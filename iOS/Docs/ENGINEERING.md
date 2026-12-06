@@ -200,6 +200,7 @@ It builds and wires:
 - `AppSettingsStore`
 - `SpeakReaderLookStore`
 - `OnboardingStore`
+- `AppFirstLaunchStore`
 - `AppReviewRequestStore`
 - `AppReviewRequestCoordinator`
 - `DictationShortcutSetupIntroController`
@@ -359,8 +360,9 @@ Current root behavior:
 - a cold `keyvoxios://record/start` launch may preselect `ReturnToHostView` before the first real SwiftUI route render
 - the one-time existing-user Dictation Shortcut guide may appear only while the resolved root destination is truly `.main`, after previously completed onboarding, and never during the launch that just completed onboarding
 - the post-onboarding `KeyVoxSpeakIntroSheetView` may appear only while the resolved root destination is truly `.main`, and must never interrupt onboarding or `ReturnToHostView`
-- the one-time faster-Speak sheet uses the same Speak intro slot, delay, and guards; its audience is settled once, the first time this version asks: only people who already saw the Speak intro or used Speak and have the shared Speak engine installed then can see it, and everyone else, a new install included, is marked as having seen it; it then appears until it, or any Speak presentation that includes the Speak Anywhere steps, is finished or dismissed; it opens on the faster page, which also says Speak works anywhere, and continues through the Speak Anywhere steps
-- the Speak intro and the faster-Speak sheet show the Speak Anywhere steps after Speak's own pages, so Try It is their last page, and leave the paste page out; help presentations never show the steps, and the KeyVox Speak settings screen opens them on their own (see Speak Anywhere Setup Contract)
+- the one-time faster-Speak sheet uses the same Speak intro slot, delay, and guards; its audience is settled once, at the first launch of this version (`AppServiceRegistry` asks `KeyVoxSpeakIntroController.settleOneTimeSheetAudiences` as soon as the Speak engine's install state is known): only people who already saw the Speak intro or used Speak and have the shared Speak engine installed then can see it, and everyone else, a new install included, is marked as having seen it; it then appears until it, or any Speak presentation that includes the Speak Anywhere steps, is finished or dismissed; it opens on the faster page, which also says Speak works anywhere, and continues through the Speak Anywhere steps
+- the one-time Speak re-invite uses the same Speak intro slot, delay, and guards, after the full intro and the faster-Speak sheet; its audience is settled once, at that same first launch, by `KeyVoxSpeakReinvitePolicy`: people who had seen the Speak intro, did not have the shared Speak engine installed, and first opened KeyVox at least four weeks earlier (`AppFirstLaunchStore`); everyone else, a new install included, is marked as having seen it; it then appears until it, or any Speak presentation that includes the Speak Anywhere steps, is finished or dismissed, and never while the Speak engine is installed; `IntroPresentation.reinvite` opens on the faster page so it never starts like the intro people already saw, then shows Scene A's voice preview only to people who never used Speak, then the setup page and the Speak Anywhere steps
+- the Speak intro, the faster-Speak sheet, and the re-invite show the Speak Anywhere steps after Speak's own pages, so Try It is their last page, and leave the paste page out; help presentations never show the steps, and the KeyVox Speak settings screen opens them on their own (see Speak Anywhere Setup Contract)
 - the Speak paste page is the last page of every Speak help presentation and the only page of the one-time paste sheet; it plays the bundled `Resources/KeyVoxSpeak/PasteFromOtherApps.mov`, and its bottom button opens KeyVox's page in Settings the way the Enable Keyboard screen does, then, after the user comes back, becomes Next where a page follows it and the sheet's finishing action where it is last
 - iOS shows Paste from Other Apps on KeyVox's page in Settings only after KeyVox has asked to paste, and it asks only when KeyVox, in the foreground, reads text copied in another app while Paste from Other Apps is set to Ask, never when the Speak Anywhere shortcut reads the clipboard; so the paste sheet (`IntroPresentation.pasteSetup`) waits for a read iOS asked about: `SpeakClipboardReader` reports a Speak read of text copied while KeyVox was away that lasts at least `SpeakClipboardReader.pastePromptMinimumReadDuration` (half a second), because iOS holds the read until the person answers its paste pop-up while a read without the pop-up returns in milliseconds, so people who already allow pasting never see the sheet; the sheet becomes due when KeyVox next goes to the background, and it appears once, through the Speak intro slot and delay, on the first later activation that reaches the Speak intro controller, checked before the intro's own conditions and held back while onboarding or `ReturnToHostView` shows, and while a Speak under way has not yet shown the check mark that says it can keep going in the background; Speak starting never closes it
 - a Speak sheet's finishing action, on whichever page is last, waits for the selected voice while the sheet includes setup
@@ -414,6 +416,8 @@ The supported runtime flags are:
 - `KEYVOX_BYPASS_TTS_FREE_SPEAK_LIMIT`
 - `KEYVOX_FORCE_KEYVOX_SPEAK_INTRO`
 - `KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO`
+- `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED`
+- `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE`
 - `KEYVOX_FORCE_TTS_REGENERATION`
 - `KEYVOX_BYPASS_VIBES_TRIAL`
 - `KEYVOX_VIBES_TRIAL_DURATION_SECONDS`
@@ -502,6 +506,23 @@ Behavior:
 - when `KEYVOX_FORCE_KEYVOX_SPEAK_INTRO` is also set, the full intro is the one presented
 - it takes the forced full intro's path: the sheet still routes through the main app surface, must not appear over onboarding or `ReturnToHostView`, and never replaces the pages of a Speak sheet that is already open
 - the `KeyVox iOS DEBUG` scheme lists it with the other flags, turned off
+
+### KeyVox Speak Re-invite Runtime Flags
+
+Accepted truthy values:
+
+- `1`
+- `true`
+- `yes`
+
+Behavior:
+
+- `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED` forces the re-invite people who never used Speak see once to present for development and design work: the faster page, Scene A's voice preview, the setup page, the Speak Anywhere steps the device shows before Try It, then Try It
+- `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE` forces the re-invite people who used Speak before see once: the same pages without Scene A
+- they present for anyone, whatever the person has seen, used, or installed, and leave the re-invite's settled audience as it was
+- when the full-intro or faster-intro flag is also set, that sheet is the one presented, and the never-used re-invite wins over the used-before one
+- they take the forced full intro's path: the sheet still routes through the main app surface, must not appear over onboarding or `ReturnToHostView`, and never replaces the pages of a Speak sheet that is already open
+- the `KeyVox iOS DEBUG` scheme lists them with the other flags, turned off
 
 ### TTS Force-Regeneration Runtime Flag
 
@@ -637,14 +658,15 @@ The Speak Anywhere steps set up the bundled Speak Anywhere shortcut on the Actio
 
 - the full Speak intro shows them after Speak's own pages (A, B, and setup)
 - the faster-Speak sheet shows them after the faster page
-- in both sheets Try It follows Action Button Shortcut Selection with an Action Button and Add Shortcut without one, so Try It is the last page and its bottom button is the sheet's finishing action; a sheet showing an Action Button page when a hinge is reported moves on to Try It
+- the Speak re-invite shows them after its setup page
+- in all three sheets Try It follows Action Button Shortcut Selection with an Action Button and Add Shortcut without one, so Try It is the last page and its bottom button is the sheet's finishing action; a sheet showing an Action Button page when a hinge is reported moves on to Try It
 - the Speak Anywhere row in the KeyVox Speak settings card, under the Speak Timeout the way the Dictation Shortcut row sits in the Dictation settings card, opens them alone in a full-screen cover that is freely swipeable with close available throughout; only Add Shortcut exposes its installation action and Action Button Shortcut Selection exposes Open Settings; without an Action Button, Try It follows Add Shortcut directly, and a cover showing an Action Button page when a hinge is reported moves on to Try It
 - Speak help presentations (the Home info button and the keyboard's Speak setup route) never show them
 
 Shared rules:
 
 - `SpeakAnywhereSetupPage` owns page order, the pages available with and without an Action Button, the page a guide moves to when its page stops being shown, each video page's sentence, bundled video names, native media dimensions, and optional viewport width
-- `KeyVoxSpeakSheetView.Scene.speakAnywhere` carries a page into the Speak sheet's scene list; `IntroPresentation.full` and `IntroPresentation.fasterIntroduction` build their scenes from every page, `KeyVoxSpeakFlowRules.displayedScenes` leaves out the pages the device does not show, and `KeyVoxSpeakFlowRules.finishingScene` skips the steps along with the paste page, so each sheet still finishes the way its last Speak page would
+- `KeyVoxSpeakSheetView.Scene.speakAnywhere` carries a page into the Speak sheet's scene list; `IntroPresentation.full`, `IntroPresentation.fasterIntroduction`, and `IntroPresentation.reinvite` build their scenes from every page, `KeyVoxSpeakFlowRules.displayedScenes` leaves out the pages the device does not show, and `KeyVoxSpeakFlowRules.finishingScene` skips the steps along with the paste page, so each sheet still finishes the way its last Speak page would
 - the three Speak videos live under `Resources/SpeakAnywhereSetup/` (`SpeakAnywhereAddShortcutPage.mov`, `SpeakAnywhereActionButtonIntro.mov`, and `SpeakAnywhereActionButtonShortcutSelection.mov`) with the pixel sizes of the dictation videos they stand in for; Shortcut Intro, Action Button Settings, and Action Button Shortcut Option play the dictation guide's own files
 - Shortcut Intro is `ShortcutIntroView`, the dictation guide's intro page, with `ShortcutIntroPurpose.speakAnywhere` giving it the Speak Anywhere title and its own any-app row with the Speak mark; its subtitle, Control Center and Action Button rows (both leave the Action Button out on a device without one), footnote, entrance animation, and `ShortcutHero.mov` (`ShortcutHeroGlow.mov` on an iPhone with a hinge) are the dictation page's own
 - every video page is `ShortcutSetupVideoPageView`, the layout the dictation guide's video pages use, so a video sits, crops, and captions the same way in both guides; the settings cover is `ShortcutSetupPagerView`, the shell the dictation guide's browsing presentations use
@@ -841,7 +863,9 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.App.HasUsedKeyVoxSpeak`
 - `KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch`
 - `KeyVox.App.HasSeenKeyVoxSpeakFasterIntro`
-  - settled the first time this version asks whether to show the faster-Speak sheet (set already for anyone who had not set up Speak with its engine installed), then set when the faster-Speak sheet, or any Speak presentation that includes the Speak Anywhere steps, is finished or dismissed
+  - settled at the first launch of this version (set already for anyone who had not set up Speak with its engine installed), then set when the faster-Speak sheet, or any Speak presentation that includes the Speak Anywhere steps, is finished or dismissed
+- `KeyVox.App.HasSeenKeyVoxSpeakReinvite`
+  - settled at the first launch of the version that adds the Speak re-invite (set already for anyone outside `KeyVoxSpeakReinvitePolicy`'s audience), then set when the re-invite, or any Speak presentation that includes the Speak Anywhere steps, is finished or dismissed
 - `KeyVox.App.IsKeyVoxSpeakPasteSetupDue`
   - set when KeyVox goes to the background after iOS first asked to paste during a Speak read; the paste sheet then appears on the next activation, and finishing or dismissing it clears this
 - `KeyVox.App.HasSeenKeyVoxSpeakPasteSetup`
@@ -859,6 +883,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `KeyVox.App.HasInteractedWithKeyVoxVibes`
 - `KeyVox.App.ShouldShowKeyVoxVibesIntroOnNextEligibleLaunch`
 - `KeyVox.App.Review.FirstLaunchAt`
+  - when KeyVox first opened on this device, recorded by `AppFirstLaunchStore` and read by the review request and the Speak re-invite; the stored name comes from the review request, which recorded it first, and devices that first opened a version before it record the first launch of a version that has it
 - `KeyVox.App.Review.LastSuccessfulDictationAt`
 - `KeyVox.App.Review.LastRequestedVersion`
 
@@ -2735,7 +2760,7 @@ Current app-owned surfaces:
 - `CopyFeedbackController`: shared app-scoped interaction helper for pasteboard writes, success haptics, copied-state timing, and reset behavior used by multiple UI surfaces without forcing a shared button component
 - `PlaybackVoicePickerMenu`: reusable installed-voice menu surface used by the hidden Home copied-text playback shortcut
 - `InlineWarningRules`: pure shared visibility rules under `App/Presentation/` for Wi-Fi caution rows across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings install flows
-- `KeyVoxSpeakIntroController`: post-onboarding feature-introduction owner that waits until onboarding is complete, delays presentation until a later eligible app open, and suppresses the intro after real KeyVox Speak usage; it also presents the one-time faster-Speak sheet (faster page, then the Speak Anywhere steps) to people who already have the shared Speak engine installed, the one-time paste sheet the next time KeyVox opens after iOS first asks to paste during a Speak read, and either intro on every launch when its development flag asks for it
+- `KeyVoxSpeakIntroController`: post-onboarding feature-introduction owner that waits until onboarding is complete, delays presentation until a later eligible app open, and suppresses the intro after real KeyVox Speak usage; it also presents the one-time faster-Speak sheet (faster page, then the Speak Anywhere steps) to people who already have the shared Speak engine installed, the one-time Speak re-invite (faster page, Scene A for people who never used Speak, setup page, then the Speak Anywhere steps) to people who saw the intro and still do not have Speak set up four weeks after first opening KeyVox, the one-time paste sheet the next time KeyVox opens after iOS first asks to paste during a Speak read, and either intro on every launch when its development flag asks for it
 - `TTSPreviewPlayer`: shared bundled-preview playback owner used by both Settings voice previews and the KeyVox Speak intro demo clip
 - `KeyVoxSpeak` presentation surface: shared intro-and-unlock sheet content under `Views/KeyVoxSpeak/`, including the shared sheet shell, scene A/B/C files, the faster and paste scene files, the Speak Anywhere step scenes and their bottom-button handling, the extracted `KeyVoxSpeakInstallCardView`, the post-onboarding intro wrapper, and the unlock wrapper; the pure `KeyVoxSpeakFlowRules` resolver now lives under `App/Presentation/` so scene selection and fallback behavior stay separate from component rendering
 - `DownloadConfirmation`: shared non-destructive confirmation overlay for user-started model and voice downloads; app-shell surfaces route through `MainTabView`, while KeyVox Speak and KeyVox Vibes sheets own sheet-level instances so pinned CTA controls are covered
@@ -2796,8 +2821,9 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - background shortcut dictation coordination and Live Activity preparation
 - the Speak Anywhere shortcut: text playing without the app, handing a run to the app without text or when a new Speak cannot start yet, a run made while another command is still starting reported busy, the request's own error reported, a replay of the same text counted as played, and another request's playback not taken for the new one, runs that played without the app and runs handed to the app that it then played counted as played, and a run the app never plays left uncounted
 - Speak starts and the Home tab: a Speak Anywhere run, with or without text, leaving the tab alone while a Speak Anywhere setup shows, showing Home when none does, and other Speak starts still showing Home
-- the Speak Anywhere steps: the pages each device shows and their order, the steps' place in the full Speak intro and the faster-Speak sheet, which leave the paste page out, help presentations left without them, each step's button in the sheets and in the settings cover, the setup actions and their errors, and the video pages matching the dictation guide's sizes
+- the Speak Anywhere steps: the pages each device shows and their order, the steps' place in the full Speak intro, the faster-Speak sheet, and the re-invite, which leave the paste page out, help presentations left without them, each step's button in the sheets and in the settings cover, the setup actions and their errors, and the video pages matching the dictation guide's sizes
 - the forced Speak intro and forced faster-Speak sheet presentations and the launch flag that asks for the faster one
+- the Speak re-invite: each variant's pages, opening on the faster page, the audience settled at launch so people who had KeyVox under four weeks and new installs never get it, setting up Speak keeping it away, shown once, and the launch flags that force each variant
 - the one-time paste sheet: due only after KeyVox goes to the background following a Speak read iOS asked to paste for, held back while onboarding or the return-to-host screen shows, left open when Speak starts, shown once; and `SpeakClipboardReader` reporting only reads the paste pop-up held, never a read of text copied in another app that returns without it, and telling text copied in another app, before launch included, after a relaunch, and with a read that comes before the activation, from text copied in KeyVox, before a relaunch included, or a clipboard without text
 - Speak playback loudness: silence, full level, the window measured, and positions outside the audio
 - model manager validation and repair behavior

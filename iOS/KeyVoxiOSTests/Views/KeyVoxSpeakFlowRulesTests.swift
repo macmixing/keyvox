@@ -73,6 +73,33 @@ struct KeyVoxSpeakFlowRulesTests {
         #expect(presentation.initialScene == .faster)
     }
 
+    @Test func reinviteOpensOnFasterAndOnlyPlaysTheVoiceForPeopleNewToSpeak() {
+        let neverUsed = KeyVoxSpeakSheetView.IntroPresentation.reinvite(
+            hasUsedKeyVoxSpeak: false,
+            speakAnywherePages: Self.phoneSpeakAnywherePages
+        )
+        let usedBefore = KeyVoxSpeakSheetView.IntroPresentation.reinvite(
+            hasUsedKeyVoxSpeak: true,
+            speakAnywherePages: Self.phoneSpeakAnywherePages
+        )
+
+        let neverUsedScenes = KeyVoxSpeakFlowRules.displayedScenes(
+            for: .intro(presentation: neverUsed, onTryNow: {}, onDismiss: {}),
+            isReadyForSelectedVoice: false,
+            hasActionButton: true
+        )
+        let usedBeforeScenes = KeyVoxSpeakFlowRules.displayedScenes(
+            for: .intro(presentation: usedBefore, onTryNow: {}, onDismiss: {}),
+            isReadyForSelectedVoice: false,
+            hasActionButton: true
+        )
+
+        #expect(neverUsedScenes == [.faster, .a, .c] + Self.phoneSetupScenes)
+        #expect(usedBeforeScenes == [.faster, .c] + Self.phoneSetupScenes)
+        #expect(neverUsed.initialScene == .faster)
+        #expect(usedBefore.initialScene == .faster)
+    }
+
     @Test func introsWithoutAnActionButtonAddTheShortcutThenShowTryIt() {
         let full = KeyVoxSpeakSheetView.IntroPresentation.full(
             speakAnywherePages: Self.padSpeakAnywherePages

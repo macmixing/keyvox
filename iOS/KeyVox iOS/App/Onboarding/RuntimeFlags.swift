@@ -6,6 +6,8 @@ struct RuntimeFlags {
     static let bypassTTSFreeSpeakLimitEnvironmentKey = "KEYVOX_BYPASS_TTS_FREE_SPEAK_LIMIT"
     static let forceKeyVoxSpeakIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_INTRO"
     static let forceKeyVoxSpeakFasterIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO"
+    static let forceKeyVoxSpeakReinviteNeverUsedEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED"
+    static let forceKeyVoxSpeakReinviteUsedBeforeEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE"
     static let bypassVibesTrialEnvironmentKey = "KEYVOX_BYPASS_VIBES_TRIAL"
     static let vibesTrialDurationSecondsEnvironmentKey = "KEYVOX_VIBES_TRIAL_DURATION_SECONDS"
     static let resetVibesTrialEnvironmentKey = "KEYVOX_RESET_VIBES_TRIAL"
@@ -22,6 +24,8 @@ struct RuntimeFlags {
     let bypassTTSFreeSpeakLimit: Bool
     let forceKeyVoxSpeakIntro: Bool
     let forceKeyVoxSpeakFasterIntro: Bool
+    let forceKeyVoxSpeakReinviteNeverUsed: Bool
+    let forceKeyVoxSpeakReinviteUsedBefore: Bool
     let bypassVibesTrial: Bool
     let vibesTrialDurationOverride: TimeInterval?
     let resetVibesTrial: Bool
@@ -50,6 +54,12 @@ struct RuntimeFlags {
         )
         forceKeyVoxSpeakFasterIntro = Self.isEnabled(
             environmentValue: environment[Self.forceKeyVoxSpeakFasterIntroEnvironmentKey]
+        )
+        forceKeyVoxSpeakReinviteNeverUsed = Self.isEnabled(
+            environmentValue: environment[Self.forceKeyVoxSpeakReinviteNeverUsedEnvironmentKey]
+        )
+        forceKeyVoxSpeakReinviteUsedBefore = Self.isEnabled(
+            environmentValue: environment[Self.forceKeyVoxSpeakReinviteUsedBeforeEnvironmentKey]
         )
         bypassVibesTrial = Self.isEnabled(
             environmentValue: environment[Self.bypassVibesTrialEnvironmentKey]
