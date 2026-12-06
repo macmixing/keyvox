@@ -14,7 +14,8 @@ Notable third-party items include:
 - `whisper.cpp` (MIT)
 - OpenAI Whisper code/model weights (MIT)
 - NVIDIA `parakeet-tdt-0.6b-v3` model artifacts downloaded by the app (CC BY 4.0), using Apple-platform Core ML artifacts distributed via FluidInference
-- Kyutai `pocket-tts` model artifacts, voice prompts, and tokenizer model downloaded by the app for PocketTTS playback (CC BY 4.0), using Apple-platform Core ML artifacts distributed via FluidInference
+- Kyutai `pocket-tts` model artifacts and tokenizer model downloaded by the app for PocketTTS playback (CC BY 4.0), using Apple-platform Core ML artifacts distributed via FluidInference
+- KeyVox Speak voice prompts downloaded by the app, made from recordings in the VCTK corpus (CC BY 4.0), by Alba MacKenna (CC BY 4.0), from the Unmute Voice Donation Project (CC0), and from Voice-Zero (CC0)
 - `llama.cpp` / ggml local inference runtime (MIT)
 - Qwen `Qwen2.5-0.5B-Instruct` model artifact downloaded by the app for local Vibes rewrite inference (Apache License 2.0)
 - KeyVox-trained Vibes LoRA adapter artifacts bundled in `Packages/KeyVoxVibesAdapters`; these are product-specific model adapter assets for Qwen-based local Vibes rewriting and are excluded from this repository's MIT source-code license (see `TRADEMARK.md`)
@@ -137,9 +138,36 @@ Attribution: Based on NVIDIA's `parakeet-tdt-0.6b-v3` multilingual automatic spe
 - Apple-platform Core ML distribution: <https://huggingface.co/FluidInference/pocket-tts-coreml>
 - License: CC BY 4.0
 - License URL: <https://creativecommons.org/licenses/by/4.0/>
-- Note: KeyVox downloads PocketTTS Core ML runtime artifacts, voice prompt assets, and the tokenizer model at runtime for copied-text playback. The Apple-platform Core ML artifact source used by KeyVox is distributed via FluidInference and inherits the upstream PocketTTS model licensing.
+- Note: KeyVox downloads PocketTTS Core ML runtime artifacts and the tokenizer model at runtime for copied-text playback. The Apple-platform Core ML artifact source used by KeyVox is distributed via FluidInference and inherits the upstream PocketTTS model licensing. Voice prompts carry the licenses of the recordings they were made from; see KeyVox Speak voices below.
 
 Attribution: Based on Kyutai's `pocket-tts` text-to-speech model. The Apple-platform Core ML conversion and distribution source used by KeyVox is FluidInference.
+
+### KeyVox Speak voices (downloaded voice prompts)
+- Voice recordings: <https://huggingface.co/kyutai/tts-voices>
+- Voice prompts: <https://huggingface.co/FluidInference/pocket-tts-coreml>
+- Note: Each KeyVox Speak voice is a voice prompt made from one short speech recording in Kyutai's PocketTTS voice set, distributed by FluidInference for the Core ML conversion of PocketTTS. The VCTK voices use the versions of their recordings that Kyutai cleaned with ai-coustics. Each voice carries the license of its recording.
+
+Recordings from the VCTK corpus (CSTR VCTK Corpus: English Multi-speaker Corpus for CSTR Voice Cloning Toolkit, version 0.92, by Junichi Yamagishi, Christophe Veaux, and Kirsten MacDonald, The Centre for Speech Technology Research, University of Edinburgh, <https://datashare.ed.ac.uk/handle/10283/3443>), licensed under CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>):
+- Anne: speaker p303
+- Jane: speaker p228
+- Juniper: speaker p333
+- Link: speaker p315
+- Luke: speaker p360
+- Missy: speaker p339
+- Nathan: speaker p259
+- Sharon: speaker p262
+- Victoria: speaker p244
+- Xavier: speaker p254
+
+Recording by Alba MacKenna, licensed under CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>):
+- Theo: the "casual" recording
+
+Recordings donated by volunteers to Kyutai's Unmute Voice Donation Project, dedicated to the public domain under CC0 1.0 (<https://creativecommons.org/publicdomain/zero/1.0/>):
+- Dean
+- Parker
+
+Recording from Voice-Zero, a selection of LibriVox readings (<https://github.com/OwenTyme/voice-zero>), dedicated to the public domain under CC0 1.0 (<https://creativecommons.org/publicdomain/zero/1.0/>):
+- Alice: reader Caro Davy
 
 ### llama.cpp / ggml (binary XCFramework)
 - Upstream: <https://github.com/ggml-org/llama.cpp>

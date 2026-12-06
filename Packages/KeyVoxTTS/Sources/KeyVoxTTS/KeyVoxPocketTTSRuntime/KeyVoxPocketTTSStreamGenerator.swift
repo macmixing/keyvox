@@ -65,6 +65,7 @@ actor KeyVoxPocketTTSStreamGenerator {
     private let voiceKVSnapshot: PocketTTSInferenceTypes.KVCacheState
     private let computeModeController: ComputeModeController
     private var randomNumberGenerator: SeededRandomNumberGenerator
+    private let outputGain: Float
 
     init(
         chunks: [String],
@@ -78,7 +79,8 @@ actor KeyVoxPocketTTSStreamGenerator {
         beginningOfSequenceEmbedding: MLMultiArray,
         voiceKVSnapshot: PocketTTSInferenceTypes.KVCacheState,
         computeModeController: ComputeModeController,
-        seed: UInt64
+        seed: UInt64,
+        outputGain: Float
     ) throws {
         guard !chunks.isEmpty else {
             throw KeyVoxTTSError.inferenceFailure(NSLocalizedString("PocketTTS could not derive any synthesis chunks.", bundle: .module, comment: "Error shown when reading copied text aloud fails: the text could not be split into speakable parts. PocketTTS and Mimi are technical engine names and stay in English."))
@@ -116,6 +118,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         self.voiceKVSnapshot = voiceKVSnapshot
         self.computeModeController = computeModeController
         self.randomNumberGenerator = SeededRandomNumberGenerator(seed: seed)
+        self.outputGain = outputGain
     }
 
     func generate(into continuation: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>.Continuation) async {
@@ -331,7 +334,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         continuation: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>.Continuation
     ) {
         guard !samples.isEmpty || isChunkFinalBatch else { return }
-        let emittedSamples = samples
+        let emittedSamples = outputGain == 1 ? samples : samples.map { $0 * outputGain }
         let batchedSampleCount = emittedSamples.count
         let nextEmittedSampleCount = emittedSampleCount + batchedSampleCount
         let clampedRemainingEstimatedSampleCount = max(0, remainingEstimatedSampleCount)

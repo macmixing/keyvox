@@ -57,9 +57,9 @@ enum PendingDownloadConfirmation: Identifiable, Equatable {
         case .sharedTTSModel:
             return String(localized: "Download the KeyVox Speak engine (\(ApproximateDownloadSize.speakEngine)) to speak copied text on this device?", comment: "Message in the confirmation shown before downloading the text-to-speech engine. KeyVox Speak is a brand name and stays in English. The value in parentheses is the approximate download size.")
         case .ttsVoice(let voice):
-            return String(localized: "Download \(voice.displayName)'s voice (\(ApproximateDownloadSize.speakVoice)) to speak copied text on this device?", comment: "Message in the confirmation shown before downloading a KeyVox Speak voice. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate download size.")
+            return String(localized: "Download \(voice.displayName)'s voice (\(ApproximateDownloadSize.speakVoice(voice))) to speak copied text on this device?", comment: "Message in the confirmation shown before downloading a KeyVox Speak voice. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate download size.")
         case .ttsVoiceWithSharedModel(let voice):
-            return String(localized: "Download the KeyVox Speak engine and \(voice.displayName)'s voice (\(ApproximateDownloadSize.speakEngineAndVoice) total) to speak copied text on this device?", comment: "Message in the confirmation shown before downloading the text-to-speech engine and a voice together. KeyVox Speak is a brand name and stays in English. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate total download size.")
+            return String(localized: "Download the KeyVox Speak engine and \(voice.displayName)'s voice (\(ApproximateDownloadSize.speakEngineAndVoice(voice)) total) to speak copied text on this device?", comment: "Message in the confirmation shown before downloading the text-to-speech engine and a voice together. KeyVox Speak is a brand name and stays in English. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate total download size.")
         }
     }
 }

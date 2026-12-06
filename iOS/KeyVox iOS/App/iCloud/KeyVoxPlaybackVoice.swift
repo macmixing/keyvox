@@ -2,14 +2,20 @@ import Foundation
 
 enum KeyVoxPlaybackVoice: String, CaseIterable, Identifiable, Codable, Sendable {
     case alba
+    case anna
     case azelma
-    case cosette
+    case caroDavy = "caro_davy"
+    case charles
     case eponine
     case fantine
+    case george
+    case jane
     case javert
-    case jean
     case keaton
     case marius
+    case mary
+    case michael
+    case paul
 
     var id: String { rawValue }
 
@@ -22,22 +28,34 @@ enum KeyVoxPlaybackVoice: String, CaseIterable, Identifiable, Codable, Sendable 
         switch self {
         case .alba:
             return "Theo"
+        case .anna:
+            return "Jane"
         case .azelma:
             return "Anne"
-        case .cosette:
-            return "Jordan"
+        case .caroDavy:
+            return "Alice"
+        case .charles:
+            return "Xavier"
         case .eponine:
             return "Sharon"
         case .fantine:
             return "Victoria"
+        case .george:
+            return "Link"
+        case .jane:
+            return "Missy"
         case .javert:
             return "Dean"
-        case .jean:
-            return "Jon"
         case .keaton:
             return "Keaton"
         case .marius:
             return "Parker"
+        case .mary:
+            return "Juniper"
+        case .michael:
+            return "Luke"
+        case .paul:
+            return "Nathan"
         }
     }
 }

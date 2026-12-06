@@ -39,8 +39,11 @@ it in any audio editor:
 - Start on the first word, with little silence before it; long silences in the source become
   long pauses in the voice.
 - End on a pause: fade out the last 20 ms and add about 80 ms of silence.
-- Set its loudness. The voice speaks at about the loudness of its source; compare a preview with
-  the app's other voices and adjust the source until they match.
+- Set its loudness. The voice speaks at about the loudness of its source, and a preview speaks at
+  that loudness. In the app, each voice plays through its playback gain
+  (`KeyVoxTTSVoice.playbackGainDecibels`), which brings every voice to -23 LUFS; a new voice gets
+  its gain from its preview's loudness. Keep the source's peaks well below full scale so the gain
+  has room.
 - Shape its tone if needed. Compare a preview with the app's other voices; the voice may sound
   darker or brighter than its source, and EQ on the source carries into the voice.
 

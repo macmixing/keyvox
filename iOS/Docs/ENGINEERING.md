@@ -1353,9 +1353,9 @@ Copied-text synthesis runs in the Speak AU extension, which keeps the GPU while 
 Primary owners:
 
 - `PocketTTSModelManager` owns shared PocketTTS Core ML runtime install state plus per-voice install state.
-- `KeyVoxTTS.PocketTTSModelSource` is the shared source of truth for the PocketTTS repository and revision, the engine and voice encoder files with their SHA-256 values and sizes, the voice prompt size, and download URLs; `Tools/KeyVoxVoiceCreation` makes new voices from the same list.
+- `KeyVoxTTS.PocketTTSModelSource` is the shared source of truth for the PocketTTS repository and revision, the engine and voice encoder files with their SHA-256 values and sizes, the voice prompt frame format and the longest voice prompt the engine accepts, and download URLs; `Tools/KeyVoxVoiceCreation` makes new voices from the same list.
 - `KeyVoxTTS.KeyVoxVoiceSource` is the shared source of truth for the voices KeyVox makes itself: the `keyvox/speak-voices` repository and revision, the voice prompt directory, and download URLs; each of those voices is published there with the recording it was made from.
-- `PocketTTSModelCatalog` owns the iOS install layout of those files, which source each voice comes from, each voice prompt's SHA-256 value and size, the repository each install records, and approximate per-voice download size metadata used by settings.
+- `PocketTTSModelCatalog` owns the iOS install layout of those files, which source each voice comes from, each voice prompt's SHA-256 value and size, and the repository each install records. Each voice's prompt size is also the download size the app shows for that voice.
 - `PocketTTSEngine` owns PocketTTS runtime access through `PocketTTSEngineRuntime`, app-side runtime injection, explicit preparation/unload, the prewarm outside the app, prepared-runtime compute-mode guards, debug load/unload visibility, and streaming synthesis.
 - `FallbackPocketTTSEngineRuntime` owns the choice between synthesis in the Speak AU extension and in the app's own runtime, and the resume of a request cut off partway.
 - `SpeakAUPocketTTSRuntime` and `SpeakAUClient`, the app's `SpeakAUConnection`, own hosting the Speak AU extension and exchanging `SpeakAUContract` messages with it.
@@ -1380,19 +1380,21 @@ Primary owners:
 ### PocketTTS Install Rules
 
 - PocketTTS is split into one shared `PocketTTS CoreML` runtime install plus independently downloaded voice prompt installs.
+- every voice plays at the same loudness: `KeyVoxTTS` applies each voice's `KeyVoxTTSVoice.playbackGainDecibels` to its speech, so the app, the Speak AU, and shared Speak audio all hear the same level; a voice's bundled preview is its playback at that gain
 - Settings downloads the shared Speak engine by itself; the user chooses and downloads a voice separately, on the full-screen voices screen the Speak Voice card opens. The voice sections stay hidden until the shared engine is ready, and only one install runs at a time.
 - Home and the shared Speak setup surface request a combined first-use install, but this remains two ordered jobs: install the shared engine first, then start the queued selected voice.
 - deleting the shared PocketTTS runtime removes the entire PocketTTS install root, including any downloaded voices
 - repairing the shared PocketTTS runtime clears only the runtime's own directory and install manifest before downloading again, so downloaded voices stay installed
-- the selected playback voice is persisted in `AppSettingsStore`
-- the settings UI may surface approximate voice download sizes, but install validation still depends on the manifest-backed artifact set
+- the selected playback voice is persisted in `AppSettingsStore`; a saved voice the app no longer offers reads back as Theo (`alba`), and the usual selection rule then moves to an installed voice if Theo is not installed
+- when the manager starts, it deletes the installed files of any voice the app no longer offers (`PocketTTSModelManager+RemovedVoices.swift`), and the keyboard counts only the voices it lists as supported, so a removed voice is never treated as installed
+- download sizes shown for a voice come from that voice's prompt size in `PocketTTSModelCatalog`, so they match the real download; install validation still depends on the manifest-backed artifact set
 - user-started PocketTTS downloads must pass through the shared download confirmation path with separate copy for the shared Speak engine, individual voices, and combined first-use engine-plus-voice setup
 - bundled voice preview clips are app resources and are intentionally separate from downloadable PocketTTS voice assets
-- the downloaded PocketTTS runtime artifacts and voice prompts are not bundled in the repository; the runtime and the voices from `PocketTTSModelSource` remain third-party licensed model assets, and the voices KeyVox makes itself are licensed by KeyVox under CC BY 4.0
+- the downloaded PocketTTS runtime artifacts and voice prompts are not bundled in the repository; the runtime remains a third-party licensed model asset, each voice from `PocketTTSModelSource` carries the license of the recording it was made from (credited per voice in `THIRD_PARTY_NOTICES.md`), and the voices KeyVox makes itself are licensed by KeyVox under CC BY 4.0
 
 ### Runtime Structure Rules
 
-- `PocketTTSModelManager` is split by concern into `PocketTTSModelManager.swift`, `PocketTTSModelManager+BackgroundLifecycle.swift`, `PocketTTSModelManager+InstallLifecycle.swift`, and `PocketTTSModelManager+Support.swift`.
+- `PocketTTSModelManager` is split by concern into `PocketTTSModelManager.swift`, `PocketTTSModelManager+BackgroundLifecycle.swift`, `PocketTTSModelManager+InstallLifecycle.swift`, `PocketTTSModelManager+RemovedVoices.swift`, and `PocketTTSModelManager+Support.swift`.
 - Speak background download ownership is split by concern:
   - `PocketTTSBackgroundDownloadCoordinator.swift` owns Speak job reconciliation and artifact preparation.
   - `PocketTTSBackgroundDownloadCoordinator+Transport.swift` adapts shared transport handoffs into Speak scheduling.

@@ -112,7 +112,7 @@ struct SpeakVoicesAddSection: View {
     }
 
     private func downloadSizeText(for voice: AppSettingsStore.TTSVoice) -> String {
-        ApproximateDownloadSize.text(for: PocketTTSModelCatalog.approximateVoiceDownloadBytes(for: voice))
+        ApproximateDownloadSize.speakVoice(voice)
     }
 
     private func progressLabel(for voice: AppSettingsStore.TTSVoice, state: PocketTTSInstallState) -> String {
