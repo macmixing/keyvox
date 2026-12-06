@@ -44,7 +44,7 @@ KeyVox for iOS brings the same speech-to-text workflow from the Mac app to iPhon
 - ⚡ Background iOS dictation from the Action Button, Control Center, or Shortcuts
 - 🧾 Custom dictionary with phonetic-aware matching and iCloud sync
 - ♥️ KeyVox Vibes (macOS/iOS) - Pick a style, change your mind later
-- 🔈 KeyVox Speak (iOS) - On-device text-to-speech with 15 AI voices to choose from
+- 🔈 KeyVox Speak (iOS) - On-device text-to-speech with 16 AI voices to choose from
 - 🔮 Predictive text (iOS) - Autocorrection, word completions, and next-word predictions that learn from your typing
 - 😀 Emoji keyboard (iOS) - Search, skin tones, and emoji suggestions while you type
 - ⚙️ Configurable trigger binding (Option, Command, Control, or Fn), synced across devices
@@ -94,7 +94,7 @@ KeyVox Speak is available from multiple places on iOS:
 
 ### Free to Start
 
-KeyVox Speak is free to try with 2 speaks per day. Install the Theo voice (~0.5 MB) and start speaking right away. You can download up to 15 total voices in Settings.
+KeyVox Speak is free to try with 2 speaks per day. Install the Theo voice (~0.5 MB) and start speaking right away. You can download up to 16 total voices in Settings.
 
 To unlock unlimited speaks, purchase KeyVox Speak access once and use it across all your devices on the same Apple account.
 

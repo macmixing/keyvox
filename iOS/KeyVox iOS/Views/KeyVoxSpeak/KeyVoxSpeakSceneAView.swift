@@ -53,7 +53,7 @@ struct KeyVoxSpeakSceneAView: View {
                         .offset(y: demoCardOffset)
                         .padding(.bottom, 23)
 
-                    Text("Up to 8 on-device AI voices", comment: "Feature note on the KeyVox Speak intro page.")
+                    Text("Up to \(AppSettingsStore.TTSVoice.userFacingCases.count) on-device AI voices", comment: "Feature note on the KeyVox Speak intro page. The placeholder is the number of voices KeyVox Speak offers.")
                         .font(.appFont(18, variant: .light))
                         .foregroundStyle(.white.opacity(0.78))
                         .multilineTextAlignment(.center)
