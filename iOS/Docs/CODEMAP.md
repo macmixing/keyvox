@@ -1273,6 +1273,7 @@ Packages/
     ├── Package.swift
     ├── Sources/KeyVoxTTS/
     │   ├── CoreMLPredictionCompatibility.swift
+    │   ├── HuggingFaceFileURL.swift
     │   ├── KeyVoxPocketTTSRuntime/
     │   │   ├── KeyVoxPocketTTSComputeModeController.swift
     │   │   ├── KeyVoxPocketTTSRuntime.swift
@@ -1284,6 +1285,7 @@ Packages/
     │   ├── KeyVoxTTSChunkCompute.swift
     │   ├── KeyVoxTTSError.swift
     │   ├── KeyVoxTTSVoice.swift
+    │   ├── KeyVoxVoiceSource.swift
     │   ├── PocketTTSAssetLoader.swift
     │   ├── PocketTTSChunkPlanner.swift
     │   ├── PocketTTSConstants.swift
@@ -1746,7 +1748,7 @@ Packages/
 ### Copied Text Playback and PocketTTS
 
 - `KeyVox iOS/Core/TTS/PocketTTSModelCatalog.swift`
-  - Speak download descriptors: the shared engine's files and each voice's prompt file, taken from `KeyVoxTTS.PocketTTSModelSource` and installed under the host's layout, plus each voice prompt's SHA-256 value and approximate voice download sizes used by settings.
+  - Speak download descriptors: the shared engine's files from `KeyVoxTTS.PocketTTSModelSource`, and each voice's prompt file from `PocketTTSModelSource` or, for voices KeyVox makes itself, `KeyVoxTTS.KeyVoxVoiceSource`, installed under the host's layout, plus each voice prompt's SHA-256 value and size, the repository each install records, and approximate voice download sizes used by settings.
 - `KeyVox iOS/Core/TTS/PocketTTSModelManager.swift`
   - Observable owner of shared PocketTTS Core ML install state and independent per-voice install state.
   - Keeps the public install-state surface, readiness queries, lifecycle bridge to the reusable transport, and queue state for the follow-up voice install flow.
@@ -1808,6 +1810,10 @@ Packages/
   - Frees the models on `unload`, and under memory pressure only when no preparation is running and no request is still waiting to be read to its end.
 - `Packages/KeyVoxTTS/Sources/KeyVoxTTS/PocketTTSModelSource.swift`
   - Shared source of truth for where the engine comes from: the repository and revision, the engine and voice encoder files with their SHA-256 values and sizes (`PocketTTSModelFile.swift`), the voice prompt size, and download URLs. `PocketTTSModelCatalog` installs from it, and `Tools/KeyVoxVoiceCreation` makes new voices with its encoder.
+- `Packages/KeyVoxTTS/Sources/KeyVoxTTS/KeyVoxVoiceSource.swift`
+  - Shared source of truth for where the voices KeyVox makes itself come from: the `keyvox/speak-voices` repository, its revision, the voice prompt directory, and download URLs. `PocketTTSModelCatalog` installs those voices from it.
+- `Packages/KeyVoxTTS/Sources/KeyVoxTTS/HuggingFaceFileURL.swift`
+  - Builds the download URL of one file in a Hugging Face repository at one revision for both model sources.
 - `Packages/KeyVoxTTS/Sources/KeyVoxTTS/PocketTTSModelMetadata.swift`
   - Declares the installed synthesis model's linguistic language capability. The current model is English-only and does not consume the dictation-language preference.
 - `KeyVox iOS/Core/TTS/TTSPlaybackCoordinator/`

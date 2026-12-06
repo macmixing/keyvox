@@ -1354,7 +1354,8 @@ Primary owners:
 
 - `PocketTTSModelManager` owns shared PocketTTS Core ML runtime install state plus per-voice install state.
 - `KeyVoxTTS.PocketTTSModelSource` is the shared source of truth for the PocketTTS repository and revision, the engine and voice encoder files with their SHA-256 values and sizes, the voice prompt size, and download URLs; `Tools/KeyVoxVoiceCreation` makes new voices from the same list.
-- `PocketTTSModelCatalog` owns the iOS install layout of those files, each voice prompt's SHA-256 value, and approximate per-voice download size metadata used by settings.
+- `KeyVoxTTS.KeyVoxVoiceSource` is the shared source of truth for the voices KeyVox makes itself: the `keyvox/speak-voices` repository and revision, the voice prompt directory, and download URLs; each of those voices is published there with the recording it was made from.
+- `PocketTTSModelCatalog` owns the iOS install layout of those files, which source each voice comes from, each voice prompt's SHA-256 value and size, the repository each install records, and approximate per-voice download size metadata used by settings.
 - `PocketTTSEngine` owns PocketTTS runtime access through `PocketTTSEngineRuntime`, app-side runtime injection, explicit preparation/unload, the prewarm outside the app, prepared-runtime compute-mode guards, debug load/unload visibility, and streaming synthesis.
 - `FallbackPocketTTSEngineRuntime` owns the choice between synthesis in the Speak AU extension and in the app's own runtime, and the resume of a request cut off partway.
 - `SpeakAUPocketTTSRuntime` and `SpeakAUClient`, the app's `SpeakAUConnection`, own hosting the Speak AU extension and exchanging `SpeakAUContract` messages with it.
@@ -1387,7 +1388,7 @@ Primary owners:
 - the settings UI may surface approximate voice download sizes, but install validation still depends on the manifest-backed artifact set
 - user-started PocketTTS downloads must pass through the shared download confirmation path with separate copy for the shared Speak engine, individual voices, and combined first-use engine-plus-voice setup
 - bundled voice preview clips are app resources and are intentionally separate from downloadable PocketTTS voice assets
-- the downloaded PocketTTS runtime artifacts and voice prompts are not bundled in the repository and remain third-party licensed model assets
+- the downloaded PocketTTS runtime artifacts and voice prompts are not bundled in the repository; the runtime and the voices from `PocketTTSModelSource` remain third-party licensed model assets, and the voices KeyVox makes itself are licensed by KeyVox under CC BY 4.0
 
 ### Runtime Structure Rules
 

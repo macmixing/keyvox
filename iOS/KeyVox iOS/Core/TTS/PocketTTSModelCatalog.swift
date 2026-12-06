@@ -55,12 +55,47 @@ enum PocketTTSModelCatalog {
             artifacts: [
                 PocketTTSArtifact(
                     relativePath: "Voices/\(voice.rawValue)/audio_prompt.bin",
-                    remoteURL: PocketTTSModelSource.downloadURL(for: "\(PocketTTSModelSource.voicePromptDirectory)/\(voice.rawValue)_audio_prompt.bin"),
+                    remoteURL: voiceAudioPromptURL(for: voice),
                     expectedSHA256: voiceAudioPromptSHA256(for: voice),
-                    expectedByteCount: PocketTTSModelSource.voicePromptByteCount
+                    expectedByteCount: voiceAudioPromptByteCount(for: voice)
                 )
             ]
         )
+    }
+
+    static func repositoryID(for target: PocketTTSInstallTarget) -> String {
+        switch target {
+        case .sharedModel:
+            return repositoryID
+        case .voice(let voice):
+            return isKeyVoxVoice(voice) ? KeyVoxVoiceSource.repositoryID : repositoryID
+        }
+    }
+
+    private static func isKeyVoxVoice(_ voice: AppSettingsStore.TTSVoice) -> Bool {
+        switch voice {
+        case .alba, .azelma, .cosette, .eponine, .fantine, .javert, .jean, .marius:
+            return false
+        case .keaton:
+            return true
+        }
+    }
+
+    private static func voiceAudioPromptURL(for voice: AppSettingsStore.TTSVoice) -> URL {
+        let filename = "\(voice.rawValue)_audio_prompt.bin"
+        if isKeyVoxVoice(voice) {
+            return KeyVoxVoiceSource.downloadURL(for: "\(KeyVoxVoiceSource.voicePromptDirectory)/\(filename)")
+        }
+        return PocketTTSModelSource.downloadURL(for: "\(PocketTTSModelSource.voicePromptDirectory)/\(filename)")
+    }
+
+    private static func voiceAudioPromptByteCount(for voice: AppSettingsStore.TTSVoice) -> Int64 {
+        switch voice {
+        case .alba, .azelma, .cosette, .eponine, .fantine, .javert, .jean, .marius:
+            return PocketTTSModelSource.voicePromptByteCount
+        case .keaton:
+            return 430_080
+        }
     }
 
     private static func voiceAudioPromptSHA256(for voice: AppSettingsStore.TTSVoice) -> String {
@@ -79,6 +114,8 @@ enum PocketTTSModelCatalog {
             return "5a18376fa3f04245e009a8a3c050ca9611f313c1984d3d46a6c272f97799e6de"
         case .jean:
             return "703bb2b90f981e34af1982b15a4733a0391ab80804abaa8e6e30e5c0dd5ed77a"
+        case .keaton:
+            return "8488524de6eccf5f76b768e77bd3dc9f724ff0bd7c7158feec8266a263cd898a"
         case .marius:
             return "6b14cbb30771b20948da5d0ad3b3adbd6563782eae73e30fe3561d597bef1ef3"
         }

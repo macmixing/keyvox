@@ -9,6 +9,7 @@ enum KeyboardModelAvailability {
         "fantine",
         "javert",
         "jean",
+        "keaton",
         "marius",
     ]
 
