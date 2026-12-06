@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.2.0] - 2026-12-01
 
-KeyVox Speak can now run its speech engine in another process and start speaking sooner.
+KeyVox Speak can now run its speech engine in another process and start speaking sooner, and Speak voices can be made from a recording with the same engine version the app runs.
 
 ### Includes
 
@@ -18,10 +18,14 @@ KeyVox Speak can now run its speech engine in another process and start speaking
 - Added a starting chunk index to streaming synthesis, so a request cut off partway can resume from the chunk it had not finished.
 - Added `KeyVoxTTSChunkCompute` on each audio frame: what the frame's chunk has cost to compute so far, the most a later chunk can ask for before its first audio, and the most audio the request can still generate.
 - Planned the chunks while the voice prefills, instead of before it.
+- Added `PocketTTSModelSource`, which names the repository and revision the engine comes from, the engine files and the voice encoder files with their SHA-256 values and sizes, the size of a voice prompt and of each of its frames, the longest voice prompt the engine accepts, and the download URL of each file.
+- Added `PocketTTSModelFile`, one file of that list.
+- Added `KeyVoxVoiceSource`, which names the repository and revision the voices KeyVox makes itself come from, the directory of their voice prompts, and the download URL of each file.
+- Added the Keaton voice to `KeyVoxTTSVoice`.
 
 ### Notes
 
-- `1.2.0` adds the public runtime option, warm-up, starting chunk index, and per-frame compute report.
+- `1.2.0` adds the public runtime option, warm-up, starting chunk index, per-frame compute report, the public model source, the public source of the voices KeyVox makes itself, and the Keaton voice.
 
 ---
 
