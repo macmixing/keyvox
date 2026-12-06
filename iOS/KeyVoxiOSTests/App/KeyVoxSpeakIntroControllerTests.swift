@@ -137,6 +137,28 @@ struct KeyVoxSpeakIntroControllerTests {
         #expect(controller.isPresented)
     }
 
+    @Test func thePasteSetupWaitsForSpeaksCheckmark() async {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        var isSpeakWaitingForCheckmark = true
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            isSpeakWaitingForCheckmark: { isSpeakWaitingForCheckmark },
+            presentationDelayNanoseconds: 0
+        )
+        controller.markPasteSetupDue()
+        controller.handleAppDidEnterBackground()
+
+        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        await settlePresentationTask()
+        #expect(controller.isPresented == false)
+
+        isSpeakWaitingForCheckmark = false
+        await settlePresentationTask()
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes)
+    }
+
     @Test func speakStartingLeavesThePasteSetupOpenAndUnseen() {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }

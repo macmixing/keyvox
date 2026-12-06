@@ -10,6 +10,7 @@ final class KeyVoxSpeakIntroController: ObservableObject {
     private let forcePresentation: Bool
     private let forceFasterPresentation: Bool
     private let isSharedModelInstalled: () -> Bool
+    private let isSpeakWaitingForCheckmark: () -> Bool
     private let presentationDelayNanoseconds: UInt64
     private var pendingPresentationTask: Task<Void, Never>?
     /// Set when Speak reads text copied in another app; the paste page waits until KeyVox has
@@ -21,12 +22,14 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         forcePresentation: Bool = false,
         forceFasterPresentation: Bool = false,
         isSharedModelInstalled: @escaping () -> Bool = { false },
+        isSpeakWaitingForCheckmark: @escaping () -> Bool = { false },
         presentationDelayNanoseconds: UInt64 = 1_500_000_000
     ) {
         self.defaults = defaults
         self.forcePresentation = forcePresentation
         self.forceFasterPresentation = forceFasterPresentation
         self.isSharedModelInstalled = isSharedModelInstalled
+        self.isSpeakWaitingForCheckmark = isSpeakWaitingForCheckmark
         self.presentationDelayNanoseconds = presentationDelayNanoseconds
         self.isPresented = false
         self.introPresentation = .full
@@ -104,6 +107,11 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         pendingPresentationTask = Task { @MainActor [weak self] in
             guard let self else { return }
             try? await Task.sleep(nanoseconds: self.presentationDelayNanoseconds)
+            // The paste page sends people to Settings, so it waits for Speak's check mark.
+            while Task.isCancelled == false, isSpeakWaitingForCheckmark() {
+                try? await Task.sleep(nanoseconds: self.presentationDelayNanoseconds)
+                await Task.yield()
+            }
             guard Task.isCancelled == false else { return }
             guard isPasteSetupDue, isPresented == false else { return }
 

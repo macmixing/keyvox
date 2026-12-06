@@ -97,12 +97,16 @@ final class AppServiceRegistry {
             bypassFreeSpeakLimit: runtimeFlags.bypassTTSFreeSpeakLimit
         )
         weak var pocketTTSModelManagerReference: PocketTTSModelManager?
+        weak var ttsManagerReference: TTSManager?
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(
             defaults: settingsDefaults,
             forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
             forceFasterPresentation: runtimeFlags.forceKeyVoxSpeakFasterIntro,
             isSharedModelInstalled: {
                 pocketTTSModelManagerReference?.isSharedModelReady() ?? false
+            },
+            isSpeakWaitingForCheckmark: {
+                ttsManagerReference?.isWaitingForBackgroundSafeCheckmark ?? false
             }
         )
         let speakClipboardReader = SpeakClipboardReader(
@@ -356,6 +360,7 @@ final class AppServiceRegistry {
                 keyVoxSpeakIntroController?.markFeatureUsed()
             }
         )
+        ttsManagerReference = ttsManager
         pocketTTSModelManager.onDidInvalidateInstalledAssets = { [weak ttsManager] in
             Task { @MainActor [weak ttsManager] in
                 ttsManager?.unloadRuntimeImmediately(reason: .assetInvalidated)
