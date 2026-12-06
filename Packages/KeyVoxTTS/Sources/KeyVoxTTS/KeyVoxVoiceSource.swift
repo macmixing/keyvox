@@ -5,7 +5,7 @@ import Foundation
 /// engine in `PocketTTSModelSource` and published with the recording it was made from.
 public enum KeyVoxVoiceSource {
     public static let repositoryID = "keyvox/speak-voices"
-    public static let revision = "5e694a44686af3039dea1760d9df9e6244989341"
+    public static let revision = "002e71ef7b0d41ce5850c4f7aaa50e3a922c2f10"
 
     /// Directory of a voice's prompt file in the repository.
     public static let voicePromptDirectory = "voices"
