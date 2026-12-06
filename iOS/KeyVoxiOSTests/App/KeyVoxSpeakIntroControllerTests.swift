@@ -351,6 +351,144 @@ struct KeyVoxSpeakIntroControllerTests {
         )
     }
 
+    @Test func peopleWhoSawTheIntroButNeverUsedSpeakGetTheReinviteWithTheVoiceOnce() async throws {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+
+        let controller = harness.makeReinviteController(appAge: KeyVoxSpeakReinvitePolicy.minimumAppAge)
+        controller.settleOneTimeSheetAudiences()
+        #expect(controller.wantsPresentationOnEligibleLaunch)
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        await waitForCompletion()
+
+        let expected = KeyVoxSpeakSheetView.IntroPresentation.reinvite(hasUsedKeyVoxSpeak: false)
+        #expect(controller.isPresented)
+        #expect(controller.introPresentation.displayedScenes == expected.displayedScenes)
+        #expect(controller.introPresentation.initialScene == .faster)
+
+        controller.dismiss()
+        #expect(controller.isReinviteEligible == false)
+        #expect(controller.schedulePresentationIfEligible() == nil)
+    }
+
+    @Test func peopleWhoUsedSpeakAndRemovedItGetTheReinviteWithoutTheVoice() async throws {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasUsedKeyVoxSpeak)
+
+        let controller = harness.makeReinviteController(appAge: KeyVoxSpeakReinvitePolicy.minimumAppAge)
+        controller.settleOneTimeSheetAudiences()
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        await waitForCompletion()
+
+        let expected = KeyVoxSpeakSheetView.IntroPresentation.reinvite(hasUsedKeyVoxSpeak: true)
+        #expect(controller.introPresentation.displayedScenes == expected.displayedScenes)
+        #expect(controller.introPresentation.displayedScenes.contains(.a) == false)
+    }
+
+    @Test func peopleWhoHadKeyVoxUnderFourWeeksAtLaunchNeverGetTheReinvite() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+        let firstLaunchAt = Date(timeIntervalSince1970: 0)
+        var now = firstLaunchAt.addingTimeInterval(KeyVoxSpeakReinvitePolicy.minimumAppAge - 1)
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            firstLaunchAt: { firstLaunchAt },
+            now: { now },
+            presentationDelayNanoseconds: 0
+        )
+        controller.settleOneTimeSheetAudiences()
+        #expect(controller.isReinviteEligible == false)
+
+        now = firstLaunchAt.addingTimeInterval(KeyVoxSpeakReinvitePolicy.minimumAppAge * 2)
+
+        #expect(controller.isReinviteEligible == false)
+        #expect(controller.schedulePresentationIfEligible() == nil)
+    }
+
+    @Test func aNewInstallNeverGetsTheReinviteAfterSeeingTheIntro() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let firstLaunchAt = Date(timeIntervalSince1970: 0)
+        var now = firstLaunchAt
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            firstLaunchAt: { firstLaunchAt },
+            now: { now },
+            presentationDelayNanoseconds: 0
+        )
+        controller.settleOneTimeSheetAudiences()
+
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+        now = firstLaunchAt.addingTimeInterval(KeyVoxSpeakReinvitePolicy.minimumAppAge * 2)
+
+        #expect(controller.isReinviteEligible == false)
+        #expect(controller.wantsPresentationOnEligibleLaunch == false)
+    }
+
+    @Test func settingUpSpeakBeforeTheReinviteShowsKeepsItAway() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakIntro)
+        var isEngineInstalled = false
+        let controller = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            isSharedModelInstalled: { isEngineInstalled },
+            firstLaunchAt: { Date(timeIntervalSince1970: 0) },
+            now: { Date(timeIntervalSince1970: KeyVoxSpeakReinvitePolicy.minimumAppAge) },
+            presentationDelayNanoseconds: 0
+        )
+        controller.settleOneTimeSheetAudiences()
+        #expect(controller.isReinviteEligible)
+
+        isEngineInstalled = true
+
+        #expect(controller.isReinviteEligible == false)
+        #expect(controller.isFasterIntroEligible == false)
+        #expect(controller.schedulePresentationIfEligible() == nil)
+    }
+
+    @Test func theForcedReinvitesShowEachVariantToAnyone() {
+        let harness = KeyVoxSpeakIntroHarness()
+        defer { harness.cleanup() }
+        let neverUsed = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            forceReinviteNeverUsedPresentation: true,
+            presentationDelayNanoseconds: 0
+        )
+        let usedBefore = KeyVoxSpeakIntroController(
+            defaults: harness.defaults,
+            forceReinviteUsedBeforePresentation: true,
+            presentationDelayNanoseconds: 0
+        )
+
+        neverUsed.schedulePresentationIfEligible()
+        usedBefore.schedulePresentationIfEligible()
+
+        #expect(neverUsed.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.reinvite(hasUsedKeyVoxSpeak: false).displayedScenes)
+        #expect(usedBefore.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.reinvite(hasUsedKeyVoxSpeak: true).displayedScenes)
+    }
+
+    @Test func theReinviteFlagsAreReadFromTheLaunchEnvironment() {
+        let none = RuntimeFlags(environment: [:])
+        let neverUsed = RuntimeFlags(
+            environment: [RuntimeFlags.forceKeyVoxSpeakReinviteNeverUsedEnvironmentKey: "1"]
+        )
+        let usedBefore = RuntimeFlags(
+            environment: [RuntimeFlags.forceKeyVoxSpeakReinviteUsedBeforeEnvironmentKey: "1"]
+        )
+
+        #expect(none.forceKeyVoxSpeakReinviteNeverUsed == false)
+        #expect(none.forceKeyVoxSpeakReinviteUsedBefore == false)
+        #expect(neverUsed.forceKeyVoxSpeakReinviteNeverUsed)
+        #expect(neverUsed.forceKeyVoxSpeakReinviteUsedBefore == false)
+        #expect(usedBefore.forceKeyVoxSpeakReinviteUsedBefore)
+        #expect(usedBefore.forceKeyVoxSpeakReinviteNeverUsed == false)
+    }
+
     private func settlePresentationTask() async {
         for _ in 0..<5 {
             await Task.yield()
@@ -373,6 +511,18 @@ private final class KeyVoxSpeakIntroHarness {
         KeyVoxSpeakIntroController(
             defaults: defaults,
             isSharedModelInstalled: { isSharedModelInstalled },
+            presentationDelayNanoseconds: 0
+        )
+    }
+
+    /// A controller for someone without the Speak engine who first opened KeyVox `appAge` ago.
+    func makeReinviteController(appAge: TimeInterval) -> KeyVoxSpeakIntroController {
+        let firstLaunchAt = Date(timeIntervalSince1970: 0)
+        return KeyVoxSpeakIntroController(
+            defaults: defaults,
+            isSharedModelInstalled: { false },
+            firstLaunchAt: { firstLaunchAt },
+            now: { firstLaunchAt.addingTimeInterval(appAge) },
             presentationDelayNanoseconds: 0
         )
     }
