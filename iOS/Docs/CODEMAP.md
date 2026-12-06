@@ -1419,7 +1419,7 @@ Packages/
   - Answers `keyvoxios://tts/setup` with the same KeyVox Speak help presentation the Home screen uses, chosen from whether Speak assets are installed.
   - Starts Speak for the copied-text route and for the Speak Anywhere route the same way, telling `AudioModeCoordinator` which one asked.
 - `KeyVox iOS/App/Promotions/IOSPromotionScreen.swift`
-  - The app screens a promotion's button can open, by the names campaigns use: Keyboard settings, Keyboard settings at the Classic Theme or Compact Keys setting, Keyboard languages, and the iPhone Settings app.
+  - The app screens a promotion's button can open, by the names campaigns use: Keyboard settings, Keyboard settings at the Classic Theme or Compact Keys setting, Keyboard languages, Keyboard toolbar, and the iPhone Settings app.
 - `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`
   - Opens a promotion screen: Settings pages through `AppTabRouter.openSettings(path:)`, and the iPhone Settings app through `DictationShortcutSettingsOpener`.
 - `KeyVox iOS/App/Promotions/IOSPromotionFact.swift`
