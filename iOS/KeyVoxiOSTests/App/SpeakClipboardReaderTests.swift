@@ -109,6 +109,22 @@ struct SpeakClipboardReaderTests {
         #expect(harness.pastePromptsShown == 0)
     }
 
+    @Test func textCopiedInAnotherAppDeniedAtThePastePromptStillCounts() {
+        let harness = SpeakClipboardReaderHarness()
+        defer { harness.cleanup() }
+        harness.pasteboard.readDuration = SpeakClipboardReaderHarness.pastePromptAnswerDuration
+        let reader = harness.makeReader()
+
+        reader.handleAppDidBecomeActive()
+        reader.handleAppDidEnterBackground()
+        harness.pasteboard.copy("elsewhere")
+        harness.pasteboard.deniesPaste = true
+        reader.handleAppDidBecomeActive()
+
+        #expect(reader.readText() == nil)
+        #expect(harness.pastePromptsShown == 1)
+    }
+
     @Test func aClipboardWithoutTextDoesNotCount() {
         let harness = SpeakClipboardReaderHarness()
         defer { harness.cleanup() }
@@ -162,12 +178,14 @@ private final class FakeSpeakClipboardPasteboard: SpeakClipboardPasteboard {
     var changeCount = 0
     var uptime: TimeInterval = 0
     var readDuration: TimeInterval = 0
+    /// Whether the read is answered with Don't Allow, which returns no text while the clipboard has some.
+    var deniesPaste = false
     private var storedString: String?
 
     /// Reading the text takes `readDuration`, the way iOS holds a read while its paste pop-up shows.
     var string: String? {
         uptime += readDuration
-        return storedString
+        return deniesPaste ? nil : storedString
     }
 
     var hasStrings: Bool {
