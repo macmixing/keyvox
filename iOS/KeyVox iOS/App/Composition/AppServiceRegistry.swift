@@ -112,7 +112,7 @@ final class AppServiceRegistry {
         let speakClipboardReader = SpeakClipboardReader(
             pasteboard: UIPasteboard.general,
             defaults: settingsDefaults,
-            onReadTextCopiedInAnotherApp: { [weak keyVoxSpeakIntroController] in
+            onPastePromptShown: { [weak keyVoxSpeakIntroController] in
                 keyVoxSpeakIntroController?.markPasteSetupDue()
             }
         )
