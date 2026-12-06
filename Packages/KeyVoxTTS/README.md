@@ -81,6 +81,8 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Public model file entry: repository path, SHA-256 value, and size.
 - `Sources/KeyVoxTTS/KeyVoxTTSVoice.swift`
   Voice metadata surface for installed PocketTTS voices.
+- `Sources/KeyVoxTTS/KeyVoxTTSVoice+PlaybackGain.swift`
+  Each voice's playback gain, which the runtime applies to its speech so every voice plays at the same loudness.
 - `Sources/KeyVoxTTS/PocketTTSAssetLoader.swift`
   Internal asset-loading helpers.
 - `Sources/KeyVoxTTS/PocketTTSChunkPlanner.swift`

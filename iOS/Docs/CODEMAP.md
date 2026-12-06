@@ -279,6 +279,7 @@ iOS/
 │   │   │   ├── PocketTTSModelCatalog.swift
 │   │   │   ├── PocketTTSModelManager+BackgroundLifecycle.swift
 │   │   │   ├── PocketTTSModelManager+InstallLifecycle.swift
+│   │   │   ├── PocketTTSModelManager+RemovedVoices.swift
 │   │   │   ├── PocketTTSModelManager+Support.swift
 │   │   │   ├── PocketTTSModelManager.swift
 │   │   │   ├── SpeakAU/
@@ -1285,6 +1286,7 @@ Packages/
     │   ├── KeyVoxTTSChunkCompute.swift
     │   ├── KeyVoxTTSError.swift
     │   ├── KeyVoxTTSVoice.swift
+    │   ├── KeyVoxTTSVoice+PlaybackGain.swift
     │   ├── KeyVoxVoiceSource.swift
     │   ├── PocketTTSAssetLoader.swift
     │   ├── PocketTTSChunkPlanner.swift
@@ -1469,7 +1471,7 @@ Packages/
 - `KeyVox iOS/App/Presentation/InlineWarningRules.swift`
   - Pure warning-visibility rules shared by onboarding, KeyVox Speak setup, Home copied-text playback, and Settings install surfaces so Wi-Fi warning coverage stays deterministic in iOS tests.
 - `KeyVox iOS/App/Presentation/ApproximateDownloadSize.swift`
-  - Holds the approximate download sizes shown before model, voice, and engine downloads and writes them with the user's language's byte units.
+  - Holds the approximate download sizes shown before model and engine downloads, takes each Speak voice's size from `PocketTTSModelCatalog`, and writes them with the user's language's byte units.
 - `KeyVox iOS/App/Presentation/AppTypography.swift`
   - App-wide typography helpers for SwiftUI surfaces that should share the same app font treatment.
 - `KeyVox iOS/App/Presentation/SetupVideoCaption.swift`
@@ -1748,7 +1750,7 @@ Packages/
 ### Copied Text Playback and PocketTTS
 
 - `KeyVox iOS/Core/TTS/PocketTTSModelCatalog.swift`
-  - Speak download descriptors: the shared engine's files from `KeyVoxTTS.PocketTTSModelSource`, and each voice's prompt file from `PocketTTSModelSource` or, for voices KeyVox makes itself, `KeyVoxTTS.KeyVoxVoiceSource`, installed under the host's layout, plus each voice prompt's SHA-256 value and size, the repository each install records, and approximate voice download sizes used by settings.
+  - Speak download descriptors: the shared engine's files from `KeyVoxTTS.PocketTTSModelSource`, and each voice's prompt file from `PocketTTSModelSource` or, for voices KeyVox makes itself, `KeyVoxTTS.KeyVoxVoiceSource`, installed under the host's layout, plus each voice prompt's SHA-256 value and size, which is also the download size shown for that voice, and the repository each install records.
 - `KeyVox iOS/Core/TTS/PocketTTSModelManager.swift`
   - Observable owner of shared PocketTTS Core ML install state and independent per-voice install state.
   - Keeps the public install-state surface, readiness queries, lifecycle bridge to the reusable transport, and queue state for the follow-up voice install flow.
@@ -1756,6 +1758,8 @@ Packages/
   - Creates or resumes persisted Speak download jobs, maps their progress into public install state, performs foreground-owned finalization, and starts the queued voice only after a combined Home engine-plus-voice request finishes installing the shared engine.
 - `KeyVox iOS/Core/TTS/PocketTTSModelManager+InstallLifecycle.swift`
   - Public install, repair, and delete entry points for PocketTTS runtime and voice assets. Deleting the shared runtime removes the whole install root with every voice; repairing it clears only the runtime's own files and manifest before downloading again, so installed voices stay.
+- `KeyVox iOS/Core/TTS/PocketTTSModelManager+RemovedVoices.swift`
+  - Deletes the installed files of voices the app no longer offers when the manager starts.
 - `KeyVox iOS/Core/TTS/PocketTTSModelManager+Support.swift`
   - Shared staging, manifest, filesystem replacement, and install-helper utilities used by the PocketTTS manager lifecycle split.
 - `KeyVox iOS/Core/TTS/PocketTTSBackgroundDownloadJob.swift`
@@ -1809,7 +1813,7 @@ Packages/
   - Owns the extension's PocketTTS runtime, loaded with the GPU model set only and made again when the engine folder changes; prepares and warms up the voice, runs one request at a time from its starting chunk, keeps its frames until the app polls for them, and lets the request go once a poll reports it done.
   - Frees the models on `unload`, and under memory pressure only when no preparation is running and no request is still waiting to be read to its end.
 - `Packages/KeyVoxTTS/Sources/KeyVoxTTS/PocketTTSModelSource.swift`
-  - Shared source of truth for where the engine comes from: the repository and revision, the engine and voice encoder files with their SHA-256 values and sizes (`PocketTTSModelFile.swift`), the voice prompt size, and download URLs. `PocketTTSModelCatalog` installs from it, and `Tools/KeyVoxVoiceCreation` makes new voices with its encoder.
+  - Shared source of truth for where the engine comes from: the repository and revision, the engine and voice encoder files with their SHA-256 values and sizes (`PocketTTSModelFile.swift`), the voice prompt frame format and the longest voice prompt the engine accepts, and download URLs. `PocketTTSModelCatalog` installs from it, and `Tools/KeyVoxVoiceCreation` makes new voices with its encoder.
 - `Packages/KeyVoxTTS/Sources/KeyVoxTTS/KeyVoxVoiceSource.swift`
   - Shared source of truth for where the voices KeyVox makes itself come from: the `keyvox/speak-voices` repository, its revision, the voice prompt directory, and download URLs. `PocketTTSModelCatalog` installs those voices from it.
 - `Packages/KeyVoxTTS/Sources/KeyVoxTTS/HuggingFaceFileURL.swift`
@@ -2429,7 +2433,7 @@ Packages/
   - `TrailingSeparatorCompositionPolicy` appends one space when finalized dictation would otherwise run directly into a following letter, number, or emoji; it leaves existing trailing whitespace and punctuation/symbol boundaries unchanged.
   - `TextCompositionCharacterClassifier` keeps the shared emoji classification used by both leading- and trailing-separator decisions in one package-owned implementation.
 - `KeyVox Keyboard/Core/KeyboardModelAvailability.swift`
-  - Lightweight rooted-install gate used by the extension toolbar for Whisper, Parakeet, PocketTTS, and local Vibes AI availability.
+  - Lightweight rooted-install gate used by the extension toolbar for Whisper, Parakeet, PocketTTS, and local Vibes AI availability; it counts only the Speak voices it lists as supported.
 - `KeyVox Keyboard/Core/KeyboardKeyFlipWave.swift`
   - The timing and direction of the key flip. For a change of typing language: how long the wave takes to cross the keys, how long a key takes to turn edge-on and the new one to turn in, which way the wave goes, the lag of lower rows, when the key at a given place leaves and the one in its place arrives, its top-over-bottom turn, and the crossfade's length with Reduce Motion.
   - For the keyboard splitting or joining: its slower pace, a wave that spreads from where a finger began along the way it was dragged and turns the keys the way it moved, leaning no more than 35° (`Sweep`), and, with Reduce Motion, the fade out, empty keyboard, and fade in measured from the system's split keyboard (`splitFadeThrough`).
