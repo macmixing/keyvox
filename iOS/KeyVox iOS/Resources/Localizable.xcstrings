@@ -43,6 +43,391 @@
       "comment" : "Approximate voice download size shown right after the install status sentence on the KeyVox Speak setup card; keep the leading space.",
       "shouldTranslate" : false
     },
+    "%@ added. Now space %lld of %lld." : {
+      "comment" : "VoiceOver announcement after a button was added to the keyboard toolbar. The placeholders are the button's name, the number of its space counted from the left, and how many spaces there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ hinzugefügt. Jetzt Platz %lld von %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha añadido %@. Ahora ocupa el espacio %lld de %lld."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se agregó %@. Ahora ocupa el espacio %lld de %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ ajouté. Désormais à l’emplacement %lld sur %lld."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ ajouté. Désormais à l’emplacement %lld sur %lld."
+          }
+        }
+      }
+    },
+    "%@ added. Now spaces %lld and %lld of %lld." : {
+      "comment" : "VoiceOver announcement after a two-space button was added to the keyboard toolbar. The placeholders are the button's name, the numbers of its two spaces counted from the left, and how many spaces there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ hinzugefügt. Jetzt Plätze %lld und %lld von %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha añadido %@. Ahora ocupa los espacios %lld y %lld de %lld."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se agregó %@. Ahora ocupa los espacios %lld y %lld de %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ ajouté. Désormais aux emplacements %lld et %lld sur %lld."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ ajouté. Désormais aux emplacements %lld et %lld sur %lld."
+          }
+        }
+      }
+    },
+    "%@ always stays on your toolbar." : {
+      "comment" : "Message on the Toolbar screen when the user tries to drag a button that cannot be removed off the keyboard toolbar. The placeholder is the button's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„%@“ bleibt immer in deiner Symbolleiste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El botón %@ siempre se queda en tu barra de herramientas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El botón %@ siempre se queda en tu barra de herramientas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le bouton %@ reste toujours dans votre barre d’outils."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le bouton %@ reste toujours dans votre barre d’outils."
+          }
+        }
+      }
+    },
+    "%@ moved. Now space %lld of %lld." : {
+      "comment" : "VoiceOver announcement after a button moved on the keyboard toolbar. The placeholders are the button's name, the number of its space counted from the left, and how many spaces there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ verschoben. Jetzt Platz %lld von %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha movido %@. Ahora ocupa el espacio %lld de %lld."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se movió %@. Ahora ocupa el espacio %lld de %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ déplacé. Désormais à l’emplacement %lld sur %lld."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ déplacé. Désormais à l’emplacement %lld sur %lld."
+          }
+        }
+      }
+    },
+    "%@ moved. Now spaces %lld and %lld of %lld." : {
+      "comment" : "VoiceOver announcement after a two-space button moved on the keyboard toolbar. The placeholders are the button's name, the numbers of its two spaces counted from the left, and how many spaces there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ verschoben. Jetzt Plätze %lld und %lld von %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha movido %@. Ahora ocupa los espacios %lld y %lld de %lld."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se movió %@. Ahora ocupa los espacios %lld y %lld de %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ déplacé. Désormais aux emplacements %lld et %lld sur %lld."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ déplacé. Désormais aux emplacements %lld et %lld sur %lld."
+          }
+        }
+      }
+    },
+    "%@ removed." : {
+      "comment" : "VoiceOver announcement after a button was taken off the keyboard toolbar. The placeholder is the button's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha eliminado %@."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se eliminó %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ supprimé."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ supprimé."
+          }
+        }
+      }
+    },
+    "%@ replaced with %@." : {
+      "comment" : "VoiceOver announcement after a new button took another button's place on the keyboard toolbar. The first placeholder is the button that left the toolbar, the second the button that was added.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ durch %@ ersetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ha reemplazado %@ por %@."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se reemplazó %@ por %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ remplacé par %@."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bouton %@ remplacé par %@."
+          }
+        }
+      }
+    },
+    "%@ takes two spaces, so it can only trade places with a button beside it." : {
+      "comment" : "Message on the Toolbar screen when the user drops a button over part of a two-space button that is not next to it. The placeholder is the two-space button's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ belegt zwei Plätze und kann daher nur mit einer Taste direkt daneben tauschen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ocupa dos espacios, así que solo puede intercambiarse con un botón que esté a su lado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ocupa dos espacios, así que solo puede intercambiarse con un botón que esté a su lado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ occupe deux emplacements et ne peut donc échanger sa place qu’avec un bouton voisin."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ occupe deux emplacements et ne peut donc échanger sa place qu’avec un bouton voisin."
+          }
+        }
+      }
+    },
+    "%@, on your toolbar" : {
+      "comment" : "VoiceOver label of a tile in the Add a Button gallery for a button that is already on the keyboard toolbar. The placeholder is the button's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, in deiner Symbolleiste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, en tu barra de herramientas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, en tu barra de herramientas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, dans votre barre d’outils"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, dans votre barre d’outils"
+          }
+        }
+      }
+    },
+    "%@, space %lld of %lld" : {
+      "comment" : "VoiceOver label of a button on the picture of the keyboard toolbar. The placeholders are the button's name, the number of its space counted from the left, and how many spaces there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, Platz %lld von %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, espacio %lld de %lld"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, espacio %lld de %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, emplacement %lld sur %lld"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, emplacement %lld sur %lld"
+          }
+        }
+      }
+    },
+    "%@, spaces %lld and %lld of %lld" : {
+      "comment" : "VoiceOver label of a two-space button on the picture of the keyboard toolbar. The placeholders are the button's name, the numbers of the two spaces it takes counted from the left, and how many spaces there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, Plätze %lld und %lld von %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, espacios %lld y %lld de %lld"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, espacios %lld y %lld de %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, emplacements %lld et %lld sur %lld"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, emplacements %lld et %lld sur %lld"
+          }
+        }
+      }
+    },
     "AZERTY" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
@@ -113,6 +498,426 @@
         }
       }
     },
+    "Add a Button" : {
+      "comment" : "Title of the card on the Toolbar screen that opens the gallery of keyboard toolbar buttons, and title of that gallery.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Taste hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir un botón"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar un botón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter un bouton"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter un bouton"
+          }
+        }
+      }
+    },
+    "Add to Toolbar" : {
+      "comment" : "Button in the Add a Button gallery that puts the chosen button on the keyboard toolbar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zur Symbolleiste hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir a la barra de herramientas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar a la barra de herramientas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter à la barre d’outils"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter à la barre d’outils"
+          }
+        }
+      }
+    },
+    "Adds paragraph breaks as you dictate. Press and hold to add them to your last untouched dictation." : {
+      "comment" : "Description of the Paragraphs keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fügt beim Diktieren Absätze ein. Halte die Taste gedrückt, um sie in dein letztes unbearbeitetes Diktat einzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añade saltos de párrafo mientras dictas. Mantén pulsado para añadirlos a tu último dictado sin editar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrega saltos de párrafo mientras dictas. Mantén presionado para agregarlos a tu último dictado sin editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoute des sauts de paragraphe pendant que vous dictez. Maintenez le doigt dessus pour les ajouter à votre dernière dictée non modifiée."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoute des sauts de paragraphe pendant que vous dictez. Maintenez le doigt dessus pour les ajouter à votre dernière dictée non modifiée."
+          }
+        }
+      }
+    },
+    "All" : {
+      "comment" : "Chip in the Add a Button gallery that shows the keyboard toolbar buttons of every group.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tous"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tous"
+          }
+        }
+      }
+    },
+    "Browse every button and see what each one does." : {
+      "comment" : "Description under the Add a Button card on the Toolbar screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entdecke alle Tasten und was sie jeweils tun."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Explora todos los botones y descubre qué hace cada uno."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Explora todos los botones y descubre qué hace cada uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parcourez tous les boutons et découvrez à quoi sert chacun."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parcourez tous les boutons et découvrez à quoi sert chacun."
+          }
+        }
+      }
+    },
+    "Button Style" : {
+      "comment" : "Title of the card on the Toolbar screen, shown when the Microphone button is selected, that chooses the microphone button's shape and size.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tastenstil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilo del botón"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estilo del botón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Style du bouton"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Style du bouton"
+          }
+        }
+      }
+    },
+    "Capitalizes words for you as you type. Tap to turn it on or off." : {
+      "comment" : "Description of the Auto-Capitalization keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schreibt Wörter beim Tippen automatisch groß. Tippe, um die Funktion ein- oder auszuschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pone las mayúsculas por ti mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pone las mayúsculas por ti mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Met les majuscules pour vous pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Met les majuscules pour vous pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        }
+      }
+    },
+    "Caps Lock" : {
+      "comment" : "Name of the keyboard toolbar button that puts dictation in all capitals, shown on the Toolbar screen and in the Add a Button gallery. Use the term the system keyboard uses in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Feststelltaste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bloqueo de mayúsculas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bloqueo de mayúsculas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verrouillage des majuscules"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verrouillage des majuscules"
+          }
+        }
+      }
+    },
+    "Choose the buttons above your keys and where they go." : {
+      "comment" : "Description under the Toolbar card in Keyboard settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle die Tasten über deiner Tastatur und ihre Position."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los botones que aparecen sobre las teclas y dónde van."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige los botones que aparecen sobre las teclas y dónde van."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les boutons au-dessus des touches et leur emplacement."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez les boutons au-dessus des touches et leur emplacement."
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "comment" : "VoiceOver label of the button that empties the search field in the Add a Button gallery.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Effacer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Effacer"
+          }
+        }
+      }
+    },
+    "Double-tap to add a button here." : {
+      "comment" : "VoiceOver hint of an empty space on the picture of the keyboard toolbar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Doppeltippen, um hier eine Taste hinzuzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca dos veces para añadir un botón aquí."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca dos veces para agregar un botón aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez deux fois pour ajouter un bouton ici."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez deux fois pour ajouter un bouton ici."
+          }
+        }
+      }
+    },
+    "Drag any button to move it." : {
+      "comment" : "First line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ziehe eine beliebige Taste, um sie zu verschieben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra cualquier botón para moverlo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra cualquier botón para moverlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser n’importe quel bouton pour le déplacer."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser n’importe quel bouton pour le déplacer."
+          }
+        }
+      }
+    },
     "Dvorak" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
@@ -144,6 +949,111 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dvorak"
+          }
+        }
+      }
+    },
+    "Empty space, %lld of %lld" : {
+      "comment" : "VoiceOver label of an empty space on the picture of the keyboard toolbar. The placeholders are the space's number counted from the left and how many spaces there are.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Freier Platz, %lld von %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Espacio vacío, %lld de %lld"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Espacio vacío, %lld de %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Emplacement vide, %lld sur %lld"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Emplacement vide, %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Fixes misspelled words as you type. Tap to turn it on or off." : {
+      "comment" : "Description of the Auto-Correction keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Korrigiert falsch geschriebene Wörter beim Tippen. Tippe, um die Funktion ein- oder auszuschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige las palabras mal escritas mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige las palabras mal escritas mientras escribes. Toca para activar o desactivar esta función."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige les mots mal orthographiés pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corrige les mots mal orthographiés pendant la saisie. Touchez pour activer ou désactiver cette fonction."
+          }
+        }
+      }
+    },
+    "KeyVox" : {
+      "comment" : "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons for KeyVox's own features. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox"
           }
         }
       }
@@ -214,6 +1124,566 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "KeyVox Speak est encore en cours de démarrage. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Large Circle" : {
+      "comment" : "VoiceOver name of the two-space round microphone button style in the Button Style card on the Toolbar screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Großer Kreis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo grande"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle"
+          }
+        }
+      }
+    },
+    "Large Circle needs two empty spaces side by side." : {
+      "comment" : "Message in the Button Style card on the Toolbar screen when the two-space Large Circle microphone style does not fit on the keyboard toolbar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Großer Kreis“ braucht zwei freie Plätze nebeneinander."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Círculo grande” necesita dos espacios vacíos contiguos."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Círculo grande” necesita dos espacios vacíos contiguos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle a besoin de deux emplacements vides côte à côte."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grand cercle a besoin de deux emplacements vides côte à côte."
+          }
+        }
+      }
+    },
+    "Left-Handed Number Pad" : {
+      "comment" : "Keyboard settings toggle, shown on foldable iPhones under Split Keyboard, that puts the number pad at the left edge of the split keyboard instead of the right.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ziffernblock für Linkshänder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teclado numérico para zurdos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teclado numérico para zurdos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pavé numérique pour gaucher"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pavé numérique pour gaucher"
+          }
+        }
+      }
+    },
+    "Let go to remove." : {
+      "comment" : "Line on the Toolbar screen while the user holds a dragged keyboard toolbar button below the toolbar; lifting the finger removes the button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zum Entfernen loslassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suelta para eliminar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suelta para eliminar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Relâchez pour supprimer."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Relâchez pour supprimer."
+          }
+        }
+      }
+    },
+    "Microphone" : {
+      "comment" : "Name of the keyboard toolbar button that starts and stops dictation, shown on the Toolbar screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mikrofon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Micrófono"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Micro"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Micro"
+          }
+        }
+      }
+    },
+    "Move" : {
+      "comment" : "Label of the row on the Toolbar screen that holds the left and right arrow buttons moving the selected keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trasladar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trasladar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer"
+          }
+        }
+      }
+    },
+    "Move Here" : {
+      "comment" : "Button in the Add a Button gallery that moves a button already on the keyboard toolbar into the highlighted empty space.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hierherbewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trasladar aquí"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pasar aquí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer ici"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer ici"
+          }
+        }
+      }
+    },
+    "Move Left" : {
+      "comment" : "VoiceOver label of the left arrow button on the Toolbar screen, and VoiceOver action, that moves the selected keyboard toolbar button one space to the left.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nach links bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover a la izquierda"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover a la izquierda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers la gauche"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers la gauche"
+          }
+        }
+      }
+    },
+    "Move Right" : {
+      "comment" : "VoiceOver label of the right arrow button on the Toolbar screen, and VoiceOver action, that moves the selected keyboard toolbar button one space to the right.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nach rechts bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover a la derecha"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover a la derecha"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers la droite"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer vers la droite"
+          }
+        }
+      }
+    },
+    "New" : {
+      "comment" : "Marks keyboard toolbar buttons that the latest KeyVox update added: a small badge after the Toolbar card's title in Keyboard settings, after the Add a Button card's title, and on each new button in the Add a Button gallery; also the gallery's chip and section heading that show only the new buttons. Keep it as short as possible.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuevo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nouveau"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nouveau"
+          }
+        }
+      }
+    },
+    "No buttons found" : {
+      "comment" : "Shown in the Add a Button gallery when no keyboard toolbar button matches the search.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keine Tasten gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se han encontrado botones"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se encontraron botones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun bouton trouvé"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun bouton trouvé"
+          }
+        }
+      }
+    },
+    "On your toolbar." : {
+      "comment" : "Line in the Add a Button gallery for a button that is already on the keyboard toolbar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In deiner Symbolleiste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En tu barra de herramientas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En tu barra de herramientas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans votre barre d’outils."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans votre barre d’outils."
+          }
+        }
+      }
+    },
+    "Opens KeyVox settings. Turns into Cancel while you dictate or listen." : {
+      "comment" : "Description of the Settings keyboard toolbar button. While the user dictates or KeyVox reads text aloud, the same button becomes a Cancel button. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnet die KeyVox-Einstellungen. Wird beim Diktieren oder Zuhören zu „Abbrechen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre los ajustes de KeyVox. Se convierte en Cancelar mientras dictas o escuchas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre la configuración de KeyVox. Se convierte en Cancelar mientras dictas o escuchas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre les réglages de KeyVox. Devient Annuler pendant que vous dictez ou écoutez."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre les réglages de KeyVox. Devient Annuler pendant que vous dictez ou écoutez."
+          }
+        }
+      }
+    },
+    "Opens your list of custom words." : {
+      "comment" : "Description of the Dictionary keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnet deine Liste eigener Wörter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre tu lista de palabras personalizadas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre tu lista de palabras personalizadas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre votre liste de mots personnalisés."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre votre liste de mots personnalisés."
+          }
+        }
+      }
+    },
+    "Pick a button for the highlighted space." : {
+      "comment" : "Line under the title of the Add a Button gallery. The highlighted space is the empty place on the keyboard toolbar, outlined above the gallery, where the next button goes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle eine Taste für den markierten Platz."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige un botón para el espacio resaltado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige un botón para el espacio resaltado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez un bouton pour l’emplacement en surbrillance."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez un bouton pour l’emplacement en surbrillance."
+          }
+        }
+      }
+    },
+    "Puts your dictation in all capitals. Press and hold to change the capitals in your last untouched dictation." : {
+      "comment" : "Description of the Caps Lock keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schreibt dein Diktat in Großbuchstaben. Halte die Taste gedrückt, um die Großschreibung deines letzten unbearbeiteten Diktats zu ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe tu dictado en mayúsculas. Mantén pulsado para cambiar las mayúsculas de tu último dictado sin editar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe tu dictado en mayúsculas. Mantén presionado para cambiar las mayúsculas de tu último dictado sin editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Met votre dictée en majuscules. Maintenez le doigt dessus pour modifier les majuscules de votre dernière dictée non modifiée."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Met votre dictée en majuscules. Maintenez le doigt dessus pour modifier les majuscules de votre dernière dictée non modifiée."
           }
         }
       }
@@ -463,6 +1933,146 @@
         }
       }
     },
+    "Reads text you copied out loud." : {
+      "comment" : "Description of the Speak keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Liest kopierten Text vor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lee en voz alta el texto que has copiado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lee en voz alta el texto que copiaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lit à voix haute le texte que vous avez copié."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lit à voix haute le texte que vous avez copié."
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "comment" : "Button on the Toolbar screen that takes the selected button off the keyboard toolbar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer"
+          }
+        }
+      }
+    },
+    "Remove from Toolbar" : {
+      "comment" : "VoiceOver action on a button on the picture of the keyboard toolbar that takes it off the toolbar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aus der Symbolleiste entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar de la barra de herramientas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar de la barra de herramientas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer de la barre d’outils"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer de la barre d’outils"
+          }
+        }
+      }
+    },
+    "Replace %@ with %@" : {
+      "comment" : "VoiceOver label of a button on the picture of the keyboard toolbar while the user chooses which button a new one replaces. The first placeholder is the button that would leave the toolbar, the second the button being added.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ durch %@ ersetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reemplazar %@ por %@"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reemplazar %@ por %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remplacer %@ par %@"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remplacer %@ par %@"
+          }
+        }
+      }
+    },
     "Reset Learned Words in %@?" : {
       "comment" : "Title of the confirmation shown before clearing the words the KeyVox keyboard has learned in one language. The placeholder is the language's name, such as English.",
       "localizations" : {
@@ -533,6 +2143,111 @@
         }
       }
     },
+    "Reset Toolbar?" : {
+      "comment" : "Title of the confirmation shown before restoring the keyboard toolbar KeyVox comes with.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Symbolleiste zurücksetzen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Restablecer la barra de herramientas?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Restablecer la barra de herramientas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser la barre d’outils ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réinitialiser la barre d’outils?"
+          }
+        }
+      }
+    },
+    "Reset to Default" : {
+      "comment" : "Button at the bottom of the Toolbar screen that restores the keyboard toolbar KeyVox comes with.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf Standard zurücksetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajustes por omisión"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Configuración predeterminada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rétablir les valeurs par défaut"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rétablir les valeurs par défaut"
+          }
+        }
+      }
+    },
+    "Search buttons" : {
+      "comment" : "Placeholder of the search field in the Add a Button gallery of keyboard toolbar buttons.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Tasten suchen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar botones"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar botones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechercher des boutons"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechercher des boutons"
+          }
+        }
+      }
+    },
     "Selected" : {
       "comment" : "Heading over the checked languages at the top of the keyboard language list, in the order the keyboard switches through them.",
       "localizations" : {
@@ -564,6 +2279,111 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sélectionnées"
+          }
+        }
+      }
+    },
+    "Settings doubles as the Cancel button while you dictate or listen, so it always stays on your toolbar." : {
+      "comment" : "Line shown when the Settings button is selected on the Toolbar screen, which cannot be removed: on the keyboard the same button becomes Cancel while the user dictates or KeyVox reads text aloud. Settings is the name of that keyboard toolbar button; Cancel is the name of the button it becomes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Einstellungen“ dient beim Diktieren oder Zuhören auch als Taste „Abbrechen“ und bleibt daher immer in deiner Symbolleiste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El botón Ajustes también funciona como botón Cancelar mientras dictas o escuchas, así que siempre se queda en tu barra de herramientas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El botón Configuración también funciona como botón Cancelar mientras dictas o escuchas, así que siempre se queda en tu barra de herramientas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le bouton Réglages sert aussi de bouton Annuler pendant que vous dictez ou écoutez. Il reste donc toujours dans votre barre d’outils."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le bouton Réglages sert aussi de bouton Annuler pendant que vous dictez ou écoutez. Il reste donc toujours dans votre barre d’outils."
+          }
+        }
+      }
+    },
+    "Shows your rewrite style. Tap to switch styles. Press and hold to restyle your last untouched dictation. Takes two spaces." : {
+      "comment" : "Description of the Vibes keyboard toolbar button. A space is one of the toolbar's equal positions; this button is two of them wide.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeigt deinen Schreibstil. Tippe, um den Stil zu wechseln. Halte die Taste gedrückt, um dein letztes unbearbeitetes Diktat umzugestalten. Belegt zwei Plätze."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Muestra tu estilo de reescritura. Toca para cambiar de estilo. Mantén pulsado para cambiar el estilo de tu último dictado sin editar. Ocupa dos espacios."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Muestra tu estilo de reescritura. Toca para cambiar de estilo. Mantén presionado para cambiar el estilo de tu último dictado sin editar. Ocupa dos espacios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Affiche votre style de réécriture. Touchez pour changer de style. Maintenez le doigt dessus pour changer le style de votre dernière dictée non modifiée. Occupe deux emplacements."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Affiche votre style de réécriture. Touchez pour changer de style. Maintenez le doigt dessus pour changer le style de votre dernière dictée non modifiée. Occupe deux emplacements."
+          }
+        }
+      }
+    },
+    "Small Circle" : {
+      "comment" : "VoiceOver name of the one-space round microphone button style in the Button Style card on the Toolbar screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kleiner Kreis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo pequeño"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo pequeño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Petit cercle"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Petit cercle"
           }
         }
       }
@@ -638,6 +2458,76 @@
         }
       }
     },
+    "Square" : {
+      "comment" : "VoiceOver name of the one-space square microphone button style in the Button Style card on the Toolbar screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quadrat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuadrado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuadrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carré"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carré"
+          }
+        }
+      }
+    },
+    "Starts and stops dictation. While Speak reads aloud, pauses and resumes it." : {
+      "comment" : "Description of the Microphone keyboard toolbar button. Speak is a KeyVox feature name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Startet und beendet das Diktieren. Pausiert Speak beim Vorlesen und setzt es fort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inicia y detiene el dictado. Mientras Speak lee en voz alta, pausa y reanuda la lectura."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Inicia y detiene el dictado. Mientras Speak lee en voz alta, pausa y reanuda la lectura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarre et arrête la dictée. Pendant que Speak lit à voix haute, met la lecture en pause et la reprend."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Démarre et arrête la dictée. Pendant que Speak lit à voix haute, met la lecture en pause et la reprend."
+          }
+        }
+      }
+    },
     "Swipe Typing" : {
       "comment" : "Keyboard settings toggle that lets the user type a word by sliding a finger across its letters.",
       "localizations" : {
@@ -669,6 +2559,111 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Saisie par glissement"
+          }
+        }
+      }
+    },
+    "Tap a button to see what it does or remove it. Tap + to add one." : {
+      "comment" : "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has an empty space. The plus sign is the symbol drawn in each empty space.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf eine Taste, um zu sehen, was sie tut, oder um sie zu entfernen. Tippe auf +, um eine hinzuzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca un botón para ver qué hace o eliminarlo. Toca + para añadir uno."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca un botón para ver qué hace o eliminarlo. Toca + para agregar uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez un bouton pour voir à quoi il sert ou le supprimer. Touchez + pour en ajouter un."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez un bouton pour voir à quoi il sert ou le supprimer. Touchez + pour en ajouter un."
+          }
+        }
+      }
+    },
+    "Tap a button to see what it does, nudge it, or remove it." : {
+      "comment" : "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has no empty space. To nudge a button is to move it one space with the arrow buttons.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf eine Taste, um zu sehen, was sie tut, oder um sie einen Platz zu verschieben oder zu entfernen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca un botón para ver qué hace, moverlo un espacio o eliminarlo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca un botón para ver qué hace, moverlo un espacio o eliminarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez un bouton pour voir à quoi il sert, le décaler ou le supprimer."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez un bouton pour voir à quoi il sert, le décaler ou le supprimer."
+          }
+        }
+      }
+    },
+    "Tap arrows or drag above" : {
+      "comment" : "Hint under the Move label on the Toolbar screen: tap the arrow buttons beside it, or drag the button in the picture of the toolbar above, to move the selected keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf Pfeile tippen oder oben ziehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca las flechas o arrastra arriba"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca las flechas o arrastra arriba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez les flèches ou faites glisser ci-dessus"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez les flèches ou faites glisser ci-dessus"
           }
         }
       }
@@ -708,6 +2703,286 @@
         }
       }
     },
+    "The microphone always stays on your toolbar." : {
+      "comment" : "Line shown when the Microphone button is selected on the Toolbar screen, which cannot be removed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Mikrofon bleibt immer in deiner Symbolleiste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El micrófono siempre se queda en tu barra de herramientas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El micrófono siempre se queda en tu barra de herramientas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le micro reste toujours dans votre barre d’outils."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le micro reste toujours dans votre barre d’outils."
+          }
+        }
+      }
+    },
+    "Toolbar" : {
+      "comment" : "Title of the screen that customizes the row of buttons above the KeyVox keyboard's keys, and of the Keyboard settings card that opens it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Symbolleiste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barra de herramientas"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barra de herramientas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barre d’outils"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barre d’outils"
+          }
+        }
+      }
+    },
+    "Toolbar reset." : {
+      "comment" : "VoiceOver announcement after the keyboard toolbar went back to the buttons KeyVox comes with.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Symbolleiste zurückgesetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barra de herramientas restablecida."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barra de herramientas restablecida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barre d’outils réinitialisée."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barre d’outils réinitialisée."
+          }
+        }
+      }
+    },
+    "Turns spoken numbered lists into neat lists. Press and hold to insert or remove a list on your last untouched dictation." : {
+      "comment" : "Description of the Lists keyboard toolbar button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macht aus gesprochenen nummerierten Listen saubere Listen. Halte die Taste gedrückt, um eine Liste in dein letztes unbearbeitetes Diktat einzufügen oder daraus zu entfernen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Convierte las listas numeradas dictadas en listas bien organizadas. Mantén pulsado para insertar o eliminar una lista en tu último dictado sin editar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Convierte las listas numeradas dictadas en listas bien organizadas. Mantén presionado para insertar o eliminar una lista en tu último dictado sin editar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transforme les listes numérotées dictées en listes bien présentées. Maintenez le doigt dessus pour insérer ou supprimer une liste dans votre dernière dictée non modifiée."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transforme les listes numérotées dictées en listes bien présentées. Maintenez le doigt dessus pour insérer ou supprimer une liste dans votre dernière dictée non modifiée."
+          }
+        }
+      }
+    },
+    "Typing" : {
+      "comment" : "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons that change how the keyboard types.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eingabe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escritura"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escritura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisie"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saisie"
+          }
+        }
+      }
+    },
+    "Vibes" : {
+      "comment" : "Name of the keyboard toolbar button that shows and switches the rewrite style, shown on the Toolbar screen and in the Add a Button gallery. Vibes is a KeyVox feature name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes"
+          }
+        }
+      }
+    },
+    "Vibes needs two empty spaces side by side." : {
+      "comment" : "Message in the Add a Button gallery when the two-space Vibes button does not fit the chosen place on the keyboard toolbar. Vibes is a KeyVox feature name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes braucht zwei freie Plätze nebeneinander."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes necesita dos espacios vacíos contiguos."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes necesita dos espacios vacíos contiguos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes a besoin de deux emplacements vides côte à côte."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes a besoin de deux emplacements vides côte à côte."
+          }
+        }
+      }
+    },
+    "While you type, word suggestions cover these buttons. The microphone always stays." : {
+      "comment" : "Note on the Toolbar screen, shown while Predictive Text is on: the suggestion bar covers the keyboard toolbar's buttons during typing, and only the microphone button stays visible.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beim Tippen verdecken Wortvorschläge diese Tasten. Das Mikrofon bleibt immer sichtbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mientras escribes, las sugerencias de palabras tapan estos botones. El micrófono siempre se queda visible."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mientras escribes, las sugerencias de palabras cubren estos botones. El micrófono siempre queda visible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pendant la saisie, les suggestions de mots recouvrent ces boutons. Le micro reste toujours visible."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pendant la saisie, les suggestions de mots recouvrent ces boutons. Le micro reste toujours visible."
+          }
+        }
+      }
+    },
     "With your iPhone unfolded and sideways, spread two fingers on the keys to split them. Pinch to join them again." : {
       "comment" : "Description under the Split Keyboard toggle: on an unfolded foldable iPhone held in landscape, spreading two fingers apart on the keys splits the keyboard in two, and pinching them together joins it again.",
       "localizations" : {
@@ -739,6 +3014,391 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lorsque votre iPhone est déplié et en orientation paysage, écartez deux doigts sur les touches pour dissocier le clavier. Pincez pour le réunir."
+          }
+        }
+      }
+    },
+    "Your toolbar is full. Pick a button, then choose the one it replaces." : {
+      "comment" : "Line under the title of the Add a Button gallery while the keyboard toolbar has no empty space.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Symbolleiste ist voll. Wähle eine Taste und dann die, die sie ersetzen soll."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas está llena. Elige un botón y luego el que va a reemplazar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas está llena. Elige un botón y luego el que va a reemplazar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils est pleine. Choisissez un bouton, puis celui qu’il remplace."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils est pleine. Choisissez un bouton, puis celui qu’il remplace."
+          }
+        }
+      }
+    },
+    "Your toolbar is full. Tap a button to replace it with %@." : {
+      "comment" : "Line on the Toolbar screen after the user chose a button to add while the keyboard toolbar has no empty space. The placeholder is the name of the button being added.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Symbolleiste ist voll. Tippe auf eine Taste, um sie durch %@ zu ersetzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas está llena. Toca un botón para reemplazarlo por %@."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas está llena. Toca un botón para reemplazarlo por %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils est pleine. Touchez un bouton pour le remplacer par %@."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils est pleine. Touchez un bouton pour le remplacer par %@."
+          }
+        }
+      }
+    },
+    "Your toolbar will go back to the buttons KeyVox comes with." : {
+      "comment" : "Message in the confirmation shown before resetting the keyboard toolbar. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Symbolleiste zeigt wieder die Standardtasten von KeyVox."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas volverá a tener los botones originales de KeyVox."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas volverá a tener los botones originales de KeyVox."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils retrouvera les boutons d’origine de KeyVox."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils retrouvera les boutons d’origine de KeyVox."
+          }
+        }
+      }
+    },
+    "breaks spacing" : {
+      "comment" : "Extra search words for the Paragraphs keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Umbruch Zeilenumbruch Abstand Leerzeile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "salto saltos línea espaciado separación"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "salto saltos línea espaciado separación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "saut sauts ligne retour espacement"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "saut sauts ligne retour espacement"
+          }
+        }
+      }
+    },
+    "bullets numbered steps" : {
+      "comment" : "Extra search words for the Lists keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aufzählung nummeriert Schritte Punkte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "viñetas numerada numeradas pasos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "viñetas numerada numeradas pasos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "puces numérotée numérotées étapes"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "puces numérotée numérotées étapes"
+          }
+        }
+      }
+    },
+    "capitals uppercase shout" : {
+      "comment" : "Extra search words for the Caps Lock keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Großbuchstaben Großschreibung Versalien schreien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mayúsculas mayúscula gritar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mayúsculas mayúscula gritar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "majuscules capitales crier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "majuscules capitales crier"
+          }
+        }
+      }
+    },
+    "read aloud listen voice" : {
+      "comment" : "Extra search words for the Speak keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "vorlesen anhören zuhören Stimme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "leer voz alta escuchar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "leer voz alta escuchar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "lire voix haute écouter"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "lire voix haute écouter"
+          }
+        }
+      }
+    },
+    "shift uppercase sentences" : {
+      "comment" : "Extra search words for the Auto-Capitalization keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Umschalttaste Grossbuchstaben Sätze"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mayúsculas frases"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mayúsculas enunciados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "majuscules phrases"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "maj majuscules phrases"
+          }
+        }
+      }
+    },
+    "spelling typos autocorrect" : {
+      "comment" : "Extra search words for the Auto-Correction keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechtschreibung Tippfehler Autokorrektur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ortografía erratas autocorrector"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ortografía errores autocorrector"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "orthographe fautes correcteur"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "orthographe fautes correcteur"
+          }
+        }
+      }
+    },
+    "style rewrite tone casual" : {
+      "comment" : "Extra search words for the Vibes keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Stil umschreiben Ton locker"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "estilo reescribir tono informal"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "estilo reescribir tono informal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "style réécrire ton décontracté"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "style réécrire ton décontracté"
+          }
+        }
+      }
+    },
+    "words names spelling" : {
+      "comment" : "Extra search words for the Dictionary keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wörter Namen Schreibweise Rechtschreibung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "palabras nombres ortografía"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "palabras nombres ortografía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mots noms orthographe"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mots noms orthographe"
           }
         }
       }
@@ -2678,7 +5338,7 @@
       }
     },
     "Cancel" : {
-      "comment" : "Button that closes the Dictionary entry delete confirmation without deleting.\nButton that closes the Dictionary word sheet without saving.\nButton that closes the delete confirmation without deleting anything.\nButton that closes the download confirmation without downloading.",
+      "comment" : "Button on the Toolbar screen that stops replacing a keyboard toolbar button, leaving the toolbar unchanged.\nButton that closes the Dictionary entry delete confirmation without deleting.\nButton that closes the Dictionary word sheet without saving.\nButton that closes the delete confirmation without deleting anything.\nButton that closes the download confirmation without downloading.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4183,7 +6843,7 @@
       }
     },
     "Dictation" : {
-      "comment" : "Title of the dictation settings screen and of the Settings row that opens it.",
+      "comment" : "Name of a group of keyboard toolbar buttons in the Add a Button gallery: the buttons that change how dictation is written.\nTitle of the dictation settings screen and of the Settings row that opens it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4323,7 +6983,7 @@
       }
     },
     "Dictionary" : {
-      "comment" : "Name of the app's Dictionary tab, where the user manages custom words. Used as its screen title.",
+      "comment" : "Name of the app's Dictionary tab, where the user manages custom words. Used as its screen title.\nName of the keyboard toolbar button that opens the user's list of custom words, shown on the Toolbar screen and in the Add a Button gallery.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4498,7 +7158,7 @@
       }
     },
     "Done" : {
-      "comment" : "Button on the dictation language picker screen opened from Settings that confirms the choice.\nButton on the keyboard languages screen that saves the chosen languages.\nButton that closes the KeyVox Speak voices screen, and the button beside the Speak Voices heading that hides the Delete buttons again.",
+      "comment" : "Button on the dictation language picker screen opened from Settings that confirms the choice.\nButton on the keyboard languages screen that saves the chosen languages.\nButton that closes the Add a Button gallery of keyboard toolbar buttons.\nButton that closes the KeyVox Speak voices screen, and the button beside the Speak Voices heading that hides the Delete buttons again.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8899,41 +11559,6 @@
         }
       }
     },
-    "Left-Handed Layout" : {
-      "comment" : "Keyboard settings toggle that mirrors the keyboard's control buttons for left-hand use.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Linkshänder-Layout"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposición para zurdos"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposición para zurdos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposition pour gaucher"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disposition pour gaucher"
-          }
-        }
-      }
-    },
     "Let's go" : {
       "comment" : "Button on the onboarding welcome screen that starts setup.",
       "localizations" : {
@@ -9075,7 +11700,7 @@
       }
     },
     "Lists" : {
-      "comment" : "Style tab toggle that formats spoken numbered lists.",
+      "comment" : "Name of the keyboard toolbar button that turns automatic lists in dictation on or off, shown on the Toolbar screen and in the Add a Button gallery.\nStyle tab toggle that formats spoken numbered lists.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9560,41 +12185,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "L’accès au micro est requis pour lancer l’enregistrement."
-          }
-        }
-      }
-    },
-    "Mirror KeyVox controls for easier left-hand access." : {
-      "comment" : "Description under the Left-Handed Layout toggle.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Spiegelt die KeyVox-Bedienelemente für eine einfachere Bedienung mit der linken Hand."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Refleja los controles de KeyVox para usarlos más fácilmente con la mano izquierda."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Refleja los controles de KeyVox para usarlos más fácilmente con la mano izquierda."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inverse les commandes KeyVox pour faciliter l’utilisation de la main gauche."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Inverse les commandes KeyVox pour faciliter l’utilisation de la main gauche."
           }
         }
       }
@@ -10907,7 +13497,7 @@
       }
     },
     "Paragraphs" : {
-      "comment" : "Style tab toggle that starts new paragraphs after pauses.",
+      "comment" : "Name of the keyboard toolbar button that turns automatic paragraph breaks in dictation on or off, shown on the Toolbar screen and in the Add a Button gallery.\nStyle tab toggle that starts new paragraphs after pauses.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11921,7 +14511,7 @@
       }
     },
     "Reset" : {
-      "comment" : "Destructive button in the confirmation that clears the keyboard's learned words.",
+      "comment" : "Destructive button in the confirmation that clears the keyboard's learned words, and in the one that resets the keyboard toolbar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12516,7 +15106,7 @@
       }
     },
     "Settings" : {
-      "comment" : "Name of the app's Settings tab, used as its screen title.",
+      "comment" : "Name of the app's Settings tab, used as its screen title.\nName of the keyboard toolbar button that opens KeyVox settings, shown on the Toolbar screen.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13111,7 +15701,7 @@
       }
     },
     "Speak" : {
-      "comment" : "Main button on the Home tab Speak Copied Text card that starts reading the copied text aloud. This is a verb, not the KeyVox Speak brand name.",
+      "comment" : "Main button on the Home tab Speak Copied Text card that starts reading the copied text aloud. This is a verb, not the KeyVox Speak brand name.\nName of the keyboard toolbar button that reads copied text aloud, shown on the Toolbar screen and in the Add a Button gallery. Speak is a KeyVox feature name and stays in English.",
       "shouldTranslate" : false
     },
     "Speak Anywhere" : {

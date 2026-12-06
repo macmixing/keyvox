@@ -21,6 +21,8 @@ struct AppActionButton: View {
     var width: CGFloat? = nil
     var fillsWidth: Bool = false
     var size: Size = .regular
+    /// The button's least height, in place of its size's.
+    var height: CGFloat? = nil
     var fontSize: CGFloat = 14
     var isEnabled: Bool = true
     let action: () -> Void
@@ -34,7 +36,7 @@ struct AppActionButton: View {
                     minWidth: fillsWidth ? nil : (width ?? minWidth),
                     idealWidth: fillsWidth ? nil : width,
                     maxWidth: fillsWidth ? .infinity : width,
-                    minHeight: minHeight
+                    minHeight: height ?? minHeight
                 )
                 .background(backgroundColor)
                 .overlay {

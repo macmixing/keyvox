@@ -252,6 +252,9 @@ struct MainTabView: View {
             pocketTTSModelManager.deleteVoice(voice)
         case .learnedWords(let scope):
             KeyboardTypingMemoryReset.reset(scope)
+        case .keyboardToolbar:
+            // Confirmed on the Toolbar screen, which shows its own confirmation.
+            break
         }
     }
 

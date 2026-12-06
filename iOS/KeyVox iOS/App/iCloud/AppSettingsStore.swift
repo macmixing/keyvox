@@ -101,6 +101,10 @@ final class AppSettingsStore: ObservableObject {
                 store.refreshListFormattingFromDefaults()
             case KeyVoxIPCBridge.Notification.autoParagraphsChanged:
                 store.refreshAutoParagraphsFromDefaults()
+            case KeyVoxIPCBridge.Notification.autoCapitalizationChanged:
+                store.refreshAutoCapitalizationFromDefaults()
+            case KeyVoxIPCBridge.Notification.autoCorrectionChanged:
+                store.refreshAutoCorrectionFromDefaults()
             default:
                 break
             }
@@ -209,6 +213,18 @@ final class AppSettingsStore: ObservableObject {
     @Published var leftHandedKeyboardLayoutEnabled: Bool {
         didSet {
             defaults.set(leftHandedKeyboardLayoutEnabled, forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled)
+        }
+    }
+
+    /// Which buttons the keyboard's toolbar shows and where. The keyboard reads the same saved
+    /// layout, and iCloud syncs it across the user's devices. The starting layout is saved the first
+    /// time the app runs, so the number pad's hand setting never moves the toolbar afterward.
+    @Published var keyboardToolbarLayout: KeyboardToolbarLayout {
+        didSet {
+            defaults.set(
+                KeyboardToolbarLayoutStorage.rawValue(for: keyboardToolbarLayout),
+                forKey: UserDefaultsKeys.keyboardToolbarLayout
+            )
         }
     }
 
@@ -378,7 +394,13 @@ final class AppSettingsStore: ObservableObject {
         listFormattingEnabled = Self.resolvedListFormattingEnabled(from: defaults)
         capsLockEnabled = defaults.object(forKey: UserDefaultsKeys.capsLockEnabled) as? Bool ?? false
         keyboardHapticsEnabled = defaults.object(forKey: UserDefaultsKeys.keyboardHapticsEnabled) as? Bool ?? true
-        leftHandedKeyboardLayoutEnabled = defaults.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
+        let isLeftHandedNumberPad = defaults.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
+        leftHandedKeyboardLayoutEnabled = isLeftHandedNumberPad
+        let toolbarLayout = KeyboardToolbarLayoutStorage.layout(in: defaults, isLeftHanded: isLeftHandedNumberPad)
+        keyboardToolbarLayout = toolbarLayout
+        if defaults.string(forKey: UserDefaultsKeys.keyboardToolbarLayout) == nil {
+            defaults.set(KeyboardToolbarLayoutStorage.rawValue(for: toolbarLayout), forKey: UserDefaultsKeys.keyboardToolbarLayout)
+        }
         keyboardTypingLanguages = defaults.stringArray(forKey: UserDefaultsKeys.keyboardTypingLanguages) ?? []
         keyboardLetterLayouts = defaults.dictionary(forKey: UserDefaultsKeys.keyboardLetterLayouts) as? [String: String] ?? [:]
         keyboardTheme = KeyboardThemeID.resolved(rawValue: defaults.string(forKey: UserDefaultsKeys.keyboardTheme))
@@ -388,8 +410,8 @@ final class AppSettingsStore: ObservableObject {
             defaults.set(false, forKey: UserDefaultsKeys.compactKeysActive)
         }
         splitKeyboardEnabled = defaults.object(forKey: UserDefaultsKeys.splitKeyboardEnabled) as? Bool ?? true
-        autoCapitalizationEnabled = defaults.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
-        autoCorrectionEnabled = defaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
+        autoCapitalizationEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
+        autoCorrectionEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
         shiftCapsLockEnabled = defaults.object(forKey: UserDefaultsKeys.shiftCapsLockEnabled) as? Bool ?? true
         predictiveTextEnabled = defaults.object(forKey: UserDefaultsKeys.predictiveTextEnabled) as? Bool ?? true
         swipeTypingEnabled = defaults.object(forKey: UserDefaultsKeys.swipeTypingEnabled) as? Bool ?? true
@@ -483,6 +505,14 @@ final class AppSettingsStore: ObservableObject {
         defaults.object(forKey: UserDefaultsKeys.listFormattingEnabled) as? Bool ?? true
     }
 
+    nonisolated static func resolvedAutoCapitalizationEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.autoCapitalizationEnabled) as? Bool ?? true
+    }
+
+    nonisolated static func resolvedAutoCorrectionEnabled(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: UserDefaultsKeys.autoCorrectionEnabled) as? Bool ?? true
+    }
+
     func refreshSelectedVibeFromDefaults() {
         let style = Self.resolvedSelectedVibe(
             from: defaults,
@@ -504,6 +534,18 @@ final class AppSettingsStore: ObservableObject {
         autoParagraphsEnabled = isEnabled
     }
 
+    func refreshAutoCapitalizationFromDefaults() {
+        let isEnabled = Self.resolvedAutoCapitalizationEnabled(from: defaults)
+        guard autoCapitalizationEnabled != isEnabled else { return }
+        autoCapitalizationEnabled = isEnabled
+    }
+
+    func refreshAutoCorrectionFromDefaults() {
+        let isEnabled = Self.resolvedAutoCorrectionEnabled(from: defaults)
+        guard autoCorrectionEnabled != isEnabled else { return }
+        autoCorrectionEnabled = isEnabled
+    }
+
     private func registerKeyboardSettingObservers() {
         guard observesKeyboardSettingChanges == false else { return }
         observesKeyboardSettingChanges = true
@@ -513,6 +555,8 @@ final class AppSettingsStore: ObservableObject {
             KeyVoxIPCBridge.Notification.vibeSelectionChanged,
             KeyVoxIPCBridge.Notification.listFormattingChanged,
             KeyVoxIPCBridge.Notification.autoParagraphsChanged,
+            KeyVoxIPCBridge.Notification.autoCapitalizationChanged,
+            KeyVoxIPCBridge.Notification.autoCorrectionChanged,
         ].forEach { notificationName in
             CFNotificationCenterAddObserver(
                 center,
@@ -538,5 +582,10 @@ final class AppSettingsStore: ObservableObject {
     func applyCloudListFormattingEnabled(_ value: Bool) {
         guard listFormattingEnabled != value else { return }
         listFormattingEnabled = value
+    }
+
+    func applyCloudKeyboardToolbarLayout(_ value: KeyboardToolbarLayout) {
+        guard keyboardToolbarLayout != value else { return }
+        keyboardToolbarLayout = value
     }
 }

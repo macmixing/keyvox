@@ -40,8 +40,23 @@ final class KeyboardLogoBarView: UIControl {
         )
     }
 
+    var microphoneStyle: KeyboardToolbarMicrophoneStyle = .largeCircle {
+        didSet {
+            guard microphoneStyle != oldValue else { return }
+            updateSizeConstraintActivation()
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
+
     override var intrinsicContentSize: CGSize {
-        CGSize(width: Self.toolbarDiameter, height: Self.toolbarDiameter)
+        guard microphoneStyle == .largeCircle else {
+            return CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
+        }
+        return CGSize(
+            width: widthConstraint?.constant ?? Self.toolbarDiameter,
+            height: heightConstraint?.constant ?? Self.toolbarDiameter
+        )
     }
 
     func applyToolbarDiameter(_ diameter: CGFloat) {
@@ -111,8 +126,9 @@ final class KeyboardLogoBarView: UIControl {
     }
 
     private func observeAppearanceChanges() {
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _: UITraitCollection) in
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, KeyboardThemeTrait.self]) { (self: Self, _: UITraitCollection) in
             self.refreshMicrophoneImageForCurrentTraits()
+            self.updateLayerFrames()
         }
     }
 
@@ -165,7 +181,13 @@ final class KeyboardLogoBarView: UIControl {
     private func configureSizeConstraints() {
         widthConstraint = widthAnchor.constraint(equalToConstant: Self.toolbarDiameter)
         heightConstraint = heightAnchor.constraint(equalToConstant: Self.toolbarDiameter)
-        NSLayoutConstraint.activate([widthConstraint, heightConstraint].compactMap { $0 })
+        updateSizeConstraintActivation()
+    }
+
+    private func updateSizeConstraintActivation() {
+        let usesFixedDiameter = microphoneStyle == .largeCircle
+        widthConstraint?.isActive = usesFixedDiameter
+        heightConstraint?.isActive = usesFixedDiameter
     }
 
     private func configureLayers() {
@@ -483,26 +505,52 @@ final class KeyboardLogoBarView: UIControl {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
 
-        let diameter = min(bounds.width, bounds.height)
+        let minSide = min(bounds.width, bounds.height)
         // 52 is the design-size baseline for the logo proportions.
-        let scale = diameter / 52
-        let circleInset = (Metrics.ringLineWidth * scale) / 2
-        let circleRect = CGRect(
-            x: bounds.midX - diameter / 2,
-            y: bounds.midY - diameter / 2,
-            width: diameter,
-            height: diameter
-        ).insetBy(dx: circleInset, dy: circleInset)
-        let circlePath = UIBezierPath(ovalIn: circleRect).cgPath
+        let scale = minSide / 52
+        let ringLineWidth = Metrics.ringLineWidth * scale
+        let outlineInset = ringLineWidth / 2
+        let innerBorderLineWidth = max(0.9 * scale, 1 / (window?.screen.scale ?? UIScreen.main.scale))
+        let innerBorderInset = (ringLineWidth / 2) + (innerBorderLineWidth / 2)
+
+        let outerPath: CGPath
+        let innerBorderPath: CGPath
+        let transportPath: CGPath
+
+        if microphoneStyle == .square {
+            let shapeRect = bounds.insetBy(dx: outlineInset, dy: outlineInset)
+            let outerCornerRadius = max(KeyboardStyle.keyCornerRadius - outlineInset, 0)
+            let innerBorderRect = shapeRect.insetBy(dx: innerBorderInset, dy: innerBorderInset)
+            let innerCornerRadius = max(outerCornerRadius - innerBorderInset, 0)
+            outerPath = UIBezierPath(roundedRect: shapeRect, cornerRadius: outerCornerRadius).cgPath
+            innerBorderPath = UIBezierPath(roundedRect: innerBorderRect, cornerRadius: innerCornerRadius).cgPath
+            transportPath = Self.clockwiseRoundedRectPath(in: shapeRect, cornerRadius: outerCornerRadius).cgPath
+        } else {
+            let circleRect = CGRect(
+                x: bounds.midX - minSide / 2,
+                y: bounds.midY - minSide / 2,
+                width: minSide,
+                height: minSide
+            ).insetBy(dx: outlineInset, dy: outlineInset)
+            let innerBorderRect = circleRect.insetBy(dx: innerBorderInset, dy: innerBorderInset)
+            outerPath = UIBezierPath(ovalIn: circleRect).cgPath
+            innerBorderPath = UIBezierPath(ovalIn: innerBorderRect).cgPath
+            let radius = circleRect.width / 2
+            let arcCenter = CGPoint(x: circleRect.midX, y: circleRect.midY)
+            transportPath = UIBezierPath(
+                arcCenter: arcCenter,
+                radius: radius,
+                startAngle: -.pi / 2,
+                endAngle: (.pi * 3) / 2,
+                clockwise: true
+            ).cgPath
+        }
 
         let logoBackgroundColor = KeyboardStyle.microphoneBackgroundColor.resolvedColor(with: traitCollection)
 
-        backgroundLayer.path = circlePath
+        backgroundLayer.path = outerPath
         backgroundLayer.fillColor = logoBackgroundColor.cgColor
-        let innerBorderLineWidth = max(0.9 * scale, 1 / (window?.screen.scale ?? UIScreen.main.scale))
-        let innerBorderInset = ((Metrics.ringLineWidth * scale) / 2) + (innerBorderLineWidth / 2)
-        let innerBorderRect = circleRect.insetBy(dx: innerBorderInset, dy: innerBorderInset)
-        let innerBorderPath = UIBezierPath(ovalIn: innerBorderRect).cgPath
+
         let lightModeInnerBorderColor = KeyboardStyle.keyBorderColor
             .resolvedColor(with: traitCollection)
             .withAlphaComponent(0.42)
@@ -514,22 +562,13 @@ final class KeyboardLogoBarView: UIControl {
             : UIColor.clear.cgColor
         innerBorderLayer.lineWidth = innerBorderLineWidth
 
-        ringLayer.path = circlePath
+        ringLayer.path = outerPath
         ringLayer.fillColor = UIColor.clear.cgColor
         ringLayer.strokeColor = UIColor.systemYellow.withAlphaComponent(0.6).cgColor
-        ringLayer.lineWidth = Metrics.ringLineWidth * scale
+        ringLayer.lineWidth = ringLineWidth
 
-        let radius = circleRect.width / 2
-        let arcCenter = CGPoint(x: circleRect.midX, y: circleRect.midY)
-        let transportPath = UIBezierPath(
-            arcCenter: arcCenter,
-            radius: radius,
-            startAngle: -.pi / 2,
-            endAngle: (.pi * 3) / 2,
-            clockwise: true
-        ).cgPath
         transportProgressLayer.path = transportPath
-        transportProgressLayer.lineWidth = Metrics.ringLineWidth * scale
+        transportProgressLayer.lineWidth = ringLineWidth
         transportProgressLayer.strokeEnd = playbackProgress
         transportProgressLayer.isHidden = keyboardState.isTTSPlaybackActive == false
 
@@ -546,10 +585,10 @@ final class KeyboardLogoBarView: UIControl {
             let height = barHeight(for: index, scale: scale)
             let frame = pixelAligned(
                 CGRect(
-                x: startX + CGFloat(index) * (barWidth + barSpacing),
-                y: bounds.midY - height / 2,
-                width: barWidth,
-                height: height
+                    x: startX + CGFloat(index) * (barWidth + barSpacing),
+                    y: bounds.midY - height / 2,
+                    width: barWidth,
+                    height: height
                 )
             )
             barLayer.frame = frame
@@ -559,6 +598,49 @@ final class KeyboardLogoBarView: UIControl {
                 cornerRadius: barLayer.cornerRadius
             ).cgPath
         }
+    }
+
+    /// Traces a rounded rectangle clockwise starting at top center (12 o'clock) so speaking
+    /// progress sweeps around the outline in the same direction and from the same start point as
+    /// the circular styles.
+    private static func clockwiseRoundedRectPath(in rect: CGRect, cornerRadius: CGFloat) -> UIBezierPath {
+        let radius = min(max(cornerRadius, 0), rect.width / 2, rect.height / 2)
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - radius, y: rect.minY))
+        path.addArc(
+            withCenter: CGPoint(x: rect.maxX - radius, y: rect.minY + radius),
+            radius: radius,
+            startAngle: -.pi / 2,
+            endAngle: 0,
+            clockwise: true
+        )
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - radius))
+        path.addArc(
+            withCenter: CGPoint(x: rect.maxX - radius, y: rect.maxY - radius),
+            radius: radius,
+            startAngle: 0,
+            endAngle: .pi / 2,
+            clockwise: true
+        )
+        path.addLine(to: CGPoint(x: rect.minX + radius, y: rect.maxY))
+        path.addArc(
+            withCenter: CGPoint(x: rect.minX + radius, y: rect.maxY - radius),
+            radius: radius,
+            startAngle: .pi / 2,
+            endAngle: .pi,
+            clockwise: true
+        )
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + radius))
+        path.addArc(
+            withCenter: CGPoint(x: rect.minX + radius, y: rect.minY + radius),
+            radius: radius,
+            startAngle: .pi,
+            endAngle: (.pi * 3) / 2,
+            clockwise: true
+        )
+        path.close()
+        return path
     }
 
     private func updateMicrophoneImageIfNeeded(for size: CGSize) {
