@@ -14,6 +14,7 @@ final class AppServiceRegistry {
 
     let dictionaryStore: DictionaryStore
     let settingsStore: AppSettingsStore
+    let speakReaderLookStore: SpeakReaderLookStore
     let onboardingStore: OnboardingStore
     let dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     let weeklyWordStatsStore: WeeklyWordStatsStore
@@ -42,6 +43,8 @@ final class AppServiceRegistry {
     let weeklyWordStatsCloudSync: WeeklyWordStatsCloudSync
     let sessionLiveActivityCoordinator: KeyVoxSessionLiveActivityCoordinator
     let shortcutDictationCoordinator: ShortcutDictationCoordinator
+    let shortcutSpeakCoordinator: ShortcutSpeakCoordinator
+    let speakAnywhereSetupPresence: SpeakAnywhereSetupPresence
     let appUpdateCoordinator: AppUpdateCoordinator
     let hingePresence: AppHingePresence
     let promotionCenter: PromotionCenter
@@ -92,9 +95,14 @@ final class AppServiceRegistry {
             defaults: settingsDefaults,
             bypassFreeSpeakLimit: runtimeFlags.bypassTTSFreeSpeakLimit
         )
+        weak var pocketTTSModelManagerReference: PocketTTSModelManager?
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(
             defaults: settingsDefaults,
-            forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro
+            forcePresentation: runtimeFlags.forceKeyVoxSpeakIntro,
+            forceFasterPresentation: runtimeFlags.forceKeyVoxSpeakFasterIntro,
+            isSharedModelInstalled: {
+                pocketTTSModelManagerReference?.isSharedModelReady() ?? false
+            }
         )
         var settingsStoreReference: AppSettingsStore?
         let keyVoxVibesPurchaseController = KeyVoxVibesPurchaseController(
@@ -287,7 +295,18 @@ final class AppServiceRegistry {
         let ttsSystemPlaybackController = TTSSystemPlaybackController()
         let ttsEngine = PocketTTSEngine(
             fileManager: fileManager,
-            linguisticAnalyzer: linguisticAnalyzer
+            linguisticAnalyzer: linguisticAnalyzer,
+            runtimeFactory: { assetLayout in
+                FallbackPocketTTSEngineRuntime(
+                    primary: SpeakAUPocketTTSRuntime(assetLayout: assetLayout),
+                    makeFallback: {
+                        InProcessPocketTTSEngineRuntime(
+                            assetLayout: assetLayout,
+                            linguisticAnalyzer: linguisticAnalyzer
+                        )
+                    }
+                )
+            }
         )
         let pocketTTSBackgroundDownloadJobStore = PocketTTSBackgroundDownloadJobStore(
             fileManager: fileManager,
@@ -304,6 +323,7 @@ final class AppServiceRegistry {
             fileManager: fileManager,
             backgroundDownloadCoordinator: pocketTTSBackgroundDownloadCoordinator
         )
+        pocketTTSModelManagerReference = pocketTTSModelManager
         let ttsManager = TTSManager(
             settingsStore: settingsStore,
             appHaptics: appHaptics,
@@ -335,15 +355,19 @@ final class AppServiceRegistry {
                 await localRewriteInferenceService?.unload()
             }
         }
+        let speakAnywhereSetupPresence = SpeakAnywhereSetupPresence()
         let audioModeCoordinator = AudioModeCoordinator(
             transcriptionManager: transcriptionManager,
             ttsManager: ttsManager,
             appTabRouter: appTabRouter,
-            ttsPurchaseGate: ttsPurchaseController
+            ttsPurchaseGate: ttsPurchaseController,
+            isSpeakAnywhereSetupShowing: { speakAnywhereSetupPresence.isShowing }
         )
         ttsManagerRef = ttsManager
+        let speakReaderLookStore = SpeakReaderLookStore(defaults: settingsDefaults)
         let iCloudSyncCoordinator = CloudSyncCoordinator(
             settingsStore: settingsStore,
+            speakReaderLookStore: speakReaderLookStore,
             dictionaryStore: dictionaryStore,
             defaults: settingsDefaults,
             hasExistingLocalInstallation: !onboardingStore.hasResolvedPersistentState
@@ -368,6 +392,30 @@ final class AppServiceRegistry {
         let shortcutDictationCoordinator = ShortcutDictationCoordinator(
             sessionController: transcriptionManager,
             liveActivityCoordinator: sessionLiveActivityCoordinator
+        )
+        let shortcutSpeakCoordinator = ShortcutSpeakCoordinator(
+            canStartNewSpeak: { ttsPurchaseController.canStartNewTTSSpeak },
+            isStartingCommand: { audioModeCoordinator.isTransitioning },
+            voiceID: { ttsManager.effectiveVoiceProvider().rawValue },
+            startSpeaking: { request in
+                KeyVoxIPCBridge.writeTTSRequest(request)
+                audioModeCoordinator.handleStartTTSFromPendingRequest(origin: .speakAnywhereAction)
+            },
+            handOffToApp: { request in
+                if let request {
+                    KeyVoxIPCBridge.writeTTSRequest(request)
+                }
+                KeyVoxIPCBridge.writePendingURLRoute(KeyVoxSpeakShortcutIntent.launchURL.absoluteString)
+            },
+            playback: {
+                ShortcutSpeakPlayback(
+                    activeRequestID: ttsManager.activeRequest?.id,
+                    activeRequestText: ttsManager.activeRequest?.trimmedText,
+                    activeRequestVoiceID: ttsManager.activeRequest?.voiceID,
+                    state: ttsManager.state,
+                    errorMessage: ttsManager.lastErrorMessage
+                )
+            }
         )
         let appUpdateCoordinator = AppUpdateCoordinator(defaults: settingsDefaults)
         let hingePresence = AppHingePresence()
@@ -436,6 +484,7 @@ final class AppServiceRegistry {
 
         self.dictionaryStore = dictionaryStore
         self.settingsStore = settingsStore
+        self.speakReaderLookStore = speakReaderLookStore
         self.onboardingStore = onboardingStore
         self.dictationShortcutSetupIntroController = dictationShortcutSetupIntroController
         self.weeklyWordStatsStore = weeklyWordStatsStore
@@ -464,12 +513,13 @@ final class AppServiceRegistry {
         self.weeklyWordStatsCloudSync = weeklyWordStatsCloudSync
         self.sessionLiveActivityCoordinator = sessionLiveActivityCoordinator
         self.shortcutDictationCoordinator = shortcutDictationCoordinator
+        self.shortcutSpeakCoordinator = shortcutSpeakCoordinator
+        self.speakAnywhereSetupPresence = speakAnywhereSetupPresence
         self.appUpdateCoordinator = appUpdateCoordinator
         self.hingePresence = hingePresence
         self.promotionCenter = promotionCenter
         self.urlRouter = KeyVoxURLRouter(
             transcriptionManager: transcriptionManager,
-            ttsManager: ttsManager,
             audioModeCoordinator: audioModeCoordinator,
             appTabRouter: appTabRouter,
             vibesPurchaseController: keyVoxVibesPurchaseController,

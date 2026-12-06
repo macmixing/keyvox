@@ -3,8 +3,8 @@ import Foundation
 public struct ListPatternDetector {
     private let markerParser = ListPatternMarkerParser()
     private let runSelector = ListPatternRunSelector()
-    private let trailingSplitter = ListPatternTrailingSplitter()
-    private let stylizedCapitalizationPreserver = StylizedCapitalizationPreserver()
+    private let connectorTrimmer = ListItemConnectorTrimmer()
+    private let capitalizer = ListTextCapitalizer()
 
     public init() {}
 
@@ -30,7 +30,6 @@ public struct ListPatternDetector {
         let nsText = text as NSString
         let firstMarkerStart = bestRun[0].labelStart
         var items: [DetectedListItem] = []
-        var trailingText = ""
 
         for index in 0..<bestRun.count {
             let marker = bestRun[index]
@@ -52,25 +51,11 @@ public struct ListPatternDetector {
                 #endif
                 return nil
             }
-            let content: String
-            if index == bestRun.count - 1 {
-                let split = trailingSplitter.splitLastItemAndTrailing(rawContent, languageCode: languageCode)
-                guard let cleanedItem = sanitizeItemContent(split.itemText) else {
-                    #if DEBUG
-                    logDetector("reject reason=last_item_sanitize_failed item=\(debugTextSummary(split.itemText))")
-                    #endif
-                    return nil
-                }
-                content = cleanedItem
-                trailingText = split.trailingText
-            } else {
-                guard let cleanedItem = sanitizeItemContent(rawContent) else {
-                    #if DEBUG
-                    logDetector("reject reason=item_sanitize_failed item=\(debugTextSummary(rawContent))")
-                    #endif
-                    return nil
-                }
-                content = cleanedItem
+            guard let content = sanitizeItemContent(rawContent, languageCode: languageCode) else {
+                #if DEBUG
+                logDetector("reject reason=item_sanitize_failed item=\(debugTextSummary(rawContent))")
+                #endif
+                return nil
             }
             items.append(DetectedListItem(spokenIndex: marker.number, content: content))
         }
@@ -91,39 +76,26 @@ public struct ListPatternDetector {
             .joined(separator: ",")
         logDetector(
             "accept leading=\(debugTextSummary(leadingText)) " +
-            "items=[\(itemSummary)] " +
-            "trailing=\(debugTextSummary(trailingText))"
+            "items=[\(itemSummary)]"
         )
         #endif
 
-        return DetectedList(leadingText: leadingText, items: items, trailingText: trailingText)
+        return DetectedList(leadingText: leadingText, items: items)
     }
 
-    private func sanitizeItemContent(_ raw: String) -> String? {
+    private func sanitizeItemContent(_ raw: String, languageCode: String?) -> String? {
         var cleaned = raw
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        cleaned = cleaned
-            .replacingOccurrences(of: "^(?i)(and|then|next)\\b[\\s,:-]*", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "(?i)[\\s,:-]*(and|then|next)$", with: "", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        cleaned = connectorTrimmer.trimmingConnectors(from: cleaned, languageCode: languageCode)
 
         cleaned = normalizeTerminalPunctuation(in: cleaned)
 
         guard cleaned.count >= 2 else { return nil }
         guard cleaned.rangeOfCharacter(from: .letters) != nil else { return nil }
 
-        if let normalizedDomainItem = WebsiteNormalizer.normalizeLeadingDomainTokenCasing(in: cleaned) {
-            return normalizedDomainItem
-        }
-
-        let firstToken = cleaned.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
-        if stylizedCapitalizationPreserver.preservesExistingCasing(in: firstToken) {
-            return cleaned
-        }
-
-        return capitalizeFirstLetter(in: cleaned)
+        return capitalizer.capitalizingStart(of: cleaned)
     }
 
     private func normalizeTerminalPunctuation(in text: String) -> String {
@@ -150,13 +122,6 @@ public struct ListPatternDetector {
 
     private func wordCount(in text: String) -> Int {
         text.split(whereSeparator: \.isWhitespace).count
-    }
-
-    private func capitalizeFirstLetter(in text: String) -> String {
-        guard let firstLetter = text.firstIndex(where: { $0.isLetter }) else { return text }
-        var capitalized = text
-        capitalized.replaceSubrange(firstLetter...firstLetter, with: String(text[firstLetter]).uppercased())
-        return capitalized
     }
 
     private func hasCredibleUndelimitedIntermediateItemContent(_ raw: String) -> Bool {

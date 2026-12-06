@@ -92,10 +92,6 @@ KeyVox Speak is available from multiple places on iOS:
 - **Share to Speak**: Share text, URLs, or images with text from any app
 - **Shortcuts & Actions**: Map to Action Button or Control Center for quick access
 
-### Fast Mode
-
-Fast Mode starts speaking ~50% faster. Toggle Fast Mode in the toolbar when you need quicker playback and don't mind hanging out inside the app longer.
-
 ### Free to Start
 
 KeyVox Speak is free to try with 2 speaks per day. Install the Theo voice (~19 MB) and start speaking right away. You can download up to 8 total voices in Settings.
@@ -250,6 +246,6 @@ Thanks to [Johan Thorell](https://x.com/johanthorell) and [Thomas Paulmann](http
 
 KeyVox uses a dual-license model:
 
-- Source code is MIT-licensed.
-- Branding and specified visual assets remain proprietary.
-- Bundled third-party components/data/fonts remain under their original licenses.
+- Source code is MIT-licensed ([`LICENSE.md`](LICENSE.md)).
+- Branding, specified visual assets, and the Vibes model adapters remain proprietary ([`TRADEMARK.md`](TRADEMARK.md)).
+- Bundled third-party components/data/fonts remain under their original licenses ([`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).

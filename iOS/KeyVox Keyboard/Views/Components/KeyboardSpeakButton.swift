@@ -2,23 +2,26 @@ import Foundation
 import UIKit
 
 final class KeyboardSpeakButton: UIControl {
-    private static let symbolPointSize: CGFloat = 18
+    /// The Speak mark's square, about the size of the speaker symbol the key showed before.
+    private static let iconSize: CGFloat = 22
 
     /// How much the icon shrinks from its usual size, below 1 under Display Zoom.
     var symbolScale: CGFloat = 1 {
         didSet {
             guard symbolScale != oldValue else { return }
+            updateIconSize()
             updateVisualState(animated: false)
         }
     }
 
-    private var symbolConfiguration: UIImage.SymbolConfiguration {
-        UIImage.SymbolConfiguration(pointSize: Self.symbolPointSize * symbolScale, weight: .regular)
-    }
-
     private let backgroundView = UIView()
     private let tintOverlay = UIView()
+    private let iconBaseImage = UIImage(named: "speak-mark")
     private let imageView = UIImageView()
+    private lazy var imageWidthConstraint = imageView.widthAnchor.constraint(equalToConstant: Self.iconSize)
+    private lazy var imageHeightConstraint = imageView.heightAnchor.constraint(equalToConstant: Self.iconSize)
+    private var lastRasterizedIconPixelSize = CGSize.zero
+    private var lastRasterizedIconColor: UIColor?
     private lazy var borderRenderer = KeyboardRoundedBorderRenderer(containerView: backgroundView)
 
     var isTrackpadModeActive = false {
@@ -55,6 +58,7 @@ final class KeyboardSpeakButton: UIControl {
         super.layoutSubviews()
         updateBorderPath()
         updateShadowPath()
+        updateIconImageIfNeeded(for: currentForegroundColor())
     }
 
     override var isHighlighted: Bool {
@@ -107,11 +111,14 @@ final class KeyboardSpeakButton: UIControl {
 
             imageView.centerXAnchor.constraint(equalTo: centerXAnchor),
             imageView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            imageWidthConstraint,
+            imageHeightConstraint,
         ])
     }
 
     private func observeBorderAppearanceChanges() {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, KeyboardThemeTrait.self]) { (self: Self, _: UITraitCollection) in
+            self.resetIconImageCache()
             self.updateVisualState(animated: false)
         }
     }
@@ -130,12 +137,8 @@ final class KeyboardSpeakButton: UIControl {
             self.backgroundView.layer.shadowOpacity = shadow.opacity
             self.backgroundView.layer.shadowRadius = shadow.radius
             self.backgroundView.layer.shadowOffset = shadow.offset
-            self.imageView.tintColor = colors.foreground
+            self.updateIconImageIfNeeded(for: colors.foreground)
             self.imageView.alpha = self.isTrackpadModeActive ? 0 : 1
-            self.imageView.image = UIImage(
-                systemName: "speaker.wave.2.fill",
-                withConfiguration: self.symbolConfiguration
-            )
         }
 
         if animated {
@@ -145,6 +148,52 @@ final class KeyboardSpeakButton: UIControl {
         } else {
             applyState()
         }
+    }
+
+    private func updateIconSize() {
+        imageWidthConstraint.constant = Self.iconSize * symbolScale
+        imageHeightConstraint.constant = Self.iconSize * symbolScale
+        setNeedsLayout()
+    }
+
+    private func currentForegroundColor() -> UIColor {
+        colorsForState(isPressed: isSpeaking || isHighlighted, isEnabled: isEnabled).foreground
+    }
+
+    private func resetIconImageCache() {
+        lastRasterizedIconPixelSize = .zero
+        lastRasterizedIconColor = nil
+    }
+
+    private func updateIconImageIfNeeded(for tintColor: UIColor) {
+        let size = imageView.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        guard let iconBaseImage else { return }
+
+        let scale = window?.screen.scale ?? UIScreen.main.scale
+        let pixelSize = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        let resolvedTintColor = tintColor.resolvedColor(with: traitCollection)
+        guard pixelSize != lastRasterizedIconPixelSize ||
+                lastRasterizedIconColor?.isEqual(resolvedTintColor) != true else {
+            return
+        }
+
+        // Rasterize the PDF mark before display; live template-vector tinting has crashed
+        // the keyboard extension's image pipeline on some devices.
+        let rendererFormat = UIGraphicsImageRendererFormat(for: traitCollection)
+        rendererFormat.opaque = false
+        rendererFormat.scale = scale
+
+        let rasterizedImage = UIGraphicsImageRenderer(size: size, format: rendererFormat).image { _ in
+            let rect = CGRect(origin: .zero, size: size)
+            iconBaseImage.withRenderingMode(.alwaysOriginal).draw(in: rect)
+            resolvedTintColor.setFill()
+            UIRectFillUsingBlendMode(rect, .sourceIn)
+        }
+
+        lastRasterizedIconPixelSize = pixelSize
+        lastRasterizedIconColor = resolvedTintColor
+        imageView.image = rasterizedImage.withRenderingMode(.alwaysOriginal)
     }
 
     /// Gives the shadow the key's rounded shape, so it is not worked out from the key's

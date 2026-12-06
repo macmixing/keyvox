@@ -208,9 +208,7 @@ extension TranscriptionPostProcessorTests {
             I have a couple of email addresses. Let me give them to you:
 
             1. dom@example.com
-            2. kathy@example.com
-
-            You can reach out to me anytime next week. That would be fine.
+            2. kathy@example.com You can reach out to me anytime next week. That would be fine.
             """
         )
     }
@@ -241,9 +239,7 @@ extension TranscriptionPostProcessorTests {
             I have a couple of email addresses. Let me give them to you:
 
             1. dom@example.com
-            2. kathy@example.com
-
-            You can reach me anytime. That would be fine.
+            2. kathy@example.com You can reach me anytime. That would be fine.
             """
         )
     }
@@ -273,9 +269,7 @@ extension TranscriptionPostProcessorTests {
             I have a couple of email addresses. Let me give them to you:
 
             1. dom@example.com
-            2. kathy@example.com
-
-            You can reach me anytime. That would be fine.
+            2. kathy@example.com You can reach me anytime. That would be fine.
             """
         )
     }
@@ -305,9 +299,7 @@ extension TranscriptionPostProcessorTests {
             I have a couple of email addresses, let me give them to you:
 
             1. dom@example.com
-            2. kathy@example.com
-
-            You can reach out to me anytime, that would be fine.
+            2. kathy@example.com You can reach out to me anytime, that would be fine.
             """
         )
     }
@@ -330,9 +322,7 @@ extension TranscriptionPostProcessorTests {
             I forgot to give you my email addresses. What are they? Oh yeah:
 
             1. dom@example.com
-            2. kathy@example.com
-
-            Be sure to hit me up next week around Thursday.
+            2. kathy@example.com. Be sure to hit me up next week around Thursday.
             """
         )
     }
@@ -355,9 +345,7 @@ extension TranscriptionPostProcessorTests {
             Okay, so I wanted to talk to you about a couple of things and make sure that we were on the same page because I know you talked to someone the other day and he told me that you wanted to send me an email. So if you do, here's how you can reach me. I have a play if you know, there's a couple of places you could reach me at:
 
             1. dom@example.net
-            2. kathy@example.com
-
-            You can reach out anytime next week, maybe around 4:15 PM I don't know, in New York, something like that. Just let me know.
+            2. kathy@example.com. You can reach out anytime next week, maybe around 4:15 PM I don't know, in New York, something like that. Just let me know.
             """
         )
     }
@@ -391,111 +379,9 @@ extension TranscriptionPostProcessorTests {
             And don't forget that I have an email address, both of them actually:
 
             1. dom@example.net
-            2. contact@sample.org
-
-            You can reach out to me like next Thursday, maybe 2:30 PM if that works good for you.
+            2. contact@sample.org You can reach out to me like next Thursday, maybe 2:30 PM if that works good for you.
             """
         )
-    }
-    func testSplitsTrailingSentenceAfterLiteralEmailListItemWithoutPunctuation() async {
-        let processor = TranscriptionPostProcessor()
-        let entries = [
-            DictionaryEntry(phrase: "dom@example.com"),
-            DictionaryEntry(phrase: "kathy@example.com"),
-        ]
-
-        let output = processor.process(
-            """
-            I forgot to give you my email addresses. What are they? Oh yeah:
-
-            1. dom@example.com
-            2. kathy@example.com Be sure to hit me up next week around Thursday
-            """,
-            dictionaryEntries: entries,
-            renderMode: .multiline
-        )
-
-        XCTAssertEqual(
-            output,
-            """
-            I forgot to give you my email addresses. What are they? Oh yeah:
-
-            1. dom@example.com
-            2. kathy@example.com
-
-            Be sure to hit me up next week around Thursday
-            """
-        )
-    }
-    func testSplitsTrailingSentenceAfterLiteralEmailListItemWithCommaContinuation() async {
-        let processor = TranscriptionPostProcessor()
-        let entries = [
-            DictionaryEntry(phrase: "dom@example.com"),
-            DictionaryEntry(phrase: "kathy@example.com"),
-            DictionaryEntry(phrase: "anthony@example.com"),
-        ]
-
-        let output = processor.process(
-            """
-            I need to give you some email addresses so you can reach out to me at a later time:
-
-            1. dom@example.com
-            2. kathy@example.com
-            3. anthony@example.com, be sure to reach out to me next week.
-            """,
-            dictionaryEntries: entries,
-            renderMode: .multiline
-        )
-
-        XCTAssertEqual(
-            output,
-            """
-            I need to give you some email addresses so you can reach out to me at a later time:
-
-            1. dom@example.com
-            2. kathy@example.com
-            3. anthony@example.com
-
-            Be sure to reach out to me next week.
-            """
-        )
-    }
-    func testEmailListTrailingSplitWithDictionaryNoiseDeterministic() async {
-        let processor = TranscriptionPostProcessor()
-        let firstEmail = "dom@example.com"
-        let secondEmail = "kathy@example.com"
-        let entries = [
-            DictionaryEntry(phrase: firstEmail),
-            DictionaryEntry(phrase: secondEmail),
-            DictionaryEntry(phrase: "anthony@example.com"),
-            DictionaryEntry(phrase: "contact@example.org"),
-            DictionaryEntry(phrase: "support@example.com"),
-            DictionaryEntry(phrase: "NorthBridge Systems"),
-            DictionaryEntry(phrase: "ClearPath Labs"),
-            DictionaryEntry(phrase: "SummitField Cloud"),
-        ]
-
-        let output = processor.process(
-            """
-            I forgot to give you my email addresses. What are they? Oh yeah:
-
-            1. \(firstEmail)
-            2. \(secondEmail) Be sure to hit me up next week around Thursday
-            """,
-            dictionaryEntries: entries,
-            renderMode: .multiline
-        )
-
-        let expected = """
-        I forgot to give you my email addresses. What are they? Oh yeah:
-
-        1. \(firstEmail)
-        2. \(secondEmail)
-
-        Be sure to hit me up next week around Thursday
-        """
-
-        XCTAssertEqual(output, expected)
     }
     func testAddsSpacingAndCapitalizationAfterCollapsedEmailSentenceBoundary() async {
         let processor = TranscriptionPostProcessor()

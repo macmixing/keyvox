@@ -11,7 +11,7 @@ extern "C" {
 
 enum {
     KVPK_MAX_SUGGESTIONS = 8,
-    KVPK_MAX_TWO_WORD_SUGGESTIONS = 16,
+    KVPK_MAX_TWO_WORD_SUGGESTIONS = 32,
     KVPK_MAX_WORD_BYTES = 128,
 };
 
@@ -40,7 +40,8 @@ typedef struct KVPKPredictionResult {
     int32_t count;
     KVPKSuggestion suggestions[KVPK_MAX_SUGGESTIONS];
     /// Correction mode only: readings of the typed letters as two words whose space was
-    /// missed, in the search's order.
+    /// missed, in the search's order, then, when the host gave the space bars, the readings
+    /// that put the space where a letter was tapped beside one.
     int32_t twoWordCount;
     KVPKSuggestion twoWordSuggestions[KVPK_MAX_TWO_WORD_SUGGESTIONS];
     double automaticCorrectionProbability;
@@ -81,6 +82,7 @@ void KVPKEngineDestroy(KVPKEngineRef engine);
 
 bool KVPKEngineUpdateGeometry(
     KVPKEngineRef engine,
+    /// The letter keys, and any space bars with the space as their code point.
     const KVPKKeyGeometry *keys,
     int32_t keyCount,
     int32_t keyboardWidth,

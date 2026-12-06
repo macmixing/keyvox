@@ -135,7 +135,7 @@ final class DictationPipelineSmokeTests: XCTestCase {
     func testDictationPipelineSmokeComposedFeaturesParagraphListCustomWords() async throws {
         let initialSnapshot: PasteClipboardSnapshot.Snapshot = [[.string: Data("before".utf8)]]
         let input = "project notes one cue board design two cue board review\n\nand we should meet at 415 pm"
-        let expected = "Project notes:\n\n1. Cueboard design\n2. Cueboard review\n\nAnd we should meet at 4:15 PM."
+        let expected = "Project notes:\n\n1. Cueboard design\n2. Cueboard review and we should meet at 4:15 PM."
         let dictionaryEntries = [DictionaryEntry(phrase: "Cueboard")]
 
         let transcription = StubTranscriptionProvider(result: input)
@@ -302,9 +302,7 @@ final class DictationPipelineSmokeTests: XCTestCase {
         PROJECT NOTES:
 
         1. CUEBOARD
-        2. CUEBOARD AT 4:15 PM
-
-        VISIT WWW.KEYVOX.APP AND EMAIL DOM@EXAMPLE.COM
+        2. CUEBOARD AT 4:15 PM VISIT WWW.KEYVOX.APP AND EMAIL DOM@EXAMPLE.COM
         """
 
         XCTAssertFalse(result.wasLikelyNoSpeech)

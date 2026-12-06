@@ -4,7 +4,6 @@ import Foundation
 final class KeyVoxURLRouter {
     private let audioModeCoordinator: AudioModeCoordinator
     private let transcriptionManager: TranscriptionManager
-    private let ttsManager: TTSManager
     private let appTabRouter: AppTabRouter
     private let vibesPurchaseController: KeyVoxVibesPurchaseController
     private let keyVoxSpeakIntroController: KeyVoxSpeakIntroController
@@ -12,7 +11,6 @@ final class KeyVoxURLRouter {
 
     init(
         transcriptionManager: TranscriptionManager,
-        ttsManager: TTSManager,
         audioModeCoordinator: AudioModeCoordinator,
         appTabRouter: AppTabRouter,
         vibesPurchaseController: KeyVoxVibesPurchaseController,
@@ -21,11 +19,19 @@ final class KeyVoxURLRouter {
     ) {
         self.audioModeCoordinator = audioModeCoordinator
         self.transcriptionManager = transcriptionManager
-        self.ttsManager = ttsManager
         self.appTabRouter = appTabRouter
         self.vibesPurchaseController = vibesPurchaseController
         self.keyVoxSpeakIntroController = keyVoxSpeakIntroController
         self.hasInstalledSpeakAssets = hasInstalledSpeakAssets
+    }
+
+    private func startTTS(origin: AudioModeCoordinator.SpeakStartOrigin) {
+        if let request = KeyVoxIPCBridge.readTTSRequest(),
+           request.trimmedText.isEmpty == false {
+            audioModeCoordinator.handleStartTTSFromPendingRequest(origin: origin)
+        } else {
+            audioModeCoordinator.handleSpeakClipboardFromApp(origin: origin)
+        }
     }
 
     func route(for url: URL) -> KeyVoxURLRoute? {
@@ -39,15 +45,9 @@ final class KeyVoxURLRouter {
         case .stopRecording:
             transcriptionManager.handleStopRecordingCommand()
         case .startTTS:
-            if let request = KeyVoxIPCBridge.readTTSRequest(),
-               request.trimmedText.isEmpty == false {
-                audioModeCoordinator.handleStartTTSFromPendingRequest(
-                    showPreparationView: request.sourceSurface == .keyboard && shouldPresentReturnToHost
-                )
-            } else {
-                ttsManager.dismissPlaybackPreparationView()
-                audioModeCoordinator.handleSpeakClipboardFromApp()
-            }
+            startTTS(origin: .other)
+        case .startSpeakAnywhere:
+            startTTS(origin: .speakAnywhereAction)
         case .openSpeakSetup:
             keyVoxSpeakIntroController.presentHelp(hasInstalledSpeakAssets: hasInstalledSpeakAssets())
         case .openDictionary:

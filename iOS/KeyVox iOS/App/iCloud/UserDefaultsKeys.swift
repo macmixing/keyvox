@@ -14,7 +14,12 @@ nonisolated enum UserDefaultsKeys {
     /// Whether the keyboard is split where it may split, as the user last spread or pinched its
     /// keys, written by the keyboard.
     static let splitKeyboardActive = "KeyVox.SplitKeyboardActive"
+    /// Whether the split keyboard's number pad sits at the left edge. The toolbar's starting layout
+    /// also reads it, once (`KeyboardToolbarLayout.starting(isLeftHanded:)`).
     static let leftHandedKeyboardLayoutEnabled = "KeyVox.LeftHandedKeyboardLayoutEnabled"
+    /// Which buttons the keyboard's toolbar shows and where, as `KeyboardToolbarLayoutStorage`
+    /// saves it.
+    static let keyboardToolbarLayout = "KeyVox.KeyboardToolbarLayout"
     static let autoCapitalizationEnabled = "KeyVox.AutoCapitalizationEnabled"
     static let autoCorrectionEnabled = "KeyVox.AutoCorrectionEnabled"
     static let shiftCapsLockEnabled = "KeyVox.ShiftCapsLockEnabled"
@@ -45,7 +50,6 @@ nonisolated enum UserDefaultsKeys {
     static let sessionDisableTiming = "KeyVox.SessionDisableTiming"
     static let speakTimeoutTiming = "KeyVox.SpeakTimeoutTiming"
     static let ttsVoice = "KeyVox.TTSVoice"
-    static let fastPlaybackModeEnabled = "KeyVox.FastPlaybackModeEnabled"
     static let selectedVibe = "KeyVox.SelectedVibe"
 
     enum App {
@@ -56,6 +60,13 @@ nonisolated enum UserDefaultsKeys {
         static let cachedAppUpdateUrgency = "KeyVox.App.CachedAppUpdateUrgency"
         static let lastAppUpdateCheckTime = "KeyVox.App.LastAppUpdateCheckTime"
         static let isTTSTranscriptExpanded = "KeyVox.App.IsTTSTranscriptExpanded"
+        /// The look the user chose for the full-screen Speak reader: text size, theme, font, line
+        /// spacing, and whether its dock shows, which `SpeakReaderLookStore` owns.
+        static let speakReaderTextSize = "KeyVox.App.SpeakReaderTextSize"
+        static let speakReaderTheme = "KeyVox.App.SpeakReaderTheme"
+        static let speakReaderFont = "KeyVox.App.SpeakReaderFont"
+        static let speakReaderLineSpacing = "KeyVox.App.SpeakReaderLineSpacing"
+        static let speakReaderDockVisibility = "KeyVox.App.SpeakReaderDockVisibility"
         static let isTTSUnlocked = "KeyVox.App.IsTTSUnlocked"
         static let ttsFreeSpeakUsageDayStart = "KeyVox.App.TTSFreeSpeakUsageDayStart"
         static let ttsFreeSpeakUsageCount = "KeyVox.App.TTSFreeSpeakUsageCount"
@@ -73,9 +84,14 @@ nonisolated enum UserDefaultsKeys {
         static let hasPendingKeyboardLanguageSetup = "KeyVox.App.HasPendingKeyboardLanguageSetup"
         static let hasSeenDictationShortcutSetup = "KeyVox.App.HasSeenDictationShortcutSetup"
         static let dismissedDictationModelUpdatePromptID = "KeyVox.App.DismissedDictationModelUpdatePromptID"
+        /// Whether the user has ever removed a button from the keyboard's toolbar.
+        static let hasRemovedKeyboardToolbarButton = "KeyVox.App.HasRemovedKeyboardToolbarButton"
+        /// The keyboard toolbar buttons this device has shown as new (`KeyboardToolbarNewButtons`).
+        static let shownNewKeyboardToolbarButtons = "KeyVox.App.ShownNewKeyboardToolbarButtons"
         static let hasSeenKeyVoxSpeakIntro = "KeyVox.App.HasSeenKeyVoxSpeakIntro"
         static let hasUsedKeyVoxSpeak = "KeyVox.App.HasUsedKeyVoxSpeak"
         static let shouldShowKeyVoxSpeakIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxSpeakIntroOnNextEligibleLaunch"
+        static let hasSeenKeyVoxSpeakFasterIntro = "KeyVox.App.HasSeenKeyVoxSpeakFasterIntro"
         static let hasSeenKeyVoxVibesIntro = "KeyVox.App.HasSeenKeyVoxVibesIntro"
         static let hasInteractedWithKeyVoxVibes = "KeyVox.App.HasInteractedWithKeyVoxVibes"
         static let shouldShowKeyVoxVibesIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxVibesIntroOnNextEligibleLaunch"
@@ -89,5 +105,11 @@ nonisolated enum UserDefaultsKeys {
         static let triggerBindingLastModifiedAt = "KeyVox.iCloud.TriggerBindingLastModifiedAt"
         static let autoParagraphsLastModifiedAt = "KeyVox.iCloud.AutoParagraphsLastModifiedAt"
         static let listFormattingLastModifiedAt = "KeyVox.iCloud.ListFormattingLastModifiedAt"
+        static let keyboardToolbarLayoutLastModifiedAt = "KeyVox.iCloud.KeyboardToolbarLayoutLastModifiedAt"
+        static let speakReaderTextSizeLastModifiedAt = "KeyVox.iCloud.SpeakReaderTextSizeLastModifiedAt"
+        static let speakReaderThemeLastModifiedAt = "KeyVox.iCloud.SpeakReaderThemeLastModifiedAt"
+        static let speakReaderFontLastModifiedAt = "KeyVox.iCloud.SpeakReaderFontLastModifiedAt"
+        static let speakReaderLineSpacingLastModifiedAt = "KeyVox.iCloud.SpeakReaderLineSpacingLastModifiedAt"
+        static let speakReaderDockVisibilityLastModifiedAt = "KeyVox.iCloud.SpeakReaderDockVisibilityLastModifiedAt"
     }
 }

@@ -33,13 +33,18 @@ struct KeyVoxSpeakSceneAView: View {
 
                     Text(verbatim: "KeyVox Speak")
                         .font(.appFont(35, variant: .medium))
+                        .keyVoxSpeakPageTitleTextSize()
                         .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(titleOpacity)
                         .padding(.bottom, 6)
 
                     Text("Copy text. Hear it speak.", comment: "Tagline on the KeyVox Speak intro page.")
                         .font(.appFont(20, variant: .light))
                         .foregroundStyle(.white.opacity(0.78))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(subtitleOpacity)
                         .padding(.bottom, 23)
 
@@ -51,6 +56,8 @@ struct KeyVoxSpeakSceneAView: View {
                     Text("Up to 8 on-device AI voices", comment: "Feature note on the KeyVox Speak intro page.")
                         .font(.appFont(18, variant: .light))
                         .foregroundStyle(.white.opacity(0.78))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(localAITextOpacity)
 
                     Spacer(minLength: 48)
@@ -87,10 +94,12 @@ struct KeyVoxSpeakSceneAView: View {
                     Text("Listen to this first", comment: "Title of the demo playback card on the KeyVox Speak intro page.")
                         .font(.appFont(18, variant: .medium))
                         .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Text("Tap play to hear \(Self.featuredVoice.displayName)'s voice.", comment: "Description on the demo playback card on the KeyVox Speak intro page. The placeholder is the voice name, which stays in English.")
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 0)

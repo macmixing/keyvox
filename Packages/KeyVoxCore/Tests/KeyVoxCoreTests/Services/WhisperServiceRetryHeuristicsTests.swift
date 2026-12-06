@@ -149,6 +149,49 @@ final class WhisperServiceRetryHeuristicsTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(selection.segments.first?.text, primary.first?.text)
     }
 
+    func testRetrySelectionRejectsHighNoSpeechRetryWhenPrimaryWasConfident() async {
+        let service = WhisperService()
+        let primary = [
+            Segment(startTime: 0, endTime: 100, text: "hello", noSpeechProbability: 0.15)
+        ]
+        let retry = [
+            Segment(startTime: 0, endTime: 200, text: "hello thanks for watching everyone", noSpeechProbability: 0.85)
+        ]
+
+        let selection = service.selectPreferredRetry(
+            primary: primary,
+            retry: retry,
+            acceptsSingleWordRecovery: true
+        )
+
+        XCTAssertFalse(selection.selectedRetry)
+        XCTAssertEqual(selection.segments.first?.text, "hello")
+    }
+
+    func testRetrySelectionRejectsDegenerateRepetitionLoop() async {
+        let service = WhisperService()
+        let primary = [
+            Segment(startTime: 0, endTime: 100, text: "dark orange", noSpeechProbability: 0.2)
+        ]
+        let retry = [
+            Segment(
+                startTime: 0,
+                endTime: 300,
+                text: "dark orange orange orange orange orange orange",
+                noSpeechProbability: 0.2
+            )
+        ]
+
+        let selection = service.selectPreferredRetry(
+            primary: primary,
+            retry: retry,
+            acceptsSingleWordRecovery: true
+        )
+
+        XCTAssertFalse(selection.selectedRetry)
+        XCTAssertEqual(selection.segments.first?.text, "dark orange")
+    }
+
     private static func trailingSpeechFrames() -> [Float] {
         Array(
             repeating: AudioSilenceGatePolicy.lowConfidenceRMSCutoff,

@@ -136,6 +136,11 @@ final class KeyboardAppSettingsStore {
         defaults?.object(forKey: UserDefaultsKeys.leftHandedKeyboardLayoutEnabled) as? Bool ?? false
     }
 
+    /// Which buttons the user's toolbar shows and where, as saved in the KeyVox app.
+    var toolbarLayout: KeyboardToolbarLayout {
+        KeyboardToolbarLayoutStorage.layout(in: defaults, isLeftHanded: isLeftHandedKeyboardLayoutEnabled)
+    }
+
     var keyboardTheme: KeyboardThemeID {
         KeyboardThemeID.resolved(rawValue: defaults?.string(forKey: UserDefaultsKeys.keyboardTheme))
     }
@@ -231,6 +236,22 @@ final class KeyboardAppSettingsStore {
         let updatedValue = !isAutoParagraphsEnabled
         defaults?.set(updatedValue, forKey: UserDefaultsKeys.autoParagraphsEnabled)
         KeyVoxIPCBridge.publishAutoParagraphsChanged()
+        return updatedValue
+    }
+
+    @discardableResult
+    func toggleAutoCapitalization() -> Bool {
+        let updatedValue = !isAutoCapitalizationEnabled
+        defaults?.set(updatedValue, forKey: UserDefaultsKeys.autoCapitalizationEnabled)
+        KeyVoxIPCBridge.publishAutoCapitalizationChanged()
+        return updatedValue
+    }
+
+    @discardableResult
+    func toggleAutoCorrection() -> Bool {
+        let updatedValue = !isAutoCorrectionEnabled
+        defaults?.set(updatedValue, forKey: UserDefaultsKeys.autoCorrectionEnabled)
+        KeyVoxIPCBridge.publishAutoCorrectionChanged()
         return updatedValue
     }
 }

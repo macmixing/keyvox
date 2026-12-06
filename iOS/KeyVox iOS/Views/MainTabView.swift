@@ -18,7 +18,6 @@ struct MainTabView: View {
     @EnvironmentObject var pocketTTSModelManager: PocketTTSModelManager
     @EnvironmentObject var localRewriteModelManager: LocalRewriteModelManager
     @EnvironmentObject private var onboardingStore: OnboardingStore
-    @EnvironmentObject private var ttsManager: TTSManager
     @EnvironmentObject private var ttsPurchaseController: TTSPurchaseController
     @EnvironmentObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
@@ -253,6 +252,9 @@ struct MainTabView: View {
             pocketTTSModelManager.deleteVoice(voice)
         case .learnedWords(let scope):
             KeyboardTypingMemoryReset.reset(scope)
+        case .keyboardToolbar:
+            // Confirmed on the Toolbar screen, which shows its own confirmation.
+            break
         }
     }
 
@@ -303,12 +305,10 @@ struct MainTabView: View {
     private var canPresentFeatureSheets: Bool {
         onboardingStore.shouldShowOnboarding == false
             && onboardingStore.hasCompletedOnboardingThisLaunch == false
-            && ttsManager.isPlaybackPreparationViewPresented == false
     }
 
     private var canPresentExplicitVibesSheet: Bool {
         onboardingStore.shouldShowOnboarding == false
-            && ttsManager.isPlaybackPreparationViewPresented == false
     }
 
     private var hasReviewBlockingPresentation: Bool {
@@ -327,6 +327,7 @@ struct MainTabView: View {
         .environmentObject(AppServiceRegistry.shared.localRewriteModelManager)
         .environmentObject(AppServiceRegistry.shared.appTabRouter)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
+        .environmentObject(AppServiceRegistry.shared.speakReaderLookStore)
         .environmentObject(AppServiceRegistry.shared.onboardingStore)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)
         .environmentObject(AppServiceRegistry.shared.dictionaryStore)

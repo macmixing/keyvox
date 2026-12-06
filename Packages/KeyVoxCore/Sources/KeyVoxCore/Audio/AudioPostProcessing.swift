@@ -6,25 +6,46 @@ public enum AudioPostProcessing {
         targetPeak: Float = 0.9,
         maxGain: Float = 3.0
     ) -> [Float] {
-        guard !samples.isEmpty else { return samples }
+        guard !samples.isEmpty,
+              targetPeak.isFinite, targetPeak > 0,
+              maxGain.isFinite, maxGain > 0 else { return samples }
 
         var peak: Float = 0
+        var hasNonFinite = false
         for sample in samples {
+            guard sample.isFinite else {
+                hasNonFinite = true
+                continue
+            }
             let magnitude = abs(sample)
             if magnitude > peak {
                 peak = magnitude
             }
         }
 
-        guard peak > 0 else { return samples }
+        guard peak > 0 else {
+            return hasNonFinite ? samples.map { $0.isFinite ? $0 : 0 } : samples
+        }
 
         let gain = targetPeak / peak
         let clampedGain = min(gain, maxGain)
+        if let conditioned = TranscriptionSignalConditioner.amplifyLowSpeech(
+            samples,
+            peak: peak,
+            peakGain: clampedGain,
+            targetPeak: targetPeak,
+            nominalGainLimit: maxGain
+        ) {
+            return conditioned
+        }
 
-        guard abs(clampedGain - 1.0) > 0.01 else { return samples }
+        guard abs(clampedGain - 1.0) > 0.01 else {
+            return hasNonFinite ? samples.map { $0.isFinite ? $0 : 0 } : samples
+        }
 
         return samples.map { sample in
-            min(max(sample * clampedGain, -1.0), 1.0)
+            let finite = sample.isFinite ? sample : 0
+            return min(max(finite * clampedGain, -1.0), 1.0)
         }
     }
 

@@ -1,5 +1,7 @@
 import AVFoundation
 import Foundation
+import KeyVoxTTS
+import UIKit
 
 extension TTSManager {
     func startPlaybackFromClipboard() async {
@@ -20,15 +22,15 @@ extension TTSManager {
             kind: .speakClipboardText
         )
         KeyVoxIPCBridge.writeTTSRequest(request)
-        await startPlayback(request, showPreparationView: false)
+        await startPlayback(request)
     }
 
-    func startPlaybackFromPendingRequest(showPreparationView: Bool = false) async {
+    func startPlaybackFromPendingRequest() async {
         clearWarningMessage()
 
         guard let request = KeyVoxIPCBridge.readTTSRequest(),
               request.trimmedText.isEmpty == false else {
-            dismissPlaybackPreparationView()
+            resetPreparationState()
             return
         }
 
@@ -47,16 +49,10 @@ extension TTSManager {
             )
         }
 
-        let effectiveShowPreparationView = TTSManagerPolicy.shouldShowPreparationView(
-            requested: showPreparationView,
-            fastModeEnabled: settingsStore.fastPlaybackModeEnabled,
-            sourceSurface: normalizedRequest.sourceSurface
-        )
-
-        await startPlayback(normalizedRequest, showPreparationView: effectiveShowPreparationView)
+        await startPlayback(normalizedRequest)
     }
 
-    func startPlayback(_ request: KeyVoxTTSRequest, showPreparationView: Bool = false) async {
+    func startPlayback(_ request: KeyVoxTTSRequest) async {
         clearWarningMessage()
         cancelScheduledRuntimeUnload(logContext: "newPlayback")
 
@@ -76,7 +72,7 @@ extension TTSManager {
         }
 
         Self.log(
-            "Starting request id=\(request.id.uuidString) voice=\(request.voiceID) source=\(request.sourceSurface.rawValue) textLength=\(request.trimmedText.count) showPreparationView=\(showPreparationView)"
+            "Starting request id=\(request.id.uuidString) voice=\(request.voiceID) source=\(request.sourceSurface.rawValue) textLength=\(request.trimmedText.count)"
         )
         activeRequest = request
         hasStartedPlaybackForActiveRequest = false
@@ -84,16 +80,13 @@ extension TTSManager {
         shouldConsumeFreeSpeakOnPlaybackStart = true
         isPlaybackPaused = false
         lastErrorMessage = nil
-        if showPreparationView {
-            presentPlaybackPreparationView()
-        } else {
-            dismissPlaybackPreparationView()
+        resetPreparationState()
+        // A request can start while the app is not in front, where a synthesis that slows in the
+        // background has to run its background-safe models from its first step.
+        let startsInBackground = applicationStateProvider() != .active
+        if startsInBackground == false {
+            await engine.prepareForForegroundSynthesis()
         }
-        playbackCoordinator.setPreparationCompletionDelay(
-            enabled: showPreparationView && settingsStore.fastPlaybackModeEnabled == false
-        )
-        beginBackgroundTaskIfNeeded()
-        await engine.prepareForForegroundSynthesis()
         playbackCoordinator.prepareForForegroundPlayback()
         isCurrentPlaybackWarmStart = engine.isPreparedForSynthesis
         Self.log(
@@ -103,14 +96,25 @@ extension TTSManager {
 
         do {
             try await engine.prepareIfNeeded()
+            if startsInBackground {
+                // Preparing only loads the models, and the engine takes a compute mode once it
+                // is prepared, so this comes before the voice, the first step that runs them.
+                requestBackgroundContinuationIfNeeded()
+            }
+            try await engine.prewarmVoiceIfNeeded(voiceID: request.voiceID)
             updateState(.generating)
 
             let stream = try await engine.makeAudioStream(
                 for: request.trimmedText,
                 voiceID: request.voiceID,
-                fastModeEnabled: settingsStore.fastPlaybackModeEnabled
+                onBackgroundSpeedLost: { [weak self] in
+                    self?.handleSynthesisLostBackgroundSpeed() ?? .foreground
+                }
             )
-            await playbackCoordinator.play(stream, fastModeEnabled: settingsStore.fastPlaybackModeEnabled)
+            await playbackCoordinator.play(
+                stream,
+                synthesisKeepsSpeedInBackground: engine.synthesisKeepsSpeedInBackground
+            )
         } catch {
             shouldConsumeFreeSpeakOnPlaybackStart = false
             handleError(error.localizedDescription)
@@ -138,8 +142,7 @@ extension TTSManager {
             shouldConsumeFreeSpeakOnPlaybackStart = false
             isPlaybackPaused = false
             lastErrorMessage = nil
-            dismissPlaybackPreparationView()
-            beginBackgroundTaskIfNeeded()
+            resetPreparationState()
             Task { @MainActor [weak self] in
                 await self?.playbackCoordinator.replayLastPlayback(startingAtSample: pausedReplaySampleOffset)
             }
@@ -164,8 +167,7 @@ extension TTSManager {
         isPlaybackPaused = false
         pausedReplaySampleOffset = nil
         lastErrorMessage = nil
-        dismissPlaybackPreparationView()
-        beginBackgroundTaskIfNeeded()
+        resetPreparationState()
         Task { @MainActor [weak self] in
             await self?.playbackCoordinator.replayLastPlayback()
         }
@@ -195,14 +197,10 @@ extension TTSManager {
         }
         keyboardBridge.publishTTSPlaybackProgress(playbackProgress)
         lastErrorMessage = nil
-        dismissPlaybackPreparationView()
+        resetPreparationState()
         if shouldAutoplay {
-            beginBackgroundTaskIfNeeded()
             Task { @MainActor [weak self] in
-                await self?.playbackCoordinator.replayLastPlayback(
-                    startingAtSample: sampleOffset,
-                    shouldAutoplay: true
-                )
+                await self?.playbackCoordinator.seekReplay(toSampleOffset: sampleOffset)
             }
             return
         }
@@ -217,13 +215,18 @@ extension TTSManager {
             return
         }
 
-        beginBackgroundTaskIfNeeded()
         Task { @MainActor [weak self] in
             await self?.playbackCoordinator.replayLastPlayback(
                 startingAtSample: sampleOffset,
                 shouldAutoplay: false
             )
         }
+    }
+
+    func seekLivePlayback(toSampleOffset sampleOffset: Int) {
+        guard isLiveSeekAvailable else { return }
+        clearWarningMessage()
+        playbackCoordinator.seekLivePlayback(toSampleOffset: sampleOffset)
     }
 
     func stopPlayback() async {
@@ -234,7 +237,7 @@ extension TTSManager {
         } else {
             Self.log("Stop requested with no active request.")
         }
-        playbackCoordinator.stop()
+        playbackCoordinator.stopFadingOut()
         scheduleRuntimeUnloadAfterPlayback(reason: .stopPlayback)
         await onWillTeardownPlayback?()
         KeyVoxIPCBridge.clearTTSRequest()

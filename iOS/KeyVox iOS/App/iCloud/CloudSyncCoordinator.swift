@@ -19,6 +19,7 @@ final class CloudSyncCoordinator {
     private let ubiquitousStore: any CloudKeyValueStoring
     private let notificationCenter: NotificationCenter
     private let settingsStore: AppSettingsStore
+    private let speakReaderLookStore: SpeakReaderLookStore
     private let dictionaryStore: DictionaryStore
     private let defaults: UserDefaults
     private let now: () -> Date
@@ -31,11 +32,14 @@ final class CloudSyncCoordinator {
     private var isApplyingRemoteTriggerBinding = false
     private var isApplyingRemoteAutoParagraphs = false
     private var isApplyingRemoteListFormatting = false
+    private var isApplyingRemoteSpeakReaderLook = false
+    private var isApplyingRemoteKeyboardToolbarLayout = false
 
     init(
         ubiquitousStore: any CloudKeyValueStoring = NSUbiquitousKeyValueStore.default,
         notificationCenter: NotificationCenter = .default,
         settingsStore: AppSettingsStore,
+        speakReaderLookStore: SpeakReaderLookStore,
         dictionaryStore: DictionaryStore,
         defaults: UserDefaults,
         hasExistingLocalInstallation: Bool = true,
@@ -45,6 +49,7 @@ final class CloudSyncCoordinator {
         self.ubiquitousStore = ubiquitousStore
         self.notificationCenter = notificationCenter
         self.settingsStore = settingsStore
+        self.speakReaderLookStore = speakReaderLookStore
         self.dictionaryStore = dictionaryStore
         self.defaults = defaults
         self.hasExistingLocalInstallation = hasExistingLocalInstallation
@@ -82,6 +87,16 @@ final class CloudSyncCoordinator {
         if changedKeys.contains(KeyVoxiCloudKeys.listFormattingEnabled)
             || changedKeys.contains(KeyVoxiCloudKeys.listFormattingModifiedAt) {
             applyRemoteListFormattingIfNewer()
+        }
+
+        if changedKeys.contains(KeyVoxiCloudKeys.keyboardToolbarLayout)
+            || changedKeys.contains(KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) {
+            applyRemoteKeyboardToolbarLayoutIfNewer()
+        }
+
+        for setting in SpeakReaderLookCloudSetting.allCases
+        where changedKeys.contains(setting.valueKey) || changedKeys.contains(setting.modifiedAtKey) {
+            applyRemoteSpeakReaderLookIfNewer(setting)
         }
     }
 
@@ -140,6 +155,38 @@ final class CloudSyncCoordinator {
                 )
             }
             .store(in: &cancellables)
+
+        settingsStore.$keyboardToolbarLayout
+            .dropFirst()
+            .sink { [weak self] layout in
+                guard let self, !self.isApplyingRemoteKeyboardToolbarLayout else { return }
+                let modifiedAt = self.now()
+                self.setLocalKeyboardToolbarLayoutModifiedAt(modifiedAt)
+                self.pushSetting(
+                    KeyboardToolbarLayoutStorage.rawValue(for: layout),
+                    valueKey: KeyVoxiCloudKeys.keyboardToolbarLayout,
+                    modifiedAtKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt,
+                    modifiedAt: modifiedAt
+                )
+            }
+            .store(in: &cancellables)
+
+        for setting in SpeakReaderLookCloudSetting.allCases {
+            setting.rawValuePublisher(in: speakReaderLookStore)
+                .dropFirst()
+                .sink { [weak self] rawValue in
+                    guard let self, !self.isApplyingRemoteSpeakReaderLook else { return }
+                    let modifiedAt = self.now()
+                    self.setLocalSpeakReaderLookModifiedAt(modifiedAt, for: setting)
+                    self.pushSetting(
+                        rawValue,
+                        valueKey: setting.valueKey,
+                        modifiedAtKey: setting.modifiedAtKey,
+                        modifiedAt: modifiedAt
+                    )
+                }
+                .store(in: &cancellables)
+        }
     }
 
     private func registerForExternalChanges() {
@@ -170,6 +217,8 @@ final class CloudSyncCoordinator {
         bootstrapTriggerBinding()
         bootstrapAutoParagraphs()
         bootstrapListFormatting()
+        bootstrapKeyboardToolbarLayout()
+        bootstrapSpeakReaderLook()
     }
 
     private func bootstrapDictionary() -> Bool {
@@ -284,6 +333,34 @@ final class CloudSyncCoordinator {
         )
     }
 
+    private func bootstrapKeyboardToolbarLayout() {
+        bootstrapSetting(
+            localValue: KeyboardToolbarLayoutStorage.rawValue(for: settingsStore.keyboardToolbarLayout),
+            localModifiedAt: inferredLocalKeyboardToolbarLayoutModifiedAt(),
+            valueKey: KeyVoxiCloudKeys.keyboardToolbarLayout,
+            modifiedAtKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt,
+            applyRemote: { [weak self] rawValue, modifiedAt in
+                self?.applyRemoteKeyboardToolbarLayout(rawValue: rawValue, modifiedAt: modifiedAt)
+            },
+            isLocalDefault: isStartingKeyboardToolbarLayout
+        )
+    }
+
+    private func bootstrapSpeakReaderLook() {
+        for setting in SpeakReaderLookCloudSetting.allCases {
+            bootstrapSetting(
+                localValue: setting.rawValue(in: speakReaderLookStore),
+                localModifiedAt: inferredLocalSpeakReaderLookModifiedAt(for: setting),
+                valueKey: setting.valueKey,
+                modifiedAtKey: setting.modifiedAtKey,
+                applyRemote: { [weak self] rawValue, modifiedAt in
+                    self?.applyRemoteSpeakReaderLook(setting, rawValue: rawValue, modifiedAt: modifiedAt)
+                },
+                defaultValue: setting.defaultRawValue
+            )
+        }
+    }
+
     private func bootstrapSetting(
         localValue: Bool,
         localModifiedAt: Date?,
@@ -335,10 +412,28 @@ final class CloudSyncCoordinator {
         applyRemote: (String, Date) -> Void,
         defaultValue: String
     ) {
+        bootstrapSetting(
+            localValue: localValue,
+            localModifiedAt: localModifiedAt,
+            valueKey: valueKey,
+            modifiedAtKey: modifiedAtKey,
+            applyRemote: applyRemote,
+            isLocalDefault: localValue == defaultValue
+        )
+    }
+
+    private func bootstrapSetting(
+        localValue: String,
+        localModifiedAt: Date?,
+        valueKey: String,
+        modifiedAtKey: String,
+        applyRemote: (String, Date) -> Void,
+        isLocalDefault: Bool
+    ) {
         guard let remoteModifiedAt = ubiquitousStore.object(forKey: modifiedAtKey) as? Date else {
             if let localModifiedAt {
                 pushSetting(localValue, valueKey: valueKey, modifiedAtKey: modifiedAtKey, modifiedAt: localModifiedAt)
-            } else if localValue != defaultValue {
+            } else if !isLocalDefault {
                 let modifiedAt = now()
                 updateLocalSettingTimestamp(for: modifiedAtKey, value: modifiedAt)
                 pushSetting(localValue, valueKey: valueKey, modifiedAtKey: modifiedAtKey, modifiedAt: modifiedAt)
@@ -351,7 +446,7 @@ final class CloudSyncCoordinator {
         }
 
         guard let resolvedLocalModifiedAt = localModifiedAt else {
-            if localValue == defaultValue {
+            if isLocalDefault {
                 applyRemote(remoteValue, remoteModifiedAt)
             } else {
                 let modifiedAt = now()
@@ -468,6 +563,57 @@ final class CloudSyncCoordinator {
         setLocalListFormattingModifiedAt(modifiedAt)
     }
 
+    private func applyRemoteKeyboardToolbarLayoutIfNewer() {
+        guard
+            let remoteModifiedAt = ubiquitousStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt) as? Date,
+            let remoteValue = ubiquitousStore.object(forKey: KeyVoxiCloudKeys.keyboardToolbarLayout) as? String
+        else {
+            return
+        }
+
+        let localModifiedAt = keyboardToolbarLayoutModifiedAt() ?? .distantPast
+        guard remoteModifiedAt > localModifiedAt else { return }
+        applyRemoteKeyboardToolbarLayout(rawValue: remoteValue, modifiedAt: remoteModifiedAt)
+    }
+
+    /// Applies the whole layout from iCloud; `KeyboardToolbarLayoutStorage` decides what a layout
+    /// this version cannot fully use becomes.
+    private func applyRemoteKeyboardToolbarLayout(rawValue: String, modifiedAt: Date) {
+        isApplyingRemoteKeyboardToolbarLayout = true
+        defer { isApplyingRemoteKeyboardToolbarLayout = false }
+
+        settingsStore.applyCloudKeyboardToolbarLayout(KeyboardToolbarLayoutStorage.layout(
+            fromRawValue: rawValue,
+            isLeftHanded: settingsStore.leftHandedKeyboardLayoutEnabled
+        ))
+        setLocalKeyboardToolbarLayoutModifiedAt(modifiedAt)
+    }
+
+    private func applyRemoteSpeakReaderLookIfNewer(_ setting: SpeakReaderLookCloudSetting) {
+        guard
+            let remoteModifiedAt = ubiquitousStore.object(forKey: setting.modifiedAtKey) as? Date,
+            let remoteValue = ubiquitousStore.object(forKey: setting.valueKey) as? String
+        else {
+            return
+        }
+
+        let localModifiedAt = speakReaderLookModifiedAt(for: setting) ?? .distantPast
+        guard remoteModifiedAt > localModifiedAt else { return }
+        applyRemoteSpeakReaderLook(setting, rawValue: remoteValue, modifiedAt: remoteModifiedAt)
+    }
+
+    private func applyRemoteSpeakReaderLook(
+        _ setting: SpeakReaderLookCloudSetting,
+        rawValue: String,
+        modifiedAt: Date
+    ) {
+        isApplyingRemoteSpeakReaderLook = true
+        defer { isApplyingRemoteSpeakReaderLook = false }
+
+        setting.applyCloudRawValue(rawValue, to: speakReaderLookStore)
+        setLocalSpeakReaderLookModifiedAt(modifiedAt, for: setting)
+    }
+
     private func pushDictionary(entries: [DictionaryEntry], modifiedAt: Date) {
         let payload = KeyVoxDictionaryCloudPayload(modifiedAt: modifiedAt, entries: entries)
 
@@ -542,6 +688,22 @@ final class CloudSyncCoordinator {
         defaults.set(value, forKey: UserDefaultsKeys.iCloud.listFormattingLastModifiedAt)
     }
 
+    private func keyboardToolbarLayoutModifiedAt() -> Date? {
+        defaults.object(forKey: UserDefaultsKeys.iCloud.keyboardToolbarLayoutLastModifiedAt) as? Date
+    }
+
+    private func setLocalKeyboardToolbarLayoutModifiedAt(_ value: Date) {
+        defaults.set(value, forKey: UserDefaultsKeys.iCloud.keyboardToolbarLayoutLastModifiedAt)
+    }
+
+    private func speakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {
+        defaults.object(forKey: setting.localModifiedAtKey) as? Date
+    }
+
+    private func setLocalSpeakReaderLookModifiedAt(_ value: Date, for setting: SpeakReaderLookCloudSetting) {
+        defaults.set(value, forKey: setting.localModifiedAtKey)
+    }
+
     private func updateLocalSettingTimestamp(for cloudModifiedAtKey: String, value: Date) {
         switch cloudModifiedAtKey {
         case KeyVoxiCloudKeys.triggerBindingModifiedAt:
@@ -550,8 +712,13 @@ final class CloudSyncCoordinator {
             setLocalAutoParagraphsModifiedAt(value)
         case KeyVoxiCloudKeys.listFormattingModifiedAt:
             setLocalListFormattingModifiedAt(value)
+        case KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt:
+            setLocalKeyboardToolbarLayoutModifiedAt(value)
         default:
-            break
+            guard let setting = SpeakReaderLookCloudSetting.allCases.first(where: { $0.modifiedAtKey == cloudModifiedAtKey }) else {
+                break
+            }
+            setLocalSpeakReaderLookModifiedAt(value, for: setting)
         }
     }
 
@@ -570,5 +737,22 @@ final class CloudSyncCoordinator {
 
     private func inferredLocalListFormattingModifiedAt(defaultValue: Bool) -> Date? {
         listFormattingModifiedAt() ?? (settingsStore.listFormattingEnabled == defaultValue ? nil : now())
+    }
+
+    private func inferredLocalKeyboardToolbarLayoutModifiedAt() -> Date? {
+        keyboardToolbarLayoutModifiedAt()
+            ?? (isStartingKeyboardToolbarLayout ? nil : now())
+    }
+
+    /// Either starting layout counts as unchanged when no toolbar edit date was saved, so toggling
+    /// Left-Handed Number Pad alone never turns an untouched toolbar into a local edit.
+    private var isStartingKeyboardToolbarLayout: Bool {
+        let layout = settingsStore.keyboardToolbarLayout
+        return layout == .starting(isLeftHanded: false) || layout == .starting(isLeftHanded: true)
+    }
+
+    private func inferredLocalSpeakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {
+        speakReaderLookModifiedAt(for: setting)
+            ?? (setting.rawValue(in: speakReaderLookStore) == setting.defaultRawValue ? nil : now())
     }
 }

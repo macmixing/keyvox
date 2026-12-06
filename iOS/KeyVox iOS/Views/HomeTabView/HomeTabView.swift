@@ -28,15 +28,16 @@ struct HomeTabView: View {
     @State var isTTSTranscriptPanelContentVisible = false
     @State var ttsTranscriptRevealTask: Task<Void, Never>?
     @State var ttsTranscriptCollapseTask: Task<Void, Never>?
-    @State var hasReachedFastModeBackgroundSafeStateThisPlayback = false
-    @State var mountsFastModeBackgroundSafetyWarningRow = false
-    @State var showsFastModeBackgroundSafetyWarningRow = false
+    @State var isTTSReaderPresented = false
+    @State var hasReachedBackgroundSafeStateThisPlayback = false
+    @State var mountsBackgroundSafetyWarningRow = false
+    @State var showsBackgroundSafetyWarningRow = false
     @State var mountedTTSWarningText: String?
     @State var showsPrimaryTTSStatusRow = true
     @State var ttsStatusTransitionTask: Task<Void, Never>?
     @Binding var pendingDownloadConfirmation: PendingDownloadConfirmation?
     @StateObject var downloadNetworkMonitor = OnboardingDownloadNetworkMonitor()
-    @StateObject var ttsTranscriptCopyFeedback = CopyFeedbackController()
+    @StateObject var ttsAudioShareController = TTSAudioShareController()
     @AppStorage(
         UserDefaultsKeys.App.isTTSTranscriptExpanded,
         store: SharedPaths.appGroupUserDefaults()
@@ -63,24 +64,21 @@ struct HomeTabView: View {
             updateTTSTranscriptPresentation()
         }
         .onChange(of: ttsManager.state, initial: true) { _, _ in
-            syncFastModeBackgroundSafetyWarningState()
+            syncBackgroundSafetyWarningState()
         }
-        .onChange(of: ttsManager.isFastModeBackgroundSafe, initial: true) { _, _ in
-            syncFastModeBackgroundSafetyWarningState()
+        .onChange(of: ttsManager.isBackgroundSafe, initial: true) { _, _ in
+            syncBackgroundSafetyWarningState()
         }
         .onChange(of: ttsManager.isReplayingCachedPlayback, initial: true) { _, _ in
-            syncFastModeBackgroundSafetyWarningState()
+            syncBackgroundSafetyWarningState()
         }
         .onChange(of: ttsManager.isPlaybackPaused, initial: true) { _, _ in
-            syncFastModeBackgroundSafetyWarningState()
-        }
-        .onChange(of: settingsStore.fastPlaybackModeEnabled, initial: true) { _, _ in
-            syncFastModeBackgroundSafetyWarningState()
+            syncBackgroundSafetyWarningState()
         }
         .onChange(of: ttsManager.warningMessage, initial: true) { _, _ in
             syncTTSStatusRows()
         }
-        .onChange(of: showsFastModeBackgroundSafetyWarning, initial: true) { _, _ in
+        .onChange(of: showsBackgroundSafetyWarning, initial: true) { _, _ in
             syncTTSStatusRows()
         }
         .onDisappear {
@@ -169,20 +167,19 @@ struct HomeTabView: View {
         }
     }
 
-    private func syncFastModeBackgroundSafetyWarningState() {
-        let isEligibleFastPlayback =
-            settingsStore.fastPlaybackModeEnabled
-            && ttsManager.state == .playing
+    private func syncBackgroundSafetyWarningState() {
+        let isEligiblePlayback =
+            ttsManager.state == .playing
             && ttsManager.isReplayingCachedPlayback == false
             && ttsManager.isPlaybackPaused == false
 
-        guard isEligibleFastPlayback else {
-            hasReachedFastModeBackgroundSafeStateThisPlayback = false
+        guard isEligiblePlayback else {
+            hasReachedBackgroundSafeStateThisPlayback = false
             return
         }
 
-        if ttsManager.isFastModeBackgroundSafe {
-            hasReachedFastModeBackgroundSafeStateThisPlayback = true
+        if ttsManager.isBackgroundSafe {
+            hasReachedBackgroundSafeStateThisPlayback = true
         }
     }
 
@@ -192,7 +189,7 @@ struct HomeTabView: View {
         if let ttsWarningText {
             mountedTTSWarningText = ttsWarningText
             withAnimation(.easeInOut(duration: TTSStatusTransition.fadeDuration)) {
-                showsFastModeBackgroundSafetyWarningRow = false
+                showsBackgroundSafetyWarningRow = false
                 showsPrimaryTTSStatusRow = false
             }
 
@@ -200,24 +197,24 @@ struct HomeTabView: View {
                 try? await Task.sleep(nanoseconds: TTSStatusTransition.revealDelayNanoseconds)
                 guard Task.isCancelled == false else { return }
 
-                mountsFastModeBackgroundSafetyWarningRow = true
+                mountsBackgroundSafetyWarningRow = true
                 await Task.yield()
 
                 withAnimation(.easeInOut(duration: TTSStatusTransition.fadeDuration)) {
-                    showsFastModeBackgroundSafetyWarningRow = true
+                    showsBackgroundSafetyWarningRow = true
                 }
             }
             return
         }
 
         withAnimation(.easeInOut(duration: TTSStatusTransition.fadeDuration)) {
-            showsFastModeBackgroundSafetyWarningRow = false
+            showsBackgroundSafetyWarningRow = false
         }
 
         ttsStatusTransitionTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: TTSStatusTransition.revealDelayNanoseconds)
             guard Task.isCancelled == false else { return }
-            mountsFastModeBackgroundSafetyWarningRow = false
+            mountsBackgroundSafetyWarningRow = false
             mountedTTSWarningText = nil
             withAnimation(.easeInOut(duration: TTSStatusTransition.fadeDuration)) {
                 showsPrimaryTTSStatusRow = true
@@ -234,6 +231,7 @@ struct HomeTabView: View {
         .environmentObject(AppServiceRegistry.shared.pocketTTSModelManager)
         .environmentObject(AppServiceRegistry.shared.ttsPurchaseController)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
+        .environmentObject(AppServiceRegistry.shared.speakReaderLookStore)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)
         .environmentObject(AppServiceRegistry.shared.keyVoxSpeakIntroController)
         .environmentObject(AppServiceRegistry.shared.promotionCenter)

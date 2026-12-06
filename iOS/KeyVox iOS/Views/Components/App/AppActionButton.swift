@@ -21,6 +21,8 @@ struct AppActionButton: View {
     var width: CGFloat? = nil
     var fillsWidth: Bool = false
     var size: Size = .regular
+    /// The button's least height, in place of its size's.
+    var height: CGFloat? = nil
     var fontSize: CGFloat = 14
     var isEnabled: Bool = true
     let action: () -> Void
@@ -34,13 +36,13 @@ struct AppActionButton: View {
                     minWidth: fillsWidth ? nil : (width ?? minWidth),
                     idealWidth: fillsWidth ? nil : width,
                     maxWidth: fillsWidth ? .infinity : width,
-                    minHeight: minHeight
+                    minHeight: height ?? minHeight
                 )
                 .background(backgroundColor)
                 .overlay {
                     if style == .secondary {
                         Capsule()
-                            .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                            .stroke(AppTheme.secondaryButtonStroke, lineWidth: 1)
                     }
                 }
                 .clipShape(Capsule())
@@ -130,7 +132,7 @@ struct AppActionButton: View {
         case .primary:
             return isEnabled ? .yellow : Color.white.opacity(0.05)
         case .secondary:
-            return Color.white.opacity(isEnabled ? 0.08 : 0.05)
+            return isEnabled ? AppTheme.secondaryButtonFill : Color.white.opacity(0.05)
         case .destructive:
             return isEnabled ? .red : Color.white.opacity(0.05)
         }

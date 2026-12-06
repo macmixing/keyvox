@@ -58,28 +58,41 @@ extension KeyVoxPocketTTSRuntime {
         return try PocketTTSKVCacheInference.cloneState(snapshot)
     }
 
-    func loadModelSet(computeUnits: MLComputeUnits) throws -> ModelSet {
+    /// Loads the four models of one compute mode at the same time.
+    static func loadModelSet(from layout: KeyVoxTTSAssetLayout, computeUnits: MLComputeUnits) async throws -> ModelSet {
         let configuration = MLModelConfiguration()
         configuration.computeUnits = computeUnits
+        let start = CFAbsoluteTimeGetCurrent()
 
-        return ModelSet(
-            condStepModel: try MLModel(
-                contentsOf: assetLayout.compiledModelURL(named: PocketTTSConstants.ModelName.condStep),
-                configuration: configuration
-            ),
-            flowLanguageModel: try MLModel(
-                contentsOf: assetLayout.compiledModelURL(named: PocketTTSConstants.ModelName.flowLMStep),
-                configuration: configuration
-            ),
-            flowDecoderModel: try MLModel(
-                contentsOf: assetLayout.compiledModelURL(named: PocketTTSConstants.ModelName.flowDecoder),
-                configuration: configuration
-            ),
-            mimiDecoderModel: try MLModel(
-                contentsOf: assetLayout.compiledModelURL(named: PocketTTSConstants.ModelName.mimiDecoder),
-                configuration: configuration
-            )
+        async let condStepModel = loadModel(PocketTTSConstants.ModelName.condStep, from: layout, configuration: configuration)
+        async let flowLanguageModel = loadModel(PocketTTSConstants.ModelName.flowLMStep, from: layout, configuration: configuration)
+        async let flowDecoderModel = loadModel(PocketTTSConstants.ModelName.flowDecoder, from: layout, configuration: configuration)
+        async let mimiDecoderModel = loadModel(PocketTTSConstants.ModelName.mimiDecoder, from: layout, configuration: configuration)
+
+        let modelSet = ModelSet(
+            condStepModel: try await condStepModel,
+            flowLanguageModel: try await flowLanguageModel,
+            flowDecoderModel: try await flowDecoderModel,
+            mimiDecoderModel: try await mimiDecoderModel
         )
+        log("Loaded \(computeUnits == .cpuOnly ? "cpuOnly" : "cpuAndGPU") model set in \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - start))s")
+        return modelSet
+    }
+
+    private static func loadModel(
+        _ name: String,
+        from layout: KeyVoxTTSAssetLayout,
+        configuration: MLModelConfiguration
+    ) async throws -> MLModel {
+        try MLModel(contentsOf: layout.compiledModelURL(named: name), configuration: configuration)
+    }
+
+    static func loadConstants(from layout: KeyVoxTTSAssetLayout) async throws -> PocketTTSConstantsBundle {
+        try PocketTTSAssetLoader.loadConstants(from: layout)
+    }
+
+    static func loadInitialMimiState(from layout: KeyVoxTTSAssetLayout) async throws -> PocketTTSInferenceTypes.MimiState {
+        try PocketTTSMimiInference.initialState(from: layout)
     }
 
     func modelSet(_ modelSet: ModelSet?, modeName: String) throws -> ModelSet {

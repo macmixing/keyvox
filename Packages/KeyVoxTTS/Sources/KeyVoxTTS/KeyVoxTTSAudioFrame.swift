@@ -11,6 +11,7 @@ public struct KeyVoxTTSAudioFrame: Sendable {
     public let estimatedRemainingSampleCount: Int
     public let chunkGeneratedSampleCount: Int?
     public let chunkGenerationDurationSeconds: Double?
+    public let chunkCompute: KeyVoxTTSChunkCompute?
 
     public init(
         samples: [Float],
@@ -22,7 +23,8 @@ public struct KeyVoxTTSAudioFrame: Sendable {
         chunkDebugID: String,
         estimatedRemainingSampleCount: Int,
         chunkGeneratedSampleCount: Int? = nil,
-        chunkGenerationDurationSeconds: Double? = nil
+        chunkGenerationDurationSeconds: Double? = nil,
+        chunkCompute: KeyVoxTTSChunkCompute? = nil
     ) {
         self.samples = samples
         self.frameIndex = frameIndex
@@ -34,6 +36,7 @@ public struct KeyVoxTTSAudioFrame: Sendable {
         self.estimatedRemainingSampleCount = estimatedRemainingSampleCount
         self.chunkGeneratedSampleCount = chunkGeneratedSampleCount
         self.chunkGenerationDurationSeconds = chunkGenerationDurationSeconds
+        self.chunkCompute = chunkCompute
     }
 
     public var sampleCount: Int {

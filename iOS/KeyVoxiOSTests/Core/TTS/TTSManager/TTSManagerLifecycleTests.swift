@@ -1,4 +1,5 @@
 import AVFAudio
+import Combine
 import Foundation
 import KeyVoxTTS
 import Testing
@@ -21,28 +22,10 @@ struct TTSManagerLifecycleTests {
         #expect(harness.manager.playbackCoordinator.isBackgroundTransitionArmed == false)
     }
 
-    @Test func appWillResignActiveRequestsBackgroundContinuationForNormalModePlayback() async {
+    @Test func appWillResignActivePausesUnsafePlayback() async {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
-        harness.manager.settingsStore.fastPlaybackModeEnabled = false
-        harness.manager.activeRequest = makeRequest(createdAt: 1)
-        harness.manager.hasStartedPlaybackForActiveRequest = true
-        harness.manager.updateState(.playing)
-
-        harness.manager.handleAppWillResignActive()
-        await settleLifecycleTasks()
-
-        #expect(harness.engine.immediateBackgroundRequestCount == 1)
-        #expect(harness.engine.prepareBackgroundCallCount == 1)
-        #expect(harness.manager.playbackCoordinator.isBackgroundTransitionArmed)
-    }
-
-    @Test func appWillResignActivePausesUnsafeFastModePlayback() async {
-        let harness = makeHarness()
-        defer { harness.cleanup() }
-
-        harness.manager.settingsStore.fastPlaybackModeEnabled = true
         harness.manager.activeRequest = makeRequest(createdAt: 2)
         harness.manager.hasStartedPlaybackForActiveRequest = true
         harness.manager.updateState(.playing)
@@ -58,19 +41,17 @@ struct TTSManagerLifecycleTests {
         #expect(harness.manager.playbackCoordinator.isBackgroundTransitionArmed)
     }
 
-    @Test func protectedDataLockContinuesSafeFastModePlaybackWithoutPausing() async {
+    @Test func protectedDataLockContinuesSafePlaybackWithoutPausing() async {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
-        harness.manager.settingsStore.fastPlaybackModeEnabled = true
         harness.manager.activeRequest = makeRequest(createdAt: 3)
         harness.manager.hasStartedPlaybackForActiveRequest = true
         harness.manager.updateState(.playing)
-        harness.manager.playbackCoordinator.fastModeEnabled = true
         harness.manager.playbackCoordinator.didStartPlayback = true
         harness.manager.playbackCoordinator.isPaused = false
-        harness.manager.playbackCoordinator.isFastModeBackgroundSafeState = true
-        harness.manager.playbackCoordinator.hasObservedFastModeBackgroundSafeCompute = true
+        harness.manager.playbackCoordinator.isBackgroundSafeState = true
+        harness.manager.playbackCoordinator.hasObservedBackgroundSafeCompute = true
 
         harness.manager.handleProtectedDataWillBecomeUnavailableNotification(
             Notification(name: UIApplication.protectedDataWillBecomeUnavailableNotification)
@@ -86,15 +67,13 @@ struct TTSManagerLifecycleTests {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
-        harness.manager.settingsStore.fastPlaybackModeEnabled = true
         harness.manager.activeRequest = makeRequest(createdAt: 4)
         harness.manager.hasStartedPlaybackForActiveRequest = true
         harness.manager.updateState(.playing)
-        harness.manager.playbackCoordinator.fastModeEnabled = true
         harness.manager.playbackCoordinator.didStartPlayback = true
         harness.manager.playbackCoordinator.isPaused = false
-        harness.manager.playbackCoordinator.isFastModeBackgroundSafeState = true
-        harness.manager.playbackCoordinator.hasObservedFastModeBackgroundSafeCompute = true
+        harness.manager.playbackCoordinator.isBackgroundSafeState = true
+        harness.manager.playbackCoordinator.hasObservedBackgroundSafeCompute = true
 
         harness.manager.handleProtectedDataWillBecomeUnavailableNotification(
             Notification(name: UIApplication.protectedDataWillBecomeUnavailableNotification)
@@ -110,11 +89,10 @@ struct TTSManagerLifecycleTests {
         #expect(harness.engine.prepareForegroundCallCount == 0)
     }
 
-    @Test func protectedDataLockPausesUnsafeFastModePlayback() async {
+    @Test func protectedDataLockPausesUnsafePlayback() async {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
-        harness.manager.settingsStore.fastPlaybackModeEnabled = true
         harness.manager.activeRequest = makeRequest(createdAt: 5)
         harness.manager.hasStartedPlaybackForActiveRequest = true
         harness.manager.updateState(.playing)
@@ -263,7 +241,241 @@ struct TTSManagerLifecycleTests {
         #expect(harness.manager.isCurrentPlaybackWarmStart)
     }
 
-    private func makeHarness() -> TTSManagerLifecycleHarness {
+    @Test func appDidBecomeActivePrewarmsTheSpeakAUAndSchedulesItsRelease() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.engine.synthesisKeepsSpeedInBackground = true
+
+        harness.manager.handleAppDidBecomeActive()
+        await harness.manager.runtimePrewarmTask?.value
+
+        #expect(harness.engine.isPreparedForSynthesis)
+        #expect(harness.engine.prewarmedVoiceIDs == [harness.manager.settingsStore.ttsVoice.rawValue])
+        #expect(harness.manager.pendingRuntimeUnloadReason == .prewarmUnused)
+        #expect(harness.engine.unloadCallCount == 0)
+    }
+
+    @Test func appDidBecomeActiveSkipsThePrewarmWhenSpeakTimeoutIsImmediate() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.engine.synthesisKeepsSpeedInBackground = true
+        harness.manager.settingsStore.speakTimeoutTiming = .immediately
+
+        harness.manager.handleAppDidBecomeActive()
+        await harness.manager.runtimePrewarmTask?.value
+
+        #expect(harness.engine.isPreparedForSynthesis == false)
+        #expect(harness.engine.prewarmedVoiceIDs.isEmpty)
+    }
+
+    @Test func prewarmLoadsNothingInTheAppWithoutTheSpeakAU() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+
+        harness.manager.handleAppDidBecomeActive()
+        await harness.manager.runtimePrewarmTask?.value
+
+        #expect(harness.engine.isPreparedForSynthesis == false)
+        #expect(harness.engine.prewarmedVoiceIDs.isEmpty)
+        #expect(harness.manager.pendingRuntimeUnloadReason == nil)
+    }
+
+    @Test func runtimeUnloadRedrawsViewsShowingRuntimeWarmth() async throws {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        try await harness.engine.prepareIfNeeded()
+        var changeCount = 0
+        let subscription = harness.manager.objectWillChange.sink { changeCount += 1 }
+        defer { subscription.cancel() }
+
+        harness.manager.unloadRuntimeImmediately(reason: .speakTimeoutExpired)
+
+        #expect(harness.engine.unloadCallCount == 1)
+        #expect(changeCount == 1)
+    }
+
+    @Test func pausingFullyGeneratedPlaybackSchedulesTTSEngineUnload() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        markCurrentRequestFullyGenerated(harness, createdAt: 20)
+
+        harness.manager.handlePlaybackPaused()
+
+        #expect(harness.engine.unloadCallCount == 0)
+        #expect(harness.manager.runtimeUnloadTask != nil)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+    }
+
+    @Test func pausedPlaybackStillGeneratingSchedulesTTSEngineUnloadOnceItsAudioIsAllGenerated() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.engine.isPreparedForSynthesis = true
+        harness.manager.activeRequest = makeRequest(createdAt: 21)
+        harness.manager.updateState(.playing)
+
+        harness.manager.handlePlaybackPaused()
+        #expect(harness.manager.runtimeUnloadTask == nil)
+
+        harness.manager.playbackCoordinator.replayablePlaybackSamples = [0]
+        harness.manager.handleReplayablePlaybackReady()
+
+        #expect(harness.engine.unloadCallCount == 0)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+    }
+
+    @Test func resumingPausedPlaybackCancelsTheScheduledTTSEngineUnload() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        markCurrentRequestFullyGenerated(harness, createdAt: 22)
+        harness.manager.handlePlaybackPaused()
+
+        harness.manager.handlePlaybackResumed()
+
+        #expect(harness.manager.runtimeUnloadTask == nil)
+        #expect(harness.manager.pendingRuntimeUnloadReason == nil)
+        #expect(harness.engine.unloadCallCount == 0)
+    }
+
+    @Test func pausedPlaybackResumesAfterTheSpeakTimeoutUnloadedTheTTSEngine() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        markCurrentRequestFullyGenerated(harness, createdAt: 23)
+        harness.manager.hasStartedPlaybackForActiveRequest = true
+        harness.manager.playbackCoordinator.synthesisKeepsSpeedInBackground = true
+        await armPlaybackCoordinatorForPause(harness.manager.playbackCoordinator)
+
+        harness.manager.pausePlayback()
+        #expect(harness.manager.isPlaybackPaused)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+        harness.manager.unloadRuntimeImmediately(reason: .speakTimeoutExpired)
+        #expect(harness.engine.unloadCallCount == 1)
+
+        harness.manager.resumePlayback()
+        for _ in 0..<200 where harness.manager.isPlaybackPaused {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(harness.manager.isPlaybackPaused == false)
+        #expect(harness.manager.playbackCoordinator.isPaused == false)
+        #expect(harness.manager.state == .playing)
+        #expect(harness.manager.lastErrorMessage == nil)
+        #expect(harness.engine.isPreparedForSynthesis == false)
+    }
+
+    @Test func playbackStartedInTheBackgroundRequestsBackgroundContinuationBeforeItsStream() async {
+        let harness = makeHarness(applicationState: .background)
+        defer { harness.cleanup() }
+        harness.engine.keepsAudioStreamOpen = true
+
+        await harness.manager.startPlayback(makeRequest(createdAt: 24))
+
+        #expect(harness.engine.immediateBackgroundRequestCountAtStreamStart == 1)
+    }
+
+    @Test func playbackStartedInTheAppRequestsNoBackgroundContinuation() async {
+        let harness = makeHarness(applicationState: .active)
+        defer { harness.cleanup() }
+        harness.engine.keepsAudioStreamOpen = true
+
+        await harness.manager.startPlayback(makeRequest(createdAt: 25))
+
+        #expect(harness.engine.immediateBackgroundRequestCountAtStreamStart == 0)
+        #expect(harness.engine.immediateBackgroundRequestCount == 0)
+    }
+
+    @Test func noPausedUnloadSurvivesAResumeWhoseGenerationEndedWhileItWaited() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.engine.isPreparedForSynthesis = true
+        harness.manager.activeRequest = makeRequest(createdAt: 26)
+        harness.manager.updateState(.playing)
+        harness.manager.handlePlaybackPaused()
+
+        harness.manager.resumePlayback()
+        harness.manager.playbackCoordinator.replayablePlaybackSamples = [0]
+        harness.manager.handleReplayablePlaybackReady()
+        harness.manager.handlePlaybackResumed()
+
+        #expect(harness.manager.runtimeUnloadTask == nil)
+        #expect(harness.manager.pendingRuntimeUnloadReason == nil)
+    }
+
+    @Test func pausingAgainBeforeAResumeTakesEffectKeepsTheScheduledTTSEngineUnload() async {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        markCurrentRequestFullyGenerated(harness, createdAt: 27)
+        harness.manager.hasStartedPlaybackForActiveRequest = true
+        harness.manager.playbackCoordinator.synthesisKeepsSpeedInBackground = true
+        let coordinator = harness.manager.playbackCoordinator
+        await armPlaybackCoordinatorForPause(coordinator)
+        // Running playback with audio left to play fades out before it halts.
+        coordinator.activePlaybackSamples = Array(repeating: 0, count: 48_000)
+        coordinator.overrideIsPlayerNodePlaying = true
+        coordinator.overrideRunningPlayerSampleTime = 12_000
+
+        harness.manager.pausePlayback()
+        #expect(coordinator.pendingFadeOutTask != nil)
+        harness.manager.resumePlayback()
+        await settleLifecycleTasks()
+        #expect(harness.manager.playbackCoordinator.isResumeAwaitingFadeOut)
+        harness.manager.pausePlayback()
+
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(harness.manager.isPlaybackPaused)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+    }
+
+    @Test func changingFromNeverToTimedSchedulesTTSEngineUnloadForPausedFullyGeneratedPlayback() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.manager.settingsStore.speakTimeoutTiming = .never
+        markCurrentRequestFullyGenerated(harness, createdAt: 28)
+        harness.manager.handlePlaybackPaused()
+        #expect(harness.manager.runtimeUnloadTask == nil)
+
+        harness.manager.settingsStore.speakTimeoutTiming = .fifteenMinutes
+
+        #expect(harness.engine.unloadCallCount == 0)
+        #expect(harness.manager.runtimeUnloadTask != nil)
+        #expect(harness.manager.pendingRuntimeUnloadReason == .playbackPaused)
+    }
+
+    @Test func changingFromNeverToImmediateUnloadsTTSEngineForPausedFullyGeneratedPlayback() {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        harness.manager.settingsStore.speakTimeoutTiming = .never
+        markCurrentRequestFullyGenerated(harness, createdAt: 29)
+        harness.manager.handlePlaybackPaused()
+
+        harness.manager.settingsStore.speakTimeoutTiming = .immediately
+
+        #expect(harness.engine.unloadCallCount == 1)
+    }
+
+    @Test func playbackStartedInTheBackgroundRequestsBackgroundContinuationBeforeItsVoiceIsPrepared() async {
+        let harness = makeHarness(applicationState: .background)
+        defer { harness.cleanup() }
+        harness.engine.keepsAudioStreamOpen = true
+
+        await harness.manager.startPlayback(makeRequest(createdAt: 30))
+
+        #expect(harness.engine.immediateBackgroundRequestCountAtVoicePrewarm == 1)
+        #expect(harness.engine.immediateForegroundRequestCount == 0)
+        #expect(harness.engine.prepareForegroundCallCount == 0)
+    }
+
+    /// Playing a request whose audio is all generated, on a warm engine.
+    private func markCurrentRequestFullyGenerated(_ harness: TTSManagerLifecycleHarness, createdAt: TimeInterval) {
+        let request = makeRequest(createdAt: createdAt)
+        harness.engine.isPreparedForSynthesis = true
+        harness.manager.activeRequest = request
+        harness.manager.lastReplayableRequest = request
+        harness.manager.hasReplayablePlayback = true
+        harness.manager.updateState(.playing)
+    }
+
+    private func makeHarness(applicationState: UIApplication.State? = nil) -> TTSManagerLifecycleHarness {
         let suiteName = "TTSManagerLifecycleTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
@@ -279,7 +491,8 @@ struct TTSManagerLifecycleTests {
             engine: engine,
             playbackCoordinator: playbackCoordinator,
             purchaseGate: StubTTSPurchaseGate(),
-            replayCache: replayCache
+            replayCache: replayCache,
+            applicationStateProvider: applicationState.map { state in { state } }
         )
 
         return TTSManagerLifecycleHarness(
@@ -308,7 +521,6 @@ struct TTSManagerLifecycleTests {
     }
 
     private func armPlaybackCoordinatorForPause(_ playbackCoordinator: TTSPlaybackCoordinator) async {
-        playbackCoordinator.fastModeEnabled = true
         playbackCoordinator.didStartPlayback = true
         playbackCoordinator.isPaused = false
         playbackCoordinator.isReplayingCachedAudio = false
@@ -350,19 +562,35 @@ private struct TTSManagerLifecycleHarness {
 @MainActor
 private final class SpyTTSEngine: TTSEngine {
     var isPreparedForSynthesis = false
+    var synthesisKeepsSpeedInBackground = false
+    private(set) var prewarmedVoiceIDs: [String] = []
     var keepsAudioStreamOpen = false
     private(set) var immediateForegroundRequestCount = 0
     private(set) var immediateBackgroundRequestCount = 0
     private(set) var prepareForegroundCallCount = 0
     private(set) var prepareBackgroundCallCount = 0
     private(set) var unloadCallCount = 0
+    /// How many background continuation requests had come in when the latest stream was made.
+    private(set) var immediateBackgroundRequestCountAtStreamStart: Int?
+    /// How many background continuation requests had come in when the latest voice was prepared.
+    private(set) var immediateBackgroundRequestCountAtVoicePrewarm: Int?
     private var pendingStreamContinuation: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>.Continuation?
 
     func prepareIfNeeded() async throws {
         isPreparedForSynthesis = true
     }
 
-    func prewarmVoiceIfNeeded(voiceID: String) async throws {}
+    func prewarmVoiceIfNeeded(voiceID: String) async throws {
+        immediateBackgroundRequestCountAtVoicePrewarm = immediateBackgroundRequestCount
+        prewarmedVoiceIDs.append(voiceID)
+    }
+
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool {
+        guard synthesisKeepsSpeedInBackground else { return false }
+        isPreparedForSynthesis = true
+        prewarmedVoiceIDs.append(voiceID)
+        return true
+    }
 
     func unloadIfNeeded() {
         unloadCallCount += 1
@@ -388,9 +616,10 @@ private final class SpyTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
-        AsyncThrowingStream { continuation in
+        immediateBackgroundRequestCountAtStreamStart = immediateBackgroundRequestCount
+        return AsyncThrowingStream { continuation in
             if keepsAudioStreamOpen == false {
                 continuation.finish()
             } else {
@@ -428,6 +657,7 @@ private final class StubTTSPurchaseGate: TTSPurchaseGating {
 
 private final class StubTTSPlaybackAudioSession: TTSPlaybackAudioSessionControlling {
     var currentOutputPortTypes: [AVAudioSession.Port] = []
+    let ioBufferDuration: TimeInterval = 0
 
     func setCategory(
         _ category: AVAudioSession.Category,

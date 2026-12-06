@@ -164,6 +164,16 @@ public final class TypingMemory {
         return true
     }
 
+    /// Forgets that the user turned down `correction` of `typed`, for now or for good, so it may
+    /// apply again, as choosing it does. Returns whether the user had turned it down.
+    @discardableResult
+    public func forgetRejection(of correction: String, typed: String) -> Bool {
+        guard rejections.remembers(correction, of: typed) else { return false }
+        rejections.recordAcceptance(of: correction, typed: typed)
+        onChange?(false)
+        return true
+    }
+
     /// Forgets everything, as when the user resets what the keyboard learned.
     public func clear() {
         rejections = CorrectionRejections()

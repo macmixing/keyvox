@@ -10,15 +10,16 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
     case actionButtonDemoPaste
     case actionButtonDemoHandoff
 
-    /// The pages shown on this device. iPad has no Action Button, so it skips those pages and
-    /// its setup ends once the shortcut is added.
-    static var available: [Self] {
-        AppDevice.isPad ? allCases.filter { $0.isActionButtonPage == false } : allCases
+    /// The pages shown on a device. A device without an Action Button skips those pages, and its
+    /// setup ends once the shortcut is added.
+    static func available(hasActionButton: Bool) -> [Self] {
+        hasActionButton ? allCases : allCases.filter { $0.isActionButtonPage == false }
     }
 
-    /// The last page shown on this device.
-    static var finalPage: Self {
-        available[available.count - 1]
+    /// The last page shown on a device.
+    static func finalPage(hasActionButton: Bool) -> Self {
+        let pages = available(hasActionButton: hasActionButton)
+        return pages[pages.count - 1]
     }
 
     /// Whether this page teaches the Action Button.
@@ -32,19 +33,30 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
         }
     }
 
-    /// Where this page sits among the pages shown on this device.
-    var availableIndex: Int {
-        Self.available.firstIndex(of: self) ?? 0
+    /// Where this page sits among the pages shown on a device.
+    func availableIndex(hasActionButton: Bool) -> Int {
+        Self.available(hasActionButton: hasActionButton).firstIndex(of: self) ?? 0
     }
 
-    var next: Self? {
-        let index = availableIndex + 1
-        return index < Self.available.count ? Self.available[index] : nil
+    func next(hasActionButton: Bool) -> Self? {
+        let pages = Self.available(hasActionButton: hasActionButton)
+        let index = availableIndex(hasActionButton: hasActionButton) + 1
+        return index < pages.count ? pages[index] : nil
     }
 
-    var previous: Self? {
-        let index = availableIndex - 1
-        return index >= 0 ? Self.available[index] : nil
+    func previous(hasActionButton: Bool) -> Self? {
+        let pages = Self.available(hasActionButton: hasActionButton)
+        let index = availableIndex(hasActionButton: hasActionButton) - 1
+        return index >= 0 ? pages[index] : nil
+    }
+
+    /// This page when a device shows it, otherwise the device's last page. The hidden Action
+    /// Button pages all come after the last page, so a guide left on one when the system reports
+    /// a hinge lands where that device's setup ends.
+    func shownPage(hasActionButton: Bool) -> Self {
+        Self.available(hasActionButton: hasActionButton).contains(self)
+            ? self
+            : Self.finalPage(hasActionButton: hasActionButton)
     }
 
     var videoAccessibilityLabel: String? {
@@ -123,4 +135,12 @@ enum DictationShortcutSetupPage: Int, CaseIterable, Hashable {
             )
         }
     }
+
+    /// The intro page's video on an iPhone with a hinge: the glowing shortcut alone, with no
+    /// phone or arrow pointing at an Action Button it does not have.
+    static let shortcutIntroHingeVideoAsset = DictationShortcutSetupVideoAsset(
+        name: "ShortcutHeroGlow",
+        pixelWidth: 600,
+        pixelHeight: 600
+    )
 }

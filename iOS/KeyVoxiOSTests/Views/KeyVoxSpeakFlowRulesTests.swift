@@ -2,17 +2,182 @@ import Testing
 @testable import KeyVox_iOS
 
 struct KeyVoxSpeakFlowRulesTests {
-    @Test func introFlowKeepsScenesABCWhenSetupMustStillBeShown() {
+    private static let phoneSpeakAnywherePages = SpeakAnywhereSetupPage.pages(hasActionButton: true)
+    private static let padSpeakAnywherePages = SpeakAnywhereSetupPage.pages(hasActionButton: false)
+    /// The shortcut steps through picking the shortcut, the paste page, then the try-it page.
+    private static let phoneSetupScenes: [KeyVoxSpeakSheetView.Scene] = [
+        .speakAnywhere(.shortcutIntro),
+        .speakAnywhere(.addShortcut),
+        .speakAnywhere(.actionButtonIntro),
+        .speakAnywhere(.actionButtonSettings),
+        .speakAnywhere(.actionButtonShortcutOption),
+        .speakAnywhere(.actionButtonShortcutSelection),
+        .paste,
+        .speakAnywhere(.tryIt)
+    ]
+
+    @Test func fullIntroShowsSpeakPagesThenShortcutStepsThenPasteThenTryIt() {
+        let presentation = KeyVoxSpeakSheetView.IntroPresentation.full(
+            speakAnywherePages: Self.phoneSpeakAnywherePages
+        )
+
         let scenes = KeyVoxSpeakFlowRules.displayedScenes(
             for: .intro(
-                presentation: .full,
+                presentation: presentation,
                 onTryNow: {},
                 onDismiss: {}
             ),
-            isReadyForSelectedVoice: false
+            isReadyForSelectedVoice: false,
+            hasActionButton: true
         )
 
-        #expect(scenes == [.a, .b, .c])
+        #expect(scenes == [.a, .b, .c] + Self.phoneSetupScenes)
+        #expect(scenes.last == .speakAnywhere(.tryIt))
+        #expect(presentation.initialScene == .a)
+    }
+
+    @Test func fullIntroKeepsEveryPageOnceTheVoiceIsReady() {
+        let presentation = KeyVoxSpeakSheetView.IntroPresentation.full(
+            speakAnywherePages: Self.phoneSpeakAnywherePages
+        )
+
+        let scenes = KeyVoxSpeakFlowRules.displayedScenes(
+            for: .intro(
+                presentation: presentation,
+                onTryNow: {},
+                onDismiss: {}
+            ),
+            isReadyForSelectedVoice: true,
+            hasActionButton: true
+        )
+
+        #expect(scenes == [.a, .b, .c] + Self.phoneSetupScenes)
+    }
+
+    @Test func fasterIntroductionShowsFasterThenShortcutStepsThenPasteThenTryIt() {
+        let presentation = KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(
+            speakAnywherePages: Self.phoneSpeakAnywherePages
+        )
+
+        let scenes = KeyVoxSpeakFlowRules.displayedScenes(
+            for: .intro(
+                presentation: presentation,
+                onTryNow: {},
+                onDismiss: {}
+            ),
+            isReadyForSelectedVoice: true,
+            hasActionButton: true
+        )
+
+        #expect(scenes == [.faster] + Self.phoneSetupScenes)
+        #expect(scenes.last == .speakAnywhere(.tryIt))
+        #expect(presentation.initialScene == .faster)
+    }
+
+    @Test func introsWithoutAnActionButtonAddTheShortcutThenShowPasteThenTryIt() {
+        let full = KeyVoxSpeakSheetView.IntroPresentation.full(
+            speakAnywherePages: Self.padSpeakAnywherePages
+        )
+        let faster = KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(
+            speakAnywherePages: Self.padSpeakAnywherePages
+        )
+        let setupScenes: [KeyVoxSpeakSheetView.Scene] = [
+            .speakAnywhere(.shortcutIntro),
+            .speakAnywhere(.addShortcut),
+            .paste,
+            .speakAnywhere(.tryIt)
+        ]
+
+        #expect(full.displayedScenes == [.a, .b, .c] + setupScenes)
+        #expect(faster.displayedScenes == [.faster] + setupScenes)
+    }
+
+    @Test func introsLeaveOutTheActionButtonStepsOnADeviceWithoutOne() {
+        let hingeHasActionButton = AppActionButtonPresence.hasActionButton(isPad: false, hasHinge: true)
+        let padHasActionButton = AppActionButtonPresence.hasActionButton(isPad: true, hasHinge: false)
+        let presentations: [(KeyVoxSpeakSheetView.IntroPresentation, KeyVoxSpeakSheetView.IntroPresentation)] = [
+            (.full, .full(speakAnywherePages: Self.padSpeakAnywherePages)),
+            (.fasterIntroduction, .fasterIntroduction(speakAnywherePages: Self.padSpeakAnywherePages))
+        ]
+
+        for hasActionButton in [hingeHasActionButton, padHasActionButton] {
+            for (presentation, expected) in presentations {
+                let scenes = KeyVoxSpeakFlowRules.displayedScenes(
+                    for: .intro(presentation: presentation, onTryNow: {}, onDismiss: {}),
+                    isReadyForSelectedVoice: true,
+                    hasActionButton: hasActionButton
+                )
+
+                #expect(scenes == expected.displayedScenes)
+            }
+        }
+    }
+
+    @Test func anIntroOnAnActionButtonStepMovesOnToThePastePageWhenAHingeIsReported() {
+        let mode = KeyVoxSpeakSheetView.Mode.intro(presentation: .full, onTryNow: {}, onDismiss: {})
+        let scenes = KeyVoxSpeakFlowRules.displayedScenes(
+            for: mode,
+            isReadyForSelectedVoice: true,
+            hasActionButton: AppActionButtonPresence.hasActionButton(isPad: false, hasHinge: true)
+        )
+
+        for page in SpeakAnywhereSetupPage.allCases where page.isActionButtonPage {
+            let scene = KeyVoxSpeakFlowRules.syncedSelectedScene(
+                currentScene: .speakAnywhere(page),
+                displayedScenes: scenes,
+                mode: mode
+            )
+
+            #expect(scene == .paste)
+        }
+    }
+
+    @Test func theIntrosCarryEveryStepForTheSheetToNarrow() {
+        let pages = SpeakAnywhereSetupPage.allCases
+
+        #expect(
+            KeyVoxSpeakSheetView.IntroPresentation.full.displayedScenes
+                == KeyVoxSpeakSheetView.IntroPresentation.full(speakAnywherePages: pages).displayedScenes
+        )
+        #expect(
+            KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction.displayedScenes
+                == KeyVoxSpeakSheetView.IntroPresentation.fasterIntroduction(speakAnywherePages: pages).displayedScenes
+        )
+    }
+
+    @Test func helpNeverShowsSpeakAnywhereSteps() {
+        for hasInstalledSpeakAssets in [false, true] {
+            for hasUsedKeyVoxSpeak in [false, true] {
+                let presentation = KeyVoxSpeakFlowRules.helpPresentation(
+                    hasInstalledSpeakAssets: hasInstalledSpeakAssets,
+                    hasUsedKeyVoxSpeak: hasUsedKeyVoxSpeak
+                )
+
+                #expect(presentation.displayedScenes.allSatisfy { scene in
+                    if case .speakAnywhere = scene { return false }
+                    return true
+                })
+            }
+        }
+    }
+
+    @Test func introFlowKeepsPasteSceneWhenSetupSceneIsHiddenAfterReadiness() {
+        let presentation = KeyVoxSpeakFlowRules.helpPresentation(
+            hasInstalledSpeakAssets: false,
+            hasUsedKeyVoxSpeak: true
+        )
+
+        let scenes = KeyVoxSpeakFlowRules.displayedScenes(
+            for: .intro(
+                presentation: presentation,
+                onTryNow: {},
+                onDismiss: {}
+            ),
+            isReadyForSelectedVoice: true,
+            hasActionButton: true
+        )
+
+        #expect(scenes == [.b, .paste])
     }
 
     @Test func introFlowDropsSceneCWhenPresentationHidesSetupAfterReadiness() {
@@ -29,7 +194,8 @@ struct KeyVoxSpeakFlowRulesTests {
                 onTryNow: {},
                 onDismiss: {}
             ),
-            isReadyForSelectedVoice: true
+            isReadyForSelectedVoice: true,
+            hasActionButton: true
         )
 
         #expect(scenes == [.a, .b])
@@ -38,7 +204,8 @@ struct KeyVoxSpeakFlowRulesTests {
     @Test func unlockFlowShowsSetupSceneWhenSelectedVoiceIsNotReady() {
         let scenes = KeyVoxSpeakFlowRules.displayedScenes(
             for: .unlock(onDismiss: {}),
-            isReadyForSelectedVoice: false
+            isReadyForSelectedVoice: false,
+            hasActionButton: true
         )
 
         #expect(scenes == [.unlock, .b, .c])
@@ -47,7 +214,8 @@ struct KeyVoxSpeakFlowRulesTests {
     @Test func unlockFlowSkipsSetupSceneWhenSelectedVoiceIsReady() {
         let scenes = KeyVoxSpeakFlowRules.displayedScenes(
             for: .unlock(onDismiss: {}),
-            isReadyForSelectedVoice: true
+            isReadyForSelectedVoice: true,
+            hasActionButton: true
         )
 
         #expect(scenes == [.unlock, .b])
@@ -74,6 +242,25 @@ struct KeyVoxSpeakFlowRulesTests {
         #expect(scene == .b)
     }
 
+    @Test func introFlowMovesToPasteSceneWhenSceneCDisappearsBeforeIt() {
+        let presentation = KeyVoxSpeakFlowRules.helpPresentation(
+            hasInstalledSpeakAssets: false,
+            hasUsedKeyVoxSpeak: true
+        )
+
+        let scene = KeyVoxSpeakFlowRules.syncedSelectedScene(
+            currentScene: .c,
+            displayedScenes: [.b, .paste],
+            mode: .intro(
+                presentation: presentation,
+                onTryNow: {},
+                onDismiss: {}
+            )
+        )
+
+        #expect(scene == .paste)
+    }
+
     @Test func unlockFlowReselectsSceneBWhenSetupSceneDisappears() {
         let scene = KeyVoxSpeakFlowRules.syncedSelectedScene(
             currentScene: .c,
@@ -90,7 +277,7 @@ struct KeyVoxSpeakFlowRulesTests {
             hasUsedKeyVoxSpeak: false
         )
 
-        #expect(presentation.displayedScenes == [.a, .b, .c])
+        #expect(presentation.displayedScenes == [.a, .b, .c, .paste])
         #expect(presentation.initialScene == .a)
         #expect(presentation.sceneCTitleOverride == nil)
         #expect(presentation.hidesSetupSceneWhenReady == false)
@@ -102,7 +289,7 @@ struct KeyVoxSpeakFlowRulesTests {
             hasUsedKeyVoxSpeak: false
         )
 
-        #expect(presentation.displayedScenes == [.a, .b])
+        #expect(presentation.displayedScenes == [.a, .b, .paste])
         #expect(presentation.initialScene == .a)
         #expect(presentation.sceneCTitleOverride == nil)
         #expect(presentation.hidesSetupSceneWhenReady == false)
@@ -114,7 +301,7 @@ struct KeyVoxSpeakFlowRulesTests {
             hasUsedKeyVoxSpeak: true
         )
 
-        #expect(presentation.displayedScenes == [.b])
+        #expect(presentation.displayedScenes == [.b, .paste])
         #expect(presentation.initialScene == .b)
         #expect(presentation.sceneCTitleOverride == nil)
         #expect(presentation.hidesSetupSceneWhenReady == false)
@@ -126,9 +313,28 @@ struct KeyVoxSpeakFlowRulesTests {
             hasUsedKeyVoxSpeak: true
         )
 
-        #expect(presentation.displayedScenes == [.b, .c])
+        #expect(presentation.displayedScenes == [.b, .c, .paste])
         #expect(presentation.initialScene == .b)
         #expect(presentation.sceneCTitleOverride == "One Tap Away")
         #expect(presentation.hidesSetupSceneWhenReady)
+    }
+
+    @Test func pastePageAsksToOpenSettingsUntilPeopleReturn() {
+        #expect(KeyVoxSpeakFlowRules.showsPasteSettingsAction(selectedScene: .paste, hasReturnedFromPasteSettings: false))
+        #expect(KeyVoxSpeakFlowRules.showsPasteSettingsAction(selectedScene: .paste, hasReturnedFromPasteSettings: true) == false)
+        #expect(KeyVoxSpeakFlowRules.showsPasteSettingsAction(selectedScene: .c, hasReturnedFromPasteSettings: false) == false)
+    }
+
+    @Test func pastePageFinishesTheWayTheSceneBeforeItWould() {
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.a, .b, .c, .paste]) == .c)
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.b, .paste]) == .b)
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.faster, .paste]) == .faster)
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.unlock, .b, .c]) == .c)
+    }
+
+    @Test func speakAnywhereStepsFinishTheWayTheSceneBeforeThemWould() {
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.a, .b, .c] + Self.phoneSetupScenes) == .c)
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.faster] + Self.phoneSetupScenes) == .faster)
+        #expect(KeyVoxSpeakFlowRules.finishingScene(in: [.faster, .speakAnywhere(.shortcutIntro), .speakAnywhere(.addShortcut), .paste]) == .faster)
     }
 }

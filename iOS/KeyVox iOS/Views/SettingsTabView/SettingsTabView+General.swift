@@ -34,7 +34,7 @@ extension SettingsTabView {
             AppCard {
                 HStack(alignment: .center, spacing: 12) {
                     SettingsRow(
-                        icon: "speaker.wave.2.fill",
+                        assetIcon: "speak-mark",
                         title: KeyVoxSpeakSettingsCopy.screenTitle,
                         description: KeyVoxSpeakSettingsCopy.screenDescription
                     ) {

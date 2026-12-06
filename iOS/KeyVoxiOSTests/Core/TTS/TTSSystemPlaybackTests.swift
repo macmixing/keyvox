@@ -382,6 +382,7 @@ private final class SpyPlaybackAudioSession: TTSPlaybackAudioSessionControlling 
     }
 
     var currentOutputPortTypes: [AVAudioSession.Port] = []
+    let ioBufferDuration: TimeInterval = 0
     private(set) var activeCalls: [ActiveCall] = []
     private(set) var policyCategoryCalls: [PolicyCategoryCall] = []
     private(set) var plainCategoryCalls: [(category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)] = []
@@ -442,9 +443,11 @@ private struct StubAppHaptics: AppHapticsEmitting {
 
 private struct StubTTSEngine: TTSEngine {
     var isPreparedForSynthesis: Bool { false }
+    var synthesisKeepsSpeedInBackground: Bool { false }
 
     func prepareIfNeeded() async throws {}
     func prewarmVoiceIfNeeded(voiceID: String) async throws {}
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool { false }
     func unloadIfNeeded() {}
     func requestForegroundSynthesisImmediately() {}
     func requestBackgroundContinuationImmediately() {}
@@ -454,7 +457,7 @@ private struct StubTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             continuation.finish()

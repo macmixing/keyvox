@@ -3,23 +3,33 @@ import Foundation
 
 @MainActor
 final class AudioModeCoordinator: ObservableObject {
+    /// What asked Speak to start.
+    enum SpeakStartOrigin {
+        case speakAnywhereAction
+        case other
+    }
+
     private let transcriptionManager: TranscriptionManager
     private let ttsManager: TTSManager
     private let appTabRouter: AppTabRouter
     private let ttsPurchaseGate: any TTSPurchaseGating
-    private var isTransitioning = false
+    private let isSpeakAnywhereSetupShowing: @MainActor () -> Bool
+    /// Whether a recording or Speak command is still starting; another command waits for it.
+    private(set) var isTransitioning = false
     private var shouldRepairMonitoringAfterTTS = false
 
     init(
         transcriptionManager: TranscriptionManager,
         ttsManager: TTSManager,
         appTabRouter: AppTabRouter,
-        ttsPurchaseGate: any TTSPurchaseGating
+        ttsPurchaseGate: any TTSPurchaseGating,
+        isSpeakAnywhereSetupShowing: @escaping @MainActor () -> Bool = { false }
     ) {
         self.transcriptionManager = transcriptionManager
         self.ttsManager = ttsManager
         self.appTabRouter = appTabRouter
         self.ttsPurchaseGate = ttsPurchaseGate
+        self.isSpeakAnywhereSetupShowing = isSpeakAnywhereSetupShowing
         self.ttsManager.onWillTeardownPlayback = { [weak self] in
             await self?.repairMonitoringAfterTTSIfNeeded()
         }
@@ -44,7 +54,17 @@ final class AudioModeCoordinator: ObservableObject {
         }
     }
 
-    func handleStartTTSFromPendingRequest(showPreparationView: Bool = true) {
+    /// Speak brings the person to Home, where its controls are, except when the Speak Anywhere
+    /// action starts it while a Speak Anywhere setup is on screen: that setup asked for the run,
+    /// so the person stays in it.
+    private func showHome(forSpeakStartedBy origin: SpeakStartOrigin) {
+        if origin == .speakAnywhereAction, isSpeakAnywhereSetupShowing() {
+            return
+        }
+        appTabRouter.selectedTab = .home
+    }
+
+    func handleStartTTSFromPendingRequest(origin: SpeakStartOrigin = .other) {
         Task { @MainActor in
             guard !isTransitioning else { return }
             isTransitioning = true
@@ -54,11 +74,10 @@ final class AudioModeCoordinator: ObservableObject {
                 "handleStartTTSFromPendingRequest transcriptionState=\(String(describing: transcriptionManager.state)) isSessionActive=\(String(transcriptionManager.isSessionActive))"
             )
             guard ttsPurchaseGate.canStartNewTTSSpeak else {
-                ttsManager.dismissPlaybackPreparationView()
                 ttsPurchaseGate.presentUnlockSheet()
                 return
             }
-            appTabRouter.selectedTab = .home
+            showHome(forSpeakStartedBy: origin)
             shouldRepairMonitoringAfterTTS = transcriptionManager.isSessionActive
             ttsManager.setPlaybackAudioSessionMode(
                 transcriptionManager.isSessionActive
@@ -70,11 +89,11 @@ final class AudioModeCoordinator: ObservableObject {
                 await transcriptionManager.performCancelCurrentUtterance()
             }
 
-            await ttsManager.startPlaybackFromPendingRequest(showPreparationView: showPreparationView)
+            await ttsManager.startPlaybackFromPendingRequest()
         }
     }
 
-    func handleSpeakClipboardFromApp() {
+    func handleSpeakClipboardFromApp(origin: SpeakStartOrigin = .other) {
         Task { @MainActor in
             guard !isTransitioning else { return }
             isTransitioning = true
@@ -94,7 +113,7 @@ final class AudioModeCoordinator: ObservableObject {
                 return
             }
 
-            appTabRouter.selectedTab = .home
+            showHome(forSpeakStartedBy: origin)
             shouldRepairMonitoringAfterTTS = transcriptionManager.isSessionActive
             ttsManager.setPlaybackAudioSessionMode(
                 transcriptionManager.isSessionActive

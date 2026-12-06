@@ -57,7 +57,7 @@ That split is intentional. `KeyVoxCore` should stay focused on reusable engine b
 - `Sources/KeyVoxCore/Language/`
   Dictionary models, matching, phonetic scoring, and pronunciation-lexicon access.
 - `Sources/KeyVoxCore/Lists/`
-  Spoken-list detection, run selection, trailing split handling, and rendering.
+  Spoken-list detection, run selection, item cleanup, and rendering.
 - `Sources/KeyVoxCore/Normalization/`
   Small focused text-normalization passes used by the post-processing pipeline.
 - `Sources/KeyVoxCore/Audio/`
@@ -166,7 +166,6 @@ The list subsystem is built from focused reusable pieces:
 
 - `ListPatternDetector`
 - `ListPatternRunSelector`
-- `ListPatternTrailingSplitter`
 - `ListRenderer`
 - `ListFormattingEngine`
 
@@ -181,6 +180,7 @@ The audio utilities in this package are intentionally narrow and reusable:
 - `AudioSilenceGatePolicy` defines shared silence thresholds.
 - `AudioCaptureClassifier` applies shared capture-quality heuristics.
 - `AudioPostProcessing` keeps reusable frame-cleanup behavior out of host-specific recorder code.
+- `TranscriptionSignalConditioner` lifts quiet speech during transcription normalization with a soft limit, leaving normal-level captures, isolated clicks, and steady background noise alone.
 
 ## Pronunciation Resources
 

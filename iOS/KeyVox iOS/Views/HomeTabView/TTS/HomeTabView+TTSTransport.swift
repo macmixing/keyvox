@@ -14,8 +14,8 @@ extension HomeTabView {
     }
 
     var ttsWarningText: String? {
-        if showsFastModeBackgroundSafetyWarning {
-            return fastModeBackgroundSafetyWarningText
+        if showsBackgroundSafetyWarning {
+            return backgroundSafetyWarningText
         }
 
         guard let warningMessage = ttsManager.warningMessage else { return nil }
@@ -29,39 +29,30 @@ extension HomeTabView {
     }
 
     var ttsTransportButton: some View {
-        Button(action: handleSecondaryTTSAction) {
-            ZStack {
-                Circle()
-                    .fill(Color.yellow)
+        TTSTransportButton(
+            symbolName: ttsTransportSymbolName,
+            symbolWeight: ttsTransportSymbolWeight,
+            showsBadge: showsTTSTransportBadge,
+            badgeColor: ttsTransportBadgeColor,
+            action: handleSecondaryTTSAction
+        )
+    }
 
-                Circle()
-                    .trim(from: 0, to: ttsTransportPlaybackProgress)
-                    .stroke(
-                        Color.indigo,
-                        style: StrokeStyle(lineWidth: 4, lineCap: .butt)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .padding(2)
-                    .opacity(showsTTSTransportProgressRing ? 1 : 0)
-
-                Image(systemName: ttsTransportSymbolName)
-                    .font(.system(size: 22, weight: ttsTransportSymbolWeight))
-                    .foregroundStyle(.black)
-            }
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(ttsTransportBadgeColor)
-                    .background(Circle().fill(Color.black))
-                    .offset(x: 3, y: -1)
-                    .opacity(showsTTSTransportBadge ? 1 : 0)
-                    .scaleEffect(showsTTSTransportBadge ? 1 : 0.82)
-            }
-            .frame(width: 44, height: 44)
-            .shadow(color: .yellow.opacity(0.3), radius: 10)
-        }
-        .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.22), value: showsTTSTransportBadge)
+    /// The playback row for the Speak card, or with its status line centered for the reader's dock.
+    func ttsPlaybackRow(centersStatus: Bool = false) -> some View {
+        TTSPlaybackRow(
+            ttsManager: ttsManager,
+            showsReplayScrubber: showsReplayScrubber,
+            showsLiveScrubber: showsLiveScrubber,
+            statusText: ttsStatusText,
+            percentageText: ttsPrimaryStatusPercentageText,
+            showsStatus: showsPrimaryTTSStatusRow,
+            warningText: mountsBackgroundSafetyWarningRow ? mountedTTSWarningText : nil,
+            showsWarning: showsBackgroundSafetyWarningRow,
+            onReplayScrub: handleReplayScrub,
+            onLiveScrub: handleLiveScrub,
+            centersStatus: centersStatus
+        )
     }
 
     var showsTTSTransportButton: Bool {
@@ -77,11 +68,7 @@ extension HomeTabView {
             return false
         }
 
-        if settingsStore.fastPlaybackModeEnabled {
-            return ttsManager.isFastModeBackgroundSafe
-        }
-
-        return true
+        return ttsManager.isBackgroundSafe
     }
 
     var showsReplayReadyCheckmark: Bool {
@@ -99,14 +86,6 @@ extension HomeTabView {
             return .green
         }
         return .blue
-    }
-
-    var showsTTSTransportProgressRing: Bool {
-        ttsManager.state == .playing && !ttsManager.isReplayingCachedPlayback
-    }
-
-    var ttsTransportPlaybackProgress: CGFloat {
-        CGFloat(min(1, max(0, ttsManager.playbackProgress)))
     }
 
     var ttsTransportSymbolName: String {
@@ -127,17 +106,20 @@ extension HomeTabView {
         ttsManager.isReplayingCachedPlayback
     }
 
-    var showsFastModeBackgroundSafetyWarning: Bool {
-        settingsStore.fastPlaybackModeEnabled
-            && ttsManager.state == .playing
-            && ttsManager.isPlaybackPaused == false
-            && ttsManager.isReplayingCachedPlayback == false
-            && hasReachedFastModeBackgroundSafeStateThisPlayback == false
-            && ttsManager.isFastModeBackgroundSafe == false
+    var showsLiveScrubber: Bool {
+        ttsManager.isLiveSeekAvailable
     }
 
-    var fastModeBackgroundSafetyWarningText: String {
-        String(localized: "Wait for the blue/green check mark before leaving.", comment: "Warning on the Home tab Speak Copied Text card during fast playback, telling the user not to leave the app until the check mark appears.")
+    var showsBackgroundSafetyWarning: Bool {
+        ttsManager.state == .playing
+            && ttsManager.isPlaybackPaused == false
+            && ttsManager.isReplayingCachedPlayback == false
+            && hasReachedBackgroundSafeStateThisPlayback == false
+            && ttsManager.isBackgroundSafe == false
+    }
+
+    var backgroundSafetyWarningText: String {
+        String(localized: "Wait for the blue/green check mark before leaving.", comment: "Warning on the Home tab Speak Copied Text card during playback, telling the user not to leave the app until the check mark appears.")
     }
 
     var ttsStatusText: String {

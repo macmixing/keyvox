@@ -17,10 +17,13 @@ struct KeyVoxApp: App {
     @StateObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @StateObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
     @StateObject private var ttsPreviewPlayer: TTSPreviewPlayer
+    @StateObject private var shortcutSpeakCoordinator: ShortcutSpeakCoordinator
+    @StateObject private var speakAnywhereSetupPresence: SpeakAnywhereSetupPresence
     @StateObject private var pocketTTSModelManager: PocketTTSModelManager
     @StateObject private var localRewriteModelManager: LocalRewriteModelManager
     @StateObject private var modelManager: ModelManager
     @StateObject private var settingsStore: AppSettingsStore
+    @StateObject private var speakReaderLookStore: SpeakReaderLookStore
     @StateObject private var onboardingStore: OnboardingStore
     @StateObject private var dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     @StateObject private var weeklyWordStatsStore: WeeklyWordStatsStore
@@ -44,10 +47,13 @@ struct KeyVoxApp: App {
         _keyVoxVibesPurchaseController = StateObject(wrappedValue: services.keyVoxVibesPurchaseController)
         _keyVoxVibesIntroController = StateObject(wrappedValue: services.keyVoxVibesIntroController)
         _ttsPreviewPlayer = StateObject(wrappedValue: services.ttsPreviewPlayer)
+        _shortcutSpeakCoordinator = StateObject(wrappedValue: services.shortcutSpeakCoordinator)
+        _speakAnywhereSetupPresence = StateObject(wrappedValue: services.speakAnywhereSetupPresence)
         _pocketTTSModelManager = StateObject(wrappedValue: services.pocketTTSModelManager)
         _localRewriteModelManager = StateObject(wrappedValue: services.localRewriteModelManager)
         _modelManager = StateObject(wrappedValue: services.modelManager)
         _settingsStore = StateObject(wrappedValue: services.settingsStore)
+        _speakReaderLookStore = StateObject(wrappedValue: services.speakReaderLookStore)
         _onboardingStore = StateObject(wrappedValue: services.onboardingStore)
         _dictationShortcutSetupIntroController = StateObject(
             wrappedValue: services.dictationShortcutSetupIntroController
@@ -101,10 +107,13 @@ struct KeyVoxApp: App {
                 .environmentObject(keyVoxVibesPurchaseController)
                 .environmentObject(keyVoxVibesIntroController)
                 .environmentObject(ttsPreviewPlayer)
+                .environmentObject(shortcutSpeakCoordinator)
+                .environmentObject(speakAnywhereSetupPresence)
                 .environmentObject(pocketTTSModelManager)
                 .environmentObject(localRewriteModelManager)
                 .environmentObject(modelManager)
                 .environmentObject(settingsStore)
+                .environmentObject(speakReaderLookStore)
                 .environmentObject(onboardingStore)
                 .environmentObject(dictationShortcutSetupIntroController)
                 .environmentObject(weeklyWordStatsStore)
@@ -260,7 +269,7 @@ private extension KeyVoxURLRoute {
         switch self {
         case .openSpeakSetup, .openVibes, .openVibesTrialStart, .openVibesModelRecovery:
             return true
-        case .startRecording, .stopRecording, .startTTS, .openDictionary, .openSettings:
+        case .startRecording, .stopRecording, .startTTS, .startSpeakAnywhere, .openDictionary, .openSettings:
             return false
         }
     }

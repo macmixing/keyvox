@@ -6,21 +6,23 @@ extension TTSPlaybackCoordinator {
     func schedule(_ frame: KeyVoxTTSAudioFrame) {
         lastObservedChunkCount = frame.chunkCount
         lastObservedRemainingEstimatedSamples = frame.estimatedRemainingSampleCount
-        if fastModeEnabled,
-           !isReplayingCachedAudio,
-           !hasObservedFastModeBackgroundSafeCompute,
+        if !isReplayingCachedAudio,
+           !hasObservedBackgroundSafeCompute,
            frame.computeMode == .backgroundSafe {
-            hasObservedFastModeBackgroundSafeCompute = true
-            notifyFastModeBackgroundSafetyChanged()
+            hasObservedBackgroundSafeCompute = true
+            notifyBackgroundSafetyChanged()
         }
-        recordCompletedFastModeSegmentIfNeeded(from: frame)
+        recordCompletedSegmentIfNeeded(from: frame)
         updateStreamingPlaybackProgressEstimate(using: frame)
+        if synthesisKeepsSpeedInBackground, !isReplayingCachedAudio {
+            recordLiveSeekCurrentLongestWait(for: frame)
+        }
 
         if frame.samples.isEmpty {
             handleChunkBoundary(frame)
             resumeIfBufferedEnough()
             emitPlaybackProgress()
-            notifyFastModeBackgroundSafetyChanged()
+            notifyBackgroundSafetyChanged()
             return
         }
 
@@ -42,28 +44,21 @@ extension TTSPlaybackCoordinator {
                 hasBufferedIntoNextChunk = true
             }
 
-            let requiredBufferedSamples = fastModeEnabled
-                ? fastModeRequiredStartSampleCount(for: frame.chunkCount)
-                : normalModeRequiredStartSampleCount(for: frame.chunkCount)
+            guard synthesisKeepsSpeedInBackground == false else {
+                startOnComputeRunwayIfReady(for: frame)
+                return
+            }
+
+            let requiredBufferedSamples = requiredStartSampleCount(for: frame.chunkCount)
             activeRequiredStartSampleCount = requiredBufferedSamples
-            let silentStartRequirement = fastModeEnabled
-                ? fastModeStartupBufferedSampleCount(
-                    for: frame.chunkCount,
-                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount
-                )
-                : normalModeBufferedSampleCount(
-                    for: frame.chunkCount,
-                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount,
-                    requiredStartSamples: requiredBufferedSamples,
-                    minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
-                    realtimeFactor: backgroundRealtimeFactor(for: frame.chunkCount),
-                    remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
-                    allowFullRemainingDeficit: false
-                )
+            let silentStartRequirement = startupBufferedSampleCount(
+                for: frame.chunkCount,
+                remainingEstimatedSamples: frame.estimatedRemainingSampleCount
+            )
             activeSilentStartSampleCount = max(activeSilentStartSampleCount, silentStartRequirement)
             let requiredBufferedSeconds = Double(requiredBufferedSamples) / playbackFormat.sampleRate
             let hasEnoughBufferedAudio = queuedSampleCount >= activeSilentStartSampleCount
-            let hasObservedChunkRunway = canStartFastModeSegmentedPlayback(
+            let hasObservedChunkRunway = canStartSegmentedPlayback(
                 chunkCount: frame.chunkCount,
                 hasEnoughBufferedAudio: hasEnoughBufferedAudio
             )
@@ -81,10 +76,13 @@ extension TTSPlaybackCoordinator {
             return
         }
 
-        scheduleBuffer(buffer, chunkDebugID: frame.chunkDebugID, chunkIndex: frame.chunkIndex)
+        // A frame that arrives during a fade-out is kept and scheduled once playback has halted.
+        if isFadingOut == false {
+            scheduleBuffer(buffer, chunkDebugID: frame.chunkDebugID, chunkIndex: frame.chunkIndex)
+        }
         resumeIfBufferedEnough()
         emitPlaybackProgress()
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
     }
 
     func updateStreamingPlaybackProgressEstimate(using frame: KeyVoxTTSAudioFrame) {
@@ -116,28 +114,21 @@ extension TTSPlaybackCoordinator {
                 hasBufferedIntoNextChunk = true
             }
 
-            let requiredBufferedSamples = fastModeEnabled
-                ? fastModeRequiredStartSampleCount(for: frame.chunkCount)
-                : normalModeRequiredStartSampleCount(for: frame.chunkCount)
+            guard synthesisKeepsSpeedInBackground == false else {
+                startOnComputeRunwayIfReady(for: frame)
+                return
+            }
+
+            let requiredBufferedSamples = requiredStartSampleCount(for: frame.chunkCount)
             activeRequiredStartSampleCount = requiredBufferedSamples
-            let silentStartRequirement = fastModeEnabled
-                ? fastModeStartupBufferedSampleCount(
-                    for: frame.chunkCount,
-                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount
-                )
-                : normalModeBufferedSampleCount(
-                    for: frame.chunkCount,
-                    remainingEstimatedSamples: frame.estimatedRemainingSampleCount,
-                    requiredStartSamples: requiredBufferedSamples,
-                    minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
-                    realtimeFactor: backgroundRealtimeFactor(for: frame.chunkCount),
-                    remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
-                    allowFullRemainingDeficit: false
-                )
+            let silentStartRequirement = startupBufferedSampleCount(
+                for: frame.chunkCount,
+                remainingEstimatedSamples: frame.estimatedRemainingSampleCount
+            )
             activeSilentStartSampleCount = max(activeSilentStartSampleCount, silentStartRequirement)
             let requiredBufferedSeconds = Double(requiredBufferedSamples) / playbackFormat.sampleRate
             let hasEnoughBufferedAudio = queuedSampleCount >= activeSilentStartSampleCount
-            let hasObservedChunkRunway = canStartFastModeSegmentedPlayback(
+            let hasObservedChunkRunway = canStartSegmentedPlayback(
                 chunkCount: frame.chunkCount,
                 hasEnoughBufferedAudio: hasEnoughBufferedAudio
             )
@@ -198,41 +189,27 @@ extension TTSPlaybackCoordinator {
         didStartPlayback = true
         onPreparationProgress?(activeSilentStartSampleCount, activeSilentStartSampleCount, false)
         onPreparationCompleted?()
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
         let sessionID = playbackSessionID
 
-        let startPlayback = { [weak self] in
+        Task { @MainActor [weak self] in
             guard let self else { return }
-            Task { @MainActor [weak self] in
-                guard let self else { return }
+            guard self.playbackSessionID == sessionID else { return }
+            do {
+                try await self.ensureAudioEngineReadyForPlayback(context: "startupBuffer")
+            } catch {
                 guard self.playbackSessionID == sessionID else { return }
-                do {
-                    try await self.ensureAudioEngineReadyForPlayback(context: "startupBuffer")
-                } catch {
-                    guard self.playbackSessionID == sessionID else { return }
-                    self.handleFailure(error)
-                    return
-                }
-                guard self.playbackSessionID == sessionID else { return }
-                self.playerNode.play()
-                self.startPlaybackProgressTimer()
-                self.onPreparationProgress?(self.activeSilentStartSampleCount, self.activeSilentStartSampleCount, true)
-                Self.log("Playback started with bufferedSamples=\(bufferedSamples) queuedBuffers=\(self.queuedBufferCount)")
-                self.emitPlaybackProgress()
-                self.notifyFastModeBackgroundSafetyChanged()
-                self.onPlaybackStarted?()
+                self.handleFailure(error)
+                return
             }
-        }
-
-        if preparationCompletionDelaySeconds > 0 {
-            Self.log(
-                "Preparation reached 100%; delaying playback start by \(String(format: "%.3f", preparationCompletionDelaySeconds))s"
-            )
-            DispatchQueue.main.asyncAfter(deadline: .now() + preparationCompletionDelaySeconds) {
-                startPlayback()
-            }
-        } else {
-            startPlayback()
+            guard self.playbackSessionID == sessionID else { return }
+            self.playerNode.play()
+            self.startPlaybackProgressTimer()
+            self.onPreparationProgress?(self.activeSilentStartSampleCount, self.activeSilentStartSampleCount, true)
+            Self.log("Playback started with bufferedSamples=\(bufferedSamples) queuedBuffers=\(self.queuedBufferCount)")
+            self.emitPlaybackProgress()
+            self.notifyBackgroundSafetyChanged()
+            self.onPlaybackStarted?()
         }
     }
 
@@ -243,6 +220,7 @@ extension TTSPlaybackCoordinator {
         startDelay: TimeInterval? = nil
     ) {
         let sessionID = playbackSessionID
+        let bufferGenerationID = scheduledBufferGenerationID
         let sampleCount = Int(buffer.frameLength)
         queuedBufferCount += 1
         queuedSampleCount += sampleCount
@@ -253,14 +231,20 @@ extension TTSPlaybackCoordinator {
                 "Scheduling buffer chunk=\(chunkIndex.map { String($0 + 1) } ?? "-") chunkID=\(chunkDebugID) sampleCount=\(sampleCount) queuedBuffers=\(queuedBufferCount) queuedSeconds=\(String(format: "%.3f", queuedSeconds))"
             )
         }
-        playerNode.scheduleBuffer(buffer) { [weak self] in
+        let placement = seekHandoverPlacementForNextBuffer(sampleCount: sampleCount)
+        playerNode.scheduleBuffer(
+            buffer,
+            at: placement.map { AVAudioTime(sampleTime: $0.playerSampleTime, atRate: playbackFormat.sampleRate) },
+            options: placement?.takesOver == true ? .interrupts : []
+        ) { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                guard self.playbackSessionID == sessionID else { return }
+                guard self.playbackSessionID == sessionID,
+                      self.scheduledBufferGenerationID == bufferGenerationID else { return }
                 self.queuedBufferCount = max(0, self.queuedBufferCount - 1)
                 self.queuedSampleCount = max(0, self.queuedSampleCount - sampleCount)
                 self.emitPlaybackProgress()
-                self.notifyFastModeBackgroundSafetyChanged()
+                self.notifyBackgroundSafetyChanged()
                 self.finishIfPossible()
             }
         }
