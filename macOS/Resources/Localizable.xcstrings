@@ -39,41 +39,6 @@
         }
       }
     },
-    "%@ Your current Parakeet model is still installed." : {
-      "comment" : "Message of the prompt shown when the Parakeet dictation model update fails. %@ is the error message, which is a full sentence. Parakeet is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ Dein aktuelles Parakeet-Modell ist weiterhin installiert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ Tu modelo Parakeet actual sigue instalado."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ Tu modelo Parakeet actual sigue instalado."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ Votre modèle Parakeet actuel est toujours installé."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ Votre modèle Parakeet actuel est toujours installé."
-          }
-        }
-      }
-    },
     "%@ of %@" : {
       "comment" : "Download size progress in the KeyVox update window. The first %@ is the amount downloaded and the second %@ is the total size; both are formatted file sizes.",
       "localizations" : {
@@ -325,6 +290,41 @@
         }
       }
     },
+    "%@ Your current Parakeet model is still installed." : {
+      "comment" : "Message of the prompt shown when the Parakeet dictation model update fails. %@ is the error message, which is a full sentence. Parakeet is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ Dein aktuelles Parakeet-Modell ist weiterhin installiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ Tu modelo Parakeet actual sigue instalado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ Tu modelo Parakeet actual sigue instalado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ Votre modèle Parakeet actuel est toujours installé."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ Votre modèle Parakeet actuel est toujours installé."
+          }
+        }
+      }
+    },
     "%lld" : {
       "shouldTranslate" : false
     },
@@ -437,76 +437,6 @@
       "comment" : "Dictionary sort option that orders entries alphabetically.",
       "shouldTranslate" : false
     },
-    "AI Model Setup" : {
-      "comment" : "Title of the onboarding step that downloads the dictation model.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KI-Modell einrichten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Configuración del modelo de IA"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Configuración del modelo de IA"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Configuration du modèle IA"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Configuration du modèle IA"
-          }
-        }
-      }
-    },
-    "AUDIO" : {
-      "comment" : "Section heading on the Settings page, shown in capital letters.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "AUDIO"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "AUDIO"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "AUDIO"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "AUDIO"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "AUDIO"
-          }
-        }
-      }
-    },
     "Accessibility Access" : {
       "comment" : "Title of the onboarding step that asks for macOS Accessibility access. Use the name macOS uses for Accessibility in this language.",
       "localizations" : {
@@ -538,41 +468,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Autorisation d’accessibilité"
-          }
-        }
-      }
-    },
-    "Accessibility Required" : {
-      "comment" : "Warning row in the KeyVox menu bar menu shown when macOS Accessibility access is missing. Use the name macOS uses for Accessibility in this language.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Bedienungshilfen erforderlich"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se requiere Accesibilidad"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Se requiere Accesibilidad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Accessibilité requise"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Accessibilité requise"
           }
         }
       }
@@ -612,6 +507,41 @@
         }
       }
     },
+    "Accessibility Required" : {
+      "comment" : "Warning row in the KeyVox menu bar menu shown when macOS Accessibility access is missing. Use the name macOS uses for Accessibility in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bedienungshilfen erforderlich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se requiere Accesibilidad"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se requiere Accesibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Accessibilité requise"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Accessibilité requise"
+          }
+        }
+      }
+    },
     "Accurate and lightweight." : {
       "comment" : "Description of the Whisper dictation model on the Dictation Model card in Settings.",
       "localizations" : {
@@ -643,6 +573,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Précis et léger."
+          }
+        }
+      }
+    },
+    "Add custom words, email addresses, and short phrases to improve transcription accuracy." : {
+      "comment" : "Description on the Dictionary card in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Füge eigene Wörter, E-Mail-Adressen und kurze Phrasen hinzu, um die Transkription genauer zu machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añade palabras personalizadas, direcciones de correo electrónico y frases cortas para mejorar la precisión de la transcripción."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrega palabras personalizadas, direcciones de correo electrónico y frases cortas para mejorar la precisión de la transcripción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez des mots personnalisés, des adresses e-mail et de courtes expressions pour améliorer la précision de la transcription."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez des mots personnalisés, des adresses courriel et de courtes expressions pour améliorer la précision de la transcription."
           }
         }
       }
@@ -717,41 +682,6 @@
         }
       }
     },
-    "Add custom words, email addresses, and short phrases to improve transcription accuracy." : {
-      "comment" : "Description on the Dictionary card in Settings.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Füge eigene Wörter, E-Mail-Adressen und kurze Phrasen hinzu, um die Transkription genauer zu machen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Añade palabras personalizadas, direcciones de correo electrónico y frases cortas para mejorar la precisión de la transcripción."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Agrega palabras personalizadas, direcciones de correo electrónico y frases cortas para mejorar la precisión de la transcripción."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajoutez des mots personnalisés, des adresses e-mail et de courtes expressions pour améliorer la précision de la transcription."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajoutez des mots personnalisés, des adresses courriel et de courtes expressions pour améliorer la précision de la transcription."
-          }
-        }
-      }
-    },
     "Adjust volume" : {
       "comment" : "Label above the sound volume slider in Settings.",
       "localizations" : {
@@ -822,6 +752,41 @@
         }
       }
     },
+    "AI Model Setup" : {
+      "comment" : "Title of the onboarding step that downloads the dictation model.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KI-Modell einrichten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Configuración del modelo de IA"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Configuración del modelo de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Configuration du modèle IA"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Configuration du modèle IA"
+          }
+        }
+      }
+    },
     "Another model is downloading. Try again when it finishes." : {
       "comment" : "Error in the Parakeet model update prompt when another dictation model is already downloading.",
       "localizations" : {
@@ -853,6 +818,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Un autre modèle est en cours de téléchargement. Réessayez une fois celui-ci terminé."
+          }
+        }
+      }
+    },
+    "AUDIO" : {
+      "comment" : "Section heading on the Settings page, shown in capital letters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AUDIO"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AUDIO"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AUDIO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AUDIO"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AUDIO"
           }
         }
       }
@@ -1347,41 +1347,6 @@
         }
       }
     },
-    "Choose Your Microphone" : {
-      "comment" : "Title of the microphone picker shown during onboarding.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Wähle dein Mikrofon"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elige tu micrófono"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Elige tu micrófono"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choisissez votre micro"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Choisissez votre micro"
-          }
-        }
-      }
-    },
     "Choose the language KeyVox uses for dictation." : {
       "comment" : "Description of the dictation language row in Settings when Whisper is the dictation model. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -1487,37 +1452,37 @@
         }
       }
     },
-    "Click Download to install Vibes AI to before selecting a style." : {
-      "comment" : "Prompt on the KeyVox Vibes card in Settings when a style is clicked before the Vibes model is installed. Download is the card's Download button; translate it the same way as that button. Vibes AI is a brand name and stays in English.",
+    "Choose Your Microphone" : {
+      "comment" : "Title of the microphone picker shown during onboarding.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Klicke auf „Laden“, um Vibes AI zu installieren, bevor du einen Stil auswählst."
+            "value" : "Wähle dein Mikrofon"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Haz clic en Descargar para instalar Vibes AI antes de seleccionar un estilo."
+            "value" : "Elige tu micrófono"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Haz clic en Descargar para instalar Vibes AI antes de seleccionar un estilo."
+            "value" : "Elige tu micrófono"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cliquez sur Télécharger pour installer Vibes AI avant de choisir un style."
+            "value" : "Choisissez votre micro"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cliquez sur Télécharger pour installer Vibes AI avant de choisir un style."
+            "value" : "Choisissez votre micro"
           }
         }
       }
@@ -1553,6 +1518,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Cliquez dans un champ de texte et appuyez sur ⌘ Cmd + V pour coller"
+          }
+        }
+      }
+    },
+    "Click Download to install Vibes AI to before selecting a style." : {
+      "comment" : "Prompt on the KeyVox Vibes card in Settings when a style is clicked before the Vibes model is installed. Download is the card's Download button; translate it the same way as that button. Vibes AI is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Klicke auf „Laden“, um Vibes AI zu installieren, bevor du einen Stil auswählst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en Descargar para instalar Vibes AI antes de seleccionar un estilo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en Descargar para instalar Vibes AI antes de seleccionar un estilo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur Télécharger pour installer Vibes AI avant de choisir un style."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur Télécharger pour installer Vibes AI avant de choisir un style."
           }
         }
       }
@@ -1593,7 +1593,7 @@
       }
     },
     "Close" : {
-      "comment" : "Secondary button in the KeyVox update window that closes the window while an update runs.\nVoiceOver label for the close button in the KeyVox Vibes introduction window.",
+      "comment" : "Secondary button in the KeyVox update window that closes the window while an update runs.\nVoiceOver label for the button that closes a promotion card in Settings for good.\nVoiceOver label for the close button in the KeyVox Vibes introduction window.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2782,6 +2782,9 @@
         }
       }
     },
+    "fn" : {
+      "shouldTranslate" : false
+    },
     "Fn (Function)" : {
       "comment" : "Dictation trigger key choice in the trigger key picker for the Fn key. Use the name macOS uses for this keyboard key in this language.",
       "localizations" : {
@@ -2922,41 +2925,6 @@
         }
       }
     },
-    "Get Vibes Ready" : {
-      "comment" : "Title of the setup page of the KeyVox Vibes introduction window. Vibes is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes vorbereiten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Prepara Vibes"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Prepara Vibes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Préparer les Vibes"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Préparer les Vibes"
-          }
-        }
-      }
-    },
     "Get help with KeyVox, download the iPhone app, read the FAQ, find more information, or contact us." : {
       "comment" : "Subtitle of the help card in Settings. KeyVox is a brand name and stays in English. iPhone is an Apple product name; use Apple's official name in this language.",
       "localizations" : {
@@ -2988,6 +2956,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Obtenez de l’aide sur KeyVox, téléchargez l’app iPhone, consultez la FAQ, trouvez plus d’informations ou contactez-nous."
+          }
+        }
+      }
+    },
+    "Get Vibes Ready" : {
+      "comment" : "Title of the setup page of the KeyVox Vibes introduction window. Vibes is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes vorbereiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prepara Vibes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prepara Vibes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Préparer les Vibes"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Préparer les Vibes"
           }
         }
       }
@@ -3272,111 +3275,6 @@
         }
       }
     },
-    "Install Update" : {
-      "comment" : "Main button in the KeyVox update window that installs the available update.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Update installieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalar actualización"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalar actualización"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installer la mise à jour"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installer la mise à jour"
-          }
-        }
-      }
-    },
-    "Install Vibes AI" : {
-      "comment" : "Title of the install row on the setup page of the KeyVox Vibes introduction window. Vibes AI is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes AI installieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalar Vibes AI"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instalar Vibes AI"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installer Vibes AI"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installer Vibes AI"
-          }
-        }
-      }
-    },
-    "Install Vibes AI first (%@), then you can use KeyVox Vibes." : {
-      "comment" : "Status on the setup page of the KeyVox Vibes introduction window before the Vibes model is installed. The placeholder in parentheses is the approximate download size. Vibes AI and KeyVox Vibes are brand names and stay in English.\nSubtitle of the KeyVox Vibes AI card in Settings before the Vibes model is installed. The placeholder in parentheses is the approximate download size. Vibes AI and KeyVox Vibes are brand names and stay in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installiere zuerst Vibes AI (%@), dann kannst du KeyVox Vibes nutzen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instala primero Vibes AI (%@) y después podrás usar KeyVox Vibes."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Instala primero Vibes AI (%@) y después podrás usar KeyVox Vibes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installez d’abord Vibes AI (%@), puis vous pourrez utiliser KeyVox Vibes."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installez d’abord Vibes AI (%@), puis vous pourrez utiliser KeyVox Vibes."
-          }
-        }
-      }
-    },
     "Install a dictation model to let KeyVox transcribe speech on this Mac." : {
       "comment" : "Description on the Dictation Model card in Settings when no model is installed. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -3548,6 +3446,111 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Installez le modèle local qui fait fonctionner KeyVox Vibes."
+          }
+        }
+      }
+    },
+    "Install Update" : {
+      "comment" : "Main button in the KeyVox update window that installs the available update.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Update installieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instalar actualización"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instalar actualización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installer la mise à jour"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installer la mise à jour"
+          }
+        }
+      }
+    },
+    "Install Vibes AI" : {
+      "comment" : "Title of the install row on the setup page of the KeyVox Vibes introduction window. Vibes AI is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes AI installieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instalar Vibes AI"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instalar Vibes AI"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installer Vibes AI"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installer Vibes AI"
+          }
+        }
+      }
+    },
+    "Install Vibes AI first (%@), then you can use KeyVox Vibes." : {
+      "comment" : "Status on the setup page of the KeyVox Vibes introduction window before the Vibes model is installed. The placeholder in parentheses is the approximate download size. Vibes AI and KeyVox Vibes are brand names and stay in English.\nSubtitle of the KeyVox Vibes AI card in Settings before the Vibes model is installed. The placeholder in parentheses is the approximate download size. Vibes AI and KeyVox Vibes are brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installiere zuerst Vibes AI (%@), dann kannst du KeyVox Vibes nutzen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instala primero Vibes AI (%@) y después podrás usar KeyVox Vibes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instala primero Vibes AI (%@) y después podrás usar KeyVox Vibes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installez d’abord Vibes AI (%@), puis vous pourrez utiliser KeyVox Vibes."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installez d’abord Vibes AI (%@), puis vous pourrez utiliser KeyVox Vibes."
           }
         }
       }
@@ -3762,41 +3765,6 @@
         }
       }
     },
-    "KEYBOARD" : {
-      "comment" : "Section heading on the Settings page, shown in capital letters.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "TASTATUR"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "TECLADO"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "TECLADO"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "CLAVIER"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "CLAVIER"
-          }
-        }
-      }
-    },
     "Kanit Font" : {
       "comment" : "Section title in the Legal & Licenses window in Settings for the Kanit font license. Kanit is a font name and stays in English.",
       "localizations" : {
@@ -3828,6 +3796,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Police Kanit"
+          }
+        }
+      }
+    },
+    "KEYBOARD" : {
+      "comment" : "Section heading on the Settings page, shown in capital letters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "TASTATUR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "TECLADO"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "TECLADO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "CLAVIER"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "CLAVIER"
           }
         }
       }
@@ -3904,181 +3907,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "KeyVox %@ est la version la plus récente."
-          }
-        }
-      }
-    },
-    "KeyVox Settings" : {
-      "comment" : "Button on the warning panel that opens the KeyVox settings window. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox-Einstellungen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ajustes de KeyVox"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Configuración de KeyVox"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Réglages de KeyVox"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Réglages de KeyVox"
-          }
-        }
-      }
-    },
-    "KeyVox Status" : {
-      "comment" : "Heading in the KeyVox menu bar menu. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox-Status"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Estado de KeyVox"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Estado de KeyVox"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "État de KeyVox"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "État de KeyVox"
-          }
-        }
-      }
-    },
-    "KeyVox Update Available" : {
-      "comment" : "Title of the prompt shown when a KeyVox update is available. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox-Update verfügbar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Actualización de KeyVox disponible"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Actualización de KeyVox disponible"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mise à jour de KeyVox disponible"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mise à jour de KeyVox disponible"
-          }
-        }
-      }
-    },
-    "KeyVox Vibes AI is installed and ready." : {
-      "comment" : "Status on the setup page of the KeyVox Vibes introduction window when the Vibes model is installed. KeyVox Vibes AI is a brand name and stays in English.\nSubtitle of the KeyVox Vibes AI card in Settings when the Vibes model is installed. KeyVox Vibes AI is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI ist installiert und bereit."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI está instalado y listo."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI está instalado y listo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI est installé et prêt."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI est installé et prêt."
-          }
-        }
-      }
-    },
-    "KeyVox Vibes AI will be removed from this Mac." : {
-      "comment" : "Message of the confirmation prompt for deleting the Vibes model. KeyVox Vibes AI is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI wird von diesem Mac entfernt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI se eliminará de este Mac."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI se eliminará de este Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI sera supprimé de ce Mac."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes AI sera supprimé de ce Mac."
           }
         }
       }
@@ -4363,41 +4191,6 @@
         }
       }
     },
-    "KeyVox needs Accessibility access to paste dictation into other apps. Enable it in System Settings, then try again." : {
-      "comment" : "Message of the warning panel shown near the dictation pill when macOS Accessibility access is missing. Use the name macOS uses for Accessibility in this language. System Settings is the macOS app; use the name macOS uses in this language. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox benötigt Zugriff auf Bedienungshilfen, um Diktate in andere Apps einzusetzen. Aktiviere ihn in den Systemeinstellungen und versuche es dann erneut."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox necesita permiso de Accesibilidad para pegar el dictado en otras apps. Actívalo en Ajustes del Sistema y vuelve a intentarlo."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox necesita permiso de Accesibilidad para pegar el dictado en otras apps. Actívalo en Configuración del Sistema y vuelve a intentarlo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox a besoin de l’autorisation Accessibilité pour coller la dictée dans d’autres apps. Activez-la dans Réglages Système, puis réessayez."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox a besoin de l’autorisation Accessibilité pour coller la dictée dans d’autres apps. Activez-la dans Réglages système, puis réessayez."
-          }
-        }
-      }
-    },
     "KeyVox needs a local Whisper model before dictation can start. Open KeyVox Settings to download it." : {
       "comment" : "Message of the warning panel shown near the dictation pill when no dictation model is installed. KeyVox Settings is the KeyVox settings window. KeyVox and Whisper are brand names and stay in English.",
       "localizations" : {
@@ -4433,6 +4226,41 @@
         }
       }
     },
+    "KeyVox needs Accessibility access to paste dictation into other apps. Enable it in System Settings, then try again." : {
+      "comment" : "Message of the warning panel shown near the dictation pill when macOS Accessibility access is missing. Use the name macOS uses for Accessibility in this language. System Settings is the macOS app; use the name macOS uses in this language. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox benötigt Zugriff auf Bedienungshilfen, um Diktate in andere Apps einzusetzen. Aktiviere ihn in den Systemeinstellungen und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox necesita permiso de Accesibilidad para pegar el dictado en otras apps. Actívalo en Ajustes del Sistema y vuelve a intentarlo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox necesita permiso de Accesibilidad para pegar el dictado en otras apps. Actívalo en Configuración del Sistema y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox a besoin de l’autorisation Accessibilité pour coller la dictée dans d’autres apps. Activez-la dans Réglages Système, puis réessayez."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox a besoin de l’autorisation Accessibilité pour coller la dictée dans d’autres apps. Activez-la dans Réglages système, puis réessayez."
+          }
+        }
+      }
+    },
     "KeyVox needs to hear you to transcribe." : {
       "comment" : "Description of the Microphone Access onboarding step. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -4464,6 +4292,181 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "KeyVox a besoin de vous entendre pour transcrire."
+          }
+        }
+      }
+    },
+    "KeyVox Settings" : {
+      "comment" : "Button on the warning panel that opens the KeyVox settings window. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox-Einstellungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajustes de KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Configuración de KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réglages de KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Réglages de KeyVox"
+          }
+        }
+      }
+    },
+    "KeyVox Status" : {
+      "comment" : "Heading in the KeyVox menu bar menu. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox-Status"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estado de KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estado de KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "État de KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "État de KeyVox"
+          }
+        }
+      }
+    },
+    "KeyVox Update Available" : {
+      "comment" : "Title of the prompt shown when a KeyVox update is available. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox-Update verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualización de KeyVox disponible"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualización de KeyVox disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mise à jour de KeyVox disponible"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mise à jour de KeyVox disponible"
+          }
+        }
+      }
+    },
+    "KeyVox Vibes AI is installed and ready." : {
+      "comment" : "Status on the setup page of the KeyVox Vibes introduction window when the Vibes model is installed. KeyVox Vibes AI is a brand name and stays in English.\nSubtitle of the KeyVox Vibes AI card in Settings when the Vibes model is installed. KeyVox Vibes AI is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI ist installiert und bereit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI está instalado y listo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI está instalado y listo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI est installé et prêt."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI est installé et prêt."
+          }
+        }
+      }
+    },
+    "KeyVox Vibes AI will be removed from this Mac." : {
+      "comment" : "Message of the confirmation prompt for deleting the Vibes model. KeyVox Vibes AI is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI wird von diesem Mac entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI se eliminará de este Mac."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI se eliminará de este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI sera supprimé de ce Mac."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox Vibes AI sera supprimé de ce Mac."
           }
         }
       }
@@ -5203,41 +5206,6 @@
         }
       }
     },
-    "MORE" : {
-      "comment" : "Section heading on the Settings page, shown in capital letters.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "MEHR"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "MÁS"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "MÁS"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "PLUS"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "PLUS"
-          }
-        }
-      }
-    },
     "Meet KeyVox Vibes" : {
       "comment" : "Title of the first page of the KeyVox Vibes introduction window. KeyVox Vibes is a brand name and stays in English.",
       "localizations" : {
@@ -5553,6 +5521,41 @@
         }
       }
     },
+    "MORE" : {
+      "comment" : "Section heading on the Settings page, shown in capital letters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "MEHR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "MÁS"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "MÁS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PLUS"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "PLUS"
+          }
+        }
+      }
+    },
     "Move KeyVox To Applications" : {
       "comment" : "Title of the card in the KeyVox update window when the app must be moved into the Applications folder before updating. Applications is the macOS Applications folder; use the name macOS uses in this language. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -5693,41 +5696,6 @@
         }
       }
     },
-    "NVIDIA Parakeet Model" : {
-      "comment" : "Section title in the Legal & Licenses window in Settings for the Parakeet speech model license. NVIDIA Parakeet is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "NVIDIA Parakeet-Modell"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modelo NVIDIA Parakeet"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modelo NVIDIA Parakeet"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modèle NVIDIA Parakeet"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Modèle NVIDIA Parakeet"
-          }
-        }
-      }
-    },
     "Need Help?" : {
       "comment" : "Title of the help card in Settings.",
       "localizations" : {
@@ -5794,41 +5762,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Suivant"
-          }
-        }
-      }
-    },
-    "No Mic Permissions" : {
-      "comment" : "Warning row in the KeyVox menu bar menu shown when microphone access is missing.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kein Mikrofonzugriff"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sin permiso de micrófono"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sin permiso de micrófono"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aucune autorisation micro"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aucune autorisation micro"
           }
         }
       }
@@ -5934,6 +5867,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Aucune langue trouvée"
+          }
+        }
+      }
+    },
+    "No Mic Permissions" : {
+      "comment" : "Warning row in the KeyVox menu bar menu shown when microphone access is missing.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kein Mikrofonzugriff"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin permiso de micrófono"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin permiso de micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucune autorisation micro"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucune autorisation micro"
           }
         }
       }
@@ -6115,6 +6083,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Non installé (%@)"
+          }
+        }
+      }
+    },
+    "NVIDIA Parakeet Model" : {
+      "comment" : "Section title in the Legal & Licenses window in Settings for the Parakeet speech model license. NVIDIA Parakeet is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "NVIDIA Parakeet-Modell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modelo NVIDIA Parakeet"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modelo NVIDIA Parakeet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modèle NVIDIA Parakeet"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Modèle NVIDIA Parakeet"
           }
         }
       }
@@ -6580,6 +6583,41 @@
         }
       }
     },
+    "Parakeet automatically detects the language used for dictation. Visit the FAQ in the Need Help? card to see its supported languages." : {
+      "comment" : "Description of the dictation language row in Settings when Parakeet is the dictation model. Parakeet is a brand name and stays in English. Need Help? is the title of a card in Settings; translate it the same way as that card's title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parakeet erkennt die beim Diktieren verwendete Sprache automatisch. In den FAQ auf der Karte „Brauchst du Hilfe?“ findest du die unterstützten Sprachen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parakeet detecta automáticamente el idioma del dictado. Consulta las preguntas frecuentes en la tarjeta ¿Necesitas ayuda? para ver los idiomas compatibles."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parakeet detecta automáticamente el idioma del dictado. Consulta las preguntas frecuentes en la tarjeta ¿Necesitas ayuda? para ver los idiomas compatibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parakeet détecte automatiquement la langue utilisée pour la dictée. Consultez la FAQ dans la carte « Besoin d’aide ? » pour voir les langues prises en charge."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Parakeet détecte automatiquement la langue utilisée pour la dictée. Consultez la FAQ dans la carte « Besoin d’aide? » pour voir les langues prises en charge."
+          }
+        }
+      }
+    },
     "Parakeet Update Available" : {
       "comment" : "Title of the prompt offering a Parakeet dictation model update. Parakeet is a brand name and stays in English.",
       "localizations" : {
@@ -6681,41 +6719,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Parakeet mis à jour"
-          }
-        }
-      }
-    },
-    "Parakeet automatically detects the language used for dictation. Visit the FAQ in the Need Help? card to see its supported languages." : {
-      "comment" : "Description of the dictation language row in Settings when Parakeet is the dictation model. Parakeet is a brand name and stays in English. Need Help? is the title of a card in Settings; translate it the same way as that card's title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Parakeet erkennt die beim Diktieren verwendete Sprache automatisch. In den FAQ auf der Karte „Brauchst du Hilfe?“ findest du die unterstützten Sprachen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Parakeet detecta automáticamente el idioma del dictado. Consulta las preguntas frecuentes en la tarjeta ¿Necesitas ayuda? para ver los idiomas compatibles."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Parakeet detecta automáticamente el idioma del dictado. Consulta las preguntas frecuentes en la tarjeta ¿Necesitas ayuda? para ver los idiomas compatibles."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Parakeet détecte automatiquement la langue utilisée pour la dictée. Consultez la FAQ dans la carte « Besoin d’aide ? » pour voir les langues prises en charge."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Parakeet détecte automatiquement la langue utilisée pour la dictée. Consultez la FAQ dans la carte « Besoin d’aide? » pour voir les langues prises en charge."
           }
         }
       }
@@ -7560,41 +7563,6 @@
         }
       }
     },
-    "SYSTEM" : {
-      "comment" : "Section heading on the Settings page, shown in capital letters.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SYSTEM"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SISTEMA"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SISTEMA"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SYSTÈME"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SYSTÈME"
-          }
-        }
-      }
-    },
     "Save Word" : {
       "comment" : "Button in the dictionary word editor sheet that saves the edited word.",
       "localizations" : {
@@ -7980,41 +7948,6 @@
         }
       }
     },
-    "Start Using KeyVox" : {
-      "comment" : "Button that finishes onboarding. KeyVox is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mit KeyVox loslegen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Empezar a usar KeyVox"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Empezar a usar KeyVox"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Commencer à utiliser KeyVox"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Commencer à utiliser KeyVox"
-          }
-        }
-      }
-    },
     "Start new paragraphs automatically after brief pauses in multiline fields." : {
       "comment" : "Subtitle of the Paragraphs row in Settings.",
       "localizations" : {
@@ -8046,6 +7979,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Crée automatiquement de nouveaux paragraphes après de brèves pauses dans les champs multilignes."
+          }
+        }
+      }
+    },
+    "Start Using KeyVox" : {
+      "comment" : "Button that finishes onboarding. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mit KeyVox loslegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Empezar a usar KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Empezar a usar KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Commencer à utiliser KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Commencer à utiliser KeyVox"
           }
         }
       }
@@ -8151,6 +8119,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Soutenez le développement open source de KeyVox via GitHub Sponsors."
+          }
+        }
+      }
+    },
+    "SYSTEM" : {
+      "comment" : "Section heading on the Settings page, shown in capital letters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SYSTEM"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SISTEMA"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SISTEMA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SYSTÈME"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SYSTÈME"
           }
         }
       }
@@ -8330,6 +8333,41 @@
         }
       }
     },
+    "Tap to apply / undo Vibes. Double-tap to cycle Vibes." : {
+      "comment" : "Description under the Trigger Key Interactions toggle in Settings. Vibes is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kurz drücken, um Vibes anzuwenden/zu widerrufen. Zweimal drücken, um durch die Vibes zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pulsa para aplicar / deshacer Vibes. Pulsa dos veces para pasar de una Vibe a otra."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Presiona para aplicar / deshacer Vibes. Presiona dos veces para pasar de una Vibe a otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Appuyez pour appliquer / annuler les Vibes. Appuyez deux fois pour passer d’une Vibe à l’autre."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Appuyez pour appliquer / annuler les Vibes. Appuyez deux fois pour passer d’une Vibe à l’autre."
+          }
+        }
+      }
+    },
     "Tap to Vibe" : {
       "comment" : "Feature title in the KeyVox Vibes introduction window about tapping the trigger key to apply a Vibe. Vibe, Vibes and Vibes AI are brand names and stay in English.",
       "localizations" : {
@@ -8396,41 +8434,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Appuyez pour une Vibe, recommencez pour annuler."
-          }
-        }
-      }
-    },
-    "Tap to apply / undo Vibes. Double-tap to cycle Vibes." : {
-      "comment" : "Description under the Trigger Key Interactions toggle in Settings. Vibes is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kurz drücken, um Vibes anzuwenden/zu widerrufen. Zweimal drücken, um durch die Vibes zu wechseln."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pulsa para aplicar / deshacer Vibes. Pulsa dos veces para pasar de una Vibe a otra."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Presiona para aplicar / deshacer Vibes. Presiona dos veces para pasar de una Vibe a otra."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Appuyez pour appliquer / annuler les Vibes. Appuyez deux fois pour passer d’une Vibe à l’autre."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Appuyez pour appliquer / annuler les Vibes. Appuyez deux fois pour passer d’une Vibe à l’autre."
           }
         }
       }
@@ -8715,41 +8718,6 @@
         }
       }
     },
-    "Third-Party Notices (Authoritative)" : {
-      "comment" : "Section title in the Legal & Licenses window in Settings for the full list of third-party notices.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hinweise zu Drittanbietern (maßgeblich)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Avisos de terceros (versión oficial)"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Avisos de terceros (versión oficial)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mentions tierces (version de référence)"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mentions tierces (version de référence)"
-          }
-        }
-      }
-    },
     "Third-party data attributions" : {
       "comment" : "Subtitle of the pronunciation data section in the Legal & Licenses window in Settings.",
       "localizations" : {
@@ -8781,6 +8749,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mentions de données tierces"
+          }
+        }
+      }
+    },
+    "Third-Party Notices (Authoritative)" : {
+      "comment" : "Section title in the Legal & Licenses window in Settings for the full list of third-party notices.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hinweise zu Drittanbietern (maßgeblich)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avisos de terceros (versión oficial)"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avisos de terceros (versión oficial)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mentions tierces (version de référence)"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mentions tierces (version de référence)"
           }
         }
       }
@@ -8925,41 +8928,6 @@
         }
       }
     },
-    "Trigger Key Interactions" : {
-      "comment" : "Toggle title on the KeyVox Vibes AI card in Settings for using the dictation trigger key to control Vibes.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Interaktionen mit der Auslösetaste"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Interacciones con la tecla de activación"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Interacciones con la tecla de activación"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Interactions avec la touche de déclenchement"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Interactions avec la touche de déclenchement"
-          }
-        }
-      }
-    },
     "Trigger key + Shift = Hands-free mode" : {
       "comment" : "Tip under the Trigger Key row in Settings. Shift is the keyboard key; use the name macOS uses for it in this language.",
       "localizations" : {
@@ -8995,8 +8963,43 @@
         }
       }
     },
-    "Try It" : {
-      "comment" : "Button on the first dictation screen that starts the dictation practice.",
+    "Trigger Key Interactions" : {
+      "comment" : "Toggle title on the KeyVox Vibes AI card in Settings for using the dictation trigger key to control Vibes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interaktionen mit der Auslösetaste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interacciones con la tecla de activación"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interacciones con la tecla de activación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interactions avec la touche de déclenchement"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Interactions avec la touche de déclenchement"
+          }
+        }
+      }
+    },
+    "Try it" : {
+      "comment" : "Button on the last page of the KeyVox Vibes introduction window that closes it so the user can try Vibes.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9030,8 +9033,8 @@
         }
       }
     },
-    "Try it" : {
-      "comment" : "Button on the last page of the KeyVox Vibes introduction window that closes it so the user can try Vibes.",
+    "Try It" : {
+      "comment" : "Button on the first dictation screen that starts the dictation practice.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9345,41 +9348,6 @@
         }
       }
     },
-    "Update Failed" : {
-      "comment" : "Title of the error card in the KeyVox update window.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Update fehlgeschlagen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Error en la actualización"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Error en la actualización"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Échec de la mise à jour"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Échec de la mise à jour"
-          }
-        }
-      }
-    },
     "Update available" : {
       "comment" : "Status of a dictation model on the Dictation Model card in Settings when a newer version of the model is available.",
       "localizations" : {
@@ -9411,6 +9379,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mise à jour disponible"
+          }
+        }
+      }
+    },
+    "Update Failed" : {
+      "comment" : "Title of the error card in the KeyVox update window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Update fehlgeschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error en la actualización"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error en la actualización"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Échec de la mise à jour"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Échec de la mise à jour"
           }
         }
       }
@@ -9555,41 +9558,6 @@
         }
       }
     },
-    "Updates Temporarily Unavailable" : {
-      "comment" : "Title of the prompt shown when the update server cannot be reached.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Updates vorübergehend nicht verfügbar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Actualizaciones no disponibles temporalmente"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Actualizaciones no disponibles temporalmente"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mises à jour temporairement indisponibles"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mises à jour temporairement indisponibles"
-          }
-        }
-      }
-    },
     "Updates are temporarily unavailable." : {
       "comment" : "Status and error text in the KeyVox update window when the update server cannot be reached.",
       "localizations" : {
@@ -9621,6 +9589,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Les mises à jour sont temporairement indisponibles."
+          }
+        }
+      }
+    },
+    "Updates Temporarily Unavailable" : {
+      "comment" : "Title of the prompt shown when the update server cannot be reached.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Updates vorübergehend nicht verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualizaciones no disponibles temporalmente"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualizaciones no disponibles temporalmente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mises à jour temporairement indisponibles"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mises à jour temporairement indisponibles"
           }
         }
       }
@@ -10360,41 +10363,6 @@
         }
       }
     },
-    "You're Up to Date" : {
-      "comment" : "Title of the prompt shown when no KeyVox update is available.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Du bist auf dem neuesten Stand"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tienes la última versión"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tienes la última versión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vous êtes à jour"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vous êtes à jour"
-          }
-        }
-      }
-    },
     "You're all set to experience a new kind of vibe." : {
       "comment" : "Step description on the setup page of the KeyVox Vibes introduction window after the Vibes model is installed.",
       "localizations" : {
@@ -10426,6 +10394,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tout est prêt pour découvrir une vibe d’un nouveau genre."
+          }
+        }
+      }
+    },
+    "You're Up to Date" : {
+      "comment" : "Title of the prompt shown when no KeyVox update is available.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Du bist auf dem neuesten Stand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tienes la última versión"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tienes la última versión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous êtes à jour"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vous êtes à jour"
           }
         }
       }
@@ -10569,9 +10572,6 @@
           }
         }
       }
-    },
-    "fn" : {
-      "shouldTranslate" : false
     }
   },
   "version" : "1.0"
