@@ -82,13 +82,13 @@ enum ScreenshotCapture {
             return """
             Großartige Worte verdienen es, auf deine Weise erlebt zu werden.
 
-            KeyVox erweckt sie zum Leben – mit Stimmen, die natürlich klingen, und einem Leseerlebnis, das sich ganz nach dir anfühlt. Wähle deine Lieblingsschrift, passe den Abstand an und finde den perfekten Look für jeden Moment.
+            KeyVox erweckt sie zum Leben – mit Stimmen, die natürlich klingen, und einem Leseerlebnis, das ganz zu dir passt. Wähle deine Lieblingsschrift, passe den Abstand an und finde den perfekten Look für jeden Moment.
             """
         case "es":
             return """
             Las palabras que importan merecen disfrutarse a tu manera.
 
-            KeyVox les da vida con voces que suenan naturales. Disfruta de una experiencia de lectura a tu medida. Selecciona tu tipo de letra favorito, ajusta el espaciado y encuentra el aspecto perfecto para cada momento.
+            KeyVox les da vida con voces que suenan naturales. Vive una experiencia de lectura a tu medida. Selecciona tu tipo de letra favorito, ajusta el espaciado y encuentra el aspecto perfecto para cada momento.
             """
         case "fr":
             return """
