@@ -1,7 +1,7 @@
 import Foundation
 import UIKit
 
-/// Launch-only fixtures for the English App Store captures on the screenshot branch.
+/// Launch-only fixtures for the App Store captures on the screenshot branch.
 enum ScreenshotCapture {
     static var home: Bool { UserDefaults.standard.bool(forKey: "ScreenshotHome") }
     static var speakPlaying: Bool { UserDefaults.standard.bool(forKey: "ScreenshotSpeakPlaying") }
@@ -26,14 +26,56 @@ enum ScreenshotCapture {
 
     static var showsHomeSamples: Bool { home || speakPlaying }
 
-    static let weeklyWords = 60_876
-    static let latestTranscription = """
-    Tell John to pick up a couple of things on the way home:
+    private static let sampleLanguage = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en").language
 
-    1. Pasta
-    2. Red gravy
-    """
-    static let speakTranscript = "KeyVox Speak lets you turn copied text into natural spoken audio, fully on-device, with no accounts, or subscriptions. Try it today!"
+    static let weeklyWords = 60_876
+    static var latestTranscription: String {
+        switch sampleLanguage.languageCode?.identifier {
+        case "de":
+            return """
+            Sag John, er soll auf dem Heimweg ein paar Sachen mitbringen:
+
+            1. Pasta
+            2. Tomatensoße
+            """
+        case "es":
+            return """
+            Dile a John que compre un par de cosas de camino a casa:
+
+            1. Pasta
+            2. Salsa de tomate
+            """
+        case "fr":
+            return """
+            Dis à John de prendre deux ou trois choses en rentrant :
+
+            1. Des pâtes
+            2. De la sauce tomate
+            """
+        default:
+            return """
+            Tell John to pick up a couple of things on the way home:
+
+            1. Pasta
+            2. Red gravy
+            """
+        }
+    }
+
+    static var speakTranscript: String {
+        switch sampleLanguage.languageCode?.identifier {
+        case "de":
+            return "KeyVox Speak verwandelt kopierten Text in natürlich klingende Sprache, komplett auf dem Gerät, ohne Accounts oder Abos. Probier es noch heute aus!"
+        case "es":
+            return "KeyVox Speak convierte el texto copiado en audio con voz natural, todo en el dispositivo, sin cuentas ni suscripciones. ¡Pruébalo hoy!"
+        case "fr":
+            let exclamation = sampleLanguage.region == .canada ? "!" : " !"
+            return "KeyVox Speak transforme le texte copié en audio parlé naturel, entièrement sur l’appareil, sans compte ni abonnement. Essayez-le dès aujourd’hui\(exclamation)"
+        default:
+            return "KeyVox Speak lets you turn copied text into natural spoken audio, fully on-device, with no accounts, or subscriptions. Try it today!"
+        }
+    }
+
     static let readerTranscript = """
     Great words deserve to be experienced your way.
 
