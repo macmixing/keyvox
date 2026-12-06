@@ -76,11 +76,34 @@ enum ScreenshotCapture {
         }
     }
 
-    static let readerTranscript = """
-    Great words deserve to be experienced your way.
+    static var readerTranscript: String {
+        switch sampleLanguage.languageCode?.identifier {
+        case "de":
+            return """
+            Großartige Worte verdienen es, auf deine Weise erlebt zu werden.
 
-    Read along as KeyVox brings them to life, with voices that sound natural and a reading experience that feels entirely your own. Choose your favorite font, adjust the spacing, and find the perfect look for every moment.
-    """
+            KeyVox erweckt sie zum Leben – mit Stimmen, die natürlich klingen, und einem Leseerlebnis, das sich ganz nach dir anfühlt. Wähle deine Lieblingsschrift, passe den Abstand an und finde den perfekten Look für jeden Moment.
+            """
+        case "es":
+            return """
+            Las palabras que importan merecen disfrutarse a tu manera.
+
+            KeyVox les da vida con voces que suenan naturales. Disfruta de una experiencia de lectura a tu medida. Selecciona tu tipo de letra favorito, ajusta el espaciado y encuentra el aspecto perfecto para cada momento.
+            """
+        case "fr":
+            return """
+            Les beaux mots méritent d’être savourés à votre façon.
+
+            KeyVox leur donne vie, avec des voix au son naturel et une expérience de lecture entièrement à votre image. Choisissez votre police préférée, ajustez l’espacement et trouvez l’apparence parfaite pour chaque moment.
+            """
+        default:
+            return """
+            Great words deserve to be experienced your way.
+
+            Read along as KeyVox brings them to life, with voices that sound natural and a reading experience that feels entirely your own. Choose your favorite font, adjust the spacing, and find the perfect look for every moment.
+            """
+        }
+    }
 
     static var playbackTranscript: String? {
         if reader { return readerTranscript }
