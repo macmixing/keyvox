@@ -848,6 +848,8 @@ Keyboard onboarding detection is deliberately split across three signals:
   - set when the one-time paste sheet is finished or dismissed, so it never appears again
 - `KeyVox.App.SpeakClipboardChangeCountWhenLeft`
   - the clipboard's change count when KeyVox last went to the background, which `SpeakClipboardReader` compares when KeyVox comes back (on the activation or the first read, whichever comes first) to tell text copied in another app from text copied in KeyVox
+- `KeyVox.App.SpeakClipboardChangeCountCopiedInAnotherApp`
+  - the clipboard's change count when its contents last changed while KeyVox was away; a Speak read counts as text copied in another app while the clipboard still has that count, after a relaunch too
 - `KeyVox.App.IsVibesUnlocked`
 - `KeyVox.App.VibesTrialStartedAt.v2`
   - stores the versioned Vibes trial start date; bumping this key grants a fresh local trial without changing intro, interaction, unlock, model, or selected-Vibe state
@@ -2794,7 +2796,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - Speak starts and the Home tab: a Speak Anywhere run, with or without text, leaving the tab alone while a Speak Anywhere setup shows, showing Home when none does, and other Speak starts still showing Home
 - the Speak Anywhere steps: the pages each device shows and their order, the steps' place in the full Speak intro and the faster-Speak sheet, which leave the paste page out, help presentations left without them, each step's button in the sheets and in the settings cover, the setup actions and their errors, and the video pages matching the dictation guide's sizes
 - the forced Speak intro and forced faster-Speak sheet presentations and the launch flag that asks for the faster one
-- the one-time paste sheet: due only after KeyVox goes to the background following a Speak read of text copied in another app, held back while onboarding or the return-to-host screen shows, left open when Speak starts, shown once; and `SpeakClipboardReader` telling text copied in another app, before launch included and with a read that comes before the activation, from text copied in KeyVox, before a relaunch included, or a clipboard without text
+- the one-time paste sheet: due only after KeyVox goes to the background following a Speak read of text copied in another app, held back while onboarding or the return-to-host screen shows, left open when Speak starts, shown once; and `SpeakClipboardReader` telling text copied in another app, before launch included, after a relaunch, and with a read that comes before the activation, from text copied in KeyVox, before a relaunch included, or a clipboard without text
 - Speak playback loudness: silence, full level, the window measured, and positions outside the audio
 - model manager validation and repair behavior
 - KeyVox Vibes intro scheduling, access matrix semantics, and purchase/trial behavior
