@@ -9,8 +9,6 @@ final class SpeakClipboardReader {
     private let pasteboard: SpeakClipboardPasteboard
     private let defaults: UserDefaults
     private let onReadTextCopiedInAnotherApp: @MainActor () -> Void
-    /// The clipboard's change count when its contents last changed while KeyVox was away.
-    private var changeCountCopiedInAnotherApp: Int?
     /// Whether KeyVox has checked the clipboard since it last came back. A read can come
     /// before the activation that brings KeyVox back, so whichever comes first checks.
     private var hasCheckedSinceReturning = false
@@ -53,6 +51,12 @@ final class SpeakClipboardReader {
         let changeCount = pasteboard.changeCount
         let changeCountWhenLeft = defaults.object(forKey: UserDefaultsKeys.App.speakClipboardChangeCountWhenLeft) as? Int
         guard changeCount != changeCountWhenLeft else { return }
-        changeCountCopiedInAnotherApp = changeCount
+        defaults.set(changeCount, forKey: UserDefaultsKeys.App.speakClipboardChangeCountCopiedInAnotherApp)
+    }
+
+    /// The clipboard's change count when its contents last changed while KeyVox was away, kept
+    /// across launches, so text copied in another app still counts after KeyVox reopens.
+    private var changeCountCopiedInAnotherApp: Int? {
+        defaults.object(forKey: UserDefaultsKeys.App.speakClipboardChangeCountCopiedInAnotherApp) as? Int
     }
 }

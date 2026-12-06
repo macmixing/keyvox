@@ -59,6 +59,21 @@ struct SpeakClipboardReaderTests {
         #expect(harness.readsFromAnotherApp == 0)
     }
 
+    @Test func textCopiedInAnotherAppStillCountsAfterKeyVoxReopens() {
+        let harness = SpeakClipboardReaderHarness()
+        defer { harness.cleanup() }
+        harness.pasteboard.copy("elsewhere")
+        let firstLaunch = harness.makeReader()
+        firstLaunch.handleAppDidBecomeActive()
+        firstLaunch.handleAppDidEnterBackground()
+
+        let nextLaunch = harness.makeReader()
+        nextLaunch.handleAppDidBecomeActive()
+
+        #expect(nextLaunch.readText() == "elsewhere")
+        #expect(harness.readsFromAnotherApp == 1)
+    }
+
     @Test func aReadBeforeTheActivationStillSeesTextCopiedWhileAway() {
         let harness = SpeakClipboardReaderHarness()
         defer { harness.cleanup() }
