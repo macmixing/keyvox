@@ -6,6 +6,46 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.4.1] - 2026-12-07
+
+Picks up quiet and soft speech more reliably, keeps spoken lists together, and lets you browse the tips on the Home page.
+
+### Added
+
+- Added a swipeable set of tips on the Home page, with page dots and a close button on tips you can put away for good.
+
+### Changed
+
+- Changed the recording indicator to move with your voice instead of any sound the microphone hears.
+- Changed dictation to lift quiet speech before transcribing it, so quiet dictation is less likely to come back empty or cut short.
+- Changed speech detection to pick up softer speech.
+- Changed Whisper to hear a little more of the audio around each stretch of speech.
+- Changed spoken lists to keep everything said after the last number in the last item, and to allow several sentences in one item.
+
+### Fixed
+
+- Fixed French and German list items ending with a leftover joining word.
+- Fixed a spoken letter and the word after it turning into a dictionary entry it doesn't sound like.
+- Fixed laughter written with hyphens, such as `ha-ha`, keeping its hyphens.
+
+### Package versions
+
+KeyVox macOS 1.4.1:
+- KeyVoxCore            1.3.17
+- KeyVoxLinguistics     1.1.0
+- KeyVoxLocalInference  1.0.5
+- KeyVoxModels          1.0.0
+- KeyVoxParakeet        1.1.1
+- KeyVoxPromotions      2.0.0
+- KeyVoxState           1.0.0
+- KeyVoxStyleRewrite    1.2.0
+- KeyVoxTextComposition 1.1.0
+- KeyVoxVibesAdapters   1.0.5
+- KeyVoxVoiceActivity   1.2.1
+- KeyVoxWhisper         1.2.1
+
+---
+
 ## [1.4.0] - 2026-11-17
 
 Translates the app's screens and menus into German, Spanish, and French, and improves spoken colons and custom-dictionary accuracy.
