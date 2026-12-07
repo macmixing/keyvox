@@ -1,10 +1,10 @@
 import KeyVoxKeyboardThemes
 import SwiftUI
 
-/// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the typing
-/// toggles as single-line rows, then the Languages row that opens `KeyboardLanguagesSettingsView`,
-/// then the layout options with their descriptions, then resetting what the keyboard learned from
-/// the user's typing.
+/// The KeyVox keyboard's settings, opened from the Keyboard row in Settings: the Toolbar card that
+/// opens `KeyboardToolbarScreen`, then the typing toggles as single-line rows, then the Languages
+/// row that opens `KeyboardLanguagesSettingsView`, then the layout options with their descriptions,
+/// then resetting what the keyboard learned from the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
@@ -20,6 +20,7 @@ struct KeyboardSettingsView: View {
         AppScrollScreen(additionalTopContentInset: AppScreenContentInset.tabPageTop) {
             ScrollViewReader { scroller in
                 VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
+                    KeyboardToolbarCard()
                     typingSection
                     languagesSection
                     classicThemeSection
@@ -33,7 +34,6 @@ struct KeyboardSettingsView: View {
                         .appHighlightGlow(isActive: glowingSection == .compactKeys)
                         .id(KeyboardSettingsSection.compactKeys)
                     openOnNumberPageSection
-                    leftHandedLayoutSection
                     resetLearnedWordsSection
                 }
                 // A scroll asked for while the screen slides in is undone as it settles, so the
@@ -153,17 +153,6 @@ struct KeyboardSettingsView: View {
         }
     }
 
-    private var leftHandedLayoutSection: some View {
-        AppCard {
-            SettingsRow(
-                icon: "switch.2",
-                title: KeyboardSettingsCopy.leftHandedLayoutTitle,
-                description: KeyboardSettingsCopy.leftHandedLayoutDescription,
-                isOn: $settingsStore.leftHandedKeyboardLayoutEnabled
-            )
-        }
-    }
-
     private var classicThemeSection: some View {
         AppCard {
             SettingsRow(
@@ -179,15 +168,23 @@ struct KeyboardSettingsView: View {
     }
 
     /// The Split Keyboard switch with how to split and join the keys, which the keyboard itself
-    /// never explains.
+    /// never explains, and the switch that puts the split keyboard's number pad at the left edge.
     private var splitKeyboardSection: some View {
         AppCard {
-            SettingsRow(
-                icon: "rectangle.split.2x1",
-                title: KeyboardSettingsCopy.splitKeyboardTitle,
-                description: KeyboardSettingsCopy.splitKeyboardDescription,
-                isOn: $settingsStore.splitKeyboardEnabled
-            )
+            VStack(spacing: 16) {
+                SettingsRow(
+                    icon: "rectangle.split.2x1",
+                    title: KeyboardSettingsCopy.splitKeyboardTitle,
+                    description: KeyboardSettingsCopy.splitKeyboardDescription,
+                    isOn: $settingsStore.splitKeyboardEnabled
+                )
+                divider
+                SettingsRow(
+                    icon: "hand.point.left",
+                    title: KeyboardSettingsCopy.leftHandedNumberPadTitle,
+                    isOn: $settingsStore.leftHandedKeyboardLayoutEnabled
+                )
+            }
         }
     }
 

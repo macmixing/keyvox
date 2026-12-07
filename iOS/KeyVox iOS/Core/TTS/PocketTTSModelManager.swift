@@ -60,6 +60,7 @@ final class PocketTTSModelManager: ObservableObject {
                 await self?.handleBackgroundDownloadStateChanged(job)
             }
         }
+        removeFilesOfRemovedVoices()
         refreshStatus()
     }
 

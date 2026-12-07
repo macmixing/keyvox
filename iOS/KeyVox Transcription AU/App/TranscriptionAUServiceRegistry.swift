@@ -119,7 +119,10 @@ final class TranscriptionAUServiceRegistry {
     /// Records a finished dictation's words the way the containing app does.
     func recordSpokenWords(from text: String) {
         WeeklyWordStatsStore(defaults: settingsDefaults).recordSpokenWords(from: text)
-        AppReviewRequestStore(defaults: settingsDefaults).recordSuccessfulDictation()
+        AppReviewRequestStore(
+            defaults: settingsDefaults,
+            firstLaunchStore: AppFirstLaunchStore(defaults: settingsDefaults)
+        ).recordSuccessfulDictation()
     }
 
     private static func loadDictionaryStore(fileManager: FileManager) -> DictionaryStore {

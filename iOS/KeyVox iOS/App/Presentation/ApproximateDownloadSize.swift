@@ -6,14 +6,19 @@ enum ApproximateDownloadSize {
     static let parakeetBytes: Int64 = 335_000_000
     static let vibesAIBytes: Int64 = 491_000_000
     static let speakEngineBytes: Int64 = 642_000_000
-    static let speakVoiceBytes: Int64 = 19_000_000
 
     static var whisperBase: String { text(for: whisperBaseBytes) }
     static var parakeet: String { text(for: parakeetBytes) }
     static var vibesAI: String { text(for: vibesAIBytes) }
     static var speakEngine: String { text(for: speakEngineBytes) }
-    static var speakVoice: String { text(for: speakVoiceBytes) }
-    static var speakEngineAndVoice: String { text(for: speakEngineBytes + speakVoiceBytes) }
+
+    static func speakVoice(_ voice: AppSettingsStore.TTSVoice) -> String {
+        text(for: PocketTTSModelCatalog.voiceDownloadBytes(for: voice))
+    }
+
+    static func speakEngineAndVoice(_ voice: AppSettingsStore.TTSVoice) -> String {
+        text(for: speakEngineBytes + PocketTTSModelCatalog.voiceDownloadBytes(for: voice))
+    }
 
     static func text(for bytes: Int64) -> String {
         AppTypography.fontSupportedSpacing("~" + bytes.formatted(.byteCount(style: .file, allowedUnits: .mb)))

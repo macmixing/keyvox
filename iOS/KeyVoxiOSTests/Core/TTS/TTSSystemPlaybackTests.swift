@@ -304,6 +304,70 @@ struct TTSSystemPlaybackTests {
         #expect(MPRemoteCommandCenter.shared().changePlaybackPositionCommand.isEnabled == false)
     }
 
+    @Test func stoppedSpeakIgnoresSystemPlayAndTogglePlayPauseCommands() async {
+        let audioSession = SpyPlaybackAudioSession()
+        let harness = makeHarness(
+            includeSystemPlaybackController: true,
+            playbackCoordinator: TTSPlaybackCoordinator(audioSession: audioSession)
+        )
+        defer { harness.cleanup() }
+
+        let request = makeRequest(
+            text: "Stopped playback must stay stopped when an accessory sends a play command.",
+            createdAt: 4
+        )
+        harness.manager.playbackCoordinator.setAudioSessionMode(.playback)
+        harness.manager.playbackCoordinator.restoreReplayablePlayback(
+            samples: Array(repeating: Float(0.25), count: 96_000)
+        )
+        harness.manager.activeRequest = request
+        harness.manager.lastReplayableRequest = request
+        harness.manager.hasReplayablePlayback = true
+        harness.manager.updateState(.playing)
+
+        await harness.manager.stopPlayback()
+        let activationCountAfterStop = audioSession.activeCalls.filter(\.active).count
+
+        harness.systemPlaybackController?.onPlay?()
+        harness.systemPlaybackController?.onTogglePlayPause?()
+        for _ in 0..<10 {
+            await Task.yield()
+        }
+
+        #expect(harness.manager.state == .idle)
+        #expect(harness.manager.activeRequest == nil)
+        #expect(harness.manager.hasReplayablePlayback == true)
+        #expect(harness.manager.playbackCoordinator.isReplayingCachedAudio == false)
+        #expect(audioSession.activeCalls.filter(\.active).count == activationCountAfterStop)
+    }
+
+    @Test func finishedSpeakStillReplaysFromSystemPlayCommand() {
+        let audioSession = SpyPlaybackAudioSession()
+        let harness = makeHarness(
+            includeSystemPlaybackController: true,
+            playbackCoordinator: TTSPlaybackCoordinator(audioSession: audioSession)
+        )
+        defer { harness.cleanup() }
+
+        let request = makeRequest(
+            text: "Finished playback offered in system controls should replay from a play command.",
+            createdAt: 5
+        )
+        harness.manager.playbackCoordinator.setAudioSessionMode(.playback)
+        harness.manager.playbackCoordinator.restoreReplayablePlayback(
+            samples: Array(repeating: Float(0.25), count: 96_000)
+        )
+        harness.manager.lastReplayableRequest = request
+        harness.manager.hasReplayablePlayback = true
+        harness.manager.shouldExposeFinishedSystemPlayback = true
+        harness.manager.updateState(.finished)
+        #expect(MPRemoteCommandCenter.shared().playCommand.isEnabled == true)
+
+        harness.systemPlaybackController?.onPlay?()
+
+        #expect(harness.manager.activeRequest?.id == request.id)
+    }
+
     private func makeHarness(
         includeSystemPlaybackController: Bool = false,
         playbackCoordinator: TTSPlaybackCoordinator? = nil
@@ -382,6 +446,7 @@ private final class SpyPlaybackAudioSession: TTSPlaybackAudioSessionControlling 
     }
 
     var currentOutputPortTypes: [AVAudioSession.Port] = []
+    let ioBufferDuration: TimeInterval = 0
     private(set) var activeCalls: [ActiveCall] = []
     private(set) var policyCategoryCalls: [PolicyCategoryCall] = []
     private(set) var plainCategoryCalls: [(category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)] = []
@@ -442,9 +507,11 @@ private struct StubAppHaptics: AppHapticsEmitting {
 
 private struct StubTTSEngine: TTSEngine {
     var isPreparedForSynthesis: Bool { false }
+    var synthesisKeepsSpeedInBackground: Bool { false }
 
     func prepareIfNeeded() async throws {}
     func prewarmVoiceIfNeeded(voiceID: String) async throws {}
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool { false }
     func unloadIfNeeded() {}
     func requestForegroundSynthesisImmediately() {}
     func requestBackgroundContinuationImmediately() {}
@@ -454,7 +521,7 @@ private struct StubTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             continuation.finish()

@@ -77,6 +77,19 @@ extension KeyboardViewController {
         updateActiveInsertionVisualState()
     }
 
+    /// Re-reads the field's typing traits after a local typing setting toggles on the toolbar,
+    /// updating shift state only when auto-capitalization changed and refreshing predictions
+    /// without resetting the active typing page or session.
+    func refreshTypingTraitsForSettingChange() {
+        guard awaitsFieldState == false else { return }
+        let previousAutocapitalization = typingTraits.autocapitalization
+        typingTraits = KeyboardTypingTraits(proxy: textDocumentProxy, settings: appSettingsStore)
+        if typingTraits.autocapitalization != previousAutocapitalization {
+            synchronizeLetterCase()
+        }
+        refreshPredictions()
+    }
+
     /// Whether the return key takes taps: always, unless the field turns it on only once it holds
     /// text and it holds none.
     private func fieldAllowsReturn() -> Bool {
@@ -211,15 +224,20 @@ extension KeyboardViewController {
         handleTypingContextChange()
     }
 
-    /// Forgets a word the keyboard learned from the user's typing, or the capitals it learned
-    /// for a dictionary word, when the user presses and holds it in the suggestion bar, with the
-    /// toolbar's thump; the user's own words stay, and nothing is felt.
+    /// Forgets a word the keyboard learned from the user's typing, or the capitals it learned for
+    /// a dictionary word, when the user presses and holds it in the suggestion bar, with the
+    /// toolbar's thump, and shows the suggestions without it. Holding a word of one of the user's
+    /// KeyVox Dictionary entries also forgets that the user turned down the entry's way of
+    /// writing it, so it corrects to the entry again; the entries themselves stay. With nothing
+    /// to forget, nothing is felt.
     func handleSuggestionLongPressed(_ item: SuggestionBar.Item) {
-        guard userVocabulary.contains(item.text) == false,
-              KeyboardTypingMemory.current.memory.forget(item.text) else {
-            return
-        }
+        let memory = KeyboardTypingMemory.current.memory
+        let forgotLearned = memory.forget(item.text)
+        let forgotEntryRejection = userVocabulary.entryForm(of: item.text)
+            .map { memory.forgetRejection(of: $0, typed: item.text) } ?? false
+        guard forgotLearned || forgotEntryRejection else { return }
         interactionHaptics.emitMediumIfEnabled()
+        refreshPredictions()
     }
 
     /// Hands the suggestions the user's vocabulary: their KeyVox Dictionary at once, with the

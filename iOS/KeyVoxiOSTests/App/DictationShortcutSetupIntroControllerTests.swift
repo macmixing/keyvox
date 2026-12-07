@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct DictationShortcutSetupIntroControllerTests {
-    @Test func completedExistingUserReceivesAutomaticPresentation() async {
+    @Test func completedExistingUserReceivesAutomaticPresentation() async throws {
         let defaults = makeDefaults()
         defaults.set(true, forKey: UserDefaultsKeys.App.hasCompletedOnboarding)
         let onboardingStore = OnboardingStore(
@@ -17,14 +17,16 @@ struct DictationShortcutSetupIntroControllerTests {
         )
         defer { withExtendedLifetime(onboardingStore) {} }
 
-        controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
-        await settlePresentationTask()
+        let waitForCompletion = try #require(
+            controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
+        )
+        await waitForCompletion()
 
         #expect(controller.isPresented)
         #expect(controller.hasPresentedThisLaunch)
     }
 
-    @Test func firstLaunchOnboardingDoesNotReceiveAutomaticPresentation() async {
+    @Test func firstLaunchOnboardingDoesNotReceiveAutomaticPresentation() {
         let defaults = makeDefaults()
         let onboardingStore = OnboardingStore(
             defaults: defaults,
@@ -35,14 +37,14 @@ struct DictationShortcutSetupIntroControllerTests {
             presentationDelayNanoseconds: 0
         )
 
-        controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
-        await Task.yield()
+        let presentation = controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
 
+        #expect(presentation == nil)
         #expect(controller.isPresented == false)
         #expect(controller.hasPresentedThisLaunch == false)
     }
 
-    @Test func handledIntroductionDoesNotPresentAgain() async {
+    @Test func handledIntroductionDoesNotPresentAgain() {
         let defaults = makeDefaults()
         defaults.set(true, forKey: UserDefaultsKeys.App.hasCompletedOnboarding)
         let onboardingStore = OnboardingStore(
@@ -55,14 +57,14 @@ struct DictationShortcutSetupIntroControllerTests {
         )
         controller.markHandled()
 
-        controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
-        await Task.yield()
+        let presentation = controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
 
+        #expect(presentation == nil)
         #expect(controller.isPresented == false)
         #expect(controller.wantsPresentationOnEligibleLaunch == false)
     }
 
-    @Test func completingOnboardingDuringCurrentLaunchSuppressesAutomaticPresentation() async {
+    @Test func completingOnboardingDuringCurrentLaunchSuppressesAutomaticPresentation() {
         let defaults = makeDefaults()
         let onboardingStore = OnboardingStore(
             defaults: defaults,
@@ -74,9 +76,9 @@ struct DictationShortcutSetupIntroControllerTests {
             presentationDelayNanoseconds: 0
         )
 
-        controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
-        await Task.yield()
+        let presentation = controller.schedulePresentationIfEligible(onboardingStore: onboardingStore)
 
+        #expect(presentation == nil)
         #expect(controller.isPresented == false)
     }
 
@@ -85,11 +87,5 @@ struct DictationShortcutSetupIntroControllerTests {
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
         return defaults
-    }
-
-    private func settlePresentationTask() async {
-        for _ in 0..<5 {
-            await Task.yield()
-        }
     }
 }

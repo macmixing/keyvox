@@ -8,6 +8,8 @@ enum SettingsPendingDeletionConfirmation: Identifiable, Equatable {
     case ttsVoice(AppSettingsStore.TTSVoice)
     /// What the KeyVox keyboard learned from the user's typing, in every language or in one.
     case learnedWords(KeyboardTypingMemoryResetScope)
+    /// The keyboard toolbar's layout, going back to the buttons KeyVox comes with.
+    case keyboardToolbar
 
     var id: String {
         switch self {
@@ -25,6 +27,8 @@ enum SettingsPendingDeletionConfirmation: Identifiable, Equatable {
             return "learned-words-all-languages"
         case .learnedWords(.language(let language)):
             return "learned-words-\(language)"
+        case .keyboardToolbar:
+            return "keyboard-toolbar"
         }
     }
 
@@ -45,6 +49,8 @@ enum SettingsPendingDeletionConfirmation: Identifiable, Equatable {
         case .learnedWords(.language(let language)):
             let name = KeyboardTypingLanguageName.displayName(for: language)
             return String(localized: "Reset Learned Words in \(name)?", comment: "Title of the confirmation shown before clearing the words the KeyVox keyboard has learned in one language. The placeholder is the language's name, such as English.")
+        case .keyboardToolbar:
+            return KeyboardToolbarCopy.resetConfirmationTitle
         }
     }
 
@@ -65,6 +71,8 @@ enum SettingsPendingDeletionConfirmation: Identifiable, Equatable {
         case .learnedWords(.language(let language)):
             let name = KeyboardTypingLanguageName.displayName(for: language)
             return String(localized: "KeyVox will forget the words it learned from your typing in \(name) and the corrections you undid. Your other languages and your KeyVox Dictionary aren't affected.", comment: "Message in the confirmation shown before resetting the keyboard's learned words in one language. The placeholder is the language's name, such as English. KeyVox is a brand name and stays in English; Dictionary refers to the app's Dictionary tab.")
+        case .keyboardToolbar:
+            return KeyboardToolbarCopy.resetConfirmationMessage
         }
     }
 
@@ -73,8 +81,8 @@ enum SettingsPendingDeletionConfirmation: Identifiable, Equatable {
         switch self {
         case .dictationModel, .keyVoxVibesAI, .sharedTTSModel, .ttsVoice:
             return String(localized: "Delete", comment: "Destructive button in a confirmation that deletes a downloaded model or voice.")
-        case .learnedWords:
-            return String(localized: "Reset", comment: "Destructive button in the confirmation that clears the keyboard's learned words.")
+        case .learnedWords, .keyboardToolbar:
+            return String(localized: "Reset", comment: "Destructive button in the confirmation that clears the keyboard's learned words, and in the one that resets the keyboard toolbar.")
         }
     }
 }

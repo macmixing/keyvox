@@ -62,6 +62,8 @@ extension KeyboardViewController {
         rootContainerView.capsLockButton.addGestureRecognizer(capsLongPressRecognizer)
         rootContainerView.paragraphButton.addTarget(self, action: #selector(handleParagraphsTap), for: .touchUpInside)
         rootContainerView.listsButton.addTarget(self, action: #selector(handleListsTap), for: .touchUpInside)
+        rootContainerView.autoCapitalizationButton.addTarget(self, action: #selector(handleAutoCapitalizationTap), for: .touchUpInside)
+        rootContainerView.autoCorrectionButton.addTarget(self, action: #selector(handleAutoCorrectionTap), for: .touchUpInside)
         rootContainerView.dictionaryButton.addTarget(self, action: #selector(handleDictionaryTap), for: .touchUpInside)
         rootContainerView.vibesButton.addTarget(self, action: #selector(handleVibesTap), for: .touchUpInside)
         let paragraphsLongPressRecognizer = UILongPressGestureRecognizer(
@@ -108,8 +110,8 @@ extension KeyboardViewController {
         rootContainerView.keyGridView.onNextKeyboardTouch = { [weak self] touchView, event in
             self?.handleInputModeList(from: touchView, with: event)
         }
-        rootContainerView.keyGridView.onCharacterGeometryChange = { [weak self] geometry, size in
-            self?.predictionCoordinator.updateGeometry(geometry, keyboardSize: size)
+        rootContainerView.keyGridView.onCharacterGeometryChange = { [weak self] geometry, spaceBars, size in
+            self?.predictionCoordinator.updateGeometry(geometry, spaceBars: spaceBars, keyboardSize: size)
         }
         rootContainerView.keyGridView.onSwipeEnded = { [weak self] path, heldPlace in
             self?.handleSwipe(path, heldSince: heldPlace)
@@ -187,6 +189,8 @@ extension KeyboardViewController {
             rootContainerView.listsButton.gestureRecognizers?.forEach {
                 rootContainerView.listsButton.removeGestureRecognizer($0)
             }
+            rootContainerView.autoCapitalizationButton.removeTarget(self, action: #selector(handleAutoCapitalizationTap), for: .touchUpInside)
+            rootContainerView.autoCorrectionButton.removeTarget(self, action: #selector(handleAutoCorrectionTap), for: .touchUpInside)
             rootContainerView.dictionaryButton.removeTarget(self, action: #selector(handleDictionaryTap), for: .touchUpInside)
             rootContainerView.vibesButton.removeTarget(self, action: #selector(handleVibesTap), for: .touchUpInside)
             rootContainerView.vibesButton.gestureRecognizers?.forEach {

@@ -6,4 +6,6 @@ import Foundation
 final class TTSPlaybackProgress: ObservableObject {
     /// From 0 at the start to 1 at the end.
     @Published var value: Double = 0
+    /// Where live playback stands within the audio generated so far, while it can seek.
+    @Published var liveSeekTimeline: TTSLiveSeekTimeline?
 }

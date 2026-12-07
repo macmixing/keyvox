@@ -14,18 +14,6 @@ extension TTSManager {
         warningMessage = nil
     }
 
-    func presentPlaybackPreparationView() {
-        shouldPersistPlaybackPreparationViewUntilBackground = true
-        resetPlaybackPreparationState()
-        isPlaybackPreparationViewPresented = true
-    }
-
-    func dismissPlaybackPreparationView() {
-        shouldPersistPlaybackPreparationViewUntilBackground = false
-        isPlaybackPreparationViewPresented = false
-        resetPlaybackPreparationState()
-    }
-
     func finishPlayback() {
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -53,12 +41,19 @@ extension TTSManager {
         }
     }
 
+    func refreshLiveSeekTimeline() {
+        let timeline = playbackCoordinator.liveSeekTimeline
+        guard playbackProgressModel.liveSeekTimeline != timeline else { return }
+        playbackProgressModel.liveSeekTimeline = timeline
+    }
+
     func handleReplayablePlaybackReady() {
         guard let activeRequest else { return }
         lastReplayableRequest = activeRequest
         hasReplayablePlayback = playbackCoordinator.hasReplayablePlayback
         persistReplayablePlaybackIfNeeded(for: activeRequest)
         releaseRuntimeWhenReplayableAudioIsReady()
+        scheduleRuntimeUnloadWhilePausedIfNeeded()
         Self.log("Replayable playback became available for id=\(activeRequest.id.uuidString) voice=\(activeRequest.voiceID)")
     }
 
@@ -75,7 +70,7 @@ extension TTSManager {
             self.isPlaybackPaused = false
             self.pausedReplaySampleOffset = nil
             self.scheduleRuntimeUnloadAfterPlayback(reason: .playbackError)
-            self.dismissPlaybackPreparationView()
+            self.resetPreparationState()
             self.updateState(.error)
             await self.onWillTeardownPlayback?()
             KeyVoxIPCBridge.markRecentTTSPlayback()
@@ -117,7 +112,7 @@ extension TTSManager {
         didEmitPreparationCompletionForActiveRequest = false
         shouldConsumeFreeSpeakOnPlaybackStart = false
         isCurrentPlaybackWarmStart = false
-        hasRequestedFastModeBackgroundContinuation = false
+        hasRequestedBackgroundContinuation = false
         isPlaybackPaused = false
         isReplayingCachedPlayback = false
         pausedReplaySampleOffset = nil
@@ -126,18 +121,10 @@ extension TTSManager {
         if clearSharedTransportState {
             keyboardBridge.publishTTSPlaybackProgress(playbackProgress)
         }
-        fastModeBackgroundSafetyProgress = 0
-        isFastModeBackgroundSafe = false
+        backgroundSafetyProgress = 0
+        isBackgroundSafe = false
         KeyVoxIPCBridge.clearTTSRequest()
-        let shouldPreservePlaybackPreparationView =
-            shouldPersistPlaybackPreparationViewUntilBackground
-            && playbackPreparationPhase == .readyToReturn
-        if shouldPreservePlaybackPreparationView {
-            Self.log("Preserving playback preparation view until background transition.")
-        } else {
-            dismissPlaybackPreparationView()
-        }
-        playbackCoordinator.setPreparationCompletionDelay(enabled: false)
+        resetPreparationState()
         endBackgroundTaskIfNeeded()
 
         if clearPublishedState && preserveFinishedSystemPlayback == false {
@@ -174,19 +161,16 @@ extension TTSManager {
         warningMessage = nil
         hasStartedPlaybackForActiveRequest = true
         isPlaybackPaused = false
+        cancelRuntimeUnloadScheduledWhilePaused()
         isReplayingCachedPlayback = playbackCoordinator.isReplayingCachedPlayback
         pausedReplaySampleOffset = nil
         hasReplayablePlayback = playbackCoordinator.hasReplayablePlayback
         updateState(.playing)
-        if isPlaybackPreparationViewPresented {
-            playbackPreparationProgress = 1
-            playbackPreparationPhase = .readyToReturn
-        }
     }
 
     func handlePreparationCompleted() {
-        playbackPreparationProgress = 1
-        playbackPreparationPhase = .readyToReturn
+        preparationProgress = 1
+        isPreparationComplete = true
         guard didEmitPreparationCompletionForActiveRequest == false else { return }
         didEmitPreparationCompletionForActiveRequest = true
         appHaptics.success()
@@ -198,6 +182,7 @@ extension TTSManager {
         isReplayingCachedPlayback = playbackCoordinator.isReplayingCachedPlayback
         keyboardBridge.publishTTSPaused()
         updateIdleSleepPrevention()
+        scheduleRuntimeUnloadWhilePausedIfNeeded()
         if let offset = playbackCoordinator.replayPausedSampleOffsetSnapshot(),
            let request = lastReplayableRequest ?? activeRequest,
            let samples = playbackCoordinator.replayablePlaybackSamplesSnapshot() {
@@ -214,6 +199,7 @@ extension TTSManager {
     func handlePlaybackResumed() {
         Self.log("Playback resumed.")
         isPlaybackPaused = false
+        cancelRuntimeUnloadScheduledWhilePaused()
         isReplayingCachedPlayback = playbackCoordinator.isReplayingCachedPlayback
         pausedReplaySampleOffset = nil
         keyboardBridge.publishTTSResumed()
@@ -229,7 +215,7 @@ extension TTSManager {
         refreshSystemPlaybackControls()
     }
 
-    func updatePlaybackPreparationProgress(
+    func updatePreparationProgress(
         bufferedSamples: Int,
         requiredSamples: Int,
         hasStartedPlayback: Bool
@@ -237,39 +223,39 @@ extension TTSManager {
         guard requiredSamples > 0 else { return }
 
         let normalized = min(1, max(0, Double(bufferedSamples) / Double(requiredSamples)))
-        playbackPreparationProgress = max(playbackPreparationProgress, normalized)
-        if hasStartedPlayback && playbackPreparationProgress >= 1 {
-            playbackPreparationPhase = .readyToReturn
+        preparationProgress = max(preparationProgress, normalized)
+        if hasStartedPlayback && preparationProgress >= 1 {
+            isPreparationComplete = true
         }
     }
 
-    func resetPlaybackPreparationState() {
-        playbackPreparationProgress = 0
-        playbackPreparationPhase = .preparing
+    func resetPreparationState() {
+        preparationProgress = 0
+        isPreparationComplete = false
     }
 
-    func handleFastModeBackgroundSafetyChanged(progress: Double, isSafe: Bool) {
+    func handleBackgroundSafetyChanged(progress: Double, isSafe: Bool) {
         // Published only when it moves, since it is reported on every frame and buffer.
-        if fastModeBackgroundSafetyProgress != progress {
-            fastModeBackgroundSafetyProgress = progress
+        if backgroundSafetyProgress != progress {
+            backgroundSafetyProgress = progress
         }
 
         if isSafe == false {
-            isFastModeBackgroundSafe = false
+            isBackgroundSafe = false
             return
         }
 
-        if playbackCoordinator.canContinueBackgroundPlaybackInFastMode {
-            guard isFastModeBackgroundSafe == false else { return }
-            isFastModeBackgroundSafe = true
+        if playbackCoordinator.canContinueBackgroundPlayback {
+            guard isBackgroundSafe == false else { return }
+            isBackgroundSafe = true
             appHaptics.medium()
             return
         }
 
-        guard hasRequestedFastModeBackgroundContinuation == false else { return }
+        guard hasRequestedBackgroundContinuation == false else { return }
         guard state == .playing, isPlaybackPaused == false, isReplayingCachedPlayback == false else { return }
 
-        requestFastModeBackgroundContinuationIfNeeded()
+        requestBackgroundContinuationIfNeeded()
     }
 
     func restoreReplayablePlaybackIfNeeded() {

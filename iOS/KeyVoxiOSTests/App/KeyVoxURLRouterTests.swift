@@ -12,7 +12,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -33,7 +32,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -54,7 +52,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -69,13 +66,77 @@ struct KeyVoxURLRouterTests {
         #expect(harness.ttsManager.state == .idle)
     }
 
+    @Test func aSpeakAnywhereRunLeavesTheTabAloneWhileASpeakAnywhereSetupShows() async throws {
+        // Without text, where the app speaks the clipboard.
+        #expect(try await tabAfterSpeakStart(isSpeakAnywhereSetupShowing: true) { _, router in
+            router.handle(route: .startSpeakAnywhere, shouldPresentReturnToHost: false)
+        } == .settings)
+
+        // With text, where the action starts Speak itself.
+        #expect(try await tabAfterSpeakStart(isSpeakAnywhereSetupShowing: true) { harness, _ in
+            harness.audioModeCoordinator.handleStartTTSFromPendingRequest(origin: .speakAnywhereAction)
+        } == .settings)
+    }
+
+    @Test func aSpeakAnywhereRunShowsHomeWhenNoSpeakAnywhereSetupShows() async throws {
+        #expect(try await tabAfterSpeakStart(isSpeakAnywhereSetupShowing: false) { _, router in
+            router.handle(route: .startSpeakAnywhere, shouldPresentReturnToHost: false)
+        } == .home)
+
+        #expect(try await tabAfterSpeakStart(isSpeakAnywhereSetupShowing: false) { harness, _ in
+            harness.audioModeCoordinator.handleStartTTSFromPendingRequest(origin: .speakAnywhereAction)
+        } == .home)
+    }
+
+    @Test func otherSpeakStartsStillShowHomeWhileASpeakAnywhereSetupShows() async throws {
+        #expect(try await tabAfterSpeakStart(isSpeakAnywhereSetupShowing: true) { _, router in
+            router.handle(route: .startTTS, shouldPresentReturnToHost: false)
+        } == .home)
+
+        #expect(try await tabAfterSpeakStart(isSpeakAnywhereSetupShowing: true) { harness, _ in
+            harness.audioModeCoordinator.handleStartTTSFromPendingRequest()
+        } == .home)
+
+        #expect(try await tabAfterSpeakStart(isSpeakAnywhereSetupShowing: true) { harness, _ in
+            harness.audioModeCoordinator.handleSpeakClipboardFromApp()
+        } == .home)
+    }
+
+    /// Starts Speak from the Settings tab and returns the tab the app is on afterwards.
+    private func tabAfterSpeakStart(
+        isSpeakAnywhereSetupShowing: Bool,
+        start: (Harness, KeyVoxURLRouter) -> Void
+    ) async throws -> ContainingAppTab {
+        let harness = try makeHarness(
+            isTTSUnlocked: true,
+            isSpeakAnywhereSetupShowing: { isSpeakAnywhereSetupShowing }
+        )
+        defer { harness.cleanup() }
+        harness.appTabRouter.selectedTab = .settings
+
+        start(harness, makeRouter(harness))
+        await settleAsyncWork()
+
+        return harness.appTabRouter.selectedTab
+    }
+
+    private func makeRouter(_ harness: Harness) -> KeyVoxURLRouter {
+        KeyVoxURLRouter(
+            transcriptionManager: harness.manager,
+            audioModeCoordinator: harness.audioModeCoordinator,
+            appTabRouter: harness.appTabRouter,
+            vibesPurchaseController: harness.vibesPurchaseController,
+            keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
+            hasInstalledSpeakAssets: { false }
+        )
+    }
+
     @Test func openDictionaryRouteSelectsDictionaryTab() async throws {
         let harness = try makeHarness()
         defer { harness.cleanup() }
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -94,7 +155,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -113,7 +173,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -133,7 +192,6 @@ struct KeyVoxURLRouterTests {
 
         let router = KeyVoxURLRouter(
             transcriptionManager: harness.manager,
-            ttsManager: harness.ttsManager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
             vibesPurchaseController: harness.vibesPurchaseController,
@@ -149,7 +207,8 @@ struct KeyVoxURLRouterTests {
 
     private func makeHarness(
         isTTSUnlocked: Bool = false,
-        remainingFreeTTSSpeaksToday: Int = TTSPurchaseController.dailyFreeSpeakLimit
+        remainingFreeTTSSpeaksToday: Int = TTSPurchaseController.dailyFreeSpeakLimit,
+        isSpeakAnywhereSetupShowing: @escaping @MainActor () -> Bool = { false }
     ) throws -> Harness {
         let tempRootURL = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("KeyVoxURLRouterTests.\(UUID().uuidString)", isDirectory: true)
@@ -213,7 +272,8 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: manager,
             ttsManager: ttsManager,
             appTabRouter: appTabRouter,
-            ttsPurchaseGate: purchaseGate
+            ttsPurchaseGate: purchaseGate,
+            isSpeakAnywhereSetupShowing: isSpeakAnywhereSetupShowing
         )
         let keyVoxSpeakIntroController = KeyVoxSpeakIntroController(defaults: defaults)
 
@@ -357,10 +417,12 @@ private final class StubDictationService: DictationProvider {
 
 private struct StubTTSEngine: TTSEngine {
     var isPreparedForSynthesis: Bool { false }
+    var synthesisKeepsSpeedInBackground: Bool { false }
 
     func prepareIfNeeded() async throws {}
 
     func prewarmVoiceIfNeeded(voiceID: String) async throws {}
+    func prewarmOutsideApp(voiceID: String) async throws -> Bool { false }
 
     func unloadIfNeeded() {}
 
@@ -375,7 +437,7 @@ private struct StubTTSEngine: TTSEngine {
     func makeAudioStream(
         for text: String,
         voiceID: String,
-        fastModeEnabled: Bool
+        onBackgroundSpeedLost: @escaping @MainActor () -> KeyVoxTTSComputeMode
     ) async throws -> AsyncThrowingStream<KeyVoxTTSAudioFrame, Error> {
         AsyncThrowingStream { continuation in
             continuation.finish()

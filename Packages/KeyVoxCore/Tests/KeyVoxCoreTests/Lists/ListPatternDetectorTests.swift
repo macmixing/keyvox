@@ -1,6 +1,7 @@
 import Foundation
 import XCTest
 @testable import KeyVoxCore
+import KeyVoxLinguistics
 
 final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
     func testDetectsNumberedListWithLeadIn() {
@@ -53,80 +54,24 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertNil(detected)
     }
 
-    func testSplitsTrailingCommentaryFromLastListItem() {
+    func testKeepsUnpunctuatedSpeechAfterLastMarkerOnLastItem() {
         let detector = ListPatternDetector()
         let text = "For today one take the dog out two clean the kitchen three cook dinner tonight and now I can relax"
 
         let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.count == 3)
-        XCTAssertTrue(detected?.trailingText == "and now I can relax")
-    }
-
-    func testSplitsCommaAndContinuationFromLastListItem() {
-        let detector = ListPatternDetector()
-        let text = "Okay so one when I make a list two it formats it properly three when I end the list, and everything's done"
-
-        let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.count == 3)
-        XCTAssertTrue(detected?.items.last?.content == "When I end the list")
-        XCTAssertTrue(detected?.trailingText == "and everything's done")
-    }
-
-    func testSplitsShortNominalLastItemFromSentenceStyleCommentary() {
-        let detector = ListPatternDetector()
-        let text = "It's either going to be: one a dresser two a chair, and honestly I don't think you're going to pick wrong"
-
-        let detected = detector.detectList(in: text)
-
-        XCTAssertNotNil(detected)
-        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2])
-        XCTAssertEqual(detected?.items.map(\.content), ["A dresser", "A chair"])
-        XCTAssertEqual(detected?.trailingText, "and honestly I don't think you're going to pick wrong")
-    }
-
-    func testSplitsSingleWordLastItemFromSentenceStyleCommentaryAfterExplicitListMarker() {
-        let detector = ListPatternDetector()
-        let text = """
-        I'm going out of town next week and I need to buy a few things from Walmart:
-
-        1. Socks
-        2. Razor blades
-        3. Soda. And remind me to buy an extra bottle of shampoo for my suitcase before I leave on my flight tomorrow at 10:00 AM.
-        """
-
-        let detected = detector.detectList(in: text)
-
         XCTAssertNotNil(detected)
         XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
-        XCTAssertEqual(detected?.items.map(\.content), ["Socks", "Razor blades", "Soda"])
-        XCTAssertEqual(
-            detected?.trailingText,
-            "And remind me to buy an extra bottle of shampoo for my suitcase before I leave on my flight tomorrow at 10:00 AM."
-        )
+        XCTAssertEqual(detected?.items.last?.content, "Cook dinner tonight and now I can relax")
     }
 
-    func testPreservesCausalTransitionWhenSplittingLastItem() {
+    func testKeepsUnpunctuatedReasonOnLastItem() {
         let detector = ListPatternDetector()
         let text = "Today one get dog food two charge phone three call mom because we leave early"
 
         let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.count == 3)
-        XCTAssertTrue(detected?.items.last?.content == "Call mom")
-        XCTAssertTrue(detected?.trailingText == "because we leave early")
-    }
-
-    func testPreservesAndBecauseTransitionWhenSplittingLastItem() {
-        let detector = ListPatternDetector()
-        let text = "Today one get dog food two charge phone three call mom and because we leave early"
-
-        let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.count == 3)
-        XCTAssertTrue(detected?.items.last?.content == "Call mom")
-        XCTAssertTrue(detected?.trailingText == "and because we leave early")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
+        XCTAssertEqual(detected?.items.last?.content, "Call mom because we leave early")
     }
 
     func testDoesNotDetectRepeatedOneMarkersAcrossParagraphBreaks() {
@@ -153,22 +98,6 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(detected == nil)
     }
 
-    func testPreservesParagraphBreaksInTrailingCommentary() {
-        let detector = ListPatternDetector()
-        let text = """
-        Today one get dog food two charge phone three call mom and now this is important.
-
-        This is still part of trailing commentary.
-        """
-
-        let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertEqual(
-            detected?.trailingText,
-            "and now this is important.\n\nThis is still part of trailing commentary."
-        )
-    }
-
     func testPrefersExplicitListMarkersOverIncidentalProseNumbers() {
         let detector = ListPatternDetector()
         let text = "This one is kind of interesting. It starts out probably about two months ago. One, Cueboard, Two, KeyVox"
@@ -178,111 +107,6 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(detected?.items.count == 2)
         XCTAssertTrue(detected?.items.map(\.spokenIndex) == [1, 2])
         XCTAssertTrue(detected?.items.map(\.content) == ["Cueboard", "KeyVox"])
-    }
-
-    func testSplitsLongLastItemForUserExampleOne() {
-        let detector = ListPatternDetector()
-        let text = """
-        1. I need to make a list of things
-        2. I need to go to the grocery store
-        3. there's no way out of here. After all that, I'm going to have to do something with my brain
-
-        Because now it's raining outside and I can't take my dog to go to the bathroom.
-        """
-
-        let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.map(\.spokenIndex) == [1, 2, 3])
-        XCTAssertTrue(detected?.items.last?.content == "There's no way out of here.")
-        XCTAssertTrue(
-            detected?.trailingText
-                == "After all that, I'm going to have to do something with my brain\n\nBecause now it's raining outside and I can't take my dog to go to the bathroom."
-        )
-    }
-
-    func testSplitsLongSecondItemForUserExampleTwo() {
-        let detector = ListPatternDetector()
-        let text = """
-        1. go to the store
-        2. get some groceries, and by the end of the day we'll probably have nothing else left to fix, but these couple of things
-
-        Because that's just what we do.
-        """
-
-        let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.map(\.spokenIndex) == [1, 2])
-        XCTAssertTrue(detected?.items.last?.content == "Get some groceries")
-        XCTAssertTrue(
-            detected?.trailingText
-                == "and by the end of the day we'll probably have nothing else left to fix, but these couple of things\n\nBecause that's just what we do."
-        )
-    }
-
-    func testSplitsLongLastItemWhenListStartsAtTwo() {
-        let detector = ListPatternDetector()
-        let text = """
-        2. I need to go to the grocery store
-        3. there's no way out of here. After all that, I'm going to have to do something with my brain
-
-        Because now it's raining outside and I can't take my dog to go to the bathroom.
-        """
-
-        let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.map(\.spokenIndex) == [2, 3])
-        XCTAssertTrue(detected?.items.last?.content == "There's no way out of here.")
-        XCTAssertTrue(
-            detected?.trailingText
-                == "After all that, I'm going to have to do something with my brain\n\nBecause now it's raining outside and I can't take my dog to go to the bathroom."
-        )
-    }
-
-    func testSplitsShortNominalLastItemFromCommaThenContinuation() {
-        let detector = ListPatternDetector()
-        let text = """
-        I need to go to the store today to pick up some things:
-
-        1. Apples
-        2. Oranges
-        3. Bananas, and then I need to go to Target to buy some clothes
-        """
-
-        let detected = detector.detectList(in: text)
-        XCTAssertNotNil(detected)
-        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
-        XCTAssertEqual(detected?.items.map(\.content), ["Apples", "Oranges", "Bananas"])
-        XCTAssertEqual(detected?.trailingText, "and then I need to go to Target to buy some clothes")
-    }
-
-    func testSplitsSpokenMarkerLastItemFromCommaThenContinuation() {
-        let detector = ListPatternDetector()
-        let text = "I need to go to the store today to pick up some things. One, apples, two, oranges, three, bananas, and then I need to go to Target to buy some clothes."
-
-        let detected = detector.detectList(in: text)
-        XCTAssertNotNil(detected)
-        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
-        XCTAssertEqual(detected?.items.map(\.content), ["Apples", "Oranges", "Bananas"])
-        XCTAssertEqual(detected?.trailingText, "and then I need to go to Target to buy some clothes.")
-    }
-
-    func testDoesNotLetBecauseSplitHideEarlierSentenceBoundary() {
-        let detector = ListPatternDetector()
-        let text = """
-        1. go to the store
-        2. get some groceries. There's really nothing else to do, but just talk a little bit more and hope this splits things out right
-
-        Because I'm just trying to make it work.
-        """
-
-        let detected = detector.detectList(in: text)
-        XCTAssertTrue(detected != nil)
-        XCTAssertTrue(detected?.items.map(\.spokenIndex) == [1, 2])
-        XCTAssertTrue(detected?.items.last?.content == "Get some groceries.")
-        XCTAssertTrue(
-            detected?.trailingText
-                == "There's really nothing else to do, but just talk a little bit more and hope this splits things out right\n\nBecause I'm just trying to make it work."
-        )
     }
 
     func testStripsTerminalPunctuationFromShortListItems() {
@@ -519,6 +343,65 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(detected?.items.map(\.content) == ["Du pain", "Du lait", "Des oeufs"])
     }
 
+    func testRemovesJoiningWordBetweenFrenchItems() throws {
+        try XCTSkipUnless(
+            platformMarksLastWordAsJoiningWord(in: "acheter du lait et", languageCode: "fr"),
+            "Platform word roles do not mark the French joining word on this machine."
+        )
+        let detector = ListPatternDetector()
+        let text = "Pour aujourd'hui un acheter du lait et deux promener le chien et trois appeler maman"
+
+        let detected = detector.detectList(in: text, languageCode: "fr")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
+        XCTAssertEqual(detected?.items.map(\.content), ["Acheter du lait", "Promener le chien", "Appeler maman"])
+    }
+
+    func testRemovesJoiningWordBetweenGermanItems() throws {
+        try XCTSkipUnless(
+            platformMarksLastWordAsJoiningWord(in: "Milch kaufen und", languageCode: "de"),
+            "Platform word roles do not mark the German joining word on this machine."
+        )
+        let detector = ListPatternDetector()
+        let text = "Für heute eins Milch kaufen und zwei mit dem Hund gehen und drei Mama anrufen"
+
+        let detected = detector.detectList(in: text, languageCode: "de")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2, 3])
+        XCTAssertEqual(detected?.items.map(\.content), ["Milch kaufen", "Mit dem Hund gehen", "Mama anrufen"])
+    }
+
+    func testKeepsMinusSignAtStartOfItems() {
+        let detector = ListPatternDetector()
+        let text = "1. -5 degrees 2. -10 degrees"
+
+        let detected = detector.detectList(in: text, languageCode: "en")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map { $0.content.lowercased() }, ["-5 degrees", "-10 degrees"])
+    }
+
+    func testKeepsNumberBeforeJoiningWordInsideItem() {
+        let detector = ListPatternDetector()
+        let text = "1. 10 and counting 2. Keep going"
+
+        let detected = detector.detectList(in: text, languageCode: "en")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map { $0.content.lowercased() }, ["10 and counting", "keep going"])
+    }
+
+    func testDetectsClearlySpokenMarkersAroundMultiSentenceItem() {
+        let detector = ListPatternDetector()
+        let text = "One, the backup finished late. The logs were noisy. A retry fixed it. Two, the deploy needs a review."
+
+        let detected = detector.detectList(in: text, languageCode: "en")
+        XCTAssertNotNil(detected)
+        XCTAssertEqual(detected?.items.map(\.spokenIndex), [1, 2])
+        XCTAssertEqual(
+            detected?.items.map(\.content),
+            ["The backup finished late. The logs were noisy. A retry fixed it.", "The deploy needs a review."]
+        )
+    }
+
     func testSpokenMarkersNotDetectedForMismatchedLanguage() {
         let detector = ListPatternDetector()
         let text = "un buy groceries deux walk dog"
@@ -612,5 +495,13 @@ final class ListPatternDetectorTests: LinguisticAnalyzerTestCase {
         let detected = detector.detectList(in: text, languageCode: "en")
 
         XCTAssertNil(detected)
+    }
+
+    private func platformMarksLastWordAsJoiningWord(in text: String, languageCode: String) -> Bool {
+        let nsText = text as NSString
+        let lastWord = TextLinguistics.analyze(text, languageCode: languageCode).tokens.last { token in
+            nsText.substring(with: token.range).rangeOfCharacter(from: .letters) != nil
+        }
+        return lastWord?.role == .conjunction
     }
 }

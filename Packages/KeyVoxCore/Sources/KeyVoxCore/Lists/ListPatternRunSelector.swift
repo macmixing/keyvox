@@ -272,7 +272,12 @@ public struct ListPatternRunSelector {
                 to: next,
                 in: nsText,
                 languageCode: languageCode
-            ) && isCredibleAdjacentMarkerCadence(from: previous, to: next, in: nsText)
+            ) && isCredibleAdjacentMarkerCadence(
+                from: previous,
+                to: next,
+                in: nsText,
+                limitsSentenceBoundaries: !areClearlySpokenMarkers(previous, next, in: nsText, languageCode: languageCode)
+            )
         }
 
         if pairCadence.allSatisfy({ $0 }) {
@@ -291,10 +296,25 @@ public struct ListPatternRunSelector {
         return pairCadence.dropFirst().allSatisfy { $0 }
     }
 
+    // A number that opens its own sentence and is followed by its delimiter marks an item
+    // clearly, so the item before it may hold as many sentences as the speaker needs.
+    private func areClearlySpokenMarkers(
+        _ previous: ListPatternMarker,
+        _ next: ListPatternMarker,
+        in nsText: NSString,
+        languageCode: String?
+    ) -> Bool {
+        [previous, next].allSatisfy { marker in
+            markerHasBoundaryBefore(marker, in: nsText) &&
+                markerHasExplicitDelimiter(marker, in: nsText, languageCode: languageCode)
+        }
+    }
+
     private func isCredibleAdjacentMarkerCadence(
         from previous: ListPatternMarker,
         to next: ListPatternMarker,
-        in nsText: NSString
+        in nsText: NSString,
+        limitsSentenceBoundaries: Bool = true
     ) -> Bool {
         guard next.markerTokenStart > previous.contentStart else { return false }
 
@@ -310,7 +330,8 @@ public struct ListPatternRunSelector {
             }
         }
 
-        if sentenceBoundaryCount > CadenceGuard.maximumSentenceBoundariesBetweenAdjacentMarkers {
+        if limitsSentenceBoundaries,
+           sentenceBoundaryCount > CadenceGuard.maximumSentenceBoundariesBetweenAdjacentMarkers {
             return false
         }
         if wordCount > CadenceGuard.maximumWordsBetweenAdjacentMarkers {

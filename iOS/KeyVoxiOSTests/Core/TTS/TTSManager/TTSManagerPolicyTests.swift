@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import KeyVox_iOS
 
@@ -21,64 +22,42 @@ struct TTSManagerPolicyTests {
         #expect(TTSManagerPolicy.isActive(.error) == false)
     }
 
-    @Test func fastModeKeyboardRequestsSuppressPreparationView() {
-        #expect(
-            TTSManagerPolicy.shouldShowPreparationView(
-                requested: true,
-                fastModeEnabled: true,
-                sourceSurface: .keyboard
-            ) == false
-        )
-        #expect(
-            TTSManagerPolicy.shouldShowPreparationView(
-                requested: true,
-                fastModeEnabled: true,
-                sourceSurface: .app
-            )
-        )
-        #expect(
-            TTSManagerPolicy.shouldShowPreparationView(
-                requested: true,
-                fastModeEnabled: false,
-                sourceSurface: .keyboard
-            )
-        )
-        #expect(
-            TTSManagerPolicy.shouldShowPreparationView(
-                requested: false,
-                fastModeEnabled: false,
-                sourceSurface: .app
-            ) == false
-        )
-    }
+    @Test func savedPlaybackIsShareableOnlyForTheSpeakOnShow() {
+        let savedRequestID = UUID()
 
-    @Test func backgroundTaskPolicyRespectsModeAndForce() {
         #expect(
-            TTSManagerPolicy.shouldBeginBackgroundTask(
-                isActive: true,
-                fastModeEnabled: false,
-                force: false
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: nil,
+                savedRequestID: savedRequestID
             )
         )
         #expect(
-            TTSManagerPolicy.shouldBeginBackgroundTask(
-                isActive: true,
-                fastModeEnabled: true,
-                force: false
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: savedRequestID,
+                savedRequestID: savedRequestID
+            )
+        )
+        #expect(
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: UUID(),
+                savedRequestID: savedRequestID
             ) == false
         )
         #expect(
-            TTSManagerPolicy.shouldBeginBackgroundTask(
-                isActive: true,
-                fastModeEnabled: true,
-                force: true
-            )
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: false,
+                activeRequestID: nil,
+                savedRequestID: savedRequestID
+            ) == false
         )
         #expect(
-            TTSManagerPolicy.shouldBeginBackgroundTask(
-                isActive: false,
-                fastModeEnabled: false,
-                force: true
+            TTSManagerPolicy.canShareSavedPlayback(
+                hasReplayablePlayback: true,
+                activeRequestID: nil,
+                savedRequestID: nil
             ) == false
         )
     }

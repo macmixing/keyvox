@@ -90,8 +90,24 @@ extension PocketTTSModelManager {
         repairSharedModelIfNeeded()
     }
 
+    /// Downloads the shared model again from scratch. Only the shared model's own files are
+    /// cleared first, so installed voices stay in place.
     func repairSharedModelIfNeeded() {
-        deleteSharedModel()
+        Self.log("Clearing PocketTTS shared model assets for repair.")
+        onDidInvalidateInstalledAssets?()
+        installTask?.cancel()
+        installTask = nil
+        backgroundDownloadCoordinator.cancelAndClearJob()
+        activeInstallTarget = nil
+        pendingVoiceInstallAfterSharedModel = nil
+
+        if let modelURL = SharedPaths.pocketTTSModelDirectoryURL(fileManager: fileManager) {
+            try? fileManager.removeItem(at: modelURL)
+        }
+        if let manifestURL = assetLocator.sharedModelManifestURL() {
+            try? fileManager.removeItem(at: manifestURL)
+        }
+        refreshStatus()
         downloadSharedModel()
     }
 

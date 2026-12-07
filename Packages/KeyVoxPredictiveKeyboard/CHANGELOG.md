@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
+## [2.1.0] - 2026-12-02
+
+A host can forget that the user turned down one correction, so a KeyVox Dictionary entry's own way of writing a word applies again after the user kept it typed another way; a letter tapped beside the space bar in place of the space between two words is corrected to the two words; and a host that does not type can read a letter layout's rows.
+
+### Includes
+
+- `TypingMemory.forgetRejection(of:typed:)` forgets that the user turned down a correction of a typed word, for now or for good, as choosing the correction does, saves the change, and returns whether the user had turned it down.
+- `PredictionComputer.updateKeyboardGeometry(_:spaceBars:keyboardSize:)` and `PredictiveEngine.updateKeyboardGeometry(_:spaceBars:keyboardSize:)` take the space bars' frames beside the letter keys'. With them, when the typed letters are no dictionary word and a typed letter's touch lies near a space bar, the native search is run a second time on the letter keys and the space bars, in a search session of its own, and the readings of the typed letters as two words that put the missed space where a letter was tapped beside a space bar are added after the first search's two-word readings; `MissingSpaceCorrector` weighs them as it weighs every two-word reading, so a word whose space was tapped as the letter above the space bar is corrected to its two words instead of to one longer word. The first search, its one-word candidates, and the user's own words' search run on the letter keys alone, as before, and a host that gives no space bars types as before.
+- The native result holds up to 32 two-word readings, up from 16, so the readings the space bars add are not cut off behind the first search's.
+- `KeyboardLayoutModel.spaceBarFrames` gives the simulated letter page's space bar, which the typing regression check and `Tools/KeyVoxTypingHarness` hand the engine as the keyboard does.
+- `LetterKeyLayoutFile`, in the `KeyVoxTypingLanguageCatalog` product, reads one letter layout's file, its name, its rows, and how its shift and delete keys are drawn, from a copy of the package's data inside another bundle (`LetterKeyLayoutFile(identifier:containingBundleURL:)`), opening only that file, so a host that does not type, such as the KeyVox app reading the keyboard extension's copy, can draw the rows of the user's letter layout. `LetterKeyRow` is declared in that product beside it, `LetterKeyLayout.bundled(identifier:)` decodes the same file through it, and `KeyVoxPredictiveKeyboard` re-exports the product, so hosts that import `KeyVoxPredictiveKeyboard` use `LetterKeyRow` as before.
+
+### Notes
+
+- `2.1.0` adds public API (`TypingMemory.forgetRejection(of:typed:)`, the `spaceBars` parameter, empty by default, of `updateKeyboardGeometry`, and `LetterKeyLayoutFile`); `TypingMemory.forget(_:)` is unchanged.
+
 ## [2.0.0] - 2026-11-26
 
 Typing languages, Apple's letter layouts, and swipe typing: each language the keyboard types in is read from its own folder, English first and German and Spanish beside it; each of Apple's letter layouts is bundled as data; and a finger sliding across the letter keys types the word it traces.

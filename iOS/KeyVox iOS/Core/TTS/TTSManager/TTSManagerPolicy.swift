@@ -23,20 +23,15 @@ enum TTSManagerPolicy {
         }
     }
 
-    static func shouldShowPreparationView(
-        requested: Bool,
-        fastModeEnabled: Bool,
-        sourceSurface: KeyVoxTTSRequestSourceSurface
+    /// Saved audio can be shared while it belongs to the Speak on show: either nothing is active,
+    /// or the active request is the one the audio was saved from. While a new Speak is still being
+    /// generated, the audio saved from the one before it is not the one on show.
+    static func canShareSavedPlayback(
+        hasReplayablePlayback: Bool,
+        activeRequestID: UUID?,
+        savedRequestID: UUID?
     ) -> Bool {
-        requested && !(fastModeEnabled && sourceSurface == .keyboard)
-    }
-
-    static func shouldBeginBackgroundTask(
-        isActive: Bool,
-        fastModeEnabled: Bool,
-        force: Bool
-    ) -> Bool {
-        guard isActive else { return false }
-        return force || fastModeEnabled == false
+        guard hasReplayablePlayback, let savedRequestID else { return false }
+        return activeRequestID == nil || activeRequestID == savedRequestID
     }
 }

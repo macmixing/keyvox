@@ -25,7 +25,7 @@ public struct LetterKeyLayout: Sendable {
     public static func bundled(identifier: String) throws -> LetterKeyLayout {
         let layout: LetterKeyLayout
         do {
-            let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: url(identifier: identifier)))
+            let file = try JSONDecoder().decode(LetterKeyLayoutFile.self, from: Data(contentsOf: url(identifier: identifier)))
             layout = try LetterKeyLayout(
                 identifier: file.identifier,
                 rows: file.rows,
@@ -76,18 +76,10 @@ public struct LetterKeyLayout: Sendable {
         guard let data = KeyVoxPredictiveKeyboardResources.bundle.url(forResource: "PredictiveData", withExtension: nil) else {
             throw PredictiveKeyboardError.missingArtifact("PredictiveData")
         }
-        let url = data
-            .appendingPathComponent("letter_layouts", isDirectory: true)
-            .appendingPathComponent("\(identifier).json", isDirectory: false)
+        let url = LetterKeyLayoutFile.url(identifier: identifier, predictiveDataURL: data)
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw PredictiveKeyboardError.missingArtifact(name)
         }
         return url
-    }
-
-    private struct File: Decodable {
-        let identifier: String
-        let shiftAndDeleteFillPadding: Bool
-        let rows: [LetterKeyRow]
     }
 }

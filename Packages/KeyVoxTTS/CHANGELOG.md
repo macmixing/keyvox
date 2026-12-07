@@ -6,6 +6,33 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [2.0.0] - 2026-12-06
+
+KeyVox Speak can now run its speech engine in another process and start speaking sooner, and Speak voices can be made from a recording with the same engine version the app runs.
+
+### Includes
+
+- Added a runtime option that leaves out the background-safe model set, for a process that keeps the GPU in the background.
+- Loaded the model sets, constants, and the initial decoder state at the same time, and shared one load between callers that prepare at once.
+- Added `warmUp(voice:)`, which loads the models and the voice and runs a few throwaway frames so the first request skips that work.
+- Added a starting chunk index to streaming synthesis, so a request cut off partway can resume from the chunk it had not finished.
+- Added `KeyVoxTTSChunkCompute` on each audio frame: what the frame's chunk has cost to compute so far, the most a later chunk can ask for before its first audio, and the most audio the request can still generate.
+- Planned the chunks while the voice prefills, instead of before it.
+- Added `PocketTTSModelSource`, which names the repository and revision the engine comes from, the engine files and the voice encoder files with their SHA-256 values and sizes, the size of each voice prompt frame, the longest voice prompt the engine accepts, and the download URL of each file.
+- Added `PocketTTSModelFile`, one file of that list.
+- Added `KeyVoxVoiceSource`, which names the repository and revision the voices KeyVox makes itself come from, the directory of their voice prompts, and the download URL of each file.
+- Added the Keaton and Violet voices to `KeyVoxTTSVoice`.
+- Added the `anna`, `caro_davy`, `charles`, `george`, `jane`, `mary`, `michael`, and `paul` voices to `KeyVoxTTSVoice`.
+- Removed the `cosette` and `jean` voices from `KeyVoxTTSVoice`.
+- Added `playbackGainDecibels` to `KeyVoxTTSVoice`, which streaming synthesis applies to each voice's speech so every voice plays at the same loudness, -23 LUFS; a caller can give another gain.
+
+### Notes
+
+- `2.0.0` adds the public runtime option, warm-up, starting chunk index, per-frame compute report, the public model source, the public source of the voices KeyVox makes itself, the Keaton voice and eight more voices, and per-voice playback gain.
+- The major version marks the removal of the `cosette` and `jean` voices from `KeyVoxTTSVoice`.
+
+---
+
 ## [1.1.1] - 2026-11-11
 
 Speech engine error messages are now translatable on Apple platforms.

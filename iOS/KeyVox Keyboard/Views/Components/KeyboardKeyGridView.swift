@@ -35,8 +35,8 @@ final class KeyboardKeyGridView: UIView {
     /// Called with one place forward or back when a finger slid sideways across the space bar
     /// (`KeyboardSpaceLanguageSlide`), in place of typing a space.
     var onSpaceLanguageSlide: ((Int) -> Void)?
-    /// Letter key frames whenever the letter page lays out differently.
-    var onCharacterGeometryChange: (([KeyboardCharacterKeyGeometry], CGSize) -> Void)?
+    /// Letter key frames and the space bars' frames whenever the letter page lays out differently.
+    var onCharacterGeometryChange: (([KeyboardCharacterKeyGeometry], [CGRect], CGSize) -> Void)?
     /// Called with a swipe's path, in this view's coordinates, the moment its finger lifts or
     /// another finger lands, and, for a finger held undecided, where its word would have gone when
     /// it lifted (`swipePlace`).
@@ -129,6 +129,7 @@ final class KeyboardKeyGridView: UIView {
     let trackpadActivationFeedback = UIImpactFeedbackGenerator(style: .medium)
     let deleteRepeatController = KeyboardDeleteRepeatController()
     private var lastReportedCharacterGeometry: [KeyboardCharacterKeyGeometry] = []
+    private var lastReportedSpaceBarFrames: [CGRect] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -556,13 +557,19 @@ final class KeyboardKeyGridView: UIView {
                 frame: keyView.convert(keyView.bounds, to: self)
             )
         }
+        // Every space bar showing, the split's second one too, so a letter tapped beside either
+        // can be read as the space it was meant for.
+        let spaceBarFrames = keyViews
+            .filter { $0.model.kind == .space && $0.isHidden == false }
+            .map { $0.convert($0.bounds, to: self) }
         guard geometry.isEmpty == false,
               geometry.allSatisfy({ $0.frame.width > 0 && $0.frame.height > 0 }),
-              geometry != lastReportedCharacterGeometry else { return }
+              geometry != lastReportedCharacterGeometry || spaceBarFrames != lastReportedSpaceBarFrames else { return }
         lastReportedCharacterGeometry = geometry
+        lastReportedSpaceBarFrames = spaceBarFrames
         letterKeyPitch = KeyCenterMap(
             geometry: geometry.map { PredictionKeyGeometry(character: $0.character, frame: $0.frame) }
         ).pitch.width
-        onCharacterGeometryChange?(geometry, bounds.size)
+        onCharacterGeometryChange?(geometry, spaceBarFrames, bounds.size)
     }
 }

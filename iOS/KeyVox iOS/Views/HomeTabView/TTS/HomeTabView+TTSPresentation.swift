@@ -67,6 +67,28 @@ extension HomeTabView {
         }
     }
 
+    /// The preparation progress bar in the slot that opens for it, in the Speak card and in the
+    /// Speak reader's dock.
+    @ViewBuilder
+    var ttsPreparationProgressSlot: some View {
+        if showsTTSPreparationSlot {
+            Color.clear
+                .frame(
+                    height: isTTSPreparationSlotExpanded ? ttsPreparationSlotHeight : 0,
+                    alignment: .top
+                )
+                .overlay(alignment: .top) {
+                    ProgressView(value: ttsManager.preparationProgress)
+                        .progressViewStyle(KeyVoxProgressStyle(fillColor: .yellow))
+                        .frame(height: ttsPreparationSlotHeight)
+                        .opacity(isTTSPreparationVisible ? 1 : 0)
+                }
+                .allowsHitTesting(isTTSPreparationVisible)
+                .accessibilityHidden(!isTTSPreparationVisible)
+                .animation(.easeInOut(duration: ttsPreparationSlotAnimationDurationSeconds), value: isTTSPreparationSlotExpanded)
+        }
+    }
+
     var showsHomePlaybackVoiceShortcut: Bool {
         installedPlaybackVoices.count > 1
     }
@@ -106,13 +128,14 @@ extension HomeTabView {
         return effectiveTTSVoice.displayName
     }
 
-    var ttsVoiceReadinessIconName: String {
+    /// The symbol shown beside the voice name, or nil to show the Speak voice mark.
+    var ttsVoiceReadinessSystemIconName: String? {
         if settingsStore.speakTimeoutTiming.keepsRuntimeWarmIndefinitely,
            isTTSVoiceReadyIndicatorActive {
             return "infinity.circle"
         }
 
-        return "waveform"
+        return nil
     }
 
     var ttsVoiceReadinessColor: Color {
@@ -153,7 +176,7 @@ extension HomeTabView {
     var showsTTSPreparationProgress: Bool {
         TTSPreparationPresentationPolicy.showsProgress(
             state: ttsManager.state,
-            progress: ttsManager.playbackPreparationProgress,
+            progress: ttsManager.preparationProgress,
             visibleThreshold: ttsPreparationVisibleProgressThreshold,
             isWarmStart: ttsManager.isCurrentPlaybackWarmStart
         )
@@ -162,14 +185,14 @@ extension HomeTabView {
     var showsPrimaryTTSLoadingSpinner: Bool {
         TTSPreparationPresentationPolicy.showsSpinner(
             state: ttsManager.state,
-            progress: ttsManager.playbackPreparationProgress,
+            progress: ttsManager.preparationProgress,
             visibleThreshold: ttsPreparationVisibleProgressThreshold,
             isWarmStart: ttsManager.isCurrentPlaybackWarmStart
         )
     }
 
     var ttsPreparationProgressLabel: String {
-        ttsManager.playbackPreparationProgress.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
+        ttsManager.preparationProgress.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
     }
 
     var ttsPreparationPercentageText: String? {
@@ -355,5 +378,9 @@ extension HomeTabView {
 
     func handleReplayScrub(_ progress: Double) {
         ttsManager.seekReplay(toProgress: progress)
+    }
+
+    func handleLiveScrub(_ sampleOffset: Int) {
+        ttsManager.seekLivePlayback(toSampleOffset: sampleOffset)
     }
 }

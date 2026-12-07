@@ -25,7 +25,9 @@ It provides a package-owned API boundary for local TTS inference, asset layout, 
 
 - public runtime loading and streaming entry points through `KeyVoxPocketTTSRuntime`
 - local asset layout and model loading through `KeyVoxTTSAssetLayout` and `PocketTTSAssetLoader`
-- streamed audio frame models through `KeyVoxTTSAudioFrame`
+- the model source through `PocketTTSModelSource`: the repository and revision the engine comes from, the engine files and the voice encoder files with their SHA-256 values and sizes, and their download URLs, shared by every host that installs the engine and by `Tools/KeyVoxVoiceCreation`
+- the source of the voices KeyVox makes itself through `KeyVoxVoiceSource`: the repository and revision they come from and their download URLs
+- streamed audio frame models through `KeyVoxTTSAudioFrame`, each carrying its chunk's compute report through `KeyVoxTTSChunkCompute`
 - voice and error modeling through `KeyVoxTTSVoice` and `KeyVoxTTSError`
 - text normalization and chunk planning through `PocketTTSTextNormalizer` and `PocketTTSChunkPlanner`
 - Core ML inference utilities for Mimi, Flow, and KV-cache model execution
@@ -38,7 +40,7 @@ This package intentionally does not own:
 
 - app playback orchestration
 - replay caching or transport UI
-- download catalogs, install flows, or model repair UI
+- voice catalogs, install layout and state, install flows, or model repair UI
 - unlock logic, monetization, or settings presentation
 - app lifecycle routing or scene coordination
 - transcript UI or transport copy
@@ -53,6 +55,8 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Public runtime wrapper for loading assets and generating streamed audio.
 - `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSRuntime+Assets.swift`
   Runtime asset preparation helpers and model loading support.
+- `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSRuntime+WarmUp.swift`
+  Warm-up that runs the loaded models and a voice once before the first request.
 - `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSComputeModeController.swift`
   Package-owned compute-mode coordination for runtime preparation.
 - `Sources/KeyVoxTTS/KeyVoxPocketTTSRuntime/KeyVoxPocketTTSStreamGenerator.swift`
@@ -61,12 +65,24 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Canonical PocketTTS asset path and layout helpers.
 - `Sources/KeyVoxTTS/KeyVoxTTSAudioFrame.swift`
   Public audio frame model used by host playback layers.
+- `Sources/KeyVoxTTS/KeyVoxTTSChunkCompute.swift`
+  Public report of what a frame's chunk has cost to compute so far.
 - `Sources/KeyVoxTTS/KeyVoxTTSError.swift`
   Package-owned runtime and asset-loading errors; their messages are translatable.
 - `Sources/KeyVoxTTS/Resources/Localizable.xcstrings`
   Translations of the error messages, read with `NSLocalizedString` from the package bundle.
+- `Sources/KeyVoxTTS/PocketTTSModelSource.swift`
+  Public model source: repository, revision, engine and voice encoder files, and download URLs.
+- `Sources/KeyVoxTTS/KeyVoxVoiceSource.swift`
+  Public source of the voices KeyVox makes itself: repository, revision, voice prompt directory, and download URLs.
+- `Sources/KeyVoxTTS/HuggingFaceFileURL.swift`
+  Internal download URL builder shared by both sources.
+- `Sources/KeyVoxTTS/PocketTTSModelFile.swift`
+  Public model file entry: repository path, SHA-256 value, and size.
 - `Sources/KeyVoxTTS/KeyVoxTTSVoice.swift`
   Voice metadata surface for installed PocketTTS voices.
+- `Sources/KeyVoxTTS/KeyVoxTTSVoice+PlaybackGain.swift`
+  Each voice's playback gain, which the runtime applies to its speech so every voice plays at the same loudness.
 - `Sources/KeyVoxTTS/PocketTTSAssetLoader.swift`
   Internal asset-loading helpers.
 - `Sources/KeyVoxTTS/PocketTTSChunkPlanner.swift`
@@ -94,6 +110,14 @@ It is responsible for:
 - generating streamed audio frames
 - keeping runtime-level TTS behavior package-owned
 
+It is created with `init(assetLayout:linguisticAnalyzer:loadsBackgroundSafeModels:)`, which loads nothing:
+
+- `prepareIfNeeded()` loads the GPU model set, the CPU-only model set unless `loadsBackgroundSafeModels` is `false`, the constants, and the decoder's initial state at the same time; concurrent callers share one load instead of loading the models twice
+- with `loadsBackgroundSafeModels` set to `false`, only the GPU model set loads, and it stands in for the CPU-only set; a host whose synthesis keeps the GPU in the background has no use for the CPU-only set
+- `prepareVoiceIfNeeded(_:)` also loads a voice
+- `warmUp(voice:)` loads the models and the voice and makes a few throwaway frames, so the first request runs on models that have already run
+- `synthesizeStreaming(text:voice:fastModeEnabled:seed:startingChunkIndex:)` streams the text's speech; `startingChunkIndex` skips the chunks before it, so a host can pick up a request where an earlier stream of the same text stopped, and frames keep their indices in the whole text
+
 ### `KeyVoxTTSAssetLayout`
 
 `KeyVoxTTSAssetLayout` defines the expected asset shape for PocketTTS model directories and keeps path resolution consistent across host targets.
@@ -110,6 +134,10 @@ It is responsible for:
 
 `KeyVoxTTSAudioFrame` is the package-owned public model used to hand synthesized audio frames to host playback layers.
 
+### `KeyVoxTTSChunkCompute`
+
+Every frame the stream generator delivers carries a `KeyVoxTTSChunkCompute`: the text prefill steps its chunk ran and the time they took, the compute time and samples the chunk has generated through that batch, the most prefill steps any later chunk runs, the most generation steps that can run between two deliveries of audio, and the most samples the request can still generate after that batch, each unfinished chunk counted at its generation limit. Host playback layers use it to size their buffer from the request's own compute.
+
 ## Asset Expectations
 
 The runtime expects a valid PocketTTS asset directory with the model artifacts required by the current package layout. Asset loading, path resolution, and runtime preparation are package-owned so host applications do not need to understand internal PocketTTS file structure.
@@ -122,8 +150,8 @@ Example:
 import Foundation
 import KeyVoxTTS
 
-func makeRuntime(assetDirectoryURL: URL) throws -> KeyVoxPocketTTSRuntime {
-    try KeyVoxPocketTTSRuntime(assetDirectoryURL: assetDirectoryURL)
+func makeRuntime(assetDirectoryURL: URL) -> KeyVoxPocketTTSRuntime {
+    KeyVoxPocketTTSRuntime(assetLayout: KeyVoxTTSAssetLayout(rootDirectoryURL: assetDirectoryURL))
 }
 ```
 

@@ -138,16 +138,21 @@ final class KeyboardPredictionCoordinator {
         }
     }
 
-    func updateGeometry(_ geometry: [KeyboardCharacterKeyGeometry], keyboardSize: CGSize) {
+    /// Hands both engines the letter keys' frames and the space bars' frames.
+    func updateGeometry(
+        _ geometry: [KeyboardCharacterKeyGeometry],
+        spaceBars: [CGRect] = [],
+        keyboardSize: CGSize
+    ) {
         let keys = geometry.map { PredictionKeyGeometry(character: $0.character, frame: $0.frame) }
         letterKeys = KeyCenterMap(geometry: keys)
         engine.queue.async { [engine] in
-            engine.updateKeyboardGeometry(keys, keyboardSize: keyboardSize)
+            engine.updateKeyboardGeometry(keys, spaceBars: spaceBars, keyboardSize: keyboardSize)
         }
         tapCheckEngine.queue.async { [weak self] in
             guard let self else { return }
             self.latestIntendedLetter = nil
-            self.tapCheckEngine.updateKeyboardGeometry(keys, keyboardSize: keyboardSize)
+            self.tapCheckEngine.updateKeyboardGeometry(keys, spaceBars: spaceBars, keyboardSize: keyboardSize)
         }
     }
 

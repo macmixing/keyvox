@@ -8,6 +8,7 @@ struct DictationShortcutSetupBrowsingView: View {
     }
 
     @Environment(\.appHaptics) private var appHaptics
+    @EnvironmentObject private var hingePresence: AppHingePresence
     @State private var selectedPage = DictationShortcutSetupPage.shortcutIntro
     @State private var hasRequestedShortcutInstallation = false
     @State private var hasRequestedSettings = false
@@ -17,51 +18,24 @@ struct DictationShortcutSetupBrowsingView: View {
     let onClose: () -> Void
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                AppTheme.screenBackground
-                    .ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    GeometryReader { pagerGeometry in
-                        pager(in: pagerGeometry)
-                    }
-
-                    AppPageIndicator(
-                        pageCount: DictationShortcutSetupPage.available.count,
-                        selectedIndex: selectedPage.availableIndex,
-                        onNavigate: handlePageIndicatorNavigation
-                    )
-                    .padding(.top, 12)
-                    .padding(.bottom, 12)
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text("")
-                        .font(.appFont(22))
-                }
-
-                if showsCloseButton {
-                    if #available(iOS 26.0, *) {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            closeButton
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            closeButton
-                        }
-                    }
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
+        ShortcutSetupPagerView(
+            pages: DictationShortcutSetupPage.available(hasActionButton: hasActionButton),
+            selectedPage: $selectedPage,
+            showsCloseButton: showsCloseButton,
+            onClose: onClose
+        ) { page in
+            DictationShortcutSetupPageView(
+                page: page,
+                isActive: selectedPage == page
+            )
+        } actionSlot: { page in
+            actionSlot(for: page)
         }
-        .interactiveDismissDisabled()
         .onAppear {
             selectedPage = .shortcutIntro
+        }
+        .onChange(of: hasActionButton) { _, hasActionButton in
+            selectedPage = selectedPage.shownPage(hasActionButton: hasActionButton)
         }
         .alert(
             String(localized: "Unable to Complete Action", comment: "Title of the alert shown when a dictation shortcut setup action fails."),
@@ -82,79 +56,8 @@ struct DictationShortcutSetupBrowsingView: View {
         }
     }
 
-    private var closeButton: some View {
-        Button(action: close) {
-            Image(systemName: "xmark")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.58))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Close", comment: "VoiceOver label for the button that closes the dictation shortcut setup."))
-    }
-
-    private var selectedPageScrollPosition: Binding<DictationShortcutSetupPage?> {
-        Binding(
-            get: { selectedPage },
-            set: { page in
-                if let page {
-                    selectedPage = page
-                }
-            }
-        )
-    }
-
-    @ViewBuilder
-    private func pager(in geometry: GeometryProxy) -> some View {
-        if #available(iOS 27.0, *) {
-            pagerScrollView(in: geometry)
-                .scrollEdgeEffectHidden()
-                .toolbarMinimizationBehavior(.never, for: .navigationBar)
-        } else if #available(iOS 26.0, *) {
-            pagerScrollView(in: geometry)
-                .scrollEdgeEffectHidden()
-        } else {
-            pagerScrollView(in: geometry)
-        }
-    }
-
-    private func pagerScrollView(in geometry: GeometryProxy) -> some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(DictationShortcutSetupPage.available, id: \.self) { page in
-                    VStack(spacing: 0) {
-                        DictationShortcutSetupPageView(
-                            page: page,
-                            isActive: selectedPage == page
-                        )
-
-                        actionBar(for: page)
-                    }
-                    .frame(
-                        width: geometry.size.width,
-                        height: geometry.size.height
-                    )
-                    .padding(.leading, geometry.safeAreaInsets.leading)
-                    .padding(.trailing, geometry.safeAreaInsets.trailing)
-                    .id(page)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        .ignoresSafeArea(.container, edges: .horizontal)
-        .scrollIndicators(.hidden)
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: selectedPageScrollPosition)
-        .scrollClipDisabled()
-    }
-
-    private func actionBar(for page: DictationShortcutSetupPage) -> some View {
-        actionSlot(for: page)
-            .accessibilitySortPriority(1)
-            .padding(.horizontal, 20)
-            .appReadableWidth(horizontalPadding: 20)
-            .padding(.top, 8)
+    private var hasActionButton: Bool {
+        hingePresence.hasActionButton
     }
 
     private var showsCloseButton: Bool {
@@ -168,7 +71,7 @@ struct DictationShortcutSetupBrowsingView: View {
 
     /// Whether the button on `page` closes the setup: it's the last page and its own step is done.
     private func finishesSetup(on page: DictationShortcutSetupPage) -> Bool {
-        page.next == nil && (page != .addShortcut || hasRequestedShortcutInstallation)
+        page.next(hasActionButton: hasActionButton) == nil && (page != .addShortcut || hasRequestedShortcutInstallation)
     }
 
     @ViewBuilder
@@ -266,30 +169,10 @@ struct DictationShortcutSetupBrowsingView: View {
     }
 
     private func advance(from page: DictationShortcutSetupPage) {
-        guard let nextPage = page.next else { return }
+        guard let nextPage = page.next(hasActionButton: hasActionButton) else { return }
         appHaptics.light()
         withAnimation(.easeInOut(duration: 0.32)) {
             selectedPage = nextPage
-        }
-    }
-
-    private func close() {
-        appHaptics.light()
-        onClose()
-    }
-
-    private func handlePageIndicatorNavigation(_ direction: AppPageIndicator.NavigationDirection) {
-        let destinationPage = switch direction {
-        case .previous:
-            selectedPage.previous
-        case .next:
-            selectedPage.next
-        }
-        guard let destinationPage else { return }
-
-        appHaptics.light()
-        withAnimation(.easeInOut(duration: 0.32)) {
-            selectedPage = destinationPage
         }
     }
 

@@ -3,18 +3,17 @@ import Foundation
 @MainActor
 final class AppReviewRequestStore {
     private let defaults: UserDefaults
+    private let firstLaunchStore: AppFirstLaunchStore
     private let now: () -> Date
 
     init(
         defaults: UserDefaults,
+        firstLaunchStore: AppFirstLaunchStore,
         now: @escaping () -> Date = Date.init
     ) {
         self.defaults = defaults
+        self.firstLaunchStore = firstLaunchStore
         self.now = now
-
-        if defaults.object(forKey: UserDefaultsKeys.App.reviewFirstLaunchAt) == nil {
-            defaults.set(now(), forKey: UserDefaultsKeys.App.reviewFirstLaunchAt)
-        }
     }
 
     func recordSuccessfulDictation() {
@@ -25,9 +24,7 @@ final class AppReviewRequestStore {
         currentVersion: String,
         hasCompletedOnboardingBeforeCurrentLaunch: Bool
     ) -> Bool {
-        guard let firstLaunchAt = defaults.object(
-            forKey: UserDefaultsKeys.App.reviewFirstLaunchAt
-        ) as? Date else {
+        guard let firstLaunchAt = firstLaunchStore.firstLaunchAt else {
             return false
         }
 

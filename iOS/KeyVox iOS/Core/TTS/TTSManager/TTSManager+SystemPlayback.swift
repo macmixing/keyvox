@@ -10,6 +10,13 @@ extension TTSManager {
             && lastReplayableRequest != nil
     }
 
+    /// Whether Speak offers its playback in the system controls. A play command that arrives
+    /// while it does not, such as one an accessory sends on connecting after Speak stopped, is
+    /// ignored.
+    private var isOfferingSystemPlayback: Bool {
+        state == .playing || shouldExposeFinishedReplaySystemPlayback
+    }
+
     func configureSystemPlaybackController() {
         systemPlaybackController?.onPlay = { [weak self] in
             self?.handleSystemPlayCommand()
@@ -28,7 +35,7 @@ extension TTSManager {
 
     func refreshSystemPlaybackControls() {
         guard let systemPlaybackController else { return }
-        guard state == .playing || shouldExposeFinishedReplaySystemPlayback else {
+        guard isOfferingSystemPlayback else {
             clearSystemPlaybackControlsIfNeeded(reason: "state=\(state.rawValue)")
             systemPlaybackController.clear()
             return
@@ -77,6 +84,10 @@ extension TTSManager {
         Self.log(
             "Handling system play command state=\(state.rawValue) paused=\(isPlaybackPaused) replaying=\(isReplayingCachedPlayback) pausedReplayOffset=\(pausedReplaySampleOffset.map(String.init) ?? "nil")"
         )
+        guard isOfferingSystemPlayback else {
+            Self.log("Ignoring system play command because Speak is not offering system playback.")
+            return
+        }
         if isPlaybackPaused {
             resumePlayback()
             return
@@ -96,7 +107,7 @@ extension TTSManager {
             UIApplication.shared.applicationState != .active
             && isReplayingCachedPlayback == false
         if isBackgroundLiveGeneration {
-            beginBackgroundTaskIfNeeded(force: true)
+            beginBackgroundTaskIfNeeded()
             engine.requestBackgroundContinuationImmediately()
             Task {
                 await engine.prepareForBackgroundContinuation()

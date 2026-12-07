@@ -14,8 +14,8 @@ extension HomeTabView {
     }
 
     var ttsWarningText: String? {
-        if showsFastModeBackgroundSafetyWarning {
-            return fastModeBackgroundSafetyWarningText
+        if showsBackgroundSafetyWarning {
+            return backgroundSafetyWarningText
         }
 
         guard let warningMessage = ttsManager.warningMessage else { return nil }
@@ -29,34 +29,30 @@ extension HomeTabView {
     }
 
     var ttsTransportButton: some View {
-        Button(action: handleSecondaryTTSAction) {
-            ZStack {
-                Circle()
-                    .fill(Color.yellow)
+        TTSTransportButton(
+            symbolName: ttsTransportSymbolName,
+            symbolWeight: ttsTransportSymbolWeight,
+            showsBadge: showsTTSTransportBadge,
+            badgeColor: ttsTransportBadgeColor,
+            action: handleSecondaryTTSAction
+        )
+    }
 
-                TTSTransportProgressRing(
-                    playbackProgress: ttsManager.playbackProgressModel,
-                    isVisible: showsTTSTransportProgressRing
-                )
-
-                Image(systemName: ttsTransportSymbolName)
-                    .font(.system(size: 22, weight: ttsTransportSymbolWeight))
-                    .foregroundStyle(.black)
-            }
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(ttsTransportBadgeColor)
-                    .background(Circle().fill(Color.black))
-                    .offset(x: 3, y: -1)
-                    .opacity(showsTTSTransportBadge ? 1 : 0)
-                    .scaleEffect(showsTTSTransportBadge ? 1 : 0.82)
-            }
-            .frame(width: 44, height: 44)
-            .shadow(color: .yellow.opacity(0.3), radius: 10)
-        }
-        .buttonStyle(.plain)
-        .animation(.easeInOut(duration: 0.22), value: showsTTSTransportBadge)
+    /// The playback row for the Speak card, or with its status line centered for the reader's dock.
+    func ttsPlaybackRow(centersStatus: Bool = false) -> some View {
+        TTSPlaybackRow(
+            ttsManager: ttsManager,
+            showsReplayScrubber: showsReplayScrubber,
+            showsLiveScrubber: showsLiveScrubber,
+            statusText: ttsStatusText,
+            percentageText: ttsPrimaryStatusPercentageText,
+            showsStatus: showsPrimaryTTSStatusRow,
+            warningText: mountsBackgroundSafetyWarningRow ? mountedTTSWarningText : nil,
+            showsWarning: showsBackgroundSafetyWarningRow,
+            onReplayScrub: handleReplayScrub,
+            onLiveScrub: handleLiveScrub,
+            centersStatus: centersStatus
+        )
     }
 
     var showsTTSTransportButton: Bool {
@@ -72,11 +68,7 @@ extension HomeTabView {
             return false
         }
 
-        if settingsStore.fastPlaybackModeEnabled {
-            return ttsManager.isFastModeBackgroundSafe
-        }
-
-        return true
+        return ttsManager.isBackgroundSafe
     }
 
     var showsReplayReadyCheckmark: Bool {
@@ -94,10 +86,6 @@ extension HomeTabView {
             return .green
         }
         return .blue
-    }
-
-    var showsTTSTransportProgressRing: Bool {
-        ttsManager.state == .playing && !ttsManager.isReplayingCachedPlayback
     }
 
     var ttsTransportSymbolName: String {
@@ -118,24 +106,27 @@ extension HomeTabView {
         ttsManager.isReplayingCachedPlayback
     }
 
-    var showsFastModeBackgroundSafetyWarning: Bool {
-        settingsStore.fastPlaybackModeEnabled
-            && ttsManager.state == .playing
-            && ttsManager.isPlaybackPaused == false
-            && ttsManager.isReplayingCachedPlayback == false
-            && hasReachedFastModeBackgroundSafeStateThisPlayback == false
-            && ttsManager.isFastModeBackgroundSafe == false
+    var showsLiveScrubber: Bool {
+        ttsManager.isLiveSeekAvailable
     }
 
-    var fastModeBackgroundSafetyWarningText: String {
-        String(localized: "Wait for the blue/green check mark before leaving.", comment: "Warning on the Home tab Speak Copied Text card during fast playback, telling the user not to leave the app until the check mark appears.")
+    var showsBackgroundSafetyWarning: Bool {
+        ttsManager.state == .playing
+            && ttsManager.isPlaybackPaused == false
+            && ttsManager.isReplayingCachedPlayback == false
+            && hasReachedBackgroundSafeStateThisPlayback == false
+            && ttsManager.isBackgroundSafe == false
+    }
+
+    var backgroundSafetyWarningText: String {
+        String(localized: "Wait for the blue/green check mark before leaving.", comment: "Warning on the Home tab Speak Copied Text card during playback, telling the user not to leave the app until the check mark appears.")
     }
 
     var ttsStatusText: String {
         if pocketTTSModelManager.isSharedModelReady() == false {
             switch pocketTTSModelManager.sharedModelInstallState {
             case .notInstalled:
-                return String(localized: "Download the KeyVox Speak engine and Theo's voice (\(ApproximateDownloadSize.speakEngineAndVoice)) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card before anything is installed. KeyVox Speak is a brand name and stays in English. Theo is a voice name and stays in English. The value in parentheses is the approximate download size.")
+                return String(localized: "Download the KeyVox Speak engine and Theo's voice (\(ApproximateDownloadSize.speakEngineAndVoice(.alba))) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card before anything is installed. KeyVox Speak is a brand name and stays in English. Theo is a voice name and stays in English. The value in parentheses is the approximate download size.")
             case .downloading:
                 return String(localized: "Downloading KeyVox Speak engine...", comment: "Status on the Home tab Speak Copied Text card while the text-to-speech engine downloads. KeyVox Speak is a brand name and stays in English.")
             case .installing:
@@ -149,7 +140,7 @@ extension HomeTabView {
 
         switch pocketTTSModelManager.installState(for: effectiveTTSVoice) {
         case .notInstalled:
-            return String(localized: "Download \(effectiveTTSVoice.displayName)'s voice (\(ApproximateDownloadSize.speakVoice)) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card when the selected voice is not installed. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate download size.")
+            return String(localized: "Download \(effectiveTTSVoice.displayName)'s voice (\(ApproximateDownloadSize.speakVoice(effectiveTTSVoice))) to speak copied text.", comment: "Status on the Home tab Speak Copied Text card when the selected voice is not installed. The first placeholder is the voice name, which stays in English; the second, in parentheses, is the approximate download size.")
         case .downloading:
             return String(localized: "Downloading \(effectiveTTSVoice.displayName)'s voice...", comment: "Status on the Home tab Speak Copied Text card while a voice downloads. The placeholder is the voice name, which stays in English.")
         case .installing:

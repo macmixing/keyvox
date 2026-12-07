@@ -12,7 +12,7 @@ extension TTSPlaybackCoordinator {
             return replayPausedSampleOffset
         }
 
-        let currentOffset = replayStartSampleOffset + Int(playerTime.sampleTime)
+        let currentOffset = replayStartSampleOffset + playedSampleCount(atPlayerSampleTime: playerTime.sampleTime)
         return min(max(0, currentOffset), replayablePlaybackSamples.count)
     }
 
@@ -20,34 +20,37 @@ extension TTSPlaybackCoordinator {
         Double(queuedSampleCount) / playbackFormat.sampleRate
     }
 
-    func recordCompletedFastModeSegmentIfNeeded(from frame: KeyVoxTTSAudioFrame) {
-        guard fastModeEnabled, frame.isChunkFinalBatch else { return }
+    func recordCompletedSegmentIfNeeded(from frame: KeyVoxTTSAudioFrame) {
+        guard frame.isChunkFinalBatch else { return }
         guard let chunkGeneratedSampleCount = frame.chunkGeneratedSampleCount,
               chunkGeneratedSampleCount > 0 else {
             return
         }
 
-        completedFastModeSegmentCount += 1
+        completedSegmentCount += 1
     }
 
-    func canStartFastModeSegmentedPlayback(chunkCount: Int, hasEnoughBufferedAudio: Bool) -> Bool {
+    func canStartSegmentedPlayback(chunkCount: Int, hasEnoughBufferedAudio: Bool) -> Bool {
         guard hasEnoughBufferedAudio else { return false }
-        guard fastModeEnabled, chunkCount > 1 else {
+        guard chunkCount > 1 else {
             return chunkCount == 1
                 ? hasEnoughBufferedAudio
                 : completedChunkCountBeforeStart >= 1 && hasBufferedIntoNextChunk && hasEnoughBufferedAudio
         }
 
-        let requiredCompletedSegments = minimumCompletedFastModeSegmentLead(for: chunkCount)
+        let requiredCompletedSegments = minimumCompletedSegmentLead(for: chunkCount)
 
-        return completedFastModeSegmentCount >= requiredCompletedSegments
+        return completedSegmentCount >= requiredCompletedSegments
             && completedChunkCountBeforeStart >= requiredCompletedSegments
             && hasBufferedIntoNextChunk
     }
 
     func shouldDelayResumeUntilBuffered() -> Bool {
-        guard fastModeEnabled, !isReplayingCachedAudio else { return false }
-        return queuedSampleCount < deterministicFastModeBufferedSampleCount(
+        guard !isReplayingCachedAudio else { return false }
+        // A pause only adds to the buffer of a synthesis that keeps the GPU in the background, so
+        // the runway playback started on still holds.
+        guard synthesisKeepsSpeedInBackground == false else { return false }
+        return queuedSampleCount < deterministicBufferedSampleCount(
             for: lastObservedChunkCount,
             remainingEstimatedSamples: lastObservedRemainingEstimatedSamples
         )
@@ -55,7 +58,7 @@ extension TTSPlaybackCoordinator {
 
     func resumeIfBufferedEnough() {
         guard isWaitingForResumeBuffer else { return }
-        let requiredSamples = deterministicFastModeBufferedSampleCount(
+        let requiredSamples = deterministicBufferedSampleCount(
             for: lastObservedChunkCount,
             remainingEstimatedSamples: lastObservedRemainingEstimatedSamples
         )
@@ -85,7 +88,7 @@ extension TTSPlaybackCoordinator {
             Self.log(
                 "Playback resumed after buffer refill. queuedSeconds=\(String(format: "%.3f", self.bufferedSeconds)) requiredSeconds=\(String(format: "%.3f", Double(requiredSamples) / self.playbackFormat.sampleRate)) generatedSeconds=\(String(format: "%.3f", Double(self.totalGeneratedSampleCount) / self.playbackFormat.sampleRate))"
             )
-            self.notifyFastModeBackgroundSafetyChanged()
+            self.notifyBackgroundSafetyChanged()
             self.onPlaybackResumed?()
         }
     }
@@ -166,7 +169,7 @@ extension TTSPlaybackCoordinator {
             let playedSamples = max(0, totalScheduledSampleCount - queuedSampleCount)
             return min(playedSamples, currentPlaybackProgressDenominator)
         }
-        let playedSamples = max(0, Int(playerTime.sampleTime))
+        let playedSamples = liveSeekBaseSampleOffset + playedSampleCount(atPlayerSampleTime: playerTime.sampleTime)
         return min(playedSamples, currentPlaybackProgressDenominator)
     }
 
@@ -180,17 +183,23 @@ extension TTSPlaybackCoordinator {
         return Double(denominator) / playbackFormat.sampleRate
     }
 
-    func notifyFastModeBackgroundSafetyChanged() {
-        refreshFastModeBackgroundSafetyState()
-        onFastModeBackgroundSafetyChanged?(
-            fastModeBackgroundSafetyProgress,
-            isFastModeBackgroundSafeState
+    func notifyBackgroundSafetyChanged() {
+        refreshBackgroundSafetyState()
+        onBackgroundSafetyChanged?(
+            backgroundSafetyProgress,
+            isBackgroundSafeState
         )
     }
 
-    func refreshFastModeBackgroundSafetyState() {
-        guard fastModeEnabled, didStartPlayback, !isReplayingCachedAudio else {
-            isFastModeBackgroundSafeState = false
+    func refreshBackgroundSafetyState() {
+        guard didStartPlayback, !isReplayingCachedAudio else {
+            isBackgroundSafeState = false
+            return
+        }
+        // Leaving the app does not slow a synthesis that keeps the GPU in the background, so the
+        // compute runway playback started on carries on unchanged there.
+        guard synthesisKeepsSpeedInBackground == false else {
+            isBackgroundSafeState = true
             return
         }
 
@@ -198,34 +207,32 @@ extension TTSPlaybackCoordinator {
             for: lastObservedChunkCount,
             remainingEstimatedSamples: lastObservedRemainingEstimatedSamples
         )
-        isFastModeBackgroundSafeState = TTSPlaybackCoordinatorBufferingPolicy.isFastModeBackgroundSafe(
+        isBackgroundSafeState = TTSPlaybackCoordinatorBufferingPolicy.isBackgroundSafe(
             queuedSampleCount: queuedSampleCount,
             requiredSampleCount: requiredSamples,
-            wasSafe: isFastModeBackgroundSafeState
+            wasSafe: isBackgroundSafeState
         )
     }
 
-    func deterministicFastModeBufferedSampleCount(for chunkCount: Int, remainingEstimatedSamples: Int) -> Int {
-        let requiredStartSamples = fastModeRequiredStartSampleCount(for: chunkCount)
-        let deterministicRunwaySamples = normalModeBufferedSampleCount(
-            for: chunkCount,
+    func deterministicBufferedSampleCount(for chunkCount: Int, remainingEstimatedSamples: Int) -> Int {
+        let requiredStartSamples = requiredStartSampleCount(for: chunkCount)
+        let deterministicRunwaySamples = runwayBufferedSampleCount(
             remainingEstimatedSamples: remainingEstimatedSamples,
             requiredStartSamples: requiredStartSamples,
-            minimumCoverageSeconds: fastModeMinimumCoverageSeconds(for: chunkCount),
+            minimumCoverageSeconds: minimumCoverageSeconds(for: chunkCount),
             realtimeFactor: foregroundRealtimeFactor(for: chunkCount),
-            remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.fastModeRemainingWorkSafetyMarginSeconds,
-            allowFullRemainingDeficit: true
+            remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.foregroundRemainingWorkSafetyMarginSeconds
         )
         let leadProtectedSamples = TTSPlaybackCoordinatorBufferingPolicy.leadProtectedBufferedSampleCount(
             remainingEstimatedSamples: remainingEstimatedSamples,
             realtimeFactor: foregroundRealtimeFactor(for: chunkCount),
-            minimumLeadRatio: TTSPlaybackCoordinatorBufferingPolicy.fastModeMinimumLeadRatio
+            minimumLeadRatio: TTSPlaybackCoordinatorBufferingPolicy.minimumLeadRatio
         )
         return max(deterministicRunwaySamples, leadProtectedSamples)
     }
 
-    func fastModeStartupBufferedSampleCount(for chunkCount: Int, remainingEstimatedSamples: Int) -> Int {
-        TTSPlaybackCoordinatorBufferingPolicy.fastModeStartupBufferedSampleCount(
+    func startupBufferedSampleCount(for chunkCount: Int, remainingEstimatedSamples: Int) -> Int {
+        TTSPlaybackCoordinatorBufferingPolicy.startupBufferedSampleCount(
             sampleRate: playbackFormat.sampleRate,
             chunkCount: chunkCount,
             remainingEstimatedSamples: remainingEstimatedSamples
@@ -240,55 +247,49 @@ extension TTSPlaybackCoordinator {
             minimumCoverageSeconds: TTSPlaybackCoordinatorBufferingPolicy.returnToHostRunwaySeconds,
             realtimeFactor: backgroundRealtimeFactor(for: chunkCount),
             remainingWorkSafetyMarginSeconds: TTSPlaybackCoordinatorBufferingPolicy.remainingWorkSafetyMarginSeconds,
-            minimumLeadRatio: TTSPlaybackCoordinatorBufferingPolicy.fastModeMinimumLeadRatio
+            minimumLeadRatio: TTSPlaybackCoordinatorBufferingPolicy.minimumLeadRatio
         )
     }
 
-    func normalModeRequiredStartSampleCount(for chunkCount: Int) -> Int {
-        TTSPlaybackCoordinatorBufferingPolicy.normalModeRequiredStartSampleCount(
+    func requiredStartSampleCount(for chunkCount: Int) -> Int {
+        TTSPlaybackCoordinatorBufferingPolicy.requiredStartSampleCount(
             sampleRate: playbackFormat.sampleRate,
             chunkCount: chunkCount
         )
     }
 
-    func fastModeRequiredStartSampleCount(for chunkCount: Int) -> Int {
-        TTSPlaybackCoordinatorBufferingPolicy.fastModeRequiredStartSampleCount(
-            sampleRate: playbackFormat.sampleRate,
-            chunkCount: chunkCount
-        )
-    }
-
-    func normalModeBufferedSampleCount(
-        for chunkCount: Int,
+    func runwayBufferedSampleCount(
         remainingEstimatedSamples: Int,
         requiredStartSamples: Int,
         minimumCoverageSeconds: Double,
         realtimeFactor: Double,
-        remainingWorkSafetyMarginSeconds: Double,
-        allowFullRemainingDeficit: Bool
+        remainingWorkSafetyMarginSeconds: Double
     ) -> Int {
-        TTSPlaybackCoordinatorBufferingPolicy.normalModeBufferedSampleCount(
+        TTSPlaybackCoordinatorBufferingPolicy.runwayBufferedSampleCount(
             sampleRate: playbackFormat.sampleRate,
-            chunkCount: chunkCount,
             remainingEstimatedSamples: remainingEstimatedSamples,
             requiredStartSamples: requiredStartSamples,
             minimumCoverageSeconds: minimumCoverageSeconds,
             realtimeFactor: realtimeFactor,
-            remainingWorkSafetyMarginSeconds: remainingWorkSafetyMarginSeconds,
-            allowFullRemainingDeficit: allowFullRemainingDeficit
+            remainingWorkSafetyMarginSeconds: remainingWorkSafetyMarginSeconds
         )
     }
 
-    func fastModeMinimumCoverageSeconds(for chunkCount: Int) -> Double {
-        TTSPlaybackCoordinatorBufferingPolicy.fastModeMinimumCoverageSeconds(for: chunkCount)
+    func minimumCoverageSeconds(for chunkCount: Int) -> Double {
+        TTSPlaybackCoordinatorBufferingPolicy.minimumCoverageSeconds(for: chunkCount)
     }
 
-    func minimumCompletedFastModeSegmentLead(for chunkCount: Int) -> Int {
-        TTSPlaybackCoordinatorBufferingPolicy.minimumCompletedFastModeSegmentLead(for: chunkCount)
+    func minimumCompletedSegmentLead(for chunkCount: Int) -> Int {
+        TTSPlaybackCoordinatorBufferingPolicy.minimumCompletedSegmentLead(for: chunkCount)
     }
 
+    /// A synthesis that keeps the GPU in the background runs there on the same models as in the
+    /// foreground, so the background runway counts on the foreground factor.
     func backgroundRealtimeFactor(for chunkCount: Int) -> Double {
-        TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(for: chunkCount)
+        TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(
+            for: chunkCount,
+            synthesisKeepsSpeedInBackground: synthesisKeepsSpeedInBackground
+        )
     }
 
     func foregroundRealtimeFactor(for chunkCount: Int) -> Double {

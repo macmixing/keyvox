@@ -22,8 +22,8 @@ extension TTSPlaybackCoordinator {
         isReplayingCachedAudio = true
         replayStartSampleOffset = 0
         replayPausedSampleOffset = clampedPausedSampleOffset
-        isFastModeBackgroundSafeState = false
-        hasObservedFastModeBackgroundSafeCompute = false
+        isBackgroundSafeState = false
+        hasObservedBackgroundSafeCompute = false
         stopPlaybackProgressTimer()
         emitPlaybackProgress()
     }
@@ -41,20 +41,31 @@ extension TTSPlaybackCoordinator {
         return replayPausedSampleOffset
     }
 
-    func play(_ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>, fastModeEnabled: Bool = false) async {
+    func play(
+        _ stream: AsyncThrowingStream<KeyVoxTTSAudioFrame, Error>,
+        synthesisKeepsSpeedInBackground: Bool = false
+    ) async {
         stop(emitCallback: false)
-        Self.log("Playback requested. fastMode=\(fastModeEnabled)")
+        Self.log(
+            "Playback requested. synthesisKeepsSpeedInBackground=\(synthesisKeepsSpeedInBackground)"
+        )
         playbackSessionID = UUID()
         let sessionID = playbackSessionID
 
         do {
             configureAudioGraphIfNeeded()
-            try await configureAudioSession()
+            // A stop or a newer start that came in while the session was being set up called
+            // this playback off. Its turn then leaves the session alone, and a stop during its
+            // turn deactivates after it.
+            guard try await configureAudioSession(for: sessionID),
+                  playbackSessionID == sessionID else { return }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }
         } catch {
             Self.log("Playback setup failed: \(error.localizedDescription)")
+            // A failure of a playback called off meanwhile must not report on what replaced it.
+            guard playbackSessionID == sessionID else { return }
             onPlaybackFailed?(error)
             return
         }
@@ -65,12 +76,16 @@ extension TTSPlaybackCoordinator {
         didStartPlayback = false
         pendingStartBuffers = []
         totalGeneratedSampleCount = 0
-        completedFastModeSegmentCount = 0
+        completedSegmentCount = 0
         completedChunkCountBeforeStart = 0
         hasBufferedIntoNextChunk = false
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
+        liveSeekPaceMeter = TTSLiveSeekPaceMeter()
+        liveSeekCurrentLongestWaitSampleCount = 0
+        liveSeekBaseSampleOffset = 0
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
@@ -83,10 +98,12 @@ extension TTSPlaybackCoordinator {
         replayStartSampleOffset = 0
         replayPausedSampleOffset = 0
         hasHandedOffPausedPlaybackSession = false
-        isFastModeBackgroundSafeState = false
-        hasObservedFastModeBackgroundSafeCompute = false
-        self.fastModeEnabled = fastModeEnabled
-        notifyFastModeBackgroundSafetyChanged()
+        isBackgroundSafeState = false
+        // A synthesis that keeps the GPU in the background never hands off to the CPU-only
+        // models, so there is no handoff to wait to see.
+        hasObservedBackgroundSafeCompute = synthesisKeepsSpeedInBackground
+        self.synthesisKeepsSpeedInBackground = synthesisKeepsSpeedInBackground
+        notifyBackgroundSafetyChanged()
 
         playbackTask = Task { [weak self] in
             guard let self else { return }
@@ -106,6 +123,9 @@ extension TTSPlaybackCoordinator {
                     self.isFinishing = true
                     self.replayablePlaybackSamples = self.activePlaybackSamples
                     Self.log("Playback stream finished. queuedBuffers=\(self.queuedBufferCount) queuedSamples=\(self.queuedSampleCount)")
+                    // Reported even while paused, so a live bar learns the whole audio can be
+                    // reached now.
+                    self.emitPlaybackProgress()
                     self.onReplayablePlaybackReady?()
                     self.finishIfPossible()
                 }
@@ -123,42 +143,58 @@ extension TTSPlaybackCoordinator {
         stop(emitCallback: true)
     }
 
+    /// Stops playback at once and lets running audio fade out before the player node and the
+    /// engine halt, so the stop never cuts the waveform.
+    func stopFadingOut() {
+        stop(emitCallback: true, fadesOut: true)
+    }
+
     func pause() {
         guard canPausePlayback else { return }
+        if isResumeAwaitingFadeOut {
+            // The pause before is still fading out, so it stands and its resume is called off.
+            isResumeAwaitingFadeOut = false
+            return
+        }
+        // Running playback fades out before it halts, so the pause never cuts the waveform, and
+        // resumes from the sample the fade began at.
+        let fadeOut = beginFadeOut()
         if isReplayingCachedAudio {
-            replayPausedSampleOffset = currentReplaySampleOffset()
+            replayPausedSampleOffset = fadeOut?.sampleOffset ?? currentReplaySampleOffset()
             playbackSessionID = UUID()
             queuedBufferCount = 0
             queuedSampleCount = 0
             isFinishing = false
             totalScheduledSampleCount = 0
-            if playerNode.isPlaying {
-                playerNode.stop()
-            }
-            audioEngine.stop()
-        } else {
-            playerNode.pause()
-            audioEngine.pause()
         }
-        if audioSessionMode == .playbackWhilePreservingRecording {
-            if shouldUseAsynchronousAudioSessionActivation {
-                Task { [weak self] in
-                    await self?.handoffPausedAudioSessionIfNeeded()
-                }
-            } else {
-                handoffPausedAudioSessionIfNeededSynchronously()
+        if let fadeOut {
+            completeAfterFadeOut(seconds: fadeOut.seconds) { [weak self] in
+                guard let self else { return }
+                self.haltPlaybackForPause(fadedOutAtSampleOffset: fadeOut.sampleOffset)
+                self.emitPlaybackProgress()
+                self.notifyBackgroundSafetyChanged()
             }
+        } else {
+            haltPlaybackForPause(fadedOutAtSampleOffset: nil)
         }
         isPaused = true
         stopPlaybackProgressTimer()
         emitPlaybackProgress()
         Self.log("Playback paused.")
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
         onPlaybackPaused?()
     }
 
     func resume() async {
         guard canResumePlayback else { return }
+        if let pendingFadeOutTask {
+            isResumeAwaitingFadeOut = true
+            await pendingFadeOutTask.value
+            // A pause or a stop that came in the meantime called this resume off.
+            guard isResumeAwaitingFadeOut else { return }
+            isResumeAwaitingFadeOut = false
+            guard canResumePlayback else { return }
+        }
         if isReplayingCachedAudio,
            let pausedReplaySampleOffset = replayPausedSampleOffsetSnapshot() {
             await replayLastPlayback(startingAtSample: pausedReplaySampleOffset, shouldAutoplay: true)
@@ -166,7 +202,7 @@ extension TTSPlaybackCoordinator {
         }
         if shouldDelayResumeUntilBuffered() {
             isWaitingForResumeBuffer = true
-            let requiredSamples = deterministicFastModeBufferedSampleCount(
+            let requiredSamples = deterministicBufferedSampleCount(
                 for: lastObservedChunkCount,
                 remainingEstimatedSamples: lastObservedRemainingEstimatedSamples
             )
@@ -177,10 +213,15 @@ extension TTSPlaybackCoordinator {
             return
         }
 
+        let sessionID = playbackSessionID
         do {
-            try await configureAudioSession()
+            guard try await configureAudioSession(for: sessionID),
+                  playbackSessionID == sessionID else { return }
             try await ensureAudioEngineReadyForPlayback(context: "resume")
+            // A stop that came in while the engine was being made ready called this resume off.
+            guard playbackSessionID == sessionID else { return }
         } catch {
+            guard playbackSessionID == sessionID else { return }
             handleFailure(error)
             return
         }
@@ -194,28 +235,43 @@ extension TTSPlaybackCoordinator {
         startPlaybackProgressTimer()
         emitPlaybackProgress()
         Self.log("Playback resumed.")
-        notifyFastModeBackgroundSafetyChanged()
+        notifyBackgroundSafetyChanged()
         onPlaybackResumed?()
     }
 
     func replayLastPlayback(startingAtSample startSampleOffset: Int = 0, shouldAutoplay: Bool = true) async {
         guard !replayablePlaybackSamples.isEmpty else { return }
 
+        if let pendingFadeOutTask {
+            let startID = UUID()
+            replayAwaitingFadeOutID = startID
+            isResumeAwaitingFadeOut = false
+            await pendingFadeOutTask.value
+            // A later replay start or a stop that came in the meantime called this one off.
+            guard replayAwaitingFadeOutID == startID else { return }
+        }
         stop(emitCallback: false, deactivateAudioSession: false)
         let safeStartSampleOffset = min(max(0, startSampleOffset), max(0, replayablePlaybackSamples.count - 1))
         Self.log(
             "Replaying cached playback samples=\(replayablePlaybackSamples.count) startOffset=\(safeStartSampleOffset) autoplay=\(shouldAutoplay)"
         )
         playbackSessionID = UUID()
+        let sessionID = playbackSessionID
 
         do {
             configureAudioGraphIfNeeded()
-            try await configureAudioSession()
+            // A stop or a newer start that came in while the session was being set up called
+            // this replay off. Its turn then leaves the session alone, and a stop during its
+            // turn deactivates after it.
+            guard try await configureAudioSession(for: sessionID),
+                  playbackSessionID == sessionID else { return }
             if audioEngine.isRunning == false {
                 try audioEngine.start()
             }
         } catch {
             Self.log("Replay setup failed: \(error.localizedDescription)")
+            // A failure of a replay called off meanwhile must not report on what replaced it.
+            guard playbackSessionID == sessionID else { return }
             onPlaybackFailed?(error)
             return
         }
@@ -231,6 +287,10 @@ extension TTSPlaybackCoordinator {
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
+        liveSeekPaceMeter = TTSLiveSeekPaceMeter()
+        liveSeekCurrentLongestWaitSampleCount = 0
+        liveSeekBaseSampleOffset = 0
         totalScheduledSampleCount = 0
         totalEstimatedPlaybackSampleCount = 0
         stopPlaybackProgressTimer()
@@ -240,27 +300,9 @@ extension TTSPlaybackCoordinator {
         replayStartSampleOffset = safeStartSampleOffset
         replayPausedSampleOffset = shouldAutoplay ? 0 : safeStartSampleOffset
         hasHandedOffPausedPlaybackSession = false
-        isFastModeBackgroundSafeState = false
+        isBackgroundSafeState = false
 
-        let bufferSampleCount = Int(playbackFormat.sampleRate * 0.5)
-        var startDelay: TimeInterval = 0
-        var cursor = safeStartSampleOffset
-        while cursor < replayablePlaybackSamples.count {
-            let end = min(cursor + bufferSampleCount, replayablePlaybackSamples.count)
-            let slice = Array(replayablePlaybackSamples[cursor..<end])
-            guard let buffer = makeBuffer(from: slice) else {
-                handleFailure(KeyVoxTTSError.inferenceFailure(String(localized: "PocketTTS replay buffer creation failed.", comment: "Error shown when replaying the last KeyVox Speak audio fails. PocketTTS is a brand name and stays in English.")))
-                return
-            }
-            scheduleBuffer(
-                buffer,
-                chunkDebugID: "cached-replay",
-                chunkIndex: nil,
-                startDelay: startDelay
-            )
-            startDelay += TimeInterval(slice.count) / playbackFormat.sampleRate
-            cursor = end
-        }
+        guard scheduleReplaySamples(from: safeStartSampleOffset, fadingOut: []) else { return }
 
         isFinishing = shouldAutoplay
         if shouldAutoplay {
@@ -276,12 +318,23 @@ extension TTSPlaybackCoordinator {
                 playerNode.stop()
             }
             audioEngine.stop()
-            await handoffPausedAudioSessionIfNeeded()
+            if shouldUseAsynchronousAudioSessionActivation {
+                await enqueueAudioSessionOperation { [weak self] in
+                    await self?.handoffPausedAudioSessionIfNeeded(for: sessionID)
+                }.value
+            } else {
+                await handoffPausedAudioSessionIfNeeded(for: sessionID)
+            }
             Self.log("Replay prepared in paused state; audio engine stopped while keeping the playback session active.")
         }
     }
 
-    func stop(emitCallback: Bool, deactivateAudioSession: Bool = true) {
+    func stop(emitCallback: Bool, deactivateAudioSession: Bool = true, fadesOut: Bool = false) {
+        completePendingFadeOut()
+        isFadingOut = false
+        isResumeAwaitingFadeOut = false
+        replayAwaitingFadeOutID = nil
+        let fadeOut = fadesOut ? beginFadeOut() : nil
         let hadPlayback = playbackTask != nil || playerNode.isPlaying || queuedBufferCount > 0
         playbackSessionID = UUID()
 
@@ -293,12 +346,17 @@ extension TTSPlaybackCoordinator {
         didStartPlayback = false
         pendingStartBuffers.removeAll(keepingCapacity: false)
         totalGeneratedSampleCount = 0
-        completedFastModeSegmentCount = 0
+        completedSegmentCount = 0
         completedChunkCountBeforeStart = 0
         hasBufferedIntoNextChunk = false
         isBackgroundTransitionArmed = false
         activeRequiredStartSampleCount = 0
         activeSilentStartSampleCount = 0
+        synthesisComputeMeter = TTSSynthesisComputeMeter()
+        liveSeekPaceMeter = TTSLiveSeekPaceMeter()
+        liveSeekCurrentLongestWaitSampleCount = 0
+        liveSeekBaseSampleOffset = 0
+        seekHandover = nil
         isWaitingForResumeBuffer = false
         lastObservedChunkCount = 1
         lastObservedRemainingEstimatedSamples = 0
@@ -310,28 +368,95 @@ extension TTSPlaybackCoordinator {
         isReplayingCachedAudio = false
         replayStartSampleOffset = 0
         replayPausedSampleOffset = 0
-        isFastModeBackgroundSafeState = false
-        hasObservedFastModeBackgroundSafeCompute = false
+        isBackgroundSafeState = false
+        hasObservedBackgroundSafeCompute = false
 
-        if playerNode.isPlaying {
+        if let fadeOut {
+            // Playback is stopped from here on; only the player node and the engine keep going
+            // until the output has played the fade.
+            completeAfterFadeOut(seconds: fadeOut.seconds) { [weak self] in
+                self?.haltPlaybackForStop(deactivateAudioSession: deactivateAudioSession)
+            }
+        } else {
+            haltPlaybackForStop(deactivateAudioSession: deactivateAudioSession)
+        }
+
+        if emitCallback, hadPlayback {
+            onPlaybackCancelled?()
+        }
+        notifyBackgroundSafetyChanged()
+        emitPlaybackProgress()
+    }
+
+    private func haltPlaybackForStop(deactivateAudioSession: Bool) {
+        isFadingOut = false
+        // A paused player node is not playing but still holds the audio it would resume with,
+        // which the next playback would otherwise play first, so it always stops.
+        if hasConfiguredAudioGraph {
             playerNode.stop()
         }
         audioEngine.stop()
         if deactivateAudioSession {
             deactivateAudioSessionIfNeeded()
         }
-
-        if emitCallback, hadPlayback {
-            onPlaybackCancelled?()
-        }
-        notifyFastModeBackgroundSafetyChanged()
-        emitPlaybackProgress()
     }
 
-    func configureAudioSession() async throws {
+    /// Halts playback for a pause. After a fade-out the player node holds nothing, so live
+    /// playback schedules its kept samples again from the sample the fade began at.
+    private func haltPlaybackForPause(fadedOutAtSampleOffset sampleOffset: Int?) {
+        isFadingOut = false
+        if isReplayingCachedAudio {
+            if playerNode.isPlaying {
+                playerNode.stop()
+            }
+            seekHandover = nil
+            audioEngine.stop()
+        } else if let sampleOffset {
+            _ = restartStoppedLivePlayback(from: sampleOffset)
+        } else {
+            playerNode.pause()
+            audioEngine.pause()
+        }
+        if audioSessionMode == .playbackWhilePreservingRecording {
+            if shouldUseAsynchronousAudioSessionActivation {
+                let sessionID = playbackSessionID
+                enqueueAudioSessionOperation { [weak self] in
+                    await self?.handoffPausedAudioSessionIfNeeded(for: sessionID)
+                }
+            } else {
+                handoffPausedAudioSessionIfNeededSynchronously()
+            }
+        }
+    }
+
+    /// Sets the session up for playback in its turn among the audio session operations. Returns
+    /// false, leaving the session alone, when the playback `sessionID` names was called off
+    /// before its turn came.
+    @discardableResult
+    func configureAudioSession(for sessionID: UUID? = nil) async throws -> Bool {
+        // Synchronous activation and deactivation finish before they return, so nothing can
+        // land out of order.
+        guard shouldUseAsynchronousAudioSessionActivation else {
+            return try await setUpAudioSession(for: sessionID)
+        }
+        let outcome = await enqueueAudioSessionOperation { [weak self] () -> Result<Bool, Error> in
+            guard let self else { return .success(false) }
+            do {
+                return .success(try await setUpAudioSession(for: sessionID))
+            } catch {
+                return .failure(error)
+            }
+        }.value
+        return try outcome.get()
+    }
+
+    private func setUpAudioSession(for sessionID: UUID?) async throws -> Bool {
+        if let sessionID, playbackSessionID != sessionID {
+            return false
+        }
         let targetAudioSessionMode = audioSessionMode
         if hasActivatedAudioSession, configuredAudioSessionMode == targetAudioSessionMode {
-            return
+            return true
         }
 
         if hasActivatedAudioSession {
@@ -375,6 +500,7 @@ extension TTSPlaybackCoordinator {
         }
         configuredAudioSessionMode = targetAudioSessionMode
         try await activatePlaybackAudioSession()
+        return true
     }
 
     func ensureAudioEngineReadyForPlayback(context: String) async throws {
@@ -382,7 +508,9 @@ extension TTSPlaybackCoordinator {
         if audioEngine.isRunning { return }
 
         Self.log("Audio engine was stopped before playback context=\(context); reconfiguring session and restarting engine.")
-        try await configureAudioSession()
+        let sessionID = playbackSessionID
+        guard try await configureAudioSession(for: sessionID),
+              playbackSessionID == sessionID else { return }
         try audioEngine.start()
     }
 
@@ -395,10 +523,11 @@ extension TTSPlaybackCoordinator {
         isReplayingCachedAudio = false
         replayStartSampleOffset = 0
         replayPausedSampleOffset = 0
-        isFastModeBackgroundSafeState = false
+        isBackgroundSafeState = false
         if playerNode.isPlaying {
             playerNode.stop()
         }
+        seekHandover = nil
         audioEngine.stop()
         stopPlaybackProgressTimer()
         emitPlaybackProgress(1)
@@ -414,7 +543,7 @@ extension TTSPlaybackCoordinator {
         }
 
         if shouldUseAsynchronousAudioSessionActivation {
-            Task { [weak self] in
+            enqueueAudioSessionOperation { [weak self] in
                 try? await self?.deactivatePlaybackAudioSession(notifyOthers: true)
             }
         } else {
@@ -428,8 +557,11 @@ extension TTSPlaybackCoordinator {
         onPlaybackFailed?(error)
     }
 
-    private func handoffPausedAudioSessionIfNeeded() async {
-        guard audioSessionMode == .playbackWhilePreservingRecording else { return }
+    /// Hands the paused playback `sessionID` names off to a playback session, unless that
+    /// playback was stopped or replaced before the hand-off's turn came.
+    private func handoffPausedAudioSessionIfNeeded(for sessionID: UUID) async {
+        guard playbackSessionID == sessionID,
+              audioSessionMode == .playbackWhilePreservingRecording else { return }
 
         do {
             try await deactivatePlaybackAudioSession()

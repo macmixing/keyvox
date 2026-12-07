@@ -414,13 +414,73 @@ public:
         }
     }
 
+    /// Takes the letter keys' frames, and any space bars' frames (code point space): the letters
+    /// alone are what every search runs on, and the letters with the space bars are what the
+    /// search for a letter tapped in place of the space runs on.
     bool updateGeometry(const KVPKKeyGeometry *keys,
                         int32_t keyCount,
                         int32_t keyboardWidth,
                         int32_t keyboardHeight) {
         if (!keys || keyCount <= 0 || keyboardWidth <= 0 || keyboardHeight <= 0) return false;
+        std::vector<KVPKKeyGeometry> letters;
+        std::vector<KVPKKeyGeometry> lettersAndSpaceBars(keys, keys + keyCount);
+        for (const KVPKKeyGeometry &key : lettersAndSpaceBars) {
+            if (key.codePoint != KEYCODE_SPACE) letters.push_back(key);
+        }
+        if (letters.empty()) return false;
         std::lock_guard<std::mutex> lock(mutex_);
 
+        keyByCodePoint_.clear();
+        for (const KVPKKeyGeometry &key : letters) keyByCodePoint_[key.codePoint] = key;
+        proximity_ = makeProximity(letters, keyboardWidth, keyboardHeight);
+        if (letters.size() == lettersAndSpaceBars.size()) {
+            spaceProximity_.reset();
+            spaceSession_.reset();
+        } else {
+            spaceProximity_ = makeProximity(lettersAndSpaceBars, keyboardWidth, keyboardHeight);
+            // A search of its own: a search carries on from its last run when the touches
+            // continue it, which holds only on the keys that run was on.
+            spaceSession_ = std::make_unique<DicTraverseSession>(&environment_, nullptr, true);
+        }
+        return true;
+    }
+
+    /// Whether any typed letter's touch, or its key's center when the touches are missing, lies
+    /// where the search on the space bars may read it as the space.
+    bool touchesNearSpaceBar(const std::vector<int> &typedCodePoints,
+                             const int32_t *touchX,
+                             const int32_t *touchY,
+                             int32_t touchCount) const {
+        const ProximityInfo &grid = *spaceProximity_;
+        const bool hasTouches = touchX && touchY
+            && touchCount == static_cast<int32_t>(typedCodePoints.size());
+        for (size_t index = 0; index < typedCodePoints.size(); ++index) {
+            int x = 0;
+            int y = 0;
+            if (hasTouches) {
+                x = touchX[index];
+                y = touchY[index];
+            } else if (const auto found = keyByCodePoint_.find(typedCodePoints[index]);
+                       found != keyByCodePoint_.end()) {
+                x = found->second.x + found->second.width / 2;
+                y = found->second.y + found->second.height / 2;
+            } else {
+                continue;
+            }
+            // Only points inside the grid's cells, which is all the grid can be asked about.
+            if (x < 0 || y < 0 || x >= grid.getGridWidth() * grid.getCellWidth()
+                    || y >= grid.getGridHeight() * grid.getCellHeight()) {
+                continue;
+            }
+            if (grid.hasSpaceProximity(x, y)) return true;
+        }
+        return false;
+    }
+
+    /// The search's key grid for `keys`: each cell lists the keys near it, nearest first.
+    std::unique_ptr<ProximityInfo> makeProximity(const std::vector<KVPKKeyGeometry> &keys,
+                                                 int32_t keyboardWidth,
+                                                 int32_t keyboardHeight) {
         constexpr int gridWidth = 10;
         constexpr int gridHeight = 4;
         const int cellWidth = std::max(1, keyboardWidth / gridWidth);
@@ -434,14 +494,14 @@ public:
                 const int centerX = column * cellWidth + cellWidth / 2;
                 const int centerY = row * cellHeight + cellHeight / 2;
                 std::vector<std::pair<double, int>> nearby;
-                for (int32_t index = 0; index < keyCount; ++index) {
-                    const int keyCenterX = keys[index].x + keys[index].width / 2;
-                    const int keyCenterY = keys[index].y + keys[index].height / 2;
+                for (const KVPKKeyGeometry &key : keys) {
+                    const int keyCenterX = key.x + key.width / 2;
+                    const int keyCenterY = key.y + key.height / 2;
                     const double distance = std::hypot(
                         static_cast<double>(centerX - keyCenterX),
                         static_cast<double>(centerY - keyCenterY)
                     );
-                    if (distance <= radius) nearby.push_back({distance, keys[index].codePoint});
+                    if (distance <= radius) nearby.push_back({distance, key.codePoint});
                 }
                 std::sort(nearby.begin(), nearby.end());
                 const int base = (row * gridWidth + column) * MAX_PROXIMITY_CHARS_SIZE;
@@ -460,19 +520,17 @@ public:
         std::vector<int> widths;
         std::vector<int> heights;
         std::vector<int> codes;
-        keyByCodePoint_.clear();
-        x.reserve(keyCount);
-        y.reserve(keyCount);
-        widths.reserve(keyCount);
-        heights.reserve(keyCount);
-        codes.reserve(keyCount);
-        for (int32_t index = 0; index < keyCount; ++index) {
-            x.push_back(keys[index].x);
-            y.push_back(keys[index].y);
-            widths.push_back(keys[index].width);
-            heights.push_back(keys[index].height);
-            codes.push_back(keys[index].codePoint);
-            keyByCodePoint_[keys[index].codePoint] = keys[index];
+        x.reserve(keys.size());
+        y.reserve(keys.size());
+        widths.reserve(keys.size());
+        heights.reserve(keys.size());
+        codes.reserve(keys.size());
+        for (const KVPKKeyGeometry &key : keys) {
+            x.push_back(key.x);
+            y.push_back(key.y);
+            widths.push_back(key.width);
+            heights.push_back(key.height);
+            codes.push_back(key.codePoint);
         }
 
         auto proximityArray = intArray(proximity);
@@ -481,12 +539,11 @@ public:
         auto widthArray = intArray(widths);
         auto heightArray = intArray(heights);
         auto codeArray = intArray(codes);
-        proximity_ = std::make_unique<ProximityInfo>(
+        return std::make_unique<ProximityInfo>(
             &environment_, keyboardWidth, keyboardHeight, gridWidth, gridHeight,
-            cellWidth, cellHeight, &proximityArray, keyCount, &xArray, &yArray,
+            cellWidth, cellHeight, &proximityArray, static_cast<int>(keys.size()), &xArray, &yArray,
             &widthArray, &heightArray, &codeArray, nullptr, nullptr, nullptr
         );
-        return true;
     }
 
     bool predict(const char *typedWord,
@@ -521,6 +578,18 @@ public:
         );
         if (mode == KVPKPredictionModeCorrection) {
             writeTwoWordSuggestions(candidates, result);
+            // Only where it can add a reading that is used: a dictionary word is never split,
+            // and only a letter tapped near a space bar is read as the space.
+            if (spaceProximity_ && !result->typedWordIsValid
+                    && touchesNearSpaceBar(typedCodePoints, touchX, touchY, touchCount)) {
+                appendTwoWordSuggestions(
+                    dictionaryCandidates(
+                        *dictionary_, spaceSession_.get(), spaceProximity_.get(), typedCodePoints,
+                        makeContext(previous), touchX, touchY, touchCount
+                    ),
+                    result
+                );
+            }
         }
         if (mode != KVPKPredictionModeNextWord) {
             candidates.erase(
@@ -646,8 +715,8 @@ public:
             return true;
         }
         std::vector<NativeCandidate> candidates = dictionaryCandidates(
-            *personalDictionary_, personalSession_.get(), typedCodePoints, makeContext({}),
-            touchX, touchY, touchCount
+            *personalDictionary_, personalSession_.get(), proximity_.get(), typedCodePoints,
+            makeContext({}), touchX, touchY, touchCount
         );
         std::stable_sort(
             candidates.begin(), candidates.end(),
@@ -751,6 +820,29 @@ private:
         }
     }
 
+    /// Adds the two-word readings of `candidates` not already written, while there is room: the
+    /// search run with the space bars, whose readings put the missed space where a letter was
+    /// tapped beside a space bar, after the readings of the search run on the letters alone.
+    static void appendTwoWordSuggestions(const std::vector<NativeCandidate> &candidates,
+                                         KVPKPredictionResult *result) {
+        for (const NativeCandidate &candidate : candidates) {
+            if (result->twoWordCount == KVPK_MAX_TWO_WORD_SUGGESTIONS) break;
+            const size_t space = candidate.word.find(' ');
+            if (space == std::string::npos
+                    || candidate.word.find(' ', space + 1) != std::string::npos) {
+                continue;
+            }
+            const bool written = std::any_of(
+                result->twoWordSuggestions, result->twoWordSuggestions + result->twoWordCount,
+                [&candidate](const KVPKSuggestion &suggestion) {
+                    return candidate.word == suggestion.word;
+                }
+            );
+            if (written) continue;
+            writeSuggestion(candidate, &result->twoWordSuggestions[result->twoWordCount++]);
+        }
+    }
+
     static void writeSuggestion(const NativeCandidate &candidate, KVPKSuggestion *suggestion) {
         std::strncpy(suggestion->word, candidate.word.c_str(), KVPK_MAX_WORD_BYTES - 1);
         suggestion->word[KVPK_MAX_WORD_BYTES - 1] = '\0';
@@ -768,7 +860,7 @@ private:
         int32_t touchCount
     ) {
         std::vector<NativeCandidate> result = dictionaryCandidates(
-            *dictionary_, session_.get(), typedCodePoints, makeContext(previous),
+            *dictionary_, session_.get(), proximity_.get(), typedCodePoints, makeContext(previous),
             touchX, touchY, touchCount
         );
         appendSingleEditCandidates(typed, &result);
@@ -783,11 +875,13 @@ private:
         return result;
     }
 
-    /// The words `dictionary` offers for the typed letters and touches, or for what follows
-    /// `context` when nothing is typed, each once with its best native score.
+    /// The words `dictionary` offers for the typed letters and touches on the keys of
+    /// `proximity`, or for what follows `context` when nothing is typed, each once with its best
+    /// native score.
     std::vector<NativeCandidate> dictionaryCandidates(
         const Dictionary &dictionary,
         DicTraverseSession *session,
+        ProximityInfo *proximity,
         const std::vector<int> &typedCodePoints,
         const NgramContext &context,
         const int32_t *touchX,
@@ -825,7 +919,7 @@ private:
             const int rawOptions[] = {0, 1, 0, 0, 1000};
             SuggestOptions options(rawOptions, 5);
             dictionary.getSuggestions(
-                proximity_.get(), session, x.data(), y.data(), times.data(),
+                proximity, session, x.data(), y.data(), times.data(),
                 pointerIds.data(), const_cast<int *>(typedCodePoints.data()),
                 static_cast<int>(typedCodePoints.size()), &context, &options, -1.0f,
                 &nativeResults
@@ -1099,6 +1193,9 @@ private:
     std::unique_ptr<Dictionary> personalDictionary_;
     std::unique_ptr<DicTraverseSession> personalSession_;
     std::unique_ptr<ProximityInfo> proximity_;
+    /// The letter keys with the space bars, when the host gave any, and the search run on them.
+    std::unique_ptr<ProximityInfo> spaceProximity_;
+    std::unique_ptr<DicTraverseSession> spaceSession_;
     std::unordered_map<int, KVPKKeyGeometry> keyByCodePoint_;
     ContextArtifact context_;
     TreeModel correctionRanker_;

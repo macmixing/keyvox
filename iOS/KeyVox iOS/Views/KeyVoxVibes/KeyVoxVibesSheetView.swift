@@ -95,8 +95,8 @@ struct KeyVoxVibesSheetView: View {
         }
     }
 
-    private var pageIndexDisplayMode: PageTabViewStyle.IndexDisplayMode {
-        displayedScenes.count > 1 ? .always : .never
+    private var selectedSceneIndex: Int {
+        displayedScenes.firstIndex(of: selectedScene) ?? 0
     }
 
     var body: some View {
@@ -112,8 +112,21 @@ struct KeyVoxVibesSheetView: View {
                                 .tag(scene)
                         }
                     }
-                    .tabViewStyle(.page(indexDisplayMode: pageIndexDisplayMode))
+                    .tabViewStyle(.page(indexDisplayMode: .never))
                     .opacity(tabViewOpacity)
+
+                    if displayedScenes.count > 1 {
+                        AppPageIndicator(
+                            pageCount: displayedScenes.count,
+                            selectedIndex: selectedSceneIndex,
+                            onSelectPage: selectScene(at:)
+                        )
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity)
+                        // Shown with the bottom button, the last step of the sheet's entrance,
+                        // so the dots never appear before the page they describe.
+                        .opacity(buttonOpacity)
+                    }
 
                     bottomActions
                         .appSheetBottomPadding(20)
@@ -207,6 +220,7 @@ struct KeyVoxVibesSheetView: View {
                     Text("Restore Purchases", comment: "Button on the KeyVox Vibes unlock sheet that restores previous App Store purchases.")
                         .font(.appFont(14, variant: .light))
                         .foregroundStyle(.white.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
@@ -281,20 +295,27 @@ struct KeyVoxVibesSheetView: View {
 
         switch selectedScene {
         case .a:
-            advanceIntro(to: .b)
+            showScene(.b)
         case .b:
-            advanceIntro(to: .c)
+            showScene(.c)
         case .c, .unlock:
             break
         }
     }
 
-    private func advanceIntro(to scene: Scene) {
+    private func showScene(_ scene: Scene) {
         guard displayedScenes.contains(scene) else { return }
         appHaptics.light()
         withAnimation(.easeInOut(duration: 0.22)) {
             selectedScene = scene
         }
+    }
+
+    private func selectScene(at index: Int) {
+        guard displayedScenes.indices.contains(index) else { return }
+        let scene = displayedScenes[index]
+        guard scene != selectedScene else { return }
+        showScene(scene)
     }
 
     @ViewBuilder
