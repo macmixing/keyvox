@@ -6,6 +6,74 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.9.0] - 2026-12-07
+
+Speaks faster with a full-screen reader, a Speak Anywhere shortcut, and more voices, lets you customize the keyboard toolbar, and hears quiet speech better.
+
+### Added
+
+- Added a customizable keyboard toolbar: add, move, and remove buttons from the new Toolbar screen in Keyboard settings, with an Add a Button gallery that has search, groups, and a description for each button.
+- Added toolbar syncing through iCloud, with left-handed users starting on a flipped toolbar.
+- Added Auto-Capitalization and Auto-Correction toolbar buttons.
+- Added microphone button styles: Large Circle, Small Circle, and Square.
+- Added a New marker on toolbar buttons an update adds.
+- Added Speak Anywhere, a shortcut that speaks copied text without opening the app, with a setup guide for the Action Button and a Speak Anywhere row in Speak settings.
+- Added a full-screen Speak reader with playback controls and look presets for text size, theme, font, and line spacing that sync through iCloud.
+- Added ten Speak voices: Alice, Jane, Juniper, Keaton, Link, Luke, Missy, Nathan, Violet, and Xavier.
+- Added a Voices screen for setting up the Speak engine and adding, choosing, and deleting voices, with each voice's real download size.
+- Added sharing a finished Speak's audio from the Home card.
+- Added scrubbing Speak on Home while it is still generating.
+- Added a 30 minute choice to Speak Timeout.
+- Added a page that shows how to let KeyVox paste from other apps, shown once after Speak first reads text copied in another app.
+- Added a one-time sheet that shows people who already set up Speak that it's faster now.
+
+### Changed
+
+- Changed Speak to start in seconds every time, replacing Fast Mode and the preparation screen.
+- Changed Speak to keep generating in the background more reliably.
+- Changed every Speak voice to play at the same loudness.
+- Changed Copy in the Home transcript boxes to a round icon button, with the boxes redesigned around their buttons.
+- Changed the Home Speak voice name to show the Speak voice mark.
+- Changed the left-handed setting to a Left-Handed Number Pad toggle in the Split Keyboard card.
+- Changed setup on iPhones with a hinge to skip the Action Button steps.
+- Changed spoken lists to allow items with several sentences, keeping everything after the last number in the last item.
+- Changed the Vibes and Speak sheets to wrap their text and show the app's page dots.
+- Removed the Jordan and Jon voices.
+
+### Fixed
+
+- Fixed quiet and soft speech being missed or cut short in dictation.
+- Fixed a letter tapped in place of the space between two words being corrected into one longer word.
+- Fixed holding a KeyVox Dictionary word in the suggestion bar not letting a turned-down correction come back.
+- Fixed a stopped Speak replaying when a car or headset connected over Bluetooth.
+- Fixed an earlier stop silencing the next Speak.
+- Fixed paused audio playing ahead of the next Speak.
+- Fixed a scroll starting on the Speak playback bar not scrolling Home.
+- Fixed Speak making Home stutter while it played.
+- Fixed French and Spanish wording on the Voices screen.
+
+### Package versions
+
+KeyVox iOS 1.9.0
+  KeyVoxCore               1.3.17
+  KeyVoxEmoji              2.0.0
+  KeyVoxKeyboardThemes     2.0.0
+  KeyVoxLinguistics        1.1.0
+  KeyVoxLocalInference     1.0.5
+  KeyVoxModels             1.0.0
+  KeyVoxParakeet           1.1.1
+  KeyVoxPredictiveKeyboard 2.1.0
+  KeyVoxPromotions         2.0.0
+  KeyVoxState              1.0.0
+  KeyVoxStyleRewrite       1.2.0
+  KeyVoxTTS                2.0.0
+  KeyVoxTextComposition    1.1.0
+  KeyVoxVibesAdapters      1.0.5
+  KeyVoxVoiceActivity      1.2.1
+  KeyVoxWhisper            1.2.1
+
+---
+
 ## [1.8.0] - 2026-11-30
 
 Types and swipes in German, Spanish, and French alongside English, splits the keyboard on an open iPhone Duo, and keeps the emoji keyboard's memory in check.
