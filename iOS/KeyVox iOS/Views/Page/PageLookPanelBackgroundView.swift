@@ -1,10 +1,9 @@
 import UIKit
 
-/// What the system draws behind the Speak reader's look panel. The system places the panel as it
-/// places a popover with an arrow, beside what it opens from and clear of it by the arrow's
-/// height, and this draws no arrow: only the panel's soft shadow and the thin dark line around its
-/// edge.
-final class SpeakReaderLookPanelBackgroundView: UIPopoverBackgroundView {
+/// What the system draws behind a page's look panel. The system places the panel as it places a
+/// popover with an arrow, beside what it opens from and clear of it by the arrow's height, and
+/// this draws no arrow: only the panel's soft shadow and the thin dark line around its edge.
+final class PageLookPanelBackgroundView: UIPopoverBackgroundView {
     private static let outlineWidth: CGFloat = 0.5
     /// How dark the outline is where the edge faces up or down, and where it faces sideways.
     private static let outlineOpacityRange: ClosedRange<CGFloat> = 0.12...0.36
@@ -57,7 +56,7 @@ final class SpeakReaderLookPanelBackgroundView: UIPopoverBackgroundView {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        let cornerRadius = SpeakReaderLayout.lookPanelCornerRadius
+        let cornerRadius = PageLayout.lookPanelCornerRadius
         let panelFrame = bounds.inset(by: arrowInsets)
 
         layer.shadowPath = UIBezierPath(roundedRect: panelFrame, cornerRadius: cornerRadius).cgPath

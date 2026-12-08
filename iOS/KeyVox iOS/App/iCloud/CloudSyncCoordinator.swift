@@ -19,7 +19,7 @@ final class CloudSyncCoordinator {
     private let ubiquitousStore: any CloudKeyValueStoring
     private let notificationCenter: NotificationCenter
     private let settingsStore: AppSettingsStore
-    private let speakReaderLookStore: SpeakReaderLookStore
+    private let pageLookStore: PageLookStore
     private let dictionaryStore: DictionaryStore
     private let defaults: UserDefaults
     private let now: () -> Date
@@ -32,14 +32,14 @@ final class CloudSyncCoordinator {
     private var isApplyingRemoteTriggerBinding = false
     private var isApplyingRemoteAutoParagraphs = false
     private var isApplyingRemoteListFormatting = false
-    private var isApplyingRemoteSpeakReaderLook = false
+    private var isApplyingRemotePageLook = false
     private var isApplyingRemoteKeyboardToolbarLayout = false
 
     init(
         ubiquitousStore: any CloudKeyValueStoring = NSUbiquitousKeyValueStore.default,
         notificationCenter: NotificationCenter = .default,
         settingsStore: AppSettingsStore,
-        speakReaderLookStore: SpeakReaderLookStore,
+        pageLookStore: PageLookStore,
         dictionaryStore: DictionaryStore,
         defaults: UserDefaults,
         hasExistingLocalInstallation: Bool = true,
@@ -49,7 +49,7 @@ final class CloudSyncCoordinator {
         self.ubiquitousStore = ubiquitousStore
         self.notificationCenter = notificationCenter
         self.settingsStore = settingsStore
-        self.speakReaderLookStore = speakReaderLookStore
+        self.pageLookStore = pageLookStore
         self.dictionaryStore = dictionaryStore
         self.defaults = defaults
         self.hasExistingLocalInstallation = hasExistingLocalInstallation
@@ -94,9 +94,9 @@ final class CloudSyncCoordinator {
             applyRemoteKeyboardToolbarLayoutIfNewer()
         }
 
-        for setting in SpeakReaderLookCloudSetting.allCases
+        for setting in PageLookCloudSetting.allCases
         where changedKeys.contains(setting.valueKey) || changedKeys.contains(setting.modifiedAtKey) {
-            applyRemoteSpeakReaderLookIfNewer(setting)
+            applyRemotePageLookIfNewer(setting)
         }
     }
 
@@ -171,13 +171,13 @@ final class CloudSyncCoordinator {
             }
             .store(in: &cancellables)
 
-        for setting in SpeakReaderLookCloudSetting.allCases {
-            setting.rawValuePublisher(in: speakReaderLookStore)
+        for setting in PageLookCloudSetting.allCases {
+            setting.rawValuePublisher(in: pageLookStore)
                 .dropFirst()
                 .sink { [weak self] rawValue in
-                    guard let self, !self.isApplyingRemoteSpeakReaderLook else { return }
+                    guard let self, !self.isApplyingRemotePageLook else { return }
                     let modifiedAt = self.now()
-                    self.setLocalSpeakReaderLookModifiedAt(modifiedAt, for: setting)
+                    self.setLocalPageLookModifiedAt(modifiedAt, for: setting)
                     self.pushSetting(
                         rawValue,
                         valueKey: setting.valueKey,
@@ -218,7 +218,7 @@ final class CloudSyncCoordinator {
         bootstrapAutoParagraphs()
         bootstrapListFormatting()
         bootstrapKeyboardToolbarLayout()
-        bootstrapSpeakReaderLook()
+        bootstrapPageLook()
     }
 
     private func bootstrapDictionary() -> Bool {
@@ -346,15 +346,15 @@ final class CloudSyncCoordinator {
         )
     }
 
-    private func bootstrapSpeakReaderLook() {
-        for setting in SpeakReaderLookCloudSetting.allCases {
+    private func bootstrapPageLook() {
+        for setting in PageLookCloudSetting.allCases {
             bootstrapSetting(
-                localValue: setting.rawValue(in: speakReaderLookStore),
-                localModifiedAt: inferredLocalSpeakReaderLookModifiedAt(for: setting),
+                localValue: setting.rawValue(in: pageLookStore),
+                localModifiedAt: inferredLocalPageLookModifiedAt(for: setting),
                 valueKey: setting.valueKey,
                 modifiedAtKey: setting.modifiedAtKey,
                 applyRemote: { [weak self] rawValue, modifiedAt in
-                    self?.applyRemoteSpeakReaderLook(setting, rawValue: rawValue, modifiedAt: modifiedAt)
+                    self?.applyRemotePageLook(setting, rawValue: rawValue, modifiedAt: modifiedAt)
                 },
                 defaultValue: setting.defaultRawValue
             )
@@ -589,7 +589,7 @@ final class CloudSyncCoordinator {
         setLocalKeyboardToolbarLayoutModifiedAt(modifiedAt)
     }
 
-    private func applyRemoteSpeakReaderLookIfNewer(_ setting: SpeakReaderLookCloudSetting) {
+    private func applyRemotePageLookIfNewer(_ setting: PageLookCloudSetting) {
         guard
             let remoteModifiedAt = ubiquitousStore.object(forKey: setting.modifiedAtKey) as? Date,
             let remoteValue = ubiquitousStore.object(forKey: setting.valueKey) as? String
@@ -597,21 +597,21 @@ final class CloudSyncCoordinator {
             return
         }
 
-        let localModifiedAt = speakReaderLookModifiedAt(for: setting) ?? .distantPast
+        let localModifiedAt = pageLookModifiedAt(for: setting) ?? .distantPast
         guard remoteModifiedAt > localModifiedAt else { return }
-        applyRemoteSpeakReaderLook(setting, rawValue: remoteValue, modifiedAt: remoteModifiedAt)
+        applyRemotePageLook(setting, rawValue: remoteValue, modifiedAt: remoteModifiedAt)
     }
 
-    private func applyRemoteSpeakReaderLook(
-        _ setting: SpeakReaderLookCloudSetting,
+    private func applyRemotePageLook(
+        _ setting: PageLookCloudSetting,
         rawValue: String,
         modifiedAt: Date
     ) {
-        isApplyingRemoteSpeakReaderLook = true
-        defer { isApplyingRemoteSpeakReaderLook = false }
+        isApplyingRemotePageLook = true
+        defer { isApplyingRemotePageLook = false }
 
-        setting.applyCloudRawValue(rawValue, to: speakReaderLookStore)
-        setLocalSpeakReaderLookModifiedAt(modifiedAt, for: setting)
+        setting.applyCloudRawValue(rawValue, to: pageLookStore)
+        setLocalPageLookModifiedAt(modifiedAt, for: setting)
     }
 
     private func pushDictionary(entries: [DictionaryEntry], modifiedAt: Date) {
@@ -696,11 +696,11 @@ final class CloudSyncCoordinator {
         defaults.set(value, forKey: UserDefaultsKeys.iCloud.keyboardToolbarLayoutLastModifiedAt)
     }
 
-    private func speakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {
+    private func pageLookModifiedAt(for setting: PageLookCloudSetting) -> Date? {
         defaults.object(forKey: setting.localModifiedAtKey) as? Date
     }
 
-    private func setLocalSpeakReaderLookModifiedAt(_ value: Date, for setting: SpeakReaderLookCloudSetting) {
+    private func setLocalPageLookModifiedAt(_ value: Date, for setting: PageLookCloudSetting) {
         defaults.set(value, forKey: setting.localModifiedAtKey)
     }
 
@@ -715,10 +715,10 @@ final class CloudSyncCoordinator {
         case KeyVoxiCloudKeys.keyboardToolbarLayoutModifiedAt:
             setLocalKeyboardToolbarLayoutModifiedAt(value)
         default:
-            guard let setting = SpeakReaderLookCloudSetting.allCases.first(where: { $0.modifiedAtKey == cloudModifiedAtKey }) else {
+            guard let setting = PageLookCloudSetting.allCases.first(where: { $0.modifiedAtKey == cloudModifiedAtKey }) else {
                 break
             }
-            setLocalSpeakReaderLookModifiedAt(value, for: setting)
+            setLocalPageLookModifiedAt(value, for: setting)
         }
     }
 
@@ -751,8 +751,8 @@ final class CloudSyncCoordinator {
         return layout == .starting(isLeftHanded: false) || layout == .starting(isLeftHanded: true)
     }
 
-    private func inferredLocalSpeakReaderLookModifiedAt(for setting: SpeakReaderLookCloudSetting) -> Date? {
-        speakReaderLookModifiedAt(for: setting)
-            ?? (setting.rawValue(in: speakReaderLookStore) == setting.defaultRawValue ? nil : now())
+    private func inferredLocalPageLookModifiedAt(for setting: PageLookCloudSetting) -> Date? {
+        pageLookModifiedAt(for: setting)
+            ?? (setting.rawValue(in: pageLookStore) == setting.defaultRawValue ? nil : now())
     }
 }

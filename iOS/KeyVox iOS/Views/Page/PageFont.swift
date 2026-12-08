@@ -1,17 +1,17 @@
 import SwiftUI
 import UIKit
 
-/// The typefaces the Speak reader offers: the app's own, the system serif, and the system font.
-enum SpeakReaderFont: String, CaseIterable, Identifiable {
+/// The typefaces a full-screen page offers: the app's own, the system serif, and the system font.
+enum PageFont: String, CaseIterable, Identifiable {
     case kanit
     case newYork
     case system
 
-    static let `default`: SpeakReaderFont = .kanit
+    static let `default`: PageFont = .kanit
 
     var id: String { rawValue }
 
-    /// The typeface at an exact size. The reader has its own text sizes, so this one does not
+    /// The typeface at an exact size. The page has its own text sizes, so this one does not
     /// follow the system text size.
     func uiFont(size: CGFloat) -> UIFont {
         switch self {
@@ -36,9 +36,9 @@ enum SpeakReaderFont: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .kanit: return SpeakReaderCopy.kanitFont
-        case .newYork: return SpeakReaderCopy.newYorkFont
-        case .system: return SpeakReaderCopy.systemFont
+        case .kanit: return PageCopy.kanitFont
+        case .newYork: return PageCopy.newYorkFont
+        case .system: return PageCopy.systemFont
         }
     }
 }

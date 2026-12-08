@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Three lines of text drawn as bars, as far apart as a line spacing sets them.
-struct SpeakReaderLineSpacingIcon: View {
-    let lineSpacing: SpeakReaderLineSpacing
+struct PageLineSpacingIcon: View {
+    let lineSpacing: PageLineSpacing
 
     var body: some View {
         VStack(spacing: gap) {

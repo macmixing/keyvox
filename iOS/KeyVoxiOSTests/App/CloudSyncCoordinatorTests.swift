@@ -395,7 +395,7 @@ struct CloudSyncCoordinatorTests {
         let coordinator = makeCoordinator(harness: harness)
         _ = coordinator
 
-        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        preset.setRawValue(preset.localRawValue, in: harness.pageLookStore)
         try await waitUntil { harness.cloudStore.object(forKey: preset.modifiedAtKey) as? Date == now }
 
         #expect(harness.cloudStore.object(forKey: preset.valueKey) as? String == preset.localRawValue)
@@ -408,7 +408,7 @@ struct CloudSyncCoordinatorTests {
         let remoteDate = makeDate(year: 2026, month: 12, day: 2, hour: 9)
         let harness = try makeHarness(now: remoteDate)
         defer { harness.cleanup() }
-        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        preset.setRawValue(preset.localRawValue, in: harness.pageLookStore)
         harness.defaults.set(localDate, forKey: preset.localModifiedAtKey)
         harness.cloudStore.seedValue(preset.remoteRawValue, forKey: preset.valueKey)
         harness.cloudStore.seedValue(remoteDate, forKey: preset.modifiedAtKey)
@@ -417,7 +417,7 @@ struct CloudSyncCoordinatorTests {
         let coordinator = makeCoordinator(harness: harness)
         _ = coordinator
 
-        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.remoteRawValue)
+        #expect(preset.rawValue(in: harness.pageLookStore) == preset.remoteRawValue)
         #expect(harness.defaults.object(forKey: preset.localModifiedAtKey) as? Date == remoteDate)
         #expect(harness.cloudStore.setCount(forKey: preset.valueKey) == 0)
     }
@@ -428,7 +428,7 @@ struct CloudSyncCoordinatorTests {
         let remoteDate = makeDate(year: 2026, month: 12, day: 1, hour: 9)
         let harness = try makeHarness(now: localDate)
         defer { harness.cleanup() }
-        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        preset.setRawValue(preset.localRawValue, in: harness.pageLookStore)
         harness.defaults.set(localDate, forKey: preset.localModifiedAtKey)
         harness.cloudStore.seedValue(preset.remoteRawValue, forKey: preset.valueKey)
         harness.cloudStore.seedValue(remoteDate, forKey: preset.modifiedAtKey)
@@ -436,7 +436,7 @@ struct CloudSyncCoordinatorTests {
         let coordinator = makeCoordinator(harness: harness)
         _ = coordinator
 
-        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.localRawValue)
+        #expect(preset.rawValue(in: harness.pageLookStore) == preset.localRawValue)
         #expect(harness.cloudStore.object(forKey: preset.valueKey) as? String == preset.localRawValue)
         #expect(harness.cloudStore.object(forKey: preset.modifiedAtKey) as? Date == localDate)
     }
@@ -454,7 +454,7 @@ struct CloudSyncCoordinatorTests {
         harness.cloudStore.resetSetCounts()
         coordinator.processExternalChanges(for: [preset.valueKey, preset.modifiedAtKey])
 
-        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.remoteRawValue)
+        #expect(preset.rawValue(in: harness.pageLookStore) == preset.remoteRawValue)
         #expect(harness.defaults.object(forKey: preset.localModifiedAtKey) as? Date == remoteDate)
         #expect(harness.cloudStore.setCount(forKey: preset.valueKey) == 0)
     }
@@ -465,7 +465,7 @@ struct CloudSyncCoordinatorTests {
         let remoteDate = makeDate(year: 2026, month: 12, day: 3, hour: 11)
         let harness = try makeHarness(now: remoteDate)
         defer { harness.cleanup() }
-        preset.setRawValue(preset.localRawValue, in: harness.speakReaderLookStore)
+        preset.setRawValue(preset.localRawValue, in: harness.pageLookStore)
         harness.defaults.set(localDate, forKey: preset.localModifiedAtKey)
         let coordinator = makeCoordinator(harness: harness)
         _ = coordinator
@@ -474,7 +474,7 @@ struct CloudSyncCoordinatorTests {
         harness.cloudStore.seedValue(remoteDate, forKey: preset.modifiedAtKey)
         coordinator.processExternalChanges(for: [preset.valueKey, preset.modifiedAtKey])
 
-        #expect(preset.rawValue(in: harness.speakReaderLookStore) == preset.defaultRawValue)
+        #expect(preset.rawValue(in: harness.pageLookStore) == preset.defaultRawValue)
     }
 
     @Test func newerCloudKeyboardToolbarLayoutAppliesLocallyAsAWhole() async throws {
@@ -582,7 +582,7 @@ struct CloudSyncCoordinatorTests {
             ubiquitousStore: harness.cloudStore,
             notificationCenter: harness.notificationCenter,
             settingsStore: relaunchedSettingsStore,
-            speakReaderLookStore: harness.speakReaderLookStore,
+            pageLookStore: harness.pageLookStore,
             dictionaryStore: harness.dictionaryStore,
             defaults: harness.defaults,
             now: harness.now
@@ -609,7 +609,7 @@ struct CloudSyncCoordinatorTests {
             ubiquitousStore: harness.cloudStore,
             notificationCenter: harness.notificationCenter,
             settingsStore: relaunchedSettingsStore,
-            speakReaderLookStore: harness.speakReaderLookStore,
+            pageLookStore: harness.pageLookStore,
             dictionaryStore: harness.dictionaryStore,
             defaults: harness.defaults,
             now: harness.now
@@ -645,7 +645,7 @@ struct CloudSyncCoordinatorTests {
             ubiquitousStore: harness.cloudStore,
             notificationCenter: harness.notificationCenter,
             settingsStore: harness.settingsStore,
-            speakReaderLookStore: harness.speakReaderLookStore,
+            pageLookStore: harness.pageLookStore,
             dictionaryStore: harness.dictionaryStore,
             defaults: harness.defaults,
             hasExistingLocalInstallation: hasExistingLocalInstallation,
@@ -670,7 +670,7 @@ struct CloudSyncCoordinatorTests {
         return Harness(
             defaults: defaults,
             settingsStore: settingsStore,
-            speakReaderLookStore: SpeakReaderLookStore(defaults: defaults),
+            pageLookStore: PageLookStore(defaults: defaults),
             dictionaryStore: dictionaryStore,
             cloudStore: InMemoryUbiquitousKeyValueStore(),
             notificationCenter: NotificationCenter(),
@@ -708,7 +708,7 @@ struct CloudSyncCoordinatorTests {
 private struct Harness {
     let defaults: UserDefaults
     let settingsStore: AppSettingsStore
-    let speakReaderLookStore: SpeakReaderLookStore
+    let pageLookStore: PageLookStore
     let dictionaryStore: DictionaryStore
     let cloudStore: InMemoryUbiquitousKeyValueStore
     let notificationCenter: NotificationCenter
@@ -765,10 +765,10 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
 
     @MainActor var defaultRawValue: String {
         switch self {
-        case .textSize: return SpeakReaderTextSize.default.rawValue
-        case .theme: return SpeakReaderTheme.default.rawValue
-        case .font: return SpeakReaderFont.default.rawValue
-        case .lineSpacing: return SpeakReaderLineSpacing.default.rawValue
+        case .textSize: return PageTextSize.default.rawValue
+        case .theme: return PageTheme.default.rawValue
+        case .font: return PageFont.default.rawValue
+        case .lineSpacing: return PageLineSpacing.default.rawValue
         case .dockVisibility: return SpeakReaderDockVisibility.default.rawValue
         }
     }
@@ -776,10 +776,10 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
     /// A choice other than the default, made on this device.
     @MainActor var localRawValue: String {
         switch self {
-        case .textSize: return SpeakReaderTextSize.large.rawValue
-        case .theme: return SpeakReaderTheme.paper.rawValue
-        case .font: return SpeakReaderFont.newYork.rawValue
-        case .lineSpacing: return SpeakReaderLineSpacing.relaxed.rawValue
+        case .textSize: return PageTextSize.large.rawValue
+        case .theme: return PageTheme.paper.rawValue
+        case .font: return PageFont.newYork.rawValue
+        case .lineSpacing: return PageLineSpacing.relaxed.rawValue
         case .dockVisibility: return SpeakReaderDockVisibility.hidden.rawValue
         }
     }
@@ -788,15 +788,15 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
     /// except for the dock, which has only two choices.
     @MainActor var remoteRawValue: String {
         switch self {
-        case .textSize: return SpeakReaderTextSize.extraSmall.rawValue
-        case .theme: return SpeakReaderTheme.night.rawValue
-        case .font: return SpeakReaderFont.system.rawValue
-        case .lineSpacing: return SpeakReaderLineSpacing.compact.rawValue
+        case .textSize: return PageTextSize.extraSmall.rawValue
+        case .theme: return PageTheme.night.rawValue
+        case .font: return PageFont.system.rawValue
+        case .lineSpacing: return PageLineSpacing.compact.rawValue
         case .dockVisibility: return SpeakReaderDockVisibility.shown.rawValue
         }
     }
 
-    @MainActor func rawValue(in store: SpeakReaderLookStore) -> String {
+    @MainActor func rawValue(in store: PageLookStore) -> String {
         switch self {
         case .textSize: return store.textSize.rawValue
         case .theme: return store.theme.rawValue
@@ -806,12 +806,12 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         }
     }
 
-    @MainActor func setRawValue(_ rawValue: String, in store: SpeakReaderLookStore) {
+    @MainActor func setRawValue(_ rawValue: String, in store: PageLookStore) {
         switch self {
-        case .textSize: store.textSize = SpeakReaderTextSize(rawValue: rawValue)!
-        case .theme: store.theme = SpeakReaderTheme(rawValue: rawValue)!
-        case .font: store.font = SpeakReaderFont(rawValue: rawValue)!
-        case .lineSpacing: store.lineSpacing = SpeakReaderLineSpacing(rawValue: rawValue)!
+        case .textSize: store.textSize = PageTextSize(rawValue: rawValue)!
+        case .theme: store.theme = PageTheme(rawValue: rawValue)!
+        case .font: store.font = PageFont(rawValue: rawValue)!
+        case .lineSpacing: store.lineSpacing = PageLineSpacing(rawValue: rawValue)!
         case .dockVisibility: store.dockVisibility = SpeakReaderDockVisibility(rawValue: rawValue)!
         }
     }

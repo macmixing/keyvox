@@ -1,10 +1,10 @@
 import Combine
 import Foundation
 
-/// One of the Speak reader's look presets, or whether its dock shows, as iCloud syncs it: the keys it travels under, where
-/// this device keeps the date it last changed, its default, and how it is read from and written
-/// to the look store. Each preset syncs as its raw value.
-enum SpeakReaderLookCloudSetting: CaseIterable {
+/// One of the shared page look presets, or whether the Speak reader's dock shows, as iCloud syncs
+/// it: the keys it travels under, where this device keeps the date it last changed, its default,
+/// and how it is read from and written to `PageLookStore`. Each preset syncs as its raw value.
+enum PageLookCloudSetting: CaseIterable {
     case textSize
     case theme
     case font
@@ -43,15 +43,15 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
 
     var defaultRawValue: String {
         switch self {
-        case .textSize: return SpeakReaderTextSize.default.rawValue
-        case .theme: return SpeakReaderTheme.default.rawValue
-        case .font: return SpeakReaderFont.default.rawValue
-        case .lineSpacing: return SpeakReaderLineSpacing.default.rawValue
+        case .textSize: return PageTextSize.default.rawValue
+        case .theme: return PageTheme.default.rawValue
+        case .font: return PageFont.default.rawValue
+        case .lineSpacing: return PageLineSpacing.default.rawValue
         case .dockVisibility: return SpeakReaderDockVisibility.default.rawValue
         }
     }
 
-    func rawValue(in store: SpeakReaderLookStore) -> String {
+    func rawValue(in store: PageLookStore) -> String {
         switch self {
         case .textSize: return store.textSize.rawValue
         case .theme: return store.theme.rawValue
@@ -61,7 +61,7 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
         }
     }
 
-    func rawValuePublisher(in store: SpeakReaderLookStore) -> AnyPublisher<String, Never> {
+    func rawValuePublisher(in store: PageLookStore) -> AnyPublisher<String, Never> {
         switch self {
         case .textSize: return store.$textSize.map(\.rawValue).eraseToAnyPublisher()
         case .theme: return store.$theme.map(\.rawValue).eraseToAnyPublisher()
@@ -73,12 +73,12 @@ enum SpeakReaderLookCloudSetting: CaseIterable {
 
     /// Applies a raw value from iCloud. One this version does not know, such as a preset a newer
     /// version added, becomes the default.
-    func applyCloudRawValue(_ rawValue: String, to store: SpeakReaderLookStore) {
+    func applyCloudRawValue(_ rawValue: String, to store: PageLookStore) {
         switch self {
-        case .textSize: store.applyCloudTextSize(SpeakReaderTextSize(rawValue: rawValue) ?? .default)
-        case .theme: store.applyCloudTheme(SpeakReaderTheme(rawValue: rawValue) ?? .default)
-        case .font: store.applyCloudFont(SpeakReaderFont(rawValue: rawValue) ?? .default)
-        case .lineSpacing: store.applyCloudLineSpacing(SpeakReaderLineSpacing(rawValue: rawValue) ?? .default)
+        case .textSize: store.applyCloudTextSize(PageTextSize(rawValue: rawValue) ?? .default)
+        case .theme: store.applyCloudTheme(PageTheme(rawValue: rawValue) ?? .default)
+        case .font: store.applyCloudFont(PageFont(rawValue: rawValue) ?? .default)
+        case .lineSpacing: store.applyCloudLineSpacing(PageLineSpacing(rawValue: rawValue) ?? .default)
         case .dockVisibility: store.applyCloudDockVisibility(SpeakReaderDockVisibility(rawValue: rawValue) ?? .default)
         }
     }

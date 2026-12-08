@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The look panel's text size row: a smaller and a larger button with a dot for each size between
 /// them, filled up to the chosen one.
-struct SpeakReaderTextSizeRow: View {
-    @Binding var textSize: SpeakReaderTextSize
+struct PageTextSizeRow: View {
+    @Binding var textSize: PageTextSize
 
     @Environment(\.appHaptics) private var appHaptics
 
@@ -12,11 +12,11 @@ struct SpeakReaderTextSizeRow: View {
             stepButton(
                 systemImage: "textformat.size.smaller",
                 target: textSize.smaller,
-                accessibilityLabel: SpeakReaderCopy.smallerText
+                accessibilityLabel: PageCopy.smallerText
             )
 
             HStack(spacing: 9) {
-                ForEach(SpeakReaderTextSize.allCases) { size in
+                ForEach(PageTextSize.allCases) { size in
                     Circle()
                         .fill(size.pointSize <= textSize.pointSize ? Color.yellow : Color.white.opacity(0.22))
                         .frame(width: 7, height: 7)
@@ -28,14 +28,14 @@ struct SpeakReaderTextSizeRow: View {
             stepButton(
                 systemImage: "textformat.size.larger",
                 target: textSize.larger,
-                accessibilityLabel: SpeakReaderCopy.largerText
+                accessibilityLabel: PageCopy.largerText
             )
         }
     }
 
     private func stepButton(
         systemImage: String,
-        target: SpeakReaderTextSize?,
+        target: PageTextSize?,
         accessibilityLabel: String
     ) -> some View {
         Button {
@@ -45,7 +45,7 @@ struct SpeakReaderTextSizeRow: View {
         } label: {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .semibold))
-                .speakReaderLookTile(isEnabled: target != nil)
+                .pageLookTile(isEnabled: target != nil)
         }
         .buttonStyle(.plain)
         .disabled(target == nil)

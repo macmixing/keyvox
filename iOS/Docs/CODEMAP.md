@@ -1,5 +1,5 @@
 # KeyVox iOS Code Map
-**Last Updated: 2026-12-01**
+**Last Updated: 2026-12-07**
 
 ## Project Overview
 
@@ -210,8 +210,8 @@ iOS/
 │   │   └── iCloud/
 │   │       ├── AppSettingsStore.swift
 │   │       ├── KeyVoxPlaybackVoice.swift
-│   │       ├── SpeakReaderLookCloudSetting.swift
-│   │       ├── SpeakReaderLookStore.swift
+│   │       ├── PageLookCloudSetting.swift
+│   │       ├── PageLookStore.swift
 │   │       ├── UserDefaultsKeys.swift
 │   │       ├── WeeklyWordStatsCloudSync.swift
 │   │       ├── CloudSyncCoordinator.swift
@@ -589,6 +589,27 @@ iOS/
 │   │   │       ├── OnboardingKeyboardTourSceneBView.swift
 │   │   │       ├── OnboardingKeyboardTourSceneCView.swift
 │   │   │       └── OnboardingKeyboardTourScreen.swift
+│   │   ├── Page/
+│   │   │   ├── PageCopy.swift
+│   │   │   ├── PageFont.swift
+│   │   │   ├── PageLayout.swift
+│   │   │   ├── PageLineSpacing.swift
+│   │   │   ├── PageLineSpacingIcon.swift
+│   │   │   ├── PageLookOptionRow.swift
+│   │   │   ├── PageLookPanel.swift
+│   │   │   ├── PageLookPanelBackgroundView.swift
+│   │   │   ├── PageLookPanelEdge.swift
+│   │   │   ├── PageLookPanelHostingController.swift
+│   │   │   ├── PageLookPanelPresenter.swift
+│   │   │   ├── PageLookPanelTransition.swift
+│   │   │   ├── PageLookTile.swift
+│   │   │   ├── PageTextSize.swift
+│   │   │   ├── PageTextSizeRow.swift
+│   │   │   ├── PageTheme.swift
+│   │   │   ├── PageThemeRow.swift
+│   │   │   ├── PageToolbar.swift
+│   │   │   ├── PageToolbarButton.swift
+│   │   │   └── PageToolbarLeadingContent.swift
 │   │   ├── SpeakAnywhereSetup/
 │   │   │   ├── SpeakAnywhereSetupBrowsingView.swift
 │   │   │   ├── SpeakAnywhereSetupCopy.swift
@@ -599,26 +620,11 @@ iOS/
 │   │   │   └── SpeakAnywhereTryItView.swift
 │   │   ├── SpeakReader/
 │   │   │   ├── SpeakReaderCopy.swift
+│   │   │   ├── SpeakReaderCopyButton.swift
 │   │   │   ├── SpeakReaderDock.swift
+│   │   │   ├── SpeakReaderDockButton.swift
 │   │   │   ├── SpeakReaderDockVisibility.swift
-│   │   │   ├── SpeakReaderFont.swift
-│   │   │   ├── SpeakReaderLayout.swift
-│   │   │   ├── SpeakReaderLineSpacing.swift
-│   │   │   ├── SpeakReaderLineSpacingIcon.swift
-│   │   │   ├── SpeakReaderLookOptionRow.swift
-│   │   │   ├── SpeakReaderLookPanel.swift
-│   │   │   ├── SpeakReaderLookPanelBackgroundView.swift
-│   │   │   ├── SpeakReaderLookPanelEdge.swift
-│   │   │   ├── SpeakReaderLookPanelHostingController.swift
-│   │   │   ├── SpeakReaderLookPanelPresenter.swift
-│   │   │   ├── SpeakReaderLookPanelTransition.swift
-│   │   │   ├── SpeakReaderLookTile.swift
 │   │   │   ├── SpeakReaderPage.swift
-│   │   │   ├── SpeakReaderTextSize.swift
-│   │   │   ├── SpeakReaderTextSizeRow.swift
-│   │   │   ├── SpeakReaderTheme.swift
-│   │   │   ├── SpeakReaderThemeRow.swift
-│   │   │   ├── SpeakReaderToolbar.swift
 │   │   │   └── SpeakReaderView.swift
 │   │   └── SpeakVoices/
 │   │       ├── SpeakInstallProgressText.swift
@@ -1626,7 +1632,7 @@ Packages/
   - Also includes the shared Compact Keys availability and active-mode keys, the Split Keyboard setting and whether the user left the keyboard split or joined, and the keyboard theme key used by the containing app and keyboard extension.
   - Also includes the keyboard's typing languages in space-bar order and the letter layout chosen for each, written by the containing app.
   - Also includes the keyboard toolbar's layout key, written by the containing app and read by the keyboard extension, the local modified date iCloud sync keeps for it, the app-local flag for the Toolbar screen's first removal, and the app-local list of toolbar buttons this device has shown as new.
-  - Also includes the Speak reader's look keys (text size, theme, font, line spacing) and its dock visibility key that `SpeakReaderLookStore` saves to, and the local modified dates iCloud sync keeps for them.
+  - Also includes the shared page look keys (text size, theme, font, line spacing) and the Speak reader's dock visibility key that `PageLookStore` saves to (keeping their `KeyVox.App.SpeakReader…` stored names), and the local modified dates iCloud sync keeps for them.
   - Also includes the shared keyboard typing settings (auto-capitalization, auto-correction, shift caps lock, predictive text, emoji keyboard, period shortcut, and Open on 123), the typing-memory reset generation, the keyboard's emoji Frequently Used and per-emoji skin-tone keys, and the app-owned review-request dates and last requested version.
 - `KeyVox iOS/App/iCloud/AppSettingsStore.swift`
   - Owns the device-local active dictation provider and Whisper language selection alongside the app's other persisted settings.
@@ -1639,10 +1645,10 @@ Packages/
   - Owns the keyboard toolbar's layout (`keyboardToolbarLayout`), written to its shared App Group key as `KeyboardToolbarLayoutStorage` saves it and synced through iCloud.
   - Owns the saved keyboard typing languages, in space-bar order, and the letter layout chosen for each, written to their shared App Group keys as saved; `KeyboardTypingLanguageSelection` resolves what the keyboard uses from them.
   - Owns the dictation timeout, defined by `SessionDisableTiming` with a single shared default of 15 minutes that also supplies `SessionPolicy`'s idle timeout.
-- `KeyVox iOS/App/iCloud/SpeakReaderLookStore.swift`
-  - Owns the Speak reader's look: text size, theme, font, and line spacing, and whether its dock shows. Each is published, saved to its `KeyVox.App.SpeakReader…` App Group key as it changes, and restored at launch, with a missing or unknown saved value falling back to the default. Only the containing app compiles it, which is why it is not part of `AppSettingsStore`.
-- `KeyVox iOS/App/iCloud/SpeakReaderLookCloudSetting.swift`
-  - Names each Speak reader look preset, and the reader's dock visibility, as iCloud syncs it: its value and modified-date keys in `KeyVoxiCloudKeys`, its local modified-date key, its default, and how its raw value is read from, observed on, and applied to `SpeakReaderLookStore`, where an unknown raw value becomes the default. `CloudSyncCoordinator` syncs every case through the same helpers its other single settings use.
+- `KeyVox iOS/App/iCloud/PageLookStore.swift`
+  - Owns the shared page look (text size, theme, font, and line spacing) and whether the Speak reader's dock shows. Each is published, saved to its existing `KeyVox.App.SpeakReader…` App Group key as it changes, and restored at launch, with a missing or unknown saved value falling back to the default. Only the containing app compiles it, which is why it is not part of `AppSettingsStore`.
+- `KeyVox iOS/App/iCloud/PageLookCloudSetting.swift`
+  - Names each shared page look preset, and the Speak reader's dock visibility, as iCloud syncs it: its value and modified-date keys in `KeyVoxiCloudKeys`, its local modified-date key, its default, and how its raw value is read from, observed on, and applied to `PageLookStore`, where an unknown raw value becomes the default. `CloudSyncCoordinator` syncs every case through the same helpers its other single settings use.
 - `KeyVox iOS/App/iCloud/KeyVoxPlaybackVoice.swift`
   - Dependency-free shared playback-voice catalog used by both `AppSettingsStore` and the share extension when resolving canonical TTS voice IDs and display names.
 - `KeyVox iOS/App/Integration/TranscriptionAUContract.swift`
@@ -2090,18 +2096,24 @@ Packages/
   - `SpeakVoicesInstalledSection.swift` owns the installed voices: each with its preview button and a check circle on the voice in use, chosen by tapping the row; the heading's button swaps the check circles for delete buttons.
   - `SpeakVoicesAddSection.swift` owns the voices that are not installed: each with its preview button, download size and download button, a progress ring and percentage while it downloads, or its error and a repair button after a failed install; the buttons are disabled while another install runs.
   - `SpeakVoicesSectionHeading.swift` owns a section heading with its optional trailing button; `SpeakVoicePreviewButton.swift` owns the play and pause button for a voice's bundled sample; `SpeakVoiceDownloadRing.swift` owns the progress ring; `SpeakInstallProgressText.swift` formats an install's percentage; `SpeakVoicesCopy.swift` owns the screen's wording.
+- `KeyVox iOS/Views/Page/`
+  - The shared full-screen page layer (theme, typography, layout, navigation toolbar, and look panel) reused by full-screen text pages such as the Speak reader.
+  - `PageToolbar.swift` is the shared page navigation toolbar (`pageToolbar`), in the shortcut guide's pattern: an inline bar with no title and no background, always placing Reading Options first on the leading side (opening the look panel beside the on-screen frame the button reports, wherever the system drew it, and across the row or column the system laid the buttons in, read from Reading Options's frame and the first caller-supplied leading item's frame so the panel covers none of them) followed by the caller's leading items, and Close alone on the trailing side.
+  - `PageToolbarButton.swift` is the shared toolbar button in the system's own toolbar button style (required so iPhone Duo moves buttons into the status strip rather than keeping them in a top bar), reading its tint (`pageToolbarTint`) from the environment and optionally reporting its icon's on-screen frame (`onFrameChange`, used by Reading Options).
+  - `PageToolbarLeadingContent.swift` defines `PageToolbarItem` (hiding the system's shared item background on iOS 26+), `PageToolbarLeadingContent`, and `@PageToolbarLeadingBuilder`, which emits each caller-supplied leading item in its own top-bar leading `ToolbarItem` and observes the first item's on-screen frame directly with `onGeometryChange`.
+  - `PageLayout.swift` holds shared page measurements: a text column 29 text sizes wide and never wider than `AppTheme.readableContentWidth`, page margins of 24 points under 600 points of width and 32 from there, edge fade length, and look panel width and corner radius.
+  - `PageTextSize.swift`, `PageTheme.swift`, `PageFont.swift`, and `PageLineSpacing.swift` are the presets: five text sizes (18 to 30 points), four themes (a page color and its text color each), three typefaces (the app's own, the system serif, and the system font, each at an exact size that does not follow the system text size), and three line spacings, each a line height multiple per typeface that is reached by adding space to the typeface's own line height.
+  - `PageLookPanelPresenter.swift` presents the look panel as a popover with no arrow on every device: the system places it as it places a popover with an arrow, on the sides the button axis allows, and the presenter hides the heavier shadow the system draws in the popover view and runs the panel's own opening and closing in place of the system's, a tap outside included. `PageLookPanelHostingController.swift` hosts the panel and says when the system has placed it, before it is first drawn, which is when the opening starts. `PageLookPanelTransition.swift` is that opening and closing: the panel grows out of the point of the popover nearest the button and fades in as it grows, and shrinks back into it, on a spring. `PageLookPanelBackgroundView.swift` is what the system draws behind the panel: no arrow, the panel's soft shadow, and the thin dark line around its edge. `PageLookPanelEdge.swift` (`pageLookPanelEdge`) rounds the panel's corners and draws the light along its top and bottom edges.
+  - `PageLookPanel.swift` lays out the look panel's four rows on the app's dark card color, inside that edge; `PageTextSizeRow.swift` steps the text size between dots, `PageThemeRow.swift` shows a swatch per theme, and `PageLookOptionRow.swift` picks the font and the line spacing from tiles styled by `PageLookTile.swift`, the line spacing ones drawn by `PageLineSpacingIcon.swift`.
+  - `PageCopy.swift` holds the shared toolbar and look-panel wording.
 - `KeyVox iOS/Views/SpeakReader/`
-  - The full-screen reader for a Speak transcript, opened from the Speak card's transcript box.
-  - `SpeakReaderView.swift` is the screen: a `NavigationStack` holding the page and, under it, the dock, on the theme's page color, with the reader's buttons in its navigation toolbar. It holds whether the look panel is open, and animates the dock away and back while the page takes and returns its room. It reads the reader's look (text size, theme, font, line spacing) and whether the dock shows from `SpeakReaderLookStore` in the environment, which the look panel and the dock button change, and it keeps its controls in the app's dark look on every page while a light page asks only for a light navigation toolbar and dark status bar content.
-  - `SpeakReaderToolbar.swift` is the reader's navigation toolbar (`speakReaderToolbar`), in the shortcut guide's pattern: an inline bar with no title and no background, with Reading Options, which opens the look panel beside the on-screen frame the button reports, wherever the system drew it, and across the row or column the system laid the buttons in, which it reads from that frame and the next button's, so the panel covers none of them, the button that hides and shows the dock, with an icon and a VoiceOver label for each state, and Copy for the whole transcript through its own `CopyFeedbackController` as leading items, and Close as the trailing item, all drawn in the page's text color without the system's shared item background. The buttons keep the system's own toolbar button style, which is what lets the system place them: in a bar across the top on an iPhone, and beside the status items on an iPhone Duo, where a button with the plain style would stay in a bar across the page.
+  - The Speak-only full-screen reader for a Speak transcript, opened from the Speak card's transcript box, built on `Views/Page/`.
+  - `SpeakReaderView.swift` is the screen: a `NavigationStack` holding `SpeakReaderPage` and, under it, `SpeakReaderDock`, on the theme's page color, using `pageToolbar` with `SpeakReaderDockButton` and `SpeakReaderCopyButton` as its leading items and `PageLookPanel` as its look panel. It holds whether the look panel is open, animates the dock away and back while the page takes and returns its room, reads the look and dock visibility from `PageLookStore` in the environment, and keeps its controls in the app's dark look on every page while a light page asks only for a light navigation toolbar and dark status bar content.
   - `SpeakReaderPage.swift` shows the transcript, selectable, in one centered column in the chosen look, inside `AppTintedScrollView` with, on a light page, an outlined scroll thumb. The system insets the text below the navigation toolbar and scrolls it on under the toolbar and the status bar; the page hands the scroll view the top safe area inset so that text shows there, fading out toward the top of the screen, and it fades over a short length at the bottom. On iOS 27 it keeps the toolbar from minimizing as it scrolls.
-  - `SpeakReaderDock.swift` is an app card on the screen background, floating over the page whatever its theme, that holds the playback controls the presenter hands the reader.
-  - `SpeakReaderDockVisibility.swift` is whether the dock shows, shown or hidden, saved and synced with the reader's look so the reader opens with the dock as the user last left it.
-  - `SpeakReaderLayout.swift` holds the reader's measurements: a text column 29 text sizes wide and never wider than `AppTheme.readableContentWidth`, page margins of 24 points under 600 points of width and 32 from there, and the dock's and look panel's widths.
-  - `SpeakReaderTextSize.swift`, `SpeakReaderTheme.swift`, `SpeakReaderFont.swift`, and `SpeakReaderLineSpacing.swift` are the presets: five text sizes (18 to 30 points), four themes (a page color and its text color each), three typefaces (the app's own, the system serif, and the system font, each at an exact size that does not follow the system text size), and three line spacings, each a line height multiple per typeface that is reached by adding space to the typeface's own line height.
-  - `SpeakReaderLookPanelPresenter.swift` presents the look panel as a popover with no arrow on every device: the system places it as it places a popover with an arrow, on the sides the button axis allows, and the presenter hides the heavier shadow the system draws in the popover view and runs the panel's own opening and closing in place of the system's, a tap outside included. `SpeakReaderLookPanelHostingController.swift` hosts the panel and says when the system has placed it, before it is first drawn, which is when the opening starts. `SpeakReaderLookPanelTransition.swift` is that opening and closing: the panel grows out of the point of the popover nearest the button and fades in as it grows, and shrinks back into it, on a spring. `SpeakReaderLookPanelBackgroundView.swift` is what the system draws behind the panel: no arrow, the panel's soft shadow, and the thin dark line around its edge. `SpeakReaderLookPanelEdge.swift` (`speakReaderLookPanelEdge`) rounds the panel's corners and draws the light along its top and bottom edges.
-  - `SpeakReaderLookPanel.swift` lays out the look panel's four rows on the app's dark card color, inside that edge; `SpeakReaderTextSizeRow.swift` steps the text size between dots, `SpeakReaderThemeRow.swift` shows a swatch per theme, and `SpeakReaderLookOptionRow.swift` picks the font and the line spacing from tiles styled by `SpeakReaderLookTile.swift`, the line spacing ones drawn by `SpeakReaderLineSpacingIcon.swift`.
-  - `SpeakReaderCopy.swift` holds the reader's wording.
+  - `SpeakReaderDock.swift` is an app card on the screen background, floating over the page whatever its theme, that holds the playback controls the presenter hands the reader and owns its own maximum width and side margin.
+  - `SpeakReaderDockVisibility.swift` is whether the dock shows, shown or hidden, saved and synced in `PageLookStore` so the reader opens with the dock as the user last left it.
+  - `SpeakReaderDockButton.swift` and `SpeakReaderCopyButton.swift` are Speak's leading `PageToolbarButton` items: the dock visibility toggle (first caller-supplied item) and whole-transcript Copy backed by its own `CopyFeedbackController`.
+  - `SpeakReaderCopy.swift` holds the Speak-only toolbar wording.
 - `KeyVox iOS/Views/Components/SpeakMark/`
   - The Speak mark drawn in code on its 100-unit square (`SpeakMarkGeometry.swift`): `SpeakMarkBodyShape.swift` is the speaker, `SpeakMarkWaveShape.swift` is the wave, whose rises and dips scale with an animatable amplitude around the line it rests on while its ends and thickness stay put, and `SpeakMarkView.swift` puts them together. At amplitude 1 it is the mark as drawn in the `speak-mark` asset. `SpeakMarkVoiceView.swift` moves the mark with a voice: while the voice is live, a `TimelineView` reads its level once a frame and the wave and the mark's glow ease to it, easing in from the resting shape over the voice's first moments rather than jumping to its first level; when the voice stops they ease back to the resting shape, and nothing is read.
 - `KeyVox iOS/Views/Components/ShareSheetPresenter.swift`

@@ -2,16 +2,16 @@ import SwiftUI
 
 /// The look panel's theme row: one swatch for each theme, in its page and text colors, with a
 /// yellow ring around the chosen one.
-struct SpeakReaderThemeRow: View {
+struct PageThemeRow: View {
     private static let cornerRadius: CGFloat = 10
 
-    @Binding var theme: SpeakReaderTheme
+    @Binding var theme: PageTheme
 
     @Environment(\.appHaptics) private var appHaptics
 
     var body: some View {
         HStack(spacing: 10) {
-            ForEach(SpeakReaderTheme.allCases) { option in
+            ForEach(PageTheme.allCases) { option in
                 Button {
                     guard theme != option else { return }
                     appHaptics.selection()
@@ -27,7 +27,7 @@ struct SpeakReaderThemeRow: View {
         .padding(.horizontal, 2)
     }
 
-    private func swatch(for option: SpeakReaderTheme) -> some View {
+    private func swatch(for option: PageTheme) -> some View {
         Image(systemName: "textformat")
             .font(.system(size: 16, weight: .regular))
             .foregroundStyle(option.textColor)

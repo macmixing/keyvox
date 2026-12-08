@@ -333,7 +333,7 @@ struct AppRootView: View {
         .environmentObject(AppServiceRegistry.shared.modelManager)
         .environmentObject(AppServiceRegistry.shared.localRewriteModelManager)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
-        .environmentObject(AppServiceRegistry.shared.speakReaderLookStore)
+        .environmentObject(AppServiceRegistry.shared.pageLookStore)
         .environmentObject(AppServiceRegistry.shared.onboardingStore)
         .environmentObject(AppServiceRegistry.shared.dictationShortcutSetupIntroController)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)

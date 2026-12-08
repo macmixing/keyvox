@@ -1,14 +1,14 @@
 import SwiftUI
 
 extension View {
-    /// The tile behind one choice in the Speak reader's look panel: yellow with dark content when
-    /// it is the chosen one, a quiet fill with light content otherwise.
-    func speakReaderLookTile(isSelected: Bool = false, isEnabled: Bool = true) -> some View {
-        modifier(SpeakReaderLookTile(isSelected: isSelected, isEnabled: isEnabled))
+    /// The tile behind one choice in a page's look panel: yellow with dark content when it is the
+    /// chosen one, a quiet fill with light content otherwise.
+    func pageLookTile(isSelected: Bool = false, isEnabled: Bool = true) -> some View {
+        modifier(PageLookTile(isSelected: isSelected, isEnabled: isEnabled))
     }
 }
 
-private struct SpeakReaderLookTile: ViewModifier {
+private struct PageLookTile: ViewModifier {
     static let cornerRadius: CGFloat = 10
 
     let isSelected: Bool

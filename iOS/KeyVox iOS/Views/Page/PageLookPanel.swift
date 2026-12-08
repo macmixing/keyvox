@@ -1,25 +1,25 @@
 import SwiftUI
 
-/// The Speak reader's look panel, a popover on every device: text size, theme, font, and line
-/// spacing, each a row of presets. It always wears the app's dark card look.
-struct SpeakReaderLookPanel: View {
+/// A page's look panel, a popover on every device: text size, theme, font, and line spacing, each
+/// a row of presets. It always wears the app's dark card look.
+struct PageLookPanel: View {
     private static let rowHeight: CGFloat = 44
 
-    @Binding var textSize: SpeakReaderTextSize
-    @Binding var theme: SpeakReaderTheme
-    @Binding var font: SpeakReaderFont
-    @Binding var lineSpacing: SpeakReaderLineSpacing
+    @Binding var textSize: PageTextSize
+    @Binding var theme: PageTheme
+    @Binding var font: PageFont
+    @Binding var lineSpacing: PageLineSpacing
 
     var body: some View {
         VStack(spacing: 10) {
-            SpeakReaderTextSizeRow(textSize: $textSize)
+            PageTextSizeRow(textSize: $textSize)
                 .frame(height: Self.rowHeight)
 
-            SpeakReaderThemeRow(theme: $theme)
+            PageThemeRow(theme: $theme)
                 .frame(height: Self.rowHeight)
 
-            SpeakReaderLookOptionRow(
-                options: SpeakReaderFont.allCases,
+            PageLookOptionRow(
+                options: PageFont.allCases,
                 selection: $font,
                 accessibilityLabel: \.displayName
             ) { option in
@@ -31,22 +31,22 @@ struct SpeakReaderLookPanel: View {
             }
             .frame(height: Self.rowHeight)
 
-            SpeakReaderLookOptionRow(
-                options: SpeakReaderLineSpacing.allCases,
+            PageLookOptionRow(
+                options: PageLineSpacing.allCases,
                 selection: $lineSpacing,
                 accessibilityLabel: \.accessibilityName
             ) { option in
-                SpeakReaderLineSpacingIcon(lineSpacing: option)
+                PageLineSpacingIcon(lineSpacing: option)
             }
             .frame(height: Self.rowHeight)
         }
         .padding(12)
-        .frame(width: SpeakReaderLayout.lookPanelWidth)
+        .frame(width: PageLayout.lookPanelWidth)
         .environment(\.colorScheme, .dark)
         .background {
             AppTheme.screenBackground
                 .overlay(AppTheme.cardFill)
         }
-        .speakReaderLookPanelEdge()
+        .pageLookPanelEdge()
     }
 }

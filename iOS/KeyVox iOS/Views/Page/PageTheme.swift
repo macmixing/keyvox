@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// The page looks the Speak reader offers: a page color and the text color that goes with it.
-enum SpeakReaderTheme: String, CaseIterable, Identifiable {
+/// The page looks a full-screen page offers: a page color and the text color that goes with it.
+enum PageTheme: String, CaseIterable, Identifiable {
     case keyVox
     case night
     case paper
     case sepia
 
-    static let `default`: SpeakReaderTheme = .keyVox
+    static let `default`: PageTheme = .keyVox
 
     var id: String { rawValue }
 
@@ -40,10 +40,10 @@ enum SpeakReaderTheme: String, CaseIterable, Identifiable {
 
     var accessibilityName: String {
         switch self {
-        case .keyVox: return SpeakReaderCopy.keyVoxTheme
-        case .night: return SpeakReaderCopy.nightTheme
-        case .paper: return SpeakReaderCopy.paperTheme
-        case .sepia: return SpeakReaderCopy.sepiaTheme
+        case .keyVox: return PageCopy.keyVoxTheme
+        case .night: return PageCopy.nightTheme
+        case .paper: return PageCopy.paperTheme
+        case .sepia: return PageCopy.sepiaTheme
         }
     }
 }

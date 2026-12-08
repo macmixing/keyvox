@@ -231,7 +231,7 @@ struct HomeTabView: View {
         .environmentObject(AppServiceRegistry.shared.pocketTTSModelManager)
         .environmentObject(AppServiceRegistry.shared.ttsPurchaseController)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
-        .environmentObject(AppServiceRegistry.shared.speakReaderLookStore)
+        .environmentObject(AppServiceRegistry.shared.pageLookStore)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)
         .environmentObject(AppServiceRegistry.shared.keyVoxSpeakIntroController)
         .environmentObject(AppServiceRegistry.shared.promotionCenter)

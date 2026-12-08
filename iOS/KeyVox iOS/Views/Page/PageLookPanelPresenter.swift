@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// Presents the Speak reader's look panel as a popover with no arrow, beside `sourceRect` in this
-/// view's own space. The system places it, and it grows out of what it opens from and shrinks back
-/// into it. It stays a popover on an iPhone and closes on a tap outside it, which sets
-/// `isPresented` back to false.
-struct SpeakReaderLookPanelPresenter<Panel: View>: UIViewControllerRepresentable {
+/// Presents a page's look panel as a popover with no arrow, beside `sourceRect` in this view's own
+/// space. The system places it, and it grows out of what it opens from and shrinks back into it.
+/// It stays a popover on an iPhone and closes on a tap outside it, which sets `isPresented` back
+/// to false.
+struct PageLookPanelPresenter<Panel: View>: UIViewControllerRepresentable {
     @Binding var isPresented: Bool
     let sourceRect: CGRect
     /// Whether the buttons beside what the panel opens from are in a row or in a column. The
@@ -53,7 +53,7 @@ struct SpeakReaderLookPanelPresenter<Panel: View>: UIViewControllerRepresentable
 
     final class Coordinator: NSObject, UIPopoverPresentationControllerDelegate {
         var isPresented: Binding<Bool>
-        private(set) var hostingController: SpeakReaderLookPanelHostingController?
+        private(set) var hostingController: PageLookPanelHostingController?
         private var isClosing = false
 
         init(isPresented: Binding<Bool>) {
@@ -66,7 +66,7 @@ struct SpeakReaderLookPanelPresenter<Panel: View>: UIViewControllerRepresentable
             arrowDirections: UIPopoverArrowDirection,
             in controller: UIViewController
         ) {
-            let hostingController = SpeakReaderLookPanelHostingController(rootView: content)
+            let hostingController = PageLookPanelHostingController(rootView: content)
             hostingController.sizingOptions = .preferredContentSize
             hostingController.preferredContentSize = hostingController.sizeThatFits(in: controller.view.bounds.size)
             hostingController.view.backgroundColor = .clear
@@ -76,7 +76,7 @@ struct SpeakReaderLookPanelPresenter<Panel: View>: UIViewControllerRepresentable
             popover.sourceView = controller.view
             popover.sourceRect = sourceRect
             popover.permittedArrowDirections = arrowDirections
-            popover.popoverBackgroundViewClass = SpeakReaderLookPanelBackgroundView.self
+            popover.popoverBackgroundViewClass = PageLookPanelBackgroundView.self
             popover.delegate = self
             hostingController.onAppearing = { [weak self] in
                 self?.grow()
@@ -94,10 +94,10 @@ struct SpeakReaderLookPanelPresenter<Panel: View>: UIViewControllerRepresentable
 
             popoverView.superview?.layoutIfNeeded()
             for subview in popoverView.subviews
-            where !(subview is SpeakReaderLookPanelBackgroundView) && !hostingController.view.isDescendant(of: subview) {
+            where !(subview is PageLookPanelBackgroundView) && !hostingController.view.isDescendant(of: subview) {
                 subview.isHidden = true
             }
-            SpeakReaderLookPanelTransition.grow(popoverView, from: anchor(in: popoverView))
+            PageLookPanelTransition.grow(popoverView, from: anchor(in: popoverView))
         }
 
         func close() {
@@ -110,7 +110,7 @@ struct SpeakReaderLookPanelPresenter<Panel: View>: UIViewControllerRepresentable
                 self?.isClosing = false
             }
             if let popoverView = popoverView(of: hostingController) {
-                SpeakReaderLookPanelTransition.shrink(
+                PageLookPanelTransition.shrink(
                     popoverView,
                     into: anchor(in: popoverView),
                     completion: dismiss

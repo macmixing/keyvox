@@ -5,10 +5,10 @@ import SwiftUI
 /// scroll on under the toolbar and the status bar, where it fades out toward the top of the screen.
 struct SpeakReaderPage: View {
     let text: String
-    let textSize: SpeakReaderTextSize
-    let theme: SpeakReaderTheme
-    let font: SpeakReaderFont
-    let lineSpacing: SpeakReaderLineSpacing
+    let textSize: PageTextSize
+    let theme: PageTheme
+    let font: PageFont
+    let lineSpacing: PageLineSpacing
 
     var body: some View {
         GeometryReader { geometry in
@@ -28,14 +28,14 @@ struct SpeakReaderPage: View {
     }
 
     private func transcript(in geometry: GeometryProxy) -> some View {
-        let margin = SpeakReaderLayout.pageMargin(forReaderWidth: geometry.size.width)
+        let margin = PageLayout.pageMargin(forPageWidth: geometry.size.width)
 
         return AppTintedScrollView(
             contentInsets: EdgeInsets(top: 14, leading: margin, bottom: 28, trailing: margin),
             minimumHeight: 0,
             maximumHeight: .infinity,
             indicatorOutline: theme.isLight ? theme.textColor : nil,
-            edgeFadeLength: SpeakReaderLayout.edgeFadeLength,
+            edgeFadeLength: PageLayout.edgeFadeLength,
             topUnderlap: geometry.safeAreaInsets.top
         ) {
             Text(text)
@@ -44,7 +44,7 @@ struct SpeakReaderPage: View {
                 .foregroundStyle(theme.textColor)
                 .multilineTextAlignment(.leading)
                 .textSelection(.enabled)
-                .frame(maxWidth: SpeakReaderLayout.columnWidth(for: textSize), alignment: .leading)
+                .frame(maxWidth: PageLayout.columnWidth(for: textSize), alignment: .leading)
                 .frame(maxWidth: .infinity)
         }
     }

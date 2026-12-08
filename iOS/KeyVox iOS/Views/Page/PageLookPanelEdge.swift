@@ -1,14 +1,14 @@
 import SwiftUI
 
 extension View {
-    /// The edge of the Speak reader's look panel: its rounded corners, and the light a glass edge
-    /// catches along the top and the bottom.
-    func speakReaderLookPanelEdge() -> some View {
-        modifier(SpeakReaderLookPanelEdge())
+    /// The edge of a page's look panel: its rounded corners, and the light a glass edge catches
+    /// along the top and the bottom.
+    func pageLookPanelEdge() -> some View {
+        modifier(PageLookPanelEdge())
     }
 }
 
-private struct SpeakReaderLookPanelEdge: ViewModifier {
+private struct PageLookPanelEdge: ViewModifier {
     /// How much of the light is left at each step from an edge that faces up or down to one that
     /// faces sideways, around a corner.
     private static let falloff: [Gradient.Stop] = [
@@ -23,7 +23,7 @@ private struct SpeakReaderLookPanelEdge: ViewModifier {
     private static let light = Color(red: 0.74, green: 0.73, blue: 1)
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: SpeakReaderLayout.lookPanelCornerRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: PageLayout.lookPanelCornerRadius, style: .continuous)
     }
 
     func body(content: Content) -> some View {
@@ -48,12 +48,12 @@ private struct SpeakReaderLookPanelEdge: ViewModifier {
     private var topAndBottom: some View {
         VStack(spacing: 0) {
             LinearGradient(stops: Self.falloff, startPoint: .top, endPoint: .bottom)
-                .frame(height: SpeakReaderLayout.lookPanelCornerRadius)
+                .frame(height: PageLayout.lookPanelCornerRadius)
 
             Spacer(minLength: 0)
 
             LinearGradient(stops: Self.falloff, startPoint: .bottom, endPoint: .top)
-                .frame(height: SpeakReaderLayout.lookPanelCornerRadius)
+                .frame(height: PageLayout.lookPanelCornerRadius)
         }
     }
 }
