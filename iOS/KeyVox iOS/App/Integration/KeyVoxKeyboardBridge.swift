@@ -246,6 +246,7 @@ final class KeyVoxKeyboardBridge {
     private func startHeartbeatTimer() {
         heartbeatTimer?.invalidate()
         heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            KeyVoxIPCBridge.refreshAppActive()
             self?.publishHeartbeatIfWarmStartAvailable()
         }
     }

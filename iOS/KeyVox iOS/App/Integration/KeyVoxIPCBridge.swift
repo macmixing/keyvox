@@ -68,6 +68,7 @@ enum KeyVoxIPCBridge {
         static let transcriptionIsFromEarlierDictation = "latestTranscriptionIsFromEarlierDictation"
         static let sessionTimestamp = "session_timestamp"
         static let sessionHasBluetoothAudioRoute = "sessionHasBluetoothAudioRoute"
+        static let appActiveTimestamp = "appActive_timestamp"
         static let recentTTSPlaybackTimestamp = "recentTTSPlayback_timestamp"
         static let ttsState = "ttsState"
         static let ttsStateTimestamp = "ttsState_timestamp"
@@ -151,6 +152,22 @@ enum KeyVoxIPCBridge {
         d?.removeObject(forKey: Key.sessionHasBluetoothAudioRoute)
         lastHeartbeatUpdateTime = 0
         log("clearSessionActive")
+    }
+
+    /// Records whether the app is in front, where it can take a keyboard dictation itself.
+    static func setAppActive(_ isActive: Bool) {
+        if isActive {
+            defaults?.set(Date().timeIntervalSince1970, forKey: Key.appActiveTimestamp)
+        } else {
+            defaults?.removeObject(forKey: Key.appActiveTimestamp)
+        }
+    }
+
+    /// Keeps the app's in-front mark fresh while it is set, so one left behind by an app that
+    /// stopped running without leaving the front goes stale.
+    static func refreshAppActive() {
+        guard defaults?.object(forKey: Key.appActiveTimestamp) != nil else { return }
+        setAppActive(true)
     }
 
     static func setRecordingState(_ state: String) {
@@ -399,6 +416,13 @@ enum KeyVoxIPCBridge {
     }
 
     // MARK: - Read (Both)
+
+    static func isAppActive() -> Bool {
+        guard let timestamp = defaults?.object(forKey: Key.appActiveTimestamp) as? TimeInterval else {
+            return false
+        }
+        return Date().timeIntervalSince1970 - timestamp < heartbeatFreshnessWindow
+    }
     
     static func isSessionWarm() -> Bool {
         guard let d = defaults else { return false }        
