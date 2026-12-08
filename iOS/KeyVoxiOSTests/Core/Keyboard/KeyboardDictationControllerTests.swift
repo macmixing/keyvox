@@ -759,6 +759,7 @@ private final class KeyboardDictationIPCManagerSpy: KeyboardDictationIPCManaging
 
     var isSessionWarmValue = false
     var hasBluetoothAudioRouteValue = false
+    var isAppActiveValue = false
     var hadRecentTTSPlaybackValue = false
     var currentRecordingStateValue = KeyboardState.idle
     var reconciledRecordingStateValue = KeyboardState.idle
@@ -813,6 +814,10 @@ private final class KeyboardDictationIPCManagerSpy: KeyboardDictationIPCManaging
 
     func hasBluetoothAudioRoute() -> Bool {
         hasBluetoothAudioRouteValue
+    }
+
+    func isAppActive() -> Bool {
+        isAppActiveValue
     }
 
     func hadRecentTTSPlayback() -> Bool {

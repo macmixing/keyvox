@@ -35,6 +35,7 @@ protocol KeyboardDictationIPCManaging: AnyObject {
     func currentTranscription() -> String?
     func isSessionWarm() -> Bool
     func hasBluetoothAudioRoute() -> Bool
+    func isAppActive() -> Bool
     func hadRecentTTSPlayback() -> Bool
 }
 
@@ -213,7 +214,9 @@ final class KeyboardDictationController {
 
         switch state {
         case .idle:
-            if ipcManager.isSessionWarm() {
+            if ipcManager.isAppActive() {
+                handOffToAppInFront()
+            } else if ipcManager.isSessionWarm() {
                 state = .waitingForApp
                 scheduleWaitingTimeout()
                 ipcManager.sendStartCommand()
@@ -304,6 +307,19 @@ final class KeyboardDictationController {
         standaloneDictation?.onFailure = { [weak self] in
             guard let self, self.isStandaloneDictationActive else { return }
             self.fallBackToContainingApp()
+        }
+    }
+
+    /// The app in front takes the dictation itself. The keyboard waits for it to report the
+    /// recording started rather than showing it at once, because the app may still have to switch
+    /// its microphone on.
+    private func handOffToAppInFront() {
+        state = .waitingForApp
+        scheduleWaitingTimeout()
+        if ipcManager.isSessionWarm() {
+            ipcManager.sendStartCommand()
+        } else {
+            openContainingApp(startRecordingURL)
         }
     }
 
