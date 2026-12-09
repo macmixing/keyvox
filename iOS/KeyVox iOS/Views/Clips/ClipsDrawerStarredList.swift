@@ -14,8 +14,6 @@ struct ClipsDrawerStarredList: View {
     }
 
     let clips: [Clip]
-    /// The drawer's namespace that matches each clip's row across its two lists.
-    let rows: Namespace.ID
     let onOpen: (Clip) -> Void
     let onUnstar: (Clip) -> Void
     let onDelete: (Clip) -> Void
@@ -43,7 +41,6 @@ struct ClipsDrawerStarredList: View {
                     onToggleStar: { onUnstar(clip) },
                     onDelete: { onDelete(clip) }
                 )
-                .matchedGeometryEffect(id: clip.id, in: rows)
                 .offset(y: offset(at: index, of: clip.id))
                 .zIndex(lift?.clipID == clip.id ? 1 : 0)
                 .gesture(reorderGesture(for: clip, at: index))

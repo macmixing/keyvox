@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The Clips drawer, opened from Scratch's toolbar: New Clip pinned at the top, then every clip in
 /// a list that scrolls under it, the starred ones first in the user's order, a divider, and the
-/// rest. A clip that is starred or unstarred moves to its new place, and starring one taps lightly.
+/// rest. A clip that is starred or unstarred fades out of its group and into the other while the
+/// clips around it close and open room, and starring one taps lightly.
 /// A swipe on any clip shows Delete, which asks before it deletes the clip. It always wears the
 /// app's dark card look.
 struct ClipsDrawer: View {
@@ -11,23 +12,27 @@ struct ClipsDrawer: View {
     private static let groupSpacing: CGFloat = 10
     /// How much the drawer around a lifted clip fades while it is moved.
     private static let reorderingOpacity: Double = 0.4
+    private static let starAnimation = Animation.easeInOut(duration: 0.2)
 
-    let starredClips: [Clip]
-    let unstarredClips: [Clip]
+    /// Watched here rather than handed in, because the drawer is hosted apart from Scratch and an
+    /// animation around a change made there does not reach it.
+    @ObservedObject var clipStore: ClipStore
     /// The clip the drawer scrolls to when it opens, such as one just added.
     let revealedClipID: UUID?
     let onNewClip: () -> Void
     let onOpen: (Clip) -> Void
-    let onStar: (Clip) -> Void
-    let onUnstar: (Clip) -> Void
-    let onDelete: (Clip) -> Void
-    let onMoveStarred: (UUID, Int) -> Void
 
     @State private var isReordering = false
     @State private var pendingDelete: ClipDeleteConfirmation?
-    /// Matches a clip's row in one list with its row in the other, so a clip moves between them.
-    @Namespace private var rows
     @Environment(\.appHaptics) private var appHaptics
+
+    private var starredClips: [Clip] {
+        clipStore.starredClips
+    }
+
+    private var unstarredClips: [Clip] {
+        clipStore.unstarredClips
+    }
 
     var body: some View {
         VStack(spacing: Self.groupSpacing) {
@@ -56,8 +61,9 @@ struct ClipsDrawer: View {
         }
         .pageLookPanelEdge()
         .deletionConfirmation($pendingDelete) { confirmation in
-            guard let clip = (starredClips + unstarredClips).first(where: { $0.id == confirmation.clipID }) else { return }
-            onDelete(clip)
+            withAnimation {
+                clipStore.delete(confirmation.clipID)
+            }
         }
     }
 
@@ -83,11 +89,14 @@ struct ClipsDrawer: View {
                     if !starredClips.isEmpty {
                         ClipsDrawerStarredList(
                             clips: starredClips,
-                            rows: rows,
                             onOpen: onOpen,
-                            onUnstar: onUnstar,
+                            onUnstar: { clip in
+                                withAnimation(Self.starAnimation) {
+                                    clipStore.unstar(clip.id)
+                                }
+                            },
                             onDelete: { pendingDelete = ClipDeleteConfirmation(clipID: $0.id) },
-                            onMove: onMoveStarred,
+                            onMove: clipStore.moveStarredClip,
                             onReorderingChange: { isReordering = $0 }
                         )
                     }
@@ -123,11 +132,12 @@ struct ClipsDrawer: View {
                     onOpen: { onOpen(clip) },
                     onToggleStar: {
                         appHaptics.light()
-                        onStar(clip)
+                        withAnimation(Self.starAnimation) {
+                            clipStore.star(clip.id)
+                        }
                     },
                     onDelete: { pendingDelete = ClipDeleteConfirmation(clipID: clip.id) }
                 )
-                .matchedGeometryEffect(id: clip.id, in: rows)
                 .id(clip.id)
             }
         }

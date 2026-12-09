@@ -77,15 +77,10 @@ struct ScratchView: View {
                     )
                 } drawer: {
                     ClipsDrawer(
-                        starredClips: clipStore.starredClips,
-                        unstarredClips: clipStore.unstarredClips,
+                        clipStore: clipStore,
                         revealedClipID: revealedClipID,
                         onNewClip: { openEditor(ClipEditorItem(clip: clipStore.draft(), isNew: true)) },
-                        onOpen: { openEditor(ClipEditorItem(clip: $0, isNew: false)) },
-                        onStar: { clip in withAnimation { clipStore.star(clip.id) } },
-                        onUnstar: { clip in withAnimation { clipStore.unstar(clip.id) } },
-                        onDelete: { clip in withAnimation { clipStore.delete(clip.id) } },
-                        onMoveStarred: clipStore.moveStarredClip
+                        onOpen: { openEditor(ClipEditorItem(clip: $0, isNew: false)) }
                     )
                 }
                 .toolbar {
