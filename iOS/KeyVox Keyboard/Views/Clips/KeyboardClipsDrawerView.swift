@@ -26,6 +26,8 @@ final class KeyboardClipsDrawerView: UIView {
         let startY: CGFloat
         /// Where the clip would land if it were let go now.
         var destination: Int
+        /// Where the finger touched down, down the drawer.
+        let startFingerY: CGFloat
         /// Where the finger is, down the drawer.
         var fingerY: CGFloat
     }

@@ -75,7 +75,7 @@ extension KeyboardClipsDrawerView {
     }
 
     private func beginLift(at index: Int, y: CGFloat, fingerY: CGFloat) {
-        lift = Lift(index: index, startY: y, destination: index, fingerY: fingerY)
+        lift = Lift(index: index, startY: y, destination: index, startFingerY: fingerY, fingerY: fingerY)
         scrollView.isScrollEnabled = false
         liftAutoscroll.start()
         let tile = clipTiles[index]
@@ -128,12 +128,15 @@ extension KeyboardClipsDrawerView {
         }
     }
 
-    /// Scrolls the list for a frame `duration` long while the lifted clip, dragged toward the top or
-    /// bottom, is held past what shows whole there, and keeps the clip under the finger.
+    /// Scrolls the list for a frame `duration` long while the lifted clip is held past what shows
+    /// whole at the top with the finger above where it touched down, or at the bottom with the
+    /// finger below it, and keeps the clip under the finger.
     func scrollLift(by duration: TimeInterval) {
         guard let lift, grownTile == nil else { return }
         let tile = clipTiles[lift.index]
-        let drag = lift.fingerY + scrollView.contentOffset.y - lift.startY
+        // Which way the finger has gone from where it touched down in the drawer, however far the
+        // list has scrolled since: a clip taken up and brought back down scrolls the list down.
+        let drag = lift.fingerY - lift.startFingerY
         let whole = wholeRange
         let top = tile.center.y - tile.bounds.height / 2
         let bottom = tile.center.y + tile.bounds.height / 2
