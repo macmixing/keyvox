@@ -2,11 +2,11 @@ import UIKit
 
 /// Opening and closing the Clips drawer, which lies beneath the keys: the keys turn away in a
 /// wave to show it (`KeyboardKeyGridView+DrawerFlip`), the drawer showing where the wave has
-/// passed (`KeyboardDrawerWaveReveal`), and turn back over it when it closes. The wave starts on
-/// the side of the toolbar the Clips button is on, by the rule the microphone goes by
-/// (`KeyboardToolbarLayout.isInRightHalf`): from the left for a button in the left half, so
-/// closing ends on the right, and from the right for one in the right half, so closing ends on
-/// the left.
+/// passed (`KeyboardDrawerWaveReveal`), and turn back over it when it closes. The opening wave
+/// starts on the side of the toolbar the Clips button is on, by the rule the microphone goes by
+/// (`KeyboardToolbarLayout.isInRightHalf`), and the closing wave runs the opposite way, back to
+/// that side: a button in the left half opens left to right and closes right to left, and one in
+/// the right half opens right to left and closes left to right.
 extension KeyboardRootView {
     /// Shows the drawer as `isOpen` says. The keys flip (`flipsKeys`) while the keyboard is on
     /// screen and keeps its keys' layout; otherwise the drawer and the keys change places at once.
@@ -14,7 +14,7 @@ extension KeyboardRootView {
         guard isOpen != isClipsDrawerOpen else { return }
         isClipsDrawerOpen = isOpen
         let animated = flipsKeys && window != nil
-        let direction = clipsDrawerWaveDirection
+        let direction = clipsDrawerWaveDirection(opens: isOpen)
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
 
         if isOpen {
@@ -67,11 +67,10 @@ extension KeyboardRootView {
         applyClipsDrawer(isOpen: false, flipsKeys: false)
     }
 
-    /// Which way the wave runs: away from the half of the toolbar the Clips button is in.
-    private var clipsDrawerWaveDirection: KeyboardKeyFlipWave.Direction {
-        guard let space = toolbarLayout.startSpaces[.clips], KeyboardToolbarLayout.isInRightHalf(space: space) else {
-            return .leftToRight
-        }
-        return .rightToLeft
+    /// Which way the wave runs: away from the half of the toolbar the Clips button is in as the
+    /// drawer opens (`opens`), and back toward it as the drawer closes.
+    private func clipsDrawerWaveDirection(opens: Bool) -> KeyboardKeyFlipWave.Direction {
+        let isButtonInRightHalf = toolbarLayout.startSpaces[.clips].map(KeyboardToolbarLayout.isInRightHalf(space:)) ?? false
+        return isButtonInRightHalf == opens ? .rightToLeft : .leftToRight
     }
 }

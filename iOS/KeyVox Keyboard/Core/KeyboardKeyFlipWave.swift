@@ -11,7 +11,7 @@ import Foundation
 /// or joining under two fingers sends a wave through each half the way that half's finger was
 /// dragged (`Sweep`), and the keys turn over the same way. A drawer that opens beneath the keys
 /// sends one wave that turns them away, side over side, and closing it sends another, going the
-/// same way, that turns them back.
+/// opposite way, that turns them back.
 nonisolated enum KeyboardKeyFlipWave {
     /// Which way the wave crosses the keys.
     enum Direction {

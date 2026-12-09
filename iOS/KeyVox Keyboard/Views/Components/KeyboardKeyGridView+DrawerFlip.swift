@@ -2,9 +2,9 @@ import UIKit
 
 /// The keys turning away to show a drawer that lies beneath them, and turning back over it, shown
 /// by the key flip (`KeyboardKeyFlipTransition`): a wave crosses the keys and each turns edge-on
-/// about its upright middle, as a door on its hinge, and the wave that brings them back runs the
-/// same way. A turn that starts while another still plays carries on from how the keys look at
-/// that moment. With Reduce Motion the keys fade.
+/// about its upright middle, as a door on its hinge, and another wave brings them back, each going
+/// the way its caller says. A turn that starts while another still plays carries on from how the
+/// keys look at that moment. With Reduce Motion the keys fade.
 extension KeyboardKeyGridView {
     /// Turns the keys away in a wave going `direction`, and calls `onEnd` once they are out of
     /// sight, or at once when `animated` is false or the keys are not on screen. The keys take no
