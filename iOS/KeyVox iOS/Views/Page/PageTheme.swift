@@ -7,7 +7,7 @@ enum PageTheme: String, CaseIterable, Identifiable {
     case paper
     case sepia
 
-    static let `default`: PageTheme = .keyVox
+    static let `default`: PageTheme = .sepia
 
     var id: String { rawValue }
 
