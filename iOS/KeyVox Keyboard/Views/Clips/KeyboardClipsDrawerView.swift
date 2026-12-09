@@ -58,6 +58,8 @@ final class KeyboardClipsDrawerView: UIView {
     var lift: Lift?
     private let fadeView = UIView()
     private let fadeMask = CAGradientLayer()
+    /// The edges the list fades out at, or nil until it is laid out for what it now shows.
+    private var fadedEdges: (above: Bool, below: Bool)?
     private let emptyLabel = UILabel()
 
     var layout: KeyboardClipsDrawerLayout {
@@ -120,6 +122,8 @@ final class KeyboardClipsDrawerView: UIView {
         clipTiles = []
         scratchTile = nil
         emptyLabel.isHidden = true
+        fadedEdges = nil
+        fadeMask.removeAnimation(forKey: Self.fadeAnimationKey)
     }
 
     override func layoutSubviews() {
@@ -179,7 +183,7 @@ final class KeyboardClipsDrawerView: UIView {
         // Takes touches between the tiles too, so a drag from there scrolls the list.
         backgroundColor = KeyboardStyle.touchableClearColor
 
-        fadeMask.colors = [UIColor.black.cgColor, UIColor.black.cgColor]
+        fadeMask.colors = Array(repeating: UIColor.black.cgColor, count: 4)
         fadeView.layer.mask = fadeMask
         addSubview(fadeView)
 
@@ -202,22 +206,38 @@ final class KeyboardClipsDrawerView: UIView {
         scrollView.addSubview(emptyLabel)
     }
 
+    private static let fadeAnimationKey = "KeyboardClipsDrawerFade"
+
     /// Fades the list out toward an edge that more of it continues past, and shows it whole at an
-    /// edge it ends at.
+    /// edge it ends at. The fade at an edge eases in as the list scrolls away from that edge and
+    /// out as it reaches it; a list that was just shown has its fades from the start.
     private func updateFade() {
         let fade = bounds.height > 0 ? KeyboardClipsDrawerLayout.fadeLength / bounds.height : 0
-        let continuesAbove = scrollView.contentOffset.y > 0.5
-        let continuesBelow = scrollView.contentOffset.y < scrollView.contentSize.height - bounds.height - 0.5
+        let edges = (
+            above: scrollView.contentOffset.y > 0.5,
+            below: scrollView.contentOffset.y < scrollView.contentSize.height - bounds.height - 0.5
+        )
+        let colors = [
+            edges.above ? UIColor.clear : UIColor.black,
+            UIColor.black,
+            UIColor.black,
+            edges.below ? UIColor.clear : UIColor.black,
+        ].map(\.cgColor)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         fadeMask.frame = bounds.insetBy(dx: -max(layout.sideRoom, 0), dy: 0)
         fadeMask.locations = [0, NSNumber(value: fade), NSNumber(value: 1 - fade), 1]
-        fadeMask.colors = [
-            continuesAbove ? UIColor.clear : UIColor.black,
-            UIColor.black,
-            UIColor.black,
-            continuesBelow ? UIColor.clear : UIColor.black,
-        ].map(\.cgColor)
+        if let fadedEdges, fadedEdges != edges {
+            let change = CABasicAnimation(keyPath: "colors")
+            // From how the fades look now, so a change that comes while another plays carries on.
+            change.fromValue = fadeMask.presentation()?.colors ?? fadeMask.colors
+            change.toValue = colors
+            change.duration = KeyboardClipsDrawerLayout.fadeDuration
+            change.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            fadeMask.add(change, forKey: Self.fadeAnimationKey)
+        }
+        fadedEdges = edges
+        fadeMask.colors = colors
         CATransaction.commit()
     }
 }

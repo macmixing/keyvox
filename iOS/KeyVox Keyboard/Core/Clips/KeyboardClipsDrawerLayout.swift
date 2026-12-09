@@ -8,6 +8,9 @@ struct KeyboardClipsDrawerLayout: Equatable {
     static let edgeInset: CGFloat = 2
     /// How far from an edge the list fades out where more of it continues past that edge.
     static let fadeLength: CGFloat = 28
+    /// How long that fade takes to come in as the list scrolls away from an edge, and to go as
+    /// the list reaches it.
+    static let fadeDuration: CFTimeInterval = 0.15
 
     let width: CGFloat
     let tileHeight: CGFloat
