@@ -334,6 +334,7 @@ struct AppRootView: View {
         .environmentObject(AppServiceRegistry.shared.localRewriteModelManager)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
         .environmentObject(AppServiceRegistry.shared.pageLookStore)
+        .environmentObject(AppServiceRegistry.shared.scratchStore)
         .environmentObject(AppServiceRegistry.shared.onboardingStore)
         .environmentObject(AppServiceRegistry.shared.dictationShortcutSetupIntroController)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)

@@ -50,6 +50,7 @@ The current default runtime flow is:
 - **`../Packages/KeyVoxModels/`**: shared Whisper Base artifact identity and streaming model-file checksum verification used by the app-owned installer.
 - **`../Packages/KeyVoxState/`**: shared observable-state boundary that preserves Combine behavior on Apple platforms.
 - **`../Packages/KeyVoxPromotions/`**: campaign manifest loading, eligibility, selection, persistence, and published campaign state.
+- **`../Packages/KeyVoxClips/`**: UI-independent KeyVox Clips rules: the clip model, its 12 shapes and 8 colors, the starred-clip order, keyboard rotation, automatic shape and color assignment for a new clip, and the starred-clips snapshot format, with package tests.
 - **`../Packages/KeyVoxVoiceActivity/`**: shared Silero model, VAD protocol/configuration, actor-isolated detector, live detector for the live meter, and speech-runtime bridge.
 - **`../Packages/KeyVoxPredictiveKeyboard/`**: UI-independent typing prediction and correction for each bundled typing language, built on a bundled AOSP LatinIME native target with KeyVox ranking: the shared `PredictiveTypingSession`, `PredictionComputer`, noisy-channel and missing-space correction, completions, next-word and sentence-opener suggestions, swipe typing (the bundled swipe model's inference, the lexicon-constrained word search over the bundled dictionary and the user's own words, and the tap-versus-swipe gate), personal vocabulary, typing memory and its file, held-key characters and popup layout, smart quotes, bundled language data, and package tests; its `KeyVoxTypingLanguageCatalog` product lists the bundled typing languages and the letter layouts each offers without loading them, for hosts that do not type, such as the containing app; its `KeyVoxTypingSimulation` product types planned taps through the typing session on the KeyVox letter page's key frames, for `Tools/KeyVoxTypingHarness` and the package's typing regression check (`Tests/KeyVoxPredictiveKeyboardTests/Fixtures/typing_regression`).
 - **`../Packages/KeyVoxEmoji/`**: UI-independent emoji catalog in the system emoji keyboard's categories and order, emoji search, Frequently Used ranking, suggestion-bar emoji by word, two-person skin tones, bundled emoji data, and package tests.
@@ -173,6 +174,11 @@ iOS/
 │   │   │   ├── OnboardingSetupState.swift
 │   │   │   ├── OnboardingStore.swift
 │   │   │   └── RuntimeFlags.swift
+│   │   ├── PageStorage/
+│   │   │   ├── ClipStore.swift
+│   │   │   ├── PagePersistence.swift
+│   │   │   ├── PagePersistentHistory.swift
+│   │   │   └── ScratchStore.swift
 │   │   ├── Presentation/
 │   │   │   ├── AppActionButtonPresence.swift
 │   │   │   ├── AppDevice.swift
@@ -390,6 +396,7 @@ iOS/
 │   ├── Views/
 │   │   ├── AppRootView.swift
 │   │   ├── ContainingAppTab.swift
+│   │   ├── MainTabDeletionConfirmation.swift
 │   │   ├── MainTabView.swift
 │   │   ├── ReturnToHostAdaptiveLayout.swift
 │   │   ├── ReturnToHostLayoutMetrics.swift
@@ -425,6 +432,21 @@ iOS/
 │   │   ├── StyleTabView+KeyVoxVibes.swift
 │   │   ├── StyleTabView.swift
 │   │   ├── ThirdPartyNoticesView.swift
+│   │   ├── Clips/
+│   │   │   ├── ClipColorAppearance.swift
+│   │   │   ├── ClipColorPicker.swift
+│   │   │   ├── ClipDeleteConfirmation.swift
+│   │   │   ├── ClipEditorItem.swift
+│   │   │   ├── ClipEditorView.swift
+│   │   │   ├── ClipLookPickers.swift
+│   │   │   ├── ClipPickerSelectionStyle.swift
+│   │   │   ├── ClipShapeIcon.swift
+│   │   │   ├── ClipShapePicker.swift
+│   │   │   ├── ClipsCopy.swift
+│   │   │   ├── ClipsDrawer.swift
+│   │   │   ├── ClipsDrawerRow.swift
+│   │   │   ├── ClipsDrawerStarredList.swift
+│   │   │   └── ClipsDrawerSwipeToDelete.swift
 │   │   ├── Components/
 │   │   │   ├── App/
 │   │   │   │   ├── AppActionButton.swift
@@ -450,6 +472,7 @@ iOS/
 │   │   │   ├── AppUpdatePrompt.swift
 │   │   │   ├── AutoFocusTextField.swift
 │   │   │   ├── DeletionConfirmation.swift
+│   │   │   ├── DeletionConfirmationItem.swift
 │   │   │   ├── DownloadConfirmation.swift
 │   │   │   ├── HuggingWidthLayout.swift
 │   │   │   ├── InlineWarningRow.swift
@@ -566,6 +589,7 @@ iOS/
 │   │   │   ├── KeyboardToolbarRemoveButton.swift
 │   │   │   ├── KeyboardToolbarRestingGuide.swift
 │   │   │   ├── KeyboardToolbarRowGeometry.swift
+│   │   │   ├── KeyboardToolbarResetConfirmation.swift
 │   │   │   └── KeyboardToolbarScreen.swift
 │   │   ├── LanguageList/
 │   │   │   ├── LanguageListOption.swift
@@ -591,6 +615,7 @@ iOS/
 │   │   │       └── OnboardingKeyboardTourScreen.swift
 │   │   ├── Page/
 │   │   │   ├── PageCopy.swift
+│   │   │   ├── PageDrawerPlacement.swift
 │   │   │   ├── PageFont.swift
 │   │   │   ├── PageLayout.swift
 │   │   │   ├── PageLineSpacing.swift
@@ -600,15 +625,23 @@ iOS/
 │   │   │   ├── PageLookPanelBackgroundView.swift
 │   │   │   ├── PageLookPanelEdge.swift
 │   │   │   ├── PageLookPanelHostingController.swift
-│   │   │   ├── PageLookPanelPresenter.swift
+│   │   │   ├── PageLookPanelPlacement.swift
 │   │   │   ├── PageLookPanelTransition.swift
 │   │   │   ├── PageLookTile.swift
+│   │   │   ├── PagePanelOverlayView.swift
+│   │   │   ├── PagePanelPresentationController.swift
+│   │   │   ├── PagePanelPresenter.swift
+│   │   │   ├── PageTextCount.swift
+│   │   │   ├── PageTextEditor.swift
 │   │   │   ├── PageTextSize.swift
 │   │   │   ├── PageTextSizeRow.swift
 │   │   │   ├── PageTheme.swift
 │   │   │   ├── PageThemeRow.swift
 │   │   │   ├── PageToolbar.swift
+│   │   │   ├── PageToolbarBarItem.swift
 │   │   │   ├── PageToolbarButton.swift
+│   │   │   ├── PageToolbarIconTint.swift
+│   │   │   ├── PageToolbarIconTintMarker.swift
 │   │   │   └── PageToolbarLeadingContent.swift
 │   │   ├── SpeakAnywhereSetup/
 │   │   │   ├── SpeakAnywhereSetupBrowsingView.swift
@@ -618,6 +651,13 @@ iOS/
 │   │   │   ├── SpeakAnywhereSetupPageView.swift
 │   │   │   ├── SpeakAnywhereSetupPresenceModifier.swift
 │   │   │   └── SpeakAnywhereTryItView.swift
+│   │   ├── Scratch/
+│   │   │   ├── ScratchClearConfirmation.swift
+│   │   │   ├── ScratchCopy.swift
+│   │   │   ├── ScratchCountStrip.swift
+│   │   │   ├── ScratchHomeButton.swift
+│   │   │   ├── ScratchPage.swift
+│   │   │   └── ScratchView.swift
 │   │   ├── SpeakReader/
 │   │   │   ├── SpeakReaderCopy.swift
 │   │   │   ├── SpeakReaderCopyButton.swift
@@ -632,6 +672,7 @@ iOS/
 │   │       ├── SpeakVoicePreviewButton.swift
 │   │       ├── SpeakVoicesAddSection.swift
 │   │       ├── SpeakVoicesCopy.swift
+│   │       ├── SpeakVoicesDeletionConfirmation.swift
 │   │       ├── SpeakVoicesEngineCard.swift
 │   │       ├── SpeakVoicesInstalledSection.swift
 │   │       ├── SpeakVoicesScreen.swift
@@ -1420,11 +1461,18 @@ Packages/
 - `KeyVox iOS/App/Routing/AppLaunchRouteStore.swift`
   - Small launch-scoped routing owner for early cold-start URL presentation and later route consumption.
 - `KeyVox iOS/App/Routing/KeyVoxURLRoute.swift`
-  - Typed app route surface for cold-start recording, copied-text playback, the Speak Anywhere run the app finishes (`keyvoxios://tts/speak-anywhere`), keyboard-originated KeyVox Speak setup, locked KeyVox Vibes launches, Vibes trial-start launches, and keyboard-originated missing-model recovery.
+  - Typed app route surface for cold-start recording, copied-text playback, the Speak Anywhere run the app finishes (`keyvoxios://tts/speak-anywhere`), keyboard-originated KeyVox Speak setup, locked KeyVox Vibes launches, Vibes trial-start launches, keyboard-originated missing-model recovery, and `keyvoxios://scratch`.
 - `KeyVox iOS/App/Routing/KeyVoxURLRouter.swift`
   - App-owned URL parsing and route dispatch owner for record, TTS, KeyVox Speak setup, locked Vibes, Vibes trial-start, model recovery, and return-to-host flows.
   - Answers `keyvoxios://tts/setup` with the same KeyVox Speak help presentation the Home screen uses, chosen from whether Speak assets are installed.
   - Starts Speak for the copied-text route and for the Speak Anywhere route the same way, telling `AudioModeCoordinator` which one asked.
+  - Routes `keyvoxios://scratch` through `AppTabRouter.openScratch()`, the same entry point as the leading Home toolbar button.
+- `KeyVox iOS/App/PageStorage/`
+  - `PagePersistence.swift` opens the primary `KeyVoxPages.sqlite` store in the App Group. It configures persistent history, remote-change notifications, and the object-trump merge policy, and loads the model once for every store that opens it, so each record class belongs to one entity description.
+  - `PagePersistentHistory.swift` merges remote transactions when the view context is clean and purges history older than 30 days on store open.
+  - `ScratchStore.swift` loads the newest Scratch record, saves each edit, and reloads after a remote merge.
+  - `ClipStore.swift` loads every clip, newest first, and creates, edits, deletes, stars, unstars, and reorders clips, saving each change and reloading after a remote merge. A new clip takes its shape and color from `ClipLookAssigner`, a clip that is not stored yet is created only once it has text, and starring, unstarring, deleting, and reordering go through `StarredClipOrder`, whose order is saved as each starred clip's starred position.
+  - `Resources/KeyVoxPages.xcdatamodeld` defines Scratch text and its modification date (`ScratchRecord`) plus the Clip UUID, text, shape and color raw values, creation and modification dates, and optional starred position (`ClipRecord`).
 - `KeyVox iOS/App/Promotions/IOSPromotionScreen.swift`
   - The app screens a promotion's button can open, by the names campaigns use: Keyboard settings, Keyboard settings at the Classic Theme or Compact Keys setting, Keyboard languages, Keyboard toolbar, and the iPhone Settings app.
 - `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`
@@ -1433,7 +1481,7 @@ Packages/
   - The facts campaigns can show while, read from `AppSettingsStore` and `AppHingePresence`: the keyboard types in one language, uses its default theme, or has Compact Keys off, and the device has a hinge; publishes them whenever the settings or the hinge state change.
 - `KeyVox iOS/App/Composition/AppServiceRegistry.swift`
   - Main composition root.
-  - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
+  - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the Scratch page store (`ScratchStore`), the clip store (`ClipStore`), the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
   - Applies the persisted Whisper language when the service is created and keeps later device-local language changes synchronized with `WhisperService`.
   - Creates one health-routed linguistic analyzer from containing-app resources and injects it into Whisper continuation analysis, `TranscriptionPostProcessor`, the local Vibes transformer, and `PocketTTSEngine`.
   - Creates the iOS `PromotionCenter` with the current app version, iOS audience, the screens in `IOSPromotionScreen`, the facts from `IOSPromotionFact`, the debug options for used promotions, App Group defaults, and runtime-selected bundled or remote manifest source, and updates the facts whenever the settings or the hinge state change.
@@ -2046,12 +2094,13 @@ Packages/
   - Gives each tab root its title, the Home-only `AppToolbarContent`, and the edge-swipe tab navigation areas, and owns unlock-sheet presentation surfaces for KeyVox Speak and KeyVox Vibes monetization flows.
   - Owns the Settings stack path, clearing it when the selected tab leaves Settings and replacing it with the pages an `AppTabRouter` Settings request asks for, and paints the app background behind that stack so pages sliding with rounded corners never show black corners.
   - Owns the app-shell download confirmation overlay for Home and Settings model downloads so tab bar and toolbar controls are covered while confirmation is active.
-  - Performs confirmed Settings deletions, including the learned-words reset through `KeyboardTypingMemoryReset`, for every language or the one picked.
+  - Owns the app-shell deletion overlay for its `MainTabDeletionConfirmation` items. It deletes dictation models or Vibes AI and resets learned words through `KeyboardTypingMemoryReset`.
 - `KeyVox iOS/Views/ContainingAppTab.swift`
   - Source of truth for app-tab ordering, titles, and previous/next navigation.
   - `AppTabRouter` also opens the Settings tab at a page stack through `openSettings(path:)`, which `MainTabView` applies to the Settings navigation path.
+  - `AppTabRouter` owns whether Scratch is presented (`isScratchPresented`), which Home's full-screen Scratch cover follows, and `openScratch()`, which selects Home and presents Scratch for Home's Scratch button and the `keyvoxios://scratch` route.
 - `KeyVox iOS/Views/HomeTabView/`
-  - Filesystem-grouped Home feature surface.
+  - Filesystem-grouped Home feature surface. `HomeTabView` presents Scratch as a full-screen cover through `AppTabRouter`.
   - `HomeTabView.swift` owns the weekly stats card, promotion carousel placement, last transcription card, Home-level state, and debug-only diagnostics; it gives the carousel its height through a `ScrollBottomHold`, so Home stays still at the bottom while the carousel gets shorter.
   - `IOSPromotionCarousel.swift` shows `PromotionCenter.campaigns` one card at a time with page dots that jump to a card, opening on `PromotionCenter.currentCampaign`; a sliding card travels past the screen margin to its edge, each card keeps its own height and the carousel's height follows the cards as they move, measured from its scroll position: a card over the page dots sets it, and a taller card beside them raises it as it nears them and lowers it as it leaves, so no card is cut off and none reaches the dots; the page dots follow the card that fills the carousel, given a height binding it reports its height there and shows the height it is given, and the shown card is kept when campaigns are added or removed, the neighbor gliding into place and the height easing when a card is closed. It shows a single campaign as a plain card.
   - `IOSPromotionCloseAnimation.swift` holds how a closed card leaves and the carousel then settles, shared by the card and the carousel.
@@ -2099,15 +2148,28 @@ Packages/
   - `SpeakVoicesAddSection.swift` owns the voices that are not installed: each with its preview button, download size and download button, a progress ring and percentage while it downloads, or its error and a repair button after a failed install; the buttons are disabled while another install runs.
   - `SpeakVoicesSectionHeading.swift` owns a section heading with its optional trailing button; `SpeakVoicePreviewButton.swift` owns the play and pause button for a voice's bundled sample; `SpeakVoiceDownloadRing.swift` owns the progress ring; `SpeakInstallProgressText.swift` formats an install's percentage; `SpeakVoicesCopy.swift` owns the screen's wording.
 - `KeyVox iOS/Views/Page/`
-  - The shared full-screen page layer (theme, typography, layout, navigation toolbar, and look panel) reused by full-screen text pages such as the Speak reader.
-  - `PageToolbar.swift` is the shared page navigation toolbar (`pageToolbar`), in the shortcut guide's pattern: an inline bar with no title and no background, always placing Reading Options first on the leading side (opening the look panel beside the on-screen frame the button reports, wherever the system drew it, and across the row or column the system laid the buttons in, read from Reading Options's frame and the first caller-supplied leading item's frame so the panel covers none of them) followed by the caller's leading items, and Close alone on the trailing side.
-  - `PageToolbarButton.swift` is the shared toolbar button in the system's own toolbar button style (required so iPhone Duo moves buttons into the status strip rather than keeping them in a top bar), reading its tint (`pageToolbarTint`) from the environment and optionally reporting its icon's on-screen frame (`onFrameChange`, used by Reading Options).
-  - `PageToolbarLeadingContent.swift` defines `PageToolbarItem` (hiding the system's shared item background on iOS 26+), `PageToolbarLeadingContent`, and `@PageToolbarLeadingBuilder`, which emits each caller-supplied leading item in its own top-bar leading `ToolbarItem` and observes the first item's on-screen frame directly with `onGeometryChange`.
-  - `PageLayout.swift` holds shared page measurements: a text column 29 text sizes wide and never wider than `AppTheme.readableContentWidth`, page margins of 24 points under 600 points of width and 32 from there, edge fade length, and look panel width and corner radius.
+  - The shared full-screen page layer (theme, typography, layout, navigation toolbar, look panel, and text editor) reused by Scratch, the clip editor, and the Speak reader.
+  - `PageToolbar.swift` is the shared page navigation toolbar (`pageToolbar`), in the shortcut guide's pattern: an inline bar with no title and no background, always placing Reading Options first on the leading side (opening the look panel (`PagePanelPresenter`) beside the on-screen frame the button reports, wherever the system drew it, and across the row or column the system laid the buttons in, read from whether Reading Options sits beside the page's content or above it so the panel covers none of them) followed by the caller's leading items, and Close alone on the trailing side. A second form also takes a drawer, opened by the first caller-supplied leading item and presented by `PagePanelPresenter`; it grows out of that item, wherever the system drew it (`PageToolbarBarItem`), takes all the room `PageDrawerPlacement` gives it beside the toolbar's buttons, for which Reading Options's frame stands, and says when it has closed (`onDrawerDismissed`).
+  - `PageToolbarButton.swift` is the shared toolbar button in the system's own toolbar button style (required so iPhone Duo moves buttons into the status strip rather than keeping them in a top bar), drawn with an SF Symbol or a template image from the app's asset catalog, reading its tint (`pageToolbarTint`) from the environment. It is titled with its accessibility label so the system's More menu can list it when the toolbar has no room for it, and a titled button's tint (`PageToolbarIconTint.swift`) is the page's color in the toolbar, whose navigation stack `PageToolbarIconTintMarker.swift` marks, and the menu's text color in the More menu, which the system lays on the window outside that stack; the one button that reports its icon's on-screen frame (`onFrameChange`, used by Reading Options) keeps its icon alone, because the system draws a titled button itself and the SwiftUI label's frame no longer says where it is.
+  - `PageToolbarBarItem.swift` finds the bar button the system made for one of the toolbar's leading items, by its place after Reading Options, from the page's own navigation item; its frame says where the system drew that item, which the page cannot measure for a titled button the system draws itself.
+  - `PageToolbarLeadingContent.swift` defines `PageToolbarItem` (hiding the system's shared item background on iOS 26+), `PageToolbarLeadingContent`, and `@PageToolbarLeadingBuilder`, which emits each caller-supplied leading item in its own top-bar leading `ToolbarItem`.
+  - `PageLayout.swift` holds shared page measurements: a text column 29 text sizes wide and never wider than `AppTheme.readableContentWidth`, page margins of 24 points under 600 points of width and 32 from there, edge fade length, look panel width and corner radius, the look panel's gap from Reading Options (`lookPanelGap`), and the margin the panels keep from the screen's edges, the buttons, and the keyboard (`panelMargin`).
   - `PageTextSize.swift`, `PageTheme.swift`, `PageFont.swift`, and `PageLineSpacing.swift` are the presets: five text sizes (18 to 30 points), four themes (a page color and its text color each), three typefaces (the app's own, the system serif, and the system font, each at an exact size that does not follow the system text size), and three line spacings, each a line height multiple per typeface that is reached by adding space to the typeface's own line height.
-  - `PageLookPanelPresenter.swift` presents the look panel as a popover with no arrow on every device: the system places it as it places a popover with an arrow, on the sides the button axis allows, and the presenter hides the heavier shadow the system draws in the popover view and runs the panel's own opening and closing in place of the system's, a tap outside included. `PageLookPanelHostingController.swift` hosts the panel and says when the system has placed it, before it is first drawn, which is when the opening starts. `PageLookPanelTransition.swift` is that opening and closing: the panel grows out of the point of the popover nearest the button and fades in as it grows, and shrinks back into it, on a spring. `PageLookPanelBackgroundView.swift` is what the system draws behind the panel: no arrow, the panel's soft shadow, and the thin dark line around its edge. `PageLookPanelEdge.swift` (`pageLookPanelEdge`) rounds the panel's corners and draws the light along its top and bottom edges.
-  - `PageLookPanel.swift` lays out the look panel's four rows on the app's dark card color, inside that edge; `PageTextSizeRow.swift` steps the text size between dots, `PageThemeRow.swift` shows a swatch per theme, and `PageLookOptionRow.swift` picks the font and the line spacing from tiles styled by `PageLookTile.swift`, the line spacing ones drawn by `PageLineSpacingIcon.swift`.
+  - `PagePanelPresenter.swift` shows a page's panels, the look panel and the Clips drawer, from the page's content, and says when a panel has closed and is gone. The look panel's layer goes on the window above the page, so the keyboard stays up beside it and a touch outside it reaches none of the page's gestures; the drawer is presented by `PagePanelPresentationController.swift`, so the keyboard is put away while it is open. `PagePanelOverlayView.swift` is the layer each panel is laid on: it covers the screen and sets the panel where its placement puts it, never past `PageLayout.panelMargin` above the keyboard, over `PageLookPanelBackgroundView`, closing it on a touch outside it (any touch for the look panel, as a popover closes, and a tap for the drawer) or the VoiceOver escape gesture. `PageLookPanelHostingController.swift` hosts a panel and says when a presented panel is about to appear, before it is first drawn, which is when the drawer's opening starts; the look panel's starts as soon as its layer is on the window. A presented panel takes the status bar style of the page it is presented from. `PageLookPanelTransition.swift` is that opening and closing: the panel grows out of its point nearest the button that opens it, Reading Options for the look panel and the drawer's button for the drawer, and fades in as it grows, and shrinks back into it, on a spring. `PageLookPanelBackgroundView.swift` draws a panel's soft shadow and the thin dark line around its edge. `PageLookPanelEdge.swift` (`pageLookPanelEdge`) rounds the look panel's corners and draws the light along its top and bottom edges.
+  - `PageLookPanelPlacement.swift` puts the look panel across the toolbar's buttons from Reading Options, `PageLayout.lookPanelGap` clear of it: under a row of buttons and to the side of a column of them, its middle as near the button's middle as the screen allows, `PageLayout.panelMargin` in from the screen's edges and above the keyboard while it is up. `PageDrawerPlacement.swift` gives the drawer all the room on the far side of the toolbar's buttons, `PageLayout.panelMargin` in from the screen's edges and from the buttons: under a row of buttons, from just under them to the bottom of the screen; beside a column of them, from the top of the screen to the bottom, ending before the strip the system keeps for that column and the status items, which is the window's safe area on that side.
+  - `PageLookPanel.swift` lays out the look panel's four rows on the app's dark card color, inside that edge; `PageTextSizeRow.swift` steps the text size between dots, `PageThemeRow.swift` shows a swatch per theme, and `PageLookOptionRow.swift` picks the font and the line spacing from tiles styled by `PageLookTile.swift` (the chosen tile in the app's yellow unless its row asks for another color), the line spacing ones drawn by `PageLineSpacingIcon.swift`.
   - `PageCopy.swift` holds the shared toolbar and look-panel wording.
+  - `PageTextCount.swift` counts grapheme clusters and Foundation word boundaries for editable pages.
+  - `PageTextEditor.swift` bridges the native text editor for Scratch and the clip editor: it applies the shared page look to typed and pasted text, strips formatting from paste, takes its VoiceOver name and bottom inset from its page, draws its cursor and selection in yellow, like a selection in the Speak reader, can take keyboard focus when it first appears, gives the keyboard the editor's own color scheme so it keeps it when it comes back after a panel, drawer, or sheet closes, and puts the keyboard away on a swipe down even while the text is too short to scroll.
+- `KeyVox iOS/Views/Scratch/`
+  - `ScratchView.swift` hosts the full-screen editor and presents its own Clear confirmation. Its toolbar supplies the Clips drawer button (the Clips mark) and Add after Reading Options, Add turned off while the page is empty, and the shared toolbar places Close on the trailing side. Clear sits alone in the trailing corner of a bottom toolbar, turned off while the page is empty; the bottom toolbar is hidden while the keyboard is up (`KeyboardObserver`) and shows again once it goes away. Add opens a new clip's shape and color pickers (`ClipLookPickers`) above the page's text, which slide in from the top and push the text down, and swaps the toolbar's buttons for the clip editor's Delete and Save while they are open: Save saves the page's text exactly as written as a new clip in the chosen shape and color, closes the pickers, and leaves the page blank, and Delete closes them without making a clip. It presents the Clips drawer from the drawer button and opens the clip editor from the drawer as a sheet once the drawer has closed.
+  - `ScratchPage.swift` sizes the `PageTextEditor` using `PageLayout` and puts `ScratchCountStrip.swift` along the bottom of the page, centered in the text column. The counts stay at the bottom of the screen, under the keyboard, and are hidden while the keyboard is up; the page ends above the room the system keeps clear along the bottom of the screen, so the counts move halfway down into it. Both counts come from `PageTextCount`.
+  - `ScratchHomeButton.swift` draws the template Scratch mark from the app asset catalog. `ScratchCopy.swift` holds editor, count, and button copy, and `ScratchClearConfirmation.swift` defines the card for clearing the page.
+- `KeyVox iOS/Views/Clips/`
+  - `ClipsDrawer.swift` is the Clips drawer on the app's dark card: New Clip (`AppActionButton`, primary) pinned at the top, then every clip in an `AppTintedScrollView` that scrolls under it, the starred ones first in the user's order, a divider, and the rest, newest first; with no clips it shows its empty line. It scrolls to the clip it is given (`revealedClipID`) when it opens. A clip that is starred or unstarred moves to its new place, its row in one list matched to its row in the other, and starring one plays a light haptic. A swipe on any clip shows Delete, and the drawer asks with `ClipDeleteConfirmation` before it deletes the clip.
+  - `ClipsDrawerRow.swift` is one clip: its shape in its color (`ClipShapeIcon.swift`), one line of its text, and its star; a tap on the clip opens it in the editor, a tap on the star stars or unstars it, and a swipe to the left slides it aside to show Delete (`ClipsDrawerSwipeToDelete.swift`, which also offers Delete to VoiceOver and is off while a starred clip is lifted). `ClipsDrawerStarredList.swift` holds the starred clips and moves one with a long press and a drag, the others making room and the rest of the drawer fading while it moves, with a selection haptic each time the place it would land on changes.
+  - `ClipEditorView.swift` is the clip editor, a sheet over Scratch in the page's own look (its page and text colors, typeface, text size, and line spacing): the shape (`ClipShapePicker.swift`, every `ClipShape`) and color (`ClipColorPicker.swift`, every `ClipColor`) pickers, set above the text by `ClipLookPickers.swift`, which Scratch's Add also shows, each with the chosen one drawn in `ClipPickerSelectionStyle.swift` (a white tile with a black shape on a dark page, and on a light page a slightly darker shade of the page itself with the shape in the clip's own color), in `PageLookOptionRow` tiles above a `PageTextEditor`, Delete on the leading side of the toolbar, and Close on the trailing side, which turns into a save disk (`keyvox-save-disk`) once there is something to keep: any edit to an existing clip, or text in a new one. Each change is saved as it is made, and a new clip that is empty when the editor goes away is deleted, so a blank new clip is never kept. A new clip opens with the keyboard up and an existing one without it. It presents its own Delete confirmation (`ClipDeleteConfirmation.swift`) above the editor, except for a blank new clip, which Delete closes at once. `ClipEditorItem.swift` is the clip it opens with and whether it is new.
+  - `ClipColorAppearance.swift` maps each `ClipColor` to the matching iOS system color in its dark appearance, which every Clips surface uses. `ClipsCopy.swift` holds the drawer, editor, Add button, shape, and color wording.
 - `KeyVox iOS/Views/SpeakReader/`
   - The Speak-only full-screen reader for a Speak transcript, opened from the Speak card's transcript box, built on `Views/Page/`.
   - `SpeakReaderView.swift` is the screen: a `NavigationStack` holding `SpeakReaderPage` and, under it, `SpeakReaderDock`, on the theme's page color, using `pageToolbar` with `SpeakReaderDockButton` and `SpeakReaderCopyButton` as its leading items and `PageLookPanel` as its look panel. It holds whether the look panel is open, animates the dock away and back while the page takes and returns its room, reads the look and dock visibility from `PageLookStore` in the environment, and keeps its controls in the app's dark look on every page while a light page asks only for a light navigation toolbar and dark status bar content.
@@ -2162,7 +2224,7 @@ Packages/
   - Keeps selected Vibe displayed as `None` until both Vibes access and local Vibes AI readiness are active, and exposes an install entry point when the model is missing.
 - `KeyVox iOS/Views/SettingsTabView/SettingsTabView.swift`
   - Top-level settings composition: the Dictation, Keyboard, and KeyVox Speak rows, the KeyVox Vibes AI card, then the About sections.
-  - Owns the deletion- and download-confirmation request bindings, third-party notices sheet presentation, and the single navigation destination for the Dictation, Keyboard (also opened at a section), keyboard Languages, and KeyVox Speak screens, which hides the tab bar on each; an `AppTabRouter` model-section request opens the Dictation screen with its dictation model card expanded.
+  - Receives the app-shell deletion and download request bindings from `MainTabView`. Owns the third-party notices sheet and registers navigation destinations. An `AppTabRouter` model-section request opens Dictation with its model card expanded.
 - `KeyVox iOS/Views/SettingsTabView/SettingsDestination.swift`
   - The Dictation, Keyboard, keyboard Languages, keyboard Toolbar, and KeyVox Speak screens the Settings tab pushes onto its navigation stack, including Keyboard settings opened at one of its sections.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardSettingsSection.swift`
@@ -2261,7 +2323,7 @@ Packages/
 - `KeyVox iOS/Views/SettingsTabView/SettingsTabView+About.swift`
   - Rate-and-review, GitHub support, shared Speak/Vibes restore-purchases, version footer, and third-party notices launcher extracted from the settings root view.
 - `KeyVox iOS/Views/Components/DeletionConfirmation.swift`
-  - Shared destructive confirmation component used by the settings model sections, the KeyVox Speak voices screen, the Keyboard screen's learned-words reset, and the Toolbar screen's reset, with per-case title, message, and confirm-button wording; a learned-words reset's wording names the language it resets, or all languages, when the keyboard has several.
+  - Shared destructive confirmation overlay. A screen supplies a binding to its own optional `DeletionConfirmationItem` and performs the confirmed action. The overlay dismisses the keyboard on appearance and moves accessibility focus to Cancel. `DeletionConfirmationItem.swift` defines the title, message, and confirm button contract and holds the shared Delete and Reset button titles.
 - `KeyVox iOS/Views/Components/DownloadConfirmation.swift`
   - Shared non-destructive download confirmation component used before model and voice downloads. It carries separate copy for Whisper Base, Parakeet TDT v3, KeyVox Vibes AI, the Speak engine, individual Speak voices, and combined first-use Speak engine-plus-voice setup.
 - `KeyVox iOS/Views/Components/ModelDownloaderCardView.swift`

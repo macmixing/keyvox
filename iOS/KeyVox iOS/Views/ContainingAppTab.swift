@@ -52,6 +52,7 @@ enum ContainingAppTab: Hashable {
 @MainActor
 final class AppTabRouter: ObservableObject {
     @Published var selectedTab: ContainingAppTab = .home
+    @Published var isScratchPresented = false
     @Published private(set) var settingsModelSectionExpansionRequestID: UUID?
     /// A Settings page to show, with the pages before it on the Settings navigation stack.
     @Published private(set) var settingsPathRequest: SettingsPathRequest?
@@ -61,6 +62,11 @@ final class AppTabRouter: ObservableObject {
     func selectTab(_ tab: ContainingAppTab, suppressesHaptic: Bool = false) {
         shouldSuppressNextSelectionHaptic = suppressesHaptic && tab != selectedTab
         selectedTab = tab
+    }
+
+    func openScratch() {
+        selectTab(.home, suppressesHaptic: true)
+        isScratchPresented = true
     }
 
     func openSettingsModelSection() {

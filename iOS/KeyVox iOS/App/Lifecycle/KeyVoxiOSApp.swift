@@ -35,6 +35,8 @@ struct KeyVoxApp: App {
     private let appHaptics: AppHaptics
     private let urlRouter: KeyVoxURLRouter
     private let dictionaryStore: DictionaryStore
+    private let scratchStore: ScratchStore
+    private let clipStore: ClipStore
     private let speakClipboardReader: SpeakClipboardReader
 
     init() {
@@ -68,6 +70,8 @@ struct KeyVoxApp: App {
         appHaptics = services.appHaptics
         urlRouter = services.urlRouter
         dictionaryStore = services.dictionaryStore
+        scratchStore = services.scratchStore
+        clipStore = services.clipStore
         speakClipboardReader = services.speakClipboardReader
         let segmentedControlAppearance = UISegmentedControl.appearance()
         segmentedControlAppearance.selectedSegmentTintColor = .systemIndigo
@@ -109,6 +113,8 @@ struct KeyVoxApp: App {
                 .environmentObject(modelManager)
                 .environmentObject(settingsStore)
                 .environmentObject(pageLookStore)
+                .environmentObject(scratchStore)
+                .environmentObject(clipStore)
                 .environmentObject(onboardingStore)
                 .environmentObject(dictationShortcutSetupIntroController)
                 .environmentObject(weeklyWordStatsStore)
@@ -268,7 +274,7 @@ struct KeyVoxApp: App {
 private extension KeyVoxURLRoute {
     var isFeatureSheetRoute: Bool {
         switch self {
-        case .openSpeakSetup, .openVibes, .openVibesTrialStart, .openVibesModelRecovery:
+        case .openSpeakSetup, .openScratch, .openVibes, .openVibesTrialStart, .openVibesModelRecovery:
             return true
         case .startRecording, .stopRecording, .startTTS, .startSpeakAnywhere, .openDictionary, .openSettings:
             return false

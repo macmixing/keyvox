@@ -17,6 +17,7 @@ struct HomeTabView: View {
     @EnvironmentObject private var weeklyWordStatsStore: WeeklyWordStatsStore
     @EnvironmentObject var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @EnvironmentObject private var promotionCenter: PromotionCenter
+    @EnvironmentObject private var appTabRouter: AppTabRouter
     /// Keeps Home still at the bottom while the promotion carousel gets shorter during a swipe.
     @State private var bottomHold = ScrollBottomHold()
     @State var showsTTSPreparationSlot = false
@@ -56,6 +57,10 @@ struct HomeTabView: View {
             }
             .animation(.easeInOut(duration: 0.2), value: promotionCenter.currentCampaign?.id)
         }
+        .fullScreenCover(isPresented: $appTabRouter.isScratchPresented) {
+            ScratchView { appTabRouter.isScratchPresented = false }
+        }
+        .blocksAppReviewRequest(appTabRouter.isScratchPresented)
         .onAppear {
             weeklyWordStatsStore.refreshWeeklyWordStatsIfNeeded()
             syncTTSTranscriptPresentation()
@@ -232,7 +237,10 @@ struct HomeTabView: View {
         .environmentObject(AppServiceRegistry.shared.ttsPurchaseController)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
         .environmentObject(AppServiceRegistry.shared.pageLookStore)
+        .environmentObject(AppServiceRegistry.shared.scratchStore)
+        .environmentObject(AppServiceRegistry.shared.clipStore)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)
+        .environmentObject(AppServiceRegistry.shared.appTabRouter)
         .environmentObject(AppServiceRegistry.shared.keyVoxSpeakIntroController)
         .environmentObject(AppServiceRegistry.shared.promotionCenter)
 }

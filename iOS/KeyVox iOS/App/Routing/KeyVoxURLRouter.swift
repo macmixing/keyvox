@@ -50,6 +50,8 @@ final class KeyVoxURLRouter {
             startTTS(origin: .speakAnywhereAction)
         case .openSpeakSetup:
             keyVoxSpeakIntroController.presentHelp(hasInstalledSpeakAssets: hasInstalledSpeakAssets())
+        case .openScratch:
+            appTabRouter.openScratch()
         case .openDictionary:
             appTabRouter.selectTab(.dictionary, suppressesHaptic: true)
         case .openSettings:

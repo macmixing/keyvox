@@ -28,7 +28,7 @@ enum DictionaryWordEditorMode: Identifiable {
         case .add:
             return String(localized: "Add", comment: "Button in the Dictionary word sheet that adds the typed word.")
         case .edit:
-            return String(localized: "Save", comment: "Button in the Dictionary word sheet that saves changes to an entry.")
+            return String(localized: "Save", comment: "Button that saves: the changes to an entry in the Dictionary word sheet, and a new clip in the KeyVox Clips new clip sheet.")
         }
     }
 

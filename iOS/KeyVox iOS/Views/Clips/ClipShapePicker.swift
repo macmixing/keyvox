@@ -1,0 +1,34 @@
+import KeyVoxClips
+import SwiftUI
+
+/// Picks a clip's shape from every shape, in two rows of tiles, each shape drawn in the clip's
+/// color. The chosen tile and its shape are drawn in `selectionStyle`.
+struct ClipShapePicker: View {
+    private static let rowCount = 2
+
+    @Binding var selection: ClipShape
+    let color: ClipColor
+    let selectionStyle: ClipPickerSelectionStyle
+
+    var body: some View {
+        let shapes = ClipShape.allCases
+        let perRow = (shapes.count + Self.rowCount - 1) / Self.rowCount
+        VStack(spacing: 6) {
+            ForEach(0..<Self.rowCount, id: \.self) { row in
+                PageLookOptionRow(
+                    options: Array(shapes.dropFirst(row * perRow).prefix(perRow)),
+                    selection: $selection,
+                    accessibilityLabel: ClipsCopy.name(of:),
+                    selectionColor: selectionStyle.tileColor
+                ) { shape in
+                    Image(systemName: shape.symbolName)
+                        .font(.system(size: ClipShapeIcon.symbolSize))
+                        .foregroundStyle(shape == selection ? selectionStyle.shapeColor ?? color.darkColor : color.darkColor)
+                }
+                .frame(height: ClipsDrawerRow.height)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(ClipsCopy.shape)
+    }
+}

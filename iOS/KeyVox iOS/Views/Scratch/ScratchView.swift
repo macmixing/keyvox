@@ -1,0 +1,196 @@
+import KeyVoxClips
+import SwiftUI
+
+struct ScratchView: View {
+    let onClose: () -> Void
+
+    @EnvironmentObject private var lookStore: PageLookStore
+    @EnvironmentObject private var store: ScratchStore
+    @EnvironmentObject private var clipStore: ClipStore
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var keyboardObserver = KeyboardObserver()
+    @State private var isLookPanelPresented = false
+    @State private var isClipsDrawerPresented = false
+    /// The clip the drawer scrolls to when it opens.
+    @State private var revealedClipID: UUID?
+    /// The clip to open in the editor once the drawer has closed.
+    @State private var pendingEditorItem: ClipEditorItem?
+    @State private var editorItem: ClipEditorItem?
+    @State private var pendingClear: ScratchClearConfirmation?
+    /// The clip Add is making from the page's text, while its shape and color pickers are open.
+    @State private var newClip: Clip?
+
+    var body: some View {
+        NavigationStack {
+            page
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(lookStore.theme.pageColor.ignoresSafeArea())
+                .pageToolbar(
+                    tint: lookStore.theme.textColor,
+                    isLookPanelPresented: $isLookPanelPresented,
+                    isDrawerPresented: $isClipsDrawerPresented,
+                    onDrawerDismissed: openPendingEditor,
+                    showsButtons: newClip == nil,
+                    onClose: {
+                        store.savePendingEdits()
+                        clipStore.savePendingEdits()
+                        onClose()
+                    }
+                ) {
+                    PageToolbarButton(
+                        assetImage: "keyvox-clips-mark",
+                        isHighlighted: isClipsDrawerPresented,
+                        accessibilityLabel: ClipsCopy.drawerButton
+                    ) {
+                        revealedClipID = nil
+                        isClipsDrawerPresented = true
+                    }
+
+                    PageToolbarButton(
+                        systemImage: "plus",
+                        isEnabled: !store.text.isEmpty,
+                        accessibilityLabel: ClipsCopy.addClip,
+                        action: startNewClip
+                    )
+                } lookPanel: {
+                    PageLookPanel(
+                        textSize: $lookStore.textSize,
+                        theme: $lookStore.theme,
+                        font: $lookStore.font,
+                        lineSpacing: $lookStore.lineSpacing
+                    )
+                } drawer: {
+                    ClipsDrawer(
+                        starredClips: clipStore.starredClips,
+                        unstarredClips: clipStore.unstarredClips,
+                        revealedClipID: revealedClipID,
+                        onNewClip: { openEditor(ClipEditorItem(clip: clipStore.draft(), isNew: true)) },
+                        onOpen: { openEditor(ClipEditorItem(clip: $0, isNew: false)) },
+                        onStar: { clip in withAnimation { clipStore.star(clip.id) } },
+                        onUnstar: { clip in withAnimation { clipStore.unstar(clip.id) } },
+                        onDelete: { clip in withAnimation { clipStore.delete(clip.id) } },
+                        onMoveStarred: clipStore.moveStarredClip
+                    )
+                }
+                .toolbar {
+                    if newClip != nil {
+                        // While Add is open, the toolbar holds the clip editor's Delete and Save.
+                        PageToolbarItem(placement: .topBarLeading) {
+                            PageToolbarButton(
+                                systemImage: "trash",
+                                accessibilityLabel: ClipsCopy.deleteClip,
+                                action: discardNewClip
+                            )
+                            .environment(\.pageToolbarTint, lookStore.theme.textColor)
+                        }
+
+                        PageToolbarItem(placement: .topBarTrailing) {
+                            PageToolbarButton(
+                                assetImage: "keyvox-save-disk",
+                                accessibilityLabel: ClipsCopy.save,
+                                action: saveNewClip
+                            )
+                            .environment(\.pageToolbarTint, lookStore.theme.textColor)
+                        }
+                    } else {
+                        // Clear sits in the trailing corner of the bottom toolbar, which is hidden
+                        // while the keyboard is up.
+                        ToolbarItemGroup(placement: .bottomBar) {
+                            Spacer()
+
+                            PageToolbarButton(
+                                systemImage: "trash",
+                                isEnabled: !store.text.isEmpty,
+                                accessibilityLabel: ScratchCopy.clear
+                            ) {
+                                pendingClear = ScratchClearConfirmation()
+                            }
+                            .environment(\.pageToolbarTint, lookStore.theme.textColor)
+                        }
+                    }
+                }
+                .toolbar(keyboardObserver.isKeyboardVisible || newClip != nil ? .hidden : .visible, for: .bottomBar)
+        }
+        .sheet(item: $editorItem) { item in
+            ClipEditorView(item: item) { editorItem = nil }
+        }
+        .deletionConfirmation($pendingClear) { _ in store.setText("") }
+        .tint(.yellow)
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(lookStore.theme.isLight ? .light : .dark)
+        .task {
+            store.load()
+            clipStore.load()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                store.load()
+                clipStore.load()
+            } else {
+                store.savePendingEdits()
+                clipStore.savePendingEdits()
+            }
+        }
+    }
+
+    /// Opens the shape and color pickers for a new clip made from the page's text.
+    private func startNewClip() {
+        withAnimation {
+            newClip = clipStore.draft()
+        }
+    }
+
+    /// Saves the page's text exactly as written as the new clip, in its chosen shape and color,
+    /// closes the pickers, and leaves the page blank.
+    private func saveNewClip() {
+        if var clip = newClip {
+            clip.text = store.text
+            clipStore.save(clip)
+        }
+        store.setText("")
+        withAnimation {
+            newClip = nil
+        }
+    }
+
+    /// Closes the pickers without making a clip, leaving the page as it was.
+    private func discardNewClip() {
+        withAnimation {
+            newClip = nil
+        }
+    }
+
+    /// Closes the drawer and opens the editor once it has gone.
+    private func openEditor(_ item: ClipEditorItem) {
+        pendingEditorItem = item
+        isClipsDrawerPresented = false
+    }
+
+    private func openPendingEditor() {
+        editorItem = pendingEditorItem
+        pendingEditorItem = nil
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if store.isLoaded {
+            ScratchPage(
+                text: Binding(get: { store.text }, set: { store.setText($0) }),
+                newClip: $newClip,
+                look: .init(
+                    textSize: lookStore.textSize,
+                    theme: lookStore.theme,
+                    font: lookStore.font,
+                    lineSpacing: lookStore.lineSpacing
+                ),
+                focusesOnOpen: store.text.isEmpty,
+                saveFailed: store.saveFailed
+            )
+        } else if store.loadFailed {
+            Text(ScratchCopy.loadError)
+                .foregroundStyle(lookStore.theme.textColor)
+        } else {
+            ProgressView()
+        }
+    }
+}

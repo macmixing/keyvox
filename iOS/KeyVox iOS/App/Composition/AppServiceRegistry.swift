@@ -15,6 +15,8 @@ final class AppServiceRegistry {
     let dictionaryStore: DictionaryStore
     let settingsStore: AppSettingsStore
     let pageLookStore: PageLookStore
+    let scratchStore = ScratchStore()
+    let clipStore = ClipStore()
     let onboardingStore: OnboardingStore
     let dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     let weeklyWordStatsStore: WeeklyWordStatsStore

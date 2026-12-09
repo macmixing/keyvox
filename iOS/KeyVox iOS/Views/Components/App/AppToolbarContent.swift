@@ -6,6 +6,7 @@ struct AppToolbarContent: ToolbarContent {
 
     @Environment(\.appHaptics) private var appHaptics
     @EnvironmentObject private var transcriptionManager: TranscriptionManager
+    @EnvironmentObject private var appTabRouter: AppTabRouter
     @State private var previousIsSessionEnabled: Bool?
     @State private var pendingToolbarToggleTarget: Bool?
 
@@ -15,6 +16,10 @@ struct AppToolbarContent: ToolbarContent {
 
     var body: some ToolbarContent {
         if selectedTab == .home {
+            ToolbarItem(placement: .topBarLeading) {
+                ScratchHomeButton(action: appTabRouter.openScratch)
+            }
+
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 12) {
                     LogoBarView(size: 32)

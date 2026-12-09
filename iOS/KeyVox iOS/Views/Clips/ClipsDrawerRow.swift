@@ -1,0 +1,57 @@
+import KeyVoxClips
+import SwiftUI
+
+/// One clip in the Clips drawer: its shape in its color, one line of its text, and its star. A tap
+/// on the clip opens it, a tap on the star stars or unstars it, and a swipe to the left shows
+/// Delete (`clipsDrawerSwipeToDelete`).
+struct ClipsDrawerRow: View {
+    static let height: CGFloat = 44
+    static let cornerRadius: CGFloat = 10
+    private static let starSize: CGFloat = 17
+
+    let clip: Clip
+    let isStarred: Bool
+    /// Whether the clip is held up over the list while it is dragged to a new place.
+    var isLifted = false
+    let onOpen: () -> Void
+    let onToggleStar: () -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 10) {
+                ClipShapeIcon(shape: clip.shape, color: clip.color)
+
+                Text(verbatim: clip.text)
+                    .font(.appFont(15, variant: .light))
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.leading, 10)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onOpen)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+
+            Button(action: onToggleStar) {
+                Image(systemName: isStarred ? "star.fill" : "star")
+                    .font(.system(size: Self.starSize))
+                    .foregroundStyle(isStarred ? Color.yellow : Color.white.opacity(0.35))
+                    .frame(width: Self.height, height: Self.height)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isStarred ? ClipsCopy.unstar : ClipsCopy.star)
+        }
+        .foregroundStyle(.white.opacity(0.9))
+        .frame(height: Self.height)
+        .background(
+            RoundedRectangle(cornerRadius: Self.cornerRadius)
+                .fill(isLifted ? Color.white.opacity(0.15) : AppTheme.secondaryButtonFill)
+        )
+        .clipsDrawerSwipeToDelete(isEnabled: !isLifted, onDelete: onDelete)
+        .scaleEffect(isLifted ? 1.03 : 1)
+        .shadow(color: .black.opacity(isLifted ? 0.4 : 0), radius: 12, y: 10)
+    }
+}
