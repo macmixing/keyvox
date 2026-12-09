@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A page's look panel, a popover on every device: text size, theme, font, and line spacing, each
+/// A page's look panel, opened beside Reading Options on every device: text size, theme, font, and line spacing, each
 /// a row of presets. It always wears the app's dark card look.
 struct PageLookPanel: View {
     private static let rowHeight: CGFloat = 44

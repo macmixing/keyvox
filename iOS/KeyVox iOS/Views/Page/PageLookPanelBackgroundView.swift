@@ -1,9 +1,8 @@
 import UIKit
 
-/// What the system draws behind a page's look panel. The system places the panel as it places a
-/// popover with an arrow, beside what it opens from and clear of it by the arrow's height, and
-/// this draws no arrow: only the panel's soft shadow and the thin dark line around its edge.
-final class PageLookPanelBackgroundView: UIPopoverBackgroundView {
+/// What is drawn behind a page's panel, the look panel or a drawer: its soft shadow and the thin
+/// dark line around its edge.
+final class PageLookPanelBackgroundView: UIView {
     private static let outlineWidth: CGFloat = 0.5
     /// How dark the outline is where the edge faces up or down, and where it faces sideways.
     private static let outlineOpacityRange: ClosedRange<CGFloat> = 0.12...0.36
@@ -15,8 +14,6 @@ final class PageLookPanelBackgroundView: UIPopoverBackgroundView {
 
     private let outline = CAGradientLayer()
     private let outlineShape = CAShapeLayer()
-    private var storedArrowOffset: CGFloat = 0
-    private var storedArrowDirection: UIPopoverArrowDirection = .any
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -32,32 +29,11 @@ final class PageLookPanelBackgroundView: UIPopoverBackgroundView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override var arrowOffset: CGFloat {
-        get { storedArrowOffset }
-        set { storedArrowOffset = newValue }
-    }
-
-    override var arrowDirection: UIPopoverArrowDirection {
-        get { storedArrowDirection }
-        set {
-            storedArrowDirection = newValue
-            setNeedsLayout()
-        }
-    }
-
-    override static func arrowHeight() -> CGFloat { 13 }
-
-    override static func arrowBase() -> CGFloat { 26 }
-
-    override static func contentViewInsets() -> UIEdgeInsets { .zero }
-
-    override class var wantsDefaultContentAppearance: Bool { false }
-
     override func layoutSubviews() {
         super.layoutSubviews()
 
         let cornerRadius = PageLayout.lookPanelCornerRadius
-        let panelFrame = bounds.inset(by: arrowInsets)
+        let panelFrame = bounds
 
         layer.shadowPath = UIBezierPath(roundedRect: panelFrame, cornerRadius: cornerRadius).cgPath
         layer.shadowColor = UIColor.black.cgColor
@@ -76,18 +52,6 @@ final class PageLookPanelBackgroundView: UIPopoverBackgroundView {
             cornerRadius: cornerRadius + width / 2
         ).cgPath
         setOutlineGradient(for: panelFrameInOutline, cornerRadius: cornerRadius)
-    }
-
-    /// The room the system leaves for the arrow, on the side the arrow would be on.
-    private var arrowInsets: UIEdgeInsets {
-        let height = Self.arrowHeight()
-        switch arrowDirection {
-        case .up: return UIEdgeInsets(top: height, left: 0, bottom: 0, right: 0)
-        case .down: return UIEdgeInsets(top: 0, left: 0, bottom: height, right: 0)
-        case .left: return UIEdgeInsets(top: 0, left: height, bottom: 0, right: 0)
-        case .right: return UIEdgeInsets(top: 0, left: 0, bottom: 0, right: height)
-        default: return .zero
-        }
     }
 
     /// The outline is lightest along the top and the bottom and darkens around the corners toward

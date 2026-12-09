@@ -17,35 +17,80 @@ extension View {
             PageToolbar(
                 tint: tint,
                 isLookPanelPresented: isLookPanelPresented,
+                isDrawerPresented: .constant(false),
+                onDrawerDismissed: {},
+                showsButtons: true,
                 onClose: onClose,
                 leadingItems: leadingItems(),
-                lookPanel: lookPanel()
+                lookPanel: lookPanel(),
+                drawer: EmptyView()
+            )
+        )
+    }
+
+    /// A page toolbar whose first caller-supplied leading item opens a drawer: a panel that grows
+    /// out of that item and takes all the room beside the toolbar's buttons that
+    /// `PageDrawerPlacement` gives it. `onDrawerDismissed` is called once the drawer has
+    /// closed and is gone from the screen. While `showsButtons` is false the toolbar shows none of
+    /// its buttons, for a page that shows its own in their place for a while.
+    func pageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: View, Drawer: View>(
+        tint: Color,
+        isLookPanelPresented: Binding<Bool>,
+        isDrawerPresented: Binding<Bool>,
+        onDrawerDismissed: @escaping () -> Void,
+        showsButtons: Bool = true,
+        onClose: @escaping () -> Void,
+        @PageToolbarLeadingBuilder leadingItems: () -> LeadingItems,
+        @ViewBuilder lookPanel: () -> LookPanel,
+        @ViewBuilder drawer: () -> Drawer
+    ) -> some View {
+        modifier(
+            PageToolbar(
+                tint: tint,
+                isLookPanelPresented: isLookPanelPresented,
+                isDrawerPresented: isDrawerPresented,
+                onDrawerDismissed: onDrawerDismissed,
+                showsButtons: showsButtons,
+                onClose: onClose,
+                leadingItems: leadingItems(),
+                lookPanel: lookPanel(),
+                drawer: drawer()
             )
         )
     }
 }
 
-private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: View>: ViewModifier {
+private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: View, Drawer: View>: ViewModifier {
     /// The page's text color, which the buttons are drawn in.
     let tint: Color
     @Binding var isLookPanelPresented: Bool
+    @Binding var isDrawerPresented: Bool
+    let onDrawerDismissed: () -> Void
+    let showsButtons: Bool
     let onClose: () -> Void
     let leadingItems: LeadingItems
     let lookPanel: LookPanel
+    let drawer: Drawer
 
     /// Where the system drew the Reading Options button, on screen.
     @State private var lookButtonFrame: CGRect?
-    /// Where the system drew the first caller-supplied leading item, on screen.
-    @State private var firstLeadingItemFrame: CGRect?
-    /// Where the page's content starts, on screen.
-    @State private var contentOrigin: CGPoint = .zero
+    /// Where the page's content is, on screen.
+    @State private var contentFrame: CGRect = .zero
 
     /// Whether the system laid the buttons out in a row or in a column, which the look panel
-    /// opens across so that it covers none of them.
+    /// opens across so that it covers none of them. The buttons are in a column when Reading
+    /// Options sits beside the page, as on an iPhone Duo's cover display, and in a row when it
+    /// sits above it. Reading Options always stays on screen; the system can move the other
+    /// buttons into its More menu, where their frames no longer say where the buttons are.
     private var buttonAxis: Axis {
-        guard let lookButtonFrame, let firstLeadingItemFrame else { return .horizontal }
-        let isRow = abs(firstLeadingItemFrame.midX - lookButtonFrame.midX) >= abs(firstLeadingItemFrame.midY - lookButtonFrame.midY)
-        return isRow ? .horizontal : .vertical
+        guard let lookButtonFrame, !contentFrame.isEmpty else { return .horizontal }
+        let isBesidePage = lookButtonFrame.minX >= contentFrame.maxX || lookButtonFrame.maxX <= contentFrame.minX
+        return isBesidePage ? .vertical : .horizontal
+    }
+
+    /// Where Reading Options is, in the page content's own space.
+    private var lookButtonRect: CGRect {
+        (lookButtonFrame ?? .zero).offsetBy(dx: -contentFrame.minX, dy: -contentFrame.minY)
     }
 
     func body(content: Content) -> some View {
@@ -54,19 +99,48 @@ private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: V
                 GeometryReader { geometry in
                     Color.clear
                         .onChange(of: geometry.frame(in: .global), initial: true) { _, frame in
-                            contentOrigin = frame.origin
+                            contentFrame = frame
                         }
                 }
             }
-            // The look panel opens from where the system drew its button. A popover attached to
-            // the toolbar button itself opens from where that button would sit in a bar across the
-            // top, which is not where the system puts it on an iPhone Duo.
             .background {
-                PageLookPanelPresenter(
+                PageToolbarIconTintMarker()
+            }
+            // The look panel opens from where the system drew Reading Options, the drawer from where
+            // it drew the drawer's button, and both place themselves: a popover attached to the toolbar button itself opens from where
+            // that button would sit in a bar across the top, which is not where the system puts it
+            // on an iPhone Duo, and a popover beside the Duo cover display's column of buttons is
+            // kept well down the display. Reading Options also stands for the toolbar's buttons the
+            // drawer sits beside: it is in their row or column, and its frame is the one known. The
+            // look panel is laid over the page, so the keyboard stays up beside it, as it did beside
+            // the popover; the drawer is presented, which puts the keyboard away while it is open.
+            .background {
+                PagePanelPresenter(
                     isPresented: $isLookPanelPresented,
-                    sourceRect: (lookButtonFrame ?? .zero).offsetBy(dx: -contentOrigin.x, dy: -contentOrigin.y),
+                    sourceRect: lookButtonRect,
+                    buttonsRect: lookButtonRect,
                     buttonAxis: buttonAxis,
+                    keepsKeyboardUp: true,
+                    outsideDismissal: .touch,
+                    placement: PageLookPanelPlacement.frame(in:),
+                    onDismissed: {},
                     panel: lookPanel
+                )
+            }
+            .background {
+                PagePanelPresenter(
+                    isPresented: $isDrawerPresented,
+                    sourceRect: lookButtonRect,
+                    // The drawer grows out of the button that opens it, the first caller-supplied
+                    // leading item, after Reading Options.
+                    sourceItemIndex: 1,
+                    buttonsRect: lookButtonRect,
+                    buttonAxis: buttonAxis,
+                    keepsKeyboardUp: false,
+                    outsideDismissal: .tap,
+                    placement: PageDrawerPlacement.frame(in:),
+                    onDismissed: onDrawerDismissed,
+                    panel: drawer
                 )
             }
             .toolbar {
@@ -75,19 +149,18 @@ private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: V
                         .font(.appFont(22))
                 }
 
-                PageToolbarItem(placement: .topBarLeading) {
-                    lookButton
-                        .environment(\.pageToolbarTint, tint)
-                }
+                if showsButtons {
+                    PageToolbarItem(placement: .topBarLeading) {
+                        lookButton
+                            .environment(\.pageToolbarTint, tint)
+                    }
 
-                leadingItems.makeToolbarContent(
-                    tint: tint,
-                    onFirstItemFrameChange: { firstLeadingItemFrame = $0 }
-                )
+                    leadingItems.makeToolbarContent(tint: tint)
 
-                PageToolbarItem(placement: .topBarTrailing) {
-                    closeButton
-                        .environment(\.pageToolbarTint, tint)
+                    PageToolbarItem(placement: .topBarTrailing) {
+                        closeButton
+                            .environment(\.pageToolbarTint, tint)
+                    }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)

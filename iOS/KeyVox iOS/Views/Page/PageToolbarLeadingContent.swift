@@ -25,24 +25,17 @@ struct PageToolbarItem<Content: View>: ToolbarContent {
 }
 
 /// One or more leading toolbar items that `PageToolbar` places after Reading Options, each as its
-/// own top-bar leading `ToolbarItem`. Only the first item reports its on-screen frame so the
-/// toolbar can tell whether the system laid the buttons out in a row or in a column.
+/// own top-bar leading `ToolbarItem`.
 protocol PageToolbarLeadingContent {
     associatedtype LeadingToolbarContent: ToolbarContent
 
     @ToolbarContentBuilder
-    func makeToolbarContent(
-        tint: Color,
-        onFirstItemFrameChange: ((CGRect) -> Void)?
-    ) -> LeadingToolbarContent
+    func makeToolbarContent(tint: Color) -> LeadingToolbarContent
 }
 
 struct EmptyPageToolbarLeadingContent: PageToolbarLeadingContent {
     @ToolbarContentBuilder
-    func makeToolbarContent(
-        tint: Color,
-        onFirstItemFrameChange: ((CGRect) -> Void)?
-    ) -> some ToolbarContent {
+    func makeToolbarContent(tint: Color) -> some ToolbarContent {
         if false {
             ToolbarItem(placement: .topBarLeading) {
                 EmptyView()
@@ -55,23 +48,10 @@ struct PageToolbarLeadingItem<Content: View>: PageToolbarLeadingContent {
     let content: Content
 
     @ToolbarContentBuilder
-    func makeToolbarContent(
-        tint: Color,
-        onFirstItemFrameChange: ((CGRect) -> Void)?
-    ) -> some ToolbarContent {
+    func makeToolbarContent(tint: Color) -> some ToolbarContent {
         PageToolbarItem(placement: .topBarLeading) {
-            if let onFirstItemFrameChange {
-                content
-                    .environment(\.pageToolbarTint, tint)
-                    .onGeometryChange(for: CGRect.self) { proxy in
-                        proxy.frame(in: .global)
-                    } action: { frame in
-                        onFirstItemFrameChange(frame)
-                    }
-            } else {
-                content
-                    .environment(\.pageToolbarTint, tint)
-            }
+            content
+                .environment(\.pageToolbarTint, tint)
         }
     }
 }
@@ -84,12 +64,9 @@ struct PageToolbarLeadingPair<
     let second: Second
 
     @ToolbarContentBuilder
-    func makeToolbarContent(
-        tint: Color,
-        onFirstItemFrameChange: ((CGRect) -> Void)?
-    ) -> some ToolbarContent {
-        first.makeToolbarContent(tint: tint, onFirstItemFrameChange: onFirstItemFrameChange)
-        second.makeToolbarContent(tint: tint, onFirstItemFrameChange: nil)
+    func makeToolbarContent(tint: Color) -> some ToolbarContent {
+        first.makeToolbarContent(tint: tint)
+        second.makeToolbarContent(tint: tint)
     }
 }
 
