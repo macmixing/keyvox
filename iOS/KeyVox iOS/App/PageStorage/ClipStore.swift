@@ -6,11 +6,12 @@ import KeyVoxSync
 import OSLog
 
 /// Loads every clip on demand and commits each change to the KeyVox database. The starring rules
-/// come from `StarredClipOrder`, and a new clip's shape and color from `ClipLookAssigner`; each
-/// starred clip's place in that order is saved as its starred position. An order the keyboard's
-/// Clips drawer put the starred clips in is saved when the store loads and when the keyboard says
-/// it left one. Two devices reordering offline can give two starred clips the same position, so
-/// clips that share one are ordered by their identifiers, and every device shows the same order.
+/// come from `StarredClipOrder`, and a new clip's shape and color from `ClipLookAssigner`. A new
+/// clip is starred at the end of the starred clips, and each starred clip's place in that order is
+/// saved as its starred position. An order the keyboard's Clips drawer put the starred clips in is
+/// saved when the store loads and when the keyboard says it left one. Two devices reordering
+/// offline can give two starred clips the same position, so clips that share one are ordered by
+/// their identifiers, and every device shows the same order.
 final class ClipStore: ObservableObject {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ClipStore")
 
@@ -104,7 +105,7 @@ final class ClipStore: ObservableObject {
     }
 
     /// Saves a clip's text, shape, and color. A clip that is not stored yet is created only once it
-    /// has text.
+    /// has text, starred at the end of the starred clips.
     func save(_ clip: Clip) {
         guard let context = openDatabase?.viewContext, isLoaded else { return }
 
@@ -126,6 +127,7 @@ final class ClipStore: ObservableObject {
             record.createdAt = clip.createdAt
             record.modifiedAt = clip.modifiedAt
             records[clip.id] = record
+            writeStarredOrder(starredOrder.starring(clip.id))
         }
         commit()
     }

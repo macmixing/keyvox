@@ -156,9 +156,7 @@ struct ClipStoreTests {
         let store = file.openStore()
         let clipIDs = [try storeClip("First", in: store).id, try storeClip("Second", in: store).id]
         let expected = clipIDs.sorted { $0.uuidString < $1.uuidString }
-        for clipID in expected.reversed() {
-            store.star(clipID)
-        }
+        store.moveStarredClip(expected[0], toIndex: expected.count - 1)
         #expect(store.starredOrder.clipIDs == expected.reversed())
 
         // Another writer's reorder gives both clips the same position, as two devices reordering
@@ -171,6 +169,22 @@ struct ClipStoreTests {
 
         try await waitUntil { store.starredOrder.clipIDs == expected }
         #expect(file.openStore().starredOrder.clipIDs == expected)
+    }
+
+    @Test func newClipsAreStarredAtTheEndOfTheStarredOrder() throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let store = file.openStore()
+        let first = try storeClip("First", in: store)
+        let second = try storeClip("Second", in: store)
+        store.moveStarredClip(second.id, toIndex: 0)
+
+        let third = try storeClip("Third", in: store)
+
+        let expected = StarredClipOrder(clipIDs: [second.id, first.id, third.id])
+        #expect(store.starredOrder == expected)
+        #expect(store.unstarredClips.isEmpty)
+        #expect(file.openStore().starredOrder == expected)
     }
 
     @Test func newClipsTakeTheirLookFromTheAssigner() throws {
