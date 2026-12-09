@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Edits one clip, layered over Scratch: its shape and color above its plain text, with Delete on
 /// the leading side of the toolbar and Close on the trailing side, which turns into Save once
-/// there is something to keep: an edit to a clip, or text in a new one. Each change is saved as it
+/// there is something to keep: an edit to a clip, or text in a new one. A blank new clip shows no
+/// Close, since its Delete already closes the editor. Each change is saved as it
 /// is made; a blank new clip is not kept. A new clip opens with the keyboard
 /// up, and a clip opened from the drawer opens without it. The editor owns its Delete confirmation. It wears the page's
 /// own look: its page and text colors, typeface, text size, and line spacing.
@@ -59,22 +60,24 @@ struct ClipEditorView: View {
                     }
                 }
 
-                PageToolbarItem(placement: .topBarTrailing) {
-                    // The editor closes with a save disk once it has something to keep, which says
-                    // the clip is kept, and with an X until then.
-                    if hasChangesToKeep {
-                        PageToolbarButton(
-                            assetImage: "keyvox-save-disk",
-                            accessibilityLabel: ClipsCopy.save,
-                            action: onClose
-                        )
-                    } else {
-                        PageToolbarButton(
-                            systemImage: "xmark",
-                            weight: .semibold,
-                            accessibilityLabel: PageCopy.close,
-                            action: onClose
-                        )
+                // The editor closes with a save disk once it has something to keep, which says the
+                // clip is kept, and with an X until then; a blank new clip closes with Delete alone.
+                if hasChangesToKeep || !isNew {
+                    PageToolbarItem(placement: .topBarTrailing) {
+                        if hasChangesToKeep {
+                            PageToolbarButton(
+                                assetImage: "keyvox-save-disk",
+                                accessibilityLabel: ClipsCopy.save,
+                                action: onClose
+                            )
+                        } else {
+                            PageToolbarButton(
+                                systemImage: "xmark",
+                                weight: .semibold,
+                                accessibilityLabel: PageCopy.close,
+                                action: onClose
+                            )
+                        }
                     }
                 }
             }
