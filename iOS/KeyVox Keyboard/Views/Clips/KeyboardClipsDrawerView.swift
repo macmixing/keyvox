@@ -3,8 +3,9 @@ import UIKit
 
 /// The keyboard's Clips drawer, shown beneath the keys, in their place: the starred clips in the
 /// user's order, then Scratch, always last, in one column that scrolls and fades out at an edge
-/// where more of it continues. A tap on a tile asks for its text to be inserted, and a long
-/// press and a drag moves a starred clip among the starred ones
+/// where more of it continues. A tap on a tile shows the tile's held-down look for a moment and
+/// then asks for its text to be inserted, and a long press and a drag moves a starred clip among
+/// the starred ones
 /// (`KeyboardClipsDrawerView+Reorder`). With no starred clips it shows Scratch and a line that
 /// says how clips get here.
 final class KeyboardClipsDrawerView: UIView {
@@ -56,6 +57,8 @@ final class KeyboardClipsDrawerView: UIView {
     var clipTiles: [KeyboardClipsDrawerTileView] = []
     private(set) var scratchTile: KeyboardClipsDrawerTileView?
     var lift: Lift?
+    /// The tap whose tile shows its held-down look before its text is asked for.
+    private var pendingTap: DispatchWorkItem?
     private let fadeView = UIView()
     private let fadeMask = CAGradientLayer()
     /// The edges the list fades out at, or nil until it is laid out for what it now shows.
@@ -117,6 +120,7 @@ final class KeyboardClipsDrawerView: UIView {
 
     /// Lets go of everything the drawer shows.
     func clear() {
+        endTapFlash()
         endReorder()
         (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.removeFromSuperview() }
         clipTiles = []
@@ -173,9 +177,33 @@ final class KeyboardClipsDrawerView: UIView {
         return tile
     }
 
+    /// How long a tapped tile shows its held-down look before its text is asked for, so a quick
+    /// tap is seen to land.
+    private static let tapFlashDuration: TimeInterval = 0.1
+
+    /// Shows the tapped tile's held-down look for a moment, the list taking no other touch, then
+    /// asks for its text.
     @objc
     private func handleTileTap(_ tile: KeyboardClipsDrawerTileView) {
-        onInsert?(tile.model.text)
+        guard pendingTap == nil else { return }
+        tile.showsPress = true
+        scrollView.isUserInteractionEnabled = false
+        let tap = DispatchWorkItem { [weak self, weak tile] in
+            guard let self, let tile else { return }
+            self.endTapFlash()
+            self.onInsert?(tile.model.text)
+        }
+        pendingTap = tap
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.tapFlashDuration, execute: tap)
+    }
+
+    /// Ends a tap's flash; a tap whose text was not asked for yet is dropped.
+    private func endTapFlash() {
+        guard let pendingTap else { return }
+        pendingTap.cancel()
+        self.pendingTap = nil
+        scrollView.isUserInteractionEnabled = true
+        (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.showsPress = false }
     }
 
     private func configureView() {

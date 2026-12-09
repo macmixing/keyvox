@@ -58,6 +58,14 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
     }
 
+    /// Whether the tile shows its held-down look for a tap that has just landed on it.
+    var showsPress = false {
+        didSet {
+            guard showsPress != oldValue else { return }
+            updateVisualState()
+        }
+    }
+
     /// Whether the tile stands back while another one is lifted.
     var isResting = false {
         didSet {
@@ -194,7 +202,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
 
     private func updateVisualState() {
         let fill: UIColor
-        if isHighlighted {
+        if isHighlighted || showsPress {
             fill = model.color == nil ? KeyboardStyle.specialKeyPressedFillColor : KeyboardStyle.keyPressedFillColor
         } else {
             fill = model.color == nil ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
