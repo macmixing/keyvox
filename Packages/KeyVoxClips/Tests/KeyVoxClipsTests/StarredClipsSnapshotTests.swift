@@ -13,7 +13,8 @@ final class StarredClipsSnapshotTests: XCTestCase {
         let order = StarredClipOrder(clipIDs: [second.id, missingID, first.id])
         let snapshot = StarredClipsSnapshot(
             clips: [first, unstarred, second],
-            starredOrder: order
+            starredOrder: order,
+            scratchText: ""
         )
 
         XCTAssertEqual(snapshot.formatVersion, StarredClipsSnapshot.currentFormatVersion)
@@ -28,6 +29,7 @@ final class StarredClipsSnapshotTests: XCTestCase {
     }
 
     func testSnapshotCodableRoundTripPreservesVersionOrderAndExactText() throws {
+        let scratchText = "  scratch\n\tpage  \r\n"
         let first = StarredClipSnapshotItem(
             id: UUID(),
             text: "  Hello\nWorld  ",
@@ -40,19 +42,20 @@ final class StarredClipsSnapshotTests: XCTestCase {
             shape: .cloud,
             color: .purple
         )
-        let snapshot = StarredClipsSnapshot(clips: [first, second])
+        let snapshot = StarredClipsSnapshot(clips: [first, second], scratchText: scratchText)
 
         let data = try JSONEncoder().encode(snapshot)
         let decoded = try JSONDecoder().decode(StarredClipsSnapshot.self, from: data)
 
         XCTAssertEqual(decoded, snapshot)
+        XCTAssertEqual(decoded.scratchText, scratchText)
         XCTAssertEqual(decoded.formatVersion, 1)
         XCTAssertEqual(decoded.clips.map(\.id), [first.id, second.id])
         XCTAssertEqual(decoded.clips[0].text, "  Hello\nWorld  ")
         XCTAssertEqual(decoded.clips[1].text, "🎉\r\n  trailing\t")
     }
 
-    func testSnapshotJSONContainsOnlyVersionAndMinimalClipFields() throws {
+    func testSnapshotJSONContainsOnlyVersionScratchTextAndMinimalClipFields() throws {
         let timestamp = Date(timeIntervalSince1970: 1_765_123_456)
         let clip = Clip(
             text: "exact text\nline 2",
@@ -63,7 +66,8 @@ final class StarredClipsSnapshotTests: XCTestCase {
         )
         let snapshot = StarredClipsSnapshot(
             clips: [clip],
-            starredOrder: StarredClipOrder(clipIDs: [clip.id])
+            starredOrder: StarredClipOrder(clipIDs: [clip.id]),
+            scratchText: "scratch page"
         )
 
         let data = try JSONEncoder().encode(snapshot)
@@ -71,8 +75,9 @@ final class StarredClipsSnapshotTests: XCTestCase {
             JSONSerialization.jsonObject(with: data) as? [String: Any]
         )
 
-        XCTAssertEqual(Set(rawObject.keys), ["formatVersion", "clips"])
+        XCTAssertEqual(Set(rawObject.keys), ["formatVersion", "clips", "scratchText"])
         XCTAssertEqual(rawObject["formatVersion"] as? Int, 1)
+        XCTAssertEqual(rawObject["scratchText"] as? String, "scratch page")
 
         let rawClips = try XCTUnwrap(rawObject["clips"] as? [[String: Any]])
         XCTAssertEqual(rawClips.count, 1)
@@ -83,14 +88,17 @@ final class StarredClipsSnapshotTests: XCTestCase {
         XCTAssertEqual(rawClips[0]["color"] as? String, "mint")
     }
 
-    func testSnapshotFeedsKeyboardRotation() {
+    func testArrangingReordersClipsKeepingScratchTextAndVersion() {
         let a = StarredClipSnapshotItem(id: UUID(), text: "a", shape: .circle, color: .red)
         let b = StarredClipSnapshotItem(id: UUID(), text: "b", shape: .square, color: .blue)
-        let snapshot = StarredClipsSnapshot(clips: [a, b])
+        let c = StarredClipSnapshotItem(id: UUID(), text: "c", shape: .moon, color: .mint)
+        let snapshot = StarredClipsSnapshot(clips: [a, b, c], scratchText: "scratch")
 
-        let rotation = KeyboardRotation(starredOrder: snapshot.starredOrder)
-        XCTAssertEqual(rotation.items, [.clip(a.id), .clip(b.id), .scratch])
-        XCTAssertEqual(rotation.next(after: .scratch), .clip(a.id))
+        let arranged = snapshot.arranged(as: [c.id, UUID(), a.id])
+
+        XCTAssertEqual(arranged.clips, [c, a, b])
+        XCTAssertEqual(arranged.scratchText, "scratch")
+        XCTAssertEqual(arranged.formatVersion, snapshot.formatVersion)
     }
 
     func testSnapshotDeduplicatesClipIDsOnInitAndDecodePreservingFirstOccurrence() throws {
@@ -100,13 +108,14 @@ final class StarredClipsSnapshotTests: XCTestCase {
         let conflicting = StarredClipSnapshotItem(id: sharedID, text: "second", shape: .cloud, color: .purple)
         let other = StarredClipSnapshotItem(id: otherID, text: "other", shape: .moon, color: .blue)
 
-        let initialized = StarredClipsSnapshot(clips: [first, other, conflicting])
+        let initialized = StarredClipsSnapshot(clips: [first, other, conflicting], scratchText: "")
         XCTAssertEqual(initialized.clips, [first, other])
         XCTAssertEqual(initialized.clips.map(\.id), initialized.starredOrder.clipIDs)
 
         let json = """
         {
           "formatVersion": 1,
+          "scratchText": "",
           "clips": [
             {"id": "\(sharedID.uuidString)", "text": "first", "shape": "circle", "color": "red"},
             {"id": "\(otherID.uuidString)", "text": "other", "shape": "moon", "color": "blue"},

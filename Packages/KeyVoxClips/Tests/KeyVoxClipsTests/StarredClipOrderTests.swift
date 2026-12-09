@@ -153,4 +153,18 @@ final class StarredClipOrderTests: XCTestCase {
         let decoded = try JSONDecoder().decode(StarredClipOrder.self, from: json)
         XCTAssertEqual(decoded.clipIDs, [a, b])
     }
+
+    func testArrangingFollowsNamedOrderKeepingUnnamedClipsAndDroppingUnstarredOnes() {
+        let a = UUID()
+        let b = UUID()
+        let c = UUID()
+        let d = UUID()
+        let unstarred = UUID()
+        let order = StarredClipOrder(clipIDs: [a, b, c, d])
+
+        XCTAssertEqual(order.arranged(as: [d, unstarred, b, d]).clipIDs, [d, b, a, c])
+        XCTAssertEqual(order.arranged(as: [c, a, d, b]).clipIDs, [c, a, d, b])
+        XCTAssertEqual(order.arranged(as: []), order)
+        XCTAssertEqual(StarredClipOrder().arranged(as: [a, b]), StarredClipOrder())
+    }
 }

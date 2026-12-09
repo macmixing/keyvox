@@ -101,6 +101,13 @@ public struct StarredClipOrder: Codable, Equatable, Hashable, Sendable {
         return copy
     }
 
+    /// The same starred clips arranged as `clipIDs` has them: the ones it names first, in its
+    /// order, then the rest in the order they had. An identifier that is not starred is left out.
+    public func arranged(as clipIDs: [UUID]) -> StarredClipOrder {
+        let named = StarredClipOrder(clipIDs: clipIDs.filter(isStarred))
+        return StarredClipOrder(clipIDs: named.clipIDs + self.clipIDs.filter { !named.isStarred($0) })
+    }
+
     public func orderedClips(from clips: [Clip]) -> [Clip] {
         let clipsByID = Dictionary(
             clips.map { ($0.id, $0) },
