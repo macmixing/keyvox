@@ -36,8 +36,6 @@ struct PageTextEditor: UIViewRepresentable {
         editor.pasteDelegate = context.coordinator
         editor.allowsEditingTextAttributes = false
         editor.backgroundColor = .clear
-        // The cursor and selection are yellow, like a selection in the Speak reader.
-        editor.tintColor = .systemYellow
         editor.accessibilityLabel = accessibilityLabel
         editor.keyboardDismissMode = .interactive
         // A swipe down puts the keyboard away even while the text is too short to scroll.
@@ -53,6 +51,8 @@ struct PageTextEditor: UIViewRepresentable {
         // light or dark override of the page that presents the editor each time it comes back
         // after a panel, drawer, or sheet closes, which differs from the editor's own.
         editor.keyboardAppearance = context.environment.colorScheme == .dark ? .dark : .light
+        // The cursor and selection take the page theme's text color.
+        editor.tintColor = UIColor(look.theme.textColor)
         editor.textContainerInset = UIEdgeInsets(
             top: PageLayout.edgeFadeLength / 2,
             left: 0,
