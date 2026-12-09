@@ -167,6 +167,7 @@ The share extension does **not** own:
   - URL scheme `keyvoxios`
   - the `inter-app-audio` entitlement, which the app needs to find the Speak AU extension's Audio Unit
   - the iCloud entitlements for Scratch and Clips sync: `com.apple.developer.icloud-services = ["CloudKit"]` and `com.apple.developer.icloud-container-identifiers = ["iCloud.com.cueit.keyvox"]`, with no iCloud container environment set, so Apple picks it from the signing: development-signed builds, Release ones included, use Development, and TestFlight and App Store builds use Production
+  - `com.apple.developer.ubiquity-kvstore-identifier = $(TeamIdentifierPrefix)com.cueit.keyvox`, the macOS app's key-value store, so settings sync between iOS and Mac. iCloud then checks the container against the macOS app ID, so `iCloud.com.cueit.keyvox` is assigned, with CloudKit, to both the `com.cueit.keyvox.ios` and `com.cueit.keyvox` app IDs in the developer portal; without the macOS one, iCloud refuses sync with "Invalid bundle ID for container"
   - `aps-environment`, which iCloud's silent pushes need
 - The keyboard extension declares:
   - `NSExtensionPointIdentifier = com.apple.keyboard-service`
