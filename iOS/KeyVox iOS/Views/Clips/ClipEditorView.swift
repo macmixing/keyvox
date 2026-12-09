@@ -5,8 +5,8 @@ import SwiftUI
 /// the leading side of the toolbar and Close on the trailing side, which turns into Save once
 /// there is something to keep: an edit to a clip, or text in a new one. A blank new clip shows no
 /// Close, since its Delete already closes the editor. Each change is saved as it
-/// is made; a blank new clip is not kept. A new clip opens with the keyboard
-/// up, and a clip opened from the drawer opens without it. The editor owns its Delete confirmation. It wears the page's
+/// is made; a blank new clip is not kept. The editor opens with the keyboard
+/// up. The editor owns its Delete confirmation. It wears the page's
 /// own look: its page and text colors, typeface, text size, and line spacing.
 struct ClipEditorView: View {
     private let isNew: Bool
@@ -36,7 +36,7 @@ struct ClipEditorView: View {
                         look: look,
                         accessibilityLabel: ClipsCopy.clipText,
                         bottomInset: PageLayout.edgeFadeLength,
-                        focusesOnOpen: isNew
+                        focusesOnOpen: true
                     )
                 }
                 .frame(maxWidth: PageLayout.columnWidth(for: lookStore.textSize))
