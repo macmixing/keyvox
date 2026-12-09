@@ -15,12 +15,14 @@ struct PageToolbarButton: View {
     /// The side of an icon from the app's asset catalog, which matches a symbol at the buttons'
     /// size.
     private static let assetImageSide: CGFloat = 22
-    static let symbolSize: CGFloat = 18
+    private static let symbolSize: CGFloat = 18
     /// How strongly a turned-off button's icon shows the page's color.
     private static let disabledOpacity: Double = 0.25
 
     private enum Icon {
-        case system(String, Font.Weight, CGFloat)
+        /// A symbol, drawn at the point size given, or at the system's own toolbar size where
+        /// none is.
+        case system(String, Font.Weight, CGFloat?)
         /// An asset image, drawn at the side given, or at the image's own size where none is.
         case asset(String, CGFloat?)
     }
@@ -37,7 +39,7 @@ struct PageToolbarButton: View {
     init(
         systemImage: String,
         weight: Font.Weight = .medium,
-        size: CGFloat = PageToolbarButton.symbolSize,
+        size: CGFloat? = nil,
         isHighlighted: Bool = false,
         isEnabled: Bool = true,
         accessibilityLabel: String,
@@ -119,9 +121,13 @@ struct PageToolbarButton: View {
     @ViewBuilder
     private var image: some View {
         switch icon {
-        case .system(let name, let weight, let size):
+        case .system(let name, let weight, let size?):
+            if let symbol = Self.symbolImage(name, weight: weight, size: size) {
+                Image(uiImage: symbol.withRenderingMode(.alwaysTemplate))
+            }
+        case .system(let name, let weight, nil):
             Image(systemName: name)
-                .font(.system(size: size, weight: weight))
+                .font(.system(size: Self.symbolSize, weight: weight))
         case .asset(let name, let side?):
             if let sized = Self.assetImage(name, side: side) {
                 Image(uiImage: sized.withRenderingMode(.alwaysTemplate))
@@ -143,10 +149,7 @@ struct PageToolbarButton: View {
         let color = PageToolbarIconTint.disabledColor(pageColor: tint.opacity(Self.disabledOpacity))
         switch icon {
         case .system(let name, let weight, let size):
-            if let symbol = UIImage(
-                systemName: name,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: Self.symbolWeight(weight))
-            ) {
+            if let symbol = Self.symbolImage(name, weight: weight, size: size ?? Self.symbolSize) {
                 Image(uiImage: symbol.withTintColor(color, renderingMode: .alwaysOriginal))
             }
         case .asset(let name, let side?):
@@ -161,6 +164,16 @@ struct PageToolbarButton: View {
                     .frame(width: Self.assetImageSide, height: Self.assetImageSide)
             }
         }
+    }
+
+    /// The symbol drawn at `size` points. The system draws a titled toolbar button's symbol at
+    /// its own toolbar size, whatever font its label gives it, but draws an image at the image's
+    /// own size.
+    private static func symbolImage(_ name: String, weight: Font.Weight, size: CGFloat) -> UIImage? {
+        UIImage(
+            systemName: name,
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: symbolWeight(weight))
+        )
     }
 
     /// The asset image drawn `side` points square. The system draws a titled toolbar button's
