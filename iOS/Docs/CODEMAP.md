@@ -2669,7 +2669,7 @@ Packages/
 - `KeyVox Keyboard/Views/Components/KeyboardSettingsToggleButton.swift`
   - Reusable top-row settings icon key for keyboard controls backed by containing-app settings or containing-app shortcuts.
   - Uses normal key styling and indicates enabled state through icon tint instead of a permanently pressed visual state.
-  - Shows an SF Symbol or, for a button with a mark of its own, an asset image at a set size (`assetIcon`), tinted the same way.
+  - Shows an SF Symbol or, for a button with a mark of its own, an asset image at a set size (`assetIcon`), rasterized and tinted to the symbol's color before display the way the Speak key draws its mark, and redrawn only when its pixel size or color changes.
 - `KeyVox Keyboard/Views/Components/KeyboardLogoBarView.swift`
   - Proprietary keyboard logo-bar rendering and animation surface protected by the KeyVox branding license, drawing the microphone in its chosen `KeyboardToolbarMicrophoneStyle` (circle or key-cornered rounded square, with speaking progress sweeping clockwise from 12 o'clock).
   - Intentionally limited to visual drawing, layout, and animation behavior only.
