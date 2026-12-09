@@ -125,6 +125,7 @@ struct KeyVoxApp: App {
                     Self.log("scenePhase=\(String(describing: newPhase))")
                     switch newPhase {
                     case .active:
+                        KeyVoxIPCBridge.setAppActive(true)
                         let initialRoute = appLaunchRouteStore.consumePendingShortcutRoute()
                             ?? appLaunchRouteStore.consumeInitialURLRoute()
                         if let initialRoute {
@@ -170,6 +171,7 @@ struct KeyVoxApp: App {
                             )
                         }
                     case .background:
+                        KeyVoxIPCBridge.setAppActive(false)
                         transcriptionManager.handleAppDidEnterBackground()
                         ttsManager.handleAppDidEnterBackground()
                         modelManager.handleAppDidEnterBackground()
@@ -177,6 +179,7 @@ struct KeyVoxApp: App {
                         keyVoxSpeakIntroController.handleAppDidEnterBackground()
                         speakClipboardReader.handleAppDidEnterBackground()
                     case .inactive:
+                        KeyVoxIPCBridge.setAppActive(false)
                         ttsManager.handleAppWillResignActive()
                         pocketTTSModelManager.handleAppWillResignActive()
                         localRewriteModelManager.handleAppWillResignActive()
