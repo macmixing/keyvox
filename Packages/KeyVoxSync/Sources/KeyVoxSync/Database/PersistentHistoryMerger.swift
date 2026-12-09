@@ -43,6 +43,7 @@ final class PersistentHistoryMerger {
             let request = NSPersistentHistoryChangeRequest.fetchHistory(after: lastToken)
             let result = try viewContext.execute(request) as? NSPersistentHistoryResult
             let transactions = result?.result as? [NSPersistentHistoryTransaction] ?? []
+            Self.logger.debug("Merging \(transactions.count) history transactions")
             for transaction in transactions {
                 NSManagedObjectContext.mergeChanges(
                     fromRemoteContextSave: transaction.objectIDNotification().userInfo ?? [:],
@@ -63,7 +64,7 @@ final class PersistentHistoryMerger {
             hasPendingChanges = false
             mergedSubject.send()
         } catch {
-            Self.logger.error("Could not merge history: \(error.localizedDescription)")
+            Self.logger.error("Could not merge history: \(String(describing: error))")
         }
     }
 

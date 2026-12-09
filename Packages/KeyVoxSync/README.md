@@ -12,8 +12,13 @@ The sync setup knows nothing about any one feature. The package also holds the o
 - `PersistentHistoryMerger`: merges other writers' transactions, such as iCloud imports, into the view context as remote saves, only while it has no unsaved edits, and saves the last merged token beside the database (`HistoryTokenFile`).
 - `HistoryPurge`: deletes history older than 30 days when the database opens.
 - `ICloudSync`: a separate `NSPersistentCloudKitContainer` on the same database file, started while the network is reachable (`NetworkPathWatcher`) and torn down when it drops, on its own queue.
+- `ICloudActivityLog`: logs the iCloud account's status when sync starts and whenever it changes, and every setup, import, and export the sync container reports, with its outcome and full error.
 - `ICloudContainer`: the one place the iCloud container (`iCloud.com.cueit.keyvox`, private database) is named.
 - `ICloudSchemaSetup` (development builds only): pushes the whole layout to the iCloud Development environment with `initializeCloudKitSchema`, once for each layout version.
+
+## Logging
+
+Sync logs to the unified log under the subsystem `com.cueit.keyvox.sync`: the account status, network changes, the sync container starting and stopping, each iCloud setup, import, and export with its outcome, the development schema push, how many history transactions each merge brings in, and failures.
 
 ## Why Two Containers
 
@@ -38,7 +43,7 @@ Once the layout is in the iCloud Production environment it can only be added to:
 - `Package.swift`: declares the `KeyVoxSync` library product and `KeyVoxSyncTests` target.
 - `Sources/KeyVoxSync/Layout/`: the versioned model, its layout version, and the record classes.
 - `Sources/KeyVoxSync/Database/`: the main container, store options, history merging, the saved token, and the history purge.
-- `Sources/KeyVoxSync/ICloud/`: the iCloud container, its name, the network watcher, and the development schema push.
+- `Sources/KeyVoxSync/ICloud/`: the iCloud container, its name, the network watcher, the activity log, and the development schema push.
 - `Tests/KeyVoxSyncTests/`: XCTest coverage for the layout, the database, history merging, and layout versions.
 
 ## Testing

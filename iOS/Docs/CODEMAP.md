@@ -1295,6 +1295,7 @@ Packages/
 │   │   │   ├── KeyVoxStoreDescription.swift
 │   │   │   └── PersistentHistoryMerger.swift
 │   │   ├── ICloud/
+│   │   │   ├── ICloudActivityLog.swift
 │   │   │   ├── ICloudContainer.swift
 │   │   │   ├── ICloudSchemaSetup.swift
 │   │   │   ├── ICloudSync.swift

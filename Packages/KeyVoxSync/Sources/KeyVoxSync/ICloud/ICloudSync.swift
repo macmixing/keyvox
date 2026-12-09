@@ -22,6 +22,9 @@ public final class ICloudSync: @unchecked Sendable {
     private let network: NetworkPathWatcher
     /// Read and written only on `queue`.
     private var container: NSPersistentCloudKitContainer?
+    private let accountActivity = ICloudActivityLog()
+    /// Logs the running container's events; replaced with each container. Read and written only on `queue`.
+    private var containerActivity: ICloudActivityLog?
 
     public init(storeURL: URL) {
         self.storeURL = storeURL
@@ -30,8 +33,10 @@ public final class ICloudSync: @unchecked Sendable {
 
     /// Starts watching the network; sync runs whenever it is reachable.
     public func start() {
+        accountActivity.watchAccount()
         network.start { [weak self] isReachable in
             guard let self else { return }
+            Self.logger.notice("Network \(isReachable ? "reachable" : "unreachable")")
             if isReachable {
                 startContainer()
             } else {
@@ -49,13 +54,17 @@ public final class ICloudSync: @unchecked Sendable {
 
         let container = NSPersistentCloudKitContainer(name: KeyVoxDataLayout.modelName, managedObjectModel: model)
         container.persistentStoreDescriptions = [description]
+        let containerActivity = ICloudActivityLog()
+        containerActivity.watchEvents()
         var loadError: Error?
         container.loadPersistentStores { _, error in loadError = error }
         if let loadError {
-            Self.logger.error("Could not start iCloud sync: \(loadError.localizedDescription)")
+            Self.logger.error("Could not start iCloud sync: \(String(describing: loadError))")
             return
         }
         self.container = container
+        self.containerActivity = containerActivity
+        Self.logger.notice("Started iCloud sync")
 
         #if DEBUG
         ICloudSchemaSetup.runOnce(in: container)
@@ -69,9 +78,11 @@ public final class ICloudSync: @unchecked Sendable {
             do {
                 try coordinator.remove(store)
             } catch {
-                Self.logger.error("Could not stop iCloud sync: \(error.localizedDescription)")
+                Self.logger.error("Could not stop iCloud sync: \(String(describing: error))")
             }
         }
         self.container = nil
+        containerActivity = nil
+        Self.logger.notice("Stopped iCloud sync")
     }
 }

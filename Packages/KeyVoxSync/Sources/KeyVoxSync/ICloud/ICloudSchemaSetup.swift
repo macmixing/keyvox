@@ -18,7 +18,7 @@ enum ICloudSchemaSetup {
             defaults.set(layout, forKey: pushedLayoutKey)
             logger.notice("Pushed the data layout to iCloud")
         } catch {
-            logger.error("Could not push the data layout to iCloud: \(error.localizedDescription)")
+            logger.error("Could not push the data layout to iCloud: \(String(describing: error))")
         }
     }
 
