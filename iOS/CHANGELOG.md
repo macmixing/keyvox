@@ -6,6 +6,36 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.9.1] - 2026-12-09
+
+Starts dictation on the first mic tap when Bluetooth audio is connected.
+
+### Fixed
+
+- Fixed the keyboard's first mic tap not starting dictation in KeyVox when Bluetooth audio was connected.
+
+### Package versions
+
+KeyVox iOS 1.9.1
+  KeyVoxCore               1.3.17
+  KeyVoxEmoji              2.0.0
+  KeyVoxKeyboardThemes     2.0.0
+  KeyVoxLinguistics        1.1.0
+  KeyVoxLocalInference     1.0.5
+  KeyVoxModels             1.0.0
+  KeyVoxParakeet           1.1.1
+  KeyVoxPredictiveKeyboard 2.1.0
+  KeyVoxPromotions         2.0.0
+  KeyVoxState              1.0.0
+  KeyVoxStyleRewrite       1.2.0
+  KeyVoxTTS                2.0.0
+  KeyVoxTextComposition    1.1.0
+  KeyVoxVibesAdapters      1.0.5
+  KeyVoxVoiceActivity      1.2.1
+  KeyVoxWhisper            1.2.1
+
+---
+
 ## [1.9.0] - 2026-12-07
 
 Speaks faster with a full-screen reader, a Speak Anywhere shortcut, and more voices, lets you customize the keyboard toolbar, and hears quiet speech better.
