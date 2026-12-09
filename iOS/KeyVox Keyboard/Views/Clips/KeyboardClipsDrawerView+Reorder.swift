@@ -4,7 +4,9 @@ import UIKit
 /// Moving a starred clip in the keyboard's Clips drawer, as the app's Clips drawer does: a long
 /// press lifts a clip over the list, the other tiles standing back, a drag moves it among the
 /// starred clips while they make room where it would land (`ClipReorderLanding`), and letting go
-/// puts it there. Scratch never moves, and nothing reorders by itself.
+/// puts it there. Scratch never moves, and nothing reorders by itself. The same long press grows
+/// a tile whose text is cut off (`KeyboardClipsDrawerView+Grow`): a clip until it starts to be
+/// dragged, and Scratch for as long as it is held.
 extension KeyboardClipsDrawerView {
     private static let settleDuration: TimeInterval = 0.3
 
@@ -32,18 +34,35 @@ extension KeyboardClipsDrawerView {
         switch recognizer.state {
         case .began:
             let location = recognizer.location(in: scrollView)
-            guard let index = clipTiles.firstIndex(where: { $0.frame.contains(location) }) else {
-                // A press that is not on a starred clip lifts nothing.
+            if let index = clipTiles.firstIndex(where: { $0.frame.contains(location) }) {
+                beginLift(at: index, y: y)
+                if clipTiles[index].isTextCutOff {
+                    grow(clipTiles[index], at: index)
+                }
+            } else if let scratchTile, scratchTile.frame.contains(location), scratchTile.isTextCutOff {
+                // Scratch does not lift; it keeps its held-down look until it has grown.
+                scratchTile.showsPress = true
+                scratchTile.isHighlighted = false
+                grow(scratchTile, at: clipTiles.count)
+            } else {
+                // A press that lifts and grows nothing is no long press.
                 recognizer.isEnabled = false
                 recognizer.isEnabled = true
-                return
             }
-            beginLift(at: index, y: y)
         case .changed:
             moveLift(to: y)
         case .ended:
+            guard lift != nil else {
+                shrinkGrownTile(to: layout.frame(at: clipTiles.count))
+                return
+            }
             dropLift(at: y)
         case .cancelled, .failed:
+            guard let lift else {
+                shrinkGrownTile(to: layout.frame(at: clipTiles.count))
+                return
+            }
+            shrinkGrownTile(to: layout.frame(at: lift.index))
             settle { self.endReorder() }
         default:
             break
@@ -84,7 +103,14 @@ extension KeyboardClipsDrawerView {
         guard var lift else { return }
         let landing = landing(for: lift, y: y)
         let layout = layout
-        place(clipTiles[lift.index], in: layout.frame(at: lift.index).offsetBy(dx: 0, dy: landing.offset(at: lift.index)))
+        let frame = layout.frame(at: lift.index).offsetBy(dx: 0, dy: landing.offset(at: lift.index))
+        if grownTile != nil {
+            // A grown clip stays put under a finger that only rests on it, and shrinks back to
+            // one row as the drag starts, so where it is going shows.
+            guard abs(y - lift.startY) > Self.growDragDistance else { return }
+            shrinkGrownTile(to: frame)
+        }
+        place(clipTiles[lift.index], in: frame)
         guard landing.destination != lift.destination else { return }
         lift.destination = landing.destination
         self.lift = lift
@@ -98,6 +124,8 @@ extension KeyboardClipsDrawerView {
 
     private func dropLift(at y: CGFloat) {
         guard let lift else { return }
+        // A clip let go where it grew shrinks back into its place.
+        shrinkGrownTile(to: layout.frame(at: lift.index))
         let destination = landing(for: lift, y: y).destination
         if destination != lift.index {
             clipTiles.insert(clipTiles.remove(at: lift.index), at: destination)

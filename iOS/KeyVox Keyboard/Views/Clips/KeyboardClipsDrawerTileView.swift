@@ -4,6 +4,8 @@ import UIKit
 /// One tile of the keyboard's Clips drawer, drawn as a key: a starred clip, washed in its color
 /// with a bar of it along the leading edge, its shape in its color, and one line of its text; or
 /// Scratch, in the special keys' plain fill, with its mark, its name, and one line of its text.
+/// A tile whose text is cut off on its one line can grow taller to show more of it
+/// (`isGrown`): its first row stays as it is and the text runs on under its first line.
 final class KeyboardClipsDrawerTileView: UIControl {
     /// What a tile shows.
     struct Model: Equatable {
@@ -67,6 +69,39 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
     }
 
+    /// How tall the tile is at rest, one row; a grown tile keeps its first row's contents there.
+    var rowHeight: CGFloat = KeyboardStyle.keyHeight {
+        didSet {
+            guard rowHeight != oldValue else { return }
+            setNeedsLayout()
+        }
+    }
+
+    /// Whether the tile has grown to show more of its text than its one line holds. Set inside an
+    /// animation that eases in and out, with the tile's new size, it changes smoothly.
+    var isGrown = false {
+        didSet {
+            guard isGrown != oldValue else { return }
+            updateVisualState()
+            setNeedsLayout()
+        }
+    }
+
+    /// Whether the text is cut off on its one line, so a taller tile would show more of it.
+    var isTextCutOff: Bool {
+        layoutIfNeeded()
+        let width = textLabel.bounds.width
+        guard width > 0, let font = textLabel.font else { return false }
+        let height = (model.text as NSString).boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: font],
+            context: nil
+        ).height
+        // More than one line of it.
+        return height > font.lineHeight * 1.5
+    }
+
     /// Whether the tile stands back while another one is lifted.
     var isResting = false {
         didSet {
@@ -80,9 +115,13 @@ final class KeyboardClipsDrawerTileView: UIControl {
     private let fillView = UIView()
     private let colorWashView = UIView()
     private let barView = UIView()
+    /// Holds the icon and the words, and ends them at the tile's edge while it changes size.
+    private let contentView = UIView()
     private let iconView = UIImageView()
     private let nameLabel = UILabel()
     private let textLabel = UILabel()
+    /// The text on as many lines as a grown tile has room for, in the one-line text's place.
+    private let fullTextLabel = UILabel()
     private lazy var borderRenderer = KeyboardRoundedBorderRenderer(containerView: backgroundView)
 
     init(model: Model, textFont: @escaping (CGFloat) -> UIFont) {
@@ -115,26 +154,43 @@ final class KeyboardClipsDrawerTileView: UIControl {
         liftBackingView.frame = bounds
         fillView.frame = bounds
         colorWashView.frame = bounds
+        contentView.frame = bounds
         barView.frame = CGRect(
             x: effectiveUserInterfaceLayoutDirection == .rightToLeft ? bounds.width - Metrics.barWidth : 0,
             y: 0,
             width: Metrics.barWidth,
             height: bounds.height
         )
-        borderRenderer.updatePath(cornerRadius: KeyboardStyle.keyCornerRadius, borderWidth: KeyboardStyle.keyBorderWidth)
-        backgroundView.layer.shadowPath = UIBezierPath(
-            roundedRect: bounds,
-            cornerRadius: KeyboardStyle.keyCornerRadius
-        ).cgPath
+        // The border and the shadow are paths, which a view's animation does not carry along; in
+        // one, as when the tile grows or shrinks, they ease with it.
+        let easing = UIView.inheritedAnimationDuration > 0 ? UIView.inheritedAnimationDuration : nil
+        borderRenderer.updatePath(
+            cornerRadius: KeyboardStyle.keyCornerRadius,
+            borderWidth: KeyboardStyle.keyBorderWidth,
+            easingOver: easing
+        )
+        let shadowLayer = backgroundView.layer
+        let shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: KeyboardStyle.keyCornerRadius).cgPath
+        if let easing, let current = shadowLayer.presentation()?.shadowPath ?? shadowLayer.shadowPath {
+            let ease = CABasicAnimation(keyPath: "shadowPath")
+            ease.fromValue = current
+            ease.toValue = shadowPath
+            ease.duration = easing
+            ease.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            shadowLayer.add(ease, forKey: "shadowPath")
+        }
+        shadowLayer.shadowPath = shadowPath
 
-        // The icon, the name when there is one, then the text, in a row from the leading edge.
+        // The icon, the name when there is one, then the text, in a row from the leading edge:
+        // the tile's one row, and the first row of a grown tile.
+        let rowHeight = isGrown ? min(rowHeight, bounds.height) : bounds.height
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let spacing = ClipRowLook.iconTextSpacing * sizeScale
         let content = bounds.insetBy(dx: Metrics.horizontalPadding * sizeScale, dy: 0)
         var leading = content.minX
         func place(_ view: UIView, width: CGFloat, height: CGFloat) {
             let x = isRightToLeft ? bounds.width - leading - width : leading
-            view.frame = CGRect(x: x, y: bounds.midY - height / 2, width: width, height: height).integral
+            view.frame = CGRect(x: x, y: rowHeight / 2 - height / 2, width: width, height: height).integral
             leading += width + spacing
         }
         let iconSide = ClipRowLook.iconSide * sizeScale
@@ -144,6 +200,18 @@ final class KeyboardClipsDrawerTileView: UIControl {
             place(nameLabel, width: min(nameSize.width, max(content.maxX - leading, 0)), height: nameSize.height)
         }
         place(textLabel, width: max(content.maxX - leading, 0), height: textLabel.sizeThatFits(content.size).height)
+
+        guard isGrown else { return }
+        // The whole text starts where the one line is and runs on under it, with as much room
+        // under its last line as there is over its first. It is put there at once, and the
+        // growing tile shows more of it.
+        let line = textLabel.frame
+        let room = bounds.height - 2 * line.minY
+        fullTextLabel.numberOfLines = max(Int(room / fullTextLabel.font.lineHeight), 1)
+        let height = min(fullTextLabel.sizeThatFits(CGSize(width: line.width, height: room)).height, room)
+        UIView.performWithoutAnimation {
+            fullTextLabel.frame = CGRect(x: line.minX, y: line.minY, width: line.width, height: height.rounded(.up))
+        }
     }
 
     private func configureView() {
@@ -160,7 +228,9 @@ final class KeyboardClipsDrawerTileView: UIControl {
         fillView.clipsToBounds = true
         colorWashView.isHidden = model.color == nil
         barView.isHidden = model.color == nil
-        iconView.isUserInteractionEnabled = false
+        contentView.isUserInteractionEnabled = false
+        contentView.clipsToBounds = true
+        contentView.layer.cornerRadius = KeyboardStyle.keyCornerRadius
         nameLabel.isHidden = model.name == nil
         nameLabel.text = model.name
         nameLabel.textColor = KeyboardStyle.keyLabelColor
@@ -168,15 +238,20 @@ final class KeyboardClipsDrawerTileView: UIControl {
         textLabel.lineBreakMode = .byTruncatingTail
         // Scratch's text reads as the page's contents beside its name; a clip's text is the tile.
         textLabel.textColor = model.name == nil ? KeyboardStyle.keyLabelColor : KeyboardStyle.secondaryLabelColor
+        fullTextLabel.text = model.text
+        fullTextLabel.lineBreakMode = .byTruncatingTail
+        fullTextLabel.textColor = textLabel.textColor
 
         addSubview(backgroundView)
         backgroundView.addSubview(liftBackingView)
         backgroundView.addSubview(fillView)
         fillView.addSubview(colorWashView)
         fillView.addSubview(barView)
-        addSubview(iconView)
-        addSubview(nameLabel)
-        addSubview(textLabel)
+        addSubview(contentView)
+        contentView.addSubview(iconView)
+        contentView.addSubview(nameLabel)
+        contentView.addSubview(textLabel)
+        contentView.addSubview(fullTextLabel)
         _ = borderRenderer
     }
 
@@ -199,6 +274,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
         nameLabel.font = KeyboardTypography.font(ClipRowLook.textSize * sizeScale, variant: .medium)
         textLabel.font = textFont(ClipRowLook.textSize * sizeScale)
+        fullTextLabel.font = textLabel.font
     }
 
     private func updateVisualState() {
@@ -209,9 +285,12 @@ final class KeyboardClipsDrawerTileView: UIControl {
             fill = model.color == nil ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
         }
         fillView.backgroundColor = KeyboardStyle.keyTintColor(fill)
-        // A key's fill lets the keyboard's backdrop show through it; a lifted tile is drawn on a
-        // stand-in for the backdrop, so the tiles it passes over do not show through it.
-        liftBackingView.backgroundColor = isLifted ? KeyboardStyle.keyBackdropStandInColor : .clear
+        // A key's fill lets the keyboard's backdrop show through it; a lifted or grown tile is
+        // drawn on a stand-in for the backdrop, so the tiles under it do not show through it.
+        let isOverOtherTiles = isLifted || isGrown
+        liftBackingView.backgroundColor = isOverOtherTiles ? KeyboardStyle.keyBackdropStandInColor : .clear
+        textLabel.alpha = isGrown ? 0 : 1
+        fullTextLabel.alpha = isGrown ? 1 : 0
         let clipColor = model.color?.systemColor
         colorWashView.backgroundColor = clipColor?.withAlphaComponent(Metrics.colorWashOpacity)
         barView.backgroundColor = clipColor
@@ -221,7 +300,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
         transform = isLifted ? CGAffineTransform(scaleX: liftScale, y: liftScale) : .identity
         let layer = backgroundView.layer
         layer.shadowColor = UIColor.black.cgColor
-        if isLifted {
+        if isOverOtherTiles {
             layer.shadowOpacity = Float(ClipRowLook.liftShadowOpacity)
             layer.shadowRadius = ClipRowLook.liftShadowRadius
             layer.shadowOffset = CGSize(width: 0, height: ClipRowLook.liftShadowDrop)

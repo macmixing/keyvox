@@ -6,7 +6,8 @@ import UIKit
 /// where more of it continues. A tap on a tile shows the tile's held-down look for a moment and
 /// then asks for its text to be inserted, and a long press and a drag moves a starred clip among
 /// the starred ones
-/// (`KeyboardClipsDrawerView+Reorder`). With no starred clips it shows Scratch and a line that
+/// (`KeyboardClipsDrawerView+Reorder`); a held tile whose text is cut off grows to show more of it
+/// (`KeyboardClipsDrawerView+Grow`). With no starred clips it shows Scratch and a line that
 /// says how clips get here.
 final class KeyboardClipsDrawerView: UIView {
     /// Lets a drag that starts on a tile scroll the list; a scroll view otherwise leaves a touch
@@ -57,6 +58,8 @@ final class KeyboardClipsDrawerView: UIView {
     var clipTiles: [KeyboardClipsDrawerTileView] = []
     private(set) var scratchTile: KeyboardClipsDrawerTileView?
     var lift: Lift?
+    /// The held tile that has grown to show more of its text.
+    weak var grownTile: KeyboardClipsDrawerTileView?
     /// The tap whose tile shows its held-down look before its text is asked for.
     private var pendingTap: DispatchWorkItem?
     private let fadeView = UIView()
@@ -121,6 +124,7 @@ final class KeyboardClipsDrawerView: UIView {
     /// Lets go of everything the drawer shows.
     func clear() {
         endTapFlash()
+        endGrow()
         endReorder()
         (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.removeFromSuperview() }
         clipTiles = []
@@ -134,7 +138,7 @@ final class KeyboardClipsDrawerView: UIView {
         super.layoutSubviews()
         fadeView.frame = bounds
         scrollView.frame = bounds
-        guard lift == nil else { return }
+        guard lift == nil, grownTile == nil else { return }
         layoutTiles()
         updateFade()
     }
@@ -143,6 +147,7 @@ final class KeyboardClipsDrawerView: UIView {
     /// empty line in the room under Scratch.
     func layoutTiles() {
         let layout = layout
+        (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.rowHeight = layout.tileHeight }
         for (index, tile) in clipTiles.enumerated() {
             place(tile, in: layout.frame(at: index))
         }
@@ -235,6 +240,16 @@ final class KeyboardClipsDrawerView: UIView {
     }
 
     private static let fadeAnimationKey = "KeyboardClipsDrawerFade"
+
+    /// The part of the list that shows whole, from its top to its bottom, down the list: inside
+    /// the drawer and clear of an edge the list fades out at.
+    var wholeRange: ClosedRange<CGFloat> {
+        let top = scrollView.contentOffset.y
+            + (fadedEdges?.above == true ? KeyboardClipsDrawerLayout.fadeLength : KeyboardClipsDrawerLayout.edgeInset)
+        let bottom = scrollView.contentOffset.y + bounds.height
+            - (fadedEdges?.below == true ? KeyboardClipsDrawerLayout.fadeLength : KeyboardClipsDrawerLayout.edgeInset)
+        return top...max(top, bottom)
+    }
 
     /// Fades the list out toward an edge that more of it continues past, and shows it whole at an
     /// edge it ends at. The fade at an edge eases in as the list scrolls away from that edge and
