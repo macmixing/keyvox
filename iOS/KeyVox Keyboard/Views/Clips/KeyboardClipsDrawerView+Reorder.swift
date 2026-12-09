@@ -4,9 +4,10 @@ import UIKit
 /// Moving a starred clip in the keyboard's Clips drawer, as the app's Clips drawer does: a long
 /// press lifts a clip over the list, the other tiles standing back, a drag moves it among the
 /// starred clips while they make room where it would land (`ClipReorderLanding`), and letting go
-/// puts it there. Scratch never moves, and nothing reorders by itself. The same long press grows
-/// a tile whose text is cut off (`KeyboardClipsDrawerView+Grow`): a clip until it starts to be
-/// dragged, and Scratch for as long as it is held.
+/// puts it there. Dragged past the top or bottom of the drawer, the clip scrolls the list
+/// (`KeyboardClipsDrawerAutoscroll`). Scratch never moves, and nothing reorders by itself. The
+/// same long press grows a tile whose text is cut off (`KeyboardClipsDrawerView+Grow`): a clip
+/// until it starts to be dragged, and Scratch for as long as it is held.
 extension KeyboardClipsDrawerView {
     private static let settleDuration: TimeInterval = 0.3
 
@@ -19,6 +20,7 @@ extension KeyboardClipsDrawerView {
     /// Puts a lifted clip back where it was, when the drawer goes away under it.
     func endReorder() {
         guard lift != nil else { return }
+        liftAutoscroll.stop()
         lift = nil
         scrollView.isScrollEnabled = true
         (clipTiles + [scratchTile].compactMap { $0 }).forEach {
@@ -31,11 +33,12 @@ extension KeyboardClipsDrawerView {
     @objc
     private func handleReorderPress(_ recognizer: UILongPressGestureRecognizer) {
         let y = recognizer.location(in: scrollView).y
+        let fingerY = recognizer.location(in: self).y
         switch recognizer.state {
         case .began:
             let location = recognizer.location(in: scrollView)
             if let index = clipTiles.firstIndex(where: { $0.frame.contains(location) }) {
-                beginLift(at: index, y: y)
+                beginLift(at: index, y: y, fingerY: fingerY)
                 if clipTiles[index].isTextCutOff {
                     grow(clipTiles[index], at: index)
                 }
@@ -50,6 +53,7 @@ extension KeyboardClipsDrawerView {
                 recognizer.isEnabled = true
             }
         case .changed:
+            lift?.fingerY = fingerY
             moveLift(to: y)
         case .ended:
             guard lift != nil else {
@@ -62,6 +66,7 @@ extension KeyboardClipsDrawerView {
                 shrinkGrownTile(to: layout.frame(at: clipTiles.count))
                 return
             }
+            liftAutoscroll.stop()
             shrinkGrownTile(to: layout.frame(at: lift.index))
             settle { self.endReorder() }
         default:
@@ -69,9 +74,10 @@ extension KeyboardClipsDrawerView {
         }
     }
 
-    private func beginLift(at index: Int, y: CGFloat) {
-        lift = Lift(index: index, startY: y, destination: index)
+    private func beginLift(at index: Int, y: CGFloat, fingerY: CGFloat) {
+        lift = Lift(index: index, startY: y, destination: index, fingerY: fingerY)
         scrollView.isScrollEnabled = false
+        liftAutoscroll.start()
         let tile = clipTiles[index]
         // The long press takes the tile's touch away, and its held-down look with it; the tile
         // keeps that look until the lifted look takes its place.
@@ -122,7 +128,37 @@ extension KeyboardClipsDrawerView {
         }
     }
 
+    /// Scrolls the list for a frame `duration` long while the lifted clip, dragged toward the top or
+    /// bottom, is held past what shows whole there, and keeps the clip under the finger.
+    func scrollLift(by duration: TimeInterval) {
+        guard let lift, grownTile == nil else { return }
+        let tile = clipTiles[lift.index]
+        let drag = lift.fingerY + scrollView.contentOffset.y - lift.startY
+        let whole = wholeRange
+        let top = tile.center.y - tile.bounds.height / 2
+        let bottom = tile.center.y + tile.bounds.height / 2
+        let overshoot: CGFloat
+        if drag < 0, top < whole.lowerBound {
+            overshoot = top - whole.lowerBound
+        } else if drag > 0, bottom > whole.upperBound {
+            overshoot = bottom - whole.upperBound
+        } else {
+            return
+        }
+        let distance = KeyboardClipsDrawerAutoscroll.distance(
+            overshoot: overshoot,
+            tileHeight: layout.tileHeight,
+            duration: duration
+        )
+        let maximumOffset = max(scrollView.contentSize.height - bounds.height, 0)
+        let offset = min(max(scrollView.contentOffset.y + distance, 0), maximumOffset)
+        guard offset != scrollView.contentOffset.y else { return }
+        scrollView.contentOffset.y = offset
+        moveLift(to: lift.fingerY + offset)
+    }
+
     private func dropLift(at y: CGFloat) {
+        liftAutoscroll.stop()
         guard let lift else { return }
         // A clip let go where it grew shrinks back into its place.
         shrinkGrownTile(to: layout.frame(at: lift.index))

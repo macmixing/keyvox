@@ -856,6 +856,7 @@ iOS/
 │       ├── KeyboardRootView+ClipsDrawer.swift
 │       ├── Clips/
 │       │   ├── KeyboardClipsCopy.swift
+│       │   ├── KeyboardClipsDrawerAutoscroll.swift
 │       │   ├── KeyboardClipsDrawerTileView.swift
 │       │   ├── KeyboardClipsDrawerView+Grow.swift
 │       │   ├── KeyboardClipsDrawerView+Reorder.swift
@@ -2801,7 +2802,9 @@ Packages/
 - `KeyVox Keyboard/Core/Clips/KeyboardClipsDrawerLayout.swift`
   - Where the Clips drawer puts its tiles: one column as wide as the drawer, each tile as tall as a key and as far apart as keys are, the height of the list, how far the list fades at an edge more of it continues past and how long that fade takes to come and go, how much a lifted tile grows, no more than the room at the drawer's sides lets it show whole, and where a held tile grows to when it shows more of its text: two rows, down, up, or about its middle, inside the part of the list that shows whole.
 - `KeyVox Keyboard/Views/Clips/KeyboardClipsDrawerView.swift`, `KeyboardClipsDrawerView+Reorder.swift`, and `KeyboardClipsDrawerView+Grow.swift`
-  - The Clips drawer: the starred clips in the user's order, then Scratch, always last, in a list that scrolls and fades at an edge more of it continues past, the fade easing in and out as the list leaves or reaches the edge, with a line under Scratch when no clip is starred; a tap on a tile shows the tile's held-down look for a moment and then reports its text, and a long press and a drag lifts a starred clip and moves it among the starred ones, the others making room (`ClipReorderLanding`), reporting the new order when it lands. Scratch never moves. The same long press grows a tile whose text is cut off on its one line to two rows, over its neighbors, until it is let go or, for a clip, starts to be dragged.
+  - The Clips drawer: the starred clips in the user's order, then Scratch, always last, in a list that scrolls and fades at an edge more of it continues past, the fade easing in and out as the list leaves or reaches the edge, with a line under Scratch when no clip is starred; a tap on a tile shows the tile's held-down look for a moment and then reports its text, and a long press and a drag lifts a starred clip and moves it among the starred ones, the others making room (`ClipReorderLanding`), reporting the new order when it lands; a clip dragged past the drawer's top or bottom scrolls the list. Scratch never moves. The same long press grows a tile whose text is cut off on its one line to two rows, over its neighbors, until it is let go or, for a clip, starts to be dragged.
+- `KeyVox Keyboard/Views/Clips/KeyboardClipsDrawerAutoscroll.swift`
+  - The frame clock that scrolls the Clips drawer while a lifted clip is held past its top or bottom, and how fast: faster the further past the edge, up to a whole tile past it.
 - `KeyVox Keyboard/Views/Clips/KeyboardClipsDrawerTileView.swift`
   - One tile, drawn as a key: a starred clip on the letter keys' fill washed in its color, a bar of the color along its leading edge, its shape in the color, and one line of its text in the user's page typeface; or Scratch on the special keys' fill with its mark, its name, and one line of its text. Follows the keyboard theme and appearance, shrinks with Display Zoom, shows the keys' pressed fill while held down or just tapped, and while lifted grows, casts a shadow, and is drawn on a stand-in for the keyboard's backdrop so nothing shows through it. Says whether its text is cut off on its one line, and can grow taller to show the text on as many lines as fit under its first row, its border and shadow easing with its size.
 - `KeyVox Keyboard/Views/Clips/KeyboardDrawerWaveReveal.swift`

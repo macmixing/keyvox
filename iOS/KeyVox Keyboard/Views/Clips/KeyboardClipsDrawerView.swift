@@ -26,6 +26,8 @@ final class KeyboardClipsDrawerView: UIView {
         let startY: CGFloat
         /// Where the clip would land if it were let go now.
         var destination: Int
+        /// Where the finger is, down the drawer.
+        var fingerY: CGFloat
     }
 
     /// Called with a tapped tile's text, exactly as saved.
@@ -58,6 +60,10 @@ final class KeyboardClipsDrawerView: UIView {
     var clipTiles: [KeyboardClipsDrawerTileView] = []
     private(set) var scratchTile: KeyboardClipsDrawerTileView?
     var lift: Lift?
+    /// Scrolls the list while a lifted clip is held past its top or bottom.
+    lazy var liftAutoscroll = KeyboardClipsDrawerAutoscroll { [weak self] duration in
+        self?.scrollLift(by: duration)
+    }
     /// The held tile that has grown to show more of its text.
     weak var grownTile: KeyboardClipsDrawerTileView?
     /// The tap whose tile shows its held-down look before its text is asked for.
