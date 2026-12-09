@@ -532,7 +532,7 @@ final class KeyboardRootView: UIView {
         autoCorrectionButton.symbolName = "text.badge.checkmark"
         autoCorrectionButton.accessibilityTitle = String(localized: "Auto-Correction", comment: "VoiceOver label for the keyboard toolbar toggle that turns automatic spelling correction while typing on or off.")
         autoCorrectionButton.isHidden = true
-        clipsButton.assetIcon = KeyboardSettingsToggleButton.AssetIcon(name: "keyvox-clips-mark", side: 24)
+        clipsButton.assetIcon = KeyboardSettingsToggleButton.AssetIcon(name: "keyvox-clips-mark", side: 21)
         clipsButton.accessibilityTitle = String(localized: "Clips", comment: "VoiceOver label for the keyboard toolbar button that opens the user's starred clips and Scratch in the keys' place. Clips is a KeyVox feature name and stays in English.")
         clipsButton.isHidden = true
         dictionaryButton.symbolName = "text.book.closed.fill"
