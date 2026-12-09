@@ -78,4 +78,21 @@ struct KeyboardToolbarSlotPlanTests {
             .autoCorrection: .six,
         ])
     }
+
+    @Test func clipsTakesASingleKeySlotWhenPlaced() throws {
+        let layout = try #require(
+            KeyboardToolbarLayout(startSpaces: [
+                .settings: 0,
+                .clips: 4,
+                .microphone: 8,
+            ])
+        )
+
+        let plan = KeyboardToolbarSlotPlan(layout: layout)
+
+        #expect(plan.singleKeySlots == [
+            .settings: .one,
+            .clips: .five,
+        ])
+    }
 }

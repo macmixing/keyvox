@@ -100,6 +100,9 @@ iOS/
 │   │   │   ├── AppUpdatePolicy.swift
 │   │   │   ├── AppUpdateService.swift
 │   │   │   └── AppVersion.swift
+│   │   ├── Clips/
+│   │   │   ├── ClipColor+SystemColor.swift
+│   │   │   └── ClipRowLook.swift
 │   │   ├── Composition/
 │   │   │   ├── AppServiceRegistry.swift
 │   │   │   ├── DictationLinguisticAnalyzer.swift
@@ -175,6 +178,8 @@ iOS/
 │   │   │   ├── OnboardingSetupState.swift
 │   │   │   ├── OnboardingStore.swift
 │   │   │   └── RuntimeFlags.swift
+│   │   ├── Page/
+│   │   │   └── PageFont.swift
 │   │   ├── PageStorage/
 │   │   │   ├── ClipStore.swift
 │   │   │   ├── ClipsKeyboardHandoff.swift
@@ -618,7 +623,7 @@ iOS/
 │   │   ├── Page/
 │   │   │   ├── PageCopy.swift
 │   │   │   ├── PageDrawerPlacement.swift
-│   │   │   ├── PageFont.swift
+│   │   │   ├── PageFont+AppFont.swift
 │   │   │   ├── PageLayout.swift
 │   │   │   ├── PageLineSpacing.swift
 │   │   │   ├── PageLineSpacingIcon.swift
@@ -705,6 +710,7 @@ iOS/
 ├── KeyVox Keyboard/
 │   ├── App/
 │   │   ├── KeyboardContainingAppLauncher.swift
+│   │   ├── KeyboardViewController+Clips.swift
 │   │   ├── KeyboardViewController+Debug.swift
 │   │   ├── KeyboardViewController+Emoji.swift
 │   │   ├── KeyboardViewController+EmojiSearch.swift
@@ -716,6 +722,9 @@ iOS/
 │   │   ├── KeyboardViewController+TypingLanguage.swift
 │   │   └── KeyboardViewController.swift
 │   ├── Core/
+│   │   ├── Clips/
+│   │   │   ├── KeyboardClipsDrawerLayout.swift
+│   │   │   └── KeyboardStarredClipsStore.swift
 │   │   ├── Dictation/
 │   │   │   ├── AudioIndicatorDriver.swift
 │   │   │   ├── DictationChange/
@@ -844,6 +853,13 @@ iOS/
 │       ├── FullAccessView.swift
 │       ├── KeyboardInputHostView.swift
 │       ├── KeyboardRootView.swift
+│       ├── KeyboardRootView+ClipsDrawer.swift
+│       ├── Clips/
+│       │   ├── KeyboardClipsCopy.swift
+│       │   ├── KeyboardClipsDrawerTileView.swift
+│       │   ├── KeyboardClipsDrawerView+Reorder.swift
+│       │   ├── KeyboardClipsDrawerView.swift
+│       │   └── KeyboardDrawerWaveReveal.swift
 │       ├── Components/
 │       │   ├── KeyboardCancelButton.swift
 │       │   ├── KeyboardCapsLockButton.swift
@@ -851,6 +867,7 @@ iOS/
 │       │   ├── KeyboardHitTargetButton.swift
 │       │   ├── KeyboardKeyFlipTransition.swift
 │       │   ├── KeyboardKeyGridPage.swift
+│       │   ├── KeyboardKeyGridView+DrawerFlip.swift
 │       │   ├── KeyboardKeyGridView+Split.swift
 │       │   ├── KeyboardKeyGridView+SplitFlip.swift
 │       │   ├── KeyboardKeyGridView+Swipe.swift
@@ -989,6 +1006,7 @@ iOS/
 │   │   │   ├── KeyboardSplitGeometryTests.swift
 │   │   │   ├── KeyboardSplitGestureDetectorTests.swift
 │   │   │   ├── KeyboardSplitMeasuredFrames.swift
+│   │   │   ├── KeyboardStarredClipsStoreTests.swift
 │   │   │   ├── KeyboardSuggestionTitlePlacementTests.swift
 │   │   │   ├── KeyboardSwipeSpacingTests.swift
 │   │   │   ├── KeyboardSwipeTestKeyboard.swift
@@ -2159,7 +2177,7 @@ Packages/
   - `PageToolbarBarItem.swift` finds the bar button the system made for one of the toolbar's leading items, by its place after Reading Options, from the page's own navigation item; its frame says where the system drew that item, which the page cannot measure for a titled button the system draws itself.
   - `PageToolbarLeadingContent.swift` defines `PageToolbarItem` (hiding the system's shared item background on iOS 26+), `PageToolbarLeadingContent`, and `@PageToolbarLeadingBuilder`, which emits each caller-supplied leading item in its own top-bar leading `ToolbarItem`.
   - `PageLayout.swift` holds shared page measurements: a text column 29 text sizes wide and never wider than `AppTheme.readableContentWidth`, page margins of 24 points under 600 points of width and 32 from there, edge fade length, look panel width and corner radius, the look panel's gap from Reading Options (`lookPanelGap`), and the margin the panels keep from the screen's edges, the buttons, and the keyboard (`panelMargin`).
-  - `PageTextSize.swift`, `PageTheme.swift`, `PageFont.swift`, and `PageLineSpacing.swift` are the presets: five text sizes (18 to 30 points), four themes (a page color and its text color each), three typefaces (the app's own, the system serif, and the system font, each at an exact size that does not follow the system text size), and three line spacings, each a line height multiple per typeface that is reached by adding space to the typeface's own line height.
+  - `PageTextSize.swift`, `PageTheme.swift`, `PageFont+AppFont.swift`, and `PageLineSpacing.swift` are the presets: five text sizes (18 to 30 points), four themes (a page color and its text color each), three typefaces (the app's own, the system serif, and the system font, each at an exact size that does not follow the system text size; the typefaces themselves are `App/Page/PageFont.swift`, which the keyboard shares, and `PageFont+AppFont.swift` gives them the app's font, SwiftUI fonts, and names), and three line spacings, each a line height multiple per typeface that is reached by adding space to the typeface's own line height.
   - `PagePanelPresenter.swift` shows a page's panels, the look panel and the Clips drawer, from the page's content, and says when a panel has closed and is gone. The look panel's layer goes on the window above the page, so the keyboard stays up beside it and a touch outside it reaches none of the page's gestures; the drawer is presented by `PagePanelPresentationController.swift`, so the keyboard is put away while it is open. `PagePanelOverlayView.swift` is the layer each panel is laid on: it covers the screen and sets the panel where its placement puts it, never past `PageLayout.panelMargin` above the keyboard, over `PageLookPanelBackgroundView`, closing it on a touch outside it (any touch for the look panel, as a popover closes, and a tap for the drawer) or the VoiceOver escape gesture. `PageLookPanelHostingController.swift` hosts a panel and says when a presented panel is about to appear, before it is first drawn, which is when the drawer's opening starts; the look panel's starts as soon as its layer is on the window. A presented panel takes the status bar style of the page it is presented from. `PageLookPanelTransition.swift` is that opening and closing: the panel grows out of its point nearest the button that opens it, Reading Options for the look panel and the drawer's button for the drawer, and fades in as it grows, and shrinks back into it, on a spring. `PageLookPanelBackgroundView.swift` draws a panel's soft shadow and the thin dark line around its edge. `PageLookPanelEdge.swift` (`pageLookPanelEdge`) rounds the look panel's corners and draws the light along its top and bottom edges.
   - `PageLookPanelPlacement.swift` puts the look panel across the toolbar's buttons from Reading Options, `PageLayout.lookPanelGap` clear of it: under a row of buttons and to the side of a column of them, its middle as near the button's middle as the screen allows, `PageLayout.panelMargin` in from the screen's edges and above the keyboard while it is up. `PageDrawerPlacement.swift` gives the drawer all the room on the far side of the toolbar's buttons, `PageLayout.panelMargin` in from the screen's edges and from the buttons: under a row of buttons, from just under them to the bottom of the screen; beside a column of them, from the top of the screen to the bottom, ending before the strip the system keeps for that column and the status items, which is the window's safe area on that side.
   - `PageLookPanel.swift` lays out the look panel's four rows on the app's dark card color, inside that edge; `PageTextSizeRow.swift` steps the text size between dots, `PageThemeRow.swift` shows a swatch per theme, and `PageLookOptionRow.swift` picks the font and the line spacing from tiles styled by `PageLookTile.swift` (the chosen tile in the app's yellow unless its row asks for another color), the line spacing ones drawn by `PageLineSpacingIcon.swift`.
@@ -2172,9 +2190,9 @@ Packages/
   - `ScratchHomeButton.swift` draws the template Scratch mark from the app asset catalog. `ScratchCopy.swift` holds editor, count, and button copy, and `ScratchClearConfirmation.swift` defines the card for clearing the page.
 - `KeyVox iOS/Views/Clips/`
   - `ClipsDrawer.swift` is the Clips drawer on the app's dark card: New Clip (`AppActionButton`, primary) pinned at the top, then every clip in an `AppTintedScrollView` that scrolls under it, the starred ones first in the user's order, a divider, and the rest, newest first; with no clips it shows its empty line. It scrolls to the clip it is given (`revealedClipID`) when it opens. A clip that is starred or unstarred fades out of its group and into the other while the clips around it close and open room, and starring or unstarring one plays a light haptic. It watches `ClipStore` itself and makes those changes inside its own animation, because it is presented apart from Scratch and an animation around a change made in Scratch does not reach it. A swipe on any clip shows Delete, and the drawer asks with `ClipDeleteConfirmation` before it deletes the clip.
-  - `ClipsDrawerRow.swift` is one clip: its shape in its color (`ClipShapeIcon.swift`), one line of its text, and its star; a tap on the clip opens it in the editor, a tap on the star stars or unstars it, and a swipe to the left slides it aside to show Delete (`ClipsDrawerSwipeToDelete.swift`, which also offers Delete to VoiceOver and is off while a starred clip is lifted). `ClipsDrawerStarredList.swift` holds the starred clips and moves one with a long press and a drag, the others making room and the rest of the drawer fading while it moves, with a selection haptic each time the place it would land on changes.
+  - `ClipsDrawerRow.swift` is one clip: its shape in its color (`ClipShapeIcon.swift`), one line of its text, and its star, with the measurements it shares with the keyboard's drawer from `ClipRowLook`; a tap on the clip opens it in the editor, a tap on the star stars or unstars it, and a swipe to the left slides it aside to show Delete (`ClipsDrawerSwipeToDelete.swift`, which also offers Delete to VoiceOver and is off while a starred clip is lifted). `ClipsDrawerStarredList.swift` holds the starred clips and moves one with a long press and a drag, the others making room (`ClipReorderLanding`, from `Packages/KeyVoxClips`, which the keyboard's drawer uses too) and the rest of the drawer fading while it moves, with a selection haptic each time the place it would land on changes.
   - `ClipEditorView.swift` is the clip editor, a sheet over Scratch in the page's own look (its page and text colors, typeface, text size, and line spacing): the shape (`ClipShapePicker.swift`, every `ClipShape`) and color (`ClipColorPicker.swift`, every `ClipColor`) pickers, set above the text by `ClipLookPickers.swift`, which Scratch's Add also shows, each with the chosen one drawn in `ClipPickerSelectionStyle.swift` (a white tile with a black shape on a dark page, and on a light page a slightly darker shade of the page itself with the shape in the clip's own color), in `PageLookOptionRow` tiles above a `PageTextEditor`, Delete on the leading side of the toolbar, and Close on the trailing side, which turns into a save disk (`keyvox-save-disk`) once there is something to keep: any edit to an existing clip, or text in a new one. Each change is saved as it is made, and a new clip that is empty when the editor goes away is deleted, so a blank new clip is never kept. A new clip opens with the keyboard up and an existing one without it. It presents its own Delete confirmation (`ClipDeleteConfirmation.swift`) above the editor, except for a blank new clip, which Delete closes at once. `ClipEditorItem.swift` is the clip it opens with and whether it is new.
-  - `ClipColorAppearance.swift` maps each `ClipColor` to the matching iOS system color in its dark appearance, which every Clips surface uses. `ClipsCopy.swift` holds the drawer, editor, Add button, shape, and color wording.
+  - `ClipColorAppearance.swift` gives each `ClipColor` its iOS system color (`App/Clips/ClipColor+SystemColor.swift`) in its dark appearance, which every Clips surface in the app uses. `ClipsCopy.swift` holds the drawer, editor, Add button, shape, and color wording.
 - `KeyVox iOS/Views/SpeakReader/`
   - The Speak-only full-screen reader for a Speak transcript, opened from the Speak card's transcript box, built on `Views/Page/`.
   - `SpeakReaderView.swift` is the screen: a `NavigationStack` holding `SpeakReaderPage` and, under it, `SpeakReaderDock`, on the theme's page color, using `pageToolbar` with `SpeakReaderDockButton` and `SpeakReaderCopyButton` as its leading items and `PageLookPanel` as its look panel. It holds whether the look panel is open, animates the dock away and back while the page takes and returns its room, reads the look and dock visibility from `PageLookStore` in the environment, and keeps its controls in the app's dark look on every page while a light page asks only for a light navigation toolbar and dark status bar content.
@@ -2252,10 +2270,14 @@ Packages/
   - Opened through `SettingsDestination.keyboardSection`, it scrolls that `KeyboardSettingsSection` as high on screen as it can go once the screen has finished appearing, then glows it once with `appHighlightGlow`.
 - `KeyVox iOS/Views/SettingsTabView/KeyboardLanguagesCard.swift`
   - The Languages card of the keyboard's Languages settings: the typing language by name when there is one, or how many there are, with a Change button that opens `KeyboardLanguagesScreen` full screen, and a description under them saying that choosing more than one lets the user switch between them from the keyboard anytime.
+- `KeyVox iOS/App/Clips/ClipColor+SystemColor.swift` and `ClipRowLook.swift`
+  - What the app's Clips drawer and the keyboard's share about how a clip is drawn: the iOS system color that stands for each `ClipColor`, which each surface draws in its own appearance, and the measurements of a clip's row or tile (the square its shape sits in, the shape's size, the gap to its text, the text size, how long a press lifts it, and how a lifted clip grows and casts its shadow). Shared by the containing app and the keyboard extension.
+- `KeyVox iOS/App/Page/PageFont.swift`
+  - The three typefaces a page can be set in, each saved by its raw value, and the UIKit font for one at an exact size given the caller's own font for the app's typeface. Shared by the containing app and the keyboard extension, whose Clips drawer shows the user's words in the typeface chosen for pages.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarButton.swift`
   - The microphone's three button styles (`KeyboardToolbarMicrophoneStyle`: Large Circle at two spaces as the default, Small Circle at one space, and Square at one space) and the buttons the keyboard's toolbar offers, the microphone among them, in catalog order, each saved by its raw value, with how many spaces it takes for a given microphone style and whether it is required. Shared by the containing app and the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarLayout.swift`, `KeyboardToolbarLayout+Moves.swift`, and `KeyboardToolbarLayout+Placement.swift`
-  - The toolbar layout: the space each button starts in, counted from the left, its `microphoneStyle` (defaulting to Large Circle), its rules (Settings and the microphone present, every button inside the ten spaces, no shared space), the default layout, the starting layout mirrored for the left-handed number pad, and `settingMicrophoneStyle(_:)` (keeping buttons in place on same-width switches, anchoring to the nearer edge when shrinking, and sliding buttons toward the nearest empty space when switching to Large Circle). `+Moves` owns where a button may move by dragging or one step at a time, trades included; `+Placement` owns putting a button into an empty space, removing one, and replacing one. Shared by the containing app and the keyboard extension.
+  - The toolbar layout: the space each button starts in, counted from the left, its `microphoneStyle` (defaulting to Large Circle), its rules (Settings and the microphone present, every button inside the ten spaces, no shared space), the default layout, the starting layout mirrored for the left-handed number pad, and `settingMicrophoneStyle(_:)` (keeping buttons in place on same-width switches, anchoring to the nearer edge when shrinking, and sliding buttons toward the nearest empty space when switching to Large Circle), and which half of the toolbar a space is in (`isInRightHalf(space:)`), which the microphone's style change and the keyboard's Clips drawer go by. `+Moves` owns where a button may move by dragging or one step at a time, trades included; `+Placement` owns putting a button into an empty space, removing one, and replacing one. Shared by the containing app and the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift`
   - How a layout (its start spaces and microphone style) is saved in the App Group defaults and in iCloud, and how a saved layout is read: legacy start-spaces dictionaries and unknown microphone styles default to Large Circle, an unknown button is left out, and nothing saved or a layout that breaks the rules gives the starting layout. Shared by the containing app and the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarButton+Catalog.swift` and `KeyboardToolbarButtonGroup.swift`
@@ -2265,7 +2287,7 @@ Packages/
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarGalleryFilter.swift`
   - What the gallery shows while its search field is empty, chosen with its chips: every button, the new ones, or one group's.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarNewButtons.swift`
-  - Which toolbar buttons are marked New: the buttons the current update adds (Auto-Capitalization and Auto-Correction), new while this device has not shown them and they are off the toolbar, and how the shown buttons are saved in the App Group defaults on each device, never synced.
+  - Which toolbar buttons are marked New: the buttons the current update adds (Clips), new while this device has not shown them and they are off the toolbar, and how the shown buttons are saved in the App Group defaults on each device, never synced.
 - `KeyVox iOS/App/KeyboardToolbar/KeyboardToolbarEditor.swift`, `KeyboardToolbarMessage.swift`, `KeyboardToolbarEffects.swift`, and `KeyboardToolbarDrop.swift`
   - The Toolbar screen's state owner: the layout shown, selection, microphone style changes, the panel's message, the gallery with its highlighted space and chosen chip, replacing, the buttons marked New for the visit, and the counted one-off motions, with every action saved to `AppSettingsStore` and given its haptic and VoiceOver announcement; the refusals the panel explains; and where a dragged button was let go.
 - `KeyVox iOS/App/KeyboardLanguages/KeyboardBundledLetterLayouts.swift`
@@ -2357,7 +2379,7 @@ Packages/
 
 - `KeyVox Keyboard/App/KeyboardViewController.swift`
   - Extension controller and top-level keyboard surface owner.
-  - Owns toolbar mode switching, full-access instructions presentation, warm/cold app launch behavior, onboarding presentation reporting, Caps Lock, Vibes key cycling, missing-model Vibes recovery launch, dictionary/settings tab launch, the KeyVox Speak setup launch when no Speak voice is ready, the letter/number/symbol page, keys mode and controller-view height, emoji panel state, trackpad cursor movement (reading trackpad mode from the key grid, which owns it), and insertion.
+  - Owns toolbar mode switching, full-access instructions presentation, warm/cold app launch behavior, onboarding presentation reporting, Caps Lock, Vibes key cycling, missing-model Vibes recovery launch, dictionary/settings tab launch, the KeyVox Speak setup launch when no Speak voice is ready, the letter/number/symbol page, keys mode and controller-view height, emoji panel state, whether the Clips drawer is open, trackpad cursor movement (reading trackpad mode from the key grid, which owns it), and insertion.
   - On each layout pass reads the display kind through `KeyboardDisplay` and the Display Zoom through `KeyboardDisplayZoom`, decides landscape from `KeyboardScreenShape`, and shows its own globe key whenever the system asks for one; on each UI update applies the saved keyboard theme as a `KeyboardThemeTrait` override.
   - Waits for the host's first `textDidChange(_:)` after appearing before reading the focused field, then prepares typing for that field; a later change of the field's typing traits starts the new field fresh.
   - Empties the shared emoji renderer on a memory warning.
@@ -2378,6 +2400,8 @@ Packages/
   - Adopts the user's typing languages each time the keyboard appears and its host becomes active, letting a swipe across the space bar switch them while there are more than one and writing the code of the language it types in on the space bar while there are more than one, or none with one; `switchTypingLanguage(by:)` switches on a swipe with a light haptic, the keys turning over in a wave that goes the way the finger swiped, and writes the new language's code on the space bar; and `applyTypingLanguage()`, the one place a change of language reaches the keyboard: it drops a swipe being decoded, hands the prediction coordinator the new language with that language's typing memory and learned words, shows the letter page in its layout with the key flip, and, once the field may be read, starts its typing over.
 - `KeyVox Keyboard/App/KeyboardViewController+Emoji.swift`
   - Emoji page binding, opening and closing, typing an emoji with the character-key haptic, recording Frequently Used and skin-tone choices, the page's delete repeat, and the suggestion-bar emoji for a word, offered once the saved Frequently Used ranking holds a typed emoji.
+- `KeyVox Keyboard/App/KeyboardViewController+Clips.swift`
+  - The Clips button and its drawer: a tap opens or closes the drawer, loading the starred clips and Scratch from `KeyboardStarredClipsStore` each time it opens and again when the host app comes back to the front; a tap on a tile types its text exactly as saved with the character-key haptic and closes the drawer, and a tile with no text changes nothing and plays the medium haptic; a long press on the button types the first starred clip with the success haptic, or with none starred changes nothing and plays the medium haptic; a reorder in the drawer is handed to the store, with the character-key haptic each time the place a lifted clip would land on changes; the drawer closes at once when the keyboard goes away.
 - `KeyVox Keyboard/App/KeyboardViewController+EmojiSearch.swift`
   - Emoji search binding, start and end, routing typed characters, space, delete, and done into the search text, held-delete word deletion inside the search, and results that fall back to the Frequently Used emoji before anything is typed.
 - `KeyVox Keyboard/Core/KeyboardDictationModelStatus.swift`
@@ -2476,6 +2500,7 @@ Packages/
   - Reads and writes the shared selected Vibe, paragraph, and list-formatting defaults, derives Vibe display text from `StyleRewriteStyle`, evaluates trial access using the shared Vibes trial duration policy, forces the resolved Vibe to `None` when access or Vibes AI install readiness is missing, and posts shared Darwin notifications so the containing app can refresh visible settings.
   - Reads and writes the device-local `KeyVox.AutoCapitalizationEnabled` and `KeyVox.AutoCorrectionEnabled` defaults for their optional toolbar toggle buttons and posts their shared Darwin notifications so the containing app refreshes its Keyboard settings UI.
   - Reads Compact Keys availability and persists the active full/compact mode independently; availability defaults on while active mode defaults full.
+  - Reads the typeface the user chose for pages in the app (`pageFont`, from `KeyVox.App.SpeakReaderFont`), which the Clips drawer shows the user's words in.
   - Reads the Split Keyboard setting, defaulting on, and reads and writes whether the keyboard is split, defaulting split.
   - Reads the other shared keyboard typing settings and the left-handed number pad setting with the same defaults the containing app uses; the keyboard never writes them.
   - Reads the shared Prefer Built-In Microphone setting with the containing app's default for dictation made in the keyboard; the keyboard never writes it.
@@ -2533,6 +2558,7 @@ Packages/
 - `KeyVox Keyboard/Core/KeyboardKeyFlipWave.swift`
   - The timing and direction of the key flip. For a change of typing language: how long the wave takes to cross the keys, how long a key takes to turn edge-on and the new one to turn in, which way the wave goes, the lag of lower rows, when the key at a given place leaves and the one in its place arrives, its top-over-bottom turn, and the crossfade's length with Reduce Motion.
   - For the keyboard splitting or joining: its slower pace, a wave that spreads from where a finger began along the way it was dragged and turns the keys the way it moved, leaning no more than 35° (`Sweep`), and, with Reduce Motion, the fade out, empty keyboard, and fade in measured from the system's split keyboard (`splitFadeThrough`).
+  - For a drawer beneath the keys: the side-over-side turn (`drawerAxis`), how long a wave takes whose keys only turn away or only turn in (`turnAwayDuration`, `turnInDuration`), how long the wave takes to reach a key as a share of its spread (`delay`), and when a key turns in where none turned away first (`turnInTiming`).
 - `KeyVox Keyboard/Core/KeyboardLayoutGeometry.swift`
   - Row-geometry helper for keyboard-specific sizing rules that should not live in `KeyboardRootView` or `KeyboardKeyGridView`.
   - Owns the letter page's letter rows that are not equal keys across (`LetterRowLayout`: each key, inset, and extra gap as many letter keys wide as `KeyboardLetterRows` says, a letter key being the grid's width split among the layout's width in letter keys), the symbol pages' third row, and the bottom row's live widths, including the landscape side-key span, the paired page and emoji keys, the emoji search's three-key row, the globe row, and each field bottom row's split of the space bar's and return key's places, all driven from the measured key grid, plus the number pad's bottom row in its three columns across the pad's width from `KeyboardNumberPadGeometry`, with key widths one priority below required so a resize never forces Auto Layout to break key constraints.
@@ -2573,7 +2599,7 @@ Packages/
 - `KeyVox Keyboard/Core/KeyboardTopRowAccessoryLayout.swift`
   - Owns top-row accessory alignment driven from the measured key grid, putting each button over the slots `KeyboardToolbarSlotPlan` gives it.
   - Keeps the Settings slot stable by showing Settings while idle and the existing Cancel control while recording, transcribing, or playing speech.
-  - In the default layout, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area; a customized layout puts each button, Auto-Capitalization, Auto-Correction, and the logo bar included, over its own slots.
+  - In the default layout, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area; a customized layout puts each button, Auto-Capitalization, Auto-Correction, Clips, and the logo bar included, over its own slots.
   - Without the Vibes feature available, or with Vibes off the toolbar, hides the Vibes key while every other top-row accessory keeps its own slots. Missing local Vibes AI readiness gates cycling but does not hide the key.
   - Gives portrait single-key accessories a height that resolves in Auto Layout to the smaller of the reference key's width and the standard button size, so the height never depends on a width read before the key grid lays out.
   - In Large Circle, centers the logo bar across its two slots at its portrait or landscape diameter shrunk by the Display Zoom size scale, as the keys shrink; in Small Circle and Square, constrains it over its one slot to match a single-key toolbar button's width and height.
@@ -2582,6 +2608,9 @@ Packages/
   - Hosts the branded toolbar row and the shared warning overlay for dictation model, Full Access, and microphone permission warnings.
   - Shows the toolbar buttons the user's toolbar layout holds, each over its own slots, and hides the ones that are off the toolbar.
   - On the number pad, hides the toolbar and moves its row above the keyboard's top, out of sight, so the keys take its place, unless the emoji page or search is open, whose field keeps the row's place.
+  - Holds the Clips button, lit while the drawer is open, and the Clips drawer view beneath the keys' stack, over the key grid's frame, handing it the touches the stack would take while it is open.
+- `KeyVox Keyboard/Views/KeyboardRootView+ClipsDrawer.swift`
+  - Opens and closes the Clips drawer: turns the keys away to show it and back over it (`KeyboardKeyGridView+DrawerFlip`) while `KeyboardDrawerWaveReveal` shows the drawer where the wave has passed, the wave starting on the side of the toolbar the Clips button is on (`KeyboardToolbarLayout.isInRightHalf`), and changes them over at once when the keyboard is off screen or its keys cannot flip.
   - Shows the suggestion bar in place of the toolbar accessories on the full keyboard's letter page while predictions are offered, and on any page with the toolbar, Compact Keys included, while a rescued dictation is offered, when no cancel control is showing, spanning from the keyboard edge to the logo control on whichever side of it has more slots.
   - Hosts the emoji page over the key grid's place, the emoji search field in the toolbar's place, and the search results above the keys while searching.
   - Sends touches in the keyboard's outer padding to the key grid so they type the nearest key.
@@ -2599,6 +2628,7 @@ Packages/
 - `KeyVox Keyboard/Views/Components/KeyboardSettingsToggleButton.swift`
   - Reusable top-row settings icon key for keyboard controls backed by containing-app settings or containing-app shortcuts.
   - Uses normal key styling and indicates enabled state through icon tint instead of a permanently pressed visual state.
+  - Shows an SF Symbol or, for a button with a mark of its own, an asset image at a set size (`assetIcon`), tinted the same way.
 - `KeyVox Keyboard/Views/Components/KeyboardLogoBarView.swift`
   - Proprietary keyboard logo-bar rendering and animation surface protected by the KeyVox branding license, drawing the microphone in its chosen `KeyboardToolbarMicrophoneStyle` (circle or key-cornered rounded square, with speaking progress sweeping clockwise from 12 o'clock).
   - Intentionally limited to visual drawing, layout, and animation behavior only.
@@ -2613,6 +2643,8 @@ Packages/
   - The split keyboard on the key grid: lays the page out split or joined, sets the toolbar slots' middle gap, reports a tap on a key's second copy as a tap on the first, and follows fingers for the split gesture, holding back the character a second finger's landing would type for the first until the fingers show whether they are typing, and dropping it once they split or join the keyboard; a finger landing on delete is never watched, and Compact Keys opening ends the watch; takes the key bubbles away, and keeps bubbles and held keys' popups from showing, once the fingers have started the gesture, and lets every key go, no longer looking pressed, once they make it.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+SplitFlip.swift`
   - Flips the keys and the toolbar views above them into their split or joined places, each half after its finger's drag, or fades them through an empty keyboard with Reduce Motion.
+- `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+DrawerFlip.swift`
+  - Turns the keys away in a wave to show a drawer beneath them and turns them back over it, each key about its upright middle, through `KeyboardKeyFlipTransition` on `KeyboardKeyFlipWave`'s drawer timing; the keys take no touches from the moment they start to turn away until they start to turn back.
 - `KeyVox Keyboard/Views/Components/KeyboardKeyGridView+Swipe.swift`
   - Swipe typing on the key grid: follows an eligible letter-key finger through the package's `SwipeGate` with every coalesced sample, lets go of its key once the gate makes it a swipe, draws its trail, and hands its path on when it lifts or another finger lands; holds a finger the gate leaves undecided at its lift until the next finger lands, typing its key first, or the gate's window passes, handing it on as a word; the gate never runs while swipe typing is off.
 - `KeyVox Keyboard/Views/Components/KeyboardSwipeTrailView.swift`
@@ -2724,6 +2756,18 @@ Packages/
   - Draws an emoji once with the shared emoji renderer and reports whether most of it is too close in color, lightness and hue together, to the key it sits on to stand apart, which only a dark key can cause, against the key's fill laid over the appearance's background, remembering each answer per emoji and key color.
 - `KeyVox Keyboard/Core/Emoji/KeyboardEmojiSilhouetteRenderer.swift`
   - Draws a two-person emoji, from the shared emoji renderer, with each unchosen person as a solid gray silhouette, attributing outline and clothing pixels to the nearest person and keeping a joining heart in color.
+- `KeyVox Keyboard/Core/Clips/KeyboardStarredClipsStore.swift`
+  - The starred clips and Scratch's text the Clips drawer shows, read through `KeyVoxIPCBridge` from the file the containing app hands over each time they are asked for, so the keyboard never opens the page store and holds none of it while the drawer is closed. An order the drawer gives the starred clips is left for the app to save and counts here at once.
+- `KeyVox Keyboard/Core/Clips/KeyboardClipsDrawerLayout.swift`
+  - Where the Clips drawer puts its tiles: one column as wide as the drawer, each tile as tall as a key and as far apart as keys are, the height of the list, how far the list fades at an edge more of it continues past, and how much a lifted tile grows, no more than the room at the drawer's sides lets it show whole.
+- `KeyVox Keyboard/Views/Clips/KeyboardClipsDrawerView.swift` and `KeyboardClipsDrawerView+Reorder.swift`
+  - The Clips drawer: the starred clips in the user's order, then Scratch, always last, in a list that scrolls and fades at an edge more of it continues past, with a line under Scratch when no clip is starred; a tap on a tile reports its text, and a long press and a drag lifts a starred clip and moves it among the starred ones, the others making room (`ClipReorderLanding`), reporting the new order when it lands. Scratch never moves.
+- `KeyVox Keyboard/Views/Clips/KeyboardClipsDrawerTileView.swift`
+  - One tile, drawn as a key: a starred clip on the letter keys' fill washed in its color, a bar of the color along its leading edge, its shape in the color, and one line of its text in the user's page typeface; or Scratch on the special keys' fill with its mark, its name, and one line of its text. Follows the keyboard theme and appearance, shrinks with Display Zoom, and while lifted grows, casts a shadow, and is drawn on a stand-in for the keyboard's backdrop so nothing shows through it.
+- `KeyVox Keyboard/Views/Clips/KeyboardDrawerWaveReveal.swift`
+  - Shows or hides a view beneath the keys in step with the wave that turns them: a soft-edged mask that crosses the view the way the wave goes, or a fade with Reduce Motion.
+- `KeyVox Keyboard/Views/Clips/KeyboardClipsCopy.swift`
+  - The Clips drawer's wording: Scratch's name and the line shown when no clip is starred.
 - `KeyVox Keyboard/Views/Emoji/KeyboardEmojiPageView.swift` and `KeyboardEmojiPageView+SkinTones.swift`
   - Sideways-scrolling emoji grid over the category bar, showing and typing each emoji in its chosen tone, with held-emoji skin-tone and two-person pickers; shrinks the grid, the gap above the bar, the bar, and the pickers by the size scale `KeyboardRootView` gives it under Display Zoom.
 - `KeyVox Keyboard/Views/Emoji/KeyboardEmojiCategoryBar.swift` and `KeyboardEmojiCategoryBar+Scrub.swift`

@@ -9,7 +9,9 @@ import Foundation
 /// A change of typing language sends the wave across the keyboard, left to right or right to
 /// left, in about a third of a second, every key turning top over bottom. The keyboard splitting
 /// or joining under two fingers sends a wave through each half the way that half's finger was
-/// dragged (`Sweep`), and the keys turn over the same way.
+/// dragged (`Sweep`), and the keys turn over the same way. A drawer that opens beneath the keys
+/// sends one wave that turns them away, side over side, and closing it sends another, going the
+/// same way, that turns them back.
 nonisolated enum KeyboardKeyFlipWave {
     /// Which way the wave crosses the keys.
     enum Direction {
@@ -98,17 +100,37 @@ nonisolated enum KeyboardKeyFlipWave {
     static let rowLag = 0.15
     /// The axis the keys turn about when the typing language changes: top over bottom.
     static let languageSwitchAxis = CGVector(dx: 1, dy: 0)
+    /// The axis the keys turn about when they turn away to show a drawer beneath them, and back
+    /// over it: side over side, as a door on its hinge.
+    static let drawerAxis = CGVector(dx: 0, dy: 1)
+    /// How long the wave takes when its keys only turn away, as over a drawer that opens.
+    static let turnAwayDuration = spread + flipOutDuration
+    /// How long the wave takes when its keys only turn in, as over a drawer that closes.
+    static let turnInDuration = spread + flipInDuration
     /// The most a drag may lean up or down and still tilt the turn that way, in radians: a steeper
     /// drag turns the keys as one leaning this much, so the turn always reads as sideways.
     static let maximumSweepTilt = CGFloat.pi * 35 / 180
 
-    /// When the key centered at `center` in keys spanning `size` turns: later the further the wave
-    /// has to go to reach it.
-    static func timing(forKeyAt center: CGPoint, in size: CGSize, direction: Direction) -> KeyTiming {
+    /// How long the wave takes to reach the key centered at `center` in keys spanning `size`, as a
+    /// share of the wave's spread: longer the further the wave has to go to reach it.
+    static func delay(forKeyAt center: CGPoint, in size: CGSize, direction: Direction) -> Double {
         let across = size.width > 0 ? min(max(center.x / size.width, 0), 1) : 0
         let down = size.height > 0 ? min(max(center.y / size.height, 0), 1) : 0
         let travelled = direction == .leftToRight ? across : 1 - across
-        return languageSwitch.timing(reachedAfter: Double(travelled) * (1 - rowLag) + Double(down) * rowLag)
+        return Double(travelled) * (1 - rowLag) + Double(down) * rowLag
+    }
+
+    /// When the key centered at `center` in keys spanning `size` turns: later the further the wave
+    /// has to go to reach it.
+    static func timing(forKeyAt center: CGPoint, in size: CGSize, direction: Direction) -> KeyTiming {
+        languageSwitch.timing(reachedAfter: delay(forKeyAt: center, in: size, direction: direction))
+    }
+
+    /// When the key centered at `center` in keys spanning `size` turns in, in a wave whose keys
+    /// only turn in: as soon as the wave reaches it, since no key turns away there first.
+    static func turnInTiming(forKeyAt center: CGPoint, in size: CGSize, direction: Direction) -> KeyTiming {
+        let start = spread * delay(forKeyAt: center, in: size, direction: direction)
+        return KeyTiming(start: start, turnover: start, end: start + flipInDuration)
     }
 
     /// A wave that follows a finger's drag across the keys: it starts where the finger began and

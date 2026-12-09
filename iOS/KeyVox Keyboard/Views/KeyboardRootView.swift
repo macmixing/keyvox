@@ -17,11 +17,21 @@ final class KeyboardRootView: UIView {
     let dictionaryButton = KeyboardSettingsToggleButton()
     let autoCapitalizationButton = KeyboardSettingsToggleButton()
     let autoCorrectionButton = KeyboardSettingsToggleButton()
+    let clipsButton = KeyboardSettingsToggleButton()
     let vibesButton = KeyboardVibesButton()
     let logoBarView = KeyboardLogoBarView()
     let keyGridView = KeyboardKeyGridView()
     /// Shown over the key grid, in its place, while the emoji page is open.
     let emojiPageView = KeyboardEmojiPageView()
+    /// Shown beneath the keys, in their place, while the Clips drawer is open
+    /// (`KeyboardRootView+ClipsDrawer`).
+    let clipsDrawerView = KeyboardClipsDrawerView()
+    lazy var clipsDrawerReveal = KeyboardDrawerWaveReveal(view: clipsDrawerView)
+    /// Whether the Clips drawer is open, from the moment the keys start to turn away until they
+    /// start to turn back.
+    var isClipsDrawerOpen = false
+    /// Whether the keys have turned away and the Clips drawer shows alone in their place.
+    var clipsDrawerHidesKeys = false
     /// Shown in the toolbar's place while the emoji page or its search is open.
     let emojiSearchFieldView = KeyboardEmojiSearchFieldView()
     /// Shown above the keys while searching emoji, across the keyboard.
@@ -57,7 +67,7 @@ final class KeyboardRootView: UIView {
     private var suggestionBarPlacement: SuggestionBarPlacement?
     private var isLeftHandedLayoutEnabled = false
     /// Which buttons the user's toolbar shows and where.
-    private var toolbarLayout = KeyboardToolbarLayout.default
+    private(set) var toolbarLayout = KeyboardToolbarLayout.default
     /// Whether the keys and the toolbar are split into two halves.
     private var isSplit = false
     private var displayZoom = KeyboardDisplayZoom.none
@@ -79,6 +89,10 @@ final class KeyboardRootView: UIView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hitView = super.hitTest(point, with: event)
         guard hitView == nil || hitView === self || hitView === mainStack else { return hitView }
+        // The Clips drawer lies beneath the keys' stack, which would take its touches.
+        if isClipsDrawerOpen {
+            return clipsDrawerView.hitTest(convert(point, to: clipsDrawerView), with: event) ?? hitView
+        }
         let gridPoint = convert(point, to: keyGridView)
         guard keyGridView.isHidden == false,
               emojiPageView.isHidden,
@@ -232,7 +246,7 @@ final class KeyboardRootView: UIView {
         }
         let toolbarViews: [UIView] = [
             settingsButton, cancelButton, speakButton, dictionaryButton, paragraphButton, listsButton,
-            capsLockButton, autoCapitalizationButton, autoCorrectionButton, vibesButton, logoBarView,
+            capsLockButton, autoCapitalizationButton, autoCorrectionButton, clipsButton, vibesButton, logoBarView,
             suggestionBarView,
         ]
         keyGridView.flip(
@@ -252,7 +266,7 @@ final class KeyboardRootView: UIView {
     private func applyEmojiPanel(_ panel: KeyboardEmojiPanel) {
         let isSearching = panel == .searching
         emojiPageView.isHidden = panel != .browsing
-        keyGridView.isContentHidden = panel == .browsing
+        keyGridView.isContentHidden = panel == .browsing || clipsDrawerHidesKeys
         keyGridView.allowsSpaceTrackpad = isSearching == false
         emojiSearchFieldView.isHidden = panel == .closed
         emojiSearchFieldView.isSearching = isSearching
@@ -300,6 +314,8 @@ final class KeyboardRootView: UIView {
         dictionaryButton.symbolScale = sizeScale
         autoCapitalizationButton.symbolScale = sizeScale
         autoCorrectionButton.symbolScale = sizeScale
+        clipsButton.symbolScale = sizeScale
+        clipsDrawerView.sizeScale = sizeScale
     }
 
     func apply(
@@ -328,6 +344,8 @@ final class KeyboardRootView: UIView {
         toolbarLayout: KeyboardToolbarLayout,
         toolbarMode: KeyboardToolbarMode,
         emojiPanel: KeyboardEmojiPanel,
+        isClipsDrawerOpen: Bool,
+        flipsKeysForClipsDrawer: Bool,
         showsEmojiKey: Bool,
         showsNextKeyboardKey: Bool,
         fieldKeys: KeyboardFieldKeys,
@@ -413,6 +431,10 @@ final class KeyboardRootView: UIView {
         autoCorrectionButton.isTrackpadModeActive = isTrackpadModeActive
         autoCorrectionButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
         autoCorrectionButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.autoCorrection)
+        clipsButton.isOn = isClipsDrawerOpen
+        clipsButton.isTrackpadModeActive = isTrackpadModeActive
+        clipsButton.isEnabled = showsToolbarAccessories && !isTrackpadModeActive
+        clipsButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.clips)
         dictionaryButton.isTrackpadModeActive = isTrackpadModeActive
         dictionaryButton.isEnabled = showsToolbarAccessories && hasCompletedOnboarding && !isTrackpadModeActive
         dictionaryButton.isHidden = !showsToolbarAccessories || !toolbarLayout.contains(.dictionary)
@@ -450,6 +472,8 @@ final class KeyboardRootView: UIView {
             showsToolbarRow: symbolPage.keepsToolbarRow(emojiPanel: emojiPanel)
         )
         applySplit(split.showing(emojiPanel: emojiPanel), following: splitGesture)
+        clipsDrawerView.tileHeight = keysMode.keyHeight(isLandscape: isLandscape, display: display, zoom: displayZoom)
+        applyClipsDrawer(isOpen: isClipsDrawerOpen, flipsKeys: flipsKeysForClipsDrawer)
         keyGridView.setLayout(
             symbolPage: symbolPage,
             keysMode: keysMode,
@@ -508,6 +532,9 @@ final class KeyboardRootView: UIView {
         autoCorrectionButton.symbolName = "text.badge.checkmark"
         autoCorrectionButton.accessibilityTitle = String(localized: "Auto-Correction", comment: "VoiceOver label for the keyboard toolbar toggle that turns automatic spelling correction while typing on or off.")
         autoCorrectionButton.isHidden = true
+        clipsButton.assetIcon = KeyboardSettingsToggleButton.AssetIcon(name: "keyvox-clips-mark", side: 24)
+        clipsButton.accessibilityTitle = String(localized: "Clips", comment: "VoiceOver label for the keyboard toolbar button that opens the user's starred clips and Scratch in the keys' place. Clips is a KeyVox feature name and stays in English.")
+        clipsButton.isHidden = true
         dictionaryButton.symbolName = "text.book.closed.fill"
         dictionaryButton.accessibilityTitle = String(localized: "Dictionary", comment: "VoiceOver label for the keyboard toolbar button that opens the KeyVox dictionary of custom words.")
         dictionaryButton.showsStateValue = false
@@ -519,6 +546,7 @@ final class KeyboardRootView: UIView {
         listsButton.translatesAutoresizingMaskIntoConstraints = false
         autoCapitalizationButton.translatesAutoresizingMaskIntoConstraints = false
         autoCorrectionButton.translatesAutoresizingMaskIntoConstraints = false
+        clipsButton.translatesAutoresizingMaskIntoConstraints = false
         dictionaryButton.translatesAutoresizingMaskIntoConstraints = false
         vibesButton.translatesAutoresizingMaskIntoConstraints = false
 
@@ -568,6 +596,9 @@ final class KeyboardRootView: UIView {
         mainStack.spacing = KeyboardStyle.sectionSpacing
         mainStack.clipsToBounds = false
 
+        // Beneath the keys, which turn away to show it.
+        clipsDrawerView.isHidden = true
+        addSubview(clipsDrawerView)
         addSubview(mainStack)
         emojiPageView.translatesAutoresizingMaskIntoConstraints = false
         emojiPageView.isHidden = true
@@ -577,6 +608,7 @@ final class KeyboardRootView: UIView {
         addSubview(listsButton)
         addSubview(autoCapitalizationButton)
         addSubview(autoCorrectionButton)
+        addSubview(clipsButton)
         addSubview(dictionaryButton)
         addSubview(vibesButton)
         addSubview(speakButton)
@@ -708,6 +740,11 @@ final class KeyboardRootView: UIView {
             )),
             emojiPageView.bottomAnchor.constraint(equalTo: keyGridView.bottomAnchor),
 
+            clipsDrawerView.leadingAnchor.constraint(equalTo: keyGridView.leadingAnchor),
+            clipsDrawerView.trailingAnchor.constraint(equalTo: keyGridView.trailingAnchor),
+            clipsDrawerView.topAnchor.constraint(equalTo: keyGridView.topAnchor),
+            clipsDrawerView.bottomAnchor.constraint(equalTo: keyGridView.bottomAnchor),
+
             mainStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: KeyboardStyle.horizontalPadding),
             mainStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -KeyboardStyle.horizontalPadding),
         ])
@@ -747,6 +784,7 @@ final class KeyboardRootView: UIView {
                 dictionaryButton: dictionaryButton,
                 autoCapitalizationButton: autoCapitalizationButton,
                 autoCorrectionButton: autoCorrectionButton,
+                clipsButton: clipsButton,
                 vibesButton: vibesButton,
                 logoBarView: logoBarView,
                 keyGridView: keyGridView,

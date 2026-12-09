@@ -36,6 +36,8 @@ extension KeyboardToolbarButton {
             return KeyboardSettingsCopy.autoCapitalizationTitle
         case .autoCorrection:
             return KeyboardSettingsCopy.autoCorrectionTitle
+        case .clips:
+            return String(localized: "Clips", comment: "Name of the keyboard toolbar button that opens the user's starred clips and Scratch on the keyboard, shown on the Toolbar screen and in the Add a Button gallery. Clips is a KeyVox feature name and stays in English.")
         }
     }
 
@@ -51,6 +53,7 @@ extension KeyboardToolbarButton {
         case .microphone: return .asset("microphone-icon")
         case .autoCapitalization: return .system("textformat")
         case .autoCorrection: return .system("text.badge.checkmark")
+        case .clips: return .asset("keyvox-clips-mark")
         }
     }
 
@@ -76,12 +79,14 @@ extension KeyboardToolbarButton {
             return String(localized: "Capitalizes words for you as you type. Tap to turn it on or off.", comment: "Description of the Auto-Capitalization keyboard toolbar button.")
         case .autoCorrection:
             return String(localized: "Fixes misspelled words as you type. Tap to turn it on or off.", comment: "Description of the Auto-Correction keyboard toolbar button.")
+        case .clips:
+            return String(localized: "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold to insert your first starred clip.", comment: "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Scratch is a KeyVox feature name and stays in English.")
         }
     }
 
     var group: KeyboardToolbarButtonGroup {
         switch self {
-        case .settings, .speak, .dictionary: return .keyVox
+        case .settings, .speak, .dictionary, .clips: return .keyVox
         case .paragraphs, .lists, .capsLock, .vibes, .microphone: return .dictation
         case .autoCapitalization, .autoCorrection: return .typing
         }
@@ -109,6 +114,8 @@ extension KeyboardToolbarButton {
             return String(localized: "shift uppercase sentences", comment: "Extra search words for the Auto-Capitalization keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         case .autoCorrection:
             return String(localized: "spelling typos autocorrect", comment: "Extra search words for the Auto-Correction keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
+        case .clips:
+            return String(localized: "snippets saved text paste scratch starred", comment: "Extra search words for the Clips keyboard toolbar button in the Add a Button gallery, separated by spaces. Never shown; use words a user might type to find this button.")
         }
     }
 }

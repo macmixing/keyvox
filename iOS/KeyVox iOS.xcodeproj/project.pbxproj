@@ -66,6 +66,8 @@
 		E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
 		F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */ = {isa = PBXBuildFile; productRef = F41000032FF3000100AA0001 /* KeyVoxPromotions */; };
 		C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C11F00042FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -195,8 +197,11 @@
 		8E7DB73E2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox iOSTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"App/Clips/ClipColor+SystemColor.swift",
+				App/Clips/ClipRowLook.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
+				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxIPCBridge.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
@@ -210,6 +215,7 @@
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityAttributes.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityCoordinator.swift,
+				App/Page/PageFont.swift,
 				Resources/Assets.xcassets,
 				"Resources/Kanit-Light.ttf",
 				"Resources/Kanit-Medium.ttf",
@@ -221,8 +227,11 @@
 		8E7DB73F2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox Keyboard" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"App/Clips/ClipColor+SystemColor.swift",
+				App/Clips/ClipRowLook.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
+				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxIPCBridge.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
@@ -234,6 +243,7 @@
 				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
 				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
+				App/Page/PageFont.swift,
 				Resources/Assets.xcassets,
 				"Resources/Kanit-Light.ttf",
 				"Resources/Kanit-Medium.ttf",
@@ -437,6 +447,7 @@
 				A7E200032FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				E3A100032FF6000100AA0001 /* KeyVoxEmoji in Frameworks */,
 				AB7E00032FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
+				C11F00042FF8000100AA0001 /* KeyVoxClips in Frameworks */,
 				C10000012FF0000100AA0001 /* KeyVoxCore in Frameworks */,
 				8EB365C62F9F220100EBD9A2 /* KeyVoxStyleRewrite in Frameworks */,
 				9B5100042FB1000100AA0001 /* KeyVoxLocalInference in Frameworks */,
@@ -482,6 +493,7 @@
 				A7E200042FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */,
 				AB7E00042FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
+				C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */,
 				C10000022FF0000100AA0001 /* KeyVoxCore in Frameworks */,
 				928D300FF612F97300000004 /* KeyVoxModels in Frameworks */,
 				8EB365C92F9F20D300EBD9A2 /* KeyVoxStyleRewrite in Frameworks */,
@@ -610,6 +622,7 @@
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
 				E3A100022FF6000100AA0001 /* KeyVoxEmoji */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
+				C11F00032FF8000100AA0001 /* KeyVoxClips */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
 				8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */,
 				9B5100032FB1000100AA0001 /* KeyVoxLocalInference */,
@@ -708,6 +721,7 @@
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
 				E3A100022FF6000100AA0001 /* KeyVoxEmoji */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
+				C11F00032FF8000100AA0001 /* KeyVoxClips */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
 				8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */,
 				9B5100032FB1000100AA0001 /* KeyVoxLocalInference */,

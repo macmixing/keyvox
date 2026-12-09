@@ -28,6 +28,24 @@ final class KeyboardSettingsToggleButton: UIControl {
         }
     }
 
+    /// An image from the keyboard's assets, drawn in the button's colors.
+    struct AssetIcon: Equatable {
+        let name: String
+        /// The side of the square the image is drawn in.
+        let side: CGFloat
+    }
+
+    /// The image the button shows in its symbol's place, for a button whose icon is not a symbol.
+    var assetIcon: AssetIcon? {
+        didSet {
+            guard assetIcon != oldValue else { return }
+            updateVisualState(animated: false)
+        }
+    }
+
+    private lazy var assetIconWidthConstraint = imageView.widthAnchor.constraint(equalToConstant: 0)
+    private lazy var assetIconHeightConstraint = imageView.heightAnchor.constraint(equalToConstant: 0)
+
     var accessibilityTitle = "" {
         didSet {
             updateAccessibility()
@@ -153,11 +171,10 @@ final class KeyboardSettingsToggleButton: UIControl {
             self.backgroundView.layer.shadowOffset = shadow.offset
             self.imageView.tintColor = colors.foreground
             self.imageView.alpha = self.isTrackpadModeActive ? 0 : 1
-            self.imageView.image = UIImage(
-                systemName: self.symbolName,
-                withConfiguration: self.symbolConfiguration
-            )
+            self.imageView.image = self.assetIcon.flatMap { UIImage(named: $0.name)?.withRenderingMode(.alwaysTemplate) }
+                ?? UIImage(systemName: self.symbolName, withConfiguration: self.symbolConfiguration)
         }
+        updateAssetIconSize()
 
         if animated {
             UIView.animate(withDuration: 0.08, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
@@ -166,6 +183,16 @@ final class KeyboardSettingsToggleButton: UIControl {
         } else {
             applyState()
         }
+    }
+
+    /// Draws an asset image in its square, shrunk with the symbols under Display Zoom; a symbol
+    /// keeps its own size.
+    private func updateAssetIconSize() {
+        let side = (assetIcon?.side ?? 0) * symbolScale
+        assetIconWidthConstraint.constant = side
+        assetIconHeightConstraint.constant = side
+        assetIconWidthConstraint.isActive = assetIcon != nil
+        assetIconHeightConstraint.isActive = assetIcon != nil
     }
 
     /// Gives the shadow the key's rounded shape, so it is not worked out from the key's

@@ -70,6 +70,12 @@ nonisolated struct KeyboardToolbarLayout: Equatable, Sendable {
         self.microphoneStyle = microphoneStyle
     }
 
+    /// Whether `space` is in the toolbar's right half: its first half of the spaces is the left
+    /// half and the rest the right.
+    static func isInRightHalf(space: Int) -> Bool {
+        space >= spaceCount / 2
+    }
+
     func contains(_ button: KeyboardToolbarButton) -> Bool {
         startSpaces[button] != nil
     }
@@ -114,7 +120,7 @@ nonisolated struct KeyboardToolbarLayout: Equatable, Sendable {
         }
         if targetWidth == 1 {
             var updated = startSpaces
-            updated[.microphone] = current >= Self.spaceCount / 2 ? current + 1 : current
+            updated[.microphone] = Self.isInRightHalf(space: current) ? current + 1 : current
             return KeyboardToolbarLayout(validStartSpaces: updated, microphoneStyle: style)
         }
 
@@ -157,7 +163,7 @@ nonisolated struct KeyboardToolbarLayout: Equatable, Sendable {
             ))
         }
 
-        let prefersLeft = current >= Self.spaceCount / 2
+        let prefersLeft = Self.isInRightHalf(space: current)
         guard let best = candidates.min(by: { lhs, rhs in
             if lhs.movedCount != rhs.movedCount {
                 return lhs.movedCount < rhs.movedCount
