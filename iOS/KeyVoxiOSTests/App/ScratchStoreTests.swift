@@ -1,5 +1,6 @@
 import CoreData
 import Foundation
+import KeyVoxSync
 import Testing
 @testable import KeyVox_iOS
 
@@ -12,7 +13,7 @@ struct ScratchStoreTests {
         let url = directory.appendingPathComponent("test.sqlite")
 
         do {
-            let store = ScratchStore(storeURL: { url })
+            let store = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
             store.load()
             #expect(store.isLoaded)
             #expect(store.text.isEmpty)
@@ -21,35 +22,51 @@ struct ScratchStoreTests {
         }
 
         do {
-            let reopened = ScratchStore(storeURL: { url })
+            let reopened = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
             reopened.load()
             #expect(reopened.text == "Hello\nworld")
             reopened.setText("")
             #expect(!reopened.saveFailed)
         }
 
-        let cleared = ScratchStore(storeURL: { url })
+        let cleared = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
         cleared.load()
         #expect(cleared.isLoaded)
         #expect(cleared.text.isEmpty)
     }
 
-    @Test func storeEnablesHistoryAndUsesAnOptionalSchema() throws {
+    @Test func newestScratchWinsAndTheOlderOneIsDeletedAfterAMerge() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("test.sqlite")
-        let persistence = try PagePersistence(storeURL: url)
 
-        let description = try #require(persistence.container.persistentStoreDescriptions.first)
-        #expect(description.url == url)
-        #expect(description.options[NSPersistentHistoryTrackingKey] as? Bool == true)
-        #expect(description.options[NSPersistentStoreRemoteChangeNotificationPostOptionKey] as? Bool == true)
-        let model = persistence.container.managedObjectModel
-        #expect(Set(model.entities.compactMap(\.name)) == ["Scratch", "Clip"])
-        for entity in model.entities {
-            #expect(entity.uniquenessConstraints.isEmpty)
-            #expect(entity.attributesByName.values.allSatisfy { $0.isOptional || $0.defaultValue != nil })
+        // Two writers each create a Scratch before either sees the other's, as two devices can
+        // before they first sync.
+        let older = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        older.load()
+        let newer = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        newer.load()
+        older.setText("Older")
+        newer.setText("Newer")
+
+        try await waitUntil { older.text == "Newer" }
+        #expect(newer.text == "Newer")
+        #expect(!older.saveFailed)
+        #expect(!newer.saveFailed)
+
+        let context = try AppDatabase(storeURL: { url }, syncsWithICloud: false).open().viewContext
+        #expect(try context.count(for: NSFetchRequest<NSFetchRequestResult>(entityName: "Scratch")) == 1)
+    }
+
+    private func waitUntil(timeout: TimeInterval = 5.0, condition: @escaping @MainActor () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() >= deadline {
+                Issue.record("Timed out waiting for condition.")
+                return
+            }
+            try await Task.sleep(for: .milliseconds(10))
         }
     }
 }

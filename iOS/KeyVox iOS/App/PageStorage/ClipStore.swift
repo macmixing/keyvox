@@ -2,13 +2,15 @@ import Combine
 import CoreData
 import Foundation
 import KeyVoxClips
+import KeyVoxSync
 import OSLog
 
-/// Loads every clip on demand and commits each change to the App Group store. The starring rules
+/// Loads every clip on demand and commits each change to the KeyVox database. The starring rules
 /// come from `StarredClipOrder`, and a new clip's shape and color from `ClipLookAssigner`; each
 /// starred clip's place in that order is saved as its starred position. An order the keyboard's
 /// Clips drawer put the starred clips in is saved when the store loads and when the keyboard says
-/// it left one.
+/// it left one. Two devices reordering offline can give two starred clips the same position, so
+/// clips that share one are ordered by their identifiers, and every device shows the same order.
 final class ClipStore: ObservableObject {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ClipStore")
 
@@ -27,18 +29,19 @@ final class ClipStore: ObservableObject {
     @Published private(set) var loadFailed = false
     @Published private(set) var saveFailed = false
 
-    private let storeURL: () -> URL?
+    private let database: AppDatabase
     private let consumeKeyboardOrder: () -> [UUID]?
-    private var persistence: PagePersistence?
+    private var openDatabase: KeyVoxDatabase?
     private var records: [UUID: ClipRecord] = [:]
+    private var merges: AnyCancellable?
 
     /// - Parameter consumeKeyboardOrder: Takes the order the keyboard's Clips drawer left for the
     ///   starred clips, or gives nil when it left none.
     init(
-        storeURL: @escaping () -> URL? = { PagePersistence.storeURL() },
+        database: AppDatabase,
         consumeKeyboardOrder: @escaping () -> [UUID]? = { KeyVoxIPCBridge.consumePendingStarredClipOrder() }
     ) {
-        self.storeURL = storeURL
+        self.database = database
         self.consumeKeyboardOrder = consumeKeyboardOrder
         CFNotificationCenterAddObserver(
             CFNotificationCenterGetDarwinNotifyCenter(),
@@ -75,11 +78,10 @@ final class ClipStore: ObservableObject {
         }
 
         do {
-            if persistence == nil {
-                guard let url = storeURL() else { throw PagePersistence.StoreError.appGroupUnavailable }
-                let persistence = try PagePersistence(storeURL: url)
-                persistence.history.onMerge = { [weak self] in self?.reloadAfterMerge() }
-                self.persistence = persistence
+            if openDatabase == nil {
+                let openDatabase = try database.open()
+                merges = openDatabase.changesMerged.sink { [weak self] in self?.reloadAfterMerge() }
+                self.openDatabase = openDatabase
             }
             try readClips()
             loadFailed = false
@@ -104,7 +106,7 @@ final class ClipStore: ObservableObject {
     /// Saves a clip's text, shape, and color. A clip that is not stored yet is created only once it
     /// has text.
     func save(_ clip: Clip) {
-        guard let context = persistence?.container.viewContext, isLoaded else { return }
+        guard let context = openDatabase?.viewContext, isLoaded else { return }
 
         if let record = records[clip.id] {
             guard record.text != clip.text || record.shape != clip.shape.rawValue || record.color != clip.color.rawValue else {
@@ -164,15 +166,11 @@ final class ClipStore: ObservableObject {
     }
 
     func savePendingEdits() {
-        guard let persistence else { return }
+        guard let openDatabase else { return }
 
         do {
-            let context = persistence.container.viewContext
-            if context.hasChanges {
-                try context.save()
-            }
+            try openDatabase.save()
             saveFailed = false
-            persistence.history.mergePendingChanges()
         } catch {
             saveFailed = true
             Self.logger.error("Could not save Clips: \(error.localizedDescription)")
@@ -196,7 +194,7 @@ final class ClipStore: ObservableObject {
     }
 
     private func readClips() throws {
-        guard let context = persistence?.container.viewContext else { return }
+        guard let context = openDatabase?.viewContext else { return }
         let request = ClipRecord.fetchRequest()
         request.shouldRefreshRefetchedObjects = true
         var records: [UUID: ClipRecord] = [:]
@@ -216,7 +214,7 @@ final class ClipStore: ObservableObject {
         let newOrder = StarredClipOrder(
             clipIDs: stored
                 .compactMap { item in item.starredPosition.map { (item.clip.id, $0) } }
-                .sorted { $0.1 < $1.1 }
+                .sorted { ($0.1, $0.0.uuidString) < ($1.1, $1.0.uuidString) }
                 .map(\.0)
         )
         if clips != newClips {

@@ -1,9 +1,12 @@
 import Combine
 import CoreData
 import Foundation
+import KeyVoxSync
 import OSLog
 
-/// Loads the one Scratch page on demand and commits each edit to the App Group store.
+/// Loads the one Scratch page on demand and commits each edit to the KeyVox database. Two devices
+/// can each create a Scratch before they first sync, so reading takes the newest, and after each
+/// merge the older ones are deleted: the newest Scratch wins on every device.
 final class ScratchStore: ObservableObject {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ScratchStore")
 
@@ -12,12 +15,13 @@ final class ScratchStore: ObservableObject {
     @Published private(set) var loadFailed = false
     @Published private(set) var saveFailed = false
 
-    private let storeURL: () -> URL?
-    private var persistence: PagePersistence?
+    private let database: AppDatabase
+    private var openDatabase: KeyVoxDatabase?
     private var record: ScratchRecord?
+    private var merges: AnyCancellable?
 
-    init(storeURL: @escaping () -> URL? = { PagePersistence.storeURL() }) {
-        self.storeURL = storeURL
+    init(database: AppDatabase) {
+        self.database = database
     }
 
     func load() {
@@ -27,11 +31,10 @@ final class ScratchStore: ObservableObject {
         }
 
         do {
-            if persistence == nil {
-                guard let url = storeURL() else { throw PagePersistence.StoreError.appGroupUnavailable }
-                let persistence = try PagePersistence(storeURL: url)
-                persistence.history.onMerge = { [weak self] in self?.reloadAfterMerge() }
-                self.persistence = persistence
+            if openDatabase == nil {
+                let openDatabase = try database.open()
+                merges = openDatabase.changesMerged.sink { [weak self] in self?.reloadAfterMerge() }
+                self.openDatabase = openDatabase
             }
             try readScratch()
             loadFailed = false
@@ -43,7 +46,7 @@ final class ScratchStore: ObservableObject {
     }
 
     func setText(_ newText: String) {
-        guard let context = persistence?.container.viewContext, isLoaded, newText != text else { return }
+        guard let context = openDatabase?.viewContext, isLoaded, newText != text else { return }
         let record = record ?? ScratchRecord(context: context)
         record.text = newText
         record.modifiedAt = .now
@@ -53,15 +56,11 @@ final class ScratchStore: ObservableObject {
     }
 
     func savePendingEdits() {
-        guard let persistence else { return }
+        guard let openDatabase else { return }
 
         do {
-            let context = persistence.container.viewContext
-            if context.hasChanges {
-                try context.save()
-            }
+            try openDatabase.save()
             saveFailed = false
-            persistence.history.mergePendingChanges()
         } catch {
             saveFailed = true
             Self.logger.error("Could not save Scratch: \(error.localizedDescription)")
@@ -69,10 +68,9 @@ final class ScratchStore: ObservableObject {
     }
 
     private func readScratch() throws {
-        guard let context = persistence?.container.viewContext else { return }
-        let request = ScratchRecord.fetchRequest()
+        guard let context = openDatabase?.viewContext else { return }
+        let request = Self.newestFirst()
         request.fetchLimit = 1
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \ScratchRecord.modifiedAt, ascending: false)]
         request.shouldRefreshRefetchedObjects = true
         record = try context.fetch(request).first
         let storedText = record?.text ?? ""
@@ -81,8 +79,26 @@ final class ScratchStore: ObservableObject {
         }
     }
 
+    /// Deletes every Scratch older than the newest one.
+    private func deleteOlderScratches() throws {
+        guard let context = openDatabase?.viewContext else { return }
+        let scratches = try context.fetch(Self.newestFirst())
+        guard let newest = scratches.first?.modifiedAt else { return }
+        let older = scratches.filter { ($0.modifiedAt ?? .distantPast) < newest }
+        guard !older.isEmpty else { return }
+        older.forEach(context.delete)
+        savePendingEdits()
+    }
+
+    private static func newestFirst() -> NSFetchRequest<ScratchRecord> {
+        let request = ScratchRecord.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \ScratchRecord.modifiedAt, ascending: false)]
+        return request
+    }
+
     private func reloadAfterMerge() {
         do {
+            try deleteOlderScratches()
             try readScratch()
         } catch {
             Self.logger.error("Could not refresh Scratch: \(error.localizedDescription)")

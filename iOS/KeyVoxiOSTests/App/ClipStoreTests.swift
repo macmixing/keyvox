@@ -1,5 +1,7 @@
+import CoreData
 import Foundation
 import KeyVoxClips
+import KeyVoxSync
 import Testing
 @testable import KeyVox_iOS
 
@@ -14,9 +16,14 @@ struct ClipStoreTests {
         }
 
         @MainActor
-        func openStore() -> ClipStore {
+        func database() -> AppDatabase {
             let url = url
-            let store = ClipStore(storeURL: { url })
+            return AppDatabase(storeURL: { url }, syncsWithICloud: false)
+        }
+
+        @MainActor
+        func openStore() -> ClipStore {
+            let store = ClipStore(database: database())
             store.load()
             return store
         }
@@ -116,9 +123,8 @@ struct ClipStoreTests {
     @Test func orderLeftByTheKeyboardIsSavedWhenTheStoreLoads() throws {
         let file = try StoreFile()
         defer { file.remove() }
-        let url = file.url
         var keyboardOrder: [UUID]?
-        let store = ClipStore(storeURL: { url }, consumeKeyboardOrder: {
+        let store = ClipStore(database: file.database(), consumeKeyboardOrder: {
             defer { keyboardOrder = nil }
             return keyboardOrder
         })
@@ -138,10 +144,33 @@ struct ClipStoreTests {
         #expect(file.openStore().starredOrder == starred.arranged(as: whileLoaded))
 
         let beforeLoading = [second.id, third.id, first.id]
-        let reopened = ClipStore(storeURL: { url }, consumeKeyboardOrder: { beforeLoading })
+        let reopened = ClipStore(database: file.database(), consumeKeyboardOrder: { beforeLoading })
         reopened.load()
         #expect(reopened.starredOrder == StarredClipOrder(clipIDs: beforeLoading))
         #expect(file.openStore().starredOrder == StarredClipOrder(clipIDs: beforeLoading))
+    }
+
+    @Test func starredClipsSharingAPositionAreOrderedByIdentifier() async throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let store = file.openStore()
+        let clipIDs = [try storeClip("First", in: store).id, try storeClip("Second", in: store).id]
+        let expected = clipIDs.sorted { $0.uuidString < $1.uuidString }
+        for clipID in expected.reversed() {
+            store.star(clipID)
+        }
+        #expect(store.starredOrder.clipIDs == expected.reversed())
+
+        // Another writer's reorder gives both clips the same position, as two devices reordering
+        // offline can.
+        let other = try file.database().open().viewContext
+        for clip in try other.fetch(NSFetchRequest<NSManagedObject>(entityName: "Clip")) {
+            clip.setValue(0, forKey: "starredPosition")
+        }
+        try other.save()
+
+        try await waitUntil { store.starredOrder.clipIDs == expected }
+        #expect(file.openStore().starredOrder.clipIDs == expected)
     }
 
     @Test func newClipsTakeTheirLookFromTheAssigner() throws {
@@ -154,5 +183,16 @@ struct ClipStoreTests {
         }
 
         #expect(Set(store.clips.map(\.shape)) == Set(ClipShape.allCases))
+    }
+
+    private func waitUntil(timeout: TimeInterval = 5.0, condition: @escaping @MainActor () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() >= deadline {
+                Issue.record("Timed out waiting for condition.")
+                return
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 }

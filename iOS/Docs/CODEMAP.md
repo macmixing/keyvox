@@ -51,6 +51,7 @@ The current default runtime flow is:
 - **`../Packages/KeyVoxState/`**: shared observable-state boundary that preserves Combine behavior on Apple platforms.
 - **`../Packages/KeyVoxPromotions/`**: campaign manifest loading, eligibility, selection, persistence, and published campaign state.
 - **`../Packages/KeyVoxClips/`**: UI-independent KeyVox Clips rules: the clip model, its 12 shapes and 8 colors, the starred-clip order, where a dragged clip lands in a list (`ClipReorderLanding`), automatic shape and color assignment for a new clip, and the starred-clips snapshot format, which also carries Scratch's text, with package tests.
+- **`../Packages/KeyVoxSync/`**: the KeyVox database, its storage, and iCloud sync: the one shared data layout (versioned `KeyVoxData` model with the `Scratch` and `Clip` entities and their record classes, each record stamped with the layout version it was written with), the main container the app always uses, persistent history merging with a saved token, the 30-day history purge, and the separate iCloud container that runs while the network is reachable, with package tests.
 - **`../Packages/KeyVoxVoiceActivity/`**: shared Silero model, VAD protocol/configuration, actor-isolated detector, live detector for the live meter, and speech-runtime bridge.
 - **`../Packages/KeyVoxPredictiveKeyboard/`**: UI-independent typing prediction and correction for each bundled typing language, built on a bundled AOSP LatinIME native target with KeyVox ranking: the shared `PredictiveTypingSession`, `PredictionComputer`, noisy-channel and missing-space correction, completions, next-word and sentence-opener suggestions, swipe typing (the bundled swipe model's inference, the lexicon-constrained word search over the bundled dictionary and the user's own words, and the tap-versus-swipe gate), personal vocabulary, typing memory and its file, held-key characters and popup layout, smart quotes, bundled language data, and package tests; its `KeyVoxTypingLanguageCatalog` product lists the bundled typing languages and the letter layouts each offers without loading them, for hosts that do not type, such as the containing app; its `KeyVoxTypingSimulation` product types planned taps through the typing session on the KeyVox letter page's key frames, for `Tools/KeyVoxTypingHarness` and the package's typing regression check (`Tests/KeyVoxPredictiveKeyboardTests/Fixtures/typing_regression`).
 - **`../Packages/KeyVoxEmoji/`**: UI-independent emoji catalog in the system emoji keyboard's categories and order, emoji search, Frequently Used ranking, suggestion-bar emoji by word, two-person skin tones, bundled emoji data, and package tests.
@@ -181,10 +182,9 @@ iOS/
 │   │   ├── Page/
 │   │   │   └── PageFont.swift
 │   │   ├── PageStorage/
+│   │   │   ├── AppDatabase.swift
 │   │   │   ├── ClipStore.swift
 │   │   │   ├── ClipsKeyboardHandoff.swift
-│   │   │   ├── PagePersistence.swift
-│   │   │   ├── PagePersistentHistory.swift
 │   │   │   └── ScratchStore.swift
 │   │   ├── Presentation/
 │   │   │   ├── AppActionButtonPresence.swift
@@ -939,6 +939,8 @@ iOS/
 │   │   ├── AppUpdatePolicyEvaluatorTests.swift
 │   │   ├── AppHapticsDecisionTests.swift
 │   │   ├── AppSettingsStoreTests.swift
+│   │   ├── ClipStoreTests.swift
+│   │   ├── ClipsKeyboardHandoffTests.swift
 │   │   ├── CloudSyncCoordinatorTests.swift
 │   │   ├── DictationShortcutSetupIntroControllerTests.swift
 │   │   ├── Integration/
@@ -966,6 +968,9 @@ iOS/
 │   │   ├── OnboardingDownloadNetworkMonitorTests.swift
 │   │   ├── OnboardingSetupStateTests.swift
 │   │   ├── OnboardingStoreTests.swift
+│   │   ├── PageTextCountTests.swift
+│   │   ├── ScratchStoreTests.swift
+│   │   ├── ScratchURLRouteTests.swift
 │   │   ├── SharedPathsTests.swift
 │   │   ├── ShortcutDictationCoordinatorTests.swift
 │   │   ├── ShortcutSpeakCoordinatorTests.swift
@@ -1267,6 +1272,40 @@ Packages/
 │   │   ├── PromotionVersion.swift
 │   │   └── Resources/campaigns.json
 │   └── Tests/KeyVoxPromotionsTests/
+├── KeyVoxClips/
+│   ├── Package.swift
+│   ├── Sources/KeyVoxClips/
+│   │   ├── Clip.swift
+│   │   ├── ClipColor.swift
+│   │   ├── ClipLook.swift
+│   │   ├── ClipLookAssigner.swift
+│   │   ├── ClipReorderLanding.swift
+│   │   ├── ClipShape.swift
+│   │   ├── StarredClipOrder.swift
+│   │   ├── StarredClipSnapshotItem.swift
+│   │   └── StarredClipsSnapshot.swift
+│   └── Tests/KeyVoxClipsTests/
+├── KeyVoxSync/
+│   ├── Package.swift
+│   ├── Sources/KeyVoxSync/
+│   │   ├── Database/
+│   │   │   ├── HistoryPurge.swift
+│   │   │   ├── HistoryTokenFile.swift
+│   │   │   ├── KeyVoxDatabase.swift
+│   │   │   ├── KeyVoxStoreDescription.swift
+│   │   │   └── PersistentHistoryMerger.swift
+│   │   ├── ICloud/
+│   │   │   ├── ICloudContainer.swift
+│   │   │   ├── ICloudSchemaSetup.swift
+│   │   │   ├── ICloudSync.swift
+│   │   │   └── NetworkPathWatcher.swift
+│   │   └── Layout/
+│   │       ├── ClipRecord.swift
+│   │       ├── KeyVoxData.xcdatamodeld/
+│   │       ├── KeyVoxDataLayout.swift
+│   │       ├── LayoutVersionedRecord.swift
+│   │       └── ScratchRecord.swift
+│   └── Tests/KeyVoxSyncTests/
 ├── KeyVoxVoiceActivity/
 │   ├── Artifacts/
 │   │   ├── README.md
@@ -1490,12 +1529,10 @@ Packages/
   - Starts Speak for the copied-text route and for the Speak Anywhere route the same way, telling `AudioModeCoordinator` which one asked.
   - Routes `keyvoxios://scratch` through `AppTabRouter.openScratch()`, the same entry point as the leading Home toolbar button.
 - `KeyVox iOS/App/PageStorage/`
-  - `PagePersistence.swift` opens the primary `KeyVoxPages.sqlite` store in the App Group. It configures persistent history, remote-change notifications, and the object-trump merge policy, and loads the model once for every store that opens it, so each record class belongs to one entity description.
-  - `PagePersistentHistory.swift` merges remote transactions when the view context is clean and purges history older than 30 days on store open.
-  - `ScratchStore.swift` loads the newest Scratch record, saves each edit, and reloads after a remote merge.
-  - `ClipStore.swift` loads every clip, newest first, and creates, edits, deletes, stars, unstars, and reorders clips, saving each change and reloading after a remote merge. A new clip takes its shape and color from `ClipLookAssigner`, a clip that is not stored yet is created only once it has text, and starring, unstarring, deleting, and reordering go through `StarredClipOrder`, whose order is saved as each starred clip's starred position. It saves an order the keyboard's Clips drawer left for the starred clips when it loads and when the keyboard says it left one.
+  - `AppDatabase.swift` is the app's one handle on the KeyVox database (`Packages/KeyVoxSync`), shared by Scratch and Clips: it opens `KeyVoxData.sqlite` in the App Group the first time a store loads and starts iCloud sync on it then.
+  - `ScratchStore.swift` loads the newest Scratch record, saves each edit, and after a merge deletes every Scratch older than the newest and reloads.
+  - `ClipStore.swift` loads every clip, newest first, orders starred clips that share a position by their identifiers, and creates, edits, deletes, stars, unstars, and reorders clips, saving each change and reloading after a remote merge. A new clip takes its shape and color from `ClipLookAssigner`, a clip that is not stored yet is created only once it has text, and starring, unstarring, deleting, and reordering go through `StarredClipOrder`, whose order is saved as each starred clip's starred position. It saves an order the keyboard's Clips drawer left for the starred clips when it loads and when the keyboard says it left one.
   - `ClipsKeyboardHandoff.swift` writes the starred clips, in their order, and Scratch's text to the App Group file the keyboard's Clips drawer reads, through `KeyVoxIPCBridge`, whenever any of them changes, and loads both stores each time the app comes to the front.
-  - `Resources/KeyVoxPages.xcdatamodeld` defines Scratch text and its modification date (`ScratchRecord`) plus the Clip UUID, text, shape and color raw values, creation and modification dates, and optional starred position (`ClipRecord`).
 - `KeyVox iOS/App/Promotions/IOSPromotionScreen.swift`
   - The app screens a promotion's button can open, by the names campaigns use: Keyboard settings, Keyboard settings at the Classic Theme or Compact Keys setting, Keyboard languages, Keyboard toolbar, and the iPhone Settings app.
 - `KeyVox iOS/App/Promotions/IOSPromotionScreenOpener.swift`

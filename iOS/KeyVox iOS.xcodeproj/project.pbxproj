@@ -66,8 +66,10 @@
 		E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
 		F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */ = {isa = PBXBuildFile; productRef = F41000032FF3000100AA0001 /* KeyVoxPromotions */; };
 		C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C5A100012FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
 		C11F00042FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
 		C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C5A100042FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -469,6 +471,7 @@
 			files = (
 				F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */,
 				C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */,
+				C5A100012FF9000100AA0001 /* KeyVoxSync in Frameworks */,
 				A7E200022FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				AB7E00052FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
 				9A7000012FA6000100AA0001 /* ZIPFoundation in Frameworks */,
@@ -494,6 +497,7 @@
 				E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */,
 				AB7E00042FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
 				C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */,
+				C5A100042FF9000100AA0001 /* KeyVoxSync in Frameworks */,
 				C10000022FF0000100AA0001 /* KeyVoxCore in Frameworks */,
 				928D300FF612F97300000004 /* KeyVoxModels in Frameworks */,
 				8EB365C92F9F20D300EBD9A2 /* KeyVoxStyleRewrite in Frameworks */,
@@ -680,6 +684,7 @@
 				928D300FF612F97300000002 /* KeyVoxModels */,
 				F41000032FF3000100AA0001 /* KeyVoxPromotions */,
 				C11F00032FF8000100AA0001 /* KeyVoxClips */,
+				C5A100032FF9000100AA0001 /* KeyVoxSync */,
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
@@ -722,6 +727,7 @@
 				E3A100022FF6000100AA0001 /* KeyVoxEmoji */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
 				C11F00032FF8000100AA0001 /* KeyVoxClips */,
+				C5A100032FF9000100AA0001 /* KeyVoxSync */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
 				8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */,
 				9B5100032FB1000100AA0001 /* KeyVoxLocalInference */,
@@ -838,6 +844,7 @@
 				928D300FF612F97300000001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxModels" */,
 				F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */,
 				C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */,
+				C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */,
 				B4C200042FF2000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextComposition" */,
 				A7E100012FF5000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPredictiveKeyboard" */,
 				E3A100012FF6000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxEmoji" */,
@@ -1767,6 +1774,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxClips;
 		};
+		C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxSync;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1887,6 +1898,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */;
 			productName = KeyVoxClips;
+		};
+		C5A100032FF9000100AA0001 /* KeyVoxSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */;
+			productName = KeyVoxSync;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -10,8 +10,9 @@ struct ClipsKeyboardHandoffTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("test.sqlite")
-        let clipStore = ClipStore(storeURL: { url }, consumeKeyboardOrder: { nil })
-        let scratchStore = ScratchStore(storeURL: { url })
+        let database = AppDatabase(storeURL: { url }, syncsWithICloud: false)
+        let clipStore = ClipStore(database: database, consumeKeyboardOrder: { nil })
+        let scratchStore = ScratchStore(database: database)
         var handed: [StarredClipsSnapshot] = []
         let handoff = ClipsKeyboardHandoff(clipStore: clipStore, scratchStore: scratchStore) { handed.append($0) }
         var expected: StarredClipsSnapshot {

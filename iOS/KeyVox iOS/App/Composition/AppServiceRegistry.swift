@@ -15,8 +15,8 @@ final class AppServiceRegistry {
     let dictionaryStore: DictionaryStore
     let settingsStore: AppSettingsStore
     let pageLookStore: PageLookStore
-    let scratchStore = ScratchStore()
-    let clipStore = ClipStore()
+    let scratchStore: ScratchStore
+    let clipStore: ClipStore
     let clipsKeyboardHandoff: ClipsKeyboardHandoff
     let onboardingStore: OnboardingStore
     let dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
@@ -512,6 +512,11 @@ final class AppServiceRegistry {
         self.dictionaryStore = dictionaryStore
         self.settingsStore = settingsStore
         self.pageLookStore = pageLookStore
+        let appDatabase = AppDatabase()
+        let scratchStore = ScratchStore(database: appDatabase)
+        let clipStore = ClipStore(database: appDatabase)
+        self.scratchStore = scratchStore
+        self.clipStore = clipStore
         self.clipsKeyboardHandoff = ClipsKeyboardHandoff(clipStore: clipStore, scratchStore: scratchStore)
         self.onboardingStore = onboardingStore
         self.dictationShortcutSetupIntroController = dictationShortcutSetupIntroController
