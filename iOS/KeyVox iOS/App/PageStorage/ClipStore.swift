@@ -67,15 +67,6 @@ final class ClipStore: ObservableObject {
         return Clip(text: "", shape: look.shape, color: look.color)
     }
 
-    /// Saves `text` exactly as written as a new clip, in the next shape and color.
-    @discardableResult
-    func addClip(text: String) -> Clip? {
-        var clip = draft()
-        clip.text = text
-        save(clip)
-        return contains(clip.id) ? clip : nil
-    }
-
     /// Saves a clip's text, shape, and color. A clip that is not stored yet is created only once it
     /// has text.
     func save(_ clip: Clip) {

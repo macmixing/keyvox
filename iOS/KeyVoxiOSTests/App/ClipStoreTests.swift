@@ -26,17 +26,13 @@ struct ClipStoreTests {
         }
     }
 
-    @Test func addedClipKeepsItsTextExactlyAndPersists() throws {
-        let file = try StoreFile()
-        defer { file.remove() }
-        let text = "  Line one\n\nLine two  "
-
-        let added = try #require(file.openStore().addClip(text: text))
-
-        let reopened = file.openStore()
-        #expect(reopened.clips == [added])
-        #expect(reopened.clips.first?.text == text)
-        #expect(reopened.starredOrder.isEmpty)
+    /// Stores a new clip with `text`, as the clip editor does.
+    private func storeClip(_ text: String, in store: ClipStore) throws -> Clip {
+        var clip = store.draft()
+        clip.text = text
+        store.save(clip)
+        try #require(store.contains(clip.id))
+        return clip
     }
 
     @Test func blankNewClipIsNotKeptUntilItHasText() throws {
@@ -59,7 +55,7 @@ struct ClipStoreTests {
         let file = try StoreFile()
         defer { file.remove() }
         let store = file.openStore()
-        var clip = try #require(store.addClip(text: "Before"))
+        var clip = try storeClip("Before", in: store)
         let otherShape = try #require(ClipShape.allCases.first { $0 != clip.shape })
         let otherColor = try #require(ClipColor.allCases.first { $0 != clip.color })
 
@@ -79,9 +75,9 @@ struct ClipStoreTests {
         let file = try StoreFile()
         defer { file.remove() }
         let store = file.openStore()
-        let first = try #require(store.addClip(text: "First"))
-        let second = try #require(store.addClip(text: "Second"))
-        let third = try #require(store.addClip(text: "Third"))
+        let first = try storeClip("First", in: store)
+        let second = try storeClip("Second", in: store)
+        let third = try storeClip("Third", in: store)
 
         store.star(first.id)
         store.star(second.id)
@@ -105,8 +101,8 @@ struct ClipStoreTests {
         let file = try StoreFile()
         defer { file.remove() }
         let store = file.openStore()
-        let kept = try #require(store.addClip(text: "Kept"))
-        let deleted = try #require(store.addClip(text: "Deleted"))
+        let kept = try storeClip("Kept", in: store)
+        let deleted = try storeClip("Deleted", in: store)
         store.star(deleted.id)
         store.star(kept.id)
 
@@ -123,7 +119,7 @@ struct ClipStoreTests {
         let store = file.openStore()
 
         for index in 0..<ClipShape.allCases.count {
-            _ = try #require(store.addClip(text: "Clip \(index)"))
+            _ = try storeClip("Clip \(index)", in: store)
         }
 
         #expect(Set(store.clips.map(\.shape)) == Set(ClipShape.allCases))
