@@ -233,7 +233,7 @@ Both components install on-device and run locally with no internet connection re
 - 📘 macOS Engineering details: [`macOS/Docs/ENGINEERING.md`](macOS/Docs/ENGINEERING.md)
 - 🗺️ macOS File/component map: [`macOS/Docs/CODEMAP.md`](macOS/Docs/CODEMAP.md)
 - 📘 iOS Engineering details: [`iOS/Docs/ENGINEERING.md`](iOS/Docs/ENGINEERING.md)
-- 🗺️ iOS File/component map: [`iOS/Docs/CODEMAP.md`](iOS/Docs/CODEMAP.md)
+- 🗺️ iOS folder/area map: [`iOS/Docs/CODEMAP.md`](iOS/Docs/CODEMAP.md)
 - 📜 License terms: [`LICENSE.md`](LICENSE.md)
 - 📄 Trademark policy: [`TRADEMARK.md`](TRADEMARK.md)
 - 📎 Third-party notices: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
