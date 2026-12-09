@@ -113,6 +113,7 @@ iOS/
 │   │   │   ├── SpeakAUContract.swift
 │   │   │   ├── SpeakAUFrameCoding.swift
 │   │   │   ├── KeyVoxIPCBridge.swift
+│   │   │   ├── KeyVoxIPCBridge+Clips.swift
 │   │   │   ├── KeyVoxTTSRequest.swift
 │   │   │   ├── KeyVoxKeyboardBridge.swift
 │   │   │   ├── KeyboardTypingMemoryLocation.swift
@@ -176,6 +177,7 @@ iOS/
 │   │   │   └── RuntimeFlags.swift
 │   │   ├── PageStorage/
 │   │   │   ├── ClipStore.swift
+│   │   │   ├── ClipsKeyboardHandoff.swift
 │   │   │   ├── PagePersistence.swift
 │   │   │   ├── PagePersistentHistory.swift
 │   │   │   └── ScratchStore.swift
@@ -1409,7 +1411,7 @@ Packages/
   - Injects all app-wide environment objects.
   - Registers model-download background tasks.
   - Publishes whether the app is in front to the keyboard through `KeyVoxIPCBridge`, set on `.active` and cleared on `.inactive` and `.background`.
-  - Handles scene activation/background callbacks for transcription recovery, adopting the latest transcription and weekly word stats a keyboard-recorded dictation left in shared storage, model recovery, onboarding keyboard-tour arming, Dictation Shortcut intro scheduling, shortcut-route consumption, and Dictation/Speak/Vibes download transport handoffs.
+  - Handles scene activation/background callbacks for transcription recovery, adopting the latest transcription and weekly word stats a keyboard-recorded dictation left in shared storage, model recovery, onboarding keyboard-tour arming, Dictation Shortcut intro scheduling, shortcut-route consumption, the KeyVox Clips handoff to the keyboard, and Dictation/Speak/Vibes download transport handoffs.
   - Starts Dictation, Speak, and Vibes foreground-to-background handoffs during `.inactive`, while the app still has foreground execution time, and hands unfinished transfers back during `.active`.
   - Consumes any cold-launch URL route that was captured before SwiftUI rendered and pre-presents `ReturnToHostView` without animation before routing `keyvoxios://record/start`.
   - Ignores the KeyVox Speak setup and KeyVox Vibes sheet routes while onboarding is showing.
@@ -1471,7 +1473,8 @@ Packages/
   - `PagePersistence.swift` opens the primary `KeyVoxPages.sqlite` store in the App Group. It configures persistent history, remote-change notifications, and the object-trump merge policy, and loads the model once for every store that opens it, so each record class belongs to one entity description.
   - `PagePersistentHistory.swift` merges remote transactions when the view context is clean and purges history older than 30 days on store open.
   - `ScratchStore.swift` loads the newest Scratch record, saves each edit, and reloads after a remote merge.
-  - `ClipStore.swift` loads every clip, newest first, and creates, edits, deletes, stars, unstars, and reorders clips, saving each change and reloading after a remote merge. A new clip takes its shape and color from `ClipLookAssigner`, a clip that is not stored yet is created only once it has text, and starring, unstarring, deleting, and reordering go through `StarredClipOrder`, whose order is saved as each starred clip's starred position.
+  - `ClipStore.swift` loads every clip, newest first, and creates, edits, deletes, stars, unstars, and reorders clips, saving each change and reloading after a remote merge. A new clip takes its shape and color from `ClipLookAssigner`, a clip that is not stored yet is created only once it has text, and starring, unstarring, deleting, and reordering go through `StarredClipOrder`, whose order is saved as each starred clip's starred position. It saves an order the keyboard's Clips drawer left for the starred clips when it loads and when the keyboard says it left one.
+  - `ClipsKeyboardHandoff.swift` writes the starred clips, in their order, and Scratch's text to the App Group file the keyboard's Clips drawer reads, through `KeyVoxIPCBridge`, whenever any of them changes, and loads both stores each time the app comes to the front.
   - `Resources/KeyVoxPages.xcdatamodeld` defines Scratch text and its modification date (`ScratchRecord`) plus the Clip UUID, text, shape and color raw values, creation and modification dates, and optional starred position (`ClipRecord`).
 - `KeyVox iOS/App/Promotions/IOSPromotionScreen.swift`
   - The app screens a promotion's button can open, by the names campaigns use: Keyboard settings, Keyboard settings at the Classic Theme or Compact Keys setting, Keyboard languages, Keyboard toolbar, and the iPhone Settings app.
@@ -1481,7 +1484,7 @@ Packages/
   - The facts campaigns can show while, read from `AppSettingsStore` and `AppHingePresence`: the keyboard types in one language, uses its default theme, or has Compact Keys off, and the device has a hinge; publishes them whenever the settings or the hinge state change.
 - `KeyVox iOS/App/Composition/AppServiceRegistry.swift`
   - Main composition root.
-  - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the Scratch page store (`ScratchStore`), the clip store (`ClipStore`), the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
+  - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the Scratch page store (`ScratchStore`), the clip store (`ClipStore`), the handoff of both to the keyboard (`ClipsKeyboardHandoff`), the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
   - Applies the persisted Whisper language when the service is created and keeps later device-local language changes synchronized with `WhisperService`.
   - Creates one health-routed linguistic analyzer from containing-app resources and injects it into Whisper continuation analysis, `TranscriptionPostProcessor`, the local Vibes transformer, and `PocketTTSEngine`.
   - Creates the iOS `PromotionCenter` with the current app version, iOS audience, the screens in `IOSPromotionScreen`, the facts from `IOSPromotionFact`, the debug options for used promotions, App Group defaults, and runtime-selected bundled or remote manifest source, and updates the facts whenever the settings or the hinge state change.
@@ -1671,6 +1674,8 @@ Packages/
 - `KeyVox iOS/App/Integration/KeyVoxIPCBridge.swift`
   - Source of truth for App Group defaults keys, the latest published transcription with its utterance ID and selected style identifier (kept until a new one replaces it, and marked as an earlier dictation's when a new dictation starts so keyboard reads of the current result skip it), TTS playback state and request state, language-preserving style rewrite IPC request/response storage, replay-related shared request storage, shortcut-staged pending route storage, keyboard onboarding presentation/access timestamps, whether the app is in front, shared live-meter file transport, keyboard settings-change signaling, and Darwin notification names.
   - Does not carry app-update state; required updates stay inside the containing app and do not change keyboard dictation availability.
+- `KeyVox iOS/App/Integration/KeyVoxIPCBridge+Clips.swift`
+  - The KeyVox Clips part of the bridge, compiled by the containing app and the keyboard only: the app writes the starred-clips snapshot file (`Clips/starred-clips.json`) and takes the starred order the keyboard left; the keyboard reads the snapshot, leaves a new starred order, and posts the notification that says it did.
 - `KeyVox iOS/App/Integration/KeyVoxTTSRequest.swift`
   - Dependency-free shared copied-text playback request model and enums used by both the containing app and share extension to keep the JSON handoff contract compile-time safe.
 - `KeyVox iOS/App/iCloud/UserDefaultsKeys.swift`

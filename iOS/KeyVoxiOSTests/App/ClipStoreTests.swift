@@ -113,6 +113,37 @@ struct ClipStoreTests {
         #expect(reopened.starredOrder == StarredClipOrder(clipIDs: [kept.id]))
     }
 
+    @Test func orderLeftByTheKeyboardIsSavedWhenTheStoreLoads() throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let url = file.url
+        var keyboardOrder: [UUID]?
+        let store = ClipStore(storeURL: { url }, consumeKeyboardOrder: {
+            defer { keyboardOrder = nil }
+            return keyboardOrder
+        })
+        store.load()
+        let first = try storeClip("First", in: store)
+        let second = try storeClip("Second", in: store)
+        let third = try storeClip("Third", in: store)
+        store.star(first.id)
+        store.star(second.id)
+        store.star(third.id)
+        let starred = store.starredOrder
+
+        let whileLoaded = [third.id, first.id]
+        keyboardOrder = whileLoaded
+        store.load()
+        #expect(store.starredOrder == starred.arranged(as: whileLoaded))
+        #expect(file.openStore().starredOrder == starred.arranged(as: whileLoaded))
+
+        let beforeLoading = [second.id, third.id, first.id]
+        let reopened = ClipStore(storeURL: { url }, consumeKeyboardOrder: { beforeLoading })
+        reopened.load()
+        #expect(reopened.starredOrder == StarredClipOrder(clipIDs: beforeLoading))
+        #expect(file.openStore().starredOrder == StarredClipOrder(clipIDs: beforeLoading))
+    }
+
     @Test func newClipsTakeTheirLookFromTheAssigner() throws {
         let file = try StoreFile()
         defer { file.remove() }

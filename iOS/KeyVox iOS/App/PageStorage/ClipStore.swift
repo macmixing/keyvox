@@ -6,9 +6,19 @@ import OSLog
 
 /// Loads every clip on demand and commits each change to the App Group store. The starring rules
 /// come from `StarredClipOrder`, and a new clip's shape and color from `ClipLookAssigner`; each
-/// starred clip's place in that order is saved as its starred position.
+/// starred clip's place in that order is saved as its starred position. An order the keyboard's
+/// Clips drawer put the starred clips in is saved when the store loads and when the keyboard says
+/// it left one.
 final class ClipStore: ObservableObject {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ClipStore")
+
+    private static let darwinNotificationCallback: CFNotificationCallback = { _, observer, _, _, _ in
+        guard let observer else { return }
+        let store = Unmanaged<ClipStore>.fromOpaque(observer).takeUnretainedValue()
+        DispatchQueue.main.async { [weak store] in
+            store?.load()
+        }
+    }
 
     /// Every clip, newest first.
     @Published private(set) var clips: [Clip] = []
@@ -18,11 +28,33 @@ final class ClipStore: ObservableObject {
     @Published private(set) var saveFailed = false
 
     private let storeURL: () -> URL?
+    private let consumeKeyboardOrder: () -> [UUID]?
     private var persistence: PagePersistence?
     private var records: [UUID: ClipRecord] = [:]
 
-    init(storeURL: @escaping () -> URL? = { PagePersistence.storeURL() }) {
+    /// - Parameter consumeKeyboardOrder: Takes the order the keyboard's Clips drawer left for the
+    ///   starred clips, or gives nil when it left none.
+    init(
+        storeURL: @escaping () -> URL? = { PagePersistence.storeURL() },
+        consumeKeyboardOrder: @escaping () -> [UUID]? = { KeyVoxIPCBridge.consumePendingStarredClipOrder() }
+    ) {
         self.storeURL = storeURL
+        self.consumeKeyboardOrder = consumeKeyboardOrder
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque(),
+            Self.darwinNotificationCallback,
+            KeyVoxIPCBridge.Notification.starredClipOrderChanged as CFString,
+            nil,
+            .deliverImmediately
+        )
+    }
+
+    deinit {
+        CFNotificationCenterRemoveEveryObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            Unmanaged.passUnretained(self).toOpaque()
+        )
     }
 
     /// The starred clips in the user's order.
@@ -38,6 +70,7 @@ final class ClipStore: ObservableObject {
     func load() {
         if isLoaded {
             savePendingEdits()
+            applyKeyboardOrder()
             return
         }
 
@@ -51,6 +84,7 @@ final class ClipStore: ObservableObject {
             try readClips()
             loadFailed = false
             isLoaded = true
+            applyKeyboardOrder()
         } catch {
             loadFailed = true
             Self.logger.error("Could not open Clips: \(error.localizedDescription)")
@@ -115,6 +149,15 @@ final class ClipStore: ObservableObject {
 
     func moveStarredClip(_ clipID: UUID, toIndex destinationIndex: Int) {
         let newOrder = starredOrder.moving(clipID, toIndex: destinationIndex)
+        guard newOrder != starredOrder else { return }
+        writeStarredOrder(newOrder)
+        commit()
+    }
+
+    /// Saves the order the keyboard's Clips drawer left for the starred clips, when it left one.
+    private func applyKeyboardOrder() {
+        guard let clipIDs = consumeKeyboardOrder() else { return }
+        let newOrder = starredOrder.arranged(as: clipIDs)
         guard newOrder != starredOrder else { return }
         writeStarredOrder(newOrder)
         commit()

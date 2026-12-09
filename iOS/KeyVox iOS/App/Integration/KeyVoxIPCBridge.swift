@@ -82,6 +82,7 @@ enum KeyVoxIPCBridge {
         static let latestDictationArtifactData = "KeyVox.StyleRewrite.LatestDictationArtifactData"
         static let pendingStyleRewriteRequestData = "KeyVox.StyleRewrite.PendingRequestData"
         static let pendingStyleRewriteResponseData = "KeyVox.StyleRewrite.PendingResponseData"
+        static let pendingStarredClipOrder = "KeyVox.Clips.PendingStarredClipOrder"
     }
 
     private enum LiveMeterPacket {
@@ -119,13 +120,14 @@ enum KeyVoxIPCBridge {
         static let autoCapitalizationChanged = "com.cueit.keyvox.autoCapitalizationChanged"
         static let autoCorrectionChanged = "com.cueit.keyvox.autoCorrectionChanged"
         static let styleRewriteRequested = "com.cueit.keyvox.styleRewriteRequested"
+        static let starredClipOrderChanged = "com.cueit.keyvox.starredClipOrderChanged"
     }
     
     static let heartbeatFreshnessWindow: TimeInterval = 5 // 5 seconds (active heartbeat is 1Hz)
     static let recordingStartFailureDisplayDuration: TimeInterval = 2
     static let recentTTSWarmStartWindow: TimeInterval = 8
     
-    private static var defaults: UserDefaults? {
+    static var defaults: UserDefaults? {
         let d = UserDefaults(suiteName: appGroupID)
         return d
     }
@@ -236,7 +238,7 @@ enum KeyVoxIPCBridge {
         #endif
     }
 
-    private static func postDarwinNotification(named name: String) {
+    static func postDarwinNotification(named name: String) {
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         CFNotificationCenterPostNotification(center, CFNotificationName(name as CFString), nil, nil, true)
     }

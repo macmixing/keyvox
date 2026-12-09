@@ -37,6 +37,7 @@ struct KeyVoxApp: App {
     private let dictionaryStore: DictionaryStore
     private let scratchStore: ScratchStore
     private let clipStore: ClipStore
+    private let clipsKeyboardHandoff: ClipsKeyboardHandoff
     private let speakClipboardReader: SpeakClipboardReader
 
     init() {
@@ -72,6 +73,7 @@ struct KeyVoxApp: App {
         dictionaryStore = services.dictionaryStore
         scratchStore = services.scratchStore
         clipStore = services.clipStore
+        clipsKeyboardHandoff = services.clipsKeyboardHandoff
         speakClipboardReader = services.speakClipboardReader
         let segmentedControlAppearance = UISegmentedControl.appearance()
         segmentedControlAppearance.selectedSegmentTintColor = .systemIndigo
@@ -138,6 +140,7 @@ struct KeyVoxApp: App {
                             handle(route: initialRoute, shouldPresentReturnToHost: true)
                         }
                         speakClipboardReader.handleAppDidBecomeActive()
+                        clipsKeyboardHandoff.handleAppDidBecomeActive()
                         transcriptionManager.handleAppDidBecomeActive()
                         transcriptionManager.adoptSharedLastTranscription()
                         weeklyWordStatsStore.adoptPersistedSnapshot()
