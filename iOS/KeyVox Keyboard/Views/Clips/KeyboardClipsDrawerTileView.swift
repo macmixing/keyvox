@@ -58,7 +58,8 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
     }
 
-    /// Whether the tile shows its held-down look for a tap that has just landed on it.
+    /// Whether the tile shows its held-down look with no finger's touch on it: for a tap that has
+    /// just landed on it, or while a long press that took its touch lifts it.
     var showsPress = false {
         didSet {
             guard showsPress != oldValue else { return }

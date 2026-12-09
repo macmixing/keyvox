@@ -54,12 +54,17 @@ extension KeyboardClipsDrawerView {
         lift = Lift(index: index, startY: y, destination: index)
         scrollView.isScrollEnabled = false
         let tile = clipTiles[index]
+        // The long press takes the tile's touch away, and its held-down look with it; the tile
+        // keeps that look until the lifted look takes its place.
+        tile.showsPress = true
+        tile.isHighlighted = false
         tile.liftScale = layout.liftScale
         scrollView.bringSubviewToFront(tile)
         settle {
             for other in self.clipTiles + [self.scratchTile].compactMap({ $0 }) where other !== tile {
                 other.isResting = true
             }
+            tile.showsPress = false
             tile.isLifted = true
         }
     }
