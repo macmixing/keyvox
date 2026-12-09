@@ -1,4 +1,4 @@
-public enum ClipShape: String, CaseIterable, Codable, Equatable, Hashable, Sendable {
+public enum ClipShape: String, CaseIterable, Codable, Equatable, Hashable, Identifiable, Sendable {
     case circle = "circle"
     case square = "square"
     case triangle = "triangle"
@@ -11,6 +11,10 @@ public enum ClipShape: String, CaseIterable, Codable, Equatable, Hashable, Senda
     case leaf = "leaf"
     case flame = "flame"
     case cloud = "cloud"
+
+    public var id: String {
+        rawValue
+    }
 
     public var symbolName: String {
         switch self {
