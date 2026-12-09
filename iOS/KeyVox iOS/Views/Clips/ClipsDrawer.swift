@@ -4,7 +4,7 @@ import SwiftUI
 /// The Clips drawer, opened from Scratch's toolbar: New Clip pinned at the top, then every clip in
 /// a list that scrolls under it, the starred ones first in the user's order, a divider, and the
 /// rest. A clip that is starred or unstarred fades out of its group and into the other while the
-/// clips around it close and open room, and starring one taps lightly.
+/// clips around it close and open room, and starring or unstarring one taps lightly.
 /// A swipe on any clip shows Delete, which asks before it deletes the clip. It always wears the
 /// app's dark card look.
 struct ClipsDrawer: View {
@@ -91,6 +91,7 @@ struct ClipsDrawer: View {
                             clips: starredClips,
                             onOpen: onOpen,
                             onUnstar: { clip in
+                                appHaptics.light()
                                 withAnimation(Self.starAnimation) {
                                     clipStore.unstar(clip.id)
                                 }
