@@ -65,6 +65,7 @@
 		E3A100032FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
 		E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
 		F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */ = {isa = PBXBuildFile; productRef = F41000032FF3000100AA0001 /* KeyVoxPromotions */; };
+		C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -456,6 +457,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */,
+				C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */,
 				A7E200022FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				AB7E00052FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
 				9A7000012FA6000100AA0001 /* ZIPFoundation in Frameworks */,
@@ -664,6 +666,7 @@
 			packageProductDependencies = (
 				928D300FF612F97300000002 /* KeyVoxModels */,
 				F41000032FF3000100AA0001 /* KeyVoxPromotions */,
+				C11F00032FF8000100AA0001 /* KeyVoxClips */,
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
@@ -820,6 +823,7 @@
 			packageReferences = (
 				928D300FF612F97300000001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxModels" */,
 				F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */,
+				C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */,
 				B4C200042FF2000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextComposition" */,
 				A7E100012FF5000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPredictiveKeyboard" */,
 				E3A100012FF6000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxEmoji" */,
@@ -1745,6 +1749,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxPromotions;
 		};
+		C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxClips;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1860,6 +1868,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */;
 			productName = KeyVoxPromotions;
+		};
+		C11F00032FF8000100AA0001 /* KeyVoxClips */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */;
+			productName = KeyVoxClips;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

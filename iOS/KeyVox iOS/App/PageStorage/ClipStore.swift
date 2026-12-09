@@ -1,0 +1,219 @@
+import Combine
+import CoreData
+import Foundation
+import KeyVoxClips
+import OSLog
+
+/// Loads every clip on demand and commits each change to the App Group store. The starring rules
+/// come from `StarredClipOrder`, and a new clip's shape and color from `ClipLookAssigner`; each
+/// starred clip's place in that order is saved as its starred position.
+final class ClipStore: ObservableObject {
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ClipStore")
+
+    /// Every clip, newest first.
+    @Published private(set) var clips: [Clip] = []
+    @Published private(set) var starredOrder = StarredClipOrder()
+    @Published private(set) var isLoaded = false
+    @Published private(set) var loadFailed = false
+    @Published private(set) var saveFailed = false
+
+    private let storeURL: () -> URL?
+    private var persistence: PagePersistence?
+    private var records: [UUID: ClipRecord] = [:]
+
+    init(storeURL: @escaping () -> URL? = { PagePersistence.storeURL() }) {
+        self.storeURL = storeURL
+    }
+
+    /// The starred clips in the user's order.
+    var starredClips: [Clip] {
+        starredOrder.orderedClips(from: clips)
+    }
+
+    /// The clips that are not starred, newest first.
+    var unstarredClips: [Clip] {
+        clips.filter { !starredOrder.isStarred($0.id) }
+    }
+
+    func load() {
+        if isLoaded {
+            savePendingEdits()
+            return
+        }
+
+        do {
+            if persistence == nil {
+                guard let url = storeURL() else { throw PagePersistence.StoreError.appGroupUnavailable }
+                let persistence = try PagePersistence(storeURL: url)
+                persistence.history.onMerge = { [weak self] in self?.reloadAfterMerge() }
+                self.persistence = persistence
+            }
+            try readClips()
+            loadFailed = false
+            isLoaded = true
+        } catch {
+            loadFailed = true
+            Self.logger.error("Could not open Clips: \(error.localizedDescription)")
+        }
+    }
+
+    func contains(_ clipID: UUID) -> Bool {
+        records[clipID] != nil
+    }
+
+    /// A new, unsaved clip with no text, in the next shape and color.
+    func draft() -> Clip {
+        let look = ClipLookAssigner.nextLook(forExistingClips: clips)
+        return Clip(text: "", shape: look.shape, color: look.color)
+    }
+
+    /// Saves `text` exactly as written as a new clip, in the next shape and color.
+    @discardableResult
+    func addClip(text: String) -> Clip? {
+        var clip = draft()
+        clip.text = text
+        save(clip)
+        return contains(clip.id) ? clip : nil
+    }
+
+    /// Saves a clip's text, shape, and color. A clip that is not stored yet is created only once it
+    /// has text.
+    func save(_ clip: Clip) {
+        guard let context = persistence?.container.viewContext, isLoaded else { return }
+
+        if let record = records[clip.id] {
+            guard record.text != clip.text || record.shape != clip.shape.rawValue || record.color != clip.color.rawValue else {
+                return
+            }
+            record.text = clip.text
+            record.shape = clip.shape.rawValue
+            record.color = clip.color.rawValue
+            record.modifiedAt = .now
+        } else {
+            guard !clip.text.isEmpty else { return }
+            let record = ClipRecord(context: context)
+            record.id = clip.id
+            record.text = clip.text
+            record.shape = clip.shape.rawValue
+            record.color = clip.color.rawValue
+            record.createdAt = clip.createdAt
+            record.modifiedAt = clip.modifiedAt
+            records[clip.id] = record
+        }
+        commit()
+    }
+
+    func delete(_ clipID: UUID) {
+        guard let record = records.removeValue(forKey: clipID) else { return }
+        record.managedObjectContext?.delete(record)
+        writeStarredOrder(starredOrder.removing(clipID))
+        commit()
+    }
+
+    func star(_ clipID: UUID) {
+        guard contains(clipID) else { return }
+        writeStarredOrder(starredOrder.starring(clipID))
+        commit()
+    }
+
+    func unstar(_ clipID: UUID) {
+        guard contains(clipID) else { return }
+        writeStarredOrder(starredOrder.unstarring(clipID))
+        commit()
+    }
+
+    func moveStarredClip(_ clipID: UUID, toIndex destinationIndex: Int) {
+        let newOrder = starredOrder.moving(clipID, toIndex: destinationIndex)
+        guard newOrder != starredOrder else { return }
+        writeStarredOrder(newOrder)
+        commit()
+    }
+
+    func savePendingEdits() {
+        guard let persistence else { return }
+
+        do {
+            let context = persistence.container.viewContext
+            if context.hasChanges {
+                try context.save()
+            }
+            saveFailed = false
+            persistence.history.mergePendingChanges()
+        } catch {
+            saveFailed = true
+            Self.logger.error("Could not save Clips: \(error.localizedDescription)")
+        }
+    }
+
+    /// Saves each starred clip's place in `order` as its starred position, and clears it on every
+    /// other clip.
+    private func writeStarredOrder(_ order: StarredClipOrder) {
+        for (clipID, record) in records {
+            let position = order.index(of: clipID).map { NSNumber(value: $0) }
+            if record.starredPosition != position {
+                record.starredPosition = position
+            }
+        }
+    }
+
+    private func commit() {
+        publishRecords()
+        savePendingEdits()
+    }
+
+    private func readClips() throws {
+        guard let context = persistence?.container.viewContext else { return }
+        let request = ClipRecord.fetchRequest()
+        request.shouldRefreshRefetchedObjects = true
+        var records: [UUID: ClipRecord] = [:]
+        for record in try context.fetch(request) {
+            guard let id = record.id else { continue }
+            records[id] = record
+        }
+        self.records = records
+        publishRecords()
+    }
+
+    private func publishRecords() {
+        let stored = records.compactMap { id, record in
+            Self.clip(from: record, id: id).map { (clip: $0, starredPosition: record.starredPosition?.intValue) }
+        }
+        let newClips = stored.map(\.clip).sorted { $0.createdAt > $1.createdAt }
+        let newOrder = StarredClipOrder(
+            clipIDs: stored
+                .compactMap { item in item.starredPosition.map { (item.clip.id, $0) } }
+                .sorted { $0.1 < $1.1 }
+                .map(\.0)
+        )
+        if clips != newClips {
+            clips = newClips
+        }
+        if starredOrder != newOrder {
+            starredOrder = newOrder
+        }
+    }
+
+    private static func clip(from record: ClipRecord, id: UUID) -> Clip? {
+        guard let shape = record.shape.flatMap(ClipShape.init(rawValue:)),
+              let color = record.color.flatMap(ClipColor.init(rawValue:)) else {
+            return nil
+        }
+        let createdAt = record.createdAt ?? .distantPast
+        return Clip(
+            id: id,
+            text: record.text ?? "",
+            shape: shape,
+            color: color,
+            createdAt: createdAt,
+            modifiedAt: record.modifiedAt ?? createdAt
+        )
+    }
+
+    private func reloadAfterMerge() {
+        do {
+            try readClips()
+        } catch {
+            Self.logger.error("Could not refresh Clips: \(error.localizedDescription)")
+        }
+    }
+}
