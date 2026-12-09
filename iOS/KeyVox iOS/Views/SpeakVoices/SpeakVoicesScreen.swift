@@ -9,7 +9,7 @@ struct SpeakVoicesScreen: View {
     @EnvironmentObject private var pocketTTSModelManager: PocketTTSModelManager
     @EnvironmentObject private var ttsPreviewPlayer: TTSPreviewPlayer
     @State private var pendingDownloadConfirmation: PendingDownloadConfirmation?
-    @State private var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
+    @State private var pendingDeletionConfirmation: SpeakVoicesDeletionConfirmation?
     @State private var isEditingInstalledVoices = false
     let onDone: () -> Void
 
@@ -62,7 +62,7 @@ struct SpeakVoicesScreen: View {
             .background(AppTheme.screenBackground.opacity(0.98))
         }
         .downloadConfirmation($pendingDownloadConfirmation, onConfirm: performDownloadConfirmation)
-        .settingsDeletionConfirmation($pendingDeletionConfirmation, onConfirm: performDeletionConfirmation)
+        .deletionConfirmation($pendingDeletionConfirmation, onConfirm: performDeletionConfirmation)
         .onChange(of: installedVoices.isEmpty) { _, hasNoInstalledVoice in
             if hasNoInstalledVoice {
                 isEditingInstalledVoices = false
@@ -113,10 +113,8 @@ struct SpeakVoicesScreen: View {
         }
     }
 
-    private func performDeletionConfirmation(_ confirmation: SettingsPendingDeletionConfirmation) {
+    private func performDeletionConfirmation(_ confirmation: SpeakVoicesDeletionConfirmation) {
         switch confirmation {
-        case .dictationModel, .keyVoxVibesAI, .learnedWords, .keyboardToolbar:
-            break
         case .sharedTTSModel:
             pocketTTSModelManager.deleteSharedModel()
         case .ttsVoice(let voice):

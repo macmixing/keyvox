@@ -24,7 +24,7 @@ private struct KeyboardToolbarScreenContent: View {
     @AppStorage(UserDefaultsKeys.keyboardActiveTypingLanguage, store: SharedPaths.appGroupUserDefaults())
     private var lastTypingLanguage: String?
     @State private var isPhoneDark = true
-    @State private var pendingReset: SettingsPendingDeletionConfirmation?
+    @State private var pendingReset: KeyboardToolbarResetConfirmation?
     @State private var hasShownMoveHint = false
     /// Where the preview sits on screen (left uncovered by the dismissal overlay) and where its
     /// tray and the screen's safe area end in the window, which set the gallery's resting height.
@@ -79,7 +79,7 @@ private struct KeyboardToolbarScreenContent: View {
                 restingHeight: max(screenBottom - trayBottom - Self.galleryGapBelowTray, 240)
             )
         }
-        .settingsDeletionConfirmation($pendingReset) { _ in editor.reset() }
+        .deletionConfirmation($pendingReset) { _ in editor.reset() }
         .task { await showMoveHint() }
         .onAppear { editor.screenDidAppear() }
         .onDisappear { editor.screenDidDisappear() }
@@ -148,7 +148,7 @@ private struct KeyboardToolbarScreenContent: View {
             size: .regular,
             fontSize: 16,
             isEnabled: editor.isDefaultLayout == false,
-            action: { pendingReset = .keyboardToolbar }
+            action: { pendingReset = KeyboardToolbarResetConfirmation() }
         )
     }
 
