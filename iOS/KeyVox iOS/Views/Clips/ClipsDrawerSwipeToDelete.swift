@@ -3,10 +3,15 @@ import SwiftUI
 extension View {
     /// Lets a swipe to the left slide a clip in the Clips drawer aside to show Delete beside it,
     /// as a row in a list does. Letting go past half of Delete keeps it shown, and a tap on the
-    /// clip then slides it back. VoiceOver offers Delete as an action. `isEnabled` is false while
-    /// the clip is held up to be moved.
-    func clipsDrawerSwipeToDelete(isEnabled: Bool, onDelete: @escaping () -> Void) -> some View {
-        modifier(ClipsDrawerSwipeToDelete(isEnabled: isEnabled, onDelete: onDelete))
+    /// clip then slides it back. VoiceOver offers Delete as an action. `showsDelete` is whether the
+    /// clip is slid aside, owned by the drawer so only one clip shows Delete at a time. `isEnabled`
+    /// is false while the clip is held up to be moved.
+    func clipsDrawerSwipeToDelete(
+        showsDelete: Binding<Bool>,
+        isEnabled: Bool,
+        onDelete: @escaping () -> Void
+    ) -> some View {
+        modifier(ClipsDrawerSwipeToDelete(showsDelete: showsDelete, isEnabled: isEnabled, onDelete: onDelete))
     }
 }
 
@@ -16,17 +21,21 @@ private struct ClipsDrawerSwipeToDelete: ViewModifier {
     /// How far a swipe must move before it counts, so a tap or a scroll is not taken for one.
     private static let minimumSwipeDistance: CGFloat = 16
 
+    @Binding var showsDelete: Bool
     let isEnabled: Bool
     let onDelete: () -> Void
 
-    /// Where the clip rests: in place, or slid aside to show Delete.
-    @State private var restingOffset: CGFloat = 0
     @State private var dragOffset: CGFloat = 0
     /// Whether the touch moving now is a sideways swipe, decided on its first move.
     @State private var isSwiping: Bool?
 
     private static var openOffset: CGFloat {
         -(deleteWidth + gap)
+    }
+
+    /// Where the clip rests: in place, or slid aside to show Delete.
+    private var restingOffset: CGFloat {
+        showsDelete ? Self.openOffset : 0
     }
 
     private var offset: CGFloat {
@@ -39,7 +48,7 @@ private struct ClipsDrawerSwipeToDelete: ViewModifier {
 
             content
                 .overlay {
-                    if restingOffset != 0 {
+                    if showsDelete {
                         Color.clear
                             .contentShape(Rectangle())
                             .onTapGesture(perform: close)
@@ -89,7 +98,7 @@ private struct ClipsDrawerSwipeToDelete: ViewModifier {
                 guard wasSwiping else { return }
                 let end = restingOffset + value.translation.width
                 withAnimation(.spring(duration: 0.3)) {
-                    restingOffset = end < Self.openOffset / 2 ? Self.openOffset : 0
+                    showsDelete = end < Self.openOffset / 2
                     dragOffset = 0
                 }
             }
@@ -97,7 +106,7 @@ private struct ClipsDrawerSwipeToDelete: ViewModifier {
 
     private func close() {
         withAnimation(.spring(duration: 0.3)) {
-            restingOffset = 0
+            showsDelete = false
         }
     }
 }

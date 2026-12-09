@@ -13,6 +13,8 @@ struct ClipsDrawerStarredList: View {
     }
 
     let clips: [Clip]
+    /// Whether a clip is slid aside to show Delete.
+    let showsDelete: (UUID) -> Binding<Bool>
     let onOpen: (Clip) -> Void
     let onUnstar: (Clip) -> Void
     let onDelete: (Clip) -> Void
@@ -36,6 +38,7 @@ struct ClipsDrawerStarredList: View {
                     clip: clip,
                     isStarred: true,
                     isLifted: lift?.clipID == clip.id,
+                    showsDelete: showsDelete(clip.id),
                     onOpen: { onOpen(clip) },
                     onToggleStar: { onUnstar(clip) },
                     onDelete: { onDelete(clip) }

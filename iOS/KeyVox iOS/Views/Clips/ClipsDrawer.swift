@@ -5,8 +5,9 @@ import SwiftUI
 /// a list that scrolls under it, the starred ones first in the user's order, a divider, and the
 /// rest. A clip that is starred or unstarred fades out of its group and into the other while the
 /// clips around it close and open room, and starring or unstarring one taps lightly.
-/// A swipe on any clip shows Delete, which asks before it deletes the clip. It always wears the
-/// app's dark card look.
+/// A swipe on any clip shows Delete, which asks before it deletes the clip; one clip shows Delete
+/// at a time, so a swipe on another slides the first back. It always wears the app's dark card
+/// look.
 struct ClipsDrawer: View {
     private static let padding: CGFloat = 12
     private static let groupSpacing: CGFloat = 10
@@ -24,6 +25,8 @@ struct ClipsDrawer: View {
 
     @State private var isReordering = false
     @State private var pendingDelete: ClipDeleteConfirmation?
+    /// The clip slid aside to show Delete.
+    @State private var deleteShownClipID: UUID?
     @Environment(\.appHaptics) private var appHaptics
 
     private var starredClips: [Clip] {
@@ -89,6 +92,7 @@ struct ClipsDrawer: View {
                     if !starredClips.isEmpty {
                         ClipsDrawerStarredList(
                             clips: starredClips,
+                            showsDelete: showsDelete,
                             onOpen: onOpen,
                             onUnstar: { clip in
                                 appHaptics.light()
@@ -124,12 +128,27 @@ struct ClipsDrawer: View {
         }
     }
 
+    /// Whether `clipID` is slid aside to show Delete; showing it on one clip slides any other back.
+    private func showsDelete(_ clipID: UUID) -> Binding<Bool> {
+        Binding(
+            get: { deleteShownClipID == clipID },
+            set: { shows in
+                if shows {
+                    deleteShownClipID = clipID
+                } else if deleteShownClipID == clipID {
+                    deleteShownClipID = nil
+                }
+            }
+        )
+    }
+
     private var unstarredList: some View {
         VStack(spacing: ClipsDrawerStarredList.spacing) {
             ForEach(unstarredClips) { clip in
                 ClipsDrawerRow(
                     clip: clip,
                     isStarred: false,
+                    showsDelete: showsDelete(clip.id),
                     onOpen: { onOpen(clip) },
                     onToggleStar: {
                         appHaptics.light()

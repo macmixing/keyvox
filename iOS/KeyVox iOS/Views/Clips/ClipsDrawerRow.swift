@@ -3,7 +3,7 @@ import SwiftUI
 
 /// One clip in the Clips drawer: its shape in its color, one line of its text, and its star. A tap
 /// on the clip opens it, a tap on the star stars or unstars it, and a swipe to the left shows
-/// Delete (`clipsDrawerSwipeToDelete`).
+/// Delete (`clipsDrawerSwipeToDelete`) while `showsDelete` is true.
 struct ClipsDrawerRow: View {
     static let height: CGFloat = 44
     static let cornerRadius: CGFloat = 10
@@ -13,6 +13,7 @@ struct ClipsDrawerRow: View {
     let isStarred: Bool
     /// Whether the clip is held up over the list while it is dragged to a new place.
     var isLifted = false
+    @Binding var showsDelete: Bool
     let onOpen: () -> Void
     let onToggleStar: () -> Void
     let onDelete: () -> Void
@@ -51,7 +52,7 @@ struct ClipsDrawerRow: View {
             RoundedRectangle(cornerRadius: Self.cornerRadius)
                 .fill(isLifted ? Color.white.opacity(0.15) : AppTheme.secondaryButtonFill)
         )
-        .clipsDrawerSwipeToDelete(isEnabled: !isLifted, onDelete: onDelete)
+        .clipsDrawerSwipeToDelete(showsDelete: $showsDelete, isEnabled: !isLifted, onDelete: onDelete)
         .scaleEffect(isLifted ? ClipRowLook.liftScale : 1)
         .shadow(
             color: .black.opacity(isLifted ? ClipRowLook.liftShadowOpacity : 0),
