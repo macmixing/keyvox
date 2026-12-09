@@ -3,8 +3,8 @@ import SwiftUI
 
 /// A clip's shape drawn in its color.
 struct ClipShapeIcon: View {
-    static let side: CGFloat = 24
-    static let symbolSize: CGFloat = 17
+    static let side = ClipRowLook.iconSide
+    static let symbolSize = ClipRowLook.symbolSize
 
     let shape: ClipShape
     let color: ClipColor

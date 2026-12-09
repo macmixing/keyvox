@@ -19,11 +19,11 @@ struct ClipsDrawerRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: ClipRowLook.iconTextSpacing) {
                 ClipShapeIcon(shape: clip.shape, color: clip.color)
 
                 Text(verbatim: clip.text)
-                    .font(.appFont(15, variant: .light))
+                    .font(.appFont(ClipRowLook.textSize, variant: .light))
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -51,7 +51,11 @@ struct ClipsDrawerRow: View {
                 .fill(isLifted ? Color.white.opacity(0.15) : AppTheme.secondaryButtonFill)
         )
         .clipsDrawerSwipeToDelete(isEnabled: !isLifted, onDelete: onDelete)
-        .scaleEffect(isLifted ? 1.03 : 1)
-        .shadow(color: .black.opacity(isLifted ? 0.4 : 0), radius: 12, y: 10)
+        .scaleEffect(isLifted ? ClipRowLook.liftScale : 1)
+        .shadow(
+            color: .black.opacity(isLifted ? ClipRowLook.liftShadowOpacity : 0),
+            radius: ClipRowLook.liftShadowRadius,
+            y: ClipRowLook.liftShadowDrop
+        )
     }
 }

@@ -6,7 +6,6 @@ import SwiftUI
 /// letting go puts it in its new place.
 struct ClipsDrawerStarredList: View {
     static let spacing: CGFloat = 6
-    private static let liftDuration: Double = 0.35
 
     private struct Lift: Equatable {
         let clipID: UUID
@@ -41,7 +40,7 @@ struct ClipsDrawerStarredList: View {
                     onToggleStar: { onUnstar(clip) },
                     onDelete: { onDelete(clip) }
                 )
-                .offset(y: offset(at: index, of: clip.id))
+                .offset(y: liftLanding?.offset(at: index) ?? 0)
                 .zIndex(lift?.clipID == clip.id ? 1 : 0)
                 .gesture(reorderGesture(for: clip, at: index))
                 .id(clip.id)
@@ -50,41 +49,25 @@ struct ClipsDrawerStarredList: View {
         .onChange(of: lift != nil) { _, isReordering in
             onReorderingChange(isReordering)
         }
-        .onChange(of: liftDestination) { oldDestination, newDestination in
+        .onChange(of: liftLanding?.destination) { oldDestination, newDestination in
             if oldDestination != nil, newDestination != nil {
                 appHaptics.selection()
             }
         }
     }
 
-    /// Where the lifted clip would land if it were let go now.
-    private var liftDestination: Int? {
+    /// Where the lifted clip would land if it were let go now, and how the clips make room.
+    private var liftLanding: ClipReorderLanding? {
         guard let lift, let liftedIndex = clips.firstIndex(where: { $0.id == lift.clipID }) else { return nil }
-        return destination(from: liftedIndex, offset: lift.offset)
+        return landing(from: liftedIndex, offset: lift.offset)
     }
 
-    /// Where the lifted clip would land: its own place moved by the whole steps it was dragged.
-    private func destination(from index: Int, offset: CGFloat) -> Int {
-        min(max(index + Int((offset / step).rounded()), 0), clips.count - 1)
-    }
-
-    private func offset(at index: Int, of clipID: UUID) -> CGFloat {
-        guard let lift, let liftedIndex = clips.firstIndex(where: { $0.id == lift.clipID }),
-              let target = liftDestination else { return 0 }
-        if clipID == lift.clipID {
-            return lift.offset
-        }
-        if liftedIndex < index, index <= target {
-            return -step
-        }
-        if target <= index, index < liftedIndex {
-            return step
-        }
-        return 0
+    private func landing(from index: Int, offset: CGFloat) -> ClipReorderLanding {
+        ClipReorderLanding(count: clips.count, liftedIndex: index, step: step, offset: offset)
     }
 
     private func reorderGesture(for clip: Clip, at index: Int) -> some Gesture {
-        LongPressGesture(minimumDuration: Self.liftDuration)
+        LongPressGesture(minimumDuration: ClipRowLook.liftDelay)
             .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
             .updating($lift) { value, lift, transaction in
                 guard case .second(true, let drag) = value else { return }
@@ -95,7 +78,7 @@ struct ClipsDrawerStarredList: View {
             }
             .onEnded { value in
                 guard case .second(true, let drag) = value, let drag else { return }
-                let target = destination(from: index, offset: drag.translation.height)
+                let target = landing(from: index, offset: drag.translation.height).destination
                 guard target != index else { return }
                 withAnimation(.spring(duration: 0.3)) {
                     onMove(clip.id, target)
