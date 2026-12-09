@@ -15,13 +15,14 @@ struct PageToolbarButton: View {
     /// The side of an icon from the app's asset catalog, which matches a symbol at the buttons'
     /// size.
     private static let assetImageSide: CGFloat = 22
-    private static let symbolSize: CGFloat = 18
+    static let symbolSize: CGFloat = 18
     /// How strongly a turned-off button's icon shows the page's color.
     private static let disabledOpacity: Double = 0.25
 
     private enum Icon {
-        case system(String, Font.Weight)
-        case asset(String)
+        case system(String, Font.Weight, CGFloat)
+        /// An asset image, drawn at the side given, or at the image's own size where none is.
+        case asset(String, CGFloat?)
     }
 
     private let icon: Icon
@@ -36,13 +37,14 @@ struct PageToolbarButton: View {
     init(
         systemImage: String,
         weight: Font.Weight = .medium,
+        size: CGFloat = PageToolbarButton.symbolSize,
         isHighlighted: Bool = false,
         isEnabled: Bool = true,
         accessibilityLabel: String,
         onFrameChange: ((CGRect) -> Void)? = nil,
         action: @escaping () -> Void
     ) {
-        self.icon = .system(systemImage, weight)
+        self.icon = .system(systemImage, weight, size)
         self.isHighlighted = isHighlighted
         self.isEnabled = isEnabled
         self.accessibilityLabel = accessibilityLabel
@@ -50,16 +52,18 @@ struct PageToolbarButton: View {
         self.action = action
     }
 
-    /// A button drawn with a template image from the app's asset catalog.
+    /// A button drawn with a template image from the app's asset catalog, drawn `side` points
+    /// square where one is given.
     init(
         assetImage: String,
+        side: CGFloat? = nil,
         isHighlighted: Bool = false,
         isEnabled: Bool = true,
         accessibilityLabel: String,
         onFrameChange: ((CGRect) -> Void)? = nil,
         action: @escaping () -> Void
     ) {
-        self.icon = .asset(assetImage)
+        self.icon = .asset(assetImage, side)
         self.isHighlighted = isHighlighted
         self.isEnabled = isEnabled
         self.accessibilityLabel = accessibilityLabel
@@ -115,10 +119,14 @@ struct PageToolbarButton: View {
     @ViewBuilder
     private var image: some View {
         switch icon {
-        case .system(let name, let weight):
+        case .system(let name, let weight, let size):
             Image(systemName: name)
-                .font(.system(size: Self.symbolSize, weight: weight))
-        case .asset(let name):
+                .font(.system(size: size, weight: weight))
+        case .asset(let name, let side?):
+            if let sized = Self.assetImage(name, side: side) {
+                Image(uiImage: sized.withRenderingMode(.alwaysTemplate))
+            }
+        case .asset(let name, nil):
             Image(name)
                 .resizable()
                 .scaledToFit()
@@ -134,20 +142,34 @@ struct PageToolbarButton: View {
     private var disabledImage: some View {
         let color = PageToolbarIconTint.disabledColor(pageColor: tint.opacity(Self.disabledOpacity))
         switch icon {
-        case .system(let name, let weight):
+        case .system(let name, let weight, let size):
             if let symbol = UIImage(
                 systemName: name,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: Self.symbolSize, weight: Self.symbolWeight(weight))
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: size, weight: Self.symbolWeight(weight))
             ) {
                 Image(uiImage: symbol.withTintColor(color, renderingMode: .alwaysOriginal))
             }
-        case .asset(let name):
+        case .asset(let name, let side?):
+            if let sized = Self.assetImage(name, side: side) {
+                Image(uiImage: sized.withTintColor(color, renderingMode: .alwaysOriginal))
+            }
+        case .asset(let name, nil):
             if let asset = UIImage(named: name) {
                 Image(uiImage: asset.withTintColor(color, renderingMode: .alwaysOriginal))
                     .resizable()
                     .scaledToFit()
                     .frame(width: Self.assetImageSide, height: Self.assetImageSide)
             }
+        }
+    }
+
+    /// The asset image drawn `side` points square. The system draws a titled toolbar button's
+    /// image at the image's own size, whatever frame its label gives it.
+    private static func assetImage(_ name: String, side: CGFloat) -> UIImage? {
+        guard let asset = UIImage(named: name) else { return nil }
+        let size = CGSize(width: side, height: side)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            asset.draw(in: CGRect(origin: .zero, size: size))
         }
     }
 

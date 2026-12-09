@@ -2,6 +2,11 @@ import KeyVoxClips
 import SwiftUI
 
 struct ScratchView: View {
+    /// Add's symbol size, at which the symbol draws as large as Close's.
+    private static let addSymbolSize: CGFloat = 16.4
+    /// The Clips mark's square, in which the mark draws as tall as Close's symbol.
+    private static let clipsMarkSide: CGFloat = 20.4
+
     let onClose: () -> Void
 
     @EnvironmentObject private var lookStore: PageLookStore
@@ -57,6 +62,7 @@ struct ScratchView: View {
                 ) {
                     PageToolbarButton(
                         systemImage: "plus",
+                        size: Self.addSymbolSize,
                         isEnabled: !store.text.isEmpty,
                         accessibilityLabel: ClipsCopy.addClip,
                         action: startNewClip
@@ -64,6 +70,7 @@ struct ScratchView: View {
 
                     PageToolbarButton(
                         assetImage: "keyvox-clips-mark",
+                        side: Self.clipsMarkSide,
                         isHighlighted: isClipsDrawerPresented,
                         accessibilityLabel: ClipsCopy.drawerButton
                     ) {
