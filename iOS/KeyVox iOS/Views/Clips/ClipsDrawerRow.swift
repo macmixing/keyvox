@@ -34,15 +34,16 @@ struct ClipsDrawerRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
 
-            Button(action: onToggleStar) {
-                Image(systemName: isStarred ? "star.fill" : "star")
-                    .font(.system(size: Self.starSize))
-                    .foregroundStyle(isStarred ? Color.yellow : Color.white.opacity(0.35))
-                    .frame(width: Self.height, height: Self.height)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isStarred ? ClipsCopy.unstar : ClipsCopy.star)
+            // A tap rather than a button, as the clip beside it is: a button fires when a swipe
+            // that started on it lets go, since the star slides along under the finger.
+            Image(systemName: isStarred ? "star.fill" : "star")
+                .font(.system(size: Self.starSize))
+                .foregroundStyle(isStarred ? Color.yellow : Color.white.opacity(0.35))
+                .frame(width: Self.height, height: Self.height)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onToggleStar)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(isStarred ? ClipsCopy.unstar : ClipsCopy.star)
         }
         .foregroundStyle(.white.opacity(0.9))
         .frame(height: Self.height)
