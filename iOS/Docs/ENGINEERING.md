@@ -69,7 +69,7 @@ The keyboard extension owns:
 - toolbar mode selection and warning presentation
 - lightweight active-provider artifact inspection for missing-versus-repair warning state
 - warm/cold launch handoff into the containing app
-- dictation without the containing app when the app is not warm: recording the microphone through a web view with nothing to see, and hosting the Transcription AU extension that turns the recording into text
+- dictation without the containing app when the app is neither warm nor in front: recording the microphone through a web view with nothing to see, and hosting the Transcription AU extension that turns the recording into text
 - keyboard-owned copied-text speak control and transport state
 - text insertion into host apps
 - Vibes selection/status UI
@@ -770,6 +770,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `latestTranscriptionIsFromEarlierDictation`
 - `session_timestamp`
 - `sessionHasBluetoothAudioRoute`
+- `appActive_timestamp`
 - `recentTTSPlayback_timestamp`
 - `ttsState`
 - `ttsState_timestamp`
@@ -1046,6 +1047,14 @@ Rules:
 - recorder-tap heartbeats are not gated, because they only run while monitoring is active
 - the extension treats the app as warm only when the heartbeat is newer than that window
 - the keyboard may use a longer warm grace period when the shared state reports a Bluetooth route or recent TTS playback
+- the app writes `appActive_timestamp` as its scene becomes active, refreshes it every second with the keyboard bridge's heartbeat timer while it is set, and removes it as it becomes inactive or goes to the background; the keyboard treats the app as in front only while it is newer than `heartbeatFreshnessWindow`, so one left behind by an app that stopped running without leaving the front goes stale
+
+App in front, taken whenever `appActive_timestamp` is fresh, as when the tap is made in one of the app's own text fields:
+
+1. keyboard shows `waitingForApp`, with the waiting timeout running
+2. keyboard posts `startRecording` when the app is warm, and opens `keyvoxios://record/start` otherwise
+3. keyboard shows `.recording` only once the app reports the recording started, because the app may still have to switch its microphone on; no grace period runs and the keyboard never records the dictation itself
+4. an app-reported start failure or the waiting timeout shows the start-failure state
 
 Warm path:
 
@@ -1054,7 +1063,7 @@ Warm path:
 3. keyboard waits briefly for `.recording`
 4. if the app does not take ownership in that time, as when it was closed less than the freshness window before the tap and its heartbeat has not yet gone stale, the keyboard posts `cancelRecording`, which resets the shared state to idle, and records the dictation itself on the cold path below when it has Full Access; without Full Access it falls back to URL launch
 
-Cold path in the keyboard, taken when the app is not warm and the keyboard has Full Access:
+Cold path in the keyboard, taken when the app is not warm, is not in front, and the keyboard has Full Access:
 
 1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is instantiated, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
 2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, instantiated out of process if preparing has not already done so, is sent `begin`

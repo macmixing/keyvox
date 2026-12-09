@@ -176,6 +176,10 @@ final class KeyboardIPCManager {
         KeyVoxIPCBridge.sessionHasBluetoothAudioRoute()
     }
 
+    func isAppActive() -> Bool {
+        KeyVoxIPCBridge.isAppActive()
+    }
+
     func hadRecentTTSPlayback() -> Bool {
         KeyVoxIPCBridge.hadRecentTTSPlayback()
     }
