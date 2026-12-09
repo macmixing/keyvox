@@ -18,6 +18,7 @@ extension View {
                 tint: tint,
                 isLookPanelPresented: isLookPanelPresented,
                 isDrawerPresented: .constant(false),
+                drawerItemIndex: 0,
                 onDrawerDismissed: {},
                 showsButtons: true,
                 onClose: onClose,
@@ -28,15 +29,16 @@ extension View {
         )
     }
 
-    /// A page toolbar whose first caller-supplied leading item opens a drawer: a panel that grows
-    /// out of that item and takes all the room beside the toolbar's buttons that
-    /// `PageDrawerPlacement` gives it. `onDrawerDismissed` is called once the drawer has
+    /// A page toolbar whose caller-supplied leading item at `drawerItemIndex`, counting from 0,
+    /// opens a drawer: a panel that grows out of that item and takes all the room beside the
+    /// toolbar's buttons that `PageDrawerPlacement` gives it. `onDrawerDismissed` is called once the drawer has
     /// closed and is gone from the screen. While `showsButtons` is false the toolbar shows none of
     /// its buttons, for a page that shows its own in their place for a while.
     func pageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: View, Drawer: View>(
         tint: Color,
         isLookPanelPresented: Binding<Bool>,
         isDrawerPresented: Binding<Bool>,
+        drawerItemIndex: Int,
         onDrawerDismissed: @escaping () -> Void,
         showsButtons: Bool = true,
         onClose: @escaping () -> Void,
@@ -49,6 +51,7 @@ extension View {
                 tint: tint,
                 isLookPanelPresented: isLookPanelPresented,
                 isDrawerPresented: isDrawerPresented,
+                drawerItemIndex: drawerItemIndex,
                 onDrawerDismissed: onDrawerDismissed,
                 showsButtons: showsButtons,
                 onClose: onClose,
@@ -65,6 +68,8 @@ private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: V
     let tint: Color
     @Binding var isLookPanelPresented: Bool
     @Binding var isDrawerPresented: Bool
+    /// Which caller-supplied leading item opens the drawer, counting from 0.
+    let drawerItemIndex: Int
     let onDrawerDismissed: () -> Void
     let showsButtons: Bool
     let onClose: () -> Void
@@ -131,9 +136,8 @@ private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: V
                 PagePanelPresenter(
                     isPresented: $isDrawerPresented,
                     sourceRect: lookButtonRect,
-                    // The drawer grows out of the button that opens it, the first caller-supplied
-                    // leading item, after Reading Options.
-                    sourceItemIndex: 1,
+                    // The drawer grows out of the button that opens it, counted after Reading Options.
+                    sourceItemIndex: 1 + drawerItemIndex,
                     buttonsRect: lookButtonRect,
                     buttonAxis: buttonAxis,
                     keepsKeyboardUp: false,

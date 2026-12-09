@@ -45,6 +45,8 @@ struct ScratchView: View {
                     tint: lookStore.theme.textColor,
                     isLookPanelPresented: $isLookPanelPresented,
                     isDrawerPresented: $isClipsDrawerPresented,
+                    // The Clips drawer button, after Add.
+                    drawerItemIndex: 1,
                     onDrawerDismissed: openPendingEditor,
                     showsButtons: newClip == nil,
                     onClose: {
@@ -54,6 +56,13 @@ struct ScratchView: View {
                     }
                 ) {
                     PageToolbarButton(
+                        systemImage: "plus",
+                        isEnabled: !store.text.isEmpty,
+                        accessibilityLabel: ClipsCopy.addClip,
+                        action: startNewClip
+                    )
+
+                    PageToolbarButton(
                         assetImage: "keyvox-clips-mark",
                         isHighlighted: isClipsDrawerPresented,
                         accessibilityLabel: ClipsCopy.drawerButton
@@ -61,13 +70,6 @@ struct ScratchView: View {
                         revealedClipID = nil
                         isClipsDrawerPresented = true
                     }
-
-                    PageToolbarButton(
-                        systemImage: "plus",
-                        isEnabled: !store.text.isEmpty,
-                        accessibilityLabel: ClipsCopy.addClip,
-                        action: startNewClip
-                    )
                 } lookPanel: {
                     PageLookPanel(
                         textSize: $lookStore.textSize,
