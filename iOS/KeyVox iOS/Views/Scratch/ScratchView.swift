@@ -20,6 +20,22 @@ struct ScratchView: View {
     /// The clip Add is making from the page's text, while its shape and color pickers are open.
     @State private var newClip: Clip?
 
+    @ToolbarContentBuilder
+    private var clearToolbarItems: some ToolbarContent {
+        ToolbarItemGroup(placement: .bottomBar) {
+            Spacer()
+
+            PageToolbarButton(
+                systemImage: "trash",
+                isEnabled: !store.text.isEmpty,
+                accessibilityLabel: ScratchCopy.clear
+            ) {
+                pendingClear = ScratchClearConfirmation()
+            }
+            .environment(\.pageToolbarTint, lookStore.theme.textColor)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             page
@@ -94,18 +110,13 @@ struct ScratchView: View {
                         }
                     } else {
                         // Clear sits in the trailing corner of the bottom toolbar, which is hidden
-                        // while the keyboard is up.
-                        ToolbarItemGroup(placement: .bottomBar) {
-                            Spacer()
-
-                            PageToolbarButton(
-                                systemImage: "trash",
-                                isEnabled: !store.text.isEmpty,
-                                accessibilityLabel: ScratchCopy.clear
-                            ) {
-                                pendingClear = ScratchClearConfirmation()
-                            }
-                            .environment(\.pageToolbarTint, lookStore.theme.textColor)
+                        // while the keyboard is up. Like the page's top buttons, it keeps its own
+                        // plain look instead of the system's shared background.
+                        if #available(iOS 26.0, *) {
+                            clearToolbarItems
+                                .sharedBackgroundVisibility(.hidden)
+                        } else {
+                            clearToolbarItems
                         }
                     }
                 }
