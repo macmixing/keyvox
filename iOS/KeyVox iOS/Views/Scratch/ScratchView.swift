@@ -2,10 +2,10 @@ import KeyVoxClips
 import SwiftUI
 
 struct ScratchView: View {
-    /// Add's symbol size, at which the symbol draws as large as Close's.
-    private static let addSymbolSize: CGFloat = 16.4
-    /// The Clips mark's square, in which the mark draws as tall as Close's symbol.
-    private static let clipsMarkSide: CGFloat = 20.4
+    /// Add's symbol size, at which the symbol looks as large as Close's.
+    private static let addSymbolSize: CGFloat = 21
+    /// The Clips mark's square, in which the mark looks as large as Close's symbol.
+    private static let clipsMarkSide: CGFloat = 27
 
     let onClose: () -> Void
 
