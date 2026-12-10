@@ -102,6 +102,14 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
     }
 
+    /// Whether the tile is easing back from grown to its place, still over its neighbors.
+    var isShrinking = false {
+        didSet {
+            guard isShrinking != oldValue else { return }
+            updateVisualState()
+        }
+    }
+
     /// Whether the text is cut off on its one line, so a larger tile would show more of it.
     var isTextCutOff: Bool { textNeedsMoreThanOneLine(widerBy: 0) }
 
@@ -331,9 +339,10 @@ final class KeyboardClipsDrawerTileView: UIControl {
             fill = model.color == nil ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
         }
         fillView.backgroundColor = KeyboardStyle.keyTintColor(fill)
-        // A key's fill lets the keyboard's backdrop show through it; a lifted or grown tile is
-        // drawn on a stand-in for the backdrop, so the tiles under it do not show through it.
-        let isOverOtherTiles = isLifted || isGrown
+        // A key's fill lets the keyboard's backdrop show through it; a lifted or grown tile, or one
+        // shrinking back, is drawn on a stand-in for the backdrop, so the tiles under it do not show
+        // through it.
+        let isOverOtherTiles = isLifted || isGrown || isShrinking
         liftBackingView.backgroundColor = backdropColor
             ?? (isOverOtherTiles ? KeyboardStyle.keyBackdropStandInColor : .clear)
         textLabel.alpha = isGrown ? 0 : 1

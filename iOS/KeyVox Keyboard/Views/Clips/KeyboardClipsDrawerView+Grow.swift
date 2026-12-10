@@ -43,6 +43,8 @@ extension KeyboardClipsDrawerView {
 
     /// Eases `tile` into `frame`, one row or grown; its border, its shadow, and its text follow.
     private func resize(_ tile: KeyboardClipsDrawerTileView, to frame: CGRect, isGrown: Bool) {
+        // A shrinking tile keeps its backing until it is back in its place.
+        tile.isShrinking = isGrown == false
         UIView.animate(
             withDuration: Self.growDuration,
             delay: 0,
@@ -52,6 +54,10 @@ extension KeyboardClipsDrawerView {
                 tile.isGrown = isGrown
                 self.place(tile, in: frame)
                 tile.layoutIfNeeded()
+            },
+            completion: { _ in
+                guard isGrown == false, tile.isGrown == false else { return }
+                tile.isShrinking = false
             }
         )
     }
