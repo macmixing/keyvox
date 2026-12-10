@@ -13,7 +13,8 @@ import OSLog
 /// saved as its starred position. An order the keyboard's Clips drawer put the starred clips in is
 /// saved when the store loads and when the keyboard says it left one. Two devices reordering
 /// offline can give two starred clips the same position, so clips that share one are ordered by
-/// their identifiers, and every device shows the same order.
+/// their identifiers, and every device shows the same order. A clip whose shape or color this build
+/// does not know is not shown, and its starred position is never changed here.
 final class ClipStore: ObservableObject {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ClipStore")
 
@@ -199,9 +200,10 @@ final class ClipStore: ObservableObject {
     }
 
     /// Saves each starred clip's place in `order` as its starred position, and clears it on every
-    /// other clip.
+    /// other clip this build shows. A clip it cannot show is never in `order`, so its starred
+    /// position is left as stored.
     private func writeStarredOrder(_ order: StarredClipOrder) {
-        for (clipID, record) in records {
+        for (clipID, record) in records where Self.clip(from: record, id: clipID) != nil {
             let position = order.index(of: clipID).map { NSNumber(value: $0) }
             if record.starredPosition != position {
                 record.starredPosition = position

@@ -171,6 +171,37 @@ struct ClipStoreTests {
         #expect(file.openStore().starredOrder.clipIDs == expected)
     }
 
+    @Test func starredPositionOfAClipThisBuildCannotShowIsKept() async throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let store = file.openStore()
+        let first = try storeClip("First", in: store)
+        let second = try storeClip("Second", in: store)
+
+        // A newer version can store a clip in a shape this build does not know.
+        let unknownID = UUID()
+        let other = try file.database().open().viewContext
+        let unknown = NSEntityDescription.insertNewObject(forEntityName: "Clip", into: other)
+        unknown.setValue(unknownID, forKey: "id")
+        unknown.setValue("Newer", forKey: "text")
+        unknown.setValue(UUID().uuidString, forKey: "shape")
+        unknown.setValue(first.color.rawValue, forKey: "color")
+        unknown.setValue(5, forKey: "starredPosition")
+        try other.save()
+        try await waitUntil { store.contains(unknownID) }
+        #expect(!store.clips.map(\.id).contains(unknownID))
+
+        store.moveStarredClip(second.id, toIndex: 0)
+        store.unstar(first.id)
+        store.star(first.id)
+        store.delete(second.id)
+
+        let request = NSFetchRequest<NSManagedObject>(entityName: "Clip")
+        request.predicate = NSPredicate(format: "id == %@", unknownID as CVarArg)
+        let stored = try #require(try file.database().open().viewContext.fetch(request).first)
+        #expect((stored.value(forKey: "starredPosition") as? NSNumber)?.intValue == 5)
+    }
+
     @Test func newClipsAreStarredAtTheEndOfTheStarredOrder() throws {
         let file = try StoreFile()
         defer { file.remove() }
