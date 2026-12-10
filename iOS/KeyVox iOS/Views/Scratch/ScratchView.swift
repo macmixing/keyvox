@@ -190,7 +190,7 @@ struct ScratchView: View {
     private var page: some View {
         if store.isLoaded {
             ScratchPage(
-                text: Binding(get: { store.text }, set: { store.setText($0) }),
+                text: Binding(get: { store.text }, set: { store.editText($0) }),
                 newClip: $newClip,
                 look: .init(
                     textSize: lookStore.textSize,

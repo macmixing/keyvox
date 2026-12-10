@@ -59,6 +59,26 @@ struct ScratchStoreTests {
         #expect(try context.count(for: NSFetchRequest<NSFetchRequestResult>(entityName: "Scratch")) == 1)
     }
 
+    @Test func typingIsSavedOnceItPauses() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("test.sqlite")
+
+        let store = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        store.load()
+        store.editText("Typed")
+        #expect(store.text == "Typed")
+        #expect(store.savedText.isEmpty)
+
+        try await waitUntil(timeout: TypingPauseSave.pause + 5) { store.savedText == "Typed" }
+        #expect(!store.saveFailed)
+
+        let reopened = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        reopened.load()
+        #expect(reopened.text == "Typed")
+    }
+
     private func waitUntil(timeout: TimeInterval = 5.0, condition: @escaping @MainActor () -> Bool) async throws {
         let deadline = Date().addingTimeInterval(timeout)
         while !condition() {

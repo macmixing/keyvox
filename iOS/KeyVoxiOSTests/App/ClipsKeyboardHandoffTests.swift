@@ -43,4 +43,31 @@ struct ClipsKeyboardHandoffTests {
         handoff.handleAppDidBecomeActive()
         #expect(handed.count == handedCount)
     }
+
+    @Test func handsTypingToTheKeyboardOnlyOnceItIsSaved() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("test.sqlite")
+        let database = AppDatabase(storeURL: { url }, syncsWithICloud: false)
+        let clipStore = ClipStore(database: database, consumeKeyboardOrder: { nil })
+        let scratchStore = ScratchStore(database: database)
+        var handed: [StarredClipsSnapshot] = []
+        let handoff = ClipsKeyboardHandoff(clipStore: clipStore, scratchStore: scratchStore) { handed.append($0) }
+        handoff.handleAppDidBecomeActive()
+        var clip = clipStore.draft()
+        clip.text = "Starred"
+        clipStore.save(clip)
+        let handedCount = handed.count
+
+        scratchStore.editText("Scratch")
+        clip.text = "Starred, edited"
+        clipStore.edit(clip)
+        #expect(handed.count == handedCount)
+
+        scratchStore.savePendingEdits()
+        clipStore.savePendingEdits()
+        #expect(handed.last?.scratchText == "Scratch")
+        #expect(handed.last?.clips.map(\.text) == ["Starred, edited"])
+    }
 }

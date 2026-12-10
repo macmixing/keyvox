@@ -5,7 +5,9 @@ import KeyVoxClips
 import KeyVoxSync
 import OSLog
 
-/// Loads every clip on demand and commits each change to the KeyVox database. The starring rules
+/// Loads every clip on demand and saves each change to the KeyVox database: a clip's text as it is
+/// typed is saved once typing pauses (`TypingPauseSave`), and every other change right away, along
+/// with any typing not yet saved. The clips are published as they are saved. The starring rules
 /// come from `StarredClipOrder`, and a new clip's shape and color from `ClipLookAssigner`. A new
 /// clip is starred at the end of the starred clips, and each starred clip's place in that order is
 /// saved as its starred position. An order the keyboard's Clips drawer put the starred clips in is
@@ -35,6 +37,7 @@ final class ClipStore: ObservableObject {
     private var openDatabase: KeyVoxDatabase?
     private var records: [UUID: ClipRecord] = [:]
     private var merges: AnyCancellable?
+    private let typingPauseSave = TypingPauseSave()
 
     /// - Parameter consumeKeyboardOrder: Takes the order the keyboard's Clips drawer left for the
     ///   starred clips, or gives nil when it left none.
@@ -104,21 +107,34 @@ final class ClipStore: ObservableObject {
         return Clip(text: "", shape: look.shape, color: look.color)
     }
 
-    /// Saves a clip's text, shape, and color. A clip that is not stored yet is created only once it
-    /// has text, starred at the end of the starred clips.
+    /// Saves a clip's text, shape, and color right away. A clip that is not stored yet is created
+    /// only once it has text, starred at the end of the starred clips.
     func save(_ clip: Clip) {
-        guard let context = openDatabase?.viewContext, isLoaded else { return }
+        guard apply(clip) else { return }
+        savePendingEdits()
+    }
+
+    /// Takes a clip's text as it is typed, as `save(_:)` does, and saves it once typing pauses.
+    func edit(_ clip: Clip) {
+        guard apply(clip) else { return }
+        typingPauseSave.schedule { [weak self] in self?.savePendingEdits() }
+    }
+
+    /// Puts a clip's text, shape, and color in its record, unsaved, creating the record once the
+    /// clip has text; false when there is nothing to change.
+    private func apply(_ clip: Clip) -> Bool {
+        guard let context = openDatabase?.viewContext, isLoaded else { return false }
 
         if let record = records[clip.id] {
             guard record.text != clip.text || record.shape != clip.shape.rawValue || record.color != clip.color.rawValue else {
-                return
+                return false
             }
             record.text = clip.text
             record.shape = clip.shape.rawValue
             record.color = clip.color.rawValue
             record.modifiedAt = .now
         } else {
-            guard !clip.text.isEmpty else { return }
+            guard !clip.text.isEmpty else { return false }
             let record = ClipRecord(context: context)
             record.id = clip.id
             record.text = clip.text
@@ -129,33 +145,33 @@ final class ClipStore: ObservableObject {
             records[clip.id] = record
             writeStarredOrder(starredOrder.starring(clip.id))
         }
-        commit()
+        return true
     }
 
     func delete(_ clipID: UUID) {
         guard let record = records.removeValue(forKey: clipID) else { return }
         record.managedObjectContext?.delete(record)
         writeStarredOrder(starredOrder.removing(clipID))
-        commit()
+        savePendingEdits()
     }
 
     func star(_ clipID: UUID) {
         guard contains(clipID) else { return }
         writeStarredOrder(starredOrder.starring(clipID))
-        commit()
+        savePendingEdits()
     }
 
     func unstar(_ clipID: UUID) {
         guard contains(clipID) else { return }
         writeStarredOrder(starredOrder.unstarring(clipID))
-        commit()
+        savePendingEdits()
     }
 
     func moveStarredClip(_ clipID: UUID, toIndex destinationIndex: Int) {
         let newOrder = starredOrder.moving(clipID, toIndex: destinationIndex)
         guard newOrder != starredOrder else { return }
         writeStarredOrder(newOrder)
-        commit()
+        savePendingEdits()
     }
 
     /// Saves the order the keyboard's Clips drawer left for the starred clips, when it left one.
@@ -164,10 +180,13 @@ final class ClipStore: ObservableObject {
         let newOrder = starredOrder.arranged(as: clipIDs)
         guard newOrder != starredOrder else { return }
         writeStarredOrder(newOrder)
-        commit()
+        savePendingEdits()
     }
 
+    /// Publishes the clips and saves any edit not yet saved, right away.
     func savePendingEdits() {
+        typingPauseSave.cancel()
+        publishRecords()
         guard let openDatabase else { return }
 
         do {
@@ -188,11 +207,6 @@ final class ClipStore: ObservableObject {
                 record.starredPosition = position
             }
         }
-    }
-
-    private func commit() {
-        publishRecords()
-        savePendingEdits()
     }
 
     private func readClips() throws {

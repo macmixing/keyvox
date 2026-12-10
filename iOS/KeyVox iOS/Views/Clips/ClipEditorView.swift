@@ -4,8 +4,9 @@ import SwiftUI
 /// Edits one clip, layered over Scratch: its shape and color above its plain text, with Delete on
 /// the leading side of the toolbar and Close on the trailing side, which turns into Save once
 /// there is something to keep: an edit to a clip, or text in a new one. A blank new clip shows no
-/// Close, since its Delete already closes the editor. Each change is saved as it
-/// is made; a blank new clip is not kept. The editor opens with the keyboard
+/// Close, since its Delete already closes the editor. Typing is saved once it
+/// pauses and a shape or color as it is picked, and what is left unsaved is saved when the editor
+/// goes away; a blank new clip is not kept. The editor opens with the keyboard
 /// up. The editor owns its Delete confirmation. It wears the page's
 /// own look: its page and text colors, typeface, text size, and line spacing.
 struct ClipEditorView: View {
@@ -92,13 +93,20 @@ struct ClipEditorView: View {
         .tint(.yellow)
         .environment(\.colorScheme, .dark)
         .presentationBackground(lookStore.theme.pageColor)
-        .onChange(of: clip) { _, clip in
-            store.save(clip)
+        .onChange(of: clip) { oldClip, clip in
+            if oldClip.text != clip.text {
+                store.edit(clip)
+            } else {
+                store.save(clip)
+            }
         }
         .onDisappear {
-            // A new clip is saved once it has text, so one emptied again is removed on the way out.
+            // A new clip is saved once it has text, so one emptied again is removed on the way out;
+            // any other clip's typing not yet saved is saved.
             if isNew, clip.text.isEmpty {
                 store.delete(clip.id)
+            } else {
+                store.savePendingEdits()
             }
         }
     }
