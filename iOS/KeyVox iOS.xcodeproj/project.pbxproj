@@ -176,9 +176,18 @@
 		7B0A00012FF9000100AA0001 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOS" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Core/Clips/KeyboardClipsDrawerLayout.swift,
 				Core/KeyboardStyle.swift,
+				Core/KeyboardTypography.swift,
 				"Core/Theme/KeyboardThemeColor+UIKit.swift",
 				Core/Theme/KeyboardThemeTrait.swift,
+				Views/Clips/KeyboardClipsDrawerAutoscroll.swift,
+				Views/Clips/KeyboardClipsDrawerTileView.swift,
+				"Views/Clips/KeyboardClipsDrawerView+Grow.swift",
+				"Views/Clips/KeyboardClipsDrawerView+Reorder.swift",
+				"Views/Clips/KeyboardClipsDrawerView+Swipe.swift",
+				Views/Clips/KeyboardClipsDrawerView.swift,
+				Views/Components/KeyboardRoundedBorderRenderer.swift,
 			);
 			target = 8E9E38512F5BF1F000EAFA72 /* KeyVox iOS */;
 		};

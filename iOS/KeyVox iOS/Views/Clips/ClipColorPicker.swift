@@ -20,7 +20,7 @@ struct ClipColorPicker: View {
                 .fill(color.darkColor)
                 .frame(width: Self.swatchSide, height: Self.swatchSide)
         }
-        .frame(height: ClipsDrawerRow.height)
+        .frame(height: ClipRowLook.rowHeight)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(ClipsCopy.color)
     }

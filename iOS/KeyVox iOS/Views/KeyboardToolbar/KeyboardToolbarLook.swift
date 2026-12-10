@@ -21,11 +21,7 @@ struct KeyboardToolbarLook: Equatable {
     }
 
     /// Stands in for the backdrop the system draws behind the keyboard, which no app can read.
-    var backdrop: Color {
-        isDark
-            ? Color(.sRGB, red: 0x23 / 255, green: 0x23 / 255, blue: 0x26 / 255, opacity: 1)
-            : Color(.sRGB, red: 0xE6 / 255, green: 0xE7 / 255, blue: 0xEC / 255, opacity: 1)
-    }
+    var backdrop: Color { color(KeyboardStyle.appBackdropStandInColor) }
 
     var keyFill: Color { color(KeyboardStyle.keyTintColor(KeyboardStyle.keyFillColor)) }
     var keyBorder: Color { color(KeyboardStyle.keyBorderColor) }
