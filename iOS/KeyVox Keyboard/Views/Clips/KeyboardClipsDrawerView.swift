@@ -140,6 +140,10 @@ final class KeyboardClipsDrawerView: UIView {
     }
     /// The held tile that has grown to show more of its text.
     weak var grownTile: KeyboardClipsDrawerTileView?
+    /// The tile the tiles under it are cut away for while it grows, is grown, and shrinks back, and
+    /// what cuts them away each frame (`KeyboardClipsDrawerView+Grow`).
+    var coveringTile: KeyboardClipsDrawerTileView?
+    var coverLink: CADisplayLink?
     var swipe: Swipe?
     lazy var swipeRecognizer = UIPanGestureRecognizer(target: self, action: #selector(handleSwipe(_:)))
     lazy var swipeActionButton = UIButton(type: .custom)

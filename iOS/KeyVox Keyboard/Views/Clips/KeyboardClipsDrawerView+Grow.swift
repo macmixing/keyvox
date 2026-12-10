@@ -39,12 +39,18 @@ extension KeyboardClipsDrawerView {
         grownTile = nil
         scrollView.isScrollEnabled = lift == nil
         tile.isGrown = false
+        tile.isOverNeighbors = false
+        uncoverTiles()
     }
 
-    /// Eases `tile` into `frame`, one row or grown; its border, its shadow, and its text follow.
+    /// Eases `tile` into `frame`, one row or grown; its border, its shadow, its text, and its look
+    /// follow. The tiles under it are cut away where it is until it is back in its place, so none
+    /// of them shows through it as its backing fades.
     private func resize(_ tile: KeyboardClipsDrawerTileView, to frame: CGRect, isGrown: Bool) {
-        // A shrinking tile keeps its backing until it is back in its place.
-        tile.isShrinking = isGrown == false
+        if isGrown {
+            tile.isOverNeighbors = true
+            cover(with: tile)
+        }
         UIView.animate(
             withDuration: Self.growDuration,
             delay: 0,
@@ -52,13 +58,57 @@ extension KeyboardClipsDrawerView {
             animations: {
                 tile.showsPress = false
                 tile.isGrown = isGrown
+                tile.isOverNeighbors = isGrown
                 self.place(tile, in: frame)
                 tile.layoutIfNeeded()
             },
             completion: { _ in
-                guard isGrown == false, tile.isGrown == false else { return }
-                tile.isShrinking = false
+                guard isGrown == false, tile.isGrown == false, self.coveringTile === tile else { return }
+                self.uncoverTiles()
             }
         )
+    }
+
+    private func cover(with tile: KeyboardClipsDrawerTileView) {
+        coverLink?.invalidate()
+        coveringTile = tile
+        let link = CADisplayLink(target: self, selector: #selector(cutAwayCoveredTiles))
+        link.add(to: .main, forMode: .common)
+        coverLink = link
+        cutAwayCoveredTiles()
+    }
+
+    private func uncoverTiles() {
+        coverLink?.invalidate()
+        coverLink = nil
+        coveringTile = nil
+        allTiles.forEach { $0.layer.mask = nil }
+    }
+
+    /// Cuts each tile under the covering tile away where the covering tile is now, as drawn.
+    @objc
+    private func cutAwayCoveredTiles() {
+        guard let tile = coveringTile else { return }
+        let cover = (tile.layer.presentation() ?? tile.layer).frame
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for other in allTiles where other !== tile {
+            let shown = other.layer.presentation() ?? other.layer
+            guard shown.frame.intersects(cover) else {
+                other.layer.mask = nil
+                continue
+            }
+            let path = UIBezierPath(rect: shown.bounds)
+            path.append(UIBezierPath(
+                roundedRect: cover.offsetBy(dx: -shown.frame.minX, dy: -shown.frame.minY),
+                cornerRadius: KeyboardStyle.keyCornerRadius
+            ))
+            let mask = other.layer.mask as? CAShapeLayer ?? CAShapeLayer()
+            mask.fillRule = .evenOdd
+            mask.frame = shown.bounds
+            mask.path = path.cgPath
+            other.layer.mask = mask
+        }
+        CATransaction.commit()
     }
 }

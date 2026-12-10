@@ -102,11 +102,15 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
     }
 
-    /// Whether the tile is easing back from grown to its place, still over its neighbors.
-    var isShrinking = false {
+    /// Whether the tile has grown over its neighbors. Its backing shows at once as it grows, so it
+    /// keeps a held tile's darker look, and fades as it shrinks back to its resting look.
+    var isOverNeighbors = false {
         didSet {
-            guard isShrinking != oldValue else { return }
+            guard isOverNeighbors != oldValue else { return }
             updateVisualState()
+            if isOverNeighbors {
+                liftBackingView.layer.removeAnimation(forKey: "backgroundColor")
+            }
         }
     }
 
@@ -339,10 +343,9 @@ final class KeyboardClipsDrawerTileView: UIControl {
             fill = model.color == nil ? KeyboardStyle.specialKeyFillColor : KeyboardStyle.keyFillColor
         }
         fillView.backgroundColor = KeyboardStyle.keyTintColor(fill)
-        // A key's fill lets the keyboard's backdrop show through it; a lifted or grown tile, or one
-        // shrinking back, is drawn on a stand-in for the backdrop, so the tiles under it do not show
-        // through it.
-        let isOverOtherTiles = isLifted || isGrown || isShrinking
+        // A key's fill lets the keyboard's backdrop show through it; a lifted or grown tile is
+        // drawn on a stand-in for the backdrop, so the tiles under it do not show through it.
+        let isOverOtherTiles = isLifted || isOverNeighbors
         liftBackingView.backgroundColor = backdropColor
             ?? (isOverOtherTiles ? KeyboardStyle.keyBackdropStandInColor : .clear)
         textLabel.alpha = isGrown ? 0 : 1
