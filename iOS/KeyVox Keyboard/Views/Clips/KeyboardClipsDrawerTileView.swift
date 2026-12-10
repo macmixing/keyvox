@@ -4,8 +4,9 @@ import UIKit
 /// One tile of the keyboard's Clips drawer, drawn as a key: a starred clip, washed in its color
 /// with a bar of it along the leading edge, its shape in its color, and one line of its text; or
 /// Scratch, in the special keys' plain fill, with its mark, its name, and one line of its text.
-/// A tile whose text is cut off on its one line can grow taller to show more of it
-/// (`isGrown`): its first row stays as it is and the text runs on under its first line.
+/// A tile in the app's Clips drawer also has the clip's star at its trailing edge. A tile whose
+/// text is cut off on its one line can grow to show more of it (`isGrown`): its first row stays
+/// as it is and, in a taller tile, the text runs on under its first line.
 final class KeyboardClipsDrawerTileView: UIControl {
     /// What a tile shows.
     struct Model: Equatable {
@@ -24,6 +25,8 @@ final class KeyboardClipsDrawerTileView: UIControl {
         /// A name shown in front of the text.
         let name: String?
         let text: String
+        /// Whether the clip is starred, for a tile that shows its star; nil for one that does not.
+        var isStarred: Bool? = nil
     }
 
     private enum Metrics {
@@ -33,11 +36,23 @@ final class KeyboardClipsDrawerTileView: UIControl {
         static let colorWashOpacity: CGFloat = 0.16
         /// The side of the square an asset image is drawn in, inside the icon's own square.
         static let assetIconSide: CGFloat = 20
-        /// How strongly a tile shows while another one is lifted to move.
-        static let restingOpacity: CGFloat = 0.4
+        static let starredColor = UIColor.systemYellow
     }
 
+    /// How strongly a tile shows while another one is lifted to move.
+    static let restingOpacity: CGFloat = 0.4
+
     let model: Model
+    /// Called when the star is tapped.
+    var onToggleStar: (() -> Void)?
+    /// What the tile is drawn on when that is not the keyboard's own backdrop, as in the app; nil
+    /// in the keyboard, where the tile tints the backdrop the system draws behind it.
+    var backdropColor: UIColor? {
+        didSet {
+            guard backdropColor != oldValue else { return }
+            updateVisualState()
+        }
+    }
     /// The typeface of the tile's line of text.
     private let textFont: (CGFloat) -> UIFont
 
@@ -87,11 +102,14 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
     }
 
-    /// Whether the text is cut off on its one line, so a taller tile would show more of it.
-    var isTextCutOff: Bool {
+    /// Whether the text is cut off on its one line, so a larger tile would show more of it.
+    var isTextCutOff: Bool { textNeedsMoreThanOneLine(widerBy: 0) }
+
+    /// Whether the text needs more than one line in a tile `extra` points wider than this one.
+    func textNeedsMoreThanOneLine(widerBy extra: CGFloat) -> Bool {
         layoutIfNeeded()
-        let width = textLabel.bounds.width
-        guard width > 0, let font = textLabel.font else { return false }
+        let width = textLabel.bounds.width + extra
+        guard textLabel.bounds.width > 0, let font = textLabel.font else { return false }
         let height = (model.text as NSString).boundingRect(
             with: CGSize(width: width, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
@@ -106,7 +124,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
     var isResting = false {
         didSet {
             guard isResting != oldValue else { return }
-            alpha = isResting ? Metrics.restingOpacity : 1
+            alpha = isResting ? Self.restingOpacity : 1
         }
     }
 
@@ -122,6 +140,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
     private let textLabel = UILabel()
     /// The text on as many lines as a grown tile has room for, in the one-line text's place.
     private let fullTextLabel = UILabel()
+    private let starButton = UIButton(type: .custom)
     private lazy var borderRenderer = KeyboardRoundedBorderRenderer(containerView: backgroundView)
 
     init(model: Model, textFont: @escaping (CGFloat) -> UIFont) {
@@ -186,7 +205,16 @@ final class KeyboardClipsDrawerTileView: UIControl {
         let rowHeight = isGrown ? min(rowHeight, bounds.height) : bounds.height
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let spacing = ClipRowLook.iconTextSpacing * sizeScale
-        let content = bounds.insetBy(dx: Metrics.horizontalPadding * sizeScale, dy: 0)
+        let starWidth = starButton.isHidden ? 0 : ClipRowLook.starSide * sizeScale
+        let starX = isRightToLeft ? 0 : bounds.width - starWidth
+        starButton.frame = CGRect(x: starX, y: 0, width: starWidth, height: rowHeight)
+        let padding = Metrics.horizontalPadding * sizeScale
+        let content = CGRect(
+            x: padding,
+            y: 0,
+            width: max(bounds.width - 2 * padding - (starWidth > 0 ? starWidth - padding : 0), 0),
+            height: bounds.height
+        )
         var leading = content.minX
         func place(_ view: UIView, width: CGFloat, height: CGFloat) {
             let x = isRightToLeft ? bounds.width - leading - width : leading
@@ -241,6 +269,9 @@ final class KeyboardClipsDrawerTileView: UIControl {
         fullTextLabel.text = model.text
         fullTextLabel.lineBreakMode = .byTruncatingTail
         fullTextLabel.textColor = textLabel.textColor
+        starButton.isHidden = model.isStarred == nil
+        starButton.isAccessibilityElement = false
+        starButton.addTarget(self, action: #selector(handleStarTap), for: .touchUpInside)
 
         addSubview(backgroundView)
         backgroundView.addSubview(liftBackingView)
@@ -252,7 +283,13 @@ final class KeyboardClipsDrawerTileView: UIControl {
         contentView.addSubview(nameLabel)
         contentView.addSubview(textLabel)
         contentView.addSubview(fullTextLabel)
+        addSubview(starButton)
         _ = borderRenderer
+    }
+
+    @objc
+    private func handleStarTap() {
+        onToggleStar?()
     }
 
     /// Draws the icon and sets the typefaces at the tile's size.
@@ -272,6 +309,15 @@ final class KeyboardClipsDrawerTileView: UIControl {
                 .preparingThumbnail(of: CGSize(width: side, height: side))?
                 .withRenderingMode(.alwaysTemplate)
         }
+        if let isStarred = model.isStarred {
+            starButton.setImage(
+                UIImage(
+                    systemName: isStarred ? "star.fill" : "star",
+                    withConfiguration: UIImage.SymbolConfiguration(pointSize: ClipRowLook.starSize * sizeScale)
+                ),
+                for: .normal
+            )
+        }
         nameLabel.font = KeyboardTypography.font(ClipRowLook.textSize * sizeScale, variant: .medium)
         textLabel.font = textFont(ClipRowLook.textSize * sizeScale)
         fullTextLabel.font = textLabel.font
@@ -288,13 +334,15 @@ final class KeyboardClipsDrawerTileView: UIControl {
         // A key's fill lets the keyboard's backdrop show through it; a lifted or grown tile is
         // drawn on a stand-in for the backdrop, so the tiles under it do not show through it.
         let isOverOtherTiles = isLifted || isGrown
-        liftBackingView.backgroundColor = isOverOtherTiles ? KeyboardStyle.keyBackdropStandInColor : .clear
+        liftBackingView.backgroundColor = backdropColor
+            ?? (isOverOtherTiles ? KeyboardStyle.keyBackdropStandInColor : .clear)
         textLabel.alpha = isGrown ? 0 : 1
         fullTextLabel.alpha = isGrown ? 1 : 0
         let clipColor = model.color?.systemColor
         colorWashView.backgroundColor = clipColor?.withAlphaComponent(Metrics.colorWashOpacity)
         barView.backgroundColor = clipColor
         iconView.tintColor = clipColor ?? KeyboardStyle.keyLabelColor
+        starButton.tintColor = model.isStarred == true ? Metrics.starredColor : KeyboardStyle.secondaryLabelColor
         borderRenderer.strokeColor = KeyboardStyle.keyBorderColor.resolvedColor(with: traitCollection).cgColor
 
         transform = isLifted ? CGAffineTransform(scaleX: liftScale, y: liftScale) : .identity

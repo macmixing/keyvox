@@ -597,6 +597,8 @@ final class KeyboardRootView: UIView {
         mainStack.clipsToBounds = false
 
         // Beneath the keys, which turn away to show it.
+        clipsDrawerView.translatesAutoresizingMaskIntoConstraints = false
+        clipsDrawerView.emptyText = KeyboardClipsCopy.emptyDrawer
         clipsDrawerView.isHidden = true
         addSubview(clipsDrawerView)
         addSubview(mainStack)

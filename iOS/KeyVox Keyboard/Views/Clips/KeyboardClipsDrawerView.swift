@@ -1,14 +1,16 @@
 import KeyVoxClips
 import UIKit
 
-/// The keyboard's Clips drawer, shown beneath the keys, in their place: the starred clips in the
-/// user's order, then Scratch, always last, in one column that scrolls and fades out at an edge
-/// where more of it continues. A tap on a tile shows the tile's held-down look for a moment and
-/// then asks for its text to be inserted, and a long press and a drag moves a starred clip among
-/// the starred ones
-/// (`KeyboardClipsDrawerView+Reorder`); a held tile whose text is cut off grows to show more of it
-/// (`KeyboardClipsDrawerView+Grow`). With no starred clips it shows Scratch and a line that
-/// says how clips get here.
+/// A Clips drawer's tiles, drawn as keys, shown by the keyboard's Clips drawer and the app's alike:
+/// runs of tiles one under another (`Content.Section`), in two columns where the screen is wide
+/// enough (`ClipGridColumns`) and one otherwise (`KeyboardClipsDrawerLayout`), that scroll and fade
+/// out at an edge where more of them continues. The keyboard shows the starred clips and then
+/// Scratch; the app shows the starred clips and then the others, with a line between them. A tap
+/// on a tile shows the tile's held-down look for a moment and then hands its clip over; a long
+/// press and a drag moves a clip of the run that reorders (`KeyboardClipsDrawerView+Reorder`); a
+/// held tile whose text is cut off grows to show more of it (`KeyboardClipsDrawerView+Grow`); and
+/// in the app a swipe on a clip shows Delete (`KeyboardClipsDrawerView+Swipe`). With nothing in the
+/// run that reorders, the keyboard shows a line under its tiles that says how clips get there.
 final class KeyboardClipsDrawerView: UIView {
     /// Lets a drag that starts on a tile scroll the list; a scroll view otherwise leaves a touch
     /// that began on a control with the control.
@@ -18,26 +20,65 @@ final class KeyboardClipsDrawerView: UIView {
         }
     }
 
-    /// A starred clip held up over the list while it is dragged to a new place.
-    struct Lift {
-        /// The clip's place among the starred clips when it was lifted.
-        let index: Int
-        /// Where the finger was, down the list, when the clip lifted.
-        let startY: CGFloat
-        /// Where the clip would land if it were let go now.
-        var destination: Int
-        /// Where the finger touched down, down the drawer.
-        let startFingerY: CGFloat
-        /// Where the finger is, down the drawer.
-        var fingerY: CGFloat
+    /// What the drawer shows.
+    struct Content: Equatable {
+        /// A run of tiles that starts on a row of its own.
+        struct Section: Equatable {
+            var tiles: [KeyboardClipsDrawerTileView.Model]
+            /// Whether its first tile has a row of its own when there are two columns.
+            var leadsFullWidth: Bool
+            /// Whether a long press and a drag move its tiles among themselves.
+            var isReorderable: Bool
+        }
+
+        var sections: [Section] = []
     }
 
-    /// Called with a tapped tile's text, exactly as saved.
-    var onInsert: ((String) -> Void)?
-    /// Called with the starred clips' identifiers in their new order, once one was moved.
-    var onReorder: (([UUID]) -> Void)?
+    /// Which tile is which from one showing to the next: its run and its clip.
+    struct TileKey: Hashable {
+        let section: Int
+        let clipID: UUID?
+    }
+
+    /// A tile held up over the list while it is dragged to a new place.
+    struct Lift {
+        /// The tile's place in its run when it was lifted.
+        let index: Int
+        /// Where the finger was, in the list, when the tile lifted.
+        let startPoint: CGPoint
+        /// Where the tile's middle was, in the list, when it lifted.
+        let startCenter: CGPoint
+        /// Where the tile would land if it were let go now.
+        var destination: Int
+        /// Where the finger touched down, in the drawer.
+        let startFinger: CGPoint
+        /// Where the finger is, in the drawer.
+        var finger: CGPoint
+    }
+
+    /// A clip slid aside to show the swipe action, by how far.
+    struct Swipe {
+        let clipID: UUID
+        /// How far the tile has slid toward its leading side.
+        var reveal: CGFloat
+    }
+
+    /// Called with a tapped tile's clip.
+    var onTap: ((KeyboardClipsDrawerTileView.Model) -> Void)?
+    /// Called with a moved clip and its new place in its run, once it was let go there.
+    var onMove: ((UUID, Int) -> Void)?
     /// Called each time the place a lifted clip would land on changes.
     var onReorderStep: (() -> Void)?
+    /// Called when a clip is lifted and when it is put down.
+    var onReorderingChange: ((Bool) -> Void)?
+    /// Called with a clip whose star was tapped.
+    var onToggleStar: ((UUID) -> Void)?
+    /// The titles VoiceOver gives starring and unstarring a clip that shows its star.
+    var starActionTitles: (star: String, unstar: String)?
+    /// What a swipe on a clip shows; nil where a swipe does nothing.
+    var swipeAction: SwipeAction? {
+        didSet { configureSwipe() }
+    }
 
     /// How tall a tile is: as tall as a key.
     var tileHeight: CGFloat = KeyboardStyle.keyHeight {
@@ -51,16 +92,47 @@ final class KeyboardClipsDrawerView: UIView {
     var sizeScale: CGFloat = 1 {
         didSet {
             guard sizeScale != oldValue else { return }
-            (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.sizeScale = sizeScale }
+            allTiles.forEach { $0.sizeScale = sizeScale }
             emptyLabel.font = KeyboardTypography.font(ClipRowLook.textSize * sizeScale, variant: .light)
             setNeedsLayout()
         }
     }
 
+    /// The room between each side of the drawer and its tiles.
+    var horizontalInset: CGFloat = 0 {
+        didSet { setNeedsLayout() }
+    }
+
+    /// The room between the last row of one run and the first row of the next; nil for the room
+    /// between two rows.
+    var sectionSpacing: CGFloat? {
+        didSet { setNeedsLayout() }
+    }
+
+    /// The color of the line between two runs; nil for none.
+    var dividerColor: UIColor? {
+        didSet {
+            dividerView.backgroundColor = dividerColor
+            setNeedsLayout()
+        }
+    }
+
+    /// What the tiles are drawn on when that is not the keyboard's own backdrop
+    /// (`KeyboardClipsDrawerTileView.backdropColor`).
+    var tileBackdropColor: UIColor? {
+        didSet { allTiles.forEach { $0.backdropColor = tileBackdropColor } }
+    }
+
+    /// The line shown under the tiles while the run that reorders is empty; nil for none.
+    var emptyText: String? {
+        didSet { emptyLabel.text = emptyText }
+    }
+
     let scrollView: UIScrollView = ScrollView()
-    /// The starred clips' tiles, in the user's order.
-    var clipTiles: [KeyboardClipsDrawerTileView] = []
-    private(set) var scratchTile: KeyboardClipsDrawerTileView?
+    /// What the drawer shows now, in the order it shows it.
+    private(set) var content = Content()
+    /// Each run's tiles, in their order.
+    private(set) var tiles: [[KeyboardClipsDrawerTileView]] = []
     var lift: Lift?
     /// Scrolls the list while a lifted clip is held past its top or bottom.
     lazy var liftAutoscroll = KeyboardClipsDrawerAutoscroll { [weak self] duration in
@@ -68,7 +140,14 @@ final class KeyboardClipsDrawerView: UIView {
     }
     /// The held tile that has grown to show more of its text.
     weak var grownTile: KeyboardClipsDrawerTileView?
-    /// The tap whose tile shows its held-down look before its text is asked for.
+    var swipe: Swipe?
+    lazy var swipeRecognizer = UIPanGestureRecognizer(target: self, action: #selector(handleSwipe(_:)))
+    lazy var swipeActionButton = UIButton(type: .custom)
+    let dividerView = UIView()
+    private var font: PageFont?
+    /// What came to be shown while a tile was held, shown once it is let go.
+    private var pendingContent: (content: Content, font: PageFont)?
+    /// The tap whose tile shows its held-down look before its clip is handed over.
     private var pendingTap: DispatchWorkItem?
     private let fadeView = UIView()
     private let fadeMask = CAGradientLayer()
@@ -76,12 +155,36 @@ final class KeyboardClipsDrawerView: UIView {
     private var fadedEdges: (above: Bool, below: Bool)?
     private let emptyLabel = UILabel()
 
+    var allTiles: [KeyboardClipsDrawerTileView] {
+        tiles.flatMap { $0 }
+    }
+
+    /// The run whose tiles a long press and a drag move.
+    var reorderableSection: Int? {
+        content.sections.firstIndex(where: \.isReorderable)
+    }
+
+    /// The clips of the run that reorders, in their order.
+    var reorderableClipIDs: [UUID] {
+        reorderableSection.map { tiles[$0].compactMap(\.model.clipID) } ?? []
+    }
+
     var layout: KeyboardClipsDrawerLayout {
-        KeyboardClipsDrawerLayout(
-            width: bounds.width,
+        let spacing = KeyboardStyle.keySpacing * sizeScale
+        // The screen's width, which every Clips drawer on it goes by, so a clip sits in the same
+        // place in all of them.
+        let screenWidth = window?.bounds.width ?? bounds.width
+        return KeyboardClipsDrawerLayout(
+            width: max(bounds.width - 2 * horizontalInset, 0),
             tileHeight: tileHeight,
-            spacing: KeyboardStyle.keySpacing * sizeScale,
-            sideRoom: superview.map { min(frame.minX, $0.bounds.width - frame.maxX) } ?? 0
+            spacing: spacing,
+            sectionSpacing: sectionSpacing ?? spacing,
+            sideRoom: horizontalInset + (superview.map { min(frame.minX, $0.bounds.width - frame.maxX) } ?? 0),
+            columns: ClipGridColumns.count(forScreenWidth: Double(screenWidth)),
+            isRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft,
+            sections: content.sections.map {
+                KeyboardClipsDrawerLayout.Section(count: $0.tiles.count, leadsFullWidth: $0.leadsFullWidth)
+            }
         )
     }
 
@@ -96,37 +199,75 @@ final class KeyboardClipsDrawerView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// Shows `snapshot`'s starred clips and Scratch from the top, the user's words in `font`.
-    func show(_ snapshot: StarredClipsSnapshot, font: PageFont) {
-        clear()
-        let textFont: (CGFloat) -> UIFont = { size in
-            font.uiFont(size: size) { KeyboardTypography.font($0, variant: .light) }
+    /// Shows `content`, the user's words in `font`. Shown at once, it starts from the top; shown
+    /// `animated`, the tiles that stay ease to their new places while the ones that come and go
+    /// fade, and a change that comes while a tile is held waits until it is let go.
+    func show(_ content: Content, font: PageFont, animated: Bool) {
+        guard animated, font == self.font, tiles.isEmpty == false else {
+            clear()
+            self.font = font
+            self.content = content
+            tiles = content.sections.map { $0.tiles.map(makeTile) }
+            updateEmptyLabel()
+            scrollView.contentOffset = .zero
+            setNeedsLayout()
+            return
         }
-        clipTiles = snapshot.clips.map { clip in
-            makeTile(
-                KeyboardClipsDrawerTileView.Model(
-                    clipID: clip.id,
-                    icon: .symbol(clip.shape.symbolName),
-                    color: clip.color,
-                    name: nil,
-                    text: clip.text
-                ),
-                textFont: textFont
-            )
+        guard content != self.content else {
+            // What is shown already is the latest; anything waiting is older.
+            pendingContent = nil
+            return
         }
-        scratchTile = makeTile(
-            KeyboardClipsDrawerTileView.Model(
-                clipID: nil,
-                icon: .asset("keyvox-scratch-mark"),
-                color: nil,
-                name: KeyboardClipsCopy.scratch,
-                text: snapshot.scratchText
-            ),
-            textFont: textFont
+        guard lift == nil, grownTile == nil else {
+            pendingContent = (content, font)
+            return
+        }
+
+        var leaving: [TileKey: KeyboardClipsDrawerTileView] = [:]
+        for (section, sectionTiles) in tiles.enumerated() {
+            for tile in sectionTiles {
+                leaving[TileKey(section: section, clipID: tile.model.clipID)] = tile
+            }
+        }
+        var arriving: [KeyboardClipsDrawerTileView] = []
+        tiles = content.sections.enumerated().map { section, run in
+            run.tiles.map { model in
+                let key = TileKey(section: section, clipID: model.clipID)
+                if let tile = leaving[key], tile.model == model {
+                    leaving[key] = nil
+                    return tile
+                }
+                let tile = makeTile(model)
+                arriving.append(tile)
+                return tile
+            }
+        }
+        self.content = content
+        if let swipe, allTiles.contains(where: { $0.model.clipID == swipe.clipID }) == false {
+            closeSwipe(animated: false)
+        }
+        updateEmptyLabel()
+
+        UIView.performWithoutAnimation {
+            arriving.forEach { tile in
+                tile.alpha = 0
+                frame(of: tile).map { place(tile, in: $0) }
+            }
+        }
+        UIView.animate(
+            withDuration: Self.changeDuration,
+            delay: 0,
+            options: [.curveEaseInOut, .beginFromCurrentState, .allowUserInteraction],
+            animations: {
+                self.layoutTiles()
+                self.updateFade()
+                arriving.forEach { $0.alpha = 1 }
+                leaving.values.forEach { $0.alpha = 0 }
+            },
+            completion: { _ in
+                leaving.values.forEach { $0.removeFromSuperview() }
+            }
         )
-        emptyLabel.isHidden = clipTiles.isEmpty == false
-        scrollView.contentOffset = .zero
-        setNeedsLayout()
     }
 
     /// Lets go of everything the drawer shows.
@@ -134,43 +275,84 @@ final class KeyboardClipsDrawerView: UIView {
         endTapFlash()
         endGrow()
         endReorder()
-        (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.removeFromSuperview() }
-        clipTiles = []
-        scratchTile = nil
+        closeSwipe(animated: false)
+        allTiles.forEach { $0.removeFromSuperview() }
+        tiles = []
+        content = Content()
+        font = nil
+        pendingContent = nil
         emptyLabel.isHidden = true
         fadedEdges = nil
         fadeMask.removeAnimation(forKey: Self.fadeAnimationKey)
     }
 
+    /// Scrolls the list to show the tile of `clipID` in its middle, as far as it scrolls.
+    func reveal(_ clipID: UUID) {
+        layoutIfNeeded()
+        guard let tile = allTiles.first(where: { $0.model.clipID == clipID }) else { return }
+        let maximumOffset = max(scrollView.contentSize.height - scrollView.bounds.height, 0)
+        scrollView.contentOffset.y = min(max(tile.center.y - scrollView.bounds.height / 2, 0), maximumOffset)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        setNeedsLayout()
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         fadeView.frame = bounds
-        scrollView.frame = bounds
+        scrollView.frame = bounds.insetBy(dx: horizontalInset, dy: 0)
         guard lift == nil, grownTile == nil else { return }
         layoutTiles()
         updateFade()
     }
 
-    /// Puts every tile in its place: the starred clips in their order, then Scratch, and the
-    /// empty line in the room under Scratch.
+    /// Puts every tile in its place, the line between the runs between them, and the empty line
+    /// under the last tile.
     func layoutTiles() {
         let layout = layout
-        (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.rowHeight = layout.tileHeight }
-        for (index, tile) in clipTiles.enumerated() {
-            place(tile, in: layout.frame(at: index))
+        allTiles.forEach { $0.rowHeight = layout.tileHeight }
+        for (section, sectionTiles) in tiles.enumerated() {
+            for (index, tile) in sectionTiles.enumerated() {
+                place(tile, in: layout.frame(section: section, index: index))
+            }
         }
-        let scratchFrame = layout.frame(at: clipTiles.count)
-        scratchTile.map { place($0, in: scratchFrame) }
-        scrollView.contentSize = CGSize(
-            width: bounds.width,
-            height: layout.contentHeight(tileCount: clipTiles.count + (scratchTile == nil ? 0 : 1))
-        )
+        layoutSwipe(layout)
+        let contentHeight = layout.contentHeight
+        scrollView.contentSize = CGSize(width: layout.width, height: contentHeight)
+        let divider = layout.sections.indices.dropFirst().lazy
+            .compactMap { layout.dividerFrame(before: $0, thickness: 1) }
+            .first
+        dividerView.isHidden = dividerColor == nil || divider == nil
+        divider.map { dividerView.frame = $0 }
+        let emptyTop = max(contentHeight - KeyboardClipsDrawerLayout.edgeInset, 0)
         emptyLabel.frame = CGRect(
             x: 0,
-            y: scratchFrame.maxY,
-            width: bounds.width,
-            height: max(bounds.height - scratchFrame.maxY - KeyboardClipsDrawerLayout.edgeInset, 0)
+            y: emptyTop,
+            width: layout.width,
+            height: max(bounds.height - emptyTop - KeyboardClipsDrawerLayout.edgeInset, 0)
         )
+    }
+
+    /// Where `tile` rests: its place in its run.
+    func frame(of tile: KeyboardClipsDrawerTileView) -> CGRect? {
+        for (section, sectionTiles) in tiles.enumerated() {
+            if let index = sectionTiles.firstIndex(where: { $0 === tile }) {
+                return layout.frame(section: section, index: index)
+            }
+        }
+        return nil
+    }
+
+    /// The tile at `point` in the list, by its run and place.
+    func tilePlace(at point: CGPoint) -> (section: Int, index: Int)? {
+        for (section, sectionTiles) in tiles.enumerated() {
+            if let index = sectionTiles.firstIndex(where: { $0.frame.contains(point) }) {
+                return (section, index)
+            }
+        }
+        return nil
     }
 
     /// Puts `tile` in `frame` whether or not it is drawn larger while lifted.
@@ -179,48 +361,97 @@ final class KeyboardClipsDrawerView: UIView {
         tile.center = CGPoint(x: frame.midX, y: frame.midY)
     }
 
-    private func makeTile(
-        _ model: KeyboardClipsDrawerTileView.Model,
-        textFont: @escaping (CGFloat) -> UIFont
-    ) -> KeyboardClipsDrawerTileView {
+    /// Moves the tile at `index` of `section` to `destination`, in what the drawer shows too.
+    func moveTile(in section: Int, from index: Int, to destination: Int) {
+        tiles[section].insert(tiles[section].remove(at: index), at: destination)
+        content.sections[section].tiles.insert(content.sections[section].tiles.remove(at: index), at: destination)
+    }
+
+    /// Shows what came to be shown while a tile was held, once nothing is held.
+    func showPendingContent() {
+        guard lift == nil, grownTile == nil, let pendingContent else { return }
+        self.pendingContent = nil
+        show(pendingContent.content, font: pendingContent.font, animated: true)
+    }
+
+    private static let changeDuration: TimeInterval = 0.25
+
+    private func makeTile(_ model: KeyboardClipsDrawerTileView.Model) -> KeyboardClipsDrawerTileView {
+        let textFont: (CGFloat) -> UIFont = { [font] size in
+            font.map { $0.uiFont(size: size) { KeyboardTypography.font($0, variant: .light) } }
+                ?? KeyboardTypography.font(size, variant: .light)
+        }
         let tile = KeyboardClipsDrawerTileView(model: model, textFont: textFont)
         tile.sizeScale = sizeScale
+        tile.backdropColor = tileBackdropColor
         tile.addTarget(self, action: #selector(handleTileTap(_:)), for: .touchUpInside)
+        if let clipID = model.clipID {
+            tile.onToggleStar = { [weak self] in self?.onToggleStar?(clipID) }
+            tile.accessibilityCustomActions = accessibilityActions(for: model, clipID: clipID)
+        }
         scrollView.addSubview(tile)
         return tile
     }
 
-    /// How long a tapped tile shows its held-down look before its text is asked for, so a quick
+    private func accessibilityActions(
+        for model: KeyboardClipsDrawerTileView.Model,
+        clipID: UUID
+    ) -> [UIAccessibilityCustomAction] {
+        var actions: [UIAccessibilityCustomAction] = []
+        if let isStarred = model.isStarred, let titles = starActionTitles {
+            actions.append(UIAccessibilityCustomAction(name: isStarred ? titles.unstar : titles.star) { [weak self] _ in
+                self?.onToggleStar?(clipID)
+                return true
+            })
+        }
+        if let swipeAction {
+            actions.append(UIAccessibilityCustomAction(name: swipeAction.title) { _ in
+                swipeAction.onAction(clipID)
+                return true
+            })
+        }
+        return actions
+    }
+
+    private func updateEmptyLabel() {
+        let reorderableIsEmpty = reorderableSection.map { content.sections[$0].tiles.isEmpty } ?? true
+        emptyLabel.isHidden = emptyText == nil || reorderableIsEmpty == false
+    }
+
+    /// How long a tapped tile shows its held-down look before its clip is handed over, so a quick
     /// tap is seen to land.
     private static let tapFlashDuration: TimeInterval = 0.1
 
     /// Shows the tapped tile's held-down look for a moment, the list taking no other touch, then
-    /// asks for its text.
+    /// hands its clip over; a tap on a clip slid aside slides it back instead.
     @objc
     private func handleTileTap(_ tile: KeyboardClipsDrawerTileView) {
         guard pendingTap == nil else { return }
+        if let swipe, swipe.clipID == tile.model.clipID {
+            closeSwipe(animated: true)
+            return
+        }
         tile.showsPress = true
         scrollView.isUserInteractionEnabled = false
         let tap = DispatchWorkItem { [weak self, weak tile] in
             guard let self, let tile else { return }
             self.endTapFlash()
-            self.onInsert?(tile.model.text)
+            self.onTap?(tile.model)
         }
         pendingTap = tap
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.tapFlashDuration, execute: tap)
     }
 
-    /// Ends a tap's flash; a tap whose text was not asked for yet is dropped.
+    /// Ends a tap's flash; a tap whose clip was not handed over yet is dropped.
     private func endTapFlash() {
         guard let pendingTap else { return }
         pendingTap.cancel()
         self.pendingTap = nil
         scrollView.isUserInteractionEnabled = true
-        (clipTiles + [scratchTile].compactMap { $0 }).forEach { $0.showsPress = false }
+        allTiles.forEach { $0.showsPress = false }
     }
 
     private func configureView() {
-        translatesAutoresizingMaskIntoConstraints = false
         // Takes touches between the tiles too, so a drag from there scrolls the list.
         backgroundColor = KeyboardStyle.touchableClearColor
 
@@ -237,7 +468,10 @@ final class KeyboardClipsDrawerView: UIView {
         scrollView.delegate = self
         fadeView.addSubview(scrollView)
 
-        emptyLabel.text = KeyboardClipsCopy.emptyDrawer
+        dividerView.isHidden = true
+        dividerView.isUserInteractionEnabled = false
+        scrollView.addSubview(dividerView)
+
         emptyLabel.font = KeyboardTypography.font(ClipRowLook.textSize, variant: .light)
         emptyLabel.textColor = KeyboardStyle.secondaryLabelColor
         emptyLabel.textAlignment = .center
@@ -276,7 +510,7 @@ final class KeyboardClipsDrawerView: UIView {
         ].map(\.cgColor)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        fadeMask.frame = bounds.insetBy(dx: -max(layout.sideRoom, 0), dy: 0)
+        fadeMask.frame = bounds.insetBy(dx: -max(layout.sideRoom - horizontalInset, 0), dy: 0)
         fadeMask.locations = [0, NSNumber(value: fade), NSNumber(value: 1 - fade), 1]
         if let fadedEdges, fadedEdges != edges {
             let change = CABasicAnimation(keyPath: "colors")

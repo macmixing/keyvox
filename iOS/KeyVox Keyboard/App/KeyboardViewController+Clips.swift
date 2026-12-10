@@ -37,11 +37,12 @@ extension KeyboardViewController {
         if isClipsDrawerOpen {
             loadClipsDrawer()
         }
-        drawerView.onInsert = { [weak self] text in
-            self?.insertFromClipsDrawer(text)
+        drawerView.onTap = { [weak self] model in
+            self?.insertFromClipsDrawer(model.text)
         }
-        drawerView.onReorder = { [weak self] clipIDs in
-            self?.starredClipsStore.reorder(clipIDs)
+        drawerView.onMove = { [weak self, weak drawerView] _, _ in
+            guard let drawerView else { return }
+            self?.starredClipsStore.reorder(drawerView.reorderableClipIDs)
         }
         drawerView.onReorderStep = { [weak self] in
             self?.characterKeyHaptics.emitKeypressIfEnabled()
@@ -49,8 +50,8 @@ extension KeyboardViewController {
     }
 
     func unconfigureClipsDrawer(_ drawerView: KeyboardClipsDrawerView) {
-        drawerView.onInsert = nil
-        drawerView.onReorder = nil
+        drawerView.onTap = nil
+        drawerView.onMove = nil
         drawerView.onReorderStep = nil
     }
 
@@ -74,7 +75,11 @@ extension KeyboardViewController {
     }
 
     private func loadClipsDrawer() {
-        rootContainerView?.clipsDrawerView.show(starredClipsStore.snapshot(), font: appSettingsStore.pageFont)
+        rootContainerView?.clipsDrawerView.show(
+            KeyboardClipsDrawerView.Content(snapshot: starredClipsStore.snapshot()),
+            font: appSettingsStore.pageFont,
+            animated: false
+        )
     }
 
     /// Inserts a tapped tile's text as a key types its character and closes the drawer; a tile

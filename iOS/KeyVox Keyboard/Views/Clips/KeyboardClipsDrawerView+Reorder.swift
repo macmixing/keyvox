@@ -1,13 +1,14 @@
 import KeyVoxClips
 import UIKit
 
-/// Moving a starred clip in the keyboard's Clips drawer, as the app's Clips drawer does: a long
-/// press lifts a clip over the list, the other tiles standing back, a drag moves it among the
-/// starred clips while they make room where it would land (`ClipReorderLanding`), and letting go
-/// puts it there. Dragged past the top or bottom of the drawer, the clip scrolls the list
-/// (`KeyboardClipsDrawerAutoscroll`). Scratch never moves, and nothing reorders by itself. The
-/// same long press grows a tile whose text is cut off (`KeyboardClipsDrawerView+Grow`): a clip
-/// until it starts to be dragged, and Scratch for as long as it is held.
+/// Moving a clip in a Clips drawer: a long press lifts a clip of the run that reorders over the
+/// list, the other tiles standing back; a drag moves it among that run's clips in any direction,
+/// the lifted clip taking the width of the place it would land in and the others moving to make
+/// room there (`ClipReorderArrangement`); and letting go puts it there. Dragged past the top or
+/// bottom of the drawer, the clip scrolls the list (`KeyboardClipsDrawerAutoscroll`). The other
+/// runs never move, and nothing reorders by itself. The same long press grows a tile whose text
+/// is cut off (`KeyboardClipsDrawerView+Grow`): a clip that lifts until it starts to be dragged,
+/// and any other tile for as long as it is held.
 extension KeyboardClipsDrawerView {
     private static let settleDuration: TimeInterval = 0.3
 
@@ -23,107 +24,153 @@ extension KeyboardClipsDrawerView {
         liftAutoscroll.stop()
         lift = nil
         scrollView.isScrollEnabled = true
-        (clipTiles + [scratchTile].compactMap { $0 }).forEach {
+        allTiles.forEach {
             $0.isLifted = false
             $0.isResting = false
         }
+        dividerView.alpha = 1
         layoutTiles()
+        onReorderingChange?(false)
+        showPendingContent()
     }
 
     @objc
     private func handleReorderPress(_ recognizer: UILongPressGestureRecognizer) {
-        let y = recognizer.location(in: scrollView).y
-        let fingerY = recognizer.location(in: self).y
+        let point = recognizer.location(in: scrollView)
+        let finger = recognizer.location(in: self)
         switch recognizer.state {
         case .began:
-            let location = recognizer.location(in: scrollView)
-            if let index = clipTiles.firstIndex(where: { $0.frame.contains(location) }) {
-                beginLift(at: index, y: y, fingerY: fingerY)
-                if clipTiles[index].isTextCutOff {
-                    grow(clipTiles[index], at: index)
-                }
-            } else if let scratchTile, scratchTile.frame.contains(location), scratchTile.isTextCutOff {
-                // Scratch does not lift; it keeps its held-down look until it has grown.
-                scratchTile.showsPress = true
-                scratchTile.isHighlighted = false
-                grow(scratchTile, at: clipTiles.count)
-            } else {
+            closeSwipe(animated: true)
+            guard let place = tilePlace(at: point) else {
                 // A press that lifts and grows nothing is no long press.
+                recognizer.isEnabled = false
+                recognizer.isEnabled = true
+                return
+            }
+            let tile = tiles[place.section][place.index]
+            if content.sections[place.section].isReorderable {
+                beginLift(at: place.index, in: place.section, point: point, finger: finger)
+                if tile.isTextCutOff {
+                    grow(tile)
+                }
+            } else if tile.isTextCutOff {
+                // A tile that does not lift keeps its held-down look until it has grown.
+                tile.showsPress = true
+                tile.isHighlighted = false
+                grow(tile)
+            } else {
                 recognizer.isEnabled = false
                 recognizer.isEnabled = true
             }
         case .changed:
-            lift?.fingerY = fingerY
-            moveLift(to: y)
+            lift?.finger = finger
+            moveLift(to: point)
         case .ended:
             guard lift != nil else {
-                shrinkGrownTile(to: layout.frame(at: clipTiles.count))
+                shrinkGrownTile()
                 return
             }
-            dropLift(at: y)
+            dropLift(at: point)
         case .cancelled, .failed:
-            guard let lift else {
-                shrinkGrownTile(to: layout.frame(at: clipTiles.count))
+            guard let lift, let section = reorderableSection else {
+                shrinkGrownTile()
                 return
             }
             liftAutoscroll.stop()
-            shrinkGrownTile(to: layout.frame(at: lift.index))
+            shrinkGrownTile(to: layout.frame(section: section, index: lift.index))
             settle { self.endReorder() }
         default:
             break
         }
     }
 
-    private func beginLift(at index: Int, y: CGFloat, fingerY: CGFloat) {
-        lift = Lift(index: index, startY: y, destination: index, startFingerY: fingerY, fingerY: fingerY)
+    private func beginLift(at index: Int, in section: Int, point: CGPoint, finger: CGPoint) {
+        let tile = tiles[section][index]
+        lift = Lift(
+            index: index,
+            startPoint: point,
+            startCenter: tile.center,
+            destination: index,
+            startFinger: finger,
+            finger: finger
+        )
         scrollView.isScrollEnabled = false
         liftAutoscroll.start()
-        let tile = clipTiles[index]
         // The long press takes the tile's touch away, and its held-down look with it; the tile
         // keeps that look until the lifted look takes its place.
         tile.showsPress = true
         tile.isHighlighted = false
         tile.liftScale = layout.liftScale
         scrollView.bringSubviewToFront(tile)
+        onReorderingChange?(true)
         settle {
-            for other in self.clipTiles + [self.scratchTile].compactMap({ $0 }) where other !== tile {
+            for other in self.allTiles where other !== tile {
                 other.isResting = true
             }
+            self.dividerView.alpha = KeyboardClipsDrawerTileView.restingOpacity
             tile.showsPress = false
             tile.isLifted = true
         }
     }
 
-    /// Where the clip lifted at `lift.index` would land with the finger at `y`, and how the
-    /// starred clips make room; the clip stays among the starred clips however far it is dragged.
-    private func landing(for lift: Lift, y: CGFloat) -> ClipReorderLanding {
-        let step = layout.step
-        let offset = min(
-            max(y - lift.startY, -CGFloat(lift.index) * step),
-            CGFloat(clipTiles.count - 1 - lift.index) * step
+    /// Where the lifted clip's middle is with the finger at `point`: where it was moved as far as
+    /// the finger has moved since it lifted.
+    private func probe(for lift: Lift, at point: CGPoint) -> CGPoint {
+        CGPoint(
+            x: lift.startCenter.x + point.x - lift.startPoint.x,
+            y: lift.startCenter.y + point.y - lift.startPoint.y
         )
-        return ClipReorderLanding(count: clipTiles.count, liftedIndex: lift.index, step: step, offset: offset)
     }
 
-    private func moveLift(to y: CGFloat) {
-        guard var lift else { return }
-        let landing = landing(for: lift, y: y)
+    /// Where the lifted clip shows with its middle at `probe`: as wide as the place it would land
+    /// in (`destination`), kept inside the drawer's sides and between its run's first and last
+    /// rows.
+    private func liftedFrame(at probe: CGPoint, destination: Int, in section: Int, layout: KeyboardClipsDrawerLayout) -> CGRect {
+        let size = layout.frame(section: section, index: destination).size
+        let first = layout.frame(section: section, index: 0)
+        let last = layout.frame(section: section, index: max(tiles[section].count - 1, 0))
+        let x = min(max(probe.x - size.width / 2, 0), max(layout.width - size.width, 0))
+        let y = min(max(probe.y, first.midY), last.midY) - size.height / 2
+        return CGRect(origin: CGPoint(x: x, y: y), size: size)
+    }
+
+    private func moveLift(to point: CGPoint) {
+        guard var lift, let section = reorderableSection else { return }
         let layout = layout
-        let frame = layout.frame(at: lift.index).offsetBy(dx: 0, dy: landing.offset(at: lift.index))
+        let probe = probe(for: lift, at: point)
+        let destination = layout.landingIndex(section: section, at: probe)
+        let frame = liftedFrame(at: probe, destination: destination, in: section, layout: layout)
+        let tile = tiles[section][lift.index]
         if grownTile != nil {
-            // A grown clip stays put under a finger that only rests on it, and shrinks back to
-            // one row as the drag starts, so where it is going shows.
-            guard abs(y - lift.startY) > Self.growDragDistance else { return }
+            // A grown clip stays put under a finger that only rests on it, and shrinks back as the
+            // drag starts, so where it is going shows.
+            let distance = hypot(point.x - lift.startPoint.x, point.y - lift.startPoint.y)
+            guard distance > Self.growDragDistance else { return }
             shrinkGrownTile(to: frame)
         }
-        place(clipTiles[lift.index], in: frame)
-        guard landing.destination != lift.destination else { return }
-        lift.destination = landing.destination
+        if tile.bounds.size != frame.size {
+            settle {
+                tile.bounds = CGRect(origin: .zero, size: frame.size)
+                tile.layoutIfNeeded()
+            }
+        }
+        tile.center = CGPoint(x: frame.midX, y: frame.midY)
+        guard destination != lift.destination else { return }
+        lift.destination = destination
         self.lift = lift
         onReorderStep?()
+        let arrangement = ClipReorderArrangement(
+            count: tiles[section].count,
+            liftedIndex: lift.index,
+            destination: destination
+        )
         settle {
-            for index in self.clipTiles.indices where index != lift.index {
-                self.place(self.clipTiles[index], in: layout.frame(at: index).offsetBy(dx: 0, dy: landing.offset(at: index)))
+            for index in self.tiles[section].indices where index != lift.index {
+                self.place(
+                    self.tiles[section][index],
+                    in: layout.frame(section: section, index: arrangement.place(of: index))
+                )
+                self.tiles[section][index].layoutIfNeeded()
             }
         }
     }
@@ -132,11 +179,11 @@ extension KeyboardClipsDrawerView {
     /// whole at the top with the finger above where it touched down, or at the bottom with the
     /// finger below it, and keeps the clip under the finger.
     func scrollLift(by duration: TimeInterval) {
-        guard let lift, grownTile == nil else { return }
-        let tile = clipTiles[lift.index]
+        guard let lift, let section = reorderableSection, grownTile == nil else { return }
+        let tile = tiles[section][lift.index]
         // Which way the finger has gone from where it touched down in the drawer, however far the
         // list has scrolled since: a clip taken up and brought back down scrolls the list down.
-        let drag = lift.fingerY - lift.startFingerY
+        let drag = lift.finger.y - lift.startFinger.y
         let whole = wholeRange
         let top = tile.center.y - tile.bounds.height / 2
         let bottom = tile.center.y + tile.bounds.height / 2
@@ -157,18 +204,19 @@ extension KeyboardClipsDrawerView {
         let offset = min(max(scrollView.contentOffset.y + distance, 0), maximumOffset)
         guard offset != scrollView.contentOffset.y else { return }
         scrollView.contentOffset.y = offset
-        moveLift(to: lift.fingerY + offset)
+        moveLift(to: convert(lift.finger, to: scrollView))
     }
 
-    private func dropLift(at y: CGFloat) {
+    private func dropLift(at point: CGPoint) {
         liftAutoscroll.stop()
-        guard let lift else { return }
-        // A clip let go where it grew shrinks back into its place.
-        shrinkGrownTile(to: layout.frame(at: lift.index))
-        let destination = landing(for: lift, y: y).destination
-        if destination != lift.index {
-            clipTiles.insert(clipTiles.remove(at: lift.index), at: destination)
-            onReorder?(clipTiles.compactMap(\.model.clipID))
+        guard let lift, let section = reorderableSection else { return }
+        let layout = layout
+        let destination = layout.landingIndex(section: section, at: probe(for: lift, at: point))
+        // A clip let go where it grew shrinks back into its new place.
+        shrinkGrownTile(to: layout.frame(section: section, index: destination))
+        if destination != lift.index, let clipID = tiles[section][lift.index].model.clipID {
+            moveTile(in: section, from: lift.index, to: destination)
+            onMove?(clipID, destination)
         }
         settle { self.endReorder() }
     }

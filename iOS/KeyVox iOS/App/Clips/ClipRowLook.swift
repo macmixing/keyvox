@@ -13,6 +13,12 @@ nonisolated enum ClipRowLook {
     static let iconTextSpacing: CGFloat = 10
     /// The size of the clip's line of text.
     static let textSize: CGFloat = 15
+    /// How tall a clip is in the app's Clips surfaces; the keyboard's tiles are as tall as its keys.
+    static let rowHeight: CGFloat = 44
+    /// The side of the square a clip's star takes at its trailing edge in the app's Clips drawer.
+    static let starSide: CGFloat = 44
+    /// The size the star's symbol is drawn at.
+    static let starSize: CGFloat = 17
     /// How long a finger rests on a starred clip before it lifts to move.
     static let liftDelay: TimeInterval = 0.35
     /// How much larger a lifted clip is drawn.
