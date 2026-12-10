@@ -102,15 +102,12 @@ final class KeyboardClipsDrawerTileView: UIControl {
         }
     }
 
-    /// Whether the tile has grown over its neighbors. Its backing shows at once as it grows, so it
-    /// keeps a held tile's darker look, and fades as it shrinks back to its resting look.
+    /// Whether the tile has grown over its neighbors. Its backing eases in as it grows, with a held
+    /// tile's darker look, and fades as it shrinks back to its resting look.
     var isOverNeighbors = false {
         didSet {
             guard isOverNeighbors != oldValue else { return }
             updateVisualState()
-            if isOverNeighbors {
-                liftBackingView.layer.removeAnimation(forKey: "backgroundColor")
-            }
         }
     }
 

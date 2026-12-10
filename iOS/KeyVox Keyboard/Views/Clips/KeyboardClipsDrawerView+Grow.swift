@@ -48,7 +48,6 @@ extension KeyboardClipsDrawerView {
     /// of them shows through it as its backing fades.
     private func resize(_ tile: KeyboardClipsDrawerTileView, to frame: CGRect, isGrown: Bool) {
         if isGrown {
-            tile.isOverNeighbors = true
             cover(with: tile)
         }
         UIView.animate(
