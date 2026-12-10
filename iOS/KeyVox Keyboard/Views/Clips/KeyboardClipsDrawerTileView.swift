@@ -163,6 +163,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
         updateContents()
         updateVisualState()
         registerForTraitChanges([UITraitUserInterfaceStyle.self, KeyboardThemeTrait.self]) { (self: Self, _: UITraitCollection) in
+            self.drawAssetIcon()
             self.updateVisualState()
         }
     }
@@ -313,13 +314,8 @@ final class KeyboardClipsDrawerTileView: UIControl {
                 systemName: name,
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: ClipRowLook.symbolSize * sizeScale)
             )
-        case let .asset(name):
-            let side = Metrics.assetIconSide * sizeScale
-            iconView.contentMode = .center
-            iconView.image = UIImage(named: name)?
-                .withRenderingMode(.alwaysTemplate)
-                .preparingThumbnail(of: CGSize(width: side, height: side))?
-                .withRenderingMode(.alwaysTemplate)
+        case .asset:
+            drawAssetIcon()
         }
         if let isStarred = model.isStarred {
             starButton.setImage(
@@ -333,6 +329,24 @@ final class KeyboardClipsDrawerTileView: UIControl {
         nameLabel.font = KeyboardTypography.font(ClipRowLook.textSize * sizeScale, variant: .medium)
         textLabel.font = textFont(ClipRowLook.textSize * sizeScale)
         fullTextLabel.font = textLabel.font
+    }
+
+    /// Draws an asset icon as a finished image at its size and in its color, as the toolbar's
+    /// marks are drawn, so the keyboard never tints a vector image live.
+    private func drawAssetIcon() {
+        guard case let .asset(name) = model.icon, let image = UIImage(named: name) else { return }
+        let side = Metrics.assetIconSide * sizeScale
+        let size = CGSize(width: side, height: side)
+        let color = (model.color?.systemColor ?? KeyboardStyle.keyLabelColor).resolvedColor(with: traitCollection)
+        let format = UIGraphicsImageRendererFormat(for: traitCollection)
+        format.opaque = false
+        iconView.contentMode = .center
+        iconView.image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let rect = CGRect(origin: .zero, size: size)
+            image.withRenderingMode(.alwaysOriginal).draw(in: rect)
+            color.setFill()
+            UIRectFillUsingBlendMode(rect, .sourceIn)
+        }.withRenderingMode(.alwaysOriginal)
     }
 
     private func updateVisualState() {
