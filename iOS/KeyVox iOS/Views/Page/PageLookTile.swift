@@ -1,18 +1,23 @@
 import SwiftUI
 
 extension View {
-    /// The tile behind one choice in the Speak reader's look panel: yellow with dark content when
+    /// The tile behind one choice in a page's look panel: `selectionColor` with dark content when
     /// it is the chosen one, a quiet fill with light content otherwise.
-    func speakReaderLookTile(isSelected: Bool = false, isEnabled: Bool = true) -> some View {
-        modifier(SpeakReaderLookTile(isSelected: isSelected, isEnabled: isEnabled))
+    func pageLookTile(
+        isSelected: Bool = false,
+        isEnabled: Bool = true,
+        selectionColor: Color = .yellow
+    ) -> some View {
+        modifier(PageLookTile(isSelected: isSelected, isEnabled: isEnabled, selectionColor: selectionColor))
     }
 }
 
-private struct SpeakReaderLookTile: ViewModifier {
+private struct PageLookTile: ViewModifier {
     static let cornerRadius: CGFloat = 10
 
     let isSelected: Bool
     let isEnabled: Bool
+    let selectionColor: Color
 
     func body(content: Content) -> some View {
         content
@@ -20,7 +25,7 @@ private struct SpeakReaderLookTile: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: Self.cornerRadius)
-                    .fill(isSelected ? Color.yellow : AppTheme.secondaryButtonFill)
+                    .fill(isSelected ? selectionColor : AppTheme.secondaryButtonFill)
             )
             .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
     }
