@@ -7,6 +7,8 @@ import Foundation
 nonisolated enum ClipRowLook {
     /// The side of the square the clip's shape sits in.
     static let iconSide: CGFloat = 24
+    /// The diameter of a color option in the editor and drawer.
+    static let swatchSide: CGFloat = 22
     /// The size the shape's symbol is drawn at.
     static let symbolSize: CGFloat = 17
     /// The space between the shape and the text.

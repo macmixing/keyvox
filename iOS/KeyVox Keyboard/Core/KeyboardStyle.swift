@@ -89,6 +89,9 @@ enum KeyboardStyle {
     static let borderColor = UIColor.clear
     static let labelColor = UIColor.label
     static let secondaryLabelColor = UIColor.secondaryLabel
+    static let clipFilterSelectionColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .white : UIColor(red: 60 / 255, green: 60 / 255, blue: 67 / 255, alpha: 1)
+    }
     static let buttonFillColor = UIColor.secondarySystemBackground
     static let cancelButtonSize: CGFloat = 32
     static let cancelButtonBorderColor = UIColor.keyboardTheme(\.cancelKeyBorder)
