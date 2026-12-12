@@ -50,7 +50,7 @@ The current default runtime flow is:
 - **`../Packages/KeyVoxModels/`**: shared Whisper Base artifact identity and streaming model-file checksum verification used by the app-owned installer.
 - **`../Packages/KeyVoxState/`**: shared observable-state boundary that preserves Combine behavior on Apple platforms.
 - **`../Packages/KeyVoxPromotions/`**: campaign manifest loading, eligibility, selection, persistence, and published campaign state.
-- **`../Packages/KeyVoxClips/`**: UI-independent KeyVox Clips rules: the clip model, its 12 shapes and 8 colors, the starred-clip order, where a dragged clip lands in a list (`ClipReorderLanding`), the slots clips sit in, one column or two (`ClipGridSlots`, `ClipGridColumns`), the order clips show in while one is dragged (`ClipReorderArrangement`), automatic shape and color assignment for a new clip, and the starred-clips snapshot format, which also carries Scratch's text, with package tests.
+- **`../Packages/KeyVoxClips/`**: UI-independent KeyVox Clips rules: the clip model, its 12 shapes and 8 colors, the starred-clip order, the slots clips sit in, one column or two (`ClipGridSlots`, `ClipGridColumns`), the order clips show in while one is dragged (`ClipReorderArrangement`), automatic shape and color assignment for a new clip, and the starred-clips snapshot format, which also carries Scratch's text, with package tests.
 - **`../Packages/KeyVoxSync/`**: the KeyVox database, its storage, and iCloud sync: the one shared data layout (versioned `KeyVoxData` model with the `Scratch` and `Clip` entities and their record classes, each record stamped with the layout version it was written with), the main container the app always uses, persistent history merging with a saved token, the 30-day history purge, and the separate iCloud container that runs while the network is reachable, with package tests.
 - **`../Packages/KeyVoxVoiceActivity/`**: shared Silero model, VAD protocol/configuration, actor-isolated detector, live detector for the live meter, and speech-runtime bridge.
 - **`../Packages/KeyVoxPredictiveKeyboard/`**: UI-independent typing prediction and correction for each bundled typing language, built on a bundled AOSP LatinIME native target with KeyVox ranking: the shared `PredictiveTypingSession`, `PredictionComputer`, noisy-channel and missing-space correction, completions, next-word and sentence-opener suggestions, swipe typing (the bundled swipe model's inference, the lexicon-constrained word search over the bundled dictionary and the user's own words, and the tap-versus-swipe gate), personal vocabulary, typing memory and its file, held-key characters and popup layout, smart quotes, bundled language data, and package tests; its `KeyVoxTypingLanguageCatalog` product lists the bundled typing languages and the letter layouts each offers without loading them, for hosts that do not type, such as the containing app; its `KeyVoxTypingSimulation` product types planned taps through the typing session on the KeyVox letter page's key frames, for `Tools/KeyVoxTypingHarness` and the package's typing regression check (`Tests/KeyVoxPredictiveKeyboardTests/Fixtures/typing_regression`).
@@ -89,6 +89,7 @@ iOS/
 │   ├── App/                       app state, policy, and integration (no views)
 │   │   ├── AppReview/
 │   │   ├── AppUpdate/
+│   │   ├── Clips/
 │   │   ├── Composition/
 │   │   ├── Feedback/
 │   │   ├── iCloud/
@@ -100,6 +101,7 @@ iOS/
 │   │   ├── Lifecycle/
 │   │   ├── LiveActivity/
 │   │   ├── Onboarding/
+│   │   ├── PageStorage/
 │   │   ├── Presentation/
 │   │   ├── Promotions/
 │   │   ├── Purchases/
@@ -127,6 +129,7 @@ iOS/
 │   │   ├── SpeakAnywhereSetup/
 │   │   └── TTSVoicePreviews/
 │   └── Views/                     SwiftUI shell and feature views
+│       ├── Clips/
 │       ├── Components/
 │       │   ├── App/
 │       │   └── SpeakMark/
@@ -141,6 +144,7 @@ iOS/
 │       ├── Onboarding/
 │       │   └── Tour/
 │       ├── Page/
+│       ├── Scratch/
 │       ├── SettingsTabView/
 │       ├── SpeakAnywhereSetup/
 │       ├── SpeakReader/
@@ -218,11 +222,20 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 ### Shared State, IPC, and Settings
 
-- `KeyVox iOS/App/Integration/`: `KeyVoxIPCBridge` is the source of truth for App Group keys, files, and Darwin notifications between the app, keyboard, extensions, and widget; `KeyVoxKeyboardBridge` is the app's command endpoint; `TranscriptionAUContract`, `SpeakAUContract`, and `SpeakAUFrameCoding` are the Audio Unit extension message contracts; `KeyVoxTTSRequest` is the share-extension playback handoff; keyboard warm-start policy and typing-memory location and reset live here too.
+- `KeyVox iOS/App/Integration/`: `KeyVoxIPCBridge` (and `+Clips`) is the source of truth for App Group keys, files, and Darwin notifications between the app, keyboard, extensions, and widget; `KeyVoxKeyboardBridge` is the app's command endpoint; `TranscriptionAUContract`, `SpeakAUContract`, and `SpeakAUFrameCoding` are the Audio Unit extension message contracts; `KeyVoxTTSRequest` is the share-extension playback handoff; keyboard warm-start policy and typing-memory location and reset live here too.
 - `KeyVox iOS/App/iCloud/`: `AppSettingsStore` (app settings), `PageLookStore` (shared page look), `UserDefaultsKeys`, `KeyVoxPlaybackVoice`, and `CloudSyncCoordinator` and `WeeklyWordStatsCloudSync`, which sync settings and weekly stats through iCloud key-value storage.
 - `KeyVox iOS/App/KeyboardLanguages/`: the app's view of the keyboard's typing languages and layouts, read from the typing package's catalog inside the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/`: the toolbar layout model, its storage, the button catalog, the gallery's search and filters, New marks, and `KeyboardToolbarEditor`.
 - `KeyVox iOS/App/LiveActivity/` and `KeyVox Widget/`: `KeyVoxSessionLiveActivityCoordinator` mirrors session state into the Live Activity; the widget's `EndSessionIntent` posts the disable-session notification.
+
+### Scratch and Clips
+
+- `../Packages/KeyVoxSync/`: the KeyVox database and its iCloud sync.
+- `../Packages/KeyVoxClips/`: the clip rules and the starred-clips snapshot format.
+- `KeyVox iOS/App/PageStorage/`: `AppDatabase` (the app's one handle on the database), `ScratchStore`, `ClipStore`, `TypingPauseSave`, which saves their typing once it pauses, and `ClipsKeyboardHandoff`, which writes the starred-clips snapshot for the keyboard.
+- `KeyVox iOS/App/Clips/`: how a clip is drawn (`ClipColor.systemColor`, `ClipRowLook`).
+- `KeyVox iOS/Views/Page/`: the shared full-screen page layer (presets, layout, editor, toolbar, look panel, drawer, and panel presentation).
+- `KeyVox iOS/Views/Scratch/` and `Views/Clips/`: the Scratch page, the Clips drawer, and the clip editor.
 
 ### Model Installation and Recovery
 
@@ -256,7 +269,6 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 - `KeyVox iOS/Views/`: `MainTabView` and `ContainingAppTab` (tabs), `StyleTabView`, return-to-host screens, and notices.
 - `HomeTabView/` and `HomeTabView/TTS/`: Home and the Speak card; `SpeakReader/`, `SpeakVoices/`, `SpeakAnywhereSetup/`, `KeyVoxSpeak/`: Speak surfaces.
-- `Page/`: the shared full-screen page layer (presets, layout, toolbar, look panel, drawer, and panel presentation).
 - `KeyVoxVibes/`: the Vibes intro and unlock sheets.
 - `SettingsTabView/`: Settings and its Dictation, Keyboard, Languages, and Speak screens, each with its own copy owner; `KeyboardToolbar/`: the Toolbar screen and Add a Button gallery.
 - `DictionaryTabView/`, `LanguageList/`: the dictionary and the shared language list.
