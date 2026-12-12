@@ -42,17 +42,22 @@ struct AppToolbarContent: ToolbarContent {
                         .tint(.yellow.opacity(0.6))
                 } else {
                     sessionToggleButton
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                         .controlSize(.small)
-                        .tint(.indigo.opacity(0.5))
                 }
-            } else {
+            } else if isSessionEnabled {
                 sessionToggleButton
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.circle)
                     .controlSize(.small)
-                    .tint(isSessionEnabled ? .yellow.opacity(0.6) : .indigo.opacity(0.5))
+                    .tint(.yellow.opacity(0.6))
+            } else {
+                sessionToggleButton
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.small)
+                    .tint(.gray)
             }
         }
         .onAppear {
