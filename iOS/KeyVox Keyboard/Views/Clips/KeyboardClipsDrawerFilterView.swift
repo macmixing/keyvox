@@ -4,7 +4,7 @@ import UIKit
 /// The mode switch and close control stay on the microphone side. Only options scroll.
 final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
     enum Mode { case colors, shapes }
-    enum Action: Equatable {
+    enum Action: Hashable {
         case color(ClipColor)
         case shape(ClipShape)
         case switchMode
@@ -25,6 +25,9 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
     private var actions: [Action] = []
     /// Read when the row is rebuilt, so a pick made on this page never moves the row.
     private var pickedIndex: Int?
+    private var shownMode: Mode?
+    /// Set when the choices change, and run when the rebuilt row is laid out.
+    private var slide: KeyboardClipsDrawerFilterSlide?
     private var scale: CGFloat = 1
     private var controlsOnRight = true
 
@@ -63,10 +66,25 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
             ? choices.colors(for: filter).map(Action.color)
             : choices.shapes(for: filter).map(Action.shape)
         if actions != next {
+            // Only a picker that stays in view carries its options; a switch redraws the row.
+            let slides = mode == shownMode && !isHidden && window != nil
+                && !UIAccessibility.isReduceMotionEnabled
+            var kept: [Action: KeyboardClipsDrawerFilterButton] = [:]
+            if slides {
+                for (action, button) in zip(actions, options) where next.contains(action) {
+                    kept[action] = button
+                }
+            }
+            let departing = options.filter { button in !kept.values.contains(button) }
+            slide?.cancel()
+            slide = slides
+                ? KeyboardClipsDrawerFilterSlide(keeping: Array(kept.values), departing: departing, in: track)
+                : nil
+            if !slides { departing.forEach { $0.removeFromSuperview() } }
             actions = next
             row = nil
-            options.forEach { $0.removeFromSuperview() }
             options = actions.map { action in
+                if let button = kept[action] { return button }
                 let button = KeyboardClipsDrawerFilterButton()
                 bind(button, to: action)
                 track.addSubview(button)
@@ -74,6 +92,7 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
             }
             accessibilityElements = options + [modeButton, closeButton]
         }
+        shownMode = mode
         pickedIndex = actions.firstIndex { action in
             switch action {
             case let .color(color): color == filter.color
@@ -133,6 +152,8 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
             button.frame = geometry.option(at: index)
         }
         (options + [modeButton, closeButton]).forEach { $0.scale = scale }
+        slide?.run(options: options, in: track)
+        slide = nil
         fadedEdges = nil
         maskLayer.removeAllAnimations()
         scrollViewDidScroll(track)

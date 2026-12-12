@@ -188,6 +188,7 @@
 				Views/Clips/KeyboardClipsDrawerAutoscroll.swift,
 				Views/Clips/KeyboardClipsDrawerFilterButton.swift,
 				Views/Clips/KeyboardClipsDrawerFilterCopy.swift,
+				Views/Clips/KeyboardClipsDrawerFilterSlide.swift,
 				Views/Clips/KeyboardClipsDrawerFilterView.swift,
 				"Views/Clips/KeyboardClipsDrawerView+FilterFlip.swift",
 				"Views/Clips/KeyboardClipsDrawerView+Filtering.swift",
