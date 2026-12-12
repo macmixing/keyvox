@@ -42,9 +42,6 @@ struct AppToolbarContent: ToolbarContent {
                         .tint(.yellow.opacity(0.6))
                 } else {
                     sessionToggleButton
-                        .buttonStyle(.glass)
-                        .buttonBorderShape(.circle)
-                        .controlSize(.small)
                 }
             } else if isSessionEnabled {
                 sessionToggleButton
