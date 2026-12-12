@@ -13,7 +13,7 @@ final class KeyVoxDataLayoutTests: XCTestCase {
             Set(entities["Clip"]?.attributesByName.keys.map { $0 } ?? []),
             ["color", "createdAt", "id", "layoutVersion", "modifiedAt", "shape", "starredPosition", "text", "unstarredAt"]
         )
-        XCTAssertEqual(Set(entities["Scratch"]?.attributesByName.keys.map { $0 } ?? []), ["layoutVersion", "modifiedAt", "text"])
+        XCTAssertEqual(Set(entities["Scratch"]?.attributesByName.keys.map { $0 } ?? []), ["layoutVersion", "modifiedAt", "starredPosition", "text"])
     }
 
     func testLayoutMeetsICloudRules() throws {
