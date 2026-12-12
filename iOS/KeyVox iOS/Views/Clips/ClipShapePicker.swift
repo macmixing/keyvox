@@ -25,7 +25,7 @@ struct ClipShapePicker: View {
                         .font(.system(size: ClipShapeIcon.symbolSize))
                         .foregroundStyle(shape == selection ? selectionStyle.shapeColor ?? color.darkColor : color.darkColor)
                 }
-                .frame(height: ClipsDrawerRow.height)
+                .frame(height: ClipRowLook.rowHeight)
             }
         }
         .accessibilityElement(children: .contain)
