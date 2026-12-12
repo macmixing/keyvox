@@ -117,7 +117,7 @@ extension KeyboardClipsDrawerView {
         guard let bar = filterBar else { return }
         bar.alpha = 1
         if filters.mode == nil {
-            bar.show(.colors, filter: filters.picks, choices: filterOptions)
+            bar.show(.colors, filter: filters.picks, scratch: scratchFilter, choices: filterOptions)
         }
         guard bar.superview === fadeView else { return }
         scrollView.addSubview(bar)

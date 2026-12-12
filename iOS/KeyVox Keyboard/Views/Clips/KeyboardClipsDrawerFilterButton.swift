@@ -2,10 +2,20 @@ import UIKit
 
 /// A full-cell target with just its mark drawn. The selection ring sits outside the dot.
 final class KeyboardClipsDrawerFilterButton: UIControl {
+    /// An image from the keyboard's assets, drawn in one color in a square of `side` points.
+    private struct AssetMark: Equatable {
+        let name: String
+        let side: CGFloat
+        let color: UIColor
+    }
+
     private let mark = UIImageView()
     private let ring = UIView()
     private var symbolName: String?
     private var pointSize = ClipRowLook.symbolSize
+    private var assetMark: AssetMark?
+    private var lastRasterizedAssetPixelSize = CGSize.zero
+    private var lastRasterizedAssetColor: UIColor?
     var scale: CGFloat = 1 {
         didSet {
             if scale != oldValue {
@@ -23,6 +33,10 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
         ring.isHidden = true
         addSubview(mark)
         addSubview(ring)
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, KeyboardThemeTrait.self]) { (self: Self, _: UITraitCollection) in
+            self.resetAssetImageCache()
+            self.setNeedsLayout()
+        }
     }
 
     @available(*, unavailable)
@@ -49,6 +63,16 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
         updateSymbol()
     }
 
+    func asset(_ name: String, side: CGFloat, color: UIColor, selected: Bool) {
+        let next = AssetMark(name: name, side: side, color: color)
+        if next != assetMark {
+            assetMark = next
+            resetAssetImageCache()
+        }
+        updateSelection(selected)
+        setNeedsLayout()
+    }
+
     private func updateSelection(_ selected: Bool) {
         isSelected = selected
         accessibilityTraits = selected ? [.button, .selected] : .button
@@ -64,7 +88,11 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         let middle = CGPoint(x: bounds.midX, y: bounds.midY)
-        if symbolName != nil {
+        if let assetMark {
+            let side = assetMark.side * scale
+            mark.bounds.size = CGSize(width: side, height: side)
+            updateAssetImageIfNeeded()
+        } else if symbolName != nil {
             mark.sizeToFit()
         } else {
             let side = ClipRowLook.swatchSide * scale
@@ -79,5 +107,40 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
             ring.layer.borderColor = KeyboardStyle.clipFilterSelectionColor.resolvedColor(with: traitCollection).cgColor
         }
         mark.center = middle
+    }
+
+    private func resetAssetImageCache() {
+        lastRasterizedAssetPixelSize = .zero
+        lastRasterizedAssetColor = nil
+    }
+
+    /// Draws the asset as a finished image at the mark's pixel size and in its resolved color,
+    /// so the keyboard never tints a vector image live.
+    private func updateAssetImageIfNeeded() {
+        guard let assetMark else { return }
+        let size = mark.bounds.size
+        guard size.width > 0, size.height > 0, let baseImage = UIImage(named: assetMark.name) else { return }
+
+        let screenScale = window?.screen.scale ?? UIScreen.main.scale
+        let pixelSize = CGSize(width: (size.width * screenScale).rounded(), height: (size.height * screenScale).rounded())
+        let resolvedColor = assetMark.color.resolvedColor(with: traitCollection)
+        guard pixelSize != lastRasterizedAssetPixelSize ||
+                lastRasterizedAssetColor?.isEqual(resolvedColor) != true else {
+            return
+        }
+
+        let format = UIGraphicsImageRendererFormat(for: traitCollection)
+        format.opaque = false
+        format.scale = screenScale
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let rect = CGRect(origin: .zero, size: size)
+            baseImage.withRenderingMode(.alwaysOriginal).draw(in: rect)
+            resolvedColor.setFill()
+            UIRectFillUsingBlendMode(rect, .sourceIn)
+        }
+
+        lastRasterizedAssetPixelSize = pixelSize
+        lastRasterizedAssetColor = resolvedColor
+        mark.image = image.withRenderingMode(.alwaysOriginal)
     }
 }

@@ -13,6 +13,10 @@ enum KeyboardClipsDrawerFilterCopy {
         String(localized: "Filter by Shape", comment: "VoiceOver label for switching the Clips filter bar to shapes.")
     }
 
+    static var scratch: String {
+        String(localized: "Scratch", comment: "VoiceOver label for the Clips filter that shows only the Scratch tile. Scratch is a KeyVox feature name and stays in English.")
+    }
+
     static var clear: String {
         String(localized: "Clear and Close Filters", comment: "VoiceOver label for removing both Clips filters and closing the filter bar.")
     }

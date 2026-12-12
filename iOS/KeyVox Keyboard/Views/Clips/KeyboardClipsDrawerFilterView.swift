@@ -1,21 +1,24 @@
 import KeyVoxClips
 import UIKit
 
-/// The mode switch and close control stay on the microphone side. Only options scroll.
+/// The close, Scratch, and mode controls stay on the microphone side. Only options scroll.
 final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
     enum Mode { case colors, shapes }
     enum Action: Hashable {
         case color(ClipColor)
         case shape(ClipShape)
+        case scratch
         case switchMode
         case close
     }
 
     private static let symbolSize: CGFloat = 20
     private static let closeSymbolSize: CGFloat = 18
+    private static let scratchMarkSide: CGFloat = 23.5
 
     var onAction: ((Action) -> Void)?
     private let modeButton = KeyboardClipsDrawerFilterButton()
+    private let scratchButton = KeyboardClipsDrawerFilterButton()
     private let closeButton = KeyboardClipsDrawerFilterButton()
     private let track = UIScrollView()
     private let maskLayer = CAGradientLayer()
@@ -30,6 +33,7 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
     private var slide: KeyboardClipsDrawerFilterSlide?
     private var scale: CGFloat = 1
     private var controlsOnRight = true
+    private var hasScratch = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -42,9 +46,12 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
         track.layer.mask = maskLayer
         addSubview(track)
         addSubview(modeButton)
+        addSubview(scratchButton)
         addSubview(closeButton)
         bind(modeButton, to: .switchMode)
+        bind(scratchButton, to: .scratch)
         bind(closeButton, to: .close)
+        scratchButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.scratch
         closeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.clear
         closeButton.symbol("xmark", size: Self.closeSymbolSize, color: KeyboardStyle.secondaryLabelColor)
     }
@@ -61,7 +68,9 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
         setNeedsLayout()
     }
 
-    func show(_ mode: Mode, filter: ClipFilter, choices: ClipFilterOptions) {
+    /// `scratch` is whether only Scratch shows, or nil for a drawer without a Scratch tile, which
+    /// leaves out the Scratch control.
+    func show(_ mode: Mode, filter: ClipFilter, scratch: Bool?, choices: ClipFilterOptions) {
         let next = mode == .colors
             ? choices.colors(for: filter).map(Action.color)
             : choices.shapes(for: filter).map(Action.shape)
@@ -90,17 +99,27 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
                 track.addSubview(button)
                 return button
             }
-            accessibilityElements = options + [modeButton, closeButton]
         }
+        hasScratch = scratch != nil
+        scratchButton.isHidden = !hasScratch
+        accessibilityElements = options + [modeButton] + (hasScratch ? [scratchButton] : []) + [closeButton]
         shownMode = mode
         pickedIndex = actions.firstIndex { action in
             switch action {
             case let .color(color): color == filter.color
             case let .shape(shape): shape == filter.shape
-            case .switchMode, .close: false
+            case .scratch, .switchMode, .close: false
             }
         }
         let gray = KeyboardStyle.secondaryLabelColor
+        if let scratch {
+            scratchButton.asset(
+                scratch ? "keyvox-scratch-mark" : "keyvox-scratch-mark-outline",
+                side: Self.scratchMarkSide,
+                color: scratch ? KeyboardStyle.clipFilterSelectionColor : gray,
+                selected: scratch
+            )
+        }
         if mode == .colors {
             modeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.shapes
             modeButton.accessibilityValue = filter.shape.map(ClipLookCopy.name(of:))
@@ -125,7 +144,7 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
                     color: filter.color?.systemColor ?? (selected ? KeyboardStyle.clipFilterSelectionColor : gray),
                     selected: selected
                 )
-            case .switchMode, .close:
+            case .scratch, .switchMode, .close:
                 break
             }
         }
@@ -139,11 +158,13 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         let geometry = KeyboardClipsDrawerFilterLayout.Row(
-            size: bounds.size, scale: scale, count: options.count, controlsOnRight: controlsOnRight
+            size: bounds.size, scale: scale, count: options.count, controlsOnRight: controlsOnRight,
+            hasScratch: hasScratch
         )
         guard row != geometry else { return }
         row = geometry
         modeButton.frame = geometry.toggle
+        scratchButton.frame = geometry.scratch ?? .zero
         closeButton.frame = geometry.close
         track.frame = geometry.options
         track.contentSize = CGSize(width: geometry.contentWidth, height: bounds.height)
@@ -151,7 +172,7 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
         for (index, button) in options.enumerated() {
             button.frame = geometry.option(at: index)
         }
-        (options + [modeButton, closeButton]).forEach { $0.scale = scale }
+        (options + [modeButton, scratchButton, closeButton]).forEach { $0.scale = scale }
         slide?.run(options: options, in: track)
         slide = nil
         fadedEdges = nil

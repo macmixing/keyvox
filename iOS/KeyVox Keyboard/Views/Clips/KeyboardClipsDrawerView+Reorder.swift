@@ -48,7 +48,7 @@ extension KeyboardClipsDrawerView {
                 return
             }
             let tile = tiles[place.section][place.index]
-            if !filters.picks.isActive, content.sections[place.section].isReorderable {
+            if !filters.isActive, content.sections[place.section].isReorderable {
                 beginLift(at: place.index, in: place.section, point: point, finger: finger)
                 if tile.isTextCutOff {
                     grow(tile)

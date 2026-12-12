@@ -5,6 +5,16 @@ extension KeyboardClipsDrawerView {
     struct Filters: Equatable {
         var mode: KeyboardClipsDrawerFilterView.Mode?
         var picks = ClipFilter()
+        /// Whether only Scratch shows, in place of any pick.
+        var scratch = false
+
+        /// Whether the list shows less than everything.
+        var isActive: Bool { scratch || picks.isActive }
+    }
+
+    /// Whether only Scratch shows, or nil for a drawer without a Scratch tile.
+    var scratchFilter: Bool? {
+        source.hasScratch ? filters.scratch : nil
     }
 
     /// Source changes keep their own animation, even if a pick disappears with a clip.
@@ -22,8 +32,15 @@ extension KeyboardClipsDrawerView {
         var next = pendingFilters ?? filters
         guard let mode = next.mode else { return }
         switch action {
-        case let .color(color): next.picks.toggle(color)
-        case let .shape(shape): next.picks.toggle(shape)
+        case let .color(color):
+            next.picks.toggle(color)
+            next.scratch = false
+        case let .shape(shape):
+            next.picks.toggle(shape)
+            next.scratch = false
+        case .scratch:
+            next.scratch.toggle()
+            if next.scratch { next.picks = ClipFilter() }
         case .switchMode: next.mode = mode == .colors ? .shapes : .colors
         case .close: next = Filters()
         }
@@ -45,8 +62,8 @@ extension KeyboardClipsDrawerView {
         filters = next
         updateFilterBar()
         let closes = previous.mode != nil && filters.mode == nil
-        if previous.picks != filters.picks {
-            flipResults(clearing: !filters.picks.isActive)
+        if previous.picks != filters.picks || previous.scratch != filters.scratch {
+            flipResults(clearing: !filters.isActive)
             if closes { fadeFilterBarOut() }
         } else if closes {
             tuckFilterBar()
@@ -75,7 +92,7 @@ extension KeyboardClipsDrawerView {
             }
             // A closing bar leaves showing what it showed; `stowFilterBar` resets it.
             if isOpen || !wasOpen {
-                bar.show(filters.mode ?? .colors, filter: filters.picks, choices: filterOptions)
+                bar.show(filters.mode ?? .colors, filter: filters.picks, scratch: scratchFilter, choices: filterOptions)
             }
         } else {
             filterBar?.removeFromSuperview()

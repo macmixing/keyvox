@@ -50,9 +50,12 @@ struct KeyboardClipsDrawerFilterLayout {
         let scale: CGFloat
         let count: Int
         let controlsOnRight: Bool
+        /// Whether a Scratch control sits between the close control and the toggle.
+        let hasScratch: Bool
 
         private var controlWidth: CGFloat { KeyboardStyle.buttonSize * scale }
-        var optionsWidth: CGFloat { max(size.width - 2 * controlWidth, 0) }
+        private var controlCount: CGFloat { hasScratch ? 3 : 2 }
+        var optionsWidth: CGFloat { max(size.width - controlCount * controlWidth, 0) }
         var fade: CGFloat { min(18 * scale, optionsWidth / 2) }
 
         var cell: CGFloat {
@@ -76,8 +79,9 @@ struct KeyboardClipsDrawerFilterLayout {
         }
 
         var close: CGRect { frame(fromEdge: 0, width: controlWidth) }
-        var toggle: CGRect { frame(fromEdge: controlWidth, width: controlWidth) }
-        var options: CGRect { frame(fromEdge: 2 * controlWidth, width: optionsWidth) }
+        var scratch: CGRect? { hasScratch ? frame(fromEdge: controlWidth, width: controlWidth) : nil }
+        var toggle: CGRect { frame(fromEdge: (controlCount - 1) * controlWidth, width: controlWidth) }
+        var options: CGRect { frame(fromEdge: controlCount * controlWidth, width: optionsWidth) }
 
         func option(at index: Int) -> CGRect {
             let start = CGFloat(index) * cell

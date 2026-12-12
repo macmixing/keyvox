@@ -202,7 +202,7 @@ final class KeyboardClipsDrawerView: UIView {
             sideRoom: horizontalInset + (superview.map { min(frame.minX, $0.bounds.width - frame.maxX) } ?? 0),
             columns: ClipGridColumns.count(forScreenWidth: Double(screenWidth)),
             isRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft,
-            sections: content.layoutSections(filtered: filters.picks.isActive)
+            sections: content.layoutSections(filtered: filters.isActive)
         )
     }
 
@@ -237,7 +237,7 @@ final class KeyboardClipsDrawerView: UIView {
         pendingFilters = queued
         source = newSource
         reconcileFilters()
-        let content = source.filtered(by: filters.picks)
+        let content = source.filtered(by: filters)
         defer { applyPendingFilters() }
         guard animated, font == self.font, !tiles.isEmpty else {
             endTapFlash()

@@ -31,7 +31,7 @@ extension KeyboardClipsDrawerView {
 
         scrollView.isUserInteractionEnabled = false
         scrollView.setContentOffset(.zero, animated: false)
-        content = source.filtered(by: filters.picks)
+        content = source.filtered(by: filters)
         tiles = content.sections.enumerated().map { section, run in
             run.tiles.map { model in
                 let key = TileKey(section: section, clipID: model.clipID)
