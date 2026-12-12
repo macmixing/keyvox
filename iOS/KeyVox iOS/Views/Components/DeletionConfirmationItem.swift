@@ -8,7 +8,7 @@ protocol DeletionConfirmationItem: Equatable {
 
 enum DeletionConfirmationButtonTitle {
     static var delete: String {
-        return String(localized: "Delete", comment: "Destructive button in a confirmation that deletes a downloaded model or voice.")
+        return String(localized: "Delete", comment: "Destructive button in a confirmation that deletes a downloaded model or voice, or a clip in KeyVox Clips.")
     }
 
     static var reset: String {

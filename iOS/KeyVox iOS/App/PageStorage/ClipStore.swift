@@ -107,10 +107,13 @@ final class ClipStore: ObservableObject {
     }
 
     /// Saves a clip's text, shape, and color right away. A clip that is not stored yet is created
-    /// only once it has text, starred at the end of the starred clips.
-    func save(_ clip: Clip) {
-        guard apply(clip) else { return }
+    /// only once it has text, starred at the end of the starred clips. True when the change was
+    /// put in the clip's record and saved.
+    @discardableResult
+    func save(_ clip: Clip) -> Bool {
+        guard apply(clip) else { return false }
         savePendingEdits()
+        return !saveFailed
     }
 
     /// Takes a clip's text as it is typed, as `save(_:)` does, and saves it once typing pauses.
