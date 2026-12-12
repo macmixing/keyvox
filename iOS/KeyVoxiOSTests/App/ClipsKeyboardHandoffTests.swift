@@ -11,8 +11,8 @@ struct ClipsKeyboardHandoffTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("test.sqlite")
         let database = AppDatabase(storeURL: { url }, syncsWithICloud: false)
-        let clipStore = ClipStore(database: database, consumeKeyboardOrder: { nil })
         let scratchStore = ScratchStore(database: database)
+        let clipStore = ClipStore(database: database, scratchStore: scratchStore, consumeKeyboardOrder: { nil })
         var handed: [StarredClipsSnapshot] = []
         let handoff = ClipsKeyboardHandoff(clipStore: clipStore, scratchStore: scratchStore) { handed.append($0) }
         var expected: StarredClipsSnapshot {
@@ -50,8 +50,8 @@ struct ClipsKeyboardHandoffTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("test.sqlite")
         let database = AppDatabase(storeURL: { url }, syncsWithICloud: false)
-        let clipStore = ClipStore(database: database, consumeKeyboardOrder: { nil })
         let scratchStore = ScratchStore(database: database)
+        let clipStore = ClipStore(database: database, scratchStore: scratchStore, consumeKeyboardOrder: { nil })
         var handed: [StarredClipsSnapshot] = []
         let handoff = ClipsKeyboardHandoff(clipStore: clipStore, scratchStore: scratchStore) { handed.append($0) }
         handoff.handleAppDidBecomeActive()
