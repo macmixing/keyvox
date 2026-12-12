@@ -65,6 +65,13 @@ extension KeyboardViewController {
         rootContainerView.autoCapitalizationButton.addTarget(self, action: #selector(handleAutoCapitalizationTap), for: .touchUpInside)
         rootContainerView.autoCorrectionButton.addTarget(self, action: #selector(handleAutoCorrectionTap), for: .touchUpInside)
         rootContainerView.dictionaryButton.addTarget(self, action: #selector(handleDictionaryTap), for: .touchUpInside)
+        rootContainerView.clipsButton.addTarget(self, action: #selector(handleClipsTap), for: .touchUpInside)
+        let clipsLongPressRecognizer = UILongPressGestureRecognizer(
+            target: self,
+            action: #selector(handleClipsLongPress(_:))
+        )
+        clipsLongPressRecognizer.cancelsTouchesInView = true
+        rootContainerView.clipsButton.addGestureRecognizer(clipsLongPressRecognizer)
         rootContainerView.vibesButton.addTarget(self, action: #selector(handleVibesTap), for: .touchUpInside)
         let paragraphsLongPressRecognizer = UILongPressGestureRecognizer(
             target: self,
@@ -92,6 +99,7 @@ extension KeyboardViewController {
         }
         configureEmojiPage(in: rootContainerView)
         configureEmojiSearch(in: rootContainerView)
+        configureClipsDrawer(in: rootContainerView)
         rootContainerView.keyGridView.onDeleteWords = { [weak self] count in
             self?.handleDeleteWords(count) ?? false
         }
@@ -192,6 +200,10 @@ extension KeyboardViewController {
             rootContainerView.autoCapitalizationButton.removeTarget(self, action: #selector(handleAutoCapitalizationTap), for: .touchUpInside)
             rootContainerView.autoCorrectionButton.removeTarget(self, action: #selector(handleAutoCorrectionTap), for: .touchUpInside)
             rootContainerView.dictionaryButton.removeTarget(self, action: #selector(handleDictionaryTap), for: .touchUpInside)
+            rootContainerView.clipsButton.removeTarget(self, action: #selector(handleClipsTap), for: .touchUpInside)
+            rootContainerView.clipsButton.gestureRecognizers?.forEach {
+                rootContainerView.clipsButton.removeGestureRecognizer($0)
+            }
             rootContainerView.vibesButton.removeTarget(self, action: #selector(handleVibesTap), for: .touchUpInside)
             rootContainerView.vibesButton.gestureRecognizers?.forEach {
                 rootContainerView.vibesButton.removeGestureRecognizer($0)
@@ -202,6 +214,7 @@ extension KeyboardViewController {
             rootContainerView.keyGridView.onKeyActivated = nil
             unconfigureEmojiPage(rootContainerView.emojiPageView)
             unconfigureEmojiSearch(in: rootContainerView)
+            unconfigureClipsDrawer(rootContainerView.clipsDrawerView)
             rootContainerView.keyGridView.onDeleteWords = nil
             rootContainerView.keyGridView.onCharacterKeyTyped = nil
             rootContainerView.keyGridView.onHeldKeyPopupOpened = nil
@@ -257,6 +270,7 @@ extension KeyboardViewController {
             guard let self else { return }
             KeyboardTypingMemory.current.adoptResetIfNeeded()
             self.preparePresentationIfNeeded()
+            self.reloadClipsDrawerIfOpen()
             self.adoptTypingLanguageSettings()
             self.installedModels = KeyboardInstalledModels.check()
             self.configurePrimaryViewHeight()

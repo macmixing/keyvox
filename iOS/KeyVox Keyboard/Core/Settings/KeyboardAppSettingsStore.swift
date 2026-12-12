@@ -141,6 +141,12 @@ final class KeyboardAppSettingsStore {
         KeyboardToolbarLayoutStorage.layout(in: defaults, isLeftHanded: isLeftHandedKeyboardLayoutEnabled)
     }
 
+    /// The typeface the user chose for their pages in the KeyVox app, which the Clips drawer
+    /// shows their words in.
+    var pageFont: PageFont {
+        defaults?.string(forKey: UserDefaultsKeys.App.speakReaderFont).flatMap(PageFont.init(rawValue:)) ?? .default
+    }
+
     var keyboardTheme: KeyboardThemeID {
         KeyboardThemeID.resolved(rawValue: defaults?.string(forKey: UserDefaultsKeys.keyboardTheme))
     }

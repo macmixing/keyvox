@@ -1,32 +1,17 @@
 import SwiftUI
 import UIKit
 
-/// The typefaces a full-screen page offers: the app's own, the system serif, and the system font.
-enum PageFont: String, CaseIterable, Identifiable {
-    case kanit
-    case newYork
-    case system
-
-    static let `default`: PageFont = .kanit
-
-    var id: String { rawValue }
-
+/// A page typeface as the app draws and names it.
+extension PageFont {
     /// The typeface at an exact size. The page has its own text sizes, so this one does not
     /// follow the system text size.
     func uiFont(size: CGFloat) -> UIFont {
-        switch self {
-        case .kanit:
+        uiFont(size: size) { size in
             if let name = AppTypography.resolvedFontName(for: size, variant: .light),
                let font = UIFont(name: name, size: size) {
                 return font
             }
             return .systemFont(ofSize: size, weight: .light)
-        case .newYork:
-            let systemFont = UIFont.systemFont(ofSize: size)
-            guard let descriptor = systemFont.fontDescriptor.withDesign(.serif) else { return systemFont }
-            return UIFont(descriptor: descriptor, size: size)
-        case .system:
-            return .systemFont(ofSize: size)
         }
     }
 

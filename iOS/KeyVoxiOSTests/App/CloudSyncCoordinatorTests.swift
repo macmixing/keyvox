@@ -810,7 +810,7 @@ nonisolated enum SpeakReaderLookPreset: CaseIterable, Sendable {
         switch self {
         case .textSize: store.textSize = PageTextSize(rawValue: rawValue)!
         case .theme: store.theme = PageTheme(rawValue: rawValue)!
-        case .font: store.font = PageFont(rawValue: rawValue)!
+        case .font: store.font = AppPageFont(rawValue: rawValue)!
         case .lineSpacing: store.lineSpacing = PageLineSpacing(rawValue: rawValue)!
         case .dockVisibility: store.dockVisibility = SpeakReaderDockVisibility(rawValue: rawValue)!
         }
@@ -873,3 +873,4 @@ private final class InMemoryUbiquitousKeyValueStore: CloudKeyValueStoring {
 private typealias AppToolbarLayout = KeyVox_iOS.KeyboardToolbarLayout
 private typealias AppToolbarLayoutStorage = KeyVox_iOS.KeyboardToolbarLayoutStorage
 private typealias AppToolbarButton = KeyVox_iOS.KeyboardToolbarButton
+private typealias AppPageFont = KeyVox_iOS.PageFont
