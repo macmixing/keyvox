@@ -7,15 +7,20 @@ public struct StarredClipsSnapshot: Codable, Equatable, Hashable, Sendable {
     public let clips: [StarredClipSnapshotItem]
     /// Scratch's text, exactly as written.
     public let scratchText: String
+    /// Scratch's place among the clips: how many come before it, or nil when it has no place and
+    /// sits after them (`StarredClipOrder`).
+    public let scratchIndex: Int?
 
     public init(
         formatVersion: Int = StarredClipsSnapshot.currentFormatVersion,
         clips: [StarredClipSnapshotItem],
-        scratchText: String
+        scratchText: String,
+        scratchIndex: Int? = nil
     ) {
         self.formatVersion = formatVersion
         self.clips = Self.deduplicated(clips)
         self.scratchText = scratchText
+        self.scratchIndex = scratchIndex
     }
 
     public init(from decoder: Decoder) throws {
@@ -23,7 +28,16 @@ public struct StarredClipsSnapshot: Codable, Equatable, Hashable, Sendable {
         let formatVersion = try container.decode(Int.self, forKey: .formatVersion)
         let decodedClips = try container.decode([StarredClipSnapshotItem].self, forKey: .clips)
         let scratchText = try container.decode(String.self, forKey: .scratchText)
-        self.init(formatVersion: formatVersion, clips: decodedClips, scratchText: scratchText)
+        let scratchIndex = try container.decodeIfPresent(Int.self, forKey: .scratchIndex)
+        self.init(formatVersion: formatVersion, clips: decodedClips, scratchText: scratchText, scratchIndex: scratchIndex)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(formatVersion, forKey: .formatVersion)
+        try container.encode(clips, forKey: .clips)
+        try container.encode(scratchText, forKey: .scratchText)
+        try container.encodeIfPresent(scratchIndex, forKey: .scratchIndex)
     }
 
     public init(
@@ -36,21 +50,39 @@ public struct StarredClipsSnapshot: Codable, Equatable, Hashable, Sendable {
         self.init(
             formatVersion: formatVersion,
             clips: ordered.map(StarredClipSnapshotItem.init(clip:)),
-            scratchText: scratchText
+            scratchText: scratchText,
+            scratchIndex: starredOrder.scratchIndex(among: Set(ordered.map(\.id)))
         )
     }
 
-    public var starredOrder: StarredClipOrder {
-        StarredClipOrder(clipIDs: clips.map(\.id))
+    /// Where Scratch sits among the clips: at its place, or after them when it has none.
+    public var scratchPlace: Int {
+        min(scratchIndex ?? clips.count, clips.count)
     }
 
-    /// The snapshot with its clips arranged as `clipIDs` has them (`StarredClipOrder.arranged(as:)`).
+    /// The text of what comes first: Scratch's when it does, otherwise the first clip's.
+    public var firstText: String {
+        scratchPlace == 0 ? scratchText : clips[0].text
+    }
+
+    public var starredOrder: StarredClipOrder {
+        var clipIDs = clips.map(\.id)
+        if scratchIndex != nil {
+            clipIDs.insert(StarredClipOrder.scratchID, at: scratchPlace)
+        }
+        return StarredClipOrder(clipIDs: clipIDs)
+    }
+
+    /// The snapshot with its clips and Scratch arranged as `clipIDs` has them
+    /// (`StarredClipOrder.arranged(as:)`).
     public func arranged(as clipIDs: [UUID]) -> StarredClipsSnapshot {
         let clipsByID = Dictionary(clips.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let order = starredOrder.arranged(as: clipIDs)
         return StarredClipsSnapshot(
             formatVersion: formatVersion,
-            clips: starredOrder.arranged(as: clipIDs).clipIDs.compactMap { clipsByID[$0] },
-            scratchText: scratchText
+            clips: order.clipIDs.compactMap { clipsByID[$0] },
+            scratchText: scratchText,
+            scratchIndex: order.scratchIndex(among: Set(clipsByID.keys))
         )
     }
 
@@ -58,6 +90,7 @@ public struct StarredClipsSnapshot: Codable, Equatable, Hashable, Sendable {
         case formatVersion
         case clips
         case scratchText
+        case scratchIndex
     }
 
     private static func deduplicated(_ items: [StarredClipSnapshotItem]) -> [StarredClipSnapshotItem] {
