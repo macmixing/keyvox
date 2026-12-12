@@ -18,7 +18,7 @@ struct ClipShapePicker: View {
                 PageLookOptionRow(
                     options: Array(shapes.dropFirst(row * perRow).prefix(perRow)),
                     selection: $selection,
-                    accessibilityLabel: ClipsCopy.name(of:),
+                    accessibilityLabel: ClipLookCopy.name(of:),
                     selectionColor: selectionStyle.tileColor
                 ) { shape in
                     Image(systemName: shape.symbolName)

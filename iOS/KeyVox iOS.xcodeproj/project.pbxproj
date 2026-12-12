@@ -181,6 +181,7 @@
 				Core/KeyboardTypography.swift,
 				"Core/Theme/KeyboardThemeColor+UIKit.swift",
 				Core/Theme/KeyboardThemeTrait.swift,
+				Views/Clips/ClipLookCopy.swift,
 				Views/Clips/KeyboardClipsDrawerAutoscroll.swift,
 				Views/Clips/KeyboardClipsDrawerTileView.swift,
 				"Views/Clips/KeyboardClipsDrawerView+Grow.swift",
