@@ -9,14 +9,17 @@ struct ClipShapePicker: View {
     @Binding var selection: ClipShape
     let color: ClipColor
     let selectionStyle: ClipPickerSelectionStyle
+    /// Whether each row runs against the layout direction.
+    let reversed: Bool
 
     var body: some View {
         let shapes = ClipShape.allCases
         let perRow = (shapes.count + Self.rowCount - 1) / Self.rowCount
         VStack(spacing: 6) {
             ForEach(0..<Self.rowCount, id: \.self) { row in
+                let rowShapes = Array(shapes.dropFirst(row * perRow).prefix(perRow))
                 PageLookOptionRow(
-                    options: Array(shapes.dropFirst(row * perRow).prefix(perRow)),
+                    options: reversed ? rowShapes.reversed() : rowShapes,
                     selection: $selection,
                     accessibilityLabel: ClipLookCopy.name(of:),
                     selectionColor: selectionStyle.tileColor

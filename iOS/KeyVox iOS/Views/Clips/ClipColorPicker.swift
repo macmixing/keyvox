@@ -6,10 +6,12 @@ import SwiftUI
 struct ClipColorPicker: View {
     @Binding var selection: ClipColor
     let selectionColor: Color
+    /// Whether the row runs against the layout direction.
+    let reversed: Bool
 
     var body: some View {
         PageLookOptionRow(
-            options: ClipColor.allCases,
+            options: reversed ? ClipColor.allCases.reversed() : ClipColor.allCases,
             selection: $selection,
             accessibilityLabel: ClipLookCopy.name(of:),
             selectionColor: selectionColor
