@@ -10,7 +10,7 @@ struct DictationSettingsView: View {
     @EnvironmentObject var dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     @EnvironmentObject private var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
-    @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
+    @Binding var pendingDeletionConfirmation: MainTabDeletionConfirmation?
     @Binding var pendingDownloadConfirmation: PendingDownloadConfirmation?
     /// Set when another part of the app asks for the dictation model card to open.
     let modelSectionExpansionRequestID: UUID?
