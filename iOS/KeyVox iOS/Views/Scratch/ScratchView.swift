@@ -88,6 +88,7 @@ struct ScratchView: View {
                         revealedClipID: revealedClipID,
                         font: lookStore.font,
                         keyboardTheme: settingsStore.keyboardTheme,
+                        toolbarLayout: settingsStore.keyboardToolbarLayout,
                         onNewClip: { openEditor(ClipEditorItem(clip: clipStore.draft(), isNew: true)) },
                         onOpen: { openEditor(ClipEditorItem(clip: $0, isNew: false)) }
                     )

@@ -11,8 +11,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
     /// What a tile shows.
     struct Model: Equatable {
         enum Icon: Equatable {
-            /// A clip's shape, by its symbol name.
-            case symbol(String)
+            case clip(ClipLook)
             /// An image from the keyboard's assets.
             case asset(String)
         }
@@ -20,8 +19,12 @@ final class KeyboardClipsDrawerTileView: UIControl {
         /// The clip the tile stands for; nil for Scratch.
         let clipID: UUID?
         let icon: Icon
-        /// The clip's color; nil for Scratch, which has none.
-        let color: ClipColor?
+        var look: ClipLook? {
+            guard case let .clip(look) = icon else { return nil }
+            return look
+        }
+
+        var color: ClipColor? { look?.color }
         /// A name shown in front of the text.
         let name: String?
         let text: String
@@ -305,10 +308,10 @@ final class KeyboardClipsDrawerTileView: UIControl {
     /// Draws the icon and sets the typefaces at the tile's size.
     private func updateContents() {
         switch model.icon {
-        case let .symbol(name):
+        case let .clip(look):
             iconView.contentMode = .center
             iconView.image = UIImage(
-                systemName: name,
+                systemName: look.shape.symbolName,
                 withConfiguration: UIImage.SymbolConfiguration(pointSize: ClipRowLook.symbolSize * sizeScale)
             )
         case .asset:

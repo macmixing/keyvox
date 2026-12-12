@@ -1,0 +1,27 @@
+import KeyVoxClips
+
+extension KeyboardClipsDrawerView.Content {
+    var filterOptions: ClipFilterOptions {
+        ClipFilterOptions(sections.lazy.flatMap { $0.tiles }.compactMap(\.look))
+    }
+
+    /// Keep section indices stable, even for empty sections. Assets have no clip look.
+    func filtered(by filter: ClipFilter) -> Self {
+        guard filter.isActive else { return self }
+        var result = self
+        for index in sections.indices {
+            result.sections[index].tiles = sections[index].tiles.filter { tile in
+                tile.look.map(filter.matches) == true
+            }
+        }
+        return result
+    }
+
+    /// A search that only matches unstarred clips still gives the first result the lead slot.
+    func layoutSections(filtered: Bool) -> [KeyboardClipsDrawerLayout.Section] {
+        let first = filtered ? sections.firstIndex { !$0.tiles.isEmpty } : nil
+        return sections.enumerated().map { index, section in
+            .init(count: section.tiles.count, leadsFullWidth: section.leadsFullWidth || index == first)
+        }
+    }
+}

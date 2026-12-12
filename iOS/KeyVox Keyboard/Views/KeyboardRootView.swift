@@ -386,6 +386,7 @@ final class KeyboardRootView: UIView {
         }
         if self.toolbarLayout != toolbarLayout {
             self.toolbarLayout = toolbarLayout
+            clipsDrawerView.toolbarLayout = toolbarLayout
             setNeedsLayout()
         }
         if self.displayZoom != displayZoom {

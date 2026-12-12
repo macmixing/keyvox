@@ -48,7 +48,7 @@ extension KeyboardClipsDrawerView {
                 return
             }
             let tile = tiles[place.section][place.index]
-            if content.sections[place.section].isReorderable {
+            if !filters.picks.isActive, content.sections[place.section].isReorderable {
                 beginLift(at: place.index, in: place.section, point: point, finger: finger)
                 if tile.isTextCutOff {
                     grow(tile)
@@ -200,7 +200,7 @@ extension KeyboardClipsDrawerView {
             tileHeight: layout.tileHeight,
             duration: duration
         )
-        let maximumOffset = max(scrollView.contentSize.height - bounds.height, 0)
+        let maximumOffset = max(scrollView.contentSize.height - scrollView.bounds.height, 0)
         let offset = min(max(scrollView.contentOffset.y + distance, 0), maximumOffset)
         guard offset != scrollView.contentOffset.y else { return }
         scrollView.contentOffset.y = offset

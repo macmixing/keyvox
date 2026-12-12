@@ -35,7 +35,7 @@ extension KeyboardClipsDrawerView {
 
     /// Lets go of a grown tile at once, when the drawer goes away under it.
     func endGrow() {
-        guard let tile = grownTile else { return }
+        guard let tile = grownTile ?? coveringTile else { return }
         grownTile = nil
         scrollView.isScrollEnabled = lift == nil
         tile.isGrown = false
@@ -64,6 +64,7 @@ extension KeyboardClipsDrawerView {
             completion: { _ in
                 guard isGrown == false, tile.isGrown == false, self.coveringTile === tile else { return }
                 self.uncoverTiles()
+                self.applyPendingFilters()
             }
         )
     }

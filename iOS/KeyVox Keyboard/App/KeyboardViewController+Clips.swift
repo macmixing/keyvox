@@ -70,6 +70,10 @@ extension KeyboardViewController {
 
     private func openClipsDrawer() {
         finishPendingSwipe()
+        // A second tap can reopen the drawer before the closing wave finishes clearing it.
+        if let drawer = rootContainerView?.clipsDrawerView, !drawer.isHidden {
+            drawer.clear()
+        }
         loadClipsDrawer()
         isClipsDrawerOpen = true
     }

@@ -1,0 +1,155 @@
+import KeyVoxClips
+import UIKit
+
+/// The mode switch and close control stay on the microphone side. Only options scroll.
+final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
+    enum Mode { case colors, shapes }
+    enum Action: Equatable {
+        case color(ClipColor)
+        case shape(ClipShape)
+        case switchMode
+        case close
+    }
+
+    private static let symbolSize: CGFloat = 20
+    private static let closeSymbolSize: CGFloat = 18
+
+    var onAction: ((Action) -> Void)?
+    private let modeButton = KeyboardClipsDrawerFilterButton()
+    private let closeButton = KeyboardClipsDrawerFilterButton()
+    private let track = UIScrollView()
+    private let maskLayer = CAGradientLayer()
+    private var fadedEdges: (left: Bool, right: Bool)?
+    private var row: KeyboardClipsDrawerFilterLayout.Row?
+    private var options: [KeyboardClipsDrawerFilterButton] = []
+    private var actions: [Action] = []
+    private var scale: CGFloat = 1
+    private var controlsOnRight = true
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        track.showsHorizontalScrollIndicator = false
+        track.contentInsetAdjustmentBehavior = .never
+        track.semanticContentAttribute = .forceLeftToRight
+        track.delegate = self
+        maskLayer.startPoint = CGPoint(x: 0, y: 0.5)
+        maskLayer.endPoint = CGPoint(x: 1, y: 0.5)
+        track.layer.mask = maskLayer
+        addSubview(track)
+        addSubview(modeButton)
+        addSubview(closeButton)
+        bind(modeButton, to: .switchMode)
+        bind(closeButton, to: .close)
+        closeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.clear
+        closeButton.symbol("xmark", size: Self.closeSymbolSize, color: KeyboardStyle.secondaryLabelColor)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(scale: CGFloat, controlsOnRight: Bool) {
+        guard self.scale != scale || self.controlsOnRight != controlsOnRight else { return }
+        self.scale = scale
+        self.controlsOnRight = controlsOnRight
+        setNeedsLayout()
+    }
+
+    func show(_ mode: Mode, filter: ClipFilter, choices: ClipFilterOptions) {
+        let next = mode == .colors
+            ? choices.colors(for: filter).map(Action.color)
+            : choices.shapes(for: filter).map(Action.shape)
+        if actions != next {
+            actions = next
+            row = nil
+            options.forEach { $0.removeFromSuperview() }
+            options = actions.map { action in
+                let button = KeyboardClipsDrawerFilterButton()
+                bind(button, to: action)
+                track.addSubview(button)
+                return button
+            }
+            accessibilityElements = options + [modeButton, closeButton]
+        }
+        let gray = KeyboardStyle.secondaryLabelColor
+        if mode == .colors {
+            modeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.shapes
+            modeButton.accessibilityValue = filter.shape.map(ClipLookCopy.name(of:))
+            let color = filter.shape == nil ? gray : filter.color?.systemColor ?? gray
+            modeButton.symbol(filter.shape?.outlineSymbolName ?? "square.on.circle", size: Self.symbolSize, color: color)
+        } else {
+            modeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.colors
+            modeButton.accessibilityValue = filter.color.map(ClipLookCopy.name(of:))
+            modeButton.symbol("paintpalette", size: Self.symbolSize, color: gray)
+        }
+        for (action, button) in zip(actions, options) {
+            switch action {
+            case let .color(color):
+                button.accessibilityLabel = ClipLookCopy.name(of: color)
+                button.swatch(color.systemColor, selected: color == filter.color)
+            case let .shape(shape):
+                let selected = shape == filter.shape
+                button.accessibilityLabel = ClipLookCopy.name(of: shape)
+                button.symbol(
+                    selected ? shape.symbolName : shape.outlineSymbolName,
+                    size: Self.symbolSize,
+                    color: filter.color?.systemColor ?? (selected ? KeyboardStyle.clipFilterSelectionColor : gray),
+                    selected: selected
+                )
+            case .switchMode, .close:
+                break
+            }
+        }
+        setNeedsLayout()
+    }
+
+    private func bind(_ button: UIControl, to action: Action) {
+        button.addAction(UIAction { [weak self] _ in self?.onAction?(action) }, for: .touchUpInside)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let geometry = KeyboardClipsDrawerFilterLayout.Row(
+            size: bounds.size, scale: scale, count: options.count, controlsOnRight: controlsOnRight
+        )
+        guard row != geometry else { return }
+        row = geometry
+        modeButton.frame = geometry.toggle
+        closeButton.frame = geometry.close
+        track.frame = geometry.options
+        track.contentSize = CGSize(width: geometry.contentWidth, height: bounds.height)
+        track.contentOffset = CGPoint(x: geometry.initialOffset, y: 0)
+        for (index, button) in options.enumerated() {
+            button.frame = geometry.option(at: index)
+        }
+        (options + [modeButton, closeButton]).forEach { $0.scale = scale }
+        fadedEdges = nil
+        maskLayer.removeAllAnimations()
+        scrollViewDidScroll(track)
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard let row, track.bounds.width > 0 else { return }
+        let fade = row.fade / track.bounds.width
+        let edges = (left: track.bounds.minX > 0.5, right: track.bounds.maxX < track.contentSize.width - 0.5)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        maskLayer.frame = track.bounds
+        maskLayer.locations = [0, NSNumber(value: fade), NSNumber(value: 1 - fade), 1]
+        if fadedEdges?.left != edges.left || fadedEdges?.right != edges.right {
+            let colors = [edges.left ? UIColor.clear : .black, .black, .black, edges.right ? .clear : .black].map(\.cgColor)
+            if fadedEdges != nil, !UIAccessibility.isReduceMotionEnabled {
+                let transition = CABasicAnimation(keyPath: "colors")
+                transition.fromValue = maskLayer.presentation()?.colors ?? maskLayer.colors
+                transition.toValue = colors
+                transition.duration = KeyboardClipsDrawerLayout.fadeDuration
+                transition.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                maskLayer.add(transition, forKey: "colors")
+            }
+            fadedEdges = edges
+            maskLayer.colors = colors
+        }
+        CATransaction.commit()
+    }
+}

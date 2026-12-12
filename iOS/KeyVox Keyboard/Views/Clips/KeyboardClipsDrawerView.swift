@@ -129,10 +129,22 @@ final class KeyboardClipsDrawerView: UIView {
     }
 
     let scrollView: UIScrollView = ScrollView()
+    /// Complete models in saved order. Only the displayed projection owns tile views.
+    private(set) var source = Content()
+    var filterOptions = ClipFilterOptions([])
+    var filters = Filters()
+    var pendingFilters: Filters?
+    var toolbarLayout = KeyboardToolbarLayout.default {
+        didSet {
+            if toolbarLayout != oldValue { setNeedsLayout() }
+        }
+    }
+    var filterBar: KeyboardClipsDrawerFilterView?
+    let filterFlip = KeyboardKeyFlipTransition()
     /// What the drawer shows now, in the order it shows it.
-    private(set) var content = Content()
+    var content = Content()
     /// Each run's tiles, in their order.
-    private(set) var tiles: [[KeyboardClipsDrawerTileView]] = []
+    var tiles: [[KeyboardClipsDrawerTileView]] = []
     var lift: Lift?
     /// Scrolls the list while a lifted clip is held past its top or bottom.
     lazy var liftAutoscroll = KeyboardClipsDrawerAutoscroll { [weak self] duration in
@@ -150,10 +162,10 @@ final class KeyboardClipsDrawerView: UIView {
     let dividerView = UIView()
     private var font: PageFont?
     /// What came to be shown while a tile was held, shown once it is let go.
-    private var pendingContent: (content: Content, font: PageFont)?
+    private var pendingContent: (content: Content, font: PageFont, animated: Bool)?
     /// The tap whose tile shows its held-down look before its clip is handed over.
     private var pendingTap: DispatchWorkItem?
-    private let fadeView = UIView()
+    let fadeView = UIView()
     private let fadeMask = CAGradientLayer()
     /// The edges the list fades out at, or nil until it is laid out for what it now shows.
     private var fadedEdges: (above: Bool, below: Bool)?
@@ -173,22 +185,21 @@ final class KeyboardClipsDrawerView: UIView {
         reorderableSection.map { tiles[$0].compactMap(\.model.clipID) } ?? []
     }
 
+    var tileSpacing: CGFloat { KeyboardStyle.keySpacing * sizeScale }
+
     var layout: KeyboardClipsDrawerLayout {
-        let spacing = KeyboardStyle.keySpacing * sizeScale
         // The screen's width, which every Clips drawer on it goes by, so a clip sits in the same
         // place in all of them.
         let screenWidth = window?.bounds.width ?? bounds.width
         return KeyboardClipsDrawerLayout(
             width: max(bounds.width - 2 * horizontalInset, 0),
             tileHeight: tileHeight,
-            spacing: spacing,
-            sectionSpacing: sectionSpacing ?? spacing,
+            spacing: tileSpacing,
+            sectionSpacing: sectionSpacing ?? tileSpacing,
             sideRoom: horizontalInset + (superview.map { min(frame.minX, $0.bounds.width - frame.maxX) } ?? 0),
             columns: ClipGridColumns.count(forScreenWidth: Double(screenWidth)),
             isRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft,
-            sections: content.sections.map {
-                KeyboardClipsDrawerLayout.Section(count: $0.tiles.count, leadsFullWidth: $0.leadsFullWidth)
-            }
+            sections: content.layoutSections(filtered: filters.picks.isActive)
         )
     }
 
@@ -206,9 +217,28 @@ final class KeyboardClipsDrawerView: UIView {
     /// Shows `content`, the user's words in `font`. Shown at once, it starts from the top; shown
     /// `animated`, the tiles that stay ease to their new places while the ones that come and go
     /// fade, and a change that comes while a tile is held waits until it is let go.
-    func show(_ content: Content, font: PageFont, animated: Bool) {
-        guard animated, font == self.font, tiles.isEmpty == false else {
-            clear()
+    func show(_ newSource: Content, font: PageFont, animated: Bool) {
+        if animated, newSource == source, font == self.font {
+            pendingContent = nil
+            return
+        }
+        guard lift == nil, grownTile == nil else {
+            pendingContent = (newSource, font, animated)
+            return
+        }
+
+        let queued = pendingFilters
+        pendingFilters = nil
+        filterFlip.finish()
+        pendingFilters = queued
+        source = newSource
+        reconcileFilters()
+        let content = source.filtered(by: filters.picks)
+        defer { applyPendingFilters() }
+        guard animated, font == self.font, !tiles.isEmpty else {
+            endTapFlash()
+            closeSwipe(animated: false)
+            allTiles.forEach { $0.removeFromSuperview() }
             self.font = font
             self.content = content
             tiles = content.sections.map { $0.tiles.map(makeTile) }
@@ -217,15 +247,7 @@ final class KeyboardClipsDrawerView: UIView {
             setNeedsLayout()
             return
         }
-        guard content != self.content else {
-            // What is shown already is the latest; anything waiting is older.
-            pendingContent = nil
-            return
-        }
-        guard lift == nil, grownTile == nil else {
-            pendingContent = (content, font)
-            return
-        }
+        guard content != self.content else { return }
 
         var leaving: [TileKey: KeyboardClipsDrawerTileView] = [:]
         for (section, sectionTiles) in tiles.enumerated() {
@@ -276,6 +298,14 @@ final class KeyboardClipsDrawerView: UIView {
 
     /// Lets go of everything the drawer shows.
     func clear() {
+        pendingContent = nil
+        pendingFilters = nil
+        filterFlip.finish()
+        filters = Filters()
+        filterOptions = ClipFilterOptions([])
+        filterBar?.removeFromSuperview()
+        filterBar = nil
+        source = Content()
         endTapFlash()
         endGrow()
         endReorder()
@@ -284,7 +314,6 @@ final class KeyboardClipsDrawerView: UIView {
         tiles = []
         content = Content()
         font = nil
-        pendingContent = nil
         emptyLabel.isHidden = true
         fadedEdges = nil
         fadeMask.removeAnimation(forKey: Self.fadeAnimationKey)
@@ -305,8 +334,8 @@ final class KeyboardClipsDrawerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        fadeView.frame = bounds
-        scrollView.frame = bounds.insetBy(dx: horizontalInset, dy: 0)
+        fadeView.frame = layoutFilterBar()
+        scrollView.frame = fadeView.bounds.insetBy(dx: horizontalInset, dy: 0)
         guard lift == nil, grownTile == nil else { return }
         layoutTiles()
         updateFade()
@@ -335,7 +364,7 @@ final class KeyboardClipsDrawerView: UIView {
             x: 0,
             y: emptyTop,
             width: layout.width,
-            height: max(bounds.height - emptyTop - KeyboardClipsDrawerLayout.edgeInset, 0)
+            height: max(scrollView.bounds.height - emptyTop - KeyboardClipsDrawerLayout.edgeInset, 0)
         )
     }
 
@@ -369,18 +398,21 @@ final class KeyboardClipsDrawerView: UIView {
     func moveTile(in section: Int, from index: Int, to destination: Int) {
         tiles[section].insert(tiles[section].remove(at: index), at: destination)
         content.sections[section].tiles.insert(content.sections[section].tiles.remove(at: index), at: destination)
+        source = content
     }
 
     /// Shows what came to be shown while a tile was held, once nothing is held.
     func showPendingContent() {
-        guard lift == nil, grownTile == nil, let pendingContent else { return }
+        guard lift == nil, grownTile == nil else { return }
+        defer { applyPendingFilters() }
+        guard let pendingContent else { return }
         self.pendingContent = nil
-        show(pendingContent.content, font: pendingContent.font, animated: true)
+        show(pendingContent.content, font: pendingContent.font, animated: pendingContent.animated)
     }
 
-    private static let changeDuration: TimeInterval = 0.25
+    static let changeDuration: TimeInterval = 0.25
 
-    private func makeTile(_ model: KeyboardClipsDrawerTileView.Model) -> KeyboardClipsDrawerTileView {
+    func makeTile(_ model: KeyboardClipsDrawerTileView.Model) -> KeyboardClipsDrawerTileView {
         let textFont: (CGFloat) -> UIFont = { [font] size in
             font.map { $0.uiFont(size: size) { KeyboardTypography.font($0, variant: .light) } }
                 ?? KeyboardTypography.font(size, variant: .light)
@@ -397,7 +429,7 @@ final class KeyboardClipsDrawerView: UIView {
         return tile
     }
 
-    private func accessibilityActions(
+    func accessibilityActions(
         for model: KeyboardClipsDrawerTileView.Model,
         clipID: UUID
     ) -> [UIAccessibilityCustomAction] {
@@ -414,10 +446,15 @@ final class KeyboardClipsDrawerView: UIView {
                 return true
             })
         }
+        if filters.mode == nil, model.look != nil {
+            actions.append(UIAccessibilityCustomAction(name: KeyboardClipsDrawerFilterCopy.show) { [weak self] _ in
+                self?.revealFilters() ?? false
+            })
+        }
         return actions
     }
 
-    private func updateEmptyLabel() {
+    func updateEmptyLabel() {
         let reorderableIsEmpty = reorderableSection.map { content.sections[$0].tiles.isEmpty } ?? true
         emptyLabel.isHidden = emptyText == nil || reorderableIsEmpty == false
     }
@@ -430,7 +467,7 @@ final class KeyboardClipsDrawerView: UIView {
     /// hands its clip over; a tap on a clip slid aside slides it back instead.
     @objc
     private func handleTileTap(_ tile: KeyboardClipsDrawerTileView) {
-        guard pendingTap == nil else { return }
+        guard pendingTap == nil, !filterFlip.isRunning else { return }
         if let swipe, swipe.clipID == tile.model.clipID {
             closeSwipe(animated: true)
             return
@@ -447,7 +484,7 @@ final class KeyboardClipsDrawerView: UIView {
     }
 
     /// Ends a tap's flash; a tap whose clip was not handed over yet is dropped.
-    private func endTapFlash() {
+    func endTapFlash() {
         guard let pendingTap else { return }
         pendingTap.cancel()
         self.pendingTap = nil
@@ -490,10 +527,11 @@ final class KeyboardClipsDrawerView: UIView {
     /// The part of the list that shows whole, from its top to its bottom, down the list: inside
     /// the drawer and clear of an edge the list fades out at.
     var wholeRange: ClosedRange<CGFloat> {
+        let fadeLength = filterLayout.fadeLength
         let top = scrollView.contentOffset.y
-            + (fadedEdges?.above == true ? KeyboardClipsDrawerLayout.fadeLength : KeyboardClipsDrawerLayout.edgeInset)
-        let bottom = scrollView.contentOffset.y + bounds.height
-            - (fadedEdges?.below == true ? KeyboardClipsDrawerLayout.fadeLength : KeyboardClipsDrawerLayout.edgeInset)
+            + (fadedEdges?.above == true ? fadeLength : KeyboardClipsDrawerLayout.edgeInset)
+        let bottom = scrollView.contentOffset.y + scrollView.bounds.height
+            - (fadedEdges?.below == true ? fadeLength : KeyboardClipsDrawerLayout.edgeInset)
         return top...max(top, bottom)
     }
 
@@ -501,10 +539,11 @@ final class KeyboardClipsDrawerView: UIView {
     /// edge it ends at. The fade at an edge eases in as the list scrolls away from that edge and
     /// out as it reaches it; a list that was just shown has its fades from the start.
     private func updateFade() {
-        let fade = bounds.height > 0 ? KeyboardClipsDrawerLayout.fadeLength / bounds.height : 0
+        let height = scrollView.bounds.height
+        let fade = height > 0 ? min(filterLayout.fadeLength / height, 0.5) : 0
         let edges = (
             above: scrollView.contentOffset.y > 0.5,
-            below: scrollView.contentOffset.y < scrollView.contentSize.height - bounds.height - 0.5
+            below: scrollView.contentOffset.y < scrollView.contentSize.height - height - 0.5
         )
         let colors = [
             edges.above ? UIColor.clear : UIColor.black,
@@ -514,7 +553,7 @@ final class KeyboardClipsDrawerView: UIView {
         ].map(\.cgColor)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        fadeMask.frame = bounds.insetBy(dx: -max(layout.sideRoom - horizontalInset, 0), dy: 0)
+        fadeMask.frame = fadeView.bounds.insetBy(dx: -max(layout.sideRoom - horizontalInset, 0), dy: 0)
         fadeMask.locations = [0, NSNumber(value: fade), NSNumber(value: 1 - fade), 1]
         if let fadedEdges, fadedEdges != edges {
             let change = CABasicAnimation(keyPath: "colors")
@@ -533,6 +572,7 @@ final class KeyboardClipsDrawerView: UIView {
 
 extension KeyboardClipsDrawerView: UIScrollViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        followFilterPull()
         updateFade()
     }
 }

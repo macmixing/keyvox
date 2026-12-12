@@ -23,6 +23,7 @@ struct ClipsDrawer: View {
     /// The typeface chosen for pages, which the clips are set in, as on the keyboard.
     let font: PageFont
     let keyboardTheme: KeyboardThemeID
+    let toolbarLayout: KeyboardToolbarLayout
     let onNewClip: () -> Void
     let onOpen: (Clip) -> Void
 
@@ -87,6 +88,7 @@ struct ClipsDrawer: View {
             unstarredClips: unstarredClips,
             font: font,
             keyboardTheme: keyboardTheme,
+            toolbarLayout: toolbarLayout,
             revealedClipID: revealedClipID,
             horizontalInset: Self.padding,
             sectionSpacing: 2 * Self.groupSpacing + 1,
