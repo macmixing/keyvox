@@ -80,4 +80,23 @@ struct KeyboardClipsDrawerFilterLayoutTests {
             #expect(abs(right ? last.minX : last.maxX - row.contentWidth) < 0.001)
         }
     }
+
+    @Test func aPickBeyondTheEdgeStartsInsideTheFades() {
+        for right in [true, false] {
+            let row = KeyboardClipsDrawerFilterLayout.Row(
+                size: CGSize(width: 320, height: 32), scale: 1, count: 12, controlsOnRight: right
+            )
+            #expect(row.offset(showing: nil) == row.initialOffset)
+            #expect(row.offset(showing: 0) == row.initialOffset)
+            for index in [7, row.count - 1] {
+                let offset = row.offset(showing: index)
+                let frame = row.option(at: index)
+                #expect(offset >= 0 && offset <= row.contentWidth - row.optionsWidth)
+                let start = offset == 0 ? 0 : offset + row.fade
+                let end = offset == row.contentWidth - row.optionsWidth
+                    ? row.contentWidth : offset + row.optionsWidth - row.fade
+                #expect(frame.minX >= start - 0.001 && frame.maxX <= end + 0.001)
+            }
+        }
+    }
 }

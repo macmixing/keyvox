@@ -66,6 +66,15 @@ struct KeyboardClipsDrawerFilterLayout {
         var contentWidth: CGFloat { max(optionsWidth, CGFloat(count) * cell) }
         var initialOffset: CGFloat { controlsOnRight ? contentWidth - optionsWidth : 0 }
 
+        /// Scrolls from the initial offset only as far as it takes to bring the option
+        /// fully inside the faded edges.
+        func offset(showing index: Int?) -> CGFloat {
+            guard let index else { return initialOffset }
+            let frame = option(at: index)
+            let shown = min(max(initialOffset, frame.maxX + fade - optionsWidth), frame.minX - fade)
+            return min(max(shown, 0), contentWidth - optionsWidth)
+        }
+
         var close: CGRect { frame(fromEdge: 0, width: controlWidth) }
         var toggle: CGRect { frame(fromEdge: controlWidth, width: controlWidth) }
         var options: CGRect { frame(fromEdge: 2 * controlWidth, width: optionsWidth) }

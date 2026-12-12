@@ -23,6 +23,8 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
     private var row: KeyboardClipsDrawerFilterLayout.Row?
     private var options: [KeyboardClipsDrawerFilterButton] = []
     private var actions: [Action] = []
+    /// Read when the row is rebuilt, so a pick made on this page never moves the row.
+    private var pickedIndex: Int?
     private var scale: CGFloat = 1
     private var controlsOnRight = true
 
@@ -72,6 +74,13 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
             }
             accessibilityElements = options + [modeButton, closeButton]
         }
+        pickedIndex = actions.firstIndex { action in
+            switch action {
+            case let .color(color): color == filter.color
+            case let .shape(shape): shape == filter.shape
+            case .switchMode, .close: false
+            }
+        }
         let gray = KeyboardStyle.secondaryLabelColor
         if mode == .colors {
             modeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.shapes
@@ -119,7 +128,7 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
         closeButton.frame = geometry.close
         track.frame = geometry.options
         track.contentSize = CGSize(width: geometry.contentWidth, height: bounds.height)
-        track.contentOffset = CGPoint(x: geometry.initialOffset, y: 0)
+        track.contentOffset = CGPoint(x: geometry.offset(showing: pickedIndex), y: 0)
         for (index, button) in options.enumerated() {
             button.frame = geometry.option(at: index)
         }
