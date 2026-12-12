@@ -207,7 +207,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 ### Scratch and Clips
 
 - `../Packages/KeyVoxSync/`: the KeyVox database and its iCloud sync.
-- `../Packages/KeyVoxClips/` includes `ClipFilter` for matching and `ClipFilterOptions` for available choices and reconciliation after changes.
+- `../Packages/KeyVoxClips/` includes `ClipFilter` for matching and `ClipFilterOptions` for available choices, toggling picks, including filling in and holding a pick left with one choice, and reconciliation after changes.
 - `KeyVox iOS/App/PageStorage/`: `AppDatabase` (the app's one handle on the database), `ScratchStore`, `ClipStore`, `TypingPauseSave`, which saves their typing once it pauses, and `ClipsKeyboardHandoff`, which writes the starred-clips snapshot for the keyboard.
 - `KeyVox iOS/App/Clips/` and `App/Page/`: what the app and keyboard share about drawing a clip (`ClipColor.systemColor`, `ClipRowLook`) and a page typeface (`PageFont`).
 - `KeyVox iOS/Views/Page/`: the shared full-screen page layer (presets, layout, editor, toolbar, look panel, drawer, and panel presentation).

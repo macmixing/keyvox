@@ -22,8 +22,8 @@ extension KeyboardClipsDrawerView {
         var next = pendingFilters ?? filters
         guard let mode = next.mode else { return }
         switch action {
-        case let .color(color): next.picks.toggle(color)
-        case let .shape(shape): next.picks.toggle(shape)
+        case let .color(color): next.picks = filterOptions.toggled(color, in: next.picks)
+        case let .shape(shape): next.picks = filterOptions.toggled(shape, in: next.picks)
         case .switchMode: next.mode = mode == .colors ? .shapes : .colors
         case .close: next = Filters()
         }
