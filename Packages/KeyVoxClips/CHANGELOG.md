@@ -6,20 +6,19 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
-## [1.0.0] - 2026-12-07
+## [1.0.0] - (release date)
 
-Initial portable rules package for KeyVox Clips models, starring order, where clips sit in one column or two and the order they show in while one is dragged, automatic clip appearance assignment, and the starred-clips snapshot format.
+Initial portable rules package for KeyVox Clips: the clip model, starring order, how clips are laid out and reordered in a drawer, automatic looks, filtering by color and shape, and the starred-clips snapshot format.
 
 ### Includes
 
-- Added `Clip`, preserving exact text content, permanent identity, shape, color, and creation and modification timestamps.
-- Added `ClipShape` with 12 stable stored identifiers and plain-string SF Symbol names, and `ClipColor` with 8 stable stored color identifiers.
-- `ClipShape` and `ClipColor` are `Identifiable`, each identified by its stable stored identifier.
-- Added `StarredClipOrder` to manage an unbounded ordered list of starred clip identifiers with append-on-star, removal on unstar or delete, and reordering.
-- Added `StarredClipOrder.arranged(as:)` and `StarredClipsSnapshot.arranged(as:)`, which put the starred clips in a given order, keep the starred clips it does not name after them, and leave out identifiers that are not starred.
-- Added `ClipGridSlots`, `ClipGridColumns`, and `ClipReorderArrangement`: where each clip sits in one column or two, a run's first clip alone on its row where it leads full width; how many columns a Clips drawer has by the width of its screen; and the place each clip shows in while one is dragged, shared by every Clips drawer.
-- Added `ClipLook` and `ClipLookAssigner` to choose the least-used shape and least-used color for that shape with injectable randomness for deterministic testing.
-- Added `StarredClipsSnapshot` and `StarredClipSnapshotItem` as the single Codable definition of the versioned starred-clips handoff file format, which carries the starred clips in their order and Scratch's text (`scratchText`), exactly as written, so the one handoff file gives the keyboard its whole drawer.
+- `Clip`, preserving exact text, permanent identity, shape, color, and creation and modification times.
+- `ClipShape` (12 stable identifiers, each with an outline and a filled SF Symbol name) and `ClipColor` (8 stable identifiers), both `Identifiable` by their stored identifier.
+- `StarredClipOrder`: an unbounded ordered list of starred clips with append-on-star, removal on unstar or delete, reordering, and `arranged(as:)`, which puts named clips first and keeps the rest in order after them.
+- `ClipGridSlots`, `ClipGridColumns`, and `ClipReorderArrangement`: where each clip sits in one column or two, how many columns a drawer has by screen width, and the order clips show in while one is dragged.
+- `ClipLook` and `ClipLookAssigner`: the least-used shape, then the least-used color for it, with injectable randomness for deterministic tests.
+- `ClipFilter` and `ClipFilterOptions`: one optional color and one optional shape matched together, each picker's available options derived from the other pick, and picks reconciled after the collection changes, without touching clip data or starred order.
+- `StarredClipsSnapshot` and `StarredClipSnapshotItem`: the single versioned Codable format of the starred-clips handoff file, with the starred clips in order and Scratch's text exactly as written, plus `arranged(as:)`.
 
 ### Notes
 

@@ -16,32 +16,34 @@ public enum ClipShape: String, CaseIterable, Codable, Equatable, Hashable, Ident
         rawValue
     }
 
-    public var symbolName: String {
+    public var symbolName: String { outlineSymbolName + ".fill" }
+
+    public var outlineSymbolName: String {
         switch self {
         case .circle:
-            return "circle.fill"
+            return "circle"
         case .square:
-            return "square.fill"
+            return "square"
         case .triangle:
-            return "triangle.fill"
+            return "triangle"
         case .diamond:
-            return "diamond.fill"
+            return "diamond"
         case .hexagon:
-            return "hexagon.fill"
+            return "hexagon"
         case .heart:
-            return "heart.fill"
+            return "heart"
         case .moon:
-            return "moon.fill"
+            return "moon"
         case .bolt:
-            return "bolt.fill"
+            return "bolt"
         case .drop:
-            return "drop.fill"
+            return "drop"
         case .leaf:
-            return "leaf.fill"
+            return "leaf"
         case .flame:
-            return "flame.fill"
+            return "flame"
         case .cloud:
-            return "cloud.fill"
+            return "cloud"
         }
     }
 }

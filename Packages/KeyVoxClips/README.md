@@ -2,7 +2,7 @@
 
 Portable Swift rules for KeyVox Clips, built with only Swift and Foundation.
 
-This package owns the domain models, starring order, clip slots and columns, the order clips show in while one is dragged, automatic look assignment, and starred-clips snapshot format shared across KeyVox clients without depending on UI or storage frameworks.
+This package owns the domain models, temporary filters, starring order, clip slots and columns, the order clips show in while one is dragged, automatic look assignment, and starred-clips snapshot format shared across KeyVox clients without depending on UI or storage frameworks.
 
 ## What Lives Here
 
@@ -14,6 +14,8 @@ This package owns the domain models, starring order, clip slots and columns, the
 - `ClipGridColumns`: one column or two, by the width of the screen a Clips drawer is on.
 - `ClipReorderArrangement`: the place each clip of a run shows in while one of them is dragged to a new place.
 - `ClipLook` and `ClipLookAssigner`: automatic shape and color selection preferring least-used shapes, then least-used colors for the chosen shape, with an injectable `RandomNumberGenerator` for deterministic ties.
+- `ClipFilter` matches a look against both optional selections. Toggling a selection replaces or removes it without changing clip data or starred order.
+- `ClipFilterOptions` derives each picker's options from the full collection and the other selection, in declaration order. After a collection change it drops missing selections independently and clears a pair whose members survive only on separate clips.
 - `StarredClipsSnapshot` and `StarredClipSnapshotItem`: versioned `Codable` format definition for the starred-clips handoff file read by the keyboard: the starred clips in their order, each with its text, shape, and color, and Scratch's text.
 
 ## What Does Not Live Here
