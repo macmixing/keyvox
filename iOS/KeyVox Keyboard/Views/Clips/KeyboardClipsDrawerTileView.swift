@@ -18,6 +18,8 @@ final class KeyboardClipsDrawerTileView: UIControl {
 
         /// The clip the tile stands for; nil for Scratch.
         let clipID: UUID?
+        /// What the tile stands for in the starred order: its clip, or Scratch.
+        var orderID: UUID { clipID ?? StarredClipOrder.scratchID }
         let icon: Icon
         var look: ClipLook? {
             guard case let .clip(look) = icon else { return nil }
@@ -30,6 +32,11 @@ final class KeyboardClipsDrawerTileView: UIControl {
         let text: String
         /// Whether the clip is starred, for a tile that shows its star; nil for one that does not.
         var isStarred: Bool? = nil
+
+        /// Scratch's tile, under `name`, with Scratch's text.
+        static func scratch(name: String, text: String) -> Self {
+            Model(clipID: nil, icon: .asset("keyvox-scratch-mark"), name: name, text: text)
+        }
     }
 
     private enum Metrics {

@@ -1,9 +1,9 @@
 import Foundation
 import KeyVoxClips
 
-/// The starred clips and Scratch's text the keyboard's Clips drawer shows, read from the file the
+/// The starred clips and Scratch the keyboard's Clips drawer shows, read from the file the
 /// containing app hands over (`KeyVoxIPCBridge`); the keyboard never opens the page store. An
-/// order the drawer gives the starred clips is left for the app to save, and counts here from
+/// order the drawer gives the starred clips and Scratch is left for the app to save, and counts here from
 /// then on, before the app has saved it.
 final class KeyboardStarredClipsStore {
     private let readSnapshot: () -> StarredClipsSnapshot?
@@ -23,7 +23,7 @@ final class KeyboardStarredClipsStore {
         self.leaveOrder = leaveOrder
     }
 
-    /// The starred clips in the user's order and Scratch's text as they stand now, read each time
+    /// The starred clips and Scratch in the user's order, and Scratch's text, as they stand now, read each time
     /// so the keyboard holds none of it while the drawer is closed. Nothing starred and an empty
     /// Scratch when the app has handed nothing over yet.
     func snapshot() -> StarredClipsSnapshot {
@@ -32,7 +32,7 @@ final class KeyboardStarredClipsStore {
         return snapshot.arranged(as: pendingOrder)
     }
 
-    /// Puts the starred clips in the order of `clipIDs` and tells the app to save it.
+    /// Puts the starred clips and Scratch in the order of `clipIDs` and tells the app to save it.
     func reorder(_ clipIDs: [UUID]) {
         leaveOrder(clipIDs)
     }

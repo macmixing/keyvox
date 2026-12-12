@@ -2,9 +2,10 @@ import KeyVoxClips
 import UIKit
 
 /// The Clips button and its drawer: a tap opens the drawer in the keys' place, the starred clips
-/// in the user's order and then Scratch, and the button stays on while it is open; a tap on a
-/// tile inserts its text exactly as saved and closes the drawer, and a tap on the button closes
-/// it. A long press on the button inserts the first starred clip without opening the drawer. The
+/// and Scratch in the user's order, and the button stays on while it is open; a tap on a tile
+/// inserts its text exactly as saved and closes the drawer, and a tap on the button closes it. A
+/// long press on the button inserts the first of them, Scratch included, without opening the
+/// drawer. The
 /// keyboard reads the clips only when it needs them and holds none while the drawer is closed.
 extension KeyboardViewController {
     @objc
@@ -17,12 +18,12 @@ extension KeyboardViewController {
         }
     }
 
-    /// Inserts the first starred clip, with the success haptic; with none starred it changes
-    /// nothing and plays the medium haptic, as a dictation change that cannot apply does.
+    /// Inserts the first starred clip or Scratch, with the success haptic; when that has no text it
+    /// changes nothing and plays the medium haptic, as a dictation change that cannot apply does.
     @objc
     func handleClipsLongPress(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began else { return }
-        guard let clip = starredClipsStore.snapshot().clips.first, insertClipText(clip.text) else {
+        guard insertClipText(starredClipsStore.snapshot().firstText) else {
             interactionHaptics.emitMediumIfEnabled()
             return
         }

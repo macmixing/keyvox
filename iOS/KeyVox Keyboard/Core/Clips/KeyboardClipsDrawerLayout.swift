@@ -11,6 +11,8 @@ struct KeyboardClipsDrawerLayout: Equatable {
         let count: Int
         /// Whether its first tile has a row of its own when there are two columns.
         let leadsFullWidth: Bool
+        /// Whether its last tile has a row of its own after the others.
+        var trailsFullWidth = false
     }
 
     /// The room above the first tile and below the last.
@@ -32,7 +34,7 @@ struct KeyboardClipsDrawerLayout: Equatable {
     /// 1 or 2 (`ClipGridColumns`).
     let columns: Int
     let isRightToLeft: Bool
-    let sections: [Section]
+    var sections: [Section]
 
     /// How much larger a lifted tile is drawn: as much as a lifted clip in a Clips drawer, or as
     /// much as the room at the drawer's sides lets a tile as wide as the drawer grow and still
@@ -52,7 +54,12 @@ struct KeyboardClipsDrawerLayout: Equatable {
     var halfWidth: CGFloat { max((width - spacing) / 2, 0) }
 
     func slots(in section: Int) -> ClipGridSlots {
-        ClipGridSlots(columns: columns, leadsFullWidth: sections[section].leadsFullWidth)
+        let section = sections[section]
+        return ClipGridSlots(
+            columns: columns,
+            leadsFullWidth: section.leadsFullWidth,
+            trailingIndex: section.trailsFullWidth ? section.count - 1 : nil
+        )
     }
 
     /// The top of `section`'s first row; a run with no tiles takes no room.

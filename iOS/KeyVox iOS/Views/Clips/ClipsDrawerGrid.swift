@@ -6,10 +6,10 @@ import UIKit
 /// The clips in the app's Clips drawer, drawn, laid out, and moved by the keyboard's own Clips
 /// drawer (`KeyboardClipsDrawerView`), so each clip sits, looks, and behaves as it does on the
 /// keyboard, in the keyboard theme the user chose and the light or dark look of its color scheme,
-/// which the page's editor gives the keyboard too (`PageTextEditor`): the starred clips in the
-/// user's order, the first on a row of its own, which a long press and a drag reorder; a line;
-/// then the rest. Each clip shows its star; a tap opens
-/// the clip, and a swipe shows Delete.
+/// which the page's editor gives the keyboard too (`PageTextEditor`): the starred clips and Scratch
+/// in the user's order, the first on a row of its own, which a long press and a drag reorder; a
+/// line; then the rest. Each clip shows its star; a tap opens the clip, and a swipe shows Delete.
+/// Scratch has neither; a tap on it goes back to Scratch.
 struct ClipsDrawerGrid: UIViewRepresentable {
     final class Coordinator {
         /// Whether the clips were shown once, after which a change to them is animated.
@@ -18,6 +18,9 @@ struct ClipsDrawerGrid: UIViewRepresentable {
 
     let starredClips: [Clip]
     let unstarredClips: [Clip]
+    let scratchText: String
+    /// Where Scratch sits among the starred clips (`ClipStore.scratchPlace`).
+    let scratchPlace: Int
     let font: PageFont
     let keyboardTheme: KeyboardThemeID
     let toolbarLayout: KeyboardToolbarLayout
@@ -28,6 +31,7 @@ struct ClipsDrawerGrid: UIViewRepresentable {
     /// The room between the starred clips and the rest, where the line sits.
     let sectionSpacing: CGFloat
     let onOpen: (Clip) -> Void
+    let onOpenScratch: () -> Void
     let onToggleStar: (UUID) -> Void
     let onDelete: (UUID) -> Void
     let onMove: (UUID, Int) -> Void
@@ -54,9 +58,11 @@ struct ClipsDrawerGrid: UIViewRepresentable {
         view.overrideUserInterfaceStyle = context.environment.colorScheme == .dark ? .dark : .light
         view.traitOverrides.keyboardTheme = keyboardTheme
         let clips = starredClips + unstarredClips
-        view.onTap = { [onOpen] model in
-            clips.first { $0.id == model.clipID }.map(onOpen)
+        view.onTap = { [onOpen, onOpenScratch] model in
+            guard let clipID = model.clipID else { return onOpenScratch() }
+            clips.first { $0.id == clipID }.map(onOpen)
         }
+        view.emptyText = clips.isEmpty ? ClipsCopy.emptyDrawer : nil
         view.onToggleStar = onToggleStar
         view.onMove = onMove
         view.onReorderStep = onReorderStep
@@ -81,8 +87,10 @@ struct ClipsDrawerGrid: UIViewRepresentable {
     }
 
     private var content: KeyboardClipsDrawerView.Content {
-        KeyboardClipsDrawerView.Content(sections: [
-            .init(tiles: starredClips.map { Self.tile(for: $0, isStarred: true) }, leadsFullWidth: true, isReorderable: true),
+        var starredTiles = starredClips.map { Self.tile(for: $0, isStarred: true) }
+        starredTiles.insert(.scratch(name: ClipsCopy.scratch, text: scratchText), at: scratchPlace)
+        return KeyboardClipsDrawerView.Content(sections: [
+            .init(tiles: starredTiles, leadsFullWidth: true, isReorderable: true),
             .init(tiles: unstarredClips.map { Self.tile(for: $0, isStarred: false) }, leadsFullWidth: false, isReorderable: false),
         ])
     }

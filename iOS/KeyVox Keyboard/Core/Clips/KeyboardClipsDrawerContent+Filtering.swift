@@ -34,10 +34,15 @@ extension KeyboardClipsDrawerView.Content {
     }
 
     /// A search that only matches unstarred clips still gives the first result the lead slot.
+    /// Scratch, last in its run, has a row of its own after the clips.
     func layoutSections(filtered: Bool) -> [KeyboardClipsDrawerLayout.Section] {
         let first = filtered ? sections.firstIndex { !$0.tiles.isEmpty } : nil
         return sections.enumerated().map { index, section in
-            .init(count: section.tiles.count, leadsFullWidth: section.leadsFullWidth || index == first)
+            .init(
+                count: section.tiles.count,
+                leadsFullWidth: section.leadsFullWidth || index == first,
+                trailsFullWidth: section.tiles.last.map { $0.clipID == nil } ?? false
+            )
         }
     }
 }
