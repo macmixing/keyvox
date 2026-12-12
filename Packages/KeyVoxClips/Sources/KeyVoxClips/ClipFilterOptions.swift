@@ -17,6 +17,39 @@ public struct ClipFilterOptions: Sendable {
         ClipShape.allCases.filter { ClipFilter(color: filter.color, shape: $0).hasMatch(in: looks) }
     }
 
+    /// A pick that is the other pick's only choice stays, since dropping it shows the same
+    /// clips, unless the other pick is its only choice too; then both clear.
+    public func toggled(_ color: ClipColor, in filter: ClipFilter) -> ClipFilter {
+        if filter.color == color, filter.shape != nil, colors(for: filter) == [color] {
+            return shapes(for: filter).count == 1 ? ClipFilter() : filter
+        }
+        var next = filter
+        next.toggle(color)
+        return next.color == nil ? next : completed(next)
+    }
+
+    public func toggled(_ shape: ClipShape, in filter: ClipFilter) -> ClipFilter {
+        if filter.shape == shape, filter.color != nil, shapes(for: filter) == [shape] {
+            return colors(for: filter).count == 1 ? ClipFilter() : filter
+        }
+        var next = filter
+        next.toggle(shape)
+        return next.shape == nil ? next : completed(next)
+    }
+
+    /// Fill in the empty selection when the other one leaves it a single choice.
+    private func completed(_ filter: ClipFilter) -> ClipFilter {
+        var filter = filter
+        if filter.shape == nil, filter.color != nil {
+            let choices = shapes(for: filter)
+            if choices.count == 1 { filter.shape = choices[0] }
+        } else if filter.color == nil, filter.shape != nil {
+            let choices = colors(for: filter)
+            if choices.count == 1 { filter.color = choices[0] }
+        }
+        return filter
+    }
+
     /// Drop vanished selections independently. If both survive but no longer coincide,
     /// neither takes priority.
     public func reconciled(_ filter: ClipFilter) -> ClipFilter {

@@ -35,6 +35,29 @@ final class ClipFilterTests: XCTestCase {
         XCTAssertEqual(options.reconciled(both), both)
     }
 
+    func testPickingFillsAnEmptySelectionLeftWithOneChoice() {
+        let options = ClipFilterOptions([redCircle, blueCircle, redLeaf])
+        XCTAssertEqual(options.toggled(.blue, in: ClipFilter()), ClipFilter(color: .blue, shape: .circle))
+        XCTAssertEqual(options.toggled(.leaf, in: ClipFilter()), ClipFilter(color: .red, shape: .leaf))
+        XCTAssertEqual(options.toggled(.red, in: ClipFilter()), ClipFilter(color: .red))
+        XCTAssertEqual(options.toggled(.circle, in: ClipFilter()), ClipFilter(shape: .circle))
+        XCTAssertEqual(options.toggled(.blue, in: ClipFilter(shape: .circle)), ClipFilter(color: .blue, shape: .circle))
+        XCTAssertEqual(options.toggled(.red, in: ClipFilter(color: .red)), ClipFilter())
+    }
+
+    func testOnlyChoiceStaysUnlessBothPicksAreEachOthersOnlyChoice() {
+        let options = ClipFilterOptions([redCircle, blueCircle, redLeaf])
+        let blueCirclePicks = ClipFilter(color: .blue, shape: .circle)
+        XCTAssertEqual(options.toggled(.circle, in: blueCirclePicks), blueCirclePicks)
+        XCTAssertEqual(options.toggled(.blue, in: blueCirclePicks), ClipFilter(shape: .circle))
+        let redLeafPicks = ClipFilter(color: .red, shape: .leaf)
+        XCTAssertEqual(options.toggled(.red, in: redLeafPicks), redLeafPicks)
+        XCTAssertEqual(options.toggled(.leaf, in: redLeafPicks), ClipFilter(color: .red))
+        let pair = ClipFilterOptions([redLeaf, blueCircle])
+        XCTAssertEqual(pair.toggled(.leaf, in: redLeafPicks), ClipFilter())
+        XCTAssertEqual(pair.toggled(.red, in: redLeafPicks), ClipFilter())
+    }
+
     func testMissingSelectionsAndSeparatedPair() {
         let both = ClipFilter(color: .red, shape: .circle)
         XCTAssertEqual(ClipFilterOptions([blueCircle]).reconciled(both), ClipFilter(shape: .circle))

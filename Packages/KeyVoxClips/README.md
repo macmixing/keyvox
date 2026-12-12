@@ -15,7 +15,7 @@ This package owns the domain models, temporary filters, starring order, clip slo
 - `ClipReorderArrangement`: the place each clip of a run shows in while one of them is dragged to a new place.
 - `ClipLook` and `ClipLookAssigner`: automatic shape and color selection preferring least-used shapes, then least-used colors for the chosen shape, with an injectable `RandomNumberGenerator` for deterministic ties.
 - `ClipFilter` matches a look against both optional selections. Toggling a selection replaces or removes it without changing clip data or starred order.
-- `ClipFilterOptions` derives each picker's options from the full collection and the other selection, in declaration order. After a collection change it drops missing selections independently and clears a pair whose members survive only on separate clips.
+- `ClipFilterOptions` derives each picker's options from the full collection and the other selection, in declaration order, and toggles picks: a pick that leaves the other picker one choice picks it too, and that choice stays picked until the pick that forced it changes, unless each pick is the other's only choice, when unpicking either clears both. After a collection change it drops missing selections independently and clears a pair whose members survive only on separate clips.
 - `StarredClipsSnapshot` and `StarredClipSnapshotItem`: versioned `Codable` format definition for the starred-clips handoff file read by the keyboard: the starred clips in their order, each with its text, shape, and color, and Scratch's text.
 
 ## What Does Not Live Here
