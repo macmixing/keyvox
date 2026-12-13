@@ -9,7 +9,7 @@ import unicodedata
 from inputs import excluded, key
 from lexicon import SPELLING, dictionary, write
 from pins import WORK
-from phrases import inventory, spans
+from phrases import spans
 from phones import lookup, normalized, supported
 from similarity import VOWELS
 
@@ -146,10 +146,6 @@ def prepare():
         else:
             raise ValueError("English vocabulary has an unpronounced spelling")
     print(len(vocabulary), "distinct surfaces, unavailable:", missing, flush=True)
-    inventory_counts = inventory(windows, lexicon)
-    counts = {s: n for s, n in inventory_counts.items() if supported(s.split(), generated, lexicon)}
-    (WORK / "counts.json").write_text(json.dumps(counts))
-    print(len(counts), "eligible spans")
 
 
 if __name__ == "__main__":

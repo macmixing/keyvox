@@ -8,7 +8,7 @@ from verify import verify_table
 def fingerprints():
     verify_table(OUTPUT)
     paths = [OUTPUT / "sound-alike-groups-en.tsv"]
-    paths.extend(WORK / name for name in ("ranked.tsv", "counts.json", "windows.jsonl",
+    paths.extend(WORK / name for name in ("ranked.tsv", "windows.jsonl",
                                          "lexicon.tsv", "oov.txt", "supplement.tsv", "english.fst"))
     return {path.name: digest(path) for path in paths}
 

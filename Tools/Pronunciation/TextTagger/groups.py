@@ -1,16 +1,12 @@
 """Rank complete observed alternatives using only phone evidence and corpus counts."""
-from collections import defaultdict
 from functools import lru_cache
-from itertools import product
+from itertools import groupby, product
 from math import log2
 
-from budget import SEARCH_FLOOR, upper_bound
-from index import pairs
 from phones import streams
 from rules import change, shape
 from similarity import distance
-
-LIMIT = 8
+from table import LIMIT
 
 
 def evidence(left, right, a, b, rules):
@@ -46,33 +42,22 @@ def retain(heard, choices, counts):
     return ordered[:LIMIT]
 
 
-def penalty(rank):
-    cost, negative_support = rank
-    if cost == 0:
-        return 0
-    return 3 if negative_support <= -1 else 7
-
-
-def groups(counts, lexicon, rules, penalties=None):
+def groups(pairs, lexicon, rules):
+    """Score sorted neighbor rows, keeping only one source's edges at a time."""
     @lru_cache(maxsize=32768)
     def info(span):
         words = span.split()
         return streams(words, lexicon), shape(words)
 
-    edges = defaultdict(dict)
-    for heard, target in pairs(list(counts), lexicon, rules):
-        if penalties is not None and upper_bound(heard, target, counts) < SEARCH_FLOOR:
-            continue
+    for (heard, count), edges in groupby(pairs, key=lambda row: row[0]):
         left, a = info(heard)
-        right, b = info(target)
-        rank = evidence(left, right, a, b, rules)
-        if rank is not None:
-            edges[heard][target] = rank
-    ranked = {}
-    for heard, choices in edges.items():
-        targets = retain(heard, choices, counts)
-        ranked[heard] = targets
-        if penalties is not None:
-            # Prefer exact readings to direct edits, then pooled class evidence.
-            penalties[heard] = {t: penalty(choices[t]) for t in targets}
-    return ranked
+        choices = {}
+        counts = {}
+        for _, (target, frequency) in edges:
+            right, b = info(target)
+            rank = evidence(left, right, a, b, rules)
+            if rank is not None:
+                choices[target] = rank
+                counts[target] = frequency
+        if choices:
+            yield heard, count, retain(heard, choices, counts)

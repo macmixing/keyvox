@@ -1,6 +1,4 @@
-"""Count only cased, contiguous sequences whose prefixes pass the floor."""
-from collections import Counter
-import json
+"""Extract cased, contiguous word runs for phrase counting."""
 import re
 import sys
 
@@ -40,33 +38,3 @@ def runs(text, lexicon):
         end = stop
     if run:
         yield tuple(run)
-
-
-def frequent(sequences, floor=FLOOR):
-    counts = Counter((word,) for seq in sequences for word in seq)
-    width = 1
-    while counts:
-        level = {span: n for span, n in counts.items() if n >= floor}
-        if not level:
-            return
-        yield from level.items()
-        # A sequence cannot occur more often than either overlapping subspan.
-        counts = Counter()
-        survivors = []
-        for seq in sequences:
-            keep = False
-            for start in range(len(seq) - width):
-                if (seq[start:start + width] in level and
-                        seq[start + 1:start + width + 1] in level):
-                    counts[seq[start:start + width + 1]] += 1
-                    keep = True
-            if keep:
-                survivors.append(seq)
-        sequences = survivors
-        width += 1
-
-
-def inventory(path, lexicon):
-    with path.open() as windows:
-        sequences = [seq for line in windows for seq in runs(json.loads(line)["text"], lexicon)]
-    return {" ".join(span): n for span, n in frequent(sequences)}
