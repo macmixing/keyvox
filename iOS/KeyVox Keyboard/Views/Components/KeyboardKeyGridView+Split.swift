@@ -44,7 +44,7 @@ extension KeyboardKeyGridView {
     /// Puts the toolbar's ten slots over the halves while split, five and five, and side by side
     /// otherwise.
     func layoutTopRowReferences() {
-        guard let lastLeftSlot = topRowKeyView(for: .five) else { return }
+        guard let lastLeftSlot = topRowKeyView(for: .lastBeforeSplit) else { return }
         let gap = splitState.isSplit
             ? KeyboardSplitGeometry.toolbarMiddleGap(gridWidth: bounds.width)
             : UIStackView.spacingUseDefault
