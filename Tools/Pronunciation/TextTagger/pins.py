@@ -15,7 +15,7 @@ PINS = json.loads((HERE / "sources.lock.json").read_text())["sources"]
 
 def digest(path):
     with path.open("rb") as stream:
-        return hashlib.sha256(stream.read()).hexdigest()
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def fetch():
@@ -31,9 +31,9 @@ def fetch():
                 if digest(shard) != expected:
                     raise ValueError(f"Source hash mismatch: {shard}")
             continue
-        if path.name == "tatoeba":
+        if path.name == "tatoeba-full":
             if not path.exists():
-                raise FileNotFoundError(f"Stage the rewound English snapshot at {path}")
+                urllib.request.urlretrieve(source["url"], path)
             with bz2.open(path) as stream:
                 actual = hashlib.file_digest(stream, "sha256").hexdigest()
         else:

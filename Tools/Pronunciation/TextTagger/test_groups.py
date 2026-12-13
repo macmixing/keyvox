@@ -9,6 +9,7 @@ import artifacts
 from audit import classify
 from budget import SEARCH_FLOOR, compact, search_inventory
 from corpus import contains_code
+from supplements import clean_turn
 from evaluation import coverage
 from groups import LIMIT, groups, retain
 from leakage import ReferenceIndex
@@ -70,6 +71,21 @@ class GroupTests(unittest.TestCase):
         self.assertEqual(compact(rows, counts, 6, SEARCH_FLOOR), {short: ["c"]})
         with self.assertRaises(ValueError):
             compact(rows, counts, 12, SEARCH_FLOOR)
+
+    def test_long_chat_turns_still_require_case_punctuation_and_clear_flags(self):
+        text = "A " + "b " * 180 + "c.\nD e."
+        turn = dict(language="English", redacted=False, toxic=False, content=text)
+        for role in ("assistant", "user"):
+            self.assertEqual(clean_turn(dict(turn, role=role)), text)
+        turn["role"] = "assistant"
+        for change in (dict(redacted=True), dict(toxic=None), dict(content=text.lower()),
+                       dict(content=text[:-1]), dict(content=text + "!")):
+            self.assertIsNone(clean_turn(turn | change))
+
+    def test_chat_sentences_require_case_and_punctuation_before_windowing(self):
+        turn = dict(role="user", language="English", redacted=False, toxic=False)
+        for text in ("Abcdefg. abc.", "A b,. C.", "A ‘b.\n" + "C d. " * 7 + "E f’."):
+            self.assertIsNone(clean_turn(turn | dict(content=text)))
 
     def test_silent_prediction_retries_only_failed_inputs_and_keeps_best_nonempty(self):
         with patch("pronunciations.excluded", return_value=False), \

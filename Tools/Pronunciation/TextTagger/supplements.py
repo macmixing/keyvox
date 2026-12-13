@@ -1,15 +1,17 @@
 """Additional English documents. Keep article and user-turn boundaries intact."""
 from collections import Counter
+from contextlib import ExitStack
 import gzip
+import hashlib
+import tempfile
 import json
 import re
 
 import pyarrow.parquet as parquet
 
-from inputs import words
 from pins import PINS, SOURCES
 
-QUOTED = re.compile(r'["“”«»]|(?<!\w)[‘\'].*?[’\'](?!\w)')
+QUOTED = re.compile(r'["“”«»]|(?<!\w)[‘\'].*?[’\'](?!\w)', re.S)
 
 
 def news():
@@ -23,7 +25,25 @@ def news():
                 yield "wikinews", f'{row["url"]}#{index}', text
 
 
-def user_turns():
+def clean_turn(turn):
+    if (turn["role"] not in {"user", "assistant"} or turn["language"] != "English"
+            or turn["toxic"] is not False or turn["redacted"] is not False):
+        return None
+    text = (turn["content"] or "").strip()
+    return text if clean_prose(text) else None
+
+
+def clean_prose(text):
+    # The sentence tokenizer can merge malformed sentences. Check every
+    # terminal mark in the original turn, including across line boundaries.
+    if not text or not text[0].isupper() or text[-1] not in ".?!" or QUOTED.search(text):
+        return False
+    if re.search(r"[.,?!:;]{2,}|\s[.,?!:;]|[.?!][A-Za-z]", text):
+        return False
+    return all(match[1].isupper() for match in re.finditer(r"[.?!]\s+(\S)", text))
+
+
+def chat_turns():
     pin, = (source for source in PINS if source["id"] == "wildchat")
     fields = ["content", "role", "language", "redacted", "toxic", "turn_identifier"]
     columns = ["conversation_hash"] + ["conversation.list.element." + f for f in fields]
@@ -32,21 +52,29 @@ def user_turns():
         for batch in source.iter_batches(columns=columns, batch_size=512):
             for row in batch.to_pylist():
                 for turn in row["conversation"]:
-                    if (turn["role"] != "user" or turn["language"] != "English"
-                            or turn["toxic"] is not False or turn["redacted"] is not False):
-                        continue
-                    text = (turn["content"] or "").strip()
-                    if (not text or not text[0].isupper() or text[-1] not in ".?!"
-                            or "\n" in text or QUOTED.search(text) or not 5 <= len(words(text)) <= 180):
+                    text = clean_turn(turn)
+                    if not text:
                         continue
                     yield "wildchat", f'{row["conversation_hash"]}/{turn["turn_identifier"]}', text
 
 
 def books():
-    # Only the first field is from the original book. The other is ASR output.
-    with gzip.open(SOURCES / "libriheavy") as rows:
-        for line in rows:
-            for section in json.loads(line)["supervisions"]:
-                text = section["custom"]["texts"][0].strip()
-                if section["language"] == "English" and text and text.lstrip("‘“\"'(")[:1].isupper():
-                    yield "libriheavy", section["id"], text
+    """Hash-distribute all training splits before applying the word-share ceiling."""
+    with ExitStack() as stack:
+        bins = [stack.enter_context(tempfile.TemporaryFile(mode="w+")) for _ in range(64)]
+        for name in ("libriheavy-small", "libriheavy", "libriheavy-large"):
+            with gzip.open(SOURCES / name) as rows:
+                for line in rows:
+                    for section in json.loads(line)["supervisions"]:
+                        # Only texts[0] is the original book. Never use the ASR hypothesis.
+                        text = section["custom"]["texts"][0].strip()
+                        if section["language"] != "English" or not text.lstrip("‘“\"'(")[:1].isupper():
+                            continue
+                        identifier = section["id"]
+                        bucket = hashlib.sha256(identifier.encode()).digest()[0] % len(bins)
+                        print(json.dumps((identifier, text)), file=bins[bucket])
+        for bucket in bins:
+            bucket.seek(0)
+            for line in bucket:
+                identifier, text = json.loads(line)
+                yield "libriheavy", identifier, text

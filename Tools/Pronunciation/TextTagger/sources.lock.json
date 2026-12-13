@@ -15,11 +15,11 @@
       "sha256": "82f844f5d95481e5806836bd935970315c06422f00dd2928c8c7c5a4b90d22af"
     },
     {
-      "id": "tatoeba",
+      "id": "tatoeba-full",
       "license": "CC-BY-2.0-FR",
-      "revision": "2026-07-18 06:00:00",
+      "revision": "2026-12-12 06:39:00",
       "url": "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2",
-      "sha256": "83de7e31a04faea3bd48ea2a3effe89297c58b322c1087e34c07b7d811b98b04"
+      "sha256": "39080818f25ad6d79294348dc7e62ab37d385daab3d953579d7fd417f3dad7a9"
     },
     {
       "id": "oasst2",
@@ -170,6 +170,34 @@
       "revision": "4f1dffe09c18a94d3ea975e6a336418fd128ed39",
       "url": "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/4f1dffe09c18a94d3ea975e6a336418fd128ed39/libriheavy_cuts_medium.jsonl.gz",
       "sha256": "85ca001eb0fda7234c33e56694d930b0d67afbde57f7256a49a9a4d8145f3b1c"
+    },
+    {
+      "id": "oasst1",
+      "license": "Apache-2.0",
+      "revision": "fdf72ae0827c1cda404aff25b6603abec9e3399b",
+      "url": "https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/fdf72ae0827c1cda404aff25b6603abec9e3399b/2023-04-12_oasst_ready.messages.jsonl.gz",
+      "sha256": "286a6e9a5a413b3272ae9c0b5a20d327983dea1c24342ae28cb244a6da65185c"
+    },
+    {
+      "id": "libriheavy-small",
+      "license": "Apache-2.0",
+      "revision": "4f1dffe09c18a94d3ea975e6a336418fd128ed39",
+      "url": "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/4f1dffe09c18a94d3ea975e6a336418fd128ed39/libriheavy_cuts_small.jsonl.gz",
+      "sha256": "2de8c66d223c13d4a0e6a6e9a551192491a35a31f0cbc46e4f356138732d280d"
+    },
+    {
+      "id": "libriheavy-large",
+      "license": "Apache-2.0",
+      "revision": "4f1dffe09c18a94d3ea975e6a336418fd128ed39",
+      "url": "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/4f1dffe09c18a94d3ea975e6a336418fd128ed39/libriheavy_cuts_large.jsonl.gz",
+      "sha256": "6e032c197051eacf282f0e8d05c8fd952f57b8e6a1d660f4b80e387b2a3bc5f5"
+    },
+    {
+      "id": "wikinews-archive",
+      "license": "CC-BY-2.5 / CC-BY-4.0",
+      "revision": "20261201",
+      "url": "https://dumps.wikimedia.org/enwikinews/20261201/enwikinews-20261201-pages-articles.xml.bz2",
+      "sha256": "244b51017405cfab4433b8ddb68d7a20be837d219f2569a7b27224ab11a14a1b"
     }
   ]
 }

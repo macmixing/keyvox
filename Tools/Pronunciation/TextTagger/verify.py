@@ -6,12 +6,16 @@ from budget import TABLE_BYTES
 from pins import HERE, OUTPUT, PINS, ROOT, digest
 
 POLICY = {
+    "wikinews-archive": ("CC-BY-2.5 / CC-BY-4.0", "https://dumps.wikimedia.org/enwikinews/{0}/enwikinews-{0}-pages-articles.xml.bz2"),
+    "oasst1": ("Apache-2.0", "https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/{}/2023-04-12_oasst_ready.messages.jsonl.gz"),
+    "libriheavy-small": ("Apache-2.0", "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/{}/libriheavy_cuts_small.jsonl.gz"),
+    "libriheavy-large": ("Apache-2.0", "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/{}/libriheavy_cuts_large.jsonl.gz"),
     "libriheavy": ("Apache-2.0", "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/{}/libriheavy_cuts_medium.jsonl.gz"),
     "wikinews": ("CC-BY-2.5", "https://huggingface.co/datasets/izumi-lab/wikinews-en-20230728/resolve/{}/data/train-00000-of-00001-0a340a98021bbf76.parquet"),
     "wildchat": ("ODC-By-1.0", "https://huggingface.co/datasets/allenai/WildChat-4.8M/resolve/{}/data/"),
     "cmudict": ("BSD-2-Clause", "https://raw.githubusercontent.com/cmusphinx/cmudict/{}/cmudict.dict"),
     "scowl": ("MIT-like (SCOWL Copyright)", "https://codeload.github.com/en-wl/wordlist/tar.gz/{}"),
-    "tatoeba": ("CC-BY-2.0-FR", "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2"),
+    "tatoeba-full": ("CC-BY-2.0-FR", "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2"),
     "oasst2": ("Apache-2.0", "https://huggingface.co/datasets/OpenAssistant/oasst2/resolve/{}/2023-11-05_oasst2_ready.messages.jsonl.gz"),
     "profanity-list": ("MIT", "https://raw.githubusercontent.com/dsojevic/profanity-list/{}/en.json"),
     "hatecheck": ("CC-BY-4.0", "https://raw.githubusercontent.com/paul-rottger/hatecheck-data/{}/test_suite_cases.csv"),
@@ -29,8 +33,10 @@ def verify_pins(pins):
         name, rev = pin["id"], pin["revision"]
         license_id, template = POLICY[name]
         pattern = r"[0-9a-f]{40}"
-        if name == "tatoeba":
+        if name == "tatoeba-full":
             pattern = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d"
+        elif name == "wikinews-archive":
+            pattern = r"\d{8}"
         elif name in ("openfst", "ngram"):
             pattern = name + r"-[\d.]+-[a-z0-9]+_\d+"
         if name == "wildchat":
