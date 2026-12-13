@@ -160,7 +160,7 @@ else
   ' "$TMP_DIR/scowl-common-normalized.txt" > "$TMP_DIR/common-words-v1.txt"
 fi
 
-python3 -B "$SCRIPT_DIR/filter_words.py" "$TMP_DIR"
+ENGLISH_EXCLUSIONS="$(python3 -B "$SCRIPT_DIR/filter_words.py" "$TMP_DIR")"
 LEXICON_ROWS="$(wc -l < "$TMP_DIR/lexicon-v1.tsv" | tr -d ' ')"
 COMMON_ROWS="$(wc -l < "$TMP_DIR/common-words-v1.txt" | tr -d ' ')"
 
@@ -204,6 +204,7 @@ cat > "$LOCK_FILE" <<EOF
       "sha256": "$SCOWL_SOURCE_SHA"
     }
   ],
+  "english_exclusions": $ENGLISH_EXCLUSIONS,
   "optional_regeneration_tools": [
     {
       "id": "phonetisaurus",

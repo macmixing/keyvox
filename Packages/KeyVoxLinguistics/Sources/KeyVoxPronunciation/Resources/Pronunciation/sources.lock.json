@@ -66,13 +66,13 @@
       "added_rows": 1,
       "all_current_words_present_in_pinned_scowl": true
     },
-    "resource_move_commit": "7ab2c060",
-    "english_exclusions": {
-      "source": "https://raw.githubusercontent.com/dsojevic/profanity-list/c27924319aa9bd6f917e3782b4f4b6604a50b652/en.json",
-      "removed_rows": {
-        "lexicon-v1.tsv": 98,
-        "common-words-v1.txt": 6
-      }
+    "resource_move_commit": "7ab2c060"
+  },
+  "english_exclusions": {
+    "source": "https://raw.githubusercontent.com/dsojevic/profanity-list/c27924319aa9bd6f917e3782b4f4b6604a50b652/en.json",
+    "removed_rows": {
+      "lexicon-v1.tsv": 98,
+      "common-words-v1.txt": 6
     }
   },
   "optional_regeneration_tools": [
