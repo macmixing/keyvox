@@ -1,24 +1,12 @@
 """Independent phone overlap for evaluation only. No candidate rules or ranking inputs."""
 from itertools import product
 
-from inputs import key
-from lexicon import dictionary
-from pins import WORK
-from pronunciations import letter_names, predict, spell
+from pronunciations import panel_lexicon
 from similarity import CONSONANTS, VOWELS
 
 
 def readings(rows):
-    with (WORK / "lexicon.tsv").open() as source:
-        base = dictionary(source)
-    names = letter_names(base)
-    generated = set((WORK / "oov.txt").read_text().splitlines())
-    vocab = {w for row in rows for side in ("heard", "intended") for w in row[side]}
-    # Decide from dictionary provenance before adding any other audit spelling.
-    initials = {w: spell(w, names) for w in vocab
-                if w.isupper() and (key(w) in generated or key(w) not in base)}
-    base.update(predict({key(w) for w in vocab if not w.isupper() and key(w) not in base}))
-    base.update(initials)
+    base = panel_lexicon(rows)
     # Preserve the low-back distinction here, independently of the table merger.
     return {w: {tuple(p.rstrip("012") for p in variant) for variant in variants}
             for w, variants in base.items()}

@@ -42,12 +42,11 @@ def runs(text, lexicon):
         yield tuple(run)
 
 
-def frequent(sequences, floor=FLOOR, phrase_floor=None):
+def frequent(sequences, floor=FLOOR):
     counts = Counter((word,) for seq in sequences for word in seq)
     width = 1
     while counts:
-        minimum = phrase_floor if phrase_floor and width > 2 else floor
-        level = {span: n for span, n in counts.items() if n >= minimum}
+        level = {span: n for span, n in counts.items() if n >= floor}
         if not level:
             return
         yield from level.items()
@@ -70,4 +69,4 @@ def frequent(sequences, floor=FLOOR, phrase_floor=None):
 def inventory(path, lexicon):
     with path.open() as windows:
         sequences = [seq for line in windows for seq in runs(json.loads(line)["text"], lexicon)]
-    return {" ".join(span): n for span, n in frequent(sequences, phrase_floor=4)}
+    return {" ".join(span): n for span, n in frequent(sequences)}
