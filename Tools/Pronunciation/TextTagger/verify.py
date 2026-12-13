@@ -2,6 +2,7 @@
 import json
 import re
 
+from budget import TABLE_BYTES
 from pins import HERE, OUTPUT, PINS, ROOT, digest
 
 POLICY = {
@@ -51,7 +52,7 @@ def verify_pins(pins):
 def verify_table(directory):
     table = directory / "sound-alike-groups-en.tsv"
     config = json.loads((directory / "tagger_config.json").read_text())
-    if not table.stat().st_size or digest(table) != config["sound_alike_sha256"]["en"]:
+    if not 0 < table.stat().st_size <= TABLE_BYTES or digest(table) != config["sound_alike_sha256"]["en"]:
         raise ValueError("English sound-alike table hash mismatch")
 
 

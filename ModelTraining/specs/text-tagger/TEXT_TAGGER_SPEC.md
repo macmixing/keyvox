@@ -154,68 +154,69 @@ The [build](../../../Tools/Pronunciation/TextTagger/README.md) has a separate [s
 
 ### Counts and exclusion
 
-Use the English Tatoeba cutoff snapshot and reviewed, non-deleted, non-synthetic English OASST2 ready messages after label exclusions. Every eligible OASST1 training ID was already in OASST2. Add unique unquoted paragraphs from the English Wikinews snapshot and unquoted, single-line, unflagged, unredacted English WildChat user turns of 5–50 words with initial capitalization and terminal punctuation. Skip assistant replies. The build excludes Europarl and Global Voices.
+Use the English Tatoeba cutoff snapshot and reviewed, non-deleted, non-synthetic English OASST2 ready messages after label exclusions. Every eligible OASST1 training ID was already in OASST2. Add unique unquoted paragraphs from the English Wikinews snapshot and unquoted, single-line, unflagged, unredacted English WildChat user turns of 5–180 words with initial capitalization and terminal punctuation. Skip assistant replies. Use only the original book text in the English Libriheavy medium long-form manifest. Keep at most 15% of retained words from books. The build excludes Europarl and Global Voices.
 
 Reject code and markup before collapsing document whitespace, URL and table patterns, non-English documents, missing sentence endings and uniformly lower- or upper-case sentences. Apple Natural Language supplies document language and sentence boundaries. Join adjacent sentences within one document, at most eight per window and 5–180 words. Use Phase 1 words for leakage checks. For matching, canonicalize curly apostrophes and include dictionary-attested edge apostrophes outside paired quotes. Other punctuation and missing pronunciations break phrase runs. Apply the typing models’ English list patterns and all English HateCheck groups to words and windows. Deduplicate case-folded windows and exclude all 1,286 dev, 215 test and 30 keyboard regression references. Check short references as complete contiguous sequences. For longer references, compare minimum hashes of word 8-grams and check every remaining 8-gram against the reference index.
 
-The pool contains 1,720,928 Tatoeba, 13,344 OASST2, 54,771 Wikinews and 142,233 WildChat windows, totaling 20,224,446 words. Independent comparison of the word sequences found zero shared 8-grams or complete short references. The local `english/windows.jsonl` SHA-256 is `9a0102705a563b2a0761db469edc94eb3f16c4176c163b3103286e6cea6e2854`.
+The pool contains 1,720,928 Tatoeba, 13,344 OASST2, 54,771 Wikinews, 168,950 WildChat and 39,535 Libriheavy windows, totaling 26,302,684 words. Libriheavy supplies 3,945,402 words. Independent comparison of the word sequences found zero shared 8-grams or complete short references. The local `english/windows.jsonl` SHA-256 is `ee13436cad5772af5b3a711eaf7a7b4a753ae460f0eea1974125e73d3254107f`.
 
 ### Matching and dev split
 
-Keep all distinct CMUdict readings of eligible English spellings including contractions. Phonetisaurus supplies 226,214 additional SCOWL pronunciations. The build keeps stressed ARPAbet locally. The frequency floor is two observations for individual words and pairs, four for longer phrases. Extend only qualifying overlapping subspans. For missing spellings, use the saved predictor on repeated corpus words after folding accents. Preserve the original surface for output. The top-frequency audit found unreliable ordinary-word predictions for initialisms. All-caps spellings outside CMUdict require separate readings assembled from stressed dictionary letter names. The corpus adds 20,424 readings. The table builder considers 2,052,716 observed cased spans.
+Keep all distinct CMUdict readings of eligible English spellings including contractions. Phonetisaurus supplies 226,214 additional SCOWL pronunciations. The build keeps stressed ARPAbet locally. Use the trained Phonetisaurus model for missing English spellings before applying the frequency floor. Fold accents for prediction, retain the original casing and use dictionary letter names for all-capital initialisms outside CMUdict. Retry empty predictions with the first nonempty alternative. The supplement adds 86,086 readings. Of 227,230 distinct corpus surfaces, 9,035 numeric or mixed tokens and 2,189 outside the English spelling alphabet lack English readings. No eligible English spelling or table word lacks a pronunciation.
+
+Count every contiguous cased span observed at least twice, including phrases longer than two words. Extend overlapping subspans only while both still pass. There are 7,690,799 qualifying spans.
 
 The complete Phase 1 `random/errors.json` includes all 667 sound confusions from `expanded/errors.json` and 383 additional errors. Sort recording IDs by SHA-256 of `1829/<id>`. This is the first nonnegative seed that divides the errors equally by whole recording with at most one error difference per direction. Fit on the first 525 errors (281 recordings), reserve the other 525 (294 recordings). Both providers stay together. The 215 test clips contribute only to text exclusion.
 
-Of the original 525 fitting errors, 94 were hits. Classifying misses in priority order found 181 missing pronunciations, one unsupported initialism, 61 unobserved phrases, 20 unobserved words, 36 below the four-occurrence floor, 129 outside the original single-edit rules and three lost during ranking. Pronunciation and vocabulary failures can overlap. Each error gets one cause.
+### Frequent group audit
 
-Strip stress, merge AO with AA and concatenate pronunciation variants in order. Exact matches require no rule. For each fitting confusion with readings on both sides, retain the lowest-cost eligible changes by phoneme class, direction, contraction status and presence of unchanged sound on either side. A change consumes up to four phones per side. Two separated changes can share a copied run of at least two unchanged phones, with the same total limit on changed phones. Only the classes and counts enter the rules. The index matches across word boundaries. Discard case-only changes and redundant matching outer words. Reserve the best exact match, then rank all remaining alternatives by log corpus count plus an exact or learned support bonus, less the phone edit cost. Break ties by edit cost, initial case agreement and lexical order.
+Three independent text checks covered the 50 most frequent word groups and 50 phrase groups of the compact trial build. They flagged stylized Unicode spellings, isolated accented characters, abbreviation readings and connected-speech reductions. Eight of 575 alternative tokens were styled forms or isolated accented letters. A repeat check on the generated file found zero among 602 tokens in the top groups. Apply Unicode compatibility and single-character checks before indexing. Prefer attested variants for accent-folded spellings. When predicted phones lack a vowel, try dictionary letter names and exclude unsyllabic generated readings from matching. Stress alone never distinguishes matches. Pronounceable acronyms and context-dependent reductions remain ambiguous without additional evidence.
 
-The generator uses weighted edit distance to bound changes. An unrelated substitution costs 100. Vowels use height and backness, consonants use manner, place and voicing, and weak or duplicated sounds cost less to elide. The near-match cutoff is 35 times the longer phone count, with a minimum allowance of 60. The fitted table uses 137 rules.
+### Learning and ranking
+
+Strip stress, merge AO with AA and concatenate all pronunciation variants in order. Exact matches need no rule. Derive phone-class edits from the fitting half only. Predict missing fitting spellings to learn classes without adding them to the corpus. Use the lowest-cost eligible changes by direction, contraction status and presence of unchanged sound on either side. A change consumes up to four phones per side. Two changes can share a copied run of at least two unchanged phones under that same limit. Pool single-phone changes seen at least twice across stream positions and word boundaries, retaining contraction status. Give pooled changes a quarter of one direct observation for ranking.
+
+The generator uses weighted edit distance. An unrelated substitution costs 100. Vowels use height and backness, consonants use manner, place and voicing, and weak or duplicated sounds cost less to elide. The cutoff is 35 times the longer phone count, with a minimum allowance of 60. A single change with an unchanged anchor can pass on class evidence alone. The index searches 645 patterns, including the pooled ones. A five-fold check within the fitting recordings found 44 more near matches and one more outside the independent pronunciation threshold from pooling, before vocabulary and ranking limits.
+
+Discard redundant matching outer words. Reserve the best exact match in the eight alternatives per span and rank the rest by frequency, class support, case agreement and phone cost. For the mapped file, favor pairs frequent on both sides, short fields, matching case, high local rank and better-supported readings. Skip expanding a span if even a first-place pairing with the maximum corpus count falls below the search threshold. Fail the build if higher-scoring candidates cannot fill the byte budget to within one byte.
 
 ### Pronunciation audit
 
-Independently align the unmerged, stress-free readings in order. An identical phone earns two points. Consonants with the same manner and vowels within two combined steps of height and backness earn one. Unmatched phones earn zero. Divide the best alignment score by the sum of both lengths. Across all readings, report identical sequences as exact, scores of at least two thirds as near and lower scores as outside. Use the saved predictor or dictionary letter names for missing spellings in this audit only. Report unresolved errors separately. Keep every error in the coverage denominator. This text-based estimate can disagree with candidate generation and cannot establish what a speaker said.
+Independently align the unmerged, stress-free readings in order. An identical phone earns two points. Consonants with the same manner and vowels within two combined steps of height and backness earn one. Unmatched phones earn zero. Divide the best alignment score by the sum of both lengths. Across all readings, report identical sequences as exact, scores of at least two thirds as near and lower scores as outside. Use the saved predictor or dictionary letter names for missing spellings. The audit never changes the rules or table. Report unresolved errors separately. Keep every error in the coverage denominator. This text-based estimate can disagree with candidate generation and cannot establish what a speaker said.
 
-### Fitting results
+### Table size and coverage
 
-Across the 281 fitting recordings, 235 of 525 errors have the complete intended candidate, up from 94. Of the 260 errors with eligible spans on both sides, all 242 accepted by the generator’s rules were retrievable before ranking. The eight-slot limit removed seven. Both providers stay in the totals. No evaluation-only spelling is added to the inventory.
+All 18,333 distinct table words have readings. The file contains 24,490 heard sequences and 48,768 alternatives in 500,000 bytes. SHA-256 is `79a57904c26d6fdcd4ba10d2929d7447a925fd04412ad66e2290b473238bca23`. The local ranked candidates before global selection take 2,800,300 bytes. Reserving 19 MB for weights and 0.5 MB for the tokenizer leaves 500,000 bytes under the 20 MB mapped-file estimate. Actual weights and tokenizer sizes await runtime measurement.
 
-| Direction | Original hits | New hits / errors | Affected recordings |
-| --- | ---: | ---: | ---: |
-| One → one | 69 | 145 / 272 | 166 |
-| One → many | 17 | 34 / 65 | 54 |
-| Many → one | 8 | 51 / 123 | 92 |
-| Many → many | 0 | 5 / 65 | 55 |
+Count a hit only for a complete cased intended sequence in the serialized row after apostrophe normalization. All 525 errors in each half stay in the denominator. The first table covered 66 held-out errors. The previous 3,514,455-byte table covered 175. The reserved half was scored once for this revision after freezing the file. The compact table covers 159 of 525 held-out errors. A local manifest binds the table hash to the rankings, counts, corpus and pronunciation files. Only fitting reports can be overwritten.
 
-The 290 remaining misses comprise 171 missing pronunciations, 64 absent phrases, 16 absent words, 14 below the floor, 18 outside the learned rules and seven cut by ranking. The separate pronunciation audit found 90 exact and 371 near matches, 63 outside the cutoff (34 hits and 29 misses) and one unresolved miss.
+| Heard → intended | Fitting hits | Previous held-out | Current held-out | Eligible pairs | Affected recordings |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| One → one | 116 / 272 | 116 / 271 (42.80%) | 108 / 271 (39.85%) | 174 | 173 |
+| One → many | 22 / 65 | 17 / 66 (25.76%) | 11 / 66 (16.67%) | 33 | 59 |
+| Many → one | 47 / 123 | 41 / 123 (33.33%) | 39 / 123 (31.71%) | 57 | 93 |
+| Many → many | 2 / 65 | 1 / 65 (1.54%) | 1 / 65 (1.54%) | 9 | 52 |
 
-### Held-out dev coverage
+Assign one cause per miss. Check observed cased spans before missing pronunciations, so unseen vocabulary cannot be mistaken for failed prediction. Then check the frequency floor, matching rules, the mapped-size search bound, eight-choice cap and final byte selection.
 
-Count a hit only when the serialized row for the heard span contains the complete intended sequence with its casing. Normalize internal apostrophes on both sides. All misses count, including missing keys and absent vocabulary. These figures measure available candidates before scoring. The original table had 32,616 rows, 76,732 alternatives and 846,734 bytes. SHA-256 is `0b6e77b61b99bd971b6d911d6c94f0e62c4f47dccca13d4dc858879cfca5f7c0`.
+| First cause | Fitting | Held-out |
+| --- | ---: | ---: |
+| Below floor | 14 | 10 |
+| Cap | 16 | 11 |
+| Mapped size | 50 | 42 |
+| Missing pronunciation | 0 | 1 |
+| Outside learned rules | 12 | 61 |
+| Unobserved phrase | 138 | 137 |
+| Unobserved word | 108 | 104 |
+| Total misses | 338 | 366 |
 
-The new table has 112,206 rows, 336,882 alternatives and 3,514,455 bytes. SHA-256 is `96197d7fb37e4b0b114c37b01a1ae822bca6cba803abd371e0dbf9039166c884`. The final run on 294 reserved recordings found 175 of 525 complete replacements (33.33%), up from 66 (12.57%). The held-out split was used only for reporting.
+Of the 150 previously classified as missing readings, 146 also lacked an observed cased span in the previous corpus. The 150 now comprise 82 absent words, 64 absent phrases, three below the floor and one containing numeric tokens outside the English letter model. The first build excluded 304 pairs, including 167 missing pronunciations, five unsupported initialisms, 75 unobserved phrases, 27 unobserved words and 30 below the floor.
 
-| Heard → intended | Original hits / errors | New hits / errors | Affected recordings | Both eligible, original → new |
-| --- | ---: | ---: | ---: | ---: |
-| One → one | 55 / 271 (20.30%) | 116 / 271 (42.80%) | 173 | 144 → 173 |
-| One → many | 6 / 66 (9.09%) | 17 / 66 (25.76%) | 59 | 22 → 33 |
-| Many → one | 4 / 123 (3.25%) | 41 / 123 (33.33%) | 93 | 48 → 55 |
-| Many → many | 1 / 65 (1.54%) | 1 / 65 (1.54%) | 52 | 7 → 7 |
+Compared with the previous table, the number of held-out pairs outside the rules fell from 86 to 61. Of these 61, the independent estimate counts 47 near and 14 outside. The byte limit excluded 42 candidates and overall coverage fell from 33.33% to 30.29%. Of the 65 many-to-many errors, 56 lacked an observed phrase, seven were outside the rules, one exceeded the size budget and one was a hit.
 
-The original inventory lacked at least one side for 304 errors. Both sides failed for 197, only the heard side for 63 and only the intended side for 44. In 271 cases the old corpus never contained both cased spans, including 164 of the 167 pronunciation failures. The new inventory admits 47 more pairs, yielding 30 hits among those 304.
+The corpus can only supply observed sequences above the frequency floor. Evaluation spellings cannot supply missing text. The eight-alternative and byte limits force lower-ranked candidates out. Outside-rule pairs lack a matching learned class or exceed the sound-change limits. These counts describe this build and do not establish a theoretical ceiling.
 
-| First cause | Original fitting misses | New fitting misses | Original held-out ineligible | New held-out misses |
-| --- | ---: | ---: | ---: | ---: |
-| Missing pronunciation | 181 | 171 | 167 | 150 |
-| Unsupported initialism | 1 | 0 | 5 | 4 |
-| Unobserved phrase | 61 | 64 | 75 | 73 |
-| Unobserved word | 20 | 16 | 27 | 22 |
-| Below floor | 36 | 14 | 30 | 8 |
-| Outside learned rules | 129 | 18 | — | 86 |
-| Eight-alternative cap | 3 | 7 | — | 7 |
-| Total | 431 | 290 | 304 | 350 |
-
-For many → many, 29 held-out errors lacked pronunciations, 27 lacked an observed phrase and two fell below the floor. Six of the seven eligible pairs fell outside the learned rules. The independent audit across all directions found 88 exact and 369 near matches, 66 outside the cutoff (25 hits and 41 misses) and two unresolved misses. Of the 457 exact or near matches, 150 had the complete candidate.
+Fitting pronunciation estimates include 90 exact, 371 near, 63 outside (35 hits) and 1 unresolved. Held-out pronunciation estimates include 88 exact, 369 near, 66 outside (28 hits) and 2 unresolved.
 
 ## Frozen membership
 

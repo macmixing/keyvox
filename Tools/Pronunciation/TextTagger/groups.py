@@ -4,6 +4,7 @@ from functools import lru_cache
 from itertools import product
 from math import log2
 
+from budget import SEARCH_FLOOR, upper_bound
 from index import pairs
 from phones import streams
 from rules import change, shape
@@ -30,9 +31,11 @@ def retain(heard, choices, counts):
     # compete with rare exact readings. Costs and priors are in bits.
     def rank(target):
         cost, negative_support = choices[target]
-        prior = 2 if cost == 0 else log2(1 - negative_support) / 2
+        prior = 3 if cost == 0 else log2(-negative_support)
         case_penalty = int(heard[0].isupper() != target[0].isupper())
-        score = log2(1 + counts[target]) + prior - cost / 50
+        score = log2(1 + counts[target]) + prior - cost / 40
+        if cost:
+            score -= 2 * case_penalty
         return (-score, cost, case_penalty, target)
 
     ordered = sorted(choices, key=rank)
@@ -43,7 +46,14 @@ def retain(heard, choices, counts):
     return ordered[:LIMIT]
 
 
-def groups(counts, lexicon, rules):
+def penalty(rank):
+    cost, negative_support = rank
+    if cost == 0:
+        return 0
+    return 3 if negative_support <= -1 else 7
+
+
+def groups(counts, lexicon, rules, penalties=None):
     @lru_cache(maxsize=32768)
     def info(span):
         words = span.split()
@@ -51,9 +61,18 @@ def groups(counts, lexicon, rules):
 
     edges = defaultdict(dict)
     for heard, target in pairs(list(counts), lexicon, rules):
+        if penalties is not None and upper_bound(heard, target, counts) < SEARCH_FLOOR:
+            continue
         left, a = info(heard)
         right, b = info(target)
         rank = evidence(left, right, a, b, rules)
         if rank is not None:
             edges[heard][target] = rank
-    return {heard: retain(heard, choices, counts) for heard, choices in edges.items()}
+    ranked = {}
+    for heard, choices in edges.items():
+        targets = retain(heard, choices, counts)
+        ranked[heard] = targets
+        if penalties is not None:
+            # Prefer exact readings to direct edits, then pooled class evidence.
+            penalties[heard] = {t: penalty(choices[t]) for t in targets}
+    return ranked

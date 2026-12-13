@@ -3,20 +3,34 @@ import json
 from pathlib import Path
 import sys
 
+from artifacts import record_build
+from budget import SEARCH_FLOOR, compact, search_inventory
 from evaluation import split
 from groups import groups
 from pins import OUTPUT, WORK, digest
-from pronunciations import load
-from rules import learn
+from pronunciations import load, usable
+from rules import fitting_rules
 
 
 def generate(panel):
     lexicon, generated = load()
     fit, _ = split(panel)
-    rules = learn(fit, lexicon, generated)
+    rules = fitting_rules(fit)
     counts = json.loads((WORK / "counts.json").read_text())
     print(len(counts), "eligible spans,", len(rules), "rules", flush=True)
-    table = groups(counts, lexicon, rules)
+    inventory = {s: n for s, n in search_inventory(counts).items() if usable(s, lexicon, generated)}
+    print(len(inventory), "spans inside the size bound", flush=True)
+    penalties = {}
+    ranked = groups(inventory, lexicon, rules, penalties)
+    publish(ranked, counts, penalties)
+
+
+def publish(ranked, counts, penalties):
+    table = compact(ranked, counts, floor=SEARCH_FLOOR, penalties=penalties)
+    with (WORK / "ranked.tsv").open("w") as raw:
+        for heard in sorted(ranked):
+            print(heard, *ranked[heard], sep="\t", file=raw)
+    print("Ranked bytes", (WORK / "ranked.tsv").stat().st_size, flush=True)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     path = OUTPUT / "sound-alike-groups-en.tsv"
     with path.open("w") as out:
@@ -34,6 +48,7 @@ def generate(panel):
             frequent = sorted((s for s in saved if (" " in s) == many), key=lambda s: -counts[s])
             for span in frequent[:50]:
                 print(counts[span], span, *saved[span], sep="\t", file=audit)
+    record_build()
 
 
 if __name__ == "__main__":

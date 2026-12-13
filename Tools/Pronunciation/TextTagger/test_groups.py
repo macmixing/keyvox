@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import artifacts
 from audit import classify
+from budget import SEARCH_FLOOR, compact, search_inventory
 from corpus import contains_code
 from evaluation import coverage
 from groups import LIMIT, groups, retain
@@ -14,12 +16,92 @@ from lexicon import dictionary
 from phones import normalized, supported
 from rules import learn
 from similarity import close
-from pronunciations import spell
+from pronunciations import predict, preferred, spell, supplement, usable
 from phrases import frequent, runs
 from verify import verify_table
 
 
 class GroupTests(unittest.TestCase):
+    def test_measurement_rejects_mixed_builds_and_preserves_reserved_result(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(artifacts, "WORK", Path(tmp)), \
+                patch.object(artifacts, "OUTPUT", Path(tmp)):
+            root = Path(tmp)
+            for name in ("ranked.tsv", "counts.json", "windows.jsonl", "lexicon.tsv", "oov.txt",
+                         "supplement.tsv", "english.fst", "sound-alike-groups-en.tsv"):
+                (root / name).write_text(name)
+            checksum = artifacts.digest(root / "sound-alike-groups-en.tsv")
+            (root / "tagger_config.json").write_text(json.dumps({"sound_alike_sha256": {"en": checksum}}))
+            artifacts.record_build()
+            self.assertEqual(artifacts.check_build(), checksum)
+            path = artifacts.report_path(checksum, True)
+            path.write_text("1")
+            with self.assertRaises(FileExistsError):
+                artifacts.report_path(checksum, True)
+            self.assertEqual(path.read_text(), "1")
+            (root / "ranked.tsv").write_text("2")
+            with self.assertRaises(ValueError):
+                artifacts.check_build()
+
+    def test_generated_consonant_cluster_uses_attested_letter_names(self):
+        names = {"b": ("B", "IY1"), "d": ("D", "IY1")}
+        self.assertEqual(preferred("bd", {("B", "D")}, {}, names), {names["b"] + names["d"]})
+        original = {("B", "AE1", "D"), ("B", "AH0", "D")}
+        self.assertEqual(preferred("bád", {("B", "D")}, {"bad": original}, names), original)
+
+    def test_surface_check_keeps_accented_words_and_rejects_styled_letters(self):
+        lex = {"bád": {("B", "AE", "D")}, "bd": {("B", "D")}}
+        self.assertTrue(usable("Bád", lex, set(lex)))
+        self.assertFalse(usable("Bád 𝒷", lex, set(lex)))
+        self.assertFalse(usable("Á", lex, set(lex)))
+        self.assertFalse(usable("bd", lex, set(lex)))
+
+    def test_mapped_selection_prioritizes_phone_evidence_over_lexical_order(self):
+        rows = {"a": ["b", "c", "d"]}
+        counts = {w: 32 for w in "abcd"}
+        evidence = {"a": {"b": 7, "c": 3, "d": 0}}
+        self.assertEqual(compact(rows, counts, limit=4, penalties=evidence), {"a": ["d"]})
+
+    def test_rare_long_spans_cannot_displace_higher_utility_pairs(self):
+        short = "a b"
+        long = "a " * 40 + "b"
+        counts = {short: 32768, long: 2, "c": 32768}
+        self.assertEqual(search_inventory(counts), {short: 32768, "c": 32768})
+        rows = {short: ["c"], long: ["c"]}
+        self.assertEqual(compact(rows, counts, 6, SEARCH_FLOOR), {short: ["c"]})
+        with self.assertRaises(ValueError):
+            compact(rows, counts, 12, SEARCH_FLOOR)
+
+    def test_silent_prediction_retries_only_failed_inputs_and_keeps_best_nonempty(self):
+        with patch("pronunciations.excluded", return_value=False), \
+                patch("lexicon.excluded", return_value=False), \
+                patch("pronunciations.subprocess.check_output",
+                      side_effect=["a\tEY1\nb\t\n", "b\t\nb\tB\nb\tB IY1\n"]) as run:
+            self.assertEqual(predict({"a", "b"}), {"a": {("EY1",)}, "b": {("B",)}})
+            self.assertEqual(run.call_count, 2)
+
+    def test_budget_charges_shared_key_once_and_counts_multibyte_text(self):
+        rows = {"é": ["a b", "c"], "d": ["e"]}
+        counts = {"é": 64, "a b": 64, "c": 32, "d": 2, "e": 2}
+        size = len("é\ta b\tc\n".encode())
+        self.assertEqual(compact(rows, counts, size), {"é": ["a b", "c"]})
+        self.assertEqual(compact(rows, counts, size - 1), {"é": ["a b"]})
+
+    def test_singletons_get_predictions_before_phrase_counting(self):
+        ordinary = {("K", "AE1", "D")}
+        names = {"c": ("S", "IY1"), "d": ("D", "IY1")}
+        with patch("pronunciations.excluded", return_value=False), \
+                patch("pronunciations.predict", return_value={"cd": ordinary}) as predict:
+            extra = supplement({"Cd", "CD"}, {}, set(), names)
+        predict.assert_called_once_with({"cd"})
+        self.assertEqual(extra["cd"], ordinary)
+        self.assertEqual(extra["CD"], {names["c"] + names["d"]})
+
+    def test_repeated_voicing_transfers_to_a_new_edge_and_word_count(self):
+        lex = {"a": [("P", "IY")], "b": [("B", "IY")], "c": [("T", "UW")],
+               "d": [("D", "UW")], "e": [("IH",)], "f": [("K",)], "g": [("IH", "G")]}
+        rows = [{"heard": [a], "intended": [b]} for a, b in (("a", "b"), ("c", "d"))]
+        self.assertEqual(groups({"e f": 4, "g": 5}, lex, learn(rows, lex)), {"e f": ["g"]})
+
     def test_variants_resegment_without_losing_case_or_contractions(self):
         with patch("lexicon.excluded", return_value=False):
             raw = dictionary(["a'b K AE1", "a'b(2) T AO0 P # alternate", "c T", "d AA1 P",

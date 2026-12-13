@@ -4,15 +4,16 @@ from collections import Counter
 import json
 from pathlib import Path
 
+from artifacts import check_build, report_path
 from audit import classify, readings
+from budget import SEARCH_FLOOR, upper_bound
 from evaluation import coverage, direction, split
 from groups import LIMIT, evidence
-from lexicon import dictionary
 from phones import lookup, streams, supported
 from phrases import spans
-from pins import WORK, OUTPUT, digest
-from pronunciations import load
-from rules import learn, shape
+from pins import WORK, OUTPUT
+from pronunciations import load, usable
+from rules import fitting_rules, shape
 
 
 def surfaces(row):
@@ -45,26 +46,39 @@ def unavailable(pair, lexicon, generated, counts, frequencies):
     missing = [s for s in pair if s not in counts]
     if not missing:
         return None
-    if any(lookup(w, lexicon) not in lexicon for s in missing for w in s.split()):
-        return "missing pronunciation"
-    if any(not supported(s.split(), generated, lexicon) for s in missing):
-        return "unsupported initialism"
     if any(" " in s and not frequencies[s] for s in missing):
         return "unobserved phrase"
     if any(not frequencies[s] for s in missing):
         return "unobserved word"
+    if any(lookup(w, lexicon) not in lexicon for s in missing for w in s.split()):
+        return "missing pronunciation"
+    if any(not supported(s.split(), generated, lexicon) for s in missing):
+        return "unsupported initialism"
     return "below floor"
 
 
 def diagnose(panel, baseline=None):
+    table_hash = check_build()
+    destination = report_path(table_hash, baseline is not None)
+    if baseline:
+        for name in ("lexicon.tsv", "supplement.tsv", "oov.txt", "counts.json", "windows.jsonl"):
+            if not (baseline / name).is_file():
+                raise FileNotFoundError(baseline / name)
+    with destination.open("x" if baseline else "w") as output:
+        measure(panel, baseline, table_hash, output)
+
+
+def measure(panel, baseline, table_hash, output):
     fit, held = split(panel)
     rows = held if baseline else fit
     lexicon, generated = load()
-    rules = learn(fit, lexicon, generated)
+    rules = fitting_rules(fit)
     counts = json.loads((WORK / "counts.json").read_text())
     path = OUTPUT / "sound-alike-groups-en.tsv"
     with path.open() as file:
         table = {head: targets for head, *targets in (line.rstrip().split("\t") for line in file)}
+    with (WORK / "ranked.tsv").open() as file:
+        ranked = {head: targets for head, *targets in (line.rstrip().split("\t") for line in file)}
     audit = readings(rows)
     frequencies = occurrences(WORK / "windows.jsonl", rows, lexicon)
     details = []
@@ -74,12 +88,18 @@ def diagnose(panel, baseline=None):
         reason = unavailable((h, t), lexicon, generated, counts, frequencies)
         if t in table.get(h, ()):
             reason = "hit"
+        elif reason is None and not all(usable(s, lexicon, generated) for s in (h, t)):
+            reason = "unsupported surface"
+        elif t in ranked.get(h, ()):
+            reason = "mapped size"
         elif reason is None:
             rank = evidence(streams(left, lexicon), streams(right, lexicon),
                             shape(left), shape(right), rules)
             if rank is None:
                 reason = "outside learned rules"
-            elif len(table.get(h, ())) == LIMIT:
+            elif upper_bound(h, t, counts) < SEARCH_FLOOR:
+                reason = "mapped size"
+            elif len(ranked.get(h, ())) == LIMIT:
                 reason = "cap"
             else:
                 raise ValueError("Admissible candidate lost before ranking")
@@ -87,20 +107,21 @@ def diagnose(panel, baseline=None):
                             direction=direction(row), cause=reason,
                             audit=classify(streams(left, audit), streams(right, audit))))
     if baseline:
-        with (baseline / "lexicon.tsv").open() as source:
-            old_lexicon = dictionary(source)
-        old_generated = set((baseline / "oov.txt").read_text().splitlines())
+        old_lexicon, old_generated = load(baseline)
         old_counts = json.loads((baseline / "counts.json").read_text())
         old_freq = occurrences(baseline / "windows.jsonl", rows, old_lexicon)
         for row, result in zip(rows, details):
             pair = surfaces(row)
             result["previous_gate"] = unavailable(pair, old_lexicon, old_generated, old_counts, old_freq)
+            result["previous_missing_reading"] = any(
+                lookup(w, old_lexicon) not in old_lexicon for s in pair for w in s.split())
             result["previous_observed"] = all(old_freq[s] for s in pair)
             result["previous_eligible"] = [s in old_counts for s in pair]
         print("Old gate", Counter(r["previous_gate"] for r in details))
-    report = dict(sha256=digest(path), coverage=coverage(rows, table), errors=details)
-    name = "held" if baseline else "fit"
-    (WORK / f"{name}-diagnosis.json").write_text(json.dumps(report, indent=2))
+    if check_build() != table_hash:
+        raise ValueError("Table changed during diagnosis")
+    report = dict(sha256=table_hash, coverage=coverage(rows, table), errors=details)
+    json.dump(report, output, indent=2)
     print(report["coverage"])
     for k in ("cause", "audit"):
         print(k, Counter(r[k] for r in details))
