@@ -29,14 +29,14 @@
   ],
   "artifacts": [
     {
-      "path": "Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/lexicon-v1.tsv",
-      "rows": 334988,
-      "sha256": "3377abd77c79215b3fff7994258953c4f857f11ca2749220b70d4635b784050b"
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv",
+      "rows": 334890,
+      "sha256": "2a3358f70f026fa5b0e0e9032e17a1e6e4a484ad091496b7a8fc6c00d44c627a"
     },
     {
-      "path": "Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/common-words-v1.txt",
-      "rows": 14671,
-      "sha256": "28debbc3a8b1bd1211a1e491dd81e94130e540d97341aa6dc663c5c9dcfb7804"
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt",
+      "rows": 14665,
+      "sha256": "c1d833cb577bdfadd2fc2feed0aba1acaf94b14cf28bed41fde19ad1c61035cc"
     }
   ],
   "initial_generation_recorded_at": "2026-02-14T13:54:33Z",
@@ -66,7 +66,14 @@
       "added_rows": 1,
       "all_current_words_present_in_pinned_scowl": true
     },
-    "resource_move_commit": "7ab2c060"
+    "resource_move_commit": "7ab2c060",
+    "english_exclusions": {
+      "source": "https://raw.githubusercontent.com/dsojevic/profanity-list/c27924319aa9bd6f917e3782b4f4b6604a50b652/en.json",
+      "removed_rows": {
+        "lexicon-v1.tsv": 98,
+        "common-words-v1.txt": 6
+      }
+    }
   },
   "optional_regeneration_tools": [
     {

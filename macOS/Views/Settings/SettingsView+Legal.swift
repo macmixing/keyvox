@@ -1,14 +1,14 @@
 import Foundation
 import SwiftUI
-import KeyVoxCore
+import KeyVoxPronunciation
 
 extension SettingsView {
     struct LegalView: View {
         @Environment(\.dismiss) var dismiss
 
         private var pronunciationLicensesText: String {
-            KeyVoxCoreResourceText.pronunciationLicensesText
-                ?? String(localized: "Pronunciation third-party attributions are bundled in the KeyVoxCore package resources.", comment: "Fallback text in the Legal & Licenses window in Settings when the pronunciation data attributions cannot be loaded. KeyVoxCore is a package name and stays in English.")
+            KeyVoxPronunciationResources.licensesText
+                ?? String(localized: "Pronunciation third-party attributions are bundled in the KeyVoxLinguistics package resources.", comment: "Fallback text in the Legal & Licenses window in Settings when the pronunciation data attributions cannot be loaded. KeyVoxLinguistics is a package name and stays in English.")
         }
 
         private var projectLicenseText: String {

@@ -7003,37 +7003,37 @@
         }
       }
     },
-    "Pronunciation third-party attributions are bundled in the KeyVoxCore package resources." : {
-      "comment" : "Fallback text in the Legal & Licenses window in Settings when the pronunciation data attributions cannot be loaded. KeyVoxCore is a package name and stays in English.",
+    "Pronunciation third-party attributions are bundled in the KeyVoxLinguistics package resources." : {
+      "comment" : "Fallback text in the Legal & Licenses window in Settings when the pronunciation data attributions cannot be loaded. KeyVoxLinguistics is a package name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Die Drittanbieter-Hinweise für die Aussprachedaten sind in den Ressourcen des KeyVoxCore-Pakets enthalten."
+            "state" : "translated",
+            "value" : "Die Drittanbieter-Hinweise für die Aussprachedaten sind in den Ressourcen des KeyVoxLinguistics-Pakets enthalten."
           }
         },
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Las atribuciones de terceros de los datos de pronunciación se incluyen en los recursos del paquete KeyVoxCore."
+            "state" : "translated",
+            "value" : "Las atribuciones de terceros de los datos de pronunciación se incluyen en los recursos del paquete KeyVoxLinguistics."
           }
         },
         "es-419" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Las atribuciones de terceros de los datos de pronunciación se incluyen en los recursos del paquete KeyVoxCore."
+            "state" : "translated",
+            "value" : "Las atribuciones de terceros de los datos de pronunciación se incluyen en los recursos del paquete KeyVoxLinguistics."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les mentions tierces relatives à la prononciation sont incluses dans les ressources du package KeyVoxCore."
+            "state" : "translated",
+            "value" : "Les mentions tierces relatives à la prononciation sont incluses dans les ressources du paquet KeyVoxLinguistics."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Les mentions tierces relatives à la prononciation sont incluses dans les ressources du package KeyVoxCore."
+            "state" : "translated",
+            "value" : "Les mentions tierces relatives à la prononciation sont incluses dans les ressources du paquet KeyVoxLinguistics."
           }
         }
       }

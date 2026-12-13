@@ -1,4 +1,5 @@
 import KeyVoxLinguistics
+import KeyVoxPronunciation
 
 extension DictionaryMatcher {
     struct StandardSingleTokenEvaluation {

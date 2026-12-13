@@ -45,8 +45,8 @@ The current default runtime flow is:
 - **`KeyVox Transcription AU/`**: the Transcription AU extension: its entry point and message-only Audio Unit, the composition root for its process, and the session that runs one keyboard dictation through the app's own dictation sources.
 - **`KeyVox Speak AU/`**: the Speak AU extension: its entry point and message-only Audio Unit, the message channel, and the synthesis service that owns its process's PocketTTS runtime.
 - **`KeyVox Widget/`**: ActivityKit/WidgetKit surface for the lock screen and Dynamic Island, plus the stop-session App Intent.
-- **`../Packages/KeyVoxCore/`**: shared dictation pipeline, provider seams, dictation-language values/display names, the Whisper Base language catalog and service configuration, provider-specific VAD coordination, deterministic paragraph/list state and variant handling, dictionary store, post-processing order, model-artifact cleanup, audio-file loading, packaged pronunciation/file-type resources, guarded compact-time/date/math normalization, silence heuristics, and list formatting behavior.
-- **`../Packages/KeyVoxLinguistics/`**: linguistic provider contracts, native and portable analyzers, UTF-16 token/range models, feature availability, language normalization, analysis-health evaluation, and lazy health-based fallback routing.
+- **`../Packages/KeyVoxCore/`**: shared dictation pipeline, provider seams, dictation-language values/display names, the Whisper Base language catalog and service configuration, provider-specific VAD coordination, deterministic paragraph/list state and variant handling, dictionary store, post-processing order, model-artifact cleanup, audio-file loading, packaged file-type resources, guarded compact-time/date/math normalization, silence heuristics, and list formatting behavior.
+- **`../Packages/KeyVoxLinguistics/`**: `KeyVoxPronunciation` for the English lexicon and phonetic encoding, linguistic provider contracts, native and portable analyzers, UTF-16 token/range models, feature availability, language normalization, analysis-health evaluation, and lazy health-based fallback routing.
 - **`../Packages/KeyVoxModels/`**: shared Whisper Base artifact identity and streaming model-file checksum verification used by the app-owned installer.
 - **`../Packages/KeyVoxState/`**: shared observable-state boundary that preserves Combine behavior on Apple platforms.
 - **`../Packages/KeyVoxPromotions/`**: campaign manifest loading, eligibility, selection, persistence, and published campaign state.
@@ -1162,7 +1162,16 @@ Packages/
 │   │   ├── UnicodeWordTokenizer.swift
 │   │   ├── WordNetLexicalDatabase.swift
 │   │   └── WordNetLexicalRoleResolver.swift
-│   └── Tests/KeyVoxLinguisticsTests/
+│   ├── Sources/KeyVoxPronunciation/
+│   │   ├── DictionaryNumericTokens.swift
+│   │   ├── DictionaryTextNormalization.swift
+│   │   ├── KeyVoxPronunciationResources.swift
+│   │   ├── PhoneticEncoder.swift
+│   │   ├── PronunciationLexicon.swift
+│   │   ├── PronunciationLookup.swift
+│   │   └── Resources/Pronunciation/
+│   ├── Tests/KeyVoxLinguisticsTests/
+│   └── Tests/KeyVoxPronunciationTests/
 ├── KeyVoxModels/
 │   ├── Package.swift
 │   ├── Sources/KeyVoxModels/
@@ -2007,7 +2016,7 @@ Packages/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/FileTypes/`
   - Loads the packaged `mime-db.json` registry and protects recognized file extensions during sentence capitalization.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Support/KeyVoxCoreResources.swift`
-  - Centralizes access to packaged pronunciation and file-type data and the package string catalog through the default SwiftPM bundle, with a one-time host configuration seam.
+  - Centralizes access to packaged file-type data and the package string catalog through the default SwiftPM bundle, with a one-time host configuration seam.
 - `KeyVox iOS/Core/Transcription/DictationService.swift`
   - iOS-local transcription-service abstraction used by the runtime manager.
 - `KeyVox iOS/Core/Transcription/TranscriptionManager.swift`

@@ -1,34 +1,24 @@
 import Foundation
 
-struct PronunciationLookup: Sendable {
-    private let pronunciationsByWord: [String: String]
-
-    init(pronunciationsByWord: [String: String]) {
-        self.pronunciationsByWord = pronunciationsByWord
-    }
-
-    func pronunciation(for normalizedWord: String) -> String? {
-        pronunciationsByWord[normalizedWord]
-    }
-}
-
 public protocol PronunciationLexiconProviding: AnyObject {
     func pronunciation(for normalizedWord: String) -> String?
     func isCommonWord(_ normalizedWord: String) -> Bool
 }
 
-public final class PronunciationLexicon: PronunciationLexiconProviding {
-    public static let shared = PronunciationLexicon()
+public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable {
+    public static let shared = PronunciationLexicon(
+        pronunciationLookup: loadPronunciations(),
+        commonWords: loadCommonWords()
+    )
     /// Joins the phonemes inside each pronunciation in the lexicon resource.
-    nonisolated static let phonemeSeparator = "-"
+    public static let phonemeSeparator = "-"
 
-    nonisolated let pronunciationLookup: PronunciationLookup
-    private(set) var commonWords: Set<String> = []
+    public let pronunciationLookup: PronunciationLookup
+    private let commonWords: Set<String>
 
-    private init(bundle: Bundle = KeyVoxCoreResources.bundle) {
-        let pronunciationLookup = Self.loadPronunciations(from: bundle)
+    init(pronunciationLookup: PronunciationLookup, commonWords: Set<String>) {
         self.pronunciationLookup = pronunciationLookup
-        loadCommonWords(from: bundle)
+        self.commonWords = commonWords
     }
 
     // Keep teardown explicit to avoid synthesized deinit runtime issues in test host.
@@ -42,22 +32,10 @@ public final class PronunciationLexicon: PronunciationLexiconProviding {
         commonWords.contains(normalizedWord)
     }
 
-    private static func resourceURL(
-        named name: String,
-        extension ext: String,
-        in bundle: Bundle,
-        subdirectory: String
-    ) -> URL? {
-        bundle.url(forResource: name, withExtension: ext, subdirectory: subdirectory)
-            ?? bundle.url(forResource: name, withExtension: ext)
-    }
-
-    private static func loadPronunciations(from bundle: Bundle) -> PronunciationLookup {
-        guard let url = resourceURL(
+    private static func loadPronunciations() -> PronunciationLookup {
+        guard let url = KeyVoxPronunciationResources.url(
             named: "lexicon-v1",
-            extension: "tsv",
-            in: bundle,
-            subdirectory: "Pronunciation"
+            extension: "tsv"
         ) else {
             #if DEBUG
             print("[PronunciationLexicon] Missing lexicon-v1.tsv resource")
@@ -95,18 +73,15 @@ public final class PronunciationLexicon: PronunciationLexiconProviding {
         }
     }
 
-    private func loadCommonWords(from bundle: Bundle) {
-        guard let url = Self.resourceURL(
+    private static func loadCommonWords() -> Set<String> {
+        guard let url = KeyVoxPronunciationResources.url(
             named: "common-words-v1",
-            extension: "txt",
-            in: bundle,
-            subdirectory: "Pronunciation"
+            extension: "txt"
         ) else {
             #if DEBUG
             print("[PronunciationLexicon] Missing common-words-v1.txt resource")
             #endif
-            commonWords = []
-            return
+            return []
         }
 
         do {
@@ -122,12 +97,12 @@ public final class PronunciationLexicon: PronunciationLexiconProviding {
                 loadedWords.insert(normalized)
             }
 
-            commonWords = loadedWords
+            return loadedWords
         } catch {
             #if DEBUG
             print("[PronunciationLexicon] Failed to load common-words-v1.txt: \(error)")
             #endif
-            commonWords = []
+            return []
         }
     }
 }

@@ -29,7 +29,7 @@ Notable third-party items include:
 - Kanit font (`OFL-1.1`)
 
 Pronunciation data notices are in
-`Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/LICENSES.md`.
+`Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md`.
 
 ### Optional perceptron linguistic inference
 
@@ -584,10 +584,10 @@ Attribution: Based on Wiktionary content contributed by the Wiktionary community
 
 Attribution: Courtesy of the U.S. National Library of Medicine.
 
-Pronunciation-data notices for `KeyVoxCore` are bundled with the package resources:
+Pronunciation-data notices for `KeyVoxPronunciation` are bundled with the package resources:
 
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/LICENSES.md`
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/sources.lock.json`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 
 ## Bundled Font
 

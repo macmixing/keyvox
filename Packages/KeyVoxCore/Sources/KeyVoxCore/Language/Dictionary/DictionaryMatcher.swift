@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 import KeyVoxLinguistics
 
 public struct DictionaryMatchResult {

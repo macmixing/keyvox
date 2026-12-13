@@ -1,3 +1,4 @@
+import KeyVoxPronunciation
 extension DictionaryMatcher {
     // A known word that is not pronounced like the entry was said as itself.
     // Missing pronunciation data is intentionally permissive; compare only when both values exist.

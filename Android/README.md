@@ -33,6 +33,8 @@ record](Docs/PERFORMANCE.md) for repeated pipeline probes.
 
 The script follows actual ELF dependencies, copies unchanged SwiftPM resource
 bundles and their notices, and stages the result under `app/build/generated/engine`.
+`EngineSession` configures `KeyVoxLinguistics_KeyVoxPronunciation.resources` alongside
+the Core and analyzer bundles before dictionary matching starts.
 Repeat staging after engine/package changes or `gradlew clean`. Gradle fails if
 the staged engine is missing. Only arm64 is currently packaged. The generated
 native inventory records pre-packaging hashes; Android packaging can strip symbols.
@@ -186,8 +188,8 @@ family is Apache-2.0 with its runtime exception; Foundation's ICU/data and
 networking dependencies retain their separate permissive notices. Whisper and
 Silero are MIT. Swift Crypto 4.5.2 and its recorded bundled components retain
 Apache-2.0/BoringSSL/Fiat/XKCP notices; Swift ASN.1 1.7.2 is a resolved build
-dependency. NDK libc++ retains the LLVM/NDK notices. Core's existing lexicon,
-common-word and file-type data retain their individual licenses. The English
+dependency. NDK libc++ retains the LLVM/NDK notices. KeyVoxPronunciation's lexicon
+and common-word data and KeyVoxCore's file-type data retain their individual licenses. The English
 perceptron assets are MIT; WordNet 3.0 lexical indexes retain their separate
 commercially distributable notice and advertising restriction. See
 `../Tools/Licenses` and the packaged resource notices for exact provenance and

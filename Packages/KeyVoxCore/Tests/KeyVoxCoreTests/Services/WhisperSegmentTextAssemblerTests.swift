@@ -1,3 +1,4 @@
+import KeyVoxPronunciation
 import XCTest
 import KeyVoxLinguistics
 @testable import KeyVoxCore

@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 
 private enum SplitJoinScoringConstants {
     static let singleLetterTailLaneFirstTokenLength = 1
@@ -82,7 +83,7 @@ extension DictionaryMatcher {
         var requiresContextualShortTokenEvidence = false
         if containsShortToken {
             let hasNumericShortToken = window.contains {
-                DictionaryNumericMatching.isNumericToken($0.normalized)
+                DictionaryNumericTokens.isNumericToken($0.normalized)
             }
             let hasNumericShortTokenMatchEvidence = hasNumericShortToken
                 && hasNumericShortTokenEvidence(

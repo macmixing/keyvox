@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 import KeyVoxLinguistics
 
 struct WhisperSegmentTextAssembler: Sendable {
