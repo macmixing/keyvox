@@ -1,11 +1,11 @@
 # KeyVox Model Training
 
-This folder contains the source-of-truth training materials for local model adapters.
+This folder contains training materials for local model adapters and the [English dictation evaluation](specs/text-tagger/TEXT_TAGGER_SPEC.md).
 
 ## Tracked
 
 - `datasets/`
-  - JSONL training, validation, and held-out test data.
+  - JSONL adapter data and source manifests for dictation evaluation.
 - `prompts/`
   - Runtime and training prompts used by adapter runs.
 - `specs/`
@@ -16,6 +16,7 @@ This folder contains the source-of-truth training materials for local model adap
 ## Ignored
 
 - `artifacts/`
+  - `text-tagger/` holds local audio, panel decisions, references and provider outputs. Only source manifests and aggregate results are tracked.
   - Local adapter checkpoints, converted GGUF files, and training outputs.
   - `artifacts/current/` should only contain the promoted local artifact cache for the current adapter in each style.
   - Older promoted artifacts belong in `artifacts/archive/`; rejected experiments belong in `artifacts/rejected/` only when they are intentionally preserved for diagnosis.
