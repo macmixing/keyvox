@@ -143,6 +143,14 @@ enum KeyboardStyle {
     /// background is used.
     static let keyBackdropStandInColor = UIColor.systemBackground
 
+    /// What stands in for the keyboard backdrop where the app draws the keyboard's keys: its
+    /// pictures of the keyboard and its Clips drawer's tiles.
+    static let appBackdropStandInColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x23 / 255, green: 0x23 / 255, blue: 0x26 / 255, alpha: 1)
+            : UIColor(red: 0xE6 / 255, green: 0xE7 / 255, blue: 0xEC / 255, alpha: 1)
+    }
+
     /// A key's fill as it tints the keyboard backdrop behind it, as strongly as the theme sets for
     /// the appearance.
     static func keyTintColor(_ fill: UIColor) -> UIColor {

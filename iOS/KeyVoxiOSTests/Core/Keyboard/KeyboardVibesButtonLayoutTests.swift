@@ -23,7 +23,8 @@ struct KeyboardVibesButtonLayoutTests {
                 isVibesAvailable: true, isAutoParagraphsEnabled: false, isListFormattingEnabled: false,
                 isAutoCapitalizationEnabled: false, isAutoCorrectionEnabled: false,
                 isLeftHandedLayoutEnabled: false, toolbarLayout: layout, toolbarMode: .branded,
-                emojiPanel: .closed, showsEmojiKey: false, showsNextKeyboardKey: false,
+                emojiPanel: .closed, isClipsDrawerOpen: false, flipsKeysForClipsDrawer: false,
+                showsEmojiKey: false, showsNextKeyboardKey: false,
                 fieldKeys: .standard, isReturnKeyEnabled: true, hasCompletedOnboarding: true,
                 isTrackpadModeActive: false
             )

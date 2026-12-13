@@ -10,6 +10,7 @@ struct ScratchView: View {
     @EnvironmentObject private var lookStore: PageLookStore
     @EnvironmentObject private var store: ScratchStore
     @EnvironmentObject private var clipStore: ClipStore
+    @EnvironmentObject private var settingsStore: AppSettingsStore
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var keyboardObserver = KeyboardObserver()
     @State private var isLookPanelPresented = false
@@ -85,6 +86,8 @@ struct ScratchView: View {
                     ClipsDrawer(
                         clipStore: clipStore,
                         revealedClipID: revealedClipID,
+                        font: lookStore.font,
+                        keyboardTheme: settingsStore.keyboardTheme,
                         onNewClip: { openEditor(ClipEditorItem(clip: clipStore.draft(), isNew: true)) },
                         onOpen: { openEditor(ClipEditorItem(clip: $0, isNew: false)) }
                     )

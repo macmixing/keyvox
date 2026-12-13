@@ -101,6 +101,7 @@ iOS/
 │   │   ├── Lifecycle/
 │   │   ├── LiveActivity/
 │   │   ├── Onboarding/
+│   │   ├── Page/
 │   │   ├── PageStorage/
 │   │   ├── Presentation/
 │   │   ├── Promotions/
@@ -152,6 +153,7 @@ iOS/
 ├── KeyVox Keyboard/               keyboard extension
 │   ├── App/                       KeyboardViewController and its feature extensions
 │   ├── Core/                      keyboard state and rules
+│   │   ├── Clips/
 │   │   ├── Dictation/
 │   │   │   ├── DictationChange/
 │   │   │   └── Standalone/
@@ -165,6 +167,7 @@ iOS/
 │   │   ├── Theme/
 │   │   └── Transport/
 │   └── Views/                     UIKit keyboard views
+│       ├── Clips/
 │       ├── Components/
 │       └── Emoji/
 ├── KeyVox Transcription AU/       Transcription AU extension
@@ -231,11 +234,11 @@ Each area lists where its code lives and which types own it. File-level behavior
 ### Scratch and Clips
 
 - `../Packages/KeyVoxSync/`: the KeyVox database and its iCloud sync.
-- `../Packages/KeyVoxClips/`: the clip rules and the starred-clips snapshot format.
+- `../Packages/KeyVoxClips/`: clip rules shared by the app and keyboard.
 - `KeyVox iOS/App/PageStorage/`: `AppDatabase` (the app's one handle on the database), `ScratchStore`, `ClipStore`, `TypingPauseSave`, which saves their typing once it pauses, and `ClipsKeyboardHandoff`, which writes the starred-clips snapshot for the keyboard.
-- `KeyVox iOS/App/Clips/`: how a clip is drawn (`ClipColor.systemColor`, `ClipRowLook`).
+- `KeyVox iOS/App/Clips/` and `App/Page/`: what the app and keyboard share about drawing a clip (`ClipColor.systemColor`, `ClipRowLook`) and a page typeface (`PageFont`).
 - `KeyVox iOS/Views/Page/`: the shared full-screen page layer (presets, layout, editor, toolbar, look panel, drawer, and panel presentation).
-- `KeyVox iOS/Views/Scratch/` and `Views/Clips/`: the Scratch page, the Clips drawer, and the clip editor.
+- `KeyVox iOS/Views/Scratch/` and `Views/Clips/`: the Scratch page, the Clips drawer, which shows its clips with the keyboard's Clips drawer view (`ClipsDrawerGrid`), and the clip editor.
 
 ### Model Installation and Recovery
 
@@ -276,7 +279,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 ### Keyboard Extension
 
-- `KeyVox Keyboard/App/`: `KeyboardViewController` is the top-level owner, split by feature (presentation lifecycle, typing, typing language, swipe, split, emoji, emoji search, accent key, rescued dictation); `KeyboardContainingAppLauncher` opens the app.
+- `KeyVox Keyboard/App/`: `KeyboardViewController` is the top-level owner, split by feature (presentation lifecycle, typing, typing language, swipe, split, emoji, emoji search, Clips, accent key, rescued dictation); `KeyboardContainingAppLauncher` opens the app.
 - `Core/Dictation/`: `KeyboardDictationController` (recording requests), `DictationChange/` (changes to the latest untouched dictation), `Standalone/` (dictation recorded in the keyboard and transcribed by the Transcription AU extension), and the rescued-dictation store.
 - `Core/Transport/`: `KeyboardIPCManager` (the App Group and Darwin client), `KeyboardTTSController`, and transport display state.
 - `Core/Input/`: text insertion (`KeyboardTextInputController`), shift state, held keys, delete repeat, word deletion, the cursor trackpad, the space-bar language slide, and the split gesture.
@@ -291,10 +294,11 @@ Each area lists where its code lives and which types own it. File-level behavior
 - `../Packages/KeyVoxPredictiveKeyboard/`: `PredictiveTypingSession`, `PredictionComputer`, the typing languages and letter layouts, correction, suggestions, swipe decoding (`Swipe/`), personal vocabulary, typing memory, held-key characters, smart quotes, and web endings.
 - `KeyVox Keyboard/Core/Prediction/`: `KeyboardPredictionCoordinator` and `KeyboardPredictionEngine` run the package on the keyboard's threads; typing language, typing traits, personal vocabulary, and typing memory adapters.
 
-### Keyboard Emoji
+### Keyboard Emoji and Clips
 
 - `../Packages/KeyVoxEmoji/`: the catalog, search, Frequently Used ranking, and two-person tones.
 - `KeyVox Keyboard/Core/Emoji/` and `Views/Emoji/`: indexes, persistence, panel state, geometry, the shared emoji renderer, and the emoji page, search, and pickers.
+- `KeyVox Keyboard/Core/Clips/` and `Views/Clips/`: `KeyboardStarredClipsStore`, the drawer's layout, and the Clips drawer views, which the app's Clips drawer shows its clips with too.
 
 ### Keyboard Themes
 
