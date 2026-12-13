@@ -475,6 +475,7 @@ These remain integration/manual-test territory by design.
   `Tools/Pronunciation/build_lexicon.sh`
 - Source/checksum lock:
   `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
+- The [English tagger build](../../Tools/Pronunciation/TextTagger/README.md) has separate sources and outputs outside the package.
 - Source/license verification:
   `Tools/Pronunciation/verify_licenses.sh`
 - Quality gates:

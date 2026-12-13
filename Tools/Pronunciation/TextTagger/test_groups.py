@@ -1,0 +1,89 @@
+"""Exercise actual joins, rule transfer and the data boundaries around them."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from corpus import contains_code
+from evaluation import coverage
+from groups import LIMIT, groups
+from leakage import ReferenceIndex
+from lexicon import dictionary
+from phones import learn, normalized, supported
+from phrases import frequent, runs
+from verify import verify_table
+
+
+class GroupTests(unittest.TestCase):
+    def test_variants_resegment_without_losing_case_or_contractions(self):
+        with patch("lexicon.excluded", return_value=False):
+            raw = dictionary(["a'b K AE1", "a'b(2) T AO0 P # alternate", "c T", "d AA1 P",
+                              "e T AA0", "f P"])
+        lex = {k: normalized(v) for k, v in raw.items()}
+        result = groups({"A'b": 4, "c d": 5, "E f": 6}, lex, {})
+        self.assertEqual(result["A'b"], ["E f", "c d"])
+        self.assertEqual(result["c d"], ["E f", "A'b"])
+        self.assertEqual(result["E f"], ["c d", "A'b"])
+
+    def test_initialism_needs_dictionary_evidence_even_in_a_phrase(self):
+        self.assertFalse(supported(["Ab", "CD"], {"cd"}))
+        self.assertTrue(supported(["Ab", "CD"], {"ab"}))
+
+    def test_only_observed_direction_transfers_to_a_new_phone_pair(self):
+        lex = {"a": [("P", "IY")], "b": [("B", "IY")], "c": [("K", "AE")],
+               "d": [("G", "AE")], "e": [("G", "EH")]}
+        learned = learn([{"heard": ["a"], "intended": ["b"]}], lex)
+        self.assertEqual(groups({"c": 3, "d": 4, "e": 5}, lex, learned), {"c": ["d"]})
+
+    def test_contraction_evidence_does_not_allow_general_deletion(self):
+        lex = {"a": [("T", "AH")], "b": [("S",)], "c'd": [("T", "S")],
+               "e": [("T", "S")]}
+        rules = learn([{"heard": ["a", "b"], "intended": ["c'd"]}], lex)
+        self.assertEqual(groups({"a b": 5, "c'd": 4, "e": 6}, lex, rules)["a b"], ["c'd"])
+
+    def test_exact_match_survives_cap_and_multiple_variants(self):
+        spans = {chr(97 + i): i + 1 for i in range(LIMIT + 3)}
+        lex = {s: [("T", "IY", "S")] for s in spans}
+        lex["a"] = [("T", "IY"), ("T", "IY", "S")]
+        lex["b"] = [("T", "IY")]
+        targets = groups(spans, lex, {"add-sibilant-final-vowel": 1})["b"]
+        self.assertEqual(targets, ["a", *list(reversed(spans))[:LIMIT - 1]])
+
+    def test_edge_apostrophes_belong_only_to_registered_unquoted_forms(self):
+        with patch("lexicon.excluded", return_value=False):
+            lex = dictionary(["a AH0", "'b B", "c' K", "b B", "c K"])
+        self.assertEqual(list(runs("a ’b c’", lex)), [("a", "'b", "c'")])
+        self.assertEqual(list(runs("a 'b c' a", lex)), [("a",), ("b", "c"), ("a",)])
+
+    def test_unfenced_statement_before_whitespace_collapse(self):
+        self.assertTrue(contains_code("A b.\nf (42)\nC d."))
+        self.assertFalse(contains_code("A b (42) c."))
+
+    def test_floor_punctuation_and_unknown_tokens_break_runs(self):
+        seq = list(runs("A’b c d, A'b c d 1 A'b c e", {"a'b", "c", "d", "e"}))
+        spans = dict(frequent(seq, floor=2))
+        self.assertEqual(spans["A'b", "c", "d"], 2)
+        self.assertNotIn(("d", "A'b"), spans)
+        self.assertNotIn(("c", "e"), spans)
+
+    def test_overlap_away_from_edges_and_short_references(self):
+        ref = tuple("abcdefghijkl")
+        blocked = ReferenceIndex([" ".join(ref), " ".join(ref[:4])])
+        self.assertTrue(blocked.overlaps(("z", *ref[3:11], "z")))
+        self.assertTrue(blocked.overlaps(("z", *ref[:4], "z")))
+        self.assertFalse(blocked.overlaps(ref[3:10]))
+
+    def test_complete_sequence_and_missing_keys_in_denominator(self):
+        rows = [dict(id=i, heard=[h], intended=["B", "c"], heard_count=1, intended_count=2)
+                for i, h in enumerate("abcd")]
+        report = coverage(rows, {"a": ["B"], "b": ["b c"], "c": ["B c"]})
+        self.assertEqual(list(report.values()), [{"hits": 1, "errors": 4, "clips": 4}])
+
+    def test_reject_modified_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            (path / "tagger_config.json").write_text(json.dumps({"sound_alike_sha256": {"en": "0" * 64}}))
+            (path / "sound-alike-groups-en.tsv").write_text("a\tb\n")
+            with self.assertRaises(ValueError):
+                verify_table(path)

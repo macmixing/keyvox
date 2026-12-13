@@ -62,6 +62,7 @@ require_pattern 'IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY' "$(dirname "$ATTR
 require_pattern 'The collective work is Copyright' "$(dirname "$ATTRIBUTION_FILE")/SCOWL-COPYRIGHT.txt"
 
 python3 "$SCRIPT_DIR/verify_artifacts.py" "$REPO_ROOT"
+python3 -B "$SCRIPT_DIR/TextTagger/verify.py"
 
 # Verify authoritative root notice index includes app-level shipped runtime obligations.
 require_pattern '^# Third-Party Notices' "$THIRD_PARTY_FILE"

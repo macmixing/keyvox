@@ -83,6 +83,10 @@ Trains/applies G2P on OOV words from a word list and emits KeyVox signature outp
 Tools/Pronunciation/train_g2p.sh --cmudict /path/to/cmudict.dict --word-list /path/to/words.txt --output /tmp/oov.tsv
 ```
 
+### [Pronunciation/TextTagger](Pronunciation/TextTagger/README.md)
+
+The independent English tagger build uses `train_g2p.sh --text-tagger` for full phoneme sequences and writes the table and hash to `Models/text-tagger/`.
+
 ### `Pronunciation/verify_licenses.sh`
 
 Verifies pronunciation source/license policy against:
@@ -90,6 +94,7 @@ Verifies pronunciation source/license policy against:
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md`
 - `THIRD_PARTY_NOTICES.md`
+- Separate tagger pins, license credits and table hash under `Pronunciation/TextTagger/` and `Models/text-tagger/`
 
 ### `Pronunciation/benchmarks/run_quality_gates.sh`
 

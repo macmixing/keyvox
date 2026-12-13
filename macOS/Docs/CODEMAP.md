@@ -966,6 +966,8 @@ KeyVox/
   - Maintainer DMG packaging script for manual-install distribution artifacts.
 - `Tools/Pronunciation/train_g2p.sh`
   - Build-time Phonetisaurus/OpenFst G2P generation for OOV pronunciation candidates used when regenerating package-owned pronunciation resources.
+- `Tools/Pronunciation/TextTagger/`
+  - Builds the English sound-alike table separately using the full-phone mode of `train_g2p.sh`.
 - `Tools/Pronunciation/verify_licenses.sh`
   - Enforces allowed-source and attribution policy before distribution.
 - `Tools/Pronunciation/benchmarks/run_quality_gates.sh`

@@ -1,4 +1,4 @@
-# English dictation baseline
+# English dictation baseline and sound-alike candidates
 
 Phase 1 measures both shipping Mac providers on 1,286 English dev recordings. The 215 test recordings have audio-checked references and provider captures for reference verification only. No test errors or scores enter this baseline.
 
@@ -147,6 +147,39 @@ For the length pairs below, each percentage uses the corresponding direction as 
 | 4 → 4 | 2 / 2 (3.4%) | 0 / 0 (0.0%) |
 | 5 → 2 | 1 / 1 (1.7%) | 0 / 0 (0.0%) |
 | 6 → 3 | 1 / 1 (1.7%) | 0 / 0 (0.0%) |
+
+## English sound-alike candidates
+
+The [build](../../../Tools/Pronunciation/TextTagger/README.md) has a separate [source lock](../../../Tools/Pronunciation/TextTagger/sources.lock.json) and [licenses](../../../Tools/Pronunciation/TextTagger/LICENSES.md). It leaves the keyboard and package resources unchanged. The [table](../../../Tools/Models/text-tagger/sound-alike-groups-en.tsv) and [configuration](../../../Tools/Models/text-tagger/tagger_config.json) are standalone assets. The configuration pins the SHA-256 of the UTF-8 TSV including its final newline. Schema 1 uses a cased heard sequence followed by one to eight cased alternatives, one sequence per tab-separated field, words separated by one space. The unchanged sequence is implicit.
+
+### Counts and exclusion
+
+Use the English Tatoeba cutoff snapshot and reviewed, non-deleted, non-synthetic English OASST2 ready messages after label exclusions. Every eligible OASST1 training ID was already in OASST2. No other text sources contribute. In particular, omitting Europarl avoids partial-reproduction and speaker/session issues, and omitting Global Voices excludes embedded third-party content.
+
+Reject code and markup before collapsing document whitespace, URL and table patterns, non-English documents, missing sentence endings and uniformly lower- or upper-case sentences. Apple Natural Language supplies document language and sentence boundaries. Join adjacent sentences within one document, at most eight per window and 5–180 words. Use Phase 1 words for leakage checks. For matching, canonicalize curly apostrophes and include dictionary-attested edge apostrophes outside paired quotes. Other punctuation and missing pronunciations break phrase runs. Apply the typing models’ English list patterns and all English HateCheck groups to words and windows. Deduplicate case-folded windows and exclude all 1,286 dev, 215 test and 30 keyboard regression references. Check short references as complete contiguous sequences. For longer references, compare minimum hashes of word 8-grams and check every remaining 8-gram against the reference index.
+
+The retained pool contains 1,720,928 Tatoeba and 13,344 OASST2 windows, 15,350,421 words total. Independent comparison of the word sequences found zero shared 8-grams or complete short references. The local `english/windows.jsonl` SHA-256 is `c5b3d14622793b74970c1a8bd25ba8d7c20898821e4a50a2ffb2f909715e26fa`.
+
+### Matching and dev split
+
+Keep all distinct CMUdict readings of eligible English spellings including contractions. Phonetisaurus supplies 226,214 additional SCOWL pronunciations, for 360,131 readings of 351,088 spellings. The build keeps stressed ARPAbet locally. Strip stress, merge AO with AA and concatenate variants in order across word boundaries. Require four occurrences per cased span. Extend only qualifying overlapping subspans. The top-frequency audit covered 50 word and 50 phrase rows. It exposed predicted word readings for unfamiliar initialisms. Require CMUdict evidence for all-caps tokens during rule fitting and candidate generation. This leaves 1,256,056 eligible spans.
+
+The complete Phase 1 `random/errors.json` includes all 667 sound confusions from `expanded/errors.json` and 383 additional errors. Sort recording IDs by SHA-256 of `1829/<id>`. This is the first nonnegative seed that divides the errors equally by whole recording with at most one error difference per direction. Fit on the first 525 errors (281 recordings), reserve the other 525 (294 recordings). Both providers stay together. The 215 test clips contribute only to text exclusion.
+
+Learn directed classes from the fitting half. Of those errors, 343 have eligible pronunciations on both sides. Exact matches require no rule. For remaining spans count each possible single edit class once per error. Permit adjacent vowel height or tenseness changes, voicing changes and elision or restoration by phone class, position and preceding class. Separate contraction reductions from general elisions. Require at least two surviving phones for a near match. Omit case-only changes and spans padded by a common outer word. Rank exact matches first, then learned support, target frequency and lexical order.
+
+### Held-out dev coverage
+
+Count a hit only when the serialized row for the heard span contains the complete intended sequence with its casing. Normalize internal apostrophes on both sides. All misses count, including missing keys and absent vocabulary. These figures measure available candidates before scoring. The table has 32,616 rows, 76,732 alternatives and 846,734 bytes. SHA-256 is `0b6e77b61b99bd971b6d911d6c94f0e62c4f47dccca13d4dc858879cfca5f7c0`.
+
+| Heard → intended | Hits / errors | Affected recordings | Coverage | Both spans eligible |
+| --- | ---: | ---: | ---: | ---: |
+| One → one | 55 / 271 | 173 | 20.30% | 144 |
+| One → many | 6 / 66 | 59 | 9.09% | 22 |
+| Many → one | 4 / 123 | 93 | 3.25% | 48 |
+| Many → many | 1 / 65 | 52 | 1.54% | 7 |
+
+Both spans cleared the count and vocabulary gates in only 221 of 525 errors. The remaining 304 errors could not produce a hit regardless of phone similarity. The held-out split was used only for reporting.
 
 ## Frozen membership
 
