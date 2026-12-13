@@ -76,6 +76,10 @@ nonisolated struct KeyboardToolbarLayout: Equatable, Sendable {
         space >= spaceCount / 2
     }
 
+    var microphoneIsOnRight: Bool {
+        startSpaces[.microphone].map(Self.isInRightHalf(space:)) ?? false
+    }
+
     func contains(_ button: KeyboardToolbarButton) -> Bool {
         startSpaces[button] != nil
     }

@@ -8,8 +8,7 @@ extension KeyboardClipsDrawerView.Content {
         let clips = snapshot.clips.map { clip in
             KeyboardClipsDrawerTileView.Model(
                 clipID: clip.id,
-                icon: .symbol(clip.shape.symbolName),
-                color: clip.color,
+                icon: .clip(ClipLook(shape: clip.shape, color: clip.color)),
                 name: nil,
                 text: clip.text
             )
@@ -17,7 +16,6 @@ extension KeyboardClipsDrawerView.Content {
         let scratch = KeyboardClipsDrawerTileView.Model(
             clipID: nil,
             icon: .asset("keyvox-scratch-mark"),
-            color: nil,
             name: KeyboardClipsCopy.scratch,
             text: snapshot.scratchText
         )

@@ -20,6 +20,7 @@ struct ClipsDrawerGrid: UIViewRepresentable {
     let unstarredClips: [Clip]
     let font: PageFont
     let keyboardTheme: KeyboardThemeID
+    let toolbarLayout: KeyboardToolbarLayout
     /// The clip the drawer scrolls to when it opens.
     let revealedClipID: UUID?
     /// The room between the drawer's sides and the clips.
@@ -47,6 +48,7 @@ struct ClipsDrawerGrid: UIViewRepresentable {
     }
 
     func updateUIView(_ view: KeyboardClipsDrawerView, context: Context) {
+        view.toolbarLayout = toolbarLayout
         view.horizontalInset = horizontalInset
         view.sectionSpacing = sectionSpacing
         view.overrideUserInterfaceStyle = context.environment.colorScheme == .dark ? .dark : .light
@@ -88,8 +90,7 @@ struct ClipsDrawerGrid: UIViewRepresentable {
     private static func tile(for clip: Clip, isStarred: Bool) -> KeyboardClipsDrawerTileView.Model {
         KeyboardClipsDrawerTileView.Model(
             clipID: clip.id,
-            icon: .symbol(clip.shape.symbolName),
-            color: clip.color,
+            icon: .clip(ClipLook(shape: clip.shape, color: clip.color)),
             name: nil,
             text: clip.text,
             isStarred: isStarred
