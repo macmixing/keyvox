@@ -62,11 +62,7 @@ final class TensorWeightFile {
         margin = half(1)
         guard cursor == data.count else { throw invalid }
         matrices = [projection] + layers.flatMap { $0.matrices } + [boundary, casing, sound]
-        #if canImport(Accelerate)
-        scratch = .allocate(capacity: matrices.map { $0.rows * $0.columns }.max()!)
-        #else
         scratch = .allocate(capacity: Int(KV_TILE_FLOATS))
-        #endif
     }
 
     deinit { scratch.deallocate() }

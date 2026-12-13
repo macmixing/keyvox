@@ -13,7 +13,17 @@ static float scale_at(const uint16_t *scales, int i) {
 void kv_unpack(const int8_t *weights, const uint16_t *scales, float *out, int rows, int width) {
     for (int i = 0; i < rows; ++i) {
         float scale = scale_at(scales, i);
-        for (int j = 0; j < width; ++j)
+        int j = 0;
+#if defined(__aarch64__)
+        for (; j + 8 <= width; j += 8) {
+            int16x8_t wide = vmovl_s8(vld1_s8(weights + j));
+            float32x4_t low = vcvtq_f32_s32(vmovl_s16(vget_low_s16(wide)));
+            float32x4_t high = vcvtq_f32_s32(vmovl_high_s16(wide));
+            vst1q_f32(out + j, vmulq_n_f32(low, scale));
+            vst1q_f32(out + j + 4, vmulq_n_f32(high, scale));
+        }
+#endif
+        for (; j < width; ++j)
             out[j] = (float)weights[j] * scale;
         weights += width;
         out += width;

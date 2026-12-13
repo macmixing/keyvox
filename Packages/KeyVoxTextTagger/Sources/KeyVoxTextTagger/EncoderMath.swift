@@ -20,9 +20,14 @@ struct EncoderMath {
         let scales = (raw + w.scales).assumingMemoryBound(to: UInt16.self)
         let n = Int32(w.rows), k = Int32(w.columns)
         #if canImport(Accelerate)
-        kv_unpack(matrix, scales, weights.scratch, n, k)
-        cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, Int32(count), n, k,
-                    1, x, k, weights.scratch, k, 0, y, n)
+        // Unpack whole rows into the same cache-sized workspace as the C backend.
+        let tile = (Int(KV_TILE_FLOATS) / w.columns) & ~7
+        for base in stride(from: 0, to: w.rows, by: tile) {
+            let rows = Int32(min(w.rows-base, tile))
+            kv_unpack(matrix+base*w.columns, scales+base, weights.scratch, rows, k)
+            cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, Int32(count), rows, k,
+                        1, x, k, weights.scratch, k, 0, y+base, n)
+        }
         #else
         kv_linear(x, matrix, scales, y, weights.scratch, Int32(count), n, k)
         #endif
