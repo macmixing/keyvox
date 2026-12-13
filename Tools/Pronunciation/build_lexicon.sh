@@ -3,7 +3,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-OUT_DIR="$REPO_ROOT/Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation"
+RESOURCE_PATH="$(<"$SCRIPT_DIR/resource-path.txt")"
+OUT_DIR="$REPO_ROOT/$RESOURCE_PATH"
 LOCK_FILE="$OUT_DIR/sources.lock.json"
 TMP_DIR="$(mktemp -d)"
 
@@ -133,7 +134,7 @@ cat "$TMP_DIR/cmudict-lexicon.tsv" "$TMP_DIR/oov-lexicon.tsv" \
     }
   ' \
   | LC_ALL=C sort -t$'\t' -k1,1 \
-  > "$OUT_DIR/lexicon-v1.tsv"
+  > "$TMP_DIR/lexicon-v1.tsv"
 
 echo "Building common-word guard list..."
 awk '
@@ -149,18 +150,19 @@ awk '
 
 COMMON_CANDIDATE_ROWS="$(wc -l < "$TMP_DIR/scowl-common-normalized.txt" | tr -d ' ')"
 if (( COMMON_CANDIDATE_ROWS <= COMMON_MAX_ROWS )); then
-  cp "$TMP_DIR/scowl-common-normalized.txt" "$OUT_DIR/common-words-v1.txt"
+  cp "$TMP_DIR/scowl-common-normalized.txt" "$TMP_DIR/common-words-v1.txt"
 else
   # Source list is alphabetical; taking a head slice biases toward early letters.
   # Sample evenly across the full normalized list to keep coverage deterministic.
   COMMON_STRIDE=$(( (COMMON_CANDIDATE_ROWS + COMMON_MAX_ROWS - 1) / COMMON_MAX_ROWS ))
   awk -v stride="$COMMON_STRIDE" '
     ((NR - 1) % stride) == 0 { print }
-  ' "$TMP_DIR/scowl-common-normalized.txt" > "$OUT_DIR/common-words-v1.txt"
+  ' "$TMP_DIR/scowl-common-normalized.txt" > "$TMP_DIR/common-words-v1.txt"
 fi
 
-LEXICON_ROWS="$(wc -l < "$OUT_DIR/lexicon-v1.tsv" | tr -d ' ')"
-COMMON_ROWS="$(wc -l < "$OUT_DIR/common-words-v1.txt" | tr -d ' ')"
+ENGLISH_EXCLUSIONS="$(python3 -B "$SCRIPT_DIR/filter_words.py" "$TMP_DIR")"
+LEXICON_ROWS="$(wc -l < "$TMP_DIR/lexicon-v1.tsv" | tr -d ' ')"
+COMMON_ROWS="$(wc -l < "$TMP_DIR/common-words-v1.txt" | tr -d ' ')"
 
 if (( LEXICON_ROWS < LEXICON_MIN_ROWS || LEXICON_ROWS > LEXICON_MAX_ROWS )); then
   echo "lexicon-v1.tsv row count ($LEXICON_ROWS) out of range [$LEXICON_MIN_ROWS, $LEXICON_MAX_ROWS]." >&2
@@ -172,6 +174,7 @@ if (( COMMON_ROWS < COMMON_MIN_ROWS || COMMON_ROWS > COMMON_MAX_ROWS )); then
   exit 1
 fi
 
+cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$OUT_DIR/"
 LEXICON_SHA="$(compute_sha "$OUT_DIR/lexicon-v1.tsv")"
 COMMON_SHA="$(compute_sha "$OUT_DIR/common-words-v1.txt")"
 GENERATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
@@ -201,6 +204,7 @@ cat > "$LOCK_FILE" <<EOF
       "sha256": "$SCOWL_SOURCE_SHA"
     }
   ],
+  "english_exclusions": $ENGLISH_EXCLUSIONS,
   "optional_regeneration_tools": [
     {
       "id": "phonetisaurus",
@@ -219,12 +223,12 @@ cat > "$LOCK_FILE" <<EOF
   ],
   "artifacts": [
     {
-      "path": "Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/lexicon-v1.tsv",
+      "path": "$RESOURCE_PATH/lexicon-v1.tsv",
       "rows": $LEXICON_ROWS,
       "sha256": "$LEXICON_SHA"
     },
     {
-      "path": "Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/common-words-v1.txt",
+      "path": "$RESOURCE_PATH/common-words-v1.txt",
       "rows": $COMMON_ROWS,
       "sha256": "$COMMON_SHA"
     }

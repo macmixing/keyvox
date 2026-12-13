@@ -2,13 +2,13 @@
 
 `KeyVoxCore` is the shared engine package behind KeyVox's local-first dictation pipeline.
 
-It holds the reusable transcription, dictionary, normalization, list-formatting, audio-processing, and pronunciation logic that can be wired into platform-specific hosts without moving product behavior into UI or app-lifecycle code.
+It holds the reusable transcription, dictionary, normalization, list-formatting, and audio-processing logic that can be wired into platform-specific hosts without moving product behavior into UI or app-lifecycle code.
 
 ## Why This Package Exists
 
 - Keeps the speech engine separate from app shell concerns such as windows, settings presentation, overlay rendering, and platform lifecycle.
 - Makes the core pipeline testable in isolation with deterministic unit coverage.
-- Centralizes packaged resources such as pronunciation data so shared behavior does not depend on app-target-only file layout.
+- Uses package-owned resources so shared behavior does not depend on app-target-only file layout.
 - Provides a stable package boundary for the engine code that KeyVox relies on across host environments.
 
 ## What Lives Here
@@ -21,8 +21,7 @@ It holds the reusable transcription, dictionary, normalization, list-formatting,
 - Custom dictionary persistence, indexing, correction, and hint-prompt generation.
 - Deterministic list detection and rendering.
 - Audio chunking, silence policy helpers, signal metrics, and capture post-processing.
-- Pronunciation lexicon access, phonetic encoding, and replacement scoring.
-- Shared packaged pronunciation resources loaded through `Bundle.module`.
+- Replacement scoring using the lexicon and phonetic encoder from `KeyVoxPronunciation`.
 
 ## What Does Not Live Here
 
@@ -62,8 +61,6 @@ That split is intentional. `KeyVoxCore` should stay focused on reusable engine b
   Small focused text-normalization passes used by the post-processing pipeline.
 - `Sources/KeyVoxCore/Audio/`
   Shared signal metrics, silence policy, capture classification, and frame post-processing helpers.
-- `Sources/KeyVoxCore/Resources/Pronunciation/`
-  Bundled lexicon data, common-word data, and source/license metadata.
 - `Sources/KeyVoxCore/Resources/Localizable.xcstrings`
   Translations of the dictionary messages, the `Auto Detect` language option, and the fallback microphone name, read through `KeyVoxCoreResources.bundle`.
 - `Tests/KeyVoxCoreTests/`
@@ -184,16 +181,9 @@ The audio utilities in this package are intentionally narrow and reusable:
 
 ## Pronunciation Resources
 
-`KeyVoxCore` packages pronunciation assets under:
-
-- `Sources/KeyVoxCore/Resources/Pronunciation/lexicon-v1.tsv`
-- `Sources/KeyVoxCore/Resources/Pronunciation/common-words-v1.txt`
-- `Sources/KeyVoxCore/Resources/Pronunciation/LICENSES.md`
-- `Sources/KeyVoxCore/Resources/Pronunciation/sources.lock.json`
-
-These resources are loaded through `Bundle.module`, which keeps resource access package-owned instead of depending on the host application's bundle layout.
-
-`PronunciationLexicon` and `KeyVoxCoreResourceText` provide the package-facing access points for these bundled assets.
+Core uses the [KeyVoxPronunciation product](../KeyVoxLinguistics/README.md#english-pronunciation)
+for English dictionary matching and Whisper continuation casing. The lexicon,
+common-word list, source records and licenses ship in that product’s bundle.
 
 ## Dependency
 
@@ -257,7 +247,7 @@ The package ships with focused unit coverage under `Tests/KeyVoxCoreTests/`, inc
 - dictionary matching and persistence
 - normalization regressions
 - list detection and rendering
-- pronunciation and scoring helpers
+- dictionary matching with bundled pronunciations and replacement scoring
 - Whisper chunking and request-state safety
 - audio post-processing and silence heuristics
 
@@ -271,7 +261,8 @@ swift test --package-path Packages/KeyVoxCore
 
 The package currently declares:
 
-- macOS 13+
+- macOS 13.3+
+- iOS 18.0+
 
 That platform declaration reflects the package manifest today. The package itself is structured as shared engine code and is intentionally kept separate from host-application UI concerns.
 

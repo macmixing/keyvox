@@ -12,14 +12,27 @@ restores that context on its processing queue, including dictionary indexing.
 Independent hosts can supply a `LinguisticAnalyzing` implementation; language and
 model selection belong to that implementation and its caller.
 
-## Current status
+## English pronunciation
+
+`KeyVoxPronunciation` is a separate library product. `PronunciationLexicon`
+loads the English signatures and common-word list. `PhoneticEncoder` uses the
+same token normalization and number spellings as Core’s dictionary matcher.
+Clients of the analyzer product alone do not bundle the pronunciation data.
+
+[Resources/Pronunciation](Sources/KeyVoxPronunciation/Resources/Pronunciation)
+contains `lexicon-v1.tsv`, `common-words-v1.txt`, both lockfiles and the
+[attributions and upstream notices](Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md).
+`KeyVoxPronunciationResources` exposes the attributions and source record.
+SwiftPM hosts use the module bundle automatically. Other hosts configure its
+bundle URL before the first lookup.
+
+## Analyzer status
 
 - Apple: FUNCTIONAL, with system analysis and Core regression coverage.
-- Non-Apple default analyzer: STUBBED. It returns no tokens and explicitly reports
-  no available features. A verified portable analyzer must be supplied before
-  claiming linguistic or complete Core processing parity. This temporary boundary
-  exposes the remaining build blockers; it is not a working NLP replacement.
-- No third-party model, corpus, lexicon or package is introduced. The implementation
+- Without NaturalLanguage, `UnicodeLinguisticAnalyzer` returns word tokens and
+  reports only word boundaries when requested. It provides no grammatical roles,
+  lemmas or named-entity classifications.
+- The analyzer does not depend on the pronunciation lexicon. Its implementation
   is original KeyVox code under the repository's MIT license.
 - Windows/Linux: the protocol and result types have no Apple types. They can use
   the same future portable provider or a platform provider without engine changes.

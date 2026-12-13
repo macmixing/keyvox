@@ -1,3 +1,4 @@
+import KeyVoxPronunciation
 import XCTest
 @testable import KeyVoxCore
 
@@ -12,7 +13,7 @@ final class DictionaryNumericMatchingTests: LinguisticAnalyzerTestCase {
 
     func testNumericTokenOutsideCacheUsesFormatterSpelling() {
         XCTAssertEqual(
-            DictionaryNumericMatching.tokenVariants(for: "1000"),
+            DictionaryNumericTokens.tokenVariants(for: "1000"),
             ["1000", "one thousand"]
         )
     }

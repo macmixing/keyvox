@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 
 private enum NumericEvaluationConstants {
     static let minimumNonNumericTokenSimilarity = 0.72
@@ -47,7 +48,7 @@ extension DictionaryMatcher {
                     }
                 } else {
                     let observedGroup = observedTokens[index..<numericGroupEnd].joined(separator: " ")
-                    guard DictionaryNumericMatching.tokenVariants(for: candidateNumericSource)
+                    guard DictionaryNumericTokens.tokenVariants(for: candidateNumericSource)
                         .contains(observedGroup) else {
                         return false
                     }
@@ -104,10 +105,10 @@ extension DictionaryMatcher {
 
         var replacesNumberWithWord = false
         for (index, (observed, candidate)) in zip(observedTokens, candidateTokens).enumerated()
-        where DictionaryNumericMatching.isNumberToken(observed) {
+        where DictionaryNumericTokens.isNumberToken(observed) {
             guard !numericTokenVariantsOverlap(observed, candidate) else { continue }
-            guard !DictionaryNumericMatching.isNumberToken(candidate) else { return false }
-            if DictionaryNumericMatching.isOrdinalNumericToken(sourceTokens[index]) {
+            guard !DictionaryNumericTokens.isNumberToken(candidate) else { return false }
+            if DictionaryNumericTokens.isOrdinalNumericToken(sourceTokens[index]) {
                 guard namesSameOrdinal(ordinalToken: sourceTokens[index], candidate: candidate) else { return false }
                 continue
             }
@@ -122,7 +123,7 @@ extension DictionaryMatcher {
     }
 
     private func namesSameOrdinal(ordinalToken: String, candidate: String) -> Bool {
-        guard let cardinal = DictionaryNumericMatching.tokenVariants(for: ordinalToken).last,
+        guard let cardinal = DictionaryNumericTokens.tokenVariants(for: ordinalToken).last,
               cardinal != ordinalToken,
               let cardinalPronunciation = lexicon.pronunciation(for: cardinal),
               let candidatePronunciation = lexicon.pronunciation(for: candidate) else {
@@ -157,8 +158,8 @@ extension DictionaryMatcher {
     }
 
     private func numericTokenVariantsOverlap(_ lhs: String, _ rhs: String) -> Bool {
-        let lhsVariants = Set(DictionaryNumericMatching.tokenVariants(for: lhs))
-        let rhsVariants = Set(DictionaryNumericMatching.tokenVariants(for: rhs))
+        let lhsVariants = Set(DictionaryNumericTokens.tokenVariants(for: lhs))
+        let rhsVariants = Set(DictionaryNumericTokens.tokenVariants(for: rhs))
         return !lhsVariants.isDisjoint(with: rhsVariants)
     }
 }

@@ -17,8 +17,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-LEXICON_FILE="$REPO_ROOT/Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/lexicon-v1.tsv"
-COMMON_FILE="$REPO_ROOT/Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/common-words-v1.txt"
+RESOURCE_DIR="$REPO_ROOT/$(<"$SCRIPT_DIR/../resource-path.txt")"
+LEXICON_FILE="$RESOURCE_DIR/lexicon-v1.tsv"
+COMMON_FILE="$RESOURCE_DIR/common-words-v1.txt"
 HIT_RATE_MIN="${HIT_RATE_MIN:-90}"
 
 if [[ ! -f "$LEXICON_FILE" || ! -f "$COMMON_FILE" ]]; then

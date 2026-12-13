@@ -4,7 +4,7 @@ public struct PhoneticEncoder {
     public init() {}
 
     public func signature(for normalizedToken: String, lexicon: PronunciationLexiconProviding) -> String {
-        let tokenVariants = DictionaryNumericMatching.tokenVariants(for: normalizedToken)
+        let tokenVariants = DictionaryNumericTokens.tokenVariants(for: normalizedToken)
         if let numericSpelling = tokenVariants.last,
            numericSpelling != normalizedToken {
             if let knownNumericSpelling = lexicon.pronunciation(for: numericSpelling) {
@@ -41,13 +41,13 @@ public struct PhoneticEncoder {
     }
 
     // Full-length scoring signature for comparisons that depend on a word's ending sounds.
-    func untruncatedScoringSignature(for normalizedToken: String, lexicon: PronunciationLexiconProviding) -> String {
+    public func untruncatedScoringSignature(for normalizedToken: String, lexicon: PronunciationLexiconProviding) -> String {
         fallbackSignature(for: signature(for: normalizedToken, lexicon: lexicon), maximumLength: nil)
     }
 
     // Consonant phonemes of a lexicon pronunciation, using the same vowel classification as the signatures.
     // A vowel symbol that carries a consonant sound, such as an r-colored vowel, contributes that consonant.
-    func consonantPhonemes(inPronunciation pronunciation: String) -> [String] {
+    public func consonantPhonemes(inPronunciation pronunciation: String) -> [String] {
         pronunciation.components(separatedBy: PronunciationLexicon.phonemeSeparator).flatMap { phoneme -> [String] in
             let characters = Array(phoneme.lowercased())
             guard let firstCharacter = characters.first else { return [] }

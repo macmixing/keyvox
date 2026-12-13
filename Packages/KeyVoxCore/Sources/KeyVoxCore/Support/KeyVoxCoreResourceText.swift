@@ -1,22 +1,6 @@
 import Foundation
 
 public enum KeyVoxCoreResourceText {
-    public static var pronunciationLicensesText: String? {
-        text(
-            fileName: "LICENSES",
-            fileExtension: "md",
-            subdirectory: "Pronunciation"
-        )
-    }
-
-    public static var pronunciationSourcesLockText: String? {
-        text(
-            fileName: "sources.lock",
-            fileExtension: "json",
-            subdirectory: "Pronunciation"
-        )
-    }
-
     public static func text(
         fileName: String,
         fileExtension: String,

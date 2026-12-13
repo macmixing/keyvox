@@ -47,12 +47,11 @@ Reconstruction reproduces the original 334,984-row lexicon byte for byte using
 the repository's deterministic signature encoder. Four subsequent KeyVox-owned
 pronunciation additions are identified by commit in `sources.lock.json`.
 
-The current common-word list reconstructs from the same pinned SCOWL export,
+The common-word list reconstructs from the same pinned SCOWL export,
 normalization, and evenly spaced sampling: 14,670 entries plus one later KeyVox
-curation entry. All 14,671 current entries occur in the pinned SCOWL vocabulary.
-The original generation lock became stale after these repository edits; current
-hashes, original hashes, and modification commits are now recorded separately.
-This audit does not alter either runtime data file.
+curation entry. All entries occur in the pinned SCOWL vocabulary.
+The pinned English exclusion list in `sources.lock.json` removes 98 lexicon
+rows and 6 common-word rows. The list itself is not bundled.
 
 Phonetisaurus (BSD-3-Clause) and OpenFst (Apache-2.0) are optional historical
 regeneration tools. They were not used for the reproduced artifacts and are not

@@ -4,7 +4,10 @@ import PackageDescription
 let package = Package(
     name: "KeyVoxLinguistics",
     platforms: [.macOS(.v13), .iOS(.v18)],
-    products: [.library(name: "KeyVoxLinguistics", targets: ["KeyVoxLinguistics"])],
+    products: [
+        .library(name: "KeyVoxLinguistics", targets: ["KeyVoxLinguistics"]),
+        .library(name: "KeyVoxPronunciation", targets: ["KeyVoxPronunciation"]),
+    ],
     targets: [
         .target(
             name: "KeyVoxLinguistics",
@@ -19,6 +22,12 @@ let package = Package(
                 .copy("Resources/punctuation_name_phrases.txt"),
             ]
         ),
+        .target(
+            name: "KeyVoxPronunciation",
+            dependencies: ["KeyVoxLinguistics"],
+            resources: [.copy("Resources/Pronunciation")]
+        ),
         .testTarget(name: "KeyVoxLinguisticsTests", dependencies: ["KeyVoxLinguistics"]),
+        .testTarget(name: "KeyVoxPronunciationTests", dependencies: ["KeyVoxPronunciation"]),
     ]
 )

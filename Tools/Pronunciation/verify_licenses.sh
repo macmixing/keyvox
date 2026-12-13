@@ -3,8 +3,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-LOCK_FILE="$REPO_ROOT/Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/sources.lock.json"
-ATTRIBUTION_FILE="$REPO_ROOT/Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/LICENSES.md"
+RESOURCE_DIR="$REPO_ROOT/$(<"$SCRIPT_DIR/resource-path.txt")"
+LOCK_FILE="$RESOURCE_DIR/sources.lock.json"
+ATTRIBUTION_FILE="$RESOURCE_DIR/LICENSES.md"
 THIRD_PARTY_FILE="$REPO_ROOT/THIRD_PARTY_NOTICES.md"
 
 if [[ ! -f "$LOCK_FILE" ]]; then

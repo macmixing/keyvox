@@ -1,5 +1,6 @@
 import Foundation
 import KeyVoxLinguistics
+import KeyVoxPronunciation
 
 extension DictionaryMatcher {
     private static let domainLabelTokenRegex: NSRegularExpression? = try? NSRegularExpression(

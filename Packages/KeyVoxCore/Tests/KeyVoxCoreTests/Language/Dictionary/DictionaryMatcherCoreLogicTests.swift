@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 import XCTest
 @testable import KeyVoxCore
 

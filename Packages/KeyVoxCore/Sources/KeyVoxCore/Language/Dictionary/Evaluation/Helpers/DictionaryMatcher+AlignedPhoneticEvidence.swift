@@ -1,3 +1,4 @@
+import KeyVoxPronunciation
 extension DictionaryMatcher {
     func hasRequiredAlignedTokenPhonetics(
         observedText: String,
@@ -37,7 +38,7 @@ extension DictionaryMatcher {
             if pronunciation(observedPronunciation, addsOneEndingSoundTo: candidatePronunciation) {
                 return true
             }
-            if DictionaryNumericMatching.isNumberToken(observed),
+            if DictionaryNumericTokens.isNumberToken(observed),
                pronunciation(candidatePronunciation, addsOneEndingSoundTo: observedPronunciation) {
                 return true
             }
