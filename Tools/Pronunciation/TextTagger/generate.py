@@ -1,26 +1,21 @@
-"""Build the English table, then measure the serialized result on reserved dev clips."""
+"""Build the English table and hash from the corpus and fitting rules."""
 import json
 from pathlib import Path
 import sys
 
-from evaluation import coverage, split
+from evaluation import split
 from groups import groups
 from pins import OUTPUT, WORK, digest
-from lexicon import dictionary
-from phones import learn, normalized, supported
-from phrases import inventory
+from pronunciations import load
+from rules import learn
 
 
 def generate(panel):
-    with (WORK / "lexicon.tsv").open() as source:
-        lexicon = {w: normalized(v) for w, v in dictionary(source).items()}
-    generated = set((WORK / "oov.txt").read_text().splitlines())
-    fit, held = split(panel)
+    lexicon, generated = load()
+    fit, _ = split(panel)
     rules = learn(fit, lexicon, generated)
-    counts = {s: n for s, n in inventory(WORK / "windows.jsonl", lexicon).items()
-              if supported(s.split(), generated)}
-    print(len(counts), "observed spans", rules, flush=True)
-    (WORK / "counts.json").write_text(json.dumps(counts))
+    counts = json.loads((WORK / "counts.json").read_text())
+    print(len(counts), "eligible spans,", len(rules), "rules", flush=True)
     table = groups(counts, lexicon, rules)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     path = OUTPUT / "sound-alike-groups-en.tsv"
@@ -34,7 +29,6 @@ def generate(panel):
     with path.open() as rows:
         saved = {head: targets for head, *targets in (line.rstrip().split("\t") for line in rows)}
     print(len(saved), "rows,", path.stat().st_size, "bytes,", digest(path))
-    print(coverage(held, saved))
     with (WORK / "audit.tsv").open("w") as audit:
         for many in (False, True):
             frequent = sorted((s for s in saved if (" " in s) == many), key=lambda s: -counts[s])

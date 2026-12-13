@@ -5,12 +5,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from audit import classify
 from corpus import contains_code
 from evaluation import coverage
-from groups import LIMIT, groups
+from groups import LIMIT, groups, retain
 from leakage import ReferenceIndex
 from lexicon import dictionary
-from phones import learn, normalized, supported
+from phones import normalized, supported
+from rules import learn
+from similarity import close
+from pronunciations import spell
 from phrases import frequent, runs
 from verify import verify_table
 
@@ -27,8 +31,27 @@ class GroupTests(unittest.TestCase):
         self.assertEqual(result["E f"], ["c d", "A'b"])
 
     def test_initialism_needs_dictionary_evidence_even_in_a_phrase(self):
-        self.assertFalse(supported(["Ab", "CD"], {"cd"}))
-        self.assertTrue(supported(["Ab", "CD"], {"ab"}))
+        self.assertFalse(supported(["Ab", "CD"], {"cd"}, {}))
+        self.assertTrue(supported(["Ab", "CD"], {"ab"}, {}))
+
+        letters = {"c": ("S", "IY1"), "d": ("D", "IY1")}
+        self.assertEqual(spell("CD", letters), {("S", "IY1", "D", "IY1")})
+        self.assertFalse(spell("Cd", letters))
+
+    def test_multiple_phone_reduction_transfers_across_changed_boundaries(self):
+        lex = {"a": [("T", "AH")], "b": [("S",)], "c": [("T", "Z")],
+               "d": [("K",)], "e": [("ER", "S")], "f": [("K", "Z")]}
+        rules = learn([{"heard": ["a", "b"], "intended": ["c"]}], lex)
+        self.assertEqual(groups({"d e": 5, "f": 3}, lex, rules), {"d e": ["f"]})
+
+    def test_separated_elisions_copy_the_whole_intervening_run(self):
+        lex = {"a": [("T", "V")], "b": [("M", "AE", "K", "D")],
+               "c": [("T", "M")], "d": [("AE", "K")],
+               "e": [("R", "F")], "f": [("N", "UW", "P", "L", "T")],
+               "g": [("R", "N", "UW")], "h": [("P", "L")], "i": [("P", "S")]}
+        rules = learn([{"heard": ["a", "b"], "intended": ["c", "d"]}], lex)
+        result = groups({"e f": 4, "g h": 4, "g i": 3}, lex, rules)
+        self.assertEqual(result, {"e f": ["g h"]})
 
     def test_only_observed_direction_transfers_to_a_new_phone_pair(self):
         lex = {"a": [("P", "IY")], "b": [("B", "IY")], "c": [("K", "AE")],
@@ -47,7 +70,8 @@ class GroupTests(unittest.TestCase):
         lex = {s: [("T", "IY", "S")] for s in spans}
         lex["a"] = [("T", "IY"), ("T", "IY", "S")]
         lex["b"] = [("T", "IY")]
-        targets = groups(spans, lex, {"add-sibilant-final-vowel": 1})["b"]
+        rules = learn([{"heard": ["b"], "intended": ["c"]}], lex)
+        targets = groups(spans, lex, rules)["b"]
         self.assertEqual(targets, ["a", *list(reversed(spans))[:LIMIT - 1]])
 
     def test_edge_apostrophes_belong_only_to_registered_unquoted_forms(self):
@@ -59,6 +83,16 @@ class GroupTests(unittest.TestCase):
     def test_unfenced_statement_before_whitespace_collapse(self):
         self.assertTrue(contains_code("A b.\nf (42)\nC d."))
         self.assertFalse(contains_code("A b (42) c."))
+
+    def test_frequent_near_match_survives_rare_exact_variants(self):
+        choices = {chr(97 + i): (0, 0) for i in range(LIMIT)}
+        counts = {s: 2 for s in choices}
+        choices["z"] = (60, -2)
+        counts["z"] = 256
+        selected = retain("x", choices, counts)
+        self.assertEqual(choices[selected[0]], (0, 0))
+        self.assertIn("z", selected)
+        self.assertEqual(len(selected), LIMIT)
 
     def test_floor_punctuation_and_unknown_tokens_break_runs(self):
         seq = list(runs("A’b c d, A'b c d 1 A'b c e", {"a'b", "c", "d", "e"}))
@@ -73,6 +107,12 @@ class GroupTests(unittest.TestCase):
         self.assertTrue(blocked.overlaps(("z", *ref[3:11], "z")))
         self.assertTrue(blocked.overlaps(("z", *ref[:4], "z")))
         self.assertFalse(blocked.overlaps(ref[3:10]))
+
+    def test_audit_can_reject_an_admissible_weak_phone_change(self):
+        left, right = ("AH", "T"), ("IH", "D")
+        self.assertTrue(close(left, right))
+        self.assertEqual(classify({left}, {right}), "outside")
+        self.assertEqual(classify({left}, set()), "unknown")
 
     def test_complete_sequence_and_missing_keys_in_denominator(self):
         rows = [dict(id=i, heard=[h], intended=["B", "c"], heard_count=1, intended_count=2)

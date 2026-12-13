@@ -6,7 +6,7 @@ import sys
 
 from inputs import WORD, key
 
-FLOOR = 4
+FLOOR = 2
 
 
 # Leave paired quotes outside the span, including around a dictionary contraction.
@@ -31,7 +31,7 @@ def runs(text, lexicon):
     run = []
     end = 0
     for start, stop, word in spans(text, lexicon):
-        allowed = key(word) in lexicon
+        allowed = word in lexicon or key(word) in lexicon
         if run and (not allowed or not text[end:start].isspace()):
             yield tuple(run)
             run.clear()
@@ -42,11 +42,12 @@ def runs(text, lexicon):
         yield tuple(run)
 
 
-def frequent(sequences, floor=FLOOR):
+def frequent(sequences, floor=FLOOR, phrase_floor=None):
     counts = Counter((word,) for seq in sequences for word in seq)
     width = 1
     while counts:
-        level = {span: n for span, n in counts.items() if n >= floor}
+        minimum = phrase_floor if phrase_floor and width > 2 else floor
+        level = {span: n for span, n in counts.items() if n >= minimum}
         if not level:
             return
         yield from level.items()
@@ -69,4 +70,4 @@ def frequent(sequences, floor=FLOOR):
 def inventory(path, lexicon):
     with path.open() as windows:
         sequences = [seq for line in windows for seq in runs(json.loads(line)["text"], lexicon)]
-    return {" ".join(span): n for span, n in frequent(sequences)}
+    return {" ".join(span): n for span, n in frequent(sequences, phrase_floor=4)}
