@@ -1,12 +1,12 @@
 # English dictation baseline
 
-Phase 1 measures both shipping Mac providers on 594 English dev recordings. The 215 test recordings have audio-checked references and provider captures for reference verification only. No test errors or scores enter this baseline.
+Phase 1 measures both shipping Mac providers on 1,286 English dev recordings. The 215 test recordings have audio-checked references and provider captures for reference verification only. No test errors or scores enter this baseline.
 
 ## Sources and rights
 
-[Source pins](../../datasets/text-tagger/sources.json) identify immutable revisions and SHA-256 digests. The [candidate manifest](../../datasets/text-tagger/clips.csv) identifies the source member, local split, panel batch, speaker key, YODAS2 interval in seconds and SHA-256 of each panel WAV. IDs refer to recordings, not transcript text. No audio, references, panel votes, model weights or individual provider outputs ship with this repository.
+[Source pins](../../datasets/text-tagger/sources.json) identify immutable revisions and SHA-256 digests. The [candidate manifest](../../datasets/text-tagger/clips.csv) identifies the source member, local split, selection, draw rank, panel batch, speaker key, YODAS2 interval in seconds and SHA-256 of each panel WAV. IDs refer to recordings, not transcript text. No audio, references, panel votes, model weights or individual provider outputs ship with this repository.
 
-- [ESPnet YODAS2](https://huggingface.co/datasets/espnet/yodas2/blob/1b8ee741784192802c676d3a168eb5f6bbda5059/README.md), Li et al. The card distinguishes [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) original recordings from the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) dataset. English `en000` audio only. Trimmed to continuous passages, without captions. Spoken introductions identify the presenter of the SVG annotation demo (Loredana), the hosts of Heal Talk Tuesdays and Organic Health Revelations, John of Marketing by John, and Parker of Animoplex. The keys group appearances by speaker and video, including intervals whose introduction falls outside the excerpt.
+- [ESPnet YODAS2](https://huggingface.co/datasets/espnet/yodas2/blob/1b8ee741784192802c676d3a168eb5f6bbda5059/README.md), Li et al. The card distinguishes [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) original recordings from the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) dataset. English `en000` audio only. Trimmed to continuous passages, without captions. For the original panel, spoken introductions identify the presenter of the SVG annotation demo (Loredana), the hosts of Heal Talk Tuesdays and Organic Health Revelations, John of Marketing by John, and Parker of Animoplex. The keys group appearances by speaker and video, including intervals whose introduction falls outside the excerpt.
 - [VoxPopuli](https://huggingface.co/datasets/facebook/voxpopuli/blob/42f01879c780b4a2e90ec0b4f616c2ece526e4f1/README.md), Wang et al. [Dataset files](https://github.com/facebookresearch/voxpopuli#license) are CC0 1.0. No upstream code or pretrained models used. © European Union – Source: European Parliament. The [Legal Notice](https://www.europarl.europa.eu/legal-notice/en) permits commercial reuse with attribution and requires a source link for excerpts. Use the [English validation and training shards](https://huggingface.co/datasets/facebook/voxpopuli/tree/42f01879c780b4a2e90ec0b4f616c2ece526e4f1/en) pinned in the manifest. The manifest retains the plenary session, date, speech time and speaker ID. Use the complete supplied segments.
 - [Google FLEURS](https://huggingface.co/datasets/google/fleurs/blob/70bb2e84b976b7e960aa89f1c648e09c59f894dd/README.md), Conneau et al., CC BY 4.0. The English US metadata publishes no speaker IDs. **Every FLEURS clip is dev-only**, regardless of upstream partition. Count clips and hours only. Cross-corpus identity for these anonymous readers cannot be established.
 
@@ -14,29 +14,47 @@ Phase 1 measures both shipping Mac providers on 594 English dev recordings. The 
 
 | Source | Dev clips | Dev speakers | Dev hours | Test clips | Test speakers | Test hours |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| YODAS2 | 9 | 3 | 0.066194 | 3 | 2 | 0.023167 |
-| VoxPopuli | 183 | 122 | 0.644324 | 212 | 23 | 0.632996 |
-| FLEURS | 402 | Not published | 1.245067 | 0 | Not published | 0.000000 |
-| Total | 594 | 125 identified | 1.955586 | 215 | 25 identified | 0.656163 |
+| YODAS2 | 128 | 20 | 0.870111 | 3 | 2 | 0.023167 |
+| VoxPopuli | 531 | 230 | 1.664294 | 212 | 23 | 0.632996 |
+| FLEURS | 627 | Not published | 1.811289 | 0 | Not published | 0.000000 |
+| Total | 1286 | 250 identified | 4.345694 | 215 | 25 identified | 0.656163 |
 
-Hours use decoded frame counts before VAD. No identified speaker, source recording or WAV digest crosses splits. Membership is frozen by the clip IDs below.
+Hours use decoded frame counts before VAD. No identified speaker, source recording or WAV digest crosses splits. The test cohort is unchanged. Membership is frozen by the IDs below.
 
-### Sampling and exclusions
+| Source | Random clips | Identified speakers | Hours | Words | Targeted clips | Identified speakers | Hours | Words |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| YODAS2 | 119 | 17 | 0.803917 | 6712 | 9 | 3 | 0.066194 | 539 |
+| VoxPopuli | 352 | 164 | 1.035153 | 9735 | 179 | 118 | 0.629141 | 5867 |
+| FLEURS | 272 | Not published | 0.718467 | 5567 | 355 | Not published | 1.092822 | 8613 |
+| Total | 743 | 181 | 2.557536 | 22014 | 543 | 121 | 1.788158 | 15019 |
 
-The plan leaves the minimum sample size open. This run targets at least 24 verified errors for each fix and each sound-alike direction per provider. The expanded dev sample deliberately favors difficult word sequences and pauses. Its shares describe this sample. They cannot estimate how often these errors occur in everyday dictation. Different readers may read the same FLEURS prompt.
+### Random selection for rates
+
+Use only manifest rows marked `random` that passed the reference gate. The draw for each source uses no recognition errors or screening scores. Sort eligible entries by SHA-256 of the UTF-8 string `c8eafd55/<source>/<origin>/<start>`, using the prior baseline commit as seed. Use the manifest’s decimal seconds for YODAS2 and an empty start field otherwise. Take the first N entries. The one-based rank covers every draw, including rejected candidates. [Replay the draw](../../../Tools/KeyVoxEvalRunner/panel/sampling.py) from the source pins.
+
+- FLEURS drew 360 of 3,603 readings of 4–26 seconds across all upstream partitions. Different readers can read the same prompt.
+- VoxPopuli drew 500 of 8,653 gold training segments of 5–24 seconds with a positive speaker ID and nonempty prompt, excluding every reserved speaker.
+- YODAS2 drew 510 of 612 nonoverlapping intervals. Screen spoken introductions only, never captions. From the original introduction pool, 23 of 27 additional possible presenters had a usable spoken credit. A further 153 introductions in English shards 7–9 supplied 14 credits, of which 11 recordings lasted at most 25 minutes. The new speaker keys link every passage to its credited presenter. These 34 presenters are distinct from the five original presenters. Use 100 ms frames, cutting between the quietest adjacent pair from 20.2 to 30 seconds after each start. Retain a final 20.2–30 second remainder. The initial draw took 360 of 431 intervals. Applying the same hash cutoff to the additional 181 intervals yielded 150 more. The selected intervals are the first 510 in the combined ranking.
+
+Some clips already had panel evidence. The random draw independently selected 58 earlier FLEURS and five earlier VoxPopuli candidates, including 47 and four accepted clips respectively. Keep these in the random sample exactly once. They retain their original panel batches. Excluding them would preferentially discard difficult clips. All other prior dev candidates retain `targeted` selection. Held-out candidates use `heldout` without a draw rank.
+
+### Targeted selection for shapes and test reservation
 
 - YODAS2 started with 362 introductions screened for speaker evidence and 37 possible intervals. Preliminary listening excluded 21 for continuity and nine for unresolved wording or segmentation. The seven original candidates and 38 additional non-overlapping passages come from the same five identified presenters. Each interval lasts 20–60 seconds.
 - VoxPopuli validation supplied 1,753 rows, including 224 without usable speaker IDs. The original draw took one gold segment per identified speaker, 7–22 seconds, preferring multiple periods then duration closest to 13 seconds. Sorting by SHA-256 of speaker ID and reserving every third speaker assigned 47 speakers to dev and 23 to test. Expansion kept those assignments, added gold segments from the validation speakers and used additional identified speakers from training shards only for dev. The 361 additional test segments came from the reserved speakers before any output checks. Six had empty upstream prompts and required transcription from audio alone.
 - FLEURS started with the first 16 distinct upstream dev prompt IDs with 7–15 second readings. The expanded pool uses 4–26 second readings from all three upstream partitions. All stay in local dev.
 - For additional dev readings and speeches, screen provisional alignments to source transcripts for word-count changes, similar spelling or pronunciation and possible false splits. The screen used the shipping engines. For extra VoxPopuli training shards it used Parakeet first, followed by both providers for panel candidates. Later draws used Astra's first transcript as a candidate for independent audio verification after excluding 247 preliminary unresolved clips (128 FLEURS and 119 VoxPopuli). Only recordings submitted to both listeners enter the table.
 
-| Source and split | Candidates | Continuity | Unresolved | Disagreement | Text | Accepted |
+| Source and selection | Candidates | Continuity | Unresolved | Disagreement | Text | Accepted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| YODAS2 dev | 28 | 10 | 4 | 5 | 0 | 9 |
+| YODAS2 random | 510 | 218 | 120 | 49 | 4 | 119 |
+| YODAS2 targeted | 28 | 10 | 4 | 5 | 0 | 9 |
 | YODAS2 test | 17 | 7 | 1 | 5 | 1 | 3 |
-| VoxPopuli dev | 293 | 0 | 91 | 15 | 4 | 183 |
+| VoxPopuli random | 500 | 0 | 137 | 4 | 7 | 352 |
+| VoxPopuli targeted | 288 | 0 | 91 | 14 | 4 | 179 |
 | VoxPopuli test | 384 | 0 | 127 | 43 | 2 | 212 |
-| FLEURS dev | 573 | 0 | 72 | 75 | 24 | 402 |
+| FLEURS random | 360 | 0 | 72 | 11 | 5 | 272 |
+| FLEURS targeted | 515 | 0 | 67 | 69 | 24 | 355 |
 
 Exclusions are mutually exclusive in table order. Continuity covers music, cuts or multiple speakers on YODAS2. Unresolved covers uncertain words or segmentation. Disagreement means different normalized word sequences. Text means the reference lacked unanimous text approval.
 
@@ -44,19 +62,19 @@ Exclusions are mutually exclusive in table order. Continuity covers music, cuts 
 
 Two separate listening sessions check words and segmentation in context and replay sound-alikes. They transcribe YODAS2 from scratch and check available candidates for the other recordings. Require both to resolve all words and agree after case folding and apostrophe normalization. Three separate text sessions compare the first listener’s rendering with both raw transcripts. Require three affirmative votes, allowing harmless style variation outside the target fixes. Text votes cannot resolve uncertain speech.
 
-GPT-6.3 Astra supplied the first listen and first text vote. Claude supplied a text vote only. Gemini 4 Neon supplied the second listen or second text vote for the batches below. When Gemini reached its quota, fresh Astra sessions took over the remaining checks and revised judgments without access to other votes. Those checks have less model diversity. The same agreement rules apply throughout.
+GPT-6.3 Astra supplied the first listen and first text vote. Claude supplied a text vote only. Gemini 4 Neon supplied the second listen or second text vote for the batches below. When Gemini reached its quota, fresh Astra sessions took over the remaining checks and revised judgments without access to other votes. All new random batches use two separate Astra sessions for listening and for the first two text votes. Those checks have less model diversity. The same agreement rules apply throughout.
 
 | Stage | Batches with Gemini | Batches with a second Astra session |
 | --- | --- | --- |
-| Listening | base, long, dev01–dev10, held0–held3, moreheld0–moreheld3 | dev11–dev14, moreheld4–moreheld5 |
-| Reference text | base, long, dev01–dev08, held0–held3, moreheld0–moreheld1 | dev09–dev14, moreheld2–moreheld5 |
-| Dev errors | base, long | dev01–dev14 |
+| Listening | base, long, dev01–dev10, held0–held3, moreheld0–moreheld3 | dev11–dev14, moreheld4–moreheld5, randF, randV, randY, randY2 |
+| Reference text | base, long, dev01–dev08, held0–held3, moreheld0–moreheld1 | dev09–dev14, moreheld2–moreheld5, randF, randV, randY, randY2 |
+| Dev errors | base, long | dev01–dev14, randF, randV, randY, randY2 |
 
 ## Measurement
 
 The [Mac CLI](../../../Tools/KeyVoxEvalRunner/README.md) decodes the same WAV for both shipping services. Whisper Base loaded its Core ML encoder. Parakeet used the catalog's Core ML v3 EncoderInt4, decoder, preprocessor and JointDecisionv3. The runner preserves paragraphs, inline output, raw UTF-16 seam offsets and language metadata. It processes paragraph output with the Mac health-routed analyzer, no personal dictionary or hints, multiline lists and no Caps Lock.
 
-[Mac onboarding](../../../macOS/Views/Onboarding/OnboardingView.swift) stores the selected dictation language. The [service registry](../../../macOS/App/AppServiceRegistry.swift) calls `updateLanguage` with that setting. The runner now uses the same setter with English (`en`). On the original 31 dev clips, automatic detection returned 24 English and seven other language codes. Selecting English returned 31 English codes. On the full dev set Whisper returned English on all 594 clips and Parakeet supplied no language code.
+[Mac onboarding](../../../macOS/Views/Onboarding/OnboardingView.swift) stores the selected dictation language. The [service registry](../../../macOS/App/AppServiceRegistry.swift) calls `updateLanguage` with that setting. The runner now uses the same setter with English (`en`). On the original 31 dev clips, automatic detection returned 24 English and seven other language codes. Selecting English returned 31 English codes. On the full dev set Whisper returned English on all 1,286 clips and Parakeet supplied no language code.
 
 Unchanged words and boundaries are keep decisions. The unchanged sound-alike span is the original sequence. Neither contributes an error. The unit is one verified error in today's processed text. Match Unicode letters and digits with internal apostrophes, ignoring case for alignment. Minimize word edits, preferring more exact matches on ties. The three panelists independently judge the resulting candidates in context. Count only unanimous positives. This conservative count omits disputed labels and errors without a usable alignment.
 
@@ -66,97 +84,168 @@ Unchanged words and boundaries are keep decisions. The unchanged sound-alike spa
 
 ## English dev results
 
-Of 2,716 proposed events, 1,439 received three matching positive judgments, 671 split the panel and 606 received none. The verified errors affected 463 distinct clips. A clip can contribute to multiple rows. Each batch carries a SHA-256 digest of the evidence. Replaying the saved ballots against the rebuilt sources and original captures reproduced every counted span. On a second pass over the same recordings, Whisper changed the case of one word on each of 2 clips. Parakeet reproduced all 594 outputs exactly. The tables use the first English-selected captures throughout.
+Across both dev groups, 4,670 proposals yielded 2,352 unanimous errors on 796 distinct clips. The panel split on 1,160 proposals and rejected 1,158 unanimously. Each batch carries a SHA-256 digest of its evidence. Replaying saved ballots against rebuilt sources and original captures reproduced every counted span. On the original 594 dev clips a second pass changed Whisper casing on two clips. Parakeet reproduced all 594 outputs. All tables use the first English-selected captures.
 
-Each cell gives **errors / affected utterances**. Percentages use the provider's total for that fix unless otherwise specified.
+### Calibration rates from random clips only
+
+Use these frequencies for synthetic errors. Each cell reports **errors / affected clips · errors per 1,000 reference words · percentage of clips affected**. The denominators include all 743 accepted random clips and 22,014 reference words, including clips with no errors. One phrase substitution counts once. A clip can contribute to multiple fixes.
+
+| Random dev | Whisper Base | Parakeet v3 |
+| --- | ---: | ---: |
+| False sentence split | 76 / 66 · 3.45 ± 0.87 · 8.88% ± 2.12 pp | 44 / 36 · 2.00 ± 0.66 · 4.85% ± 1.51 pp |
+| Wrong case | 276 / 166 · 12.54 ± 2.19 · 22.34% ± 3.33 pp | 214 / 138 · 9.72 ± 1.75 · 18.57% ± 2.92 pp |
+| Sound-alike | 266 / 193 · 12.08 ± 2.04 · 25.98% ± 3.40 pp | 186 / 136 · 8.45 ± 1.97 · 18.30% ± 3.05 pp |
+
+The precision goal is a 95% margin within five percentage points (pp) for each provider and fix on the pooled affected-clip rate. The ± values are approximate 95% margins, holding each source’s share of the corresponding denominator fixed. Within each source, group by identified speaker or by recording for anonymous FLEURS. For each group, subtract the source rate times its denominator from its error or affected-clip count. Sum squared residuals within each source, multiply by the group count divided by one less than that count, then sum across sources. Multiply the square root by 1.96 and divide by the pooled denominator before scaling. These margins apply to the pooled rates. The estimates describe this mix of verified English recordings. They cannot account for unidentified repeat readers, reference exclusions or differences from everyday dictation.
+
+### Error shapes from targeted clips only
+
+The 543 targeted clips favor difficult word sequences and pauses. Use their conditional shares for shapes only. Each cell gives **errors / affected utterances**. Percentages use the provider’s total for that fix unless otherwise specified. Both providers have at least 24 verified errors per fix and per sound-alike direction.
 
 | Fix | Whisper Base | Parakeet v3 |
 | --- | ---: | ---: |
-| False sentence split | 127 / 104 | 102 / 83 |
-| Wrong case | 302 / 177 | 241 / 166 |
-| Sound-alike | 396 / 289 | 271 / 214 |
+| False sentence split | 113 / 96 | 90 / 76 |
+| Wrong case | 277 / 161 | 212 / 147 |
+| Sound-alike | 356 / 261 | 242 / 193 |
 
 | Split breakdown | Whisper Base | Parakeet v3 |
 | --- | ---: | ---: |
-| At paragraph seam | 63 / 51 (49.6%) | 72 / 62 (70.6%) |
-| In chunk | 64 / 59 (50.4%) | 30 / 26 (29.4%) |
-| Remove | 56 / 49 (44.1%) | 61 / 55 (59.8%) |
-| Replace with comma | 71 / 64 (55.9%) | 41 / 36 (40.2%) |
+| At paragraph seam | 54 / 45 (47.8%) | 64 / 56 (71.1%) |
+| In chunk | 59 / 55 (52.2%) | 26 / 23 (28.9%) |
+| Remove | 47 / 42 (41.6%) | 52 / 49 (57.8%) |
+| Replace with comma | 66 / 60 (58.4%) | 38 / 34 (42.2%) |
 
-Whisper recorded 75 raw paragraph seams on 60 clips. Parakeet recorded 84 on 71 clips. Location and action describe the same errors. The remove-to-comma counts were 56 to 71 for Whisper and 61 to 41 for Parakeet.
+Whisper recorded 66 raw paragraph seams on 54 targeted clips. Parakeet recorded 76 on 65. Location and repair describe the same split errors.
 
 | Intended case | Whisper Base | Parakeet v3 |
 | --- | ---: | ---: |
-| Lowercase | 172 / 118 (57.0%) | 177 / 131 (73.4%) |
-| Capitalized | 129 / 70 (42.7%) | 64 / 42 (26.6%) |
-| All caps | 1 / 1 (0.3%) | 0 / 0 (0.0%) |
+| Lowercase | 155 / 107 (56.0%) | 154 / 118 (72.6%) |
+| Capitalized | 121 / 65 (43.7%) | 58 / 36 (27.4%) |
+| All caps | 1 / 1 (0.4%) | 0 / 0 (0.0%) |
 
 | Heard → intended words | Whisper Base | Parakeet v3 |
 | --- | ---: | ---: |
-| One → one | 182 / 139 (46.0%) | 134 / 114 (49.4%) |
-| One → many | 67 / 66 (16.9%) | 44 / 43 (16.2%) |
-| Many → one | 80 / 75 (20.2%) | 59 / 57 (21.8%) |
-| Many → many | 67 / 64 (16.9%) | 34 / 34 (12.5%) |
+| One → one | 165 / 127 (46.3%) | 118 / 101 (48.8%) |
+| One → many | 62 / 61 (17.4%) | 42 / 41 (17.4%) |
+| Many → one | 70 / 66 (19.7%) | 50 / 50 (20.7%) |
+| Many → many | 59 / 56 (16.6%) | 32 / 32 (13.2%) |
 
-For the length pairs below, each percentage uses the corresponding direction as denominator. The local `errors.json` retains the complete aligned spans.
+For the length pairs below, each percentage uses the corresponding direction as denominator. The local `errors.json` retains the complete aligned spans and selection.
 
 | Phrase lengths | Whisper Base | Parakeet v3 |
 | --- | ---: | ---: |
-| 1 → 2 | 64 / 63 (95.5%) | 42 / 41 (95.5%) |
-| 1 → 3 | 3 / 3 (4.5%) | 2 / 2 (4.5%) |
-| 2 → 1 | 73 / 69 (91.2%) | 58 / 57 (98.3%) |
-| 2 → 2 | 36 / 34 (53.7%) | 23 / 23 (67.6%) |
-| 2 → 3 | 10 / 10 (14.9%) | 3 / 3 (8.8%) |
-| 2 → 4 | 1 / 1 (1.5%) | 0 / 0 (0.0%) |
-| 3 → 1 | 7 / 7 (8.8%) | 1 / 1 (1.7%) |
-| 3 → 2 | 11 / 11 (16.4%) | 6 / 6 (17.6%) |
-| 3 → 3 | 4 / 4 (6.0%) | 2 / 2 (5.9%) |
-| 4 → 3 | 1 / 1 (1.5%) | 0 / 0 (0.0%) |
-| 4 → 4 | 2 / 2 (3.0%) | 0 / 0 (0.0%) |
-| 5 → 2 | 1 / 1 (1.5%) | 0 / 0 (0.0%) |
-| 6 → 3 | 1 / 1 (1.5%) | 0 / 0 (0.0%) |
+| 1 → 2 | 60 / 59 (96.8%) | 40 / 39 (95.2%) |
+| 1 → 3 | 2 / 2 (3.2%) | 2 / 2 (4.8%) |
+| 2 → 1 | 64 / 61 (91.4%) | 50 / 50 (100.0%) |
+| 2 → 2 | 33 / 31 (55.9%) | 22 / 22 (68.8%) |
+| 2 → 3 | 7 / 7 (11.9%) | 3 / 3 (9.4%) |
+| 2 → 4 | 1 / 1 (1.7%) | 0 / 0 (0.0%) |
+| 3 → 1 | 6 / 6 (8.6%) | 0 / 0 (0.0%) |
+| 3 → 2 | 9 / 9 (15.3%) | 5 / 5 (15.6%) |
+| 3 → 3 | 4 / 4 (6.8%) | 2 / 2 (6.2%) |
+| 4 → 3 | 1 / 1 (1.7%) | 0 / 0 (0.0%) |
+| 4 → 4 | 2 / 2 (3.4%) | 0 / 0 (0.0%) |
+| 5 → 2 | 1 / 1 (1.7%) | 0 / 0 (0.0%) |
+| 6 → 3 | 1 / 1 (1.7%) | 0 / 0 (0.0%) |
 
 ## Frozen membership
 
-Dev IDs
+Random dev IDs
 
 ```text
-f01 f02 f03 f05 f06 f07 f08 f09 f10 f1002 f1017 f1024 f1025 f1036 f1039 f1060 f1064 f1076 f1085 f1090
-f1091 f1113 f1118 f1123 f1133 f1137 f1144 f1148 f1150 f1153 f1154 f1155 f1162 f1169 f1173 f1174 f1178
-f1193 f1196 f12 f1204 f1206 f1208 f1209 f1215 f1229 f1231 f1240 f1249 f1252 f1253 f1261 f1264 f1270 f1275
-f1277 f1278 f1281 f1288 f1289 f1291 f1300 f1306 f1329 f1335 f1338 f1342 f1350 f1354 f1377 f1380 f1385
-f1388 f14 f1420 f1458 f1462 f1468 f1483 f1498 f15 f1501 f1512 f1522 f1523 f1531 f1536 f1540 f1555 f1565
-f1570 f1587 f1595 f1614 f1634 f1643 f1649 f1656 f1673 f1677 f1682 f1684 f1688 f1696 f1701 f1704 f1708
-f1714 f1715 f1719 f1720 f1734 f1740 f1756 f1762 f1784 f1787 f1800 f1808 f1813 f1834 f1835 f1845 f1856
-f1859 f1885 f1888 f1919 f1928 f1934 f1949 f1962 f1964 f2008 f2036 f2047 f2055 f2062 f2073 f2077 f2078
-f2080 f2086 f2088 f2097 f2103 f2109 f2124 f2126 f2133 f2136 f2139 f2144 f2146 f2148 f2160 f2166 f2177
-f2193 f2197 f2208 f2215 f2220 f2225 f2234 f2252 f2264 f2268 f2285 f2316 f2320 f2332 f2357 f2364 f2377
-f2379 f2410 f2411 f2426 f2448 f2459 f2473 f2476 f2482 f2487 f2497 f2519 f2525 f2549 f2572 f2589 f2590
-f2609 f2621 f2678 f2682 f2693 f2702 f2706 f2714 f2723 f2734 f2764 f2810 f2814 f2822 f2831 f2876 f2895
-f2911 f2923 f2940 f2954 f2969 f2997 f2999 f3013 f3020 f3026 f3050 f3069 f3085 f3101 f3102 f3113 f3116
-f3118 f3119 f3139 f3149 f3151 f3158 f3165 f3173 f3210 f3213 f3252 f3285 f3289 f3299 f3315 f3343 f3345
-f3348 f3372 f3373 f3380 f3407 f3430 f3432 f3441 f3453 f3458 f3464 f3476 f3478 f3488 f3494 f3520 f3527
-f3555 f3563 f3566 f3582 f3583 f3621 f3629 f3681 f3682 f3738 f3743 f3774 f3781 f3788 f3796 f3803 f3811
-f3814 f3833 f3851 f3864 f3866 f3870 f3885 f3900 f3916 f3923 f3934 f3957 f3965 f3975 f3976 f3977 f3982
-f3983 f4019 f4021 f4023 f4034 f4036 f4037 f4047 f4059 f4068 f4071 f4072 f4073 f4076 f4082 f4103 f4104
-f4116 f4131 f4141 f4153 f4163 f4164 f4175 f4184 f4186 f4189 f4199 f4200 f4204 f4209 f4210 f4211 f4216
-f4218 f4220 f4221 f4228 f4231 f4236 f4245 f4249 f4267 f4270 f4271 f4289 f4290 f4297 f4298 f4300 f4301
-f4309 f4311 f4316 f4317 f4318 f4322 f4333 f4340 f4343 f4353 f4361 f4362 f4364 f4369 f4376 f4382 f4385
-f4386 f4393 f4400 f4404 f4407 f4414 f4416 f4433 f4438 f4446 f4448 f4452 f4453 f4465 f4481 f4483 f4488
-f4490 f4491 f4493 f4496 f4497 f4499 f4502 f4508 f4511 f4512 f4519 f4526 f4531 f4536 f4537 f4550 f4552
-f4557 f4570 f4575 f4580 f4583 f4585 v00 v03 v04 v07 v1028 v1033 v1043 v1046 v1063 v1098 v1134 v1145 v1151
-v1153 v1165 v1203 v1204 v1213 v1228 v1239 v1317 v1363 v1381 v1412 v1420 v1448 v1475 v1492 v1507 v1531
-v1549 v1557 v1565 v1625 v1678 v1707 v1712 v1732 v1766 v1768 v1786 v1878 v1913 v1918 v1924 v1930 v1959
-v1972 v1978 v2002 v2017 v21 v22 v24 v25 v30 v31 v40 v43 v45 v52 v54 v60 v69 vp0_1093 vp0_1117 vp0_1120
-vp0_1145 vp0_1197 vp0_1250 vp0_1260 vp0_1297 vp0_1390 vp0_1425 vp0_1431 vp0_1481 vp0_1586 vp0_1650
-vp0_1671 vp0_1806 vp0_1841 vp0_1849 vp0_1894 vp0_1925 vp0_1972 vp0_1975 vp0_2098 vp0_2157 vp0_218
-vp0_2312 vp0_233 vp0_2401 vp0_2523 vp0_2537 vp0_2563 vp0_258 vp0_2620 vp0_2644 vp0_2689 vp0_2824 vp0_286
-vp0_2877 vp0_2892 vp0_3070 vp0_3081 vp0_3143 vp0_3316 vp0_3318 vp0_34 vp0_3709 vp0_3754 vp0_3774 vp0_3844
-vp0_3955 vp0_399 vp0_4111 vp0_414 vp0_438 vp0_4610 vp0_4617 vp0_4724 vp0_4727 vp0_4732 vp0_4764 vp0_4765
-vp0_5037 vp0_5065 vp0_5125 vp0_515 vp0_5173 vp0_5194 vp0_5251 vp0_5309 vp0_5354 vp0_5549 vp0_566 vp0_5660
-vp0_5670 vp0_5723 vp0_5925 vp0_5999 vp0_6 vp0_6057 vp0_665 vp0_670 vp0_697 vp0_699 vp0_745 vp0_783
-vp1_1199 vp1_1228 vp1_1352 vp1_1808 vp1_187 vp1_2106 vp1_217 vp1_2428 vp1_2436 vp1_256 vp1_2823 vp1_2853
-vp1_289 vp1_3034 vp1_3048 vp1_3638 vp1_4039 vp1_409 vp1_4390 vp1_457 vp1_4849 vp1_5328 vp1_726 vp1_912
+f01 f1017 f1019 f1034 f1051 f1103 f1121 f1146 f1155 f1156 f1159 f1162 f1181 f1183 f1217 f1227 f1240 f1255
+f1270 f1279 f1283 f1291 f1314 f1322 f1340 f1342 f1352 f1357 f1363 f1366 f1393 f1394 f1420 f1430 f1440
+f1444 f1491 f1494 f1497 f15 f1507 f1510 f1526 f1537 f1544 f1559 f1567 f1568 f1581 f1589 f1615 f1623 f1630
+f1656 f1672 f1674 f1685 f1693 f1708 f1709 f1727 f1740 f1744 f1763 f1795 f1796 f1827 f1836 f1855 f1875
+f1909 f1919 f1927 f1928 f1941 f1943 f1952 f1953 f1964 f1980 f1991 f1995 f2017 f2054 f2071 f2079 f2080
+f2081 f2084 f2119 f2136 f2148 f2150 f2157 f2192 f2196 f2207 f2208 f2223 f2228 f2242 f2266 f2273 f2277
+f2280 f2305 f2344 f2345 f2379 f2380 f2385 f2393 f2410 f2415 f2444 f2451 f2478 f2485 f2497 f2506 f2514
+f2526 f2553 f2566 f2570 f2579 f2627 f2628 f2635 f2652 f2683 f2701 f2702 f2720 f2722 f2725 f2739 f2757
+f2765 f2768 f2769 f2776 f2777 f2780 f2781 f2797 f2820 f2822 f2824 f2825 f2840 f2845 f2900 f2908 f2937
+f2940 f2946 f2951 f2967 f2973 f2987 f2996 f3022 f3023 f3027 f3033 f3069 f3079 f3097 f3109 f3124 f3125
+f3126 f3127 f3142 f3183 f3205 f3213 f3219 f3252 f3267 f3315 f3324 f3326 f3349 f3355 f3357 f3382 f3407
+f3417 f3453 f3458 f3491 f3495 f3528 f3537 f3568 f3584 f3588 f3629 f3634 f3661 f3668 f3685 f3700 f3702
+f3703 f3714 f3753 f3763 f3770 f3783 f3800 f3804 f3813 f3826 f3829 f3833 f3843 f3845 f3857 f3871 f3914
+f3920 f3947 f3949 f3951 f3957 f3986 f4008 f4021 f4034 f4042 f4044 f4047 f4083 f4099 f4136 f4146 f4156
+f4172 f4193 f4199 f4212 f4218 f4225 f4277 f4296 f4299 f4304 f4313 f4317 f4328 f4329 f4331 f4343 f4347
+f4378 f4440 f4464 f4468 f4474 f4492 f4514 f4517 f4532 f4537 f4570 f4576 f4580 f4585 f4586 vp0_1027
+vp0_1046 vp0_1056 vp0_1159 vp0_1203 vp0_133 vp0_1341 vp0_1397 vp0_144 vp0_1631 vp0_1685 vp0_1691 vp0_1711
+vp0_1729 vp0_1809 vp0_182 vp0_1864 vp0_1869 vp0_1956 vp0_1986 vp0_2024 vp0_2108 vp0_2160 vp0_222 vp0_2229
+vp0_2248 vp0_2274 vp0_2298 vp0_2319 vp0_2382 vp0_242 vp0_2543 vp0_2575 vp0_2613 vp0_2707 vp0_2760
+vp0_2780 vp0_2802 vp0_2837 vp0_2852 vp0_2854 vp0_2865 vp0_2990 vp0_3001 vp0_3052 vp0_3105 vp0_3161
+vp0_3171 vp0_3181 vp0_3190 vp0_3241 vp0_3253 vp0_3337 vp0_3379 vp0_3411 vp0_3432 vp0_3455 vp0_3484
+vp0_3551 vp0_3616 vp0_3642 vp0_3716 vp0_3840 vp0_3905 vp0_4021 vp0_4025 vp0_4065 vp0_4095 vp0_4096
+vp0_4106 vp0_4114 vp0_4182 vp0_4196 vp0_427 vp0_4402 vp0_4448 vp0_4471 vp0_4521 vp0_4581 vp0_4617
+vp0_4669 vp0_4728 vp0_4816 vp0_4837 vp0_4887 vp0_4888 vp0_4949 vp0_4989 vp0_5029 vp0_5048 vp0_5058
+vp0_5091 vp0_5094 vp0_5108 vp0_5208 vp0_5233 vp0_526 vp0_5336 vp0_535 vp0_54 vp0_551 vp0_5522 vp0_5541
+vp0_5720 vp0_5795 vp0_5859 vp0_595 vp0_5955 vp0_5970 vp0_6040 vp0_6041 vp0_608 vp0_652 vp0_685 vp0_697
+vp0_776 vp0_837 vp0_846 vp0_873 vp0_883 vp0_928 vp0_939 vp0_966 vp1_1094 vp1_1106 vp1_125 vp1_1268
+vp1_1308 vp1_1425 vp1_1510 vp1_160 vp1_1614 vp1_1785 vp1_1836 vp1_187 vp1_1874 vp1_1930 vp1_1957 vp1_2017
+vp1_2032 vp1_2291 vp1_2301 vp1_2369 vp1_2371 vp1_2382 vp1_239 vp1_2452 vp1_2477 vp1_2501 vp1_2502
+vp1_2514 vp1_2519 vp1_2595 vp1_2645 vp1_274 vp1_2767 vp1_2783 vp1_2811 vp1_2885 vp1_2962 vp1_3011
+vp1_3110 vp1_3145 vp1_3152 vp1_3177 vp1_3210 vp1_3215 vp1_3233 vp1_3244 vp1_3275 vp1_3332 vp1_3393
+vp1_3445 vp1_3456 vp1_3474 vp1_3475 vp1_348 vp1_3505 vp1_3544 vp1_3618 vp1_3659 vp1_3750 vp1_378 vp1_381
+vp1_3848 vp1_39 vp1_391 vp1_3925 vp1_397 vp1_4030 vp1_4039 vp1_4175 vp1_4187 vp1_4266 vp1_4269 vp1_4313
+vp1_436 vp1_4410 vp1_447 vp1_4497 vp1_4520 vp1_4528 vp1_4761 vp1_4765 vp1_4820 vp1_484 vp1_4908 vp1_4919
+vp1_4933 vp1_5036 vp1_5103 vp1_5258 vp1_5361 vp1_5412 vp1_5432 vp1_546 vp1_5466 vp1_5481 vp1_5590
+vp1_5610 vp1_5652 vp1_5656 vp1_5689 vp1_58 vp1_5804 vp1_5947 vp1_5976 vp1_598 vp1_6005 vp1_6059 vp1_6074
+vp1_629 vp1_706 vp1_801 vp1_813 vp1_88 vp1_903 vp1_917 vp1_931 vp2_1059 vp2_1078 vp2_1084 vp2_1086
+vp2_1102 vp2_1316 vp2_1477 vp2_1485 vp2_153 vp2_1626 vp2_1636 vp2_168 vp2_1789 vp2_1818 vp2_1830 vp2_1840
+vp2_1947 vp2_1953 vp2_2025 vp2_2059 vp2_2114 vp2_2160 vp2_2204 vp2_2242 vp2_2374 vp2_2419 vp2_2481
+vp2_2527 vp2_2547 vp2_2596 vp2_2626 vp2_2627 vp2_2639 vp2_2660 vp2_2689 vp2_2703 vp2_2790 vp2_2809
+vp2_2810 vp2_2849 vp2_287 vp2_2908 vp2_298 vp2_2996 vp2_3048 vp2_3113 vp2_3146 vp2_3148 vp2_3210 vp2_3235
+vp2_3237 vp2_3283 vp2_3370 vp2_3426 vp2_3451 vp2_3535 vp2_3546 vp2_3573 vp2_360 vp2_3624 vp2_366 vp2_368
+vp2_373 vp2_3861 vp2_3862 vp2_3971 vp2_4009 vp2_4120 vp2_4217 vp2_4357 vp2_4387 vp2_4402 vp2_4444
+vp2_4453 vp2_4505 vp2_4542 vp2_4712 vp2_4717 vp2_4766 vp2_4815 vp2_4890 vp2_498 vp2_5 vp2_5006 vp2_503
+vp2_5050 vp2_5112 vp2_5139 vp2_5147 vp2_5162 vp2_5251 vp2_5296 vp2_5376 vp2_559 vp2_5656 vp2_5666
+vp2_5699 vp2_5726 vp2_58 vp2_5836 vp2_5886 vp2_5910 vp2_5918 vp2_5922 vp2_6049 vp2_6068 vp2_6077 vp2_643
+vp2_644 vp2_874 vp2_904 vp2_95 vp2_997 yj0008 yj0012 yj0044 yj0045 yj0046 yj0048 yj0052 yj0055 yj0059
+yj0061 yj0063 yj0066 yj0069 yj0071 yj0073 yj0074 yj0075 yj0078 yj0079 yj0080 yj0082 yj0083 yj0087 yj0113
+yj0115 yj0118 yj0119 yj0125 yj0126 yj0127 yj0130 yj0131 yj0139 yj0144 yj0148 yj0151 yj0158 yj0160 yj0164
+yj0166 yj0168 yj0170 yj0172 yr0001 yr0003 yr0004 yr0055 yr0056 yr0058 yr0059 yr0078 yr0089 yr0091 yr0094
+yr0100 yr0127 yr0134 yr0166 yr0167 yr0168 yr0169 yr0170 yr0171 yr0172 yr0177 yr0179 yr0180 yr0181 yr0186
+yr0189 yr0190 yr0192 yr0193 yr0194 yr0195 yr0201 yr0203 yr0204 yr0210 yr0212 yr0213 yr0214 yr0215 yr0216
+yr0217 yr0218 yr0221 yr0224 yr0225 yr0226 yr0227 yr0228 yr0229 yr0235 yr0236 yr0237 yr0239 yr0241 yr0249
+yr0258 yr0266 yr0267 yr0273 yr0276 yr0296 yr0301 yr0357 yr0386 yr0389 yr0391 yr0395 yr0396 yr0409 yr0412
+yr0417 yr0420 yr0424 yr0427 yr0430
+```
+
+Targeted dev IDs
+
+```text
+f02 f03 f05 f06 f07 f08 f09 f10 f1002 f1024 f1025 f1036 f1039 f1060 f1064 f1076 f1085 f1090 f1091 f1113
+f1118 f1123 f1133 f1137 f1144 f1148 f1150 f1153 f1154 f1169 f1173 f1174 f1178 f1193 f1196 f12 f1204 f1206
+f1208 f1209 f1215 f1229 f1231 f1249 f1252 f1253 f1261 f1264 f1275 f1277 f1278 f1281 f1288 f1289 f1300
+f1306 f1329 f1335 f1338 f1350 f1354 f1377 f1380 f1385 f1388 f14 f1458 f1462 f1468 f1483 f1498 f1501 f1512
+f1522 f1523 f1531 f1536 f1540 f1555 f1565 f1570 f1587 f1595 f1614 f1634 f1643 f1649 f1673 f1677 f1682
+f1684 f1688 f1696 f1701 f1704 f1714 f1715 f1719 f1720 f1734 f1756 f1762 f1784 f1787 f1800 f1808 f1813
+f1834 f1835 f1845 f1856 f1859 f1885 f1888 f1934 f1949 f1962 f2008 f2036 f2047 f2055 f2062 f2073 f2077
+f2078 f2086 f2088 f2097 f2103 f2109 f2124 f2126 f2133 f2139 f2144 f2146 f2160 f2166 f2177 f2193 f2197
+f2215 f2220 f2225 f2234 f2252 f2264 f2268 f2285 f2316 f2320 f2332 f2357 f2364 f2377 f2411 f2426 f2448
+f2459 f2473 f2476 f2482 f2487 f2519 f2525 f2549 f2572 f2589 f2590 f2609 f2621 f2678 f2682 f2693 f2706
+f2714 f2723 f2734 f2764 f2810 f2814 f2831 f2876 f2895 f2911 f2923 f2954 f2969 f2997 f2999 f3013 f3020
+f3026 f3050 f3085 f3101 f3102 f3113 f3116 f3118 f3119 f3139 f3149 f3151 f3158 f3165 f3173 f3210 f3285
+f3289 f3299 f3343 f3345 f3348 f3372 f3373 f3380 f3430 f3432 f3441 f3464 f3476 f3478 f3488 f3494 f3520
+f3527 f3555 f3563 f3566 f3582 f3583 f3621 f3681 f3682 f3738 f3743 f3774 f3781 f3788 f3796 f3803 f3811
+f3814 f3851 f3864 f3866 f3870 f3885 f3900 f3916 f3923 f3934 f3965 f3975 f3976 f3977 f3982 f3983 f4019
+f4023 f4036 f4037 f4059 f4068 f4071 f4072 f4073 f4076 f4082 f4103 f4104 f4116 f4131 f4141 f4153 f4163
+f4164 f4175 f4184 f4186 f4189 f4200 f4204 f4209 f4210 f4211 f4216 f4220 f4221 f4228 f4231 f4236 f4245
+f4249 f4267 f4270 f4271 f4289 f4290 f4297 f4298 f4300 f4301 f4309 f4311 f4316 f4318 f4322 f4333 f4340
+f4353 f4361 f4362 f4364 f4369 f4376 f4382 f4385 f4386 f4393 f4400 f4404 f4407 f4414 f4416 f4433 f4438
+f4446 f4448 f4452 f4453 f4465 f4481 f4483 f4488 f4490 f4491 f4493 f4496 f4497 f4499 f4502 f4508 f4511
+f4512 f4519 f4526 f4531 f4536 f4550 f4552 f4557 f4575 f4583 v00 v03 v04 v07 v1028 v1033 v1043 v1046 v1063
+v1098 v1134 v1145 v1151 v1153 v1165 v1203 v1204 v1213 v1228 v1239 v1317 v1363 v1381 v1412 v1420 v1448
+v1475 v1492 v1507 v1531 v1549 v1557 v1565 v1625 v1678 v1707 v1712 v1732 v1766 v1768 v1786 v1878 v1913
+v1918 v1924 v1930 v1959 v1972 v1978 v2002 v2017 v21 v22 v24 v25 v30 v31 v40 v43 v45 v52 v54 v60 v69
+vp0_1093 vp0_1117 vp0_1120 vp0_1145 vp0_1197 vp0_1250 vp0_1260 vp0_1297 vp0_1390 vp0_1425 vp0_1431
+vp0_1481 vp0_1586 vp0_1650 vp0_1671 vp0_1806 vp0_1841 vp0_1849 vp0_1894 vp0_1925 vp0_1972 vp0_1975
+vp0_2098 vp0_2157 vp0_218 vp0_2312 vp0_233 vp0_2401 vp0_2523 vp0_2537 vp0_2563 vp0_258 vp0_2620 vp0_2644
+vp0_2689 vp0_2824 vp0_286 vp0_2877 vp0_2892 vp0_3070 vp0_3081 vp0_3143 vp0_3316 vp0_3318 vp0_34 vp0_3709
+vp0_3754 vp0_3774 vp0_3844 vp0_3955 vp0_399 vp0_4111 vp0_414 vp0_438 vp0_4610 vp0_4724 vp0_4727 vp0_4732
+vp0_4764 vp0_4765 vp0_5037 vp0_5065 vp0_5125 vp0_515 vp0_5173 vp0_5194 vp0_5251 vp0_5309 vp0_5354
+vp0_5549 vp0_566 vp0_5660 vp0_5670 vp0_5723 vp0_5925 vp0_5999 vp0_6 vp0_6057 vp0_665 vp0_670 vp0_699
+vp0_745 vp0_783 vp1_1199 vp1_1228 vp1_1352 vp1_1808 vp1_2106 vp1_217 vp1_2428 vp1_2436 vp1_256 vp1_2823
+vp1_2853 vp1_289 vp1_3034 vp1_3048 vp1_3638 vp1_409 vp1_4390 vp1_457 vp1_4849 vp1_5328 vp1_726 vp1_912
 vp2_159 vp2_195 vp2_223 vp2_308 vp2_333 vp2_633 vp2_738 vp2_824 vp2_825 vp2_984 y300 y302 y401 y403 y406
 y408 y411 yq yz2
 ```
