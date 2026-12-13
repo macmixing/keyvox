@@ -80,37 +80,42 @@ def allocate(values, total, rng):
     return result
 
 
-def assign_sounds(batches, sounds, locations, rng):
-    # Scarce spans can make arbitrary combinations impossible. Prefer simple
-    # slots for these, with a separate casing edit when a window must recur.
+def assign_sounds(batches, sounds, support, partitions, rng):
+    # Place scarce pairs alone. If even the entire eligible pool cannot
+    # supply the quota, give each repeat two independent casing changes.
     slots = defaultdict(list)
     for i, batch in enumerate(batches):
         if not batch.boundaries and len(batch.sounds) == 1:
             slots[batch.cases].append(i)
-    selected = {}
+    selected, extra = {}, set()
     regular = []
     counts = Counter(sounds)
     for pair in sounds:
-        pool = locations.get("%d:%d" % pair)
-        if pool or counts[pair] < CONFIG["repetitions"] * 2:
-            cases = ("lowercase",) if pool and len(pool) < counts[pair] else ()
-            if slots[cases]:
-                selected[slots[cases].pop()] = pair
-                continue
-        regular.append(pair)
+        available = support[pair]
+        required = counts[pair] * partitions
+        if available < required or available < max(support.values()) / 20:
+            repeat = available < required
+            cases = ("lowercase", "lowercase") if repeat else ()
+            i = slots[cases].pop()
+            selected[i] = pair
+            if repeat:
+                extra.add(i)
+        else:
+            regular.append(pair)
     rng.shuffle(regular)
-    return [Budget(b.boundaries, b.cases, (selected[i],) if i in selected else
-                   tuple(regular.pop() for _ in b.sounds)) for i, b in enumerate(batches)]
+    base, supplementary = [], []
+    for i, b in enumerate(batches):
+        pairs = (selected[i],) if i in selected else tuple(regular.pop() for _ in b.sounds)
+        (supplementary if i in extra else base).append(Budget(b.boundaries, b.cases, pairs))
+    return base, supplementary
 
 
-def calibrate(rates, shapes, rng, locations):
-    # Keep the complete random joint count histogram including split/case links.
-    templates = list(budgets(rates)) * CONFIG["repetitions"]
+def calibrate(rates, shapes, rng, support, repetitions, partitions=1):
+    # Replicate whole affected provider recordings, including split/case links.
+    templates = list(budgets(rates)) * repetitions
     model = list(budgets(shapes))
     totals = tuple(map(sum, zip(*(b.counts() for b in templates))))
     boundaries = allocate((v[:3] for b in model for v in b.boundaries), totals[0], rng)
-    # Preserve observed random frequency for pairs absent from the targeted
-    # cohort. Allocate the remaining mass by the targeted conditional shares.
     targeted = [v for b in model for v in b.sounds]
     supported = set(targeted)
     missing = [v for b in templates for v in b.sounds if v not in supported]
@@ -126,4 +131,4 @@ def calibrate(rates, shapes, rng, locations):
     rng.shuffle(templates)
     batches = [Budget(tuple((*boundaries.pop(), x[3]) for x in b.boundaries),
                       tuple(other.pop() for _ in b.cases), b.sounds) for b in templates]
-    return assign_sounds(batches, sounds, locations, rng)
+    return assign_sounds(batches, sounds, support, partitions, rng)

@@ -2,7 +2,7 @@
 import random
 import unittest
 
-from calibration import Budget, CONFIG, calibrate
+from calibration import Budget, calibrate
 from labels import apply
 from measurement import measured, shifted
 from synthesize import Generator
@@ -49,9 +49,11 @@ class LabelTests(unittest.TestCase):
         def error(index, count):
             return dict(provider=0, id=index, fix="sound", heard_count=count, intended_count=1)
         rates = [error(0, 1), error(1, 4)]
-        result = calibrate(rates, rates[:1], random.Random(1), {})
-        for pair in [(1, 1), (4, 1)]:
-            self.assertEqual(sum(b.sounds.count(pair) for b in result), CONFIG["repetitions"])
+        support = {(1, 1): 100, (4, 1): 10}
+        result, extra = calibrate(rates, rates[:1], random.Random(1), support, repetitions=3)
+        self.assertFalse(extra)
+        for pair in support:
+            self.assertEqual(sum(b.sounds.count(pair) for b in result), 3)
 
     def test_rejects_punctuation_breaks_and_wrong_case(self):
         for text in ("ee, ff.", "ee.\n\nff.", "Ee ff."):

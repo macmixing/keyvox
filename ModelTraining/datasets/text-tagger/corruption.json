@@ -1,7 +1,8 @@
 {
   "seed": 1829,
   "clean_fraction": 0.25,
-  "repetitions": 30,
+  "partitions": 10,
+  "shard_rows": 25000,
   "rates": "random",
   "shapes": "targeted"
 }

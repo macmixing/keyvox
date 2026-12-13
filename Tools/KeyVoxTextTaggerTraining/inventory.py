@@ -4,7 +4,7 @@ import hashlib
 import json
 
 from dataset import DATA, LOCAL, PANEL, TABLE, WINDOWS, check_inputs, digest, save
-from candidates import Index, invert, load
+from candidates import Index, load
 from inputs import key
 from overlap import Overlap
 from phrases import spans
@@ -13,20 +13,10 @@ from phrases import spans
 def main():
     check_inputs()
     table, lexicon = load()
-    inverse = invert(table)
-    pairs = Counter((h.count(" ") + 1, t.count(" ") + 1) for t, hs in inverse.items() for h in hs)
-    rare = defaultdict(set)
-    for target, heard in inverse.items():
-        for h in heard:
-            pair = h.count(" ") + 1, target.count(" ") + 1
-            if pairs[pair] < 2500:
-                rare[target].add("%d:%d" % pair)
-    index = Index(table.keys() | rare.keys())
-    del inverse
+    index = Index(table)
     blocked = Overlap(PANEL)
     counts, sources, words = Counter(), Counter(), Counter()
     offsets = defaultdict(list)
-    locations = defaultdict(list)
     seen = set()
     previous, tail = None, ()
     with WINDOWS.open("rb") as rows:
@@ -48,21 +38,15 @@ def main():
             offsets[len(seq)].append(offset)
             sources[source] += 1
             words[source] += len(seq)
-            found = set()
-            for i, j, phrase in index.matches(text, parts):
-                if phrase in table:
-                    counts[phrase] += 1
-                if phrase in rare and text[parts[i][0]:parts[j-1][1]] == phrase:
-                    found.update(rare[phrase])
-            for pair in found:
-                locations[pair].append(offset)
+            for _, _, phrase in index.matches(text, parts):
+                counts[phrase] += 1
             offset += len(line)
             if len(seen) % 250000 == 0:
                 print(len(seen), flush=True)
     if counts.keys() != table.keys():
         raise ValueError(f"Missing {len(table.keys() - counts.keys())} heard forms")
     path = LOCAL / "inventory.json"
-    save(path, dict(counts=counts, offsets=offsets, locations=locations))
+    save(path, dict(counts=counts, offsets=offsets))
     save(DATA / "inventory.json", dict(windows=sources, words=words, references=blocked.count,
                                       table_sha256=digest(TABLE), inventory_sha256=digest(path),
                                       duplicates=0, document_matches=0, shared_grams=0))

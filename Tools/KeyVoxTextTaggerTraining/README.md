@@ -14,10 +14,16 @@ py="$work/venv/bin/python"
 "$py" -B -m unittest discover -s "$tool"
 ```
 
-- `inventory.py` checks the frozen references, indexes window byte offsets by length and scarce word-count pair, and counts heard spans in the pinned text. Rebuild it if the table or corpus changes.
+- `inventory.py` checks the frozen references, indexes window byte offsets by length and counts heard spans in the pinned text. Rebuild it if the table or corpus changes.
 - `tokenizer.py` writes the local SentencePiece model and [runtime vocabulary](../Models/text-tagger/tokenizer.bin). The binary starts with ASCII `KVU1` and a little-endian UInt32 count. Each ID in order has a one-byte SentencePiece type, one-byte UTF-8 length, little-endian Float32 score and piece bytes. Use identity normalization, a dummy leading space, escaped spaces, preserved whitespace and byte fallback. There are no BOS or EOS IDs.
-- `build.py` uses [corruption.json](../../ModelTraining/datasets/text-tagger/corruption.json) to produce `training.jsonl`. Random dev sets the error rates and the share of sound pairs missing from targeted dev. Targeted counts divide the remaining substitutions. The separate `expanded.jsonl` and `random.jsonl` replay dev distributions on synthetic text for calibration checks only. The [report](../../ModelTraining/datasets/text-tagger/calibration.json) records hashes and measured counts. Joint keys are boundary, casing and sound counts per affected window, in that order.
+- `build.py` uses [corruption.json](../../ModelTraining/datasets/text-tagger/corruption.json) to allocate dev error combinations across the complete shuffled corpus. Random dev supplies the relative fix counts and the shares of pairs missing from targeted dev. Targeted counts divide the remaining substitutions. The [report](../../ModelTraining/datasets/text-tagger/calibration.json) records dev and measured training counts. Joint keys are boundary, casing and sound counts per affected window, in that order.
 - Rebuild all three stages for a new corpus. Keep generated JSONL, inventories and the SentencePiece model local. Track the manifests and runtime table.
+
+## Reading the training set
+
+Read both lists in [shards.json](../../ModelTraining/datasets/text-tagger/shards.json) and mix their rows when training. `base` covers every source offset once. `additional` contains distinct variants for word-count pairs with fewer eligible windows than required. The manifest pins compressed byte lengths, SHA-256 digests, rows and clean and heard word totals. Each local file is `$work/shards/<sha256>.jsonl.gz`. Use `shards.read(entry)` to check its bytes and stream the rows. Only the files named by this manifest belong to the current build.
+
+The build checks the pinned inventory and references, then indexes eligible sites using the corruption rules. When two rows have the same inline input, preserve the clean row and redraw the conflicting edit. If the original has no alternative, transfer the full edit combination to a clean window. The final pass reopens the shards and checks hashes, coverage of every original offset, unique inline inputs, both replays, reference overlap and the emitted label mix before publishing the manifest.
 
 ## Reading a training row
 
