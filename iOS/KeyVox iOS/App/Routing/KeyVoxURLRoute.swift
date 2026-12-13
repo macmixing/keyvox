@@ -8,6 +8,7 @@ nonisolated enum KeyVoxURLRoute: Equatable, Sendable {
     case startSpeakAnywhere
     case openSpeakSetup
     case openDictionary
+    case openScratch
     case openSettings
     case openVibes
     case openVibesTrialStart
@@ -39,6 +40,8 @@ nonisolated enum KeyVoxURLRoute: Equatable, Sendable {
             default:
                 return nil
             }
+        case "scratch" where normalizedPath.isEmpty:
+            self = .openScratch
         case "tab":
             switch normalizedPath {
             case "dictionary":
