@@ -1,8 +1,11 @@
 import Foundation
 
 func evaluate(repoRoot: String, debugCases: Bool) throws -> QualityMetrics {
-    let pronunciationDir = "\(repoRoot)/Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation"
-    let benchmarkDir = "\(repoRoot)/Tools/Pronunciation/benchmarks"
+    let toolsDir = "\(repoRoot)/Tools/Pronunciation"
+    let resourcePath = try String(contentsOfFile: "\(toolsDir)/resource-path.txt", encoding: .utf8)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    let pronunciationDir = "\(repoRoot)/\(resourcePath)"
+    let benchmarkDir = "\(toolsDir)/benchmarks"
 
     let lexicon = try loadLexicon(at: "\(pronunciationDir)/lexicon-v1.tsv")
     let commonWords = Set(try loadLines(at: "\(pronunciationDir)/common-words-v1.txt").map(TextNormalization.normalizedToken))

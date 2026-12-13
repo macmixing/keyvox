@@ -6,10 +6,12 @@ import json
 from pathlib import Path
 import sys
 
+RESOURCE_PATH = Path(Path(__file__).with_name("resource-path.txt").read_text().strip())
+
 
 def verify(root: Path) -> None:
     root = root.resolve()
-    resources = root / "Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation"
+    resources = root / RESOURCE_PATH
     sources = json.loads((resources / "sources.lock.json").read_text())
     licenses = json.loads((resources / "licenses.lock.json").read_text())
     revisions = {source["id"]: source["revision"] for source in sources["sources"]}

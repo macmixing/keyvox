@@ -7,7 +7,6 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
-RESOURCE_PATH = Path("Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation")
 spec = importlib.util.spec_from_file_location("verify_artifacts", ROOT / "Tools/Pronunciation/verify_artifacts.py")
 audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)
@@ -18,8 +17,8 @@ class ArtifactIdentityTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="keyvox-license-check-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.resources = self.root / RESOURCE_PATH
-        shutil.copytree(ROOT / RESOURCE_PATH, self.resources)
+        self.resources = self.root / audit.RESOURCE_PATH
+        shutil.copytree(ROOT / audit.RESOURCE_PATH, self.resources)
 
     def test_current_snapshot_passes(self):
         audit.verify(self.root)
