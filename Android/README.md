@@ -12,6 +12,8 @@ and configure the installed Android SDK through `local.properties` or
 
 ## Engine build
 
+`EngineBridge` also cross-compiles [KeyVoxTextTagger](../Packages/KeyVoxTextTagger/README.md) for ARM64. The engine does not run the tagger or stage verification assets.
+
 Build the existing Android Whisper prefix using `Tools/build-portable-whisper.sh`.
 Then supply the installed Swift 6.3.3 compiler, Android SDK shared-library
 directory, NDK, Whisper prefix, and an external scratch directory:

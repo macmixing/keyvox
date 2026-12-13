@@ -6,6 +6,7 @@ let package = Package(
     products: [.library(name: "KeyVoxAndroidEngine", type: .dynamic, targets: ["KeyVoxAndroidEngine"])],
     dependencies: [
         .package(path: "../../Packages/KeyVoxCore"),
+        .package(path: "../../Packages/KeyVoxTextTagger"),
         .package(path: "../../Packages/KeyVoxLinguistics"),
         .package(path: "../../Packages/KeyVoxTextComposition"),
         .package(path: "../../Packages/KeyVoxModels"),
@@ -16,6 +17,7 @@ let package = Package(
     targets: [
         .target(name: "KeyVoxAndroidEngine", dependencies: ["CAndroidEngine",
             .product(name: "KeyVoxCore", package: "KeyVoxCore"),
+            .product(name: "KeyVoxTextTagger", package: "KeyVoxTextTagger"),
             .product(name: "KeyVoxLinguistics", package: "KeyVoxLinguistics"),
             .product(name: "KeyVoxPronunciation", package: "KeyVoxLinguistics"),
             .product(name: "KeyVoxTextComposition", package: "KeyVoxTextComposition"),
