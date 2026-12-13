@@ -163,6 +163,13 @@
         "train-00084-of-00086.parquet": "365a2ee2c4595eb044cc3ad36b72ec582244283645001cd705d0d0e73651548d",
         "train-00085-of-00086.parquet": "898fd913b72075c13e237a70e9f60da9adbb9fd652b46970e123a3258b19f9ff"
       }
+    },
+    {
+      "id": "libriheavy",
+      "license": "Apache-2.0",
+      "revision": "4f1dffe09c18a94d3ea975e6a336418fd128ed39",
+      "url": "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/4f1dffe09c18a94d3ea975e6a336418fd128ed39/libriheavy_cuts_medium.jsonl.gz",
+      "sha256": "85ca001eb0fda7234c33e56694d930b0d67afbde57f7256a49a9a4d8145f3b1c"
     }
   ]
 }

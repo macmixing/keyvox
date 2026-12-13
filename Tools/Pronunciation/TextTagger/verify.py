@@ -5,6 +5,7 @@ import re
 from pins import HERE, OUTPUT, PINS, ROOT, digest
 
 POLICY = {
+    "libriheavy": ("Apache-2.0", "https://huggingface.co/datasets/pkufool/libriheavy_long/resolve/{}/libriheavy_cuts_medium.jsonl.gz"),
     "wikinews": ("CC-BY-2.5", "https://huggingface.co/datasets/izumi-lab/wikinews-en-20230728/resolve/{}/data/train-00000-of-00001-0a340a98021bbf76.parquet"),
     "wildchat": ("ODC-By-1.0", "https://huggingface.co/datasets/allenai/WildChat-4.8M/resolve/{}/data/"),
     "cmudict": ("BSD-2-Clause", "https://raw.githubusercontent.com/cmusphinx/cmudict/{}/cmudict.dict"),

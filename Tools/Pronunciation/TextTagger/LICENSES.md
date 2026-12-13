@@ -8,8 +8,9 @@
 | scowl | MIT-like (SCOWL Copyright) | Kevin Atkinson and contributors, [SCOWL](https://github.com/en-wl/wordlist). Additional English spellings. |
 | tatoeba | CC-BY-2.0-FR | [Tatoeba community](https://tatoeba.org/en/downloads), [terms](https://creativecommons.org/licenses/by/2.0/fr/). Filtered English sentences supply word and phrase counts. The hash covers uncompressed text at the typing models’ cutoff. |
 | oasst2 | Apache-2.0 | OpenAssistant contributors, [OASST2](https://huggingface.co/datasets/OpenAssistant/oasst2). Filtered English ready messages supply counts. |
+| libriheavy | Apache-2.0 | [Libriheavy contributors](https://github.com/k2-fsa/libriheavy), [long-form medium manifest](https://huggingface.co/datasets/pkufool/libriheavy_long), [terms](https://www.apache.org/licenses/LICENSE-2.0). Filtered original book text only. |
 | wikinews | CC-BY-2.5 | [English Wikinews contributors](https://en.wikinews.org/), [izumi-lab snapshot](https://huggingface.co/datasets/izumi-lab/wikinews-en-20230728), [terms](https://creativecommons.org/licenses/by/2.5/). Unquoted paragraphs filtered for word and phrase counts. Earlier public-domain material included. |
-| wildchat | ODC-By-1.0 | Zhao et al., [WildChat-4.8M](https://huggingface.co/datasets/allenai/WildChat-4.8M), [terms](https://opendatacommons.org/licenses/by/1-0/). Filtered short English user turns supply counts. |
+| wildchat | ODC-By-1.0 | Zhao et al., [WildChat-4.8M](https://huggingface.co/datasets/allenai/WildChat-4.8M), [terms](https://opendatacommons.org/licenses/by/1-0/). Filtered English user turns of 5–180 words supply counts. |
 | profanity-list | MIT | [David Sojevic and contributors](https://github.com/dsojevic/profanity-list), exclusion filter only. |
 | hatecheck | CC-BY-4.0 | Röttger et al., [HateCheck](https://github.com/paul-rottger/hatecheck-data), [terms](https://creativecommons.org/licenses/by/4.0/). English exclusion patterns from all target groups. |
 | phonetisaurus | BSD-3-Clause | Josef Novak, [Phonetisaurus](https://github.com/AdolfVonKleist/Phonetisaurus). Build-time alignment and prediction. |

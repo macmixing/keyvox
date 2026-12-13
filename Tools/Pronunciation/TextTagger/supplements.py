@@ -1,5 +1,7 @@
 """Additional English documents. Keep article and user-turn boundaries intact."""
 from collections import Counter
+import gzip
+import json
 import re
 
 import pyarrow.parquet as parquet
@@ -35,6 +37,16 @@ def user_turns():
                         continue
                     text = (turn["content"] or "").strip()
                     if (not text or not text[0].isupper() or text[-1] not in ".?!"
-                            or "\n" in text or QUOTED.search(text) or not 5 <= len(words(text)) <= 50):
+                            or "\n" in text or QUOTED.search(text) or not 5 <= len(words(text)) <= 180):
                         continue
                     yield "wildchat", f'{row["conversation_hash"]}/{turn["turn_identifier"]}', text
+
+
+def books():
+    # Only the first field is from the original book. The other is ASR output.
+    with gzip.open(SOURCES / "libriheavy") as rows:
+        for line in rows:
+            for section in json.loads(line)["supervisions"]:
+                text = section["custom"]["texts"][0].strip()
+                if section["language"] == "English" and text and text.lstrip("‘“\"'(")[:1].isupper():
+                    yield "libriheavy", section["id"], text

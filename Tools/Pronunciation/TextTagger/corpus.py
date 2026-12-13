@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 
-from supplements import news, user_turns
+from supplements import books, news, user_turns
 from pins import HERE, SOURCES, WORK
 from inputs import excluded
 from leakage import ReferenceIndex, references, tokens
@@ -60,6 +60,7 @@ def documents():
             yield source, row["message_id"], row["text"]
     yield from news()
     yield from user_turns()
+    yield from books()
 
 
 def windows(sentences):
@@ -84,6 +85,7 @@ def windows(sentences):
 def build(panel):
     blocked = ReferenceIndex(references(panel))
     counts = Counter()
+    word_counts = Counter()
     seen = set()
     pending = WORK / "windows.pending"
     with tempfile.TemporaryDirectory() as tmp:
@@ -103,6 +105,10 @@ def build(panel):
                         seq = tokens(text)
                         if seq in seen or any(map(excluded, seq)) or blocked.overlaps(seq):
                             continue
+                        # Book text is last. Limit its share of retained words to 15%.
+                        if source == "libriheavy" and 100 * (word_counts[source] + len(seq)) > 15 * (word_counts.total() + len(seq)):
+                            continue
+                        word_counts[source] += len(seq)
                         seen.add(seq)
                         counts[source] += 1
                         print(json.dumps(dict(source=source, id=identifier, text=text),
@@ -110,7 +116,7 @@ def build(panel):
                 if proc.wait():
                     raise RuntimeError("Language check failed")
     pending.replace(WORK / "windows.jsonl")
-    print(counts)
+    print(counts, word_counts)
 
 
 if __name__ == "__main__":
