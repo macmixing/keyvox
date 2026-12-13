@@ -1,5 +1,9 @@
 """English word offsets, lexical anchors and complete substitution spans."""
+from functools import cache
 import re
+import sys
+
+from Foundation import NSLocale, NSNumberFormatter, NSNumberFormatterSpellOutStyle
 
 WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
 
@@ -35,12 +39,56 @@ def anchors(left, right):
     return result[::-1]
 
 
+@cache
+def number_readings(token):
+    formatter = NSNumberFormatter.alloc().init()
+    formatter.setLocale_(NSLocale.localeWithLocaleIdentifier_("en_US"))
+    formatter.setNumberStyle_(NSNumberFormatterSpellOutStyle)
+
+    def spell(n):
+        return [key(w) for w in words(formatter.stringFromNumber_(n))]
+
+    readings = [[w for digit in token for w in spell(int(digit))]]
+    if 1 < len(token) <= len(str(sys.maxsize)) and int(token[0]) and int(token) <= sys.maxsize:
+        readings.append(spell(int(token)))
+    return readings
+
+
+def numeric_matches(left, right):
+    """Locate a numeral and the equivalent spoken words within a substitution."""
+    target = [key(w) for w in right]
+    for i, token in enumerate(left):
+        if token.isdecimal():
+            for reading in number_readings(token):
+                for j in range(len(right) - len(reading) + 1):
+                    if target[j:j + len(reading)] == reading:
+                        yield i, i + 1, j, j + len(reading)
+
+
+def lexical_ranges(left, right):
+    matches = list(numeric_matches(left, right))
+    matches.extend((j, end, i, stop) for i, stop, j, end in numeric_matches(right, left))
+    start = target = 0
+    for i, stop, j, end in sorted(matches):
+        if i < start or j < target:
+            continue
+        # A matching number cannot account for unmatched words on just one side.
+        if (i == start) != (j == target) or (stop == len(left)) != (end == len(right)):
+            continue
+        if i > start and j > target:
+            yield start, i, target, j
+        start, target = stop, end
+    if start < len(left) and target < len(right):
+        yield start, len(left), target, len(right)
+
+
 def substitutions(left, right):
     """Half-open word ranges. Pure insertions and deletions are not confusions."""
     start = target = 0
     for i, j in [*anchors(left, right), (len(left), len(right))]:
         if i > start and j > target:
-            yield (start, i, target, j)
+            for a, b, c, d in lexical_ranges(left[start:i], right[target:j]):
+                yield start + a, start + b, target + c, target + d
         start, target = i + 1, j + 1
 
 

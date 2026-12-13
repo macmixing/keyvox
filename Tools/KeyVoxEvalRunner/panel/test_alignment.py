@@ -1,6 +1,6 @@
 import unittest
 
-from alignment import anchors, proposals, substitutions, words
+from alignment import anchors, number_readings, proposals, substitutions, words
 from baseline import count, evidence
 
 
@@ -11,6 +11,18 @@ class AlignmentTests(unittest.TestCase):
         self.assertEqual(anchors(heard, intended), [(0, 0), (1, 1), (2, 2), (5, 7), (6, 8)])
         self.assertEqual(list(substitutions(heard, intended)), [(3, 5, 3, 7)])
         self.assertEqual(list(substitutions(intended, heard)), [(3, 7, 3, 5)])
+
+    def test_adjacent_numeric_rendering_keeps_lexical_offsets(self):
+        token = str(10 ** 2 + 2)
+        for reading in number_readings(token):
+            heard = ["α", "β", token, "γ"]
+            intended = ["δ", "ε", *reading, "ζ"]
+            end = len(intended) - 1
+            self.assertEqual(list(substitutions(heard, intended)), [(0, 2, 0, 2), (3, 4, end, end + 1)])
+            self.assertEqual(list(substitutions(intended, heard)), [(0, 2, 0, 2), (end, end + 1, 3, 4)])
+            self.assertEqual(list(substitutions(heard[:-1], intended[:-1])), [(0, 2, 0, 2)])
+            self.assertEqual(list(substitutions([token], reading)), [])
+            self.assertEqual(list(substitutions([token], [*reading, "ζ"])), [(0, 1, 0, len(reading) + 1)])
 
     def test_complete_spans_and_distinct_utterances(self):
         edits = []

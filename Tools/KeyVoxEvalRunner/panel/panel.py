@@ -1,10 +1,10 @@
 """Gate references on both listeners and independent text votes."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
 from alignment import key, words
+import ballots
 
 PROVIDERS = ("parakeet", "whisper")
 
@@ -28,10 +28,10 @@ def load_rows(files):
     return result
 
 
-def listeners(astra, gemini):
-    if {path.resolve() for path in astra}.intersection(path.resolve() for path in gemini):
+def listeners(first, second):
+    if {path.resolve() for path in first}.intersection(path.resolve() for path in second):
         raise ValueError("Listeners must have separate results")
-    return load_rows(astra), load_rows(gemini)
+    return load_rows(first), load_rows(second)
 
 
 def manifest(path):
@@ -74,10 +74,10 @@ def exclusion(clip, first, second):
     return None
 
 
-def prepare(root, clips, astra, gemini):
+def prepare(root, clips, primary, secondary):
     items, exclusions = {}, {}
     for uid, clip in clips.items():
-        first, second = astra[uid], gemini[uid]
+        first, second = primary[uid], secondary[uid]
         reason = exclusion(clip, first, second)
         if reason:
             exclusions[uid] = reason
@@ -87,52 +87,19 @@ def prepare(root, clips, astra, gemini):
     return items, exclusions
 
 
-def digest(items):
-    payload = json.dumps(items, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(payload.encode()).hexdigest()
-
-
-def write_request(path, instructions, items):
-    schema = {"sha256": digest(items), "votes": {"<id>": True}}
-    path.write_text(instructions + "\nReturn only JSON with this exact sha256 and every ID in votes: "
-                    + json.dumps(schema) + "\n" + json.dumps(items, ensure_ascii=False))
-
-
-def votes(paths, items):
-    if len(paths) != 3 or len({p.resolve() for p in paths}) != 3:
-        raise ValueError("Expected three independent text ballots")
-    expected = digest(items)
-    ballots = []
-    for path in paths:
-        document = json.loads(path.read_text())
-        if document.get("sha256") != expected:
-            raise ValueError(f"Ballot does not match current evidence: {path}")
-        ballot = document.get("votes")
-        if not isinstance(ballot, dict) or ballot.keys() != items.keys():
-            raise ValueError("Incomplete or invalid ballot")
-        for uid, choice in ballot.items():
-            if items[uid].get("action") == "judge":
-                if choice is not False and choice not in ("remove", "replace_with_comma"):
-                    raise ValueError(f"Missing boundary decision: {uid}")
-            elif type(choice) is not bool:
-                raise ValueError(f"Invalid vote: {uid}")
-        ballots.append(ballot)
-    return {uid: choice for uid, choice in ballots[0].items()
-            if choice and all(b[uid] == choice for b in ballots)}
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("--astra", nargs="+", type=Path, required=True)
-    parser.add_argument("--gemini", nargs="+", type=Path, required=True)
+    parser.add_argument("--first-listener", nargs="+", type=Path, required=True)
+    parser.add_argument("--second-listener", nargs="+", type=Path, required=True)
     parser.add_argument("--votes", nargs=3, type=Path)
+    parser.add_argument("--batch-size", type=int)
     args = parser.parse_args()
     root = args.manifest.parent
     clips = manifest(args.manifest)
-    items, rejected = prepare(root, clips, *listeners(args.astra, args.gemini))
+    items, rejected = prepare(root, clips, *listeners(args.first_listener, args.second_listener))
     if args.votes:
-        accepted = votes(args.votes, items)
+        accepted = ballots.votes(args.votes, items)
         for uid in items.keys() - accepted:
             rejected[uid] = "text"
         for split in ("dev", "test"):
@@ -142,4 +109,4 @@ if __name__ == "__main__":
                         print(json.dumps(dict(**clip, gold_text=items[uid]["gold_text"])), file=output)
         (root / "exclusions.json").write_text(json.dumps(rejected, indent=2))
     else:
-        write_request(root / "text.txt", TEXT, items)
+        ballots.requests(root / "text.txt", TEXT, items, args.batch_size, clips)
