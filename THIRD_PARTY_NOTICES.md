@@ -227,11 +227,13 @@ notice appear in supporting documentation. Kevin Atkinson makes no
 representations about the suitability of this database for any purpose. It is
 provided "as is" without express or implied warranty.
 
-### English dictation sound-alike table
+### English dictation sound-alike table and tokenizer
 
 The [tagger source credits and licenses](Tools/Pronunciation/TextTagger/LICENSES.md) and [source lock](Tools/Pronunciation/TextTagger/sources.lock.json) cover the English table in `Tools/Models/text-tagger/`. KeyVox combined CMUdict pronunciations (Carnegie Mellon University, BSD-2-Clause) with SCOWL spellings (Kevin Atkinson and contributors, SCOWL Copyright). The full notices are in the pronunciation resources above.
 
 The table uses word and phrase counts from filtered English text by the Tatoeba community ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)) and OpenAssistant contributors (OASST1 and OASST2, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)). Filtered original book text from the [small, medium and large Libriheavy long-form training manifests](https://huggingface.co/datasets/pkufool/libriheavy_long) by Kang et al. ([Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)) supplies additional counts. The table also derives counts from unquoted [English Wikinews](https://en.wikinews.org/) paragraphs contributed by Wikinews authors ([izumi-lab snapshot](https://huggingface.co/datasets/izumi-lab/wikinews-en-20230728), [Wikimedia dump](https://dumps.wikimedia.org/enwikinews/), public domain, [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) [by date](https://en.wikinews.org/wiki/Wikinews:Copyright)) and filtered English user and assistant turns of all lengths in 5–180 word windows from [WildChat-4.8M](https://huggingface.co/datasets/allenai/WildChat-4.8M) by the Allen Institute for AI (Zhao et al., [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/)). David Sojevic’s Profanity List (MIT) and [HateCheck](https://github.com/paul-rottger/hatecheck-data) by Röttger et al. ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) supply build-time exclusions. [English evaluation sources](ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) supply aggregate pronunciation confusions. © European Union – Source: European Parliament.
+
+KeyVox also used the filtered text above to train the English Unigram vocabulary and create synthetic dictation examples. The tokenizer table contains learned pieces and scores. [SentencePiece](https://github.com/google/sentencepiece) ([Apache 2.0](https://github.com/google/sentencepiece/blob/master/LICENSE)) is a build-time tool. The evaluation panel supplies aggregate error counts for sampling. Its recordings and reference text are excluded from training.
 
 ### Tatoeba English sentences (derived predictive-keyboard data)
 - Source: <https://tatoeba.org/en/downloads>
