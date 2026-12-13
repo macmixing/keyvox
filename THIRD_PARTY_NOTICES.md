@@ -227,6 +227,12 @@ notice appear in supporting documentation. Kevin Atkinson makes no
 representations about the suitability of this database for any purpose. It is
 provided "as is" without express or implied warranty.
 
+### English dictation sound-alike table
+
+The [tagger source credits and licenses](Tools/Pronunciation/TextTagger/LICENSES.md) and [source lock](Tools/Pronunciation/TextTagger/sources.lock.json) cover the English table in `Tools/Models/text-tagger/`. KeyVox combined CMUdict pronunciations (Carnegie Mellon University, BSD-2-Clause) with SCOWL spellings (Kevin Atkinson and contributors, SCOWL Copyright). The full notices are in the pronunciation resources above.
+
+The table uses word and phrase counts from filtered English text by the Tatoeba community ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)) and OpenAssistant contributors (OASST2, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)). The links below identify the original datasets. David Sojevic’s Profanity List (MIT) and [HateCheck](https://github.com/paul-rottger/hatecheck-data) by Röttger et al. ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) supply build-time exclusions. [English evaluation sources](ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) supply aggregate pronunciation confusions. © European Union – Source: European Parliament.
+
 ### Tatoeba English sentences (derived predictive-keyboard data)
 - Source: <https://tatoeba.org/en/downloads>
 - License: CC BY 2.0 FR

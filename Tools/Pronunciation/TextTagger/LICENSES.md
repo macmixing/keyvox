@@ -1,0 +1,17 @@
+# English text tagger build sources
+
+[Revision and SHA-256 lock](sources.lock.json). These records and raw inputs stay outside the app and the pronunciation product. The generated table contains cased word sequences derived from the following sources.
+
+| Source | License | Credit and use |
+| --- | --- | --- |
+| cmudict | BSD-2-Clause | Carnegie Mellon University, [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict). Pronunciation variants and G2P training. |
+| scowl | MIT-like (SCOWL Copyright) | Kevin Atkinson and contributors, [SCOWL](https://github.com/en-wl/wordlist). Additional English spellings. |
+| tatoeba | CC-BY-2.0-FR | [Tatoeba community](https://tatoeba.org/en/downloads), [terms](https://creativecommons.org/licenses/by/2.0/fr/). Filtered English sentences supply word and phrase counts. The hash covers uncompressed text at the typing models’ cutoff. |
+| oasst2 | Apache-2.0 | OpenAssistant contributors, [OASST2](https://huggingface.co/datasets/OpenAssistant/oasst2). Filtered English ready messages supply counts. |
+| profanity-list | MIT | [David Sojevic and contributors](https://github.com/dsojevic/profanity-list), exclusion filter only. |
+| hatecheck | CC-BY-4.0 | Röttger et al., [HateCheck](https://github.com/paul-rottger/hatecheck-data), [terms](https://creativecommons.org/licenses/by/4.0/). English exclusion patterns from all target groups. |
+| phonetisaurus | BSD-3-Clause | Josef Novak, [Phonetisaurus](https://github.com/AdolfVonKleist/Phonetisaurus). Build-time alignment and prediction. |
+| openfst | Apache-2.0 | [OpenFst](https://www.openfst.org/), build-time transducer library. |
+| ngram | Apache-2.0 | [OpenGrm NGram](https://www.opengrm.org/), build-time joint sequence model. |
+
+The complete [CMUdict notice](../../../Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/CMUDICT-LICENSE.txt) and [SCOWL copyright](../../../Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/SCOWL-COPYRIGHT.txt) cover the same revisions used here. Retain both notices with redistribution. See also the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) and [Phase 1 evaluation credits](../../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md). Only aggregate phone-class evidence from development errors informs matching. Reference text is used for exclusion.
