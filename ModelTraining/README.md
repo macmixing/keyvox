@@ -16,7 +16,7 @@ This folder contains training materials for local model adapters and the [Englis
 ## Ignored
 
 - `artifacts/`
-  - `text-tagger/` holds local audio, panel decisions, references and provider outputs. Its `english/` directory caches the [tagger build](../Tools/Pronunciation/TextTagger/README.md) inputs, filtered text and pronunciation variants. Its `training/` directory holds the [training pipeline](../Tools/KeyVoxTextTaggerTraining/README.md) inventory, SentencePiece model and labeled windows. The runtime vocabulary, sound-alike table and configuration live in `Tools/Models/text-tagger/`.
+  - `text-tagger/` holds local audio, panel decisions, references and provider outputs. Its `english/` directory caches the [tagger build](../Tools/Pronunciation/TextTagger/README.md) inputs, filtered text and pronunciation variants. Its `training/` directory holds the [training pipeline](../Tools/KeyVoxTextTaggerTraining/README.md) inventory, SentencePiece model and compressed training shards indexed by [the shard manifest](datasets/text-tagger/shards.json). The runtime vocabulary, sound-alike table and configuration live in `Tools/Models/text-tagger/`.
   - Local adapter checkpoints, converted GGUF files, and training outputs.
   - `artifacts/current/` should only contain the promoted local artifact cache for the current adapter in each style.
   - Older promoted artifacts belong in `artifacts/archive/`; rejected experiments belong in `artifacts/rejected/` only when they are intentionally preserved for diagnosis.

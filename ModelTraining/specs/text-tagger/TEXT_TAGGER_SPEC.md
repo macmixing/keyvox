@@ -226,39 +226,45 @@ Train case-preserving SentencePiece Unigram on all 76,698,820 clean words. Prese
 
 ### Calibration and replay
 
-The [configuration](../../datasets/text-tagger/corruption.json) pools both providers. All 1,439 expanded errors occur in the complete dev file. Use the 538 affected random provider recordings to preserve joint error counts per affected window, including paired boundary and case changes. Repeat each budget 30 times. Sample window lengths to reach 30 times the random reference exposure of 44,028 words. Keep 5,380 of 21,520 windows clean. This intentionally increases the affected fraction from 538/1,486 to 75% while preserving the rates per word.
+The [configuration](../../datasets/text-tagger/corruption.json) pools both providers. All 1,439 expanded errors occur in the complete dev file. The [shard manifest](../../datasets/text-tagger/shards.json) covers each of the 2,576,507 source windows once and separately lists 5,400 additional variants. The 111 gzip JSONL shards contain 2,581,907 examples with 77,364,845 original and 77,455,715 heard words. The base corpus contributes 76,698,820 original words.
 
-| Fix | Random errors | Training errors | Both per 1,000 words |
-| --- | ---: | ---: | ---: |
-| Boundary | 120 | 3,600 | 2.726 |
-| Casing | 490 | 14,700 | 11.129 |
-| Sound-alike | 452 | 13,560 | 10.266 |
+Repeat the joint edit counts of the 538 affected random provider recordings 359 times in each of ten shuffled partitions. This preserves the relative mix and co-occurrence of fixes, including paired boundary and casing changes. Leave 650,487 examples clean (25.19%). At random dev density even one edit per affected window would leave more than a quarter clean. Training therefore has a higher error density. Rates below use original words, with 44,028 dev words across both providers.
 
-For 4 → 1 and 4 → 2, observed only in random dev, reserve their measured shares of 1/452 each. Allocate the remaining 13,500 substitutions by largest remainder from the 598 targeted observations. Use targeted shares for split and casing subtypes. Weight unpunctuated pauses by context on both sides in the clause. Convert a comma to a period. Preserve genuine capitals after a split and label induced capitals for lowercasing. Keep correct sentence starts and mixed-case spellings. Mask ellipsis continuations and numeric words. Feed the encoder inline text and record paragraph seams separately by word index. For each sound substitution, weight matching heard forms by corpus frequency and require the full cased target in the decoded row. Retry unavailable combinations without dropping edits. Only two windows supply the single 6 → 3 mapping. Their 23 occurrences use distinct corruptions with another casing edit.
+| Fix | Random errors | Training errors | Share in both | Dev / 1,000 | Training / 1,000 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Boundary | 120 | 430,800 | 11.30% | 2.726 | 5.568 |
+| Casing | 490 | 1,759,100 | 46.14% | 11.129 | 22.738 |
+| Sound-alike | 452 | 1,622,680 | 42.56% | 10.266 | 20.974 |
+
+For 4 → 1 and 4 → 2, observed only in random dev, reserve their measured shares of 1/452 each. Allocate the remaining 1,615,500 substitutions by largest remainder within each partition from the 598 targeted observations. Use targeted shares for split and casing subtypes. Weight unpunctuated pauses by context on both sides in the clause. Convert a comma to a period. Preserve genuine capitals after a split and label induced capitals for lowercasing. Keep correct sentence starts and mixed-case spellings. Mask ellipsis continuations and numeric words. Feed the encoder inline text and record paragraph seams separately by word index.
+
+Index eligible edits before assigning combinations. Weight heard forms by corpus frequency and require the full cased target in the decoded row. The 5 → 2 and 6 → 3 quotas exceed the 67 and two available source windows respectively. Reserve 2,700 examples for each using two separate casing edits per variant. The 5,400 distinct variants draw from 60 and two originals respectively. Exclude book windows from these additional draws to preserve the 15% cap.
 
 | Shape | Targeted dev | Training |
 | --- | ---: | ---: |
-| Remove / comma | 99 / 104 | 1,756 / 1,844 |
-| Seam / in chunk | 118 / 85 | 2,092 / 1,508 |
-| Lowercase / capitalized / all caps | 309 / 179 / 1 | 9,289 / 5,381 / 30 |
-| 1 → 1 | 283 | 6,389 |
-| 1 → 2 | 100 | 2,257 |
-| 1 → 3 | 4 | 90 |
-| 2 → 1 | 114 | 2,574 |
-| 2 → 2 | 55 | 1,242 |
-| 2 → 3 | 10 | 226 |
-| 2 → 4 | 1 | 22 |
-| 3 → 1 | 6 | 135 |
-| 3 → 2 | 14 | 316 |
-| 3 → 3 | 6 | 135 |
-| 4 → 1 | 0 | 30 |
-| 4 → 2 | 0 | 30 |
-| 4 → 3 | 1 | 23 |
-| 4 → 4 | 2 | 45 |
-| 5 → 2 | 1 | 23 |
-| 6 → 3 | 1 | 23 |
+| Remove / comma | 99 / 104 | 210,090 / 220,710 |
+| Seam / in chunk | 118 / 85 | 250,410 / 180,390 |
+| Lowercase / capitalized / all caps | 309 / 179 / 1 | 1,111,580 / 643,920 / 3,600 |
+| 1 → 1 | 283 | 764,530 |
+| 1 → 2 | 100 | 270,150 |
+| 1 → 3 | 4 | 10,810 |
+| 2 → 1 | 114 | 307,970 |
+| 2 → 2 | 55 | 148,580 |
+| 2 → 3 | 10 | 27,020 |
+| 2 → 4 | 1 | 2,700 |
+| 3 → 1 | 6 | 16,210 |
+| 3 → 2 | 14 | 37,820 |
+| 3 → 3 | 6 | 16,210 |
+| 4 → 1 | 0 | 3,590 |
+| 4 → 2 | 0 | 3,590 |
+| 4 → 3 | 1 | 2,700 |
+| 4 → 4 | 2 | 5,400 |
+| 5 → 2 | 1 | 2,700 |
+| 6 → 3 | 1 | 2,700 |
 
-The [measured labels](../../datasets/text-tagger/calibration.json) reproduce all 21,520 clean originals byte for byte from both inline and paragraph text, including 908 windows with at least two later edits after a word-count change. The sound head also gets 1,690,462 unchanged spans. Every pair is within 0.005 percentage points of its calibrated dev share. Two separate synthetic checks reproduce the original expanded and random counts for every fix and length pair, including the random-only 4 → 1 and 4 → 2. All 945 expanded and 717 random rows round-trip. These checks supply no training rows.
+Resolve duplicate inline inputs across shards before measuring the labels. Keep clean examples and redraw conflicting edits, moving the full edit combination to an unused clean window if necessary.
+
+The [measured labels](../../datasets/text-tagger/calibration.json) reproduce all 2,581,907 originals byte for byte from both inline and paragraph inputs. There are 114,909 windows with at least two later edits after a word-count change and 97,420,743 unchanged candidate spans. All 16 pairs fall within 0.00031 percentage points of their calibrated shares. All inline inputs are distinct. Both original and corrupted text passed the reference checks with zero complete matches or shared 8-grams.
 
 ## Frozen membership
 
