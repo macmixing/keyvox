@@ -51,6 +51,8 @@ That split is intentional. `KeyVoxCore` should stay focused on reusable engine b
   Declares the `KeyVoxCore` library product and the local dependency on `KeyVoxWhisper`.
 - `Sources/KeyVoxCore/Transcription/`
   High-level pipeline assembly and post-processing entry points.
+- `Sources/KeyVoxCore/Transcription/TextTagging/`
+  The text tagger contract, no-op implementation, shared word offsets, and edit application.
 - `Sources/KeyVoxCore/Services/Whisper/`
   Whisper model lifecycle, chunk transcription flow, retry heuristics, and paragraph-aware chunk assembly.
 - `Sources/KeyVoxCore/Language/`
@@ -103,6 +105,18 @@ This type is `@MainActor` because it exposes observable runtime state and is int
 - handing final text back to the host through a paste callback
 
 The pipeline does not know about windows, controls, or clipboard behavior. Those remain external integration details.
+
+### `DictationTextTagging`
+
+Taggers receive the original text, locale context, and protected UTF-16 ranges.
+`DictationWordSpan` gives the tagger and applier the same zero-based word indices.
+Both callers supply the same lexicon lookup for leading and trailing apostrophes.
+Boundary edits target the gap before a word. A phrase replacement supplies its own casing.
+
+`DictationTextTagEditApplier` maps edits before applying them right to left. For paired
+inline and paragraph text, a lock or invalid target in either version vetoes the edit
+in both. Only a boundary repair can collapse a paragraph break. The contract is
+standalone and the processing pipeline does not yet invoke it.
 
 ### `TranscriptionPostProcessor`
 
