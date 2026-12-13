@@ -34,11 +34,13 @@ enum Runner {
         let model = URL(fileURLWithPath: args[3])
         let directory = URL(fileURLWithPath: args[4], isDirectory: true)
         let resources = URL(fileURLWithPath: args[5], isDirectory: true)
+        let language = DictationLanguage(rawValue: "en")
         let analyzer = LinguisticAnalyzerFactory.healthRouted(
-            portableResourceDirectory: { resources }, portableLanguageCode: "en"
+            portableResourceDirectory: { resources }, portableLanguageCode: language.rawValue
         )
         let processor = TranscriptionPostProcessor(linguisticAnalyzer: analyzer)
         let whisper = WhisperService(modelPathResolver: { model.path }, linguisticAnalyzer: analyzer)
+        whisper.updateLanguage(language)
         let parakeet = ParakeetService(modelURLResolver: { directory })
         let encoder = model.deletingPathExtension().path + "-encoder.mlmodelc"
         guard whisper.isModelReady, parakeet.isModelReady,
