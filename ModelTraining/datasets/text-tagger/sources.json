@@ -4,9 +4,12 @@
     "revision": "42f01879c780b4a2e90ec0b4f616c2ece526e4f1",
     "license": "CC0-1.0 (dataset) and European Parliament Legal Notice (recordings)",
     "paths": {
-      "audio": "en/validation-00000-of-00001.parquet"
+      "audio": "en/{shard}.parquet"
     },
     "files": {
+      "en/train-00000-of-00030.parquet": "1b8c8c36caabc4796f42017ed10b78669369f4dce44a3df23f0bedd7b5c5051a",
+      "en/train-00001-of-00030.parquet": "7948745b67871656b5a06564a663b69c8e7ea342062517f95968cb47171df4dd",
+      "en/train-00002-of-00030.parquet": "5f82edd14a55c9e89d1d9bc78255594cbb277e8a25f9156ab53633f5898654b6",
       "en/validation-00000-of-00001.parquet": "bc8bbe5fe23aba60c3e02e6f6239943bc92abc0aa327c926bd3a2d61e44d646b"
     }
   },
@@ -15,12 +18,16 @@
     "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
     "license": "CC-BY-4.0",
     "paths": {
-      "audio": "data/en_us/audio/dev.tar.gz",
-      "metadata": "data/en_us/dev.tsv"
+      "audio": "data/en_us/audio/{shard}.tar.gz",
+      "metadata": "data/en_us/{shard}.tsv"
     },
     "files": {
       "data/en_us/audio/dev.tar.gz": "2658fda72f199e12676ecac9415094667a4e14e149b146e568ea00b2a2f0954c",
-      "data/en_us/dev.tsv": "9d57ee7e91e9d4c92edb39f6bbea668ef8dc2a3ff96eb510d5580b2ad05d17ec"
+      "data/en_us/dev.tsv": "9d57ee7e91e9d4c92edb39f6bbea668ef8dc2a3ff96eb510d5580b2ad05d17ec",
+      "data/en_us/audio/test.tar.gz": "d9c2e37b41aacd41bc283554a0a82b5476b36887049774ecb2819dcaaa55a356",
+      "data/en_us/test.tsv": "74c046239374deeb60fa63f258f907388093a32bcaa3140965f70ef05c79f7ca",
+      "data/en_us/audio/train.tar.gz": "5f4491948c2bd29ac00f4b8afae2378f0a1dcdde4041b5cd284a80dff01fa9f5",
+      "data/en_us/train.tsv": "3ccfc83672cc03a835143e325abb38b4163e3a21725bc1a7d1165bc309b95852"
     }
   },
   "yodas2": {
