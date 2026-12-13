@@ -1,0 +1,41 @@
+{
+  "voxpopuli": {
+    "dataset": "facebook/voxpopuli",
+    "revision": "42f01879c780b4a2e90ec0b4f616c2ece526e4f1",
+    "license": "CC0-1.0 (dataset) and European Parliament Legal Notice (recordings)",
+    "paths": {
+      "audio": "en/validation-00000-of-00001.parquet"
+    },
+    "files": {
+      "en/validation-00000-of-00001.parquet": "bc8bbe5fe23aba60c3e02e6f6239943bc92abc0aa327c926bd3a2d61e44d646b"
+    }
+  },
+  "fleurs": {
+    "dataset": "google/fleurs",
+    "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "license": "CC-BY-4.0",
+    "paths": {
+      "audio": "data/en_us/audio/dev.tar.gz",
+      "metadata": "data/en_us/dev.tsv"
+    },
+    "files": {
+      "data/en_us/audio/dev.tar.gz": "2658fda72f199e12676ecac9415094667a4e14e149b146e568ea00b2a2f0954c",
+      "data/en_us/dev.tsv": "9d57ee7e91e9d4c92edb39f6bbea668ef8dc2a3ff96eb510d5580b2ad05d17ec"
+    }
+  },
+  "yodas2": {
+    "dataset": "espnet/yodas2",
+    "revision": "1b8ee741784192802c676d3a168eb5f6bbda5059",
+    "license": "CC-BY-3.0 (recordings), CC-BY-4.0 (dataset)",
+    "paths": {
+      "audio": "data/en000/audio/{shard}.tar.gz"
+    },
+    "files": {
+      "data/en000/audio/00000001.tar.gz": "2741b1d95d9a746e86b1ed8e06d8339f689d536bd0dd2b362b4815271809f9b1",
+      "data/en000/audio/00000002.tar.gz": "dbeaa42c73db715f31268d29f19953c5a3a4b7a51701ee3d94095322a561a9a2",
+      "data/en000/audio/00000003.tar.gz": "b93e102fc91c29dc30118b48356e1e523deaebcdc531302e8fd8849f377633eb",
+      "data/en000/audio/00000004.tar.gz": "22c67614f844529697f01f0889723c5a2befe64d50106077aa39f71eca454f58",
+      "data/en000/audio/00000005.tar.gz": "f031fad0ee3efd10b29f720c1b653ddd59cb51c695f29f66e8a4d618d8af2ea8"
+    }
+  }
+}
