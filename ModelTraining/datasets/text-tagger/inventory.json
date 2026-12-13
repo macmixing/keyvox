@@ -1,0 +1,24 @@
+{
+  "document_matches": 0,
+  "duplicates": 0,
+  "inventory_sha256": "e2e902ba7f5b9410a10ef81ce406ff240370fdeb29e14cd1dbe0fb6a0dc7c43d",
+  "references": 1531,
+  "shared_grams": 0,
+  "table_sha256": "6b48268f163bfc1f0d92bf58e27958709bb9783eccbd90987e91d0cc05f40367",
+  "windows": {
+    "libriheavy": 114520,
+    "oasst2": 13344,
+    "tatoeba": 1730206,
+    "wikinews": 54771,
+    "wikinews-archive": 889,
+    "wildchat": 662777
+  },
+  "words": {
+    "libriheavy": 11504820,
+    "oasst2": 819013,
+    "tatoeba": 14622516,
+    "wikinews": 2280836,
+    "wikinews-archive": 37121,
+    "wildchat": 47434514
+  }
+}
