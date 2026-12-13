@@ -108,6 +108,10 @@ Tools/Pronunciation/benchmarks/run_quality_gates.sh --repo-root "$(pwd)"
 
 Rechecks the filtered English windows, trains the runtime tokenizer and samples labeled corrections using the English sound-alike table and verified dev counts.
 
+## [Dictation tagger verification](KeyVoxTextTaggerRuntime/README.md)
+
+Exports random W8A32 weights, indexes the English candidates and generates PyTorch references for Apple parity and Transcription AU measurements.
+
 ## Predictive Keyboard Models
 
 ### `KeyVoxTypingModels/`

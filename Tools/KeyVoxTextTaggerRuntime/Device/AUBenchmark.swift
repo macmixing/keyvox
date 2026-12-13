@@ -1,0 +1,36 @@
+import Foundation
+
+/// Owned by the temporary TranscriptionAUMessageChannel. Keep synchronous
+/// exchanges short and all model work off the AU's message thread.
+final class AUBenchmark: @unchecked Sendable {
+    private let lock = NSLock()
+    private var run: String?
+    private var outcome: Result<String, Error>?
+
+    func reply(to id: String) -> [AnyHashable: Any] {
+        lock.withLock {
+            if run == nil {
+                run = id
+                DispatchQueue.global(qos: .userInitiated).async { [self] in
+                    let directory = TranscriptionAUServiceRegistry.containingAppBundleURL
+                        .appendingPathComponent("text-tagger", isDirectory: true)
+                    let result = Result { try TaggerBenchmark.run(directory: directory) }
+                    lock.withLock { outcome = result }
+                }
+            }
+
+            guard run == id else { return [:] }
+            var reply: [AnyHashable: Any] = [
+                BenchmarkRequest.run: id,
+                BenchmarkRequest.pid: getpid(),
+                BenchmarkRequest.bundle: Bundle.main.bundleIdentifier ?? "",
+            ]
+            switch outcome {
+            case .success(let report): reply[BenchmarkRequest.result] = report
+            case .failure(let error): reply[BenchmarkRequest.failure] = String(describing: error)
+            case nil: break
+            }
+            return reply
+        }
+    }
+}

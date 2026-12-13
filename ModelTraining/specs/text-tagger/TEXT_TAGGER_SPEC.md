@@ -1,4 +1,4 @@
-# English dictation baseline, sound-alike candidates and training data
+# English dictation baseline, sound-alike candidates, training data and runtime
 
 Phase 1 measures both shipping Mac providers on 1,286 English dev recordings. The 215 test recordings have audio-checked references and provider captures for reference verification only. No test errors or scores enter this baseline.
 
@@ -265,6 +265,33 @@ Index eligible edits before assigning combinations. Weight heard forms by corpus
 Resolve duplicate inline inputs across shards before measuring the labels. Keep clean examples and redraw conflicting edits, moving the full edit combination to an unused clean window if necessary.
 
 The [measured labels](../../datasets/text-tagger/calibration.json) reproduce all 2,581,907 originals byte for byte from both inline and paragraph inputs. There are 114,909 windows with at least two later edits after a word-count change and 97,420,743 unchanged candidate spans. All 16 pairs fall within 0.00031 percentage points of their calibrated shares. All inline inputs are distinct. Both original and corrupted text passed the reference checks with zero complete matches or shared 8-grams.
+
+## English runtime
+
+The [reference exporter](../../../Tools/KeyVoxTextTaggerRuntime/README.md) generates untrained weights for [KeyVoxTextTagger](../../../Packages/KeyVoxTextTagger/README.md). The original 128-wide FP16 embeddings and 384-wide trunk would exceed the mapped budget with the English table. The selected shape uses 32,768 × 64 embeddings projected to width 240, six blocks with six 40-channel heads, RoPE, pre-RMSNorm and 576-channel SwiGLU. The 256-piece windows advance by 64 with a final window anchored at the end. Pool the first and last pieces by averaging in the window with the largest smaller margin.
+
+Append the eight-channel English profile before each head projection. For sound-alikes, fold contextual words in order, halving the previous state before each addition. Project to embedding width. Encode each candidate word independently with the same recurrence over its token embeddings, then fold words with a 0.75 multiplier. Divide the dot product by the square root of the embedding width. Add the learned margin only to the unchanged sequence. Verification uses 0.5 thresholds for all actions. Trained thresholds and host integration remain separate.
+
+Schema 3 pins the 8,133,136-byte W8A32 file, 477,294-byte tokenizer and 11,057,375-byte mapped index. The index preserves all 630,660 heard keys and 2,170,036 ranked alternatives from schema 2, with independent blocks of 16 keys. The exporter compares the entire index against the decoded TSV. The files map 19,667,805 bytes in total.
+
+### Random-weight verification
+
+Release builds, one filtered training window with 40 words, 60 pieces and 57 candidate spans. Report median and nearest-rank p95 over 100 warm tag calls. Sample process heap in use and physical footprint relative to the pre-load baseline at 250 µs intervals through model load, five short calls and three calls on six joined copies of the same window. MB are decimal. The iPhone host verified the bundle and distinct PID of the out-of-process Transcription AU. Dictation services stayed idle.
+
+| Platform | Median ms | p95 ms | Peak heap MB | Footprint delta MB |
+| --- | ---: | ---: | ---: | ---: |
+| Limit | 20 | 40 | 8 | 30 (AU) |
+| Mac (M2 Pro) | 5.71 | 9.08 | 4.20 | 5.37 |
+| iPhone 18 Pro Simulator | 10.44 | 16.60 | 3.84 | 2.74 |
+| iPhone 13 Pro AU | 5.64 | 5.80 | 4.36 | 1.31 |
+
+Maximum absolute errors against CPU PyTorch 2.15.0 cover 46 projections (Accelerate, ARM64 NEON and scalar), both attention products and the 574 forward logits and probabilities. A separate four-logit comparison covers a word longer than a window. Its leading fallback bytes belong to the first scalar, and each endpoint uses its own most balanced window when no window holds both. Android EngineBridge cross-compiled and linked for `aarch64-unknown-linux-android28`.
+
+| Platform | GEMM | Logits | Probabilities |
+| --- | ---: | ---: | ---: |
+| Limit | 1e-5 | 1e-3 | 5e-4 |
+| Mac | 1.85e-6 | 8.64e-7 | 3.58e-7 |
+| Simulator | 1.85e-6 | 1.19e-6 | 3.58e-7 |
 
 ## Frozen membership
 

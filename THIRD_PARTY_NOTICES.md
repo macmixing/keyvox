@@ -235,6 +235,8 @@ The table uses word and phrase counts from filtered English text by the Tatoeba 
 
 KeyVox also used the filtered text above to train the English Unigram vocabulary and create synthetic dictation examples. The tokenizer table contains learned pieces and scores. [SentencePiece](https://github.com/google/sentencepiece) ([Apache 2.0](https://github.com/google/sentencepiece/blob/master/LICENSE)) is a build-time tool. The evaluation panel supplies aggregate error counts for sampling. Its recordings and reference text are excluded from training.
 
+The English runtime index repacks those ranked sequences and retains edge apostrophe spellings derived from the same pronunciation sources. [PyTorch](https://github.com/pytorch/pytorch/blob/main/LICENSE) is used offline to initialize random verification tensors and compute numeric references. No PyTorch code or verification weights are distributed with the apps.
+
 ### Tatoeba English sentences (derived predictive-keyboard data)
 - Source: <https://tatoeba.org/en/downloads>
 - License: CC BY 2.0 FR
