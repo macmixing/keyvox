@@ -13,6 +13,18 @@ from reference import CONTEXT, attention_fixture, export, predict
 from labels import before, labelable, TERMINALS
 
 
+def matches_for(text, parts, table):
+    matches = []
+    for a, (start, _, _) in enumerate(parts):
+        for i in range(a, len(parts)):
+            if i > a and before(text, parts, i) != " ":
+                break
+            key = text[start:parts[i][1]].replace("’", "'")
+            if key in table:
+                matches.append((a, i + 1, key, table[key]))
+    return matches
+
+
 def sample(processor, edges, table):
     with WINDOWS.open() as lines:
         for line in lines:
@@ -23,14 +35,7 @@ def sample(processor, edges, table):
             boundaries = [i for i in range(1, len(parts)) if before(text, parts, i).strip() in TERMINALS]
             if not boundaries or not all(labelable(text, parts, i) for i in range(len(parts))):
                 continue
-            matches = []
-            for a, (start, _, _) in enumerate(parts):
-                for i in range(a, len(parts)):
-                    if i > a and before(text, parts, i) != " ":
-                        break
-                    key = text[start:parts[i][1]].replace("’", "'")
-                    if key in table:
-                        matches.append((a, i + 1, key, table[key]))
+            matches = matches_for(text, parts, table)
             if any(b > a+1 for a, b, _, _ in matches):
                 return text, parts, matches, boundaries
     raise ValueError("No qualifying benchmark window")
@@ -56,6 +61,11 @@ def main():
     stress = " ".join([text] * (CONTEXT // len(fixture["ids"]) + 2))
     fixture.update(text=text, stress=stress, matches=len(matches))
     (directory / "reference.json").write_text(json.dumps(fixture))
+    extended = list(spans(stress, edges))
+    seams = [i for i in range(1, len(extended)) if before(stress, extended, i).strip() in TERMINALS]
+    phrases = matches_for(stress, extended, table)
+    long = predict(model, processor, stress, extended, phrases, seams)
+    (directory / "windows.json").write_text(json.dumps(dict(long, text=stress, matches=len(phrases))))
     # Exercise zero-width byte pieces and a word wider than the encoder context.
     oversized = chr(0x10400) * (CONTEXT // 4 + 16) + chr(0x10401)
     edge = predict(model, processor, oversized, list(spans(oversized, edges)), [], [])

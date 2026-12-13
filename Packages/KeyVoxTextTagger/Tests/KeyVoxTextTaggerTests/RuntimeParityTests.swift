@@ -40,6 +40,10 @@ final class RuntimeParityTests: XCTestCase {
         try compare("fallback.json", words: 1)
     }
 
+    func testReferenceAcrossPoolingBatches() throws {
+        try compare("windows.json", words: 240)
+    }
+
     private func compare(_ filename: String, words: Int) throws {
         let model = try DictationTextTagger(directory: directory)
         let fixture = try JSONDecoder().decode(Reference.self, from: Data(
@@ -47,7 +51,7 @@ final class RuntimeParityTests: XCTestCase {
         let input = DictationTextTaggerInput(text: fixture.text, localeContext: .init(asrLanguageCode: "en"))
         let spans = WordSpanTokenizer(input, resolver: model.resolver)
         XCTAssertEqual(spans.words.count, words)
-        if words == 1 {
+        if words > model.weights.stride || words == 1 {
             XCTAssertGreaterThan(fixture.ids.count, model.weights.context)
         } else {
             XCTAssertEqual(fixture.ids.count, 60)
@@ -69,6 +73,31 @@ final class RuntimeParityTests: XCTestCase {
         print("TAGGER logits=\(logits.count) max_logit=\(logit) max_probability=\(probability)")
         XCTAssertLessThanOrEqual(logit, 1e-3)
         XCTAssertLessThanOrEqual(probability, 5e-4)
+    }
+
+    func testBufferedSearchPreservesPhraseAcrossHandoff() throws {
+        let resolver = try DictationTextTagger(directory: directory).resolver
+        let sample = try JSONDecoder().decode(Reference.self, from: Data(
+            contentsOf: directory.appendingPathComponent("reference.json")))
+        let input = DictationTextTaggerInput(text: sample.text, localeContext: .init(asrLanguageCode: "en"))
+        let spans = WordSpanTokenizer(input, resolver: resolver)
+        var ranges = [Range<Int>](), alternatives = [[String]]()
+        resolver.matches(spans) { range, _, choices in
+            ranges.append(range)
+            alternatives.append(choices)
+        }
+        let phrase = try XCTUnwrap(ranges.first { $0.count > 1 })
+        var actual = [Range<Int>](), choices = [[String]]()
+        let boundary = phrase.lowerBound + 1
+        for starts in [0..<boundary, boundary..<spans.words.count] {
+            let search = CandidateSearch(resolver: resolver, input: spans, starts: starts)
+            search.visit { range, _, row in
+                actual.append(range)
+                choices.append(row)
+            }
+        }
+        XCTAssertEqual(actual, ranges)
+        XCTAssertEqual(choices, alternatives)
     }
 
     func testAttentionProducts() throws {
@@ -144,6 +173,23 @@ final class RuntimeParityTests: XCTestCase {
         }
         print("TAGGER matrices=\(weights.matrices.count) max_gemm=\(maxima)")
         for error in maxima { XCTAssertLessThanOrEqual(error, 1e-5) }
+    }
+
+    func testDecodedSpellingsAndRankOrderMatchEntireTrainingTable() throws {
+        let index = try DictationTextTagger(directory: directory).resolver.index
+        let expected = try String(contentsOf: directory.appendingPathComponent("records.sha256"), encoding: .utf8)
+        var block = Data()
+        try index.enumerate { _, key, row in
+            block.append(contentsOf: key)
+            block.append(0)
+            block.append(UInt8(row.count))
+            for id in row {
+                withUnsafeBytes(of: UInt32(id).littleEndian) { block.append(contentsOf: $0) }
+            }
+        }
+        var digest = [UInt8](repeating: 0, count: 32)
+        block.withUnsafeBytes { kv_sha256($0.bindMemory(to: UInt8.self).baseAddress, $0.count, &digest) }
+        XCTAssertEqual(digest.map { String(format: "%02x", $0) }.joined(), expected)
     }
 
     func testIncorrectTableHashDisablesTagging() throws {

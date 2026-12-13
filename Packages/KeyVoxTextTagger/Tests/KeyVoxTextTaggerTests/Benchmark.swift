@@ -67,6 +67,8 @@ enum TaggerBenchmark {
         let locale = DictationLocaleContext(asrLanguageCode: "en")
         let short = DictationTextTaggerInput(text: sample.text, localeContext: locale)
         let long = DictationTextTaggerInput(text: sample.stress, localeContext: locale)
+        let extended = DictationTextTaggerInput(
+            text: Array(repeating: sample.text, count: 120).joined(separator: " "), localeContext: locale)
         let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])
         let mapped = try files.filter { ["kvdt", "kvs", "bin"].contains($0.pathExtension) && $0.lastPathComponent != "gemm.bin" }
             .reduce(0) { try $0 + $1.resourceValues(forKeys: [.fileSizeKey]).fileSize! }
@@ -76,6 +78,7 @@ enum TaggerBenchmark {
         }
         for _ in 0..<5 { _ = autoreleasepool { model.tag(short) } }
         for _ in 0..<3 { _ = autoreleasepool { model.tag(long) } }
+        _ = autoreleasepool { model.tag(extended) }
         let (heap, footprint) = try peak.finish()
         var times = [Double]()
         for _ in 0..<100 {

@@ -49,25 +49,35 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
         guard !tokens.ranges.contains(where: \.isEmpty) else { return [] }
         return weights.data.withUnsafeBytes { raw in
             let math = EncoderMath(weights: weights, bytes: raw)
-            let pooled = encoder.pool(tokens.ids, tokens.ranges, math)
-            let scores = HeadScores(math: math, pooled: pooled, observe: observe)
             var edits = [DictationTextTagEdit]()
             var casing = [(Int, DictationTextTagEdit)]()
-            for (i, word) in spans.words.enumerated() {
-                if let gap = word.boundary, spans.unlocked(gap) {
-                    let row = scores.probabilities(scores.project(weights.boundary, i..<(i+1)))
-                    if let edit = BoundaryHead.edit(row, word: i, thresholds: limits) { edits.append(edit) }
-                }
-                if spans.eligible(i) {
-                    let row = scores.probabilities(scores.project(weights.casing, i..<(i+1)))
-                    if let edit = CasingHead.edit(row, word: i, threshold: limits.casing) { casing.append((i, edit)) }
-                }
-            }
-            let sound = SoundAlikeHead(scores: scores, tokenizer: tokenizer)
             var proposals = [SoundAlikeHead.Proposal]()
-            resolver.matches(spans) { range, heard, candidates in
-                if let item = sound.proposal(range, heard: heard, choices: candidates, threshold: limits.soundAlike) {
-                    proposals.append(item)
+            var activeWindow: Int?
+            let count = spans.words.count
+            for first in stride(from: 0, to: count, by: weights.stride) {
+                let starts = first..<min(first + weights.stride, count)
+                let search = CandidateSearch(resolver: resolver, input: spans, starts: starts)
+                // Score each start once. Include enough following words for the
+                // longest candidate and resolve overlaps globally after all batches.
+                let end = min(count, starts.upperBound + resolver.index.maxWords - 1)
+                let pooled = encoder.pool(tokens.ids, tokens.ranges[first..<end], math, activeWindow: &activeWindow)
+                let scores = HeadScores(math: math, pooled: pooled, firstWord: first, observe: observe)
+                for i in starts {
+                    let word = spans.words[i]
+                    if let gap = word.boundary, spans.unlocked(gap) {
+                        let row = scores.probabilities(scores.project(weights.boundary, i..<(i+1)))
+                        if let edit = BoundaryHead.edit(row, word: i, thresholds: limits) { edits.append(edit) }
+                    }
+                    if spans.eligible(i) {
+                        let row = scores.probabilities(scores.project(weights.casing, i..<(i+1)))
+                        if let edit = CasingHead.edit(row, word: i, threshold: limits.casing) { casing.append((i, edit)) }
+                    }
+                }
+                let sound = SoundAlikeHead(scores: scores, tokenizer: tokenizer)
+                search.visit { range, heard, candidates in
+                    if let item = sound.proposal(range, heard: heard, choices: candidates, threshold: limits.soundAlike) {
+                        proposals.append(item)
+                    }
                 }
             }
             let winners = SoundAlikeHead.resolve(proposals)

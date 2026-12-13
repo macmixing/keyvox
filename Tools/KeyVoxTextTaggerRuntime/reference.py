@@ -4,7 +4,7 @@ import struct
 import torch
 from torch.nn import functional as F
 
-VOCAB, EMBED, WIDTH, INNER, LAYERS, HEADS, CONTEXT, STRIDE = 32768, 64, 240, 576, 6, 6, 256, 64
+VOCAB, EMBED, WIDTH, INNER, LAYERS, HEADS, CONTEXT, STRIDE = 32768, 104, 324, 840, 6, 6, 256, 64
 HEAD = WIDTH // HEADS
 PROFILE = 8
 
@@ -120,14 +120,20 @@ def predict(model, processor, text, parts, matches, boundaries):
         return F.linear(torch.cat((row, profile)), heads[index])
 
     logits = []
-    for i, row in enumerate(states):
-        if i in boundaries:
-            logits.append(project(row, 0))
-        logits.append(project(row, 1))
-    for a, b, heard, choices in matches:
-        query = project(ordered(states[a:b]), 2)
-        scores = torch.stack([query @ candidate(seq) for seq in [heard, *choices]]) / math.sqrt(EMBED)
-        scores[0] += margin.item()
-        logits.append(scores)
+    # Match the runtime trace order while using the full pooled reference.
+    for first in range(0, len(states), STRIDE):
+        stop = min(first+STRIDE, len(states))
+        for i in range(first, stop):
+            row = states[i]
+            if i in boundaries:
+                logits.append(project(row, 0))
+            logits.append(project(row, 1))
+        for a, b, heard, choices in matches:
+            if not first <= a < stop:
+                continue
+            query = project(ordered(states[a:b]), 2)
+            scores = torch.stack([query @ candidate(seq) for seq in [heard, *choices]]) / math.sqrt(EMBED)
+            scores[0] += margin.item()
+            logits.append(scores)
     return dict(ids=ids, logits=torch.cat(logits).tolist(),
                 probabilities=torch.cat([row.softmax(0) for row in logits]).tolist())

@@ -11,7 +11,7 @@ py="$work/runtime-env/bin/python"
 "$py" -B "$tool/export.py" "$work/runtime"
 ```
 
-The exporter verifies the tokenizer and table, preserves every ranked sequence in a block index and replays every packed record. It writes deterministic random weights, reference scores, isolated matrix inputs and products. The first qualifying clean window has 40 words, 60 subwords, a terminal boundary and a phrase match. Only the local verification folder contains its text. No recordings are needed.
+The exporter verifies the tokenizer and table, packs the complete English index and compares every decoded record against the source. Swift independently hashes the reconstructed spellings and ranked IDs against `records.sha256`. The exporter also writes deterministic random weights, reference scores, isolated matrix inputs and products. The first qualifying clean window has 40 words, 60 subwords, a terminal boundary and a phrase match. Only the local verification folder contains its text. No recordings are needed.
 
 Run from `Packages/KeyVoxTextTagger` with the generated directory in place. Otherwise the PyTorch-dependent cases skip. Choose an installed arm64 Simulator and use fresh temporary build directories.
 
@@ -20,9 +20,9 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 xcrun swift test -c release --scratch-path /tmp/keyvox-tagger-mac
 xcodebuild test -scheme KeyVoxTextTagger -configuration Release \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-  -derivedDataPath /tmp/keyvox-tagger-sim ENABLE_TESTABILITY=YES -parallel-testing-enabled NO
+  -derivedDataPath /tmp/keyvox-tagger-sim ENABLE_TESTABILITY=YES -enableCodeCoverage NO -parallel-testing-enabled NO
 ```
 
-Check the `TAGGER` lines. Projection maxima are in Accelerate, tiled ARM64 and scalar order. Attention covers both matrix orientations. The forward comparison uses all logits and probabilities, including the unchanged candidate. Memory sampling starts before load and includes five short calls and three overlapping-window calls. Latency covers 100 warm calls with no sampler active. Delete the temporary build directories after recording results.
+Check the `TAGGER` lines. Projection maxima are in Accelerate, tiled ARM64 and scalar order. Attention covers both matrix orientations. Forward comparisons include all logits and probabilities for the short sample, multiple windows and an oversized word. Memory sampling starts before load and includes five short calls, three overlapping-window calls and a 4,800-word call. Latency covers 100 warm calls with no sampler active. Delete the temporary build directories after recording results.
 
 After both pass, run the [physical AU procedure](Device/README.md) with the same directory. Android uses the [EngineBridge cross-build](../../Android/README.md#engine-build) only. See the [runtime package](../../Packages/KeyVoxTextTagger/README.md) for binary formats.

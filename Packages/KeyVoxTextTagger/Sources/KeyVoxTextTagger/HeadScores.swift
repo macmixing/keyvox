@@ -12,6 +12,7 @@ extension Array where Element == Float {
 struct HeadScores {
     let math: EncoderMath
     let pooled: [Float]
+    let firstWord: Int
     let observe: (([Float], [Float]) -> Void)?
 
     func project(_ layer: LinearWeight, _ words: Range<Int>) -> [Float] {
@@ -19,7 +20,8 @@ struct HeadScores {
         let profile = math.half(math.weights.profile)
         var features = [Float](repeating: 0, count: layer.columns)
         for word in words {
-            for j in 0..<d { features[j] = features[j]*0.5 + pooled[word*d+j] }
+            let offset = (word-firstWord)*d
+            for j in 0..<d { features[j] = features[j]*0.5 + pooled[offset+j] }
         }
         for j in 0..<math.weights.profileSize { features[d+j] = Float(profile[j]) }
         var output = [Float](repeating: 0, count: layer.rows)
