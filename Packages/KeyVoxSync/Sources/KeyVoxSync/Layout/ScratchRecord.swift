@@ -10,5 +10,6 @@ public final class ScratchRecord: LayoutVersionedRecord {
     }
 
     @NSManaged public var modifiedAt: Date?
+    @NSManaged public var starredPosition: NSNumber?
     @NSManaged public var text: String?
 }

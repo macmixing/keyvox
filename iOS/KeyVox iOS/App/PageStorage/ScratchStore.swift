@@ -7,13 +7,17 @@ import OSLog
 /// Loads the one Scratch page on demand and saves it to the KeyVox database: typing is saved once
 /// it pauses (`TypingPauseSave`), and setting the text, as Clear does, is saved right away. Two devices
 /// can each create a Scratch before they first sync, so reading takes the newest, and after each
-/// merge the older ones are deleted: the newest Scratch wins on every device.
+/// merge every other one is deleted: the newest Scratch wins on every device, ties broken by what
+/// every device stores the same (`newestFirst`), and one equal to it on all of those is kept. Scratch's place among the starred clips is kept on
+/// it too, which `ClipStore` sets and saves.
 final class ScratchStore: ObservableObject {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ScratchStore")
 
     @Published private(set) var text = ""
     /// The text as last saved to the database, which the keyboard's Clips drawer is handed.
     @Published private(set) var savedText = ""
+    /// Scratch's place among the starred clips, or nil when it has none (`StarredClipOrder`).
+    @Published private(set) var starredPosition: Int?
     @Published private(set) var isLoaded = false
     @Published private(set) var loadFailed = false
     @Published private(set) var saveFailed = false
@@ -78,6 +82,21 @@ final class ScratchStore: ObservableObject {
         }
     }
 
+    /// Puts Scratch's place among the starred clips in its record, unsaved. A Scratch not stored
+    /// yet is created for it with no text, older than any other, so a Scratch written on another
+    /// device wins over it.
+    func setStarredPosition(_ position: Int?) {
+        guard let context = openDatabase?.viewContext, isLoaded, position != starredPosition else { return }
+        let record = record ?? ScratchRecord(context: context)
+        if record.modifiedAt == nil {
+            record.text = ""
+            record.modifiedAt = .distantPast
+        }
+        record.starredPosition = position.map { NSNumber(value: $0) }
+        self.record = record
+        starredPosition = position
+    }
+
     /// Puts `newText` in the Scratch record, unsaved; false when there is nothing to change.
     private func apply(_ newText: String) -> Bool {
         guard let context = openDatabase?.viewContext, isLoaded, newText != text else { return false }
@@ -96,6 +115,10 @@ final class ScratchStore: ObservableObject {
         request.shouldRefreshRefetchedObjects = true
         record = try context.fetch(request).first
         let storedText = record?.text ?? ""
+        let storedPosition = record?.starredPosition?.intValue
+        if starredPosition != storedPosition {
+            starredPosition = storedPosition
+        }
         if text != storedText {
             text = storedText
         }
@@ -104,26 +127,41 @@ final class ScratchStore: ObservableObject {
         }
     }
 
-    /// Deletes every Scratch older than the newest one.
-    private func deleteOlderScratches() throws {
+    /// Deletes every Scratch that differs from the first in `newestFirst` order. One that ties with
+    /// it on every key is kept, since the two have no order every device agrees on, and each device
+    /// could otherwise delete the one the other kept.
+    private func deleteOtherScratches() throws {
         guard let context = openDatabase?.viewContext else { return }
         let scratches = try context.fetch(Self.newestFirst())
-        guard let newest = scratches.first?.modifiedAt else { return }
-        let older = scratches.filter { ($0.modifiedAt ?? .distantPast) < newest }
-        guard !older.isEmpty else { return }
-        older.forEach(context.delete)
+        guard let kept = scratches.first else { return }
+        let others = scratches.dropFirst().filter { !Self.tie($0, kept) }
+        guard !others.isEmpty else { return }
+        others.forEach(context.delete)
         savePendingEdits()
     }
 
+    /// Whether two Scratches are equal on every key `newestFirst` orders them by.
+    private static func tie(_ first: ScratchRecord, _ second: ScratchRecord) -> Bool {
+        first.modifiedAt == second.modifiedAt
+            && first.starredPosition == second.starredPosition
+            && first.text == second.text
+    }
+
+    /// The newest first, ties broken by the starred position and then the text, which every device
+    /// stores the same, so every device keeps the same one.
     private static func newestFirst() -> NSFetchRequest<ScratchRecord> {
         let request = ScratchRecord.fetchRequest()
-        request.sortDescriptors = [NSSortDescriptor(keyPath: \ScratchRecord.modifiedAt, ascending: false)]
+        request.sortDescriptors = [
+            NSSortDescriptor(keyPath: \ScratchRecord.modifiedAt, ascending: false),
+            NSSortDescriptor(keyPath: \ScratchRecord.starredPosition, ascending: false),
+            NSSortDescriptor(keyPath: \ScratchRecord.text, ascending: false),
+        ]
         return request
     }
 
     private func reloadAfterMerge() {
         do {
-            try deleteOlderScratches()
+            try deleteOtherScratches()
             try readScratch()
         } catch {
             Self.logger.error("Could not refresh Scratch: \(error.localizedDescription)")

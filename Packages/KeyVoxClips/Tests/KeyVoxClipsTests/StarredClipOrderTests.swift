@@ -116,7 +116,7 @@ final class StarredClipOrderTests: XCTestCase {
 
         XCTAssertEqual(initial.moving(a, toIndex: 2).clipIDs, [b, c, a])
         XCTAssertEqual(initial.moving(c, toIndex: 0).clipIDs, [c, a, b])
-        XCTAssertEqual(initial.moving(b, toIndex: 99).clipIDs, [a, c, b])
+        XCTAssertEqual(initial.moving(b, toIndex: 99).clipIDs, [a, c, StarredClipOrder.scratchID, b])
         XCTAssertEqual(initial.moving(b, toIndex: -5).clipIDs, [b, a, c])
         XCTAssertEqual(initial.moving(unknown, toIndex: 0).clipIDs, [a, b, c])
     }

@@ -3,7 +3,7 @@ import Foundation
 /// The wording inside the keyboard's Clips drawer.
 enum KeyboardClipsCopy {
     static var scratch: String {
-        String(localized: "Scratch", comment: "Name on the last tile of the keyboard's Clips drawer, which inserts the text of the user's KeyVox Scratch page. Scratch is a KeyVox feature name and stays in English.")
+        String(localized: "Scratch", comment: "Name on the Scratch tile of the keyboard's Clips drawer, which inserts the text of the user's KeyVox Scratch page. Scratch is a KeyVox feature name and stays in English.")
     }
 
     static var emptyDrawer: String {

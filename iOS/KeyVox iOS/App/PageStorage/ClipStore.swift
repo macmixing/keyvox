@@ -10,7 +10,8 @@ import OSLog
 /// with any typing not yet saved. The clips are published as they are saved. The starring rules
 /// come from `StarredClipOrder`, and a new clip's shape and color from `ClipLookAssigner`. A new
 /// clip is starred at the end of the starred clips, and each starred clip's place in that order is
-/// saved as its starred position. An order the keyboard's Clips drawer put the starred clips in is
+/// saved as its starred position. Scratch's place in that order is saved on Scratch, through
+/// `ScratchStore`, so the starred clips load with Scratch. An order the keyboard's Clips drawer put the starred clips in is
 /// saved when the store loads and when the keyboard says it left one. Two devices reordering
 /// offline can give two starred clips the same position, so clips that share one are ordered by
 /// their identifiers, and every device shows the same order. A clip whose shape or color this build
@@ -37,20 +38,29 @@ final class ClipStore: ObservableObject {
     @Published private(set) var saveFailed = false
 
     private let database: AppDatabase
+    private let scratchStore: ScratchStore
     private let consumeKeyboardOrder: () -> [UUID]?
     private var openDatabase: KeyVoxDatabase?
     private var records: [UUID: ClipRecord] = [:]
+    private var scratchPosition: Int?
     private var merges: AnyCancellable?
+    private var scratchPositions: AnyCancellable?
     private let typingPauseSave = TypingPauseSave()
 
     /// - Parameter consumeKeyboardOrder: Takes the order the keyboard's Clips drawer left for the
     ///   starred clips, or gives nil when it left none.
     init(
         database: AppDatabase,
+        scratchStore: ScratchStore,
         consumeKeyboardOrder: @escaping () -> [UUID]? = { KeyVoxIPCBridge.consumePendingStarredClipOrder() }
     ) {
         self.database = database
+        self.scratchStore = scratchStore
         self.consumeKeyboardOrder = consumeKeyboardOrder
+        scratchPositions = scratchStore.$starredPosition.sink { [weak self] position in
+            self?.scratchPosition = position
+            self?.publishRecords()
+        }
         CFNotificationCenterAddObserver(
             CFNotificationCenterGetDarwinNotifyCenter(),
             Unmanaged.passUnretained(self).toOpaque(),
@@ -73,7 +83,16 @@ final class ClipStore: ObservableObject {
         starredOrder.orderedClips(from: clips)
     }
 
+    /// Where Scratch sits among the starred clips: at its place, or after them when it has none.
+    var scratchPlace: Int {
+        let starredClips = starredClips
+        return starredOrder.scratchIndex(among: Set(starredClips.map(\.id))) ?? starredClips.count
+    }
+
     func load() {
+        if !scratchStore.isLoaded {
+            scratchStore.load()
+        }
         if isLoaded {
             savePendingEdits()
             applyKeyboardOrder()
@@ -204,8 +223,8 @@ final class ClipStore: ObservableObject {
     }
 
     /// Saves each starred clip's place in `order` as its starred position, and clears it on every
-    /// other clip this build shows. A clip it cannot show is never in `order`, so its starred
-    /// position is left as stored.
+    /// other clip this build shows, and Scratch's place on Scratch. A clip it cannot show is never
+    /// in `order`, so its starred position is left as stored.
     private func writeStarredOrder(_ order: StarredClipOrder) {
         for (clipID, record) in records where Self.clip(from: record, id: clipID) != nil {
             let position = order.index(of: clipID).map { NSNumber(value: $0) }
@@ -213,6 +232,7 @@ final class ClipStore: ObservableObject {
                 record.starredPosition = position
             }
         }
+        scratchStore.setStarredPosition(order.index(of: StarredClipOrder.scratchID))
     }
 
     private func readClips() throws {
@@ -233,9 +253,9 @@ final class ClipStore: ObservableObject {
             Self.clip(from: record, id: id).map { (clip: $0, starredPosition: record.starredPosition?.intValue) }
         }
         let newClips = stored.map(\.clip).sorted { $0.createdAt > $1.createdAt }
+        let scratch = scratchPosition.map { [(StarredClipOrder.scratchID, $0)] } ?? []
         let newOrder = StarredClipOrder(
-            clipIDs: stored
-                .compactMap { item in item.starredPosition.map { (item.clip.id, $0) } }
+            clipIDs: (stored.compactMap { item in item.starredPosition.map { (item.clip.id, $0) } } + scratch)
                 .sorted { ($0.1, $0.0.uuidString) < ($1.1, $1.0.uuidString) }
                 .map(\.0)
         )

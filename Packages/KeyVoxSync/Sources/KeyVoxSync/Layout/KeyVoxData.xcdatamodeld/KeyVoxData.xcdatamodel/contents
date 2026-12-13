@@ -14,6 +14,7 @@
     <entity name="Scratch" representedClassName="ScratchRecord" syncable="YES">
         <attribute name="layoutVersion" attributeType="Integer 64" defaultValueString="1" usesScalarValueType="YES"/>
         <attribute name="modifiedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="starredPosition" optional="YES" attributeType="Integer 64" usesScalarValueType="NO"/>
         <attribute name="text" optional="YES" attributeType="String" allowsCloudEncryption="YES"/>
     </entity>
 </model>

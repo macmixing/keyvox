@@ -22,8 +22,20 @@ struct ClipStoreTests {
         }
 
         @MainActor
+        func clipStore(
+            consumeKeyboardOrder: @escaping () -> [UUID]? = { KeyVoxIPCBridge.consumePendingStarredClipOrder() }
+        ) -> ClipStore {
+            let database = database()
+            return ClipStore(
+                database: database,
+                scratchStore: ScratchStore(database: database),
+                consumeKeyboardOrder: consumeKeyboardOrder
+            )
+        }
+
+        @MainActor
         func openStore() -> ClipStore {
-            let store = ClipStore(database: database())
+            let store = clipStore()
             store.load()
             return store
         }
@@ -124,7 +136,7 @@ struct ClipStoreTests {
         let file = try StoreFile()
         defer { file.remove() }
         var keyboardOrder: [UUID]?
-        let store = ClipStore(database: file.database(), consumeKeyboardOrder: {
+        let store = file.clipStore(consumeKeyboardOrder: {
             defer { keyboardOrder = nil }
             return keyboardOrder
         })
@@ -144,7 +156,7 @@ struct ClipStoreTests {
         #expect(file.openStore().starredOrder == starred.arranged(as: whileLoaded))
 
         let beforeLoading = [second.id, third.id, first.id]
-        let reopened = ClipStore(database: file.database(), consumeKeyboardOrder: { beforeLoading })
+        let reopened = file.clipStore(consumeKeyboardOrder: { beforeLoading })
         reopened.load()
         #expect(reopened.starredOrder == StarredClipOrder(clipIDs: beforeLoading))
         #expect(file.openStore().starredOrder == StarredClipOrder(clipIDs: beforeLoading))

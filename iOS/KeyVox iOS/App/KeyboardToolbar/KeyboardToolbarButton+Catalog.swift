@@ -80,7 +80,7 @@ extension KeyboardToolbarButton {
         case .autoCorrection:
             return String(localized: "Fixes misspelled words as you type. Tap to turn it on or off.", comment: "Description of the Auto-Correction keyboard toolbar button.")
         case .clips:
-            return String(localized: "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold to insert your first starred clip.", comment: "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Scratch, Clip, and Clips are KeyVox brand names and stay in English.")
+            return String(localized: "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold to insert the first one.", comment: "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Scratch, Clip, and Clips are KeyVox brand names and stay in English.")
         }
     }
 

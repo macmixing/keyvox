@@ -3,8 +3,8 @@ import KeyVoxKeyboardThemes
 import SwiftUI
 
 /// The Clips drawer, opened from Scratch's toolbar: New Clip pinned at the top, then every clip
-/// under it (`ClipsDrawerGrid`), drawn and laid out as the keyboard's Clips drawer draws them: the
-/// starred ones first in the user's order, a divider, and the rest. A clip that is starred or
+/// and Scratch under it (`ClipsDrawerGrid`), drawn and laid out as the keyboard's Clips drawer
+/// draws them: the starred ones and Scratch first in the user's order, a divider, and the rest. A clip that is starred or
 /// unstarred fades out of its group and into the other while the clips around it close and open
 /// room, and starring or unstarring one taps lightly. A swipe on any clip shows Delete, which asks
 /// before it deletes the clip. The drawer always wears the app's dark card look; its clips wear
@@ -18,6 +18,7 @@ struct ClipsDrawer: View {
     /// Watched here rather than handed in, because the drawer is hosted apart from Scratch and an
     /// animation around a change made there does not reach it.
     @ObservedObject var clipStore: ClipStore
+    @ObservedObject var scratchStore: ScratchStore
     /// The clip the drawer scrolls to when it opens, such as one just added.
     let revealedClipID: UUID?
     /// The typeface chosen for pages, which the clips are set in, as on the keyboard.
@@ -26,6 +27,8 @@ struct ClipsDrawer: View {
     let toolbarLayout: KeyboardToolbarLayout
     let onNewClip: () -> Void
     let onOpen: (Clip) -> Void
+    /// Closes the drawer, back to Scratch.
+    let onOpenScratch: () -> Void
 
     @State private var isReordering = false
     @State private var pendingDelete: ClipDeleteConfirmation?
@@ -51,11 +54,7 @@ struct ClipsDrawer: View {
             .opacity(isReordering ? Self.reorderingOpacity : 1)
             .padding(.horizontal, Self.padding)
 
-            if starredClips.isEmpty && unstarredClips.isEmpty {
-                emptyLine
-            } else {
-                grid
-            }
+            grid
         }
         .padding(.top, Self.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -72,20 +71,12 @@ struct ClipsDrawer: View {
         }
     }
 
-    private var emptyLine: some View {
-        Text(ClipsCopy.emptyDrawer)
-            .font(.appFont(15, variant: .light))
-            .foregroundStyle(.white.opacity(0.6))
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, Self.padding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, Self.padding)
-    }
-
     private var grid: some View {
         ClipsDrawerGrid(
             starredClips: starredClips,
             unstarredClips: unstarredClips,
+            scratchText: scratchStore.text,
+            scratchPlace: clipStore.scratchPlace,
             font: font,
             keyboardTheme: keyboardTheme,
             toolbarLayout: toolbarLayout,
@@ -93,6 +84,7 @@ struct ClipsDrawer: View {
             horizontalInset: Self.padding,
             sectionSpacing: 2 * Self.groupSpacing + 1,
             onOpen: onOpen,
+            onOpenScratch: onOpenScratch,
             onToggleStar: { clipID in
                 appHaptics.light()
                 if clipStore.starredOrder.isStarred(clipID) {

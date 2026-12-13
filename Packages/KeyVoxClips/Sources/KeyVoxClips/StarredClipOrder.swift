@@ -1,6 +1,12 @@
 import Foundation
 
+/// The order of the starred clips and Scratch. Scratch has no place in it until it, or a starred
+/// clip past it, is moved, and sits after the starred clips until then; once it has a place, it
+/// keeps it among them, under `scratchID`, and moves along with the order as any starred clip does.
 public struct StarredClipOrder: Codable, Equatable, Hashable, Sendable {
+    /// The identifier that stands for Scratch in the order.
+    public static let scratchID = UUID(uuidString: "5C2A7C40-0000-4000-8000-000000000000")!
+
     public private(set) var clipIDs: [UUID]
 
     public init(clipIDs: [UUID] = []) {
@@ -29,9 +35,26 @@ public struct StarredClipOrder: Codable, Equatable, Hashable, Sendable {
         clipIDs.firstIndex(of: clipID)
     }
 
+    /// The order with Scratch at its place, after the starred clips when it has none.
+    public var withScratch: [UUID] {
+        clipIDs.contains(Self.scratchID) ? clipIDs : clipIDs + [Self.scratchID]
+    }
+
+    /// Scratch's place among the clips `shownIDs` names: how many of them come before it, or nil
+    /// when it has no place.
+    public func scratchIndex(among shownIDs: Set<UUID>) -> Int? {
+        index(of: Self.scratchID).map { clipIDs[..<$0].filter(shownIDs.contains).count }
+    }
+
+    /// Stars a clip at the end of the starred clips: just before Scratch when Scratch is last, so
+    /// it stays last.
     public mutating func star(_ clipID: UUID) {
         guard !clipIDs.contains(clipID) else { return }
-        clipIDs.append(clipID)
+        if clipIDs.last == Self.scratchID {
+            clipIDs.insert(clipID, at: clipIDs.count - 1)
+        } else {
+            clipIDs.append(clipID)
+        }
     }
 
     public func starring(_ clipID: UUID) -> StarredClipOrder {
@@ -88,11 +111,15 @@ public struct StarredClipOrder: Codable, Equatable, Hashable, Sendable {
         return copy
     }
 
+    /// Moves a starred clip, or Scratch, to `destinationIndex` in the order with Scratch at its
+    /// place (`withScratch`).
     public mutating func move(_ clipID: UUID, toIndex destinationIndex: Int) {
-        guard let currentIndex = clipIDs.firstIndex(of: clipID) else { return }
-        clipIDs.remove(at: currentIndex)
-        let clampedDestination = min(max(destinationIndex, 0), clipIDs.count)
-        clipIDs.insert(clipID, at: clampedDestination)
+        var ids = withScratch
+        guard let currentIndex = ids.firstIndex(of: clipID) else { return }
+        ids.remove(at: currentIndex)
+        let clampedDestination = min(max(destinationIndex, 0), ids.count)
+        ids.insert(clipID, at: clampedDestination)
+        self = settled(ids)
     }
 
     public func moving(_ clipID: UUID, toIndex destinationIndex: Int) -> StarredClipOrder {
@@ -101,11 +128,13 @@ public struct StarredClipOrder: Codable, Equatable, Hashable, Sendable {
         return copy
     }
 
-    /// The same starred clips arranged as `clipIDs` has them: the ones it names first, in its
-    /// order, then the rest in the order they had. An identifier that is not starred is left out.
+    /// The same starred clips and Scratch arranged as `clipIDs` has them: the ones it names first,
+    /// in its order, then the rest in the order they had. An identifier that is not starred is
+    /// left out.
     public func arranged(as clipIDs: [UUID]) -> StarredClipOrder {
-        let named = StarredClipOrder(clipIDs: clipIDs.filter(isStarred))
-        return StarredClipOrder(clipIDs: named.clipIDs + self.clipIDs.filter { !named.isStarred($0) })
+        let current = withScratch
+        let named = Self.deduplicated(clipIDs.filter(current.contains))
+        return settled(named + current.filter { !named.contains($0) })
     }
 
     public func orderedClips(from clips: [Clip]) -> [Clip] {
@@ -114,6 +143,14 @@ public struct StarredClipOrder: Codable, Equatable, Hashable, Sendable {
             uniquingKeysWith: { first, _ in first }
         )
         return clipIDs.compactMap { clipsByID[$0] }
+    }
+
+    /// The order `ids` gives, where Scratch keeps no place when it had none and is still last.
+    private func settled(_ ids: [UUID]) -> StarredClipOrder {
+        guard !clipIDs.contains(Self.scratchID), ids.last == Self.scratchID else {
+            return StarredClipOrder(clipIDs: ids)
+        }
+        return StarredClipOrder(clipIDs: Array(ids.dropLast()))
     }
 
     private enum CodingKeys: String, CodingKey {

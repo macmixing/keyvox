@@ -514,7 +514,7 @@ final class AppServiceRegistry {
         self.pageLookStore = pageLookStore
         let appDatabase = AppDatabase()
         let scratchStore = ScratchStore(database: appDatabase)
-        let clipStore = ClipStore(database: appDatabase)
+        let clipStore = ClipStore(database: appDatabase, scratchStore: scratchStore)
         self.scratchStore = scratchStore
         self.clipStore = clipStore
         self.clipsKeyboardHandoff = ClipsKeyboardHandoff(clipStore: clipStore, scratchStore: scratchStore)

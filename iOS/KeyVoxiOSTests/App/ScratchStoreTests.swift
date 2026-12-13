@@ -59,6 +59,63 @@ struct ScratchStoreTests {
         #expect(try context.count(for: NSFetchRequest<NSFetchRequestResult>(entityName: "Scratch")) == 1)
     }
 
+    @Test func scratchesWithTheSameDateLeaveTheSameOneEverywhereAfterAMerge() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("test.sqlite")
+
+        // Two writers each create a blank Scratch for a starred position before either sees the
+        // other's, so both carry the same modification date.
+        let first = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        first.load()
+        let second = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        second.load()
+        first.setStarredPosition(1)
+        second.setStarredPosition(3)
+        first.savePendingEdits()
+        second.savePendingEdits()
+
+        try await waitUntil { first.starredPosition == second.starredPosition }
+        #expect(first.starredPosition == 3)
+        #expect(!first.saveFailed)
+        #expect(!second.saveFailed)
+
+        let context = try AppDatabase(storeURL: { url }, syncsWithICloud: false).open().viewContext
+        #expect(try context.count(for: NSFetchRequest<NSFetchRequestResult>(entityName: "Scratch")) == 1)
+    }
+
+    @Test func scratchesEqualOnEveryKeyAreBothKeptAfterAMerge() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("test.sqlite")
+
+        // Two writers each create the same blank Scratch for the same starred position before
+        // either sees the other's, so the two match on date, position, and text.
+        let first = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        first.load()
+        let second = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
+        second.load()
+        first.setStarredPosition(2)
+        second.setStarredPosition(2)
+        first.savePendingEdits()
+        second.savePendingEdits()
+
+        // Neither merge may delete the copy the other writer keeps.
+        let context = try AppDatabase(storeURL: { url }, syncsWithICloud: false).open().viewContext
+        let scratches = NSFetchRequest<NSFetchRequestResult>(entityName: "Scratch")
+        let deadline = Date().addingTimeInterval(1)
+        while Date() < deadline {
+            #expect(try context.count(for: scratches) == 2)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(first.starredPosition == 2)
+        #expect(second.starredPosition == 2)
+        #expect(!first.saveFailed)
+        #expect(!second.saveFailed)
+    }
+
     @Test func typingIsSavedOnceItPauses() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

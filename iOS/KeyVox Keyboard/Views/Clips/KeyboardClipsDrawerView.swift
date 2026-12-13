@@ -65,7 +65,8 @@ final class KeyboardClipsDrawerView: UIView {
 
     /// Called with a tapped tile's clip.
     var onTap: ((KeyboardClipsDrawerTileView.Model) -> Void)?
-    /// Called with a moved clip and its new place in its run, once it was let go there.
+    /// Called with a moved tile's place in the starred order (`Model.orderID`) and its new place
+    /// in its run, once it was let go there.
     var onMove: ((UUID, Int) -> Void)?
     /// Called each time the place a lifted clip would land on changes.
     var onReorderStep: (() -> Void)?
@@ -183,9 +184,9 @@ final class KeyboardClipsDrawerView: UIView {
         content.sections.firstIndex(where: \.isReorderable)
     }
 
-    /// The clips of the run that reorders, in their order.
+    /// The clips and Scratch of the run that reorders, in their order (`StarredClipOrder`).
     var reorderableClipIDs: [UUID] {
-        reorderableSection.map { tiles[$0].compactMap(\.model.clipID) } ?? []
+        reorderableSection.map { tiles[$0].map(\.model.orderID) } ?? []
     }
 
     var tileSpacing: CGFloat { KeyboardStyle.keySpacing * sizeScale }
@@ -384,9 +385,7 @@ final class KeyboardClipsDrawerView: UIView {
         layoutSwipe(layout)
         let contentHeight = layout.contentHeight
         scrollView.contentSize = CGSize(width: layout.width, height: contentHeight)
-        let divider = layout.sections.indices.dropFirst().lazy
-            .compactMap { layout.dividerFrame(before: $0, thickness: 1) }
-            .first
+        let divider = dividerFrame(in: layout)
         dividerView.isHidden = dividerColor == nil || divider == nil
         divider.map { dividerView.frame = $0 }
         let emptyTop = max(contentHeight - KeyboardClipsDrawerLayout.edgeInset, 0)
@@ -396,6 +395,13 @@ final class KeyboardClipsDrawerView: UIView {
             width: layout.width,
             height: max(scrollView.bounds.height - emptyTop - KeyboardClipsDrawerLayout.edgeInset, 0)
         )
+    }
+
+    /// Where the line between the runs is in `layout`: before the first run after the first.
+    func dividerFrame(in layout: KeyboardClipsDrawerLayout) -> CGRect? {
+        layout.sections.indices.dropFirst().lazy
+            .compactMap { layout.dividerFrame(before: $0, thickness: 1) }
+            .first
     }
 
     /// Where `tile` rests: its place in its run.
@@ -485,8 +491,8 @@ final class KeyboardClipsDrawerView: UIView {
     }
 
     func updateEmptyLabel() {
-        let reorderableIsEmpty = reorderableSection.map { content.sections[$0].tiles.isEmpty } ?? true
-        emptyLabel.isHidden = emptyText == nil || reorderableIsEmpty == false
+        let reorderableHasClips = reorderableSection.map { content.sections[$0].tiles.contains { $0.clipID != nil } } ?? false
+        emptyLabel.isHidden = emptyText == nil || reorderableHasClips
     }
 
     /// The empty line's frame in the list, for a filter flip to time its fade-in by.

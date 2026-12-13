@@ -134,11 +134,22 @@ extension KeyboardClipsDrawerView {
         return CGRect(origin: CGPoint(x: x, y: y), size: size)
     }
 
+    /// The layout with the tiles of `section` as they would stand with the tile at `liftedIndex`
+    /// let go at `destination` (`ClipReorderArrangement`): Scratch on a row of its own after the
+    /// clips when it would land last, and in a slot like any clip otherwise.
+    private func landingLayout(section: Int, liftedIndex: Int, destination: Int) -> KeyboardClipsDrawerLayout {
+        var layout = self.layout
+        let arrangement = ClipReorderArrangement(count: tiles[section].count, liftedIndex: liftedIndex, destination: destination)
+        let last = tiles[section].indices.first { arrangement.place(of: $0) == tiles[section].count - 1 }
+        layout.sections[section].trailsFullWidth = last.map { tiles[section][$0].model.clipID == nil } ?? false
+        return layout
+    }
+
     private func moveLift(to point: CGPoint) {
         guard var lift, let section = reorderableSection else { return }
-        let layout = layout
         let probe = probe(for: lift, at: point)
-        let destination = layout.landingIndex(section: section, at: probe)
+        let destination = self.layout.landingIndex(section: section, at: probe)
+        let layout = landingLayout(section: section, liftedIndex: lift.index, destination: destination)
         let frame = liftedFrame(at: probe, destination: destination, in: section, layout: layout)
         let tile = tiles[section][lift.index]
         if grownTile != nil {
@@ -159,6 +170,8 @@ extension KeyboardClipsDrawerView {
         lift.destination = destination
         self.lift = lift
         onReorderStep?()
+        // Room for Scratch's own row at the bottom, where it would land last, until it is let go.
+        scrollView.contentSize.height = max(self.layout.contentHeight, layout.contentHeight)
         let arrangement = ClipReorderArrangement(
             count: tiles[section].count,
             liftedIndex: lift.index,
@@ -172,6 +185,14 @@ extension KeyboardClipsDrawerView {
                 )
                 self.tiles[section][index].layoutIfNeeded()
             }
+            // The runs after it, and the line before them, follow its rows as they would land.
+            for later in self.tiles.indices where later > section {
+                for (index, tile) in self.tiles[later].enumerated() {
+                    self.place(tile, in: layout.frame(section: later, index: index))
+                    tile.layoutIfNeeded()
+                }
+            }
+            self.dividerFrame(in: layout).map { self.dividerView.frame = $0 }
         }
     }
 
@@ -210,13 +231,14 @@ extension KeyboardClipsDrawerView {
     private func dropLift(at point: CGPoint) {
         liftAutoscroll.stop()
         guard let lift, let section = reorderableSection else { return }
-        let layout = layout
-        let destination = layout.landingIndex(section: section, at: probe(for: lift, at: point))
+        let destination = self.layout.landingIndex(section: section, at: probe(for: lift, at: point))
+        let layout = landingLayout(section: section, liftedIndex: lift.index, destination: destination)
         // A clip let go where it grew shrinks back into its new place.
         shrinkGrownTile(to: layout.frame(section: section, index: destination))
-        if destination != lift.index, let clipID = tiles[section][lift.index].model.clipID {
+        if destination != lift.index {
+            let orderID = tiles[section][lift.index].model.orderID
             moveTile(in: section, from: lift.index, to: destination)
-            onMove?(clipID, destination)
+            onMove?(orderID, destination)
         }
         settle { self.endReorder() }
     }

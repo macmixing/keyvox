@@ -2,8 +2,9 @@ import Foundation
 import KeyVoxClips
 
 /// The KeyVox Clips handoff between the containing app and the keyboard. The app writes the
-/// starred clips and Scratch's text to one file in the App Group, which is all the keyboard reads
-/// of them. The keyboard leaves the order its drawer put the starred clips in for the app to save.
+/// starred clips and Scratch to one file in the App Group, which is all the keyboard reads of
+/// them. The keyboard leaves the order its drawer put the starred clips and Scratch in for the app
+/// to save.
 extension KeyVoxIPCBridge {
     private enum StarredClipsFile {
         static let directoryName = "Clips"

@@ -10,6 +10,10 @@ enum ClipsCopy {
         String(localized: "New Clip", comment: "Button at the top of the KeyVox Clips drawer that opens a blank clip to write. A clip is one saved piece of text in KeyVox Clips. Clip and Clips are KeyVox brand names, like Scratch, and stay in English.")
     }
 
+    static var scratch: String {
+        String(localized: "Scratch", comment: "Name on the Scratch tile of the KeyVox Clips drawer, which goes back to the user's KeyVox Scratch page. Scratch is a KeyVox feature name and stays in English.")
+    }
+
     static var emptyDrawer: String {
         String(localized: "Scratch it. Clip it. Use it.", comment: "Shown in the KeyVox Clips drawer when there are no clips yet: a short slogan for writing in KeyVox Scratch, saving the text as a clip, and using it. Scratch, Clip, and Clips are KeyVox brand names and stay in English.")
     }
