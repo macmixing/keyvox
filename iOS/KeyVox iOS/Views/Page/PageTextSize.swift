@@ -1,14 +1,14 @@
 import CoreGraphics
 
-/// The text sizes the Speak reader offers, smallest to largest.
-enum SpeakReaderTextSize: String, CaseIterable, Identifiable {
+/// The text sizes a full-screen page offers, smallest to largest.
+enum PageTextSize: String, CaseIterable, Identifiable {
     case extraSmall
     case small
     case medium
     case large
     case extraLarge
 
-    static let `default`: SpeakReaderTextSize = .medium
+    static let `default`: PageTextSize = .medium
 
     var id: String { rawValue }
 
@@ -23,16 +23,16 @@ enum SpeakReaderTextSize: String, CaseIterable, Identifiable {
     }
 
     /// The next size down; nil at the smallest.
-    var smaller: SpeakReaderTextSize? {
+    var smaller: PageTextSize? {
         neighbor(offsetBy: -1)
     }
 
     /// The next size up; nil at the largest.
-    var larger: SpeakReaderTextSize? {
+    var larger: PageTextSize? {
         neighbor(offsetBy: 1)
     }
 
-    private func neighbor(offsetBy offset: Int) -> SpeakReaderTextSize? {
+    private func neighbor(offsetBy offset: Int) -> PageTextSize? {
         let sizes = Self.allCases
         guard let index = sizes.firstIndex(of: self),
               sizes.indices.contains(index + offset) else {

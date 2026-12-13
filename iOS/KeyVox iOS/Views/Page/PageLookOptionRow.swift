@@ -1,11 +1,13 @@
 import SwiftUI
 
 /// A row of the look panel that picks one of a few options, each a tile with its own label.
-struct SpeakReaderLookOptionRow<Option: Identifiable & Equatable, Label: View>: View {
+struct PageLookOptionRow<Option: Identifiable & Equatable, Label: View>: View {
     let options: [Option]
     @Binding var selection: Option
     /// What VoiceOver reads for an option.
     let accessibilityLabel: (Option) -> String
+    /// The chosen tile's fill.
+    var selectionColor: Color = .yellow
     @ViewBuilder let label: (Option) -> Label
 
     @Environment(\.appHaptics) private var appHaptics
@@ -19,7 +21,7 @@ struct SpeakReaderLookOptionRow<Option: Identifiable & Equatable, Label: View>: 
                     selection = option
                 } label: {
                     label(option)
-                        .speakReaderLookTile(isSelected: selection == option)
+                        .pageLookTile(isSelected: selection == option, selectionColor: selectionColor)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(accessibilityLabel(option))

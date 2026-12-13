@@ -60,8 +60,9 @@ nonisolated enum UserDefaultsKeys {
         static let cachedAppUpdateUrgency = "KeyVox.App.CachedAppUpdateUrgency"
         static let lastAppUpdateCheckTime = "KeyVox.App.LastAppUpdateCheckTime"
         static let isTTSTranscriptExpanded = "KeyVox.App.IsTTSTranscriptExpanded"
-        /// The look the user chose for the full-screen Speak reader: text size, theme, font, line
-        /// spacing, and whether its dock shows, which `SpeakReaderLookStore` owns.
+        /// The shared page look (text size, theme, font, line spacing) and whether the Speak
+        /// reader's dock shows, which `PageLookStore` owns. The stored keys stay as they were when
+        /// only the Speak reader existed.
         static let speakReaderTextSize = "KeyVox.App.SpeakReaderTextSize"
         static let speakReaderTheme = "KeyVox.App.SpeakReaderTheme"
         static let speakReaderFont = "KeyVox.App.SpeakReaderFont"

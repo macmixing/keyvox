@@ -1,9 +1,8 @@
 import UIKit
 
-/// How the Speak reader's look panel opens and closes: it grows out of a point and fades in as it
-/// grows, and shrinks back into that point and fades out, on the spring the system's own popover
-/// opens with.
-enum SpeakReaderLookPanelTransition {
+/// How a page's look panel opens and closes: it grows out of a point and fades in as it grows, and
+/// shrinks back into that point and fades out, on the spring the system's own popover opens with.
+enum PageLookPanelTransition {
     private static let springDuration: TimeInterval = 0.35
     private static let springBounce: CGFloat = 0.18
     /// The scale the panel starts from and ends at: small enough to be nothing, and still a

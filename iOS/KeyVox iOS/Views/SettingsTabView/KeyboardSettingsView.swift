@@ -7,7 +7,7 @@ import SwiftUI
 /// then resetting what the keyboard learned from the user's typing.
 struct KeyboardSettingsView: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
-    @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
+    @Binding var pendingDeletionConfirmation: MainTabDeletionConfirmation?
     /// The section to bring as high on screen as it can go once the screen has appeared.
     var initialSection: KeyboardSettingsSection?
     @State private var hasShownInitialSection = false
