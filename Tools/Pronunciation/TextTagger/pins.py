@@ -22,6 +22,15 @@ def fetch():
     SOURCES.mkdir(parents=True, exist_ok=True)
     for source in PINS:
         path = SOURCES / source["id"]
+        if "shards" in source:
+            path.mkdir(exist_ok=True)
+            for name, expected in source["shards"].items():
+                shard = path / name
+                if not shard.exists():
+                    urllib.request.urlretrieve(source["url"] + name, shard)
+                if digest(shard) != expected:
+                    raise ValueError(f"Source hash mismatch: {shard}")
+            continue
         if path.name == "tatoeba":
             if not path.exists():
                 raise FileNotFoundError(f"Stage the rewound English snapshot at {path}")

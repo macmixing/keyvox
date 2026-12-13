@@ -8,6 +8,7 @@ import re
 import subprocess
 import tempfile
 
+from supplements import news, user_turns
 from pins import HERE, SOURCES, WORK
 from inputs import excluded
 from leakage import ReferenceIndex, references, tokens
@@ -26,6 +27,8 @@ def contains_code(text):
             continue
         try:
             nodes = ast.parse(line.strip()).body
+        except (MemoryError, RecursionError):
+            return True
         except (SyntaxError, ValueError):
             continue
         if any(not isinstance(node, ast.Expr) or isinstance(node.value, ast.Call)
@@ -55,6 +58,8 @@ def documents():
         if (row["lang"] == "en" and row["review_result"] and not row["deleted"]
                 and not row["synthetic"] and not any(labels.get(k, 0) for k in BAD_LABELS)):
             yield source, row["message_id"], row["text"]
+    yield from news()
+    yield from user_turns()
 
 
 def windows(sentences):

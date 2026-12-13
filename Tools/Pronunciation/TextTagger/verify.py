@@ -5,6 +5,8 @@ import re
 from pins import HERE, OUTPUT, PINS, ROOT, digest
 
 POLICY = {
+    "wikinews": ("CC-BY-2.5", "https://huggingface.co/datasets/izumi-lab/wikinews-en-20230728/resolve/{}/data/train-00000-of-00001-0a340a98021bbf76.parquet"),
+    "wildchat": ("ODC-By-1.0", "https://huggingface.co/datasets/allenai/WildChat-4.8M/resolve/{}/data/"),
     "cmudict": ("BSD-2-Clause", "https://raw.githubusercontent.com/cmusphinx/cmudict/{}/cmudict.dict"),
     "scowl": ("MIT-like (SCOWL Copyright)", "https://codeload.github.com/en-wl/wordlist/tar.gz/{}"),
     "tatoeba": ("CC-BY-2.0-FR", "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences.tsv.bz2"),
@@ -29,8 +31,16 @@ def verify_pins(pins):
             pattern = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d"
         elif name in ("openfst", "ngram"):
             pattern = name + r"-[\d.]+-[a-z0-9]+_\d+"
+        if name == "wildchat":
+            shards = pin["shards"]
+            if set(shards) != {f"train-{i:05}-of-{len(shards):05}.parquet" for i in range(len(shards))}:
+                raise ValueError("Incomplete WildChat snapshot")
+            hashes = list(shards.values())
+        else:
+            hashes = [pin["sha256"]]
         if (not re.fullmatch(pattern, rev) or pin["url"] != template.format(rev)
-                or pin["license"] != license_id or not re.fullmatch("[a-f0-9]{64}", pin["sha256"])
+                or pin["license"] != license_id or not hashes
+                or not all(re.fullmatch("[a-f0-9]{64}", h) for h in hashes)
                 or f"| {name} | {license_id} |" not in licenses):
             raise ValueError(f"Invalid tagger license or pin: {name}")
     if "Tools/Pronunciation/TextTagger/LICENSES.md" not in (ROOT / "THIRD_PARTY_NOTICES.md").read_text():
