@@ -950,6 +950,7 @@ iOS/
 │   │   │   ├── KeyboardTextInputControllerTests.swift
 │   │   │   ├── KeyboardTypingMemoryLanguageTests.swift
 │   │   │   ├── KeyboardTypingMemoryResetTests.swift
+│   │   │   ├── KeyboardVibesButtonLayoutTests.swift
 │   │   │   ├── KeyboardViewControllerTests.swift
 │   │   │   └── KeyboardWordDeletionTests.swift
 │   │   ├── LocalRewriteModel/
@@ -2492,16 +2493,16 @@ Packages/
 - `KeyVox Keyboard/Core/KeyboardToolbarSlotPlan.swift`
   - Which of the ten top-row slots each toolbar button takes for the user's toolbar layout: each one-space accessory button's slot, the two slots Vibes spans, the microphone's style and leading and trailing slots (equal for one-space styles), and the slot Settings and Cancel share; a button off the toolbar has none.
 - `KeyVox Keyboard/Core/KeyboardTopRowAccessoryLayout.swift`
-  - Owns top-row accessory alignment driven from the measured key grid, putting each button over the slots `KeyboardToolbarSlotPlan` gives it.
+  - Owns top-row accessory alignment driven from the measured key grid, using `KeyboardToolbarSlotPlan`.
   - Keeps the Settings slot stable by showing Settings while idle and the existing Cancel control while recording, transcribing, or playing speech.
-  - In the default layout, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area; a customized layout puts each button, Auto-Capitalization, Auto-Correction, and the logo bar included, over its own slots.
+  - In the default layout, aligns Speak over `2`, Dictionary over `3`, Paragraphs over `4`, Lists over `5`, Caps Lock over `6`, the two-key-wide Vibes key across `7` and `8`, and the logo bar over the far-right `9`/`0` area; custom buttons follow their slots. Across the split, Vibes keeps its width and extends into the gap from the half where the mic starts.
   - Without the Vibes feature available, or with Vibes off the toolbar, hides the Vibes key while every other top-row accessory keeps its own slots. Missing local Vibes AI readiness gates cycling but does not hide the key.
   - Gives portrait single-key accessories a height that resolves in Auto Layout to the smaller of the reference key's width and the standard button size, so the height never depends on a width read before the key grid lays out.
   - In Large Circle, centers the logo bar across its two slots at its portrait or landscape diameter shrunk by the Display Zoom size scale, as the keys shrink; in Small Circle and Square, constrains it over its one slot to match a single-key toolbar button's width and height.
 - `KeyVox Keyboard/Views/KeyboardRootView.swift`
   - Stable keyboard chrome and key grid.
   - Hosts the branded toolbar row and the shared warning overlay for dictation model, Full Access, and microphone permission warnings.
-  - Shows the toolbar buttons the user's toolbar layout holds, each over its own slots, and hides the ones that are off the toolbar.
+  - Shows the toolbar buttons the user's toolbar layout holds and hides the ones that are off the toolbar.
   - On the number pad, hides the toolbar and moves its row above the keyboard's top, out of sight, so the keys take its place, unless the emoji page or search is open, whose field keeps the row's place.
   - Shows the suggestion bar in place of the toolbar accessories on the full keyboard's letter page while predictions are offered, and on any page with the toolbar, Compact Keys included, while a rescued dictation is offered, when no cancel control is showing, spanning from the keyboard edge to the logo control on whichever side of it has more slots.
   - Hosts the emoji page over the key grid's place, the emoji search field in the toolbar's place, and the search results above the keys while searching.
