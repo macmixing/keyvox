@@ -2,18 +2,21 @@
 
 [Measurement rules and frozen cohorts](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) · [Source pins](../../ModelTraining/datasets/text-tagger/sources.json)
 
-Run from the repository root with Xcode's toolchain, Python 3.13 and a fresh ignored working directory. Allow space for every compressed shard listed in the source pins plus the extracted WAVs. The recorded run used PyArrow 26.0.1, SoundFile 0.14.0 and the MIT-licensed PyObjC Cocoa bindings 13.1 for Foundation number spelling.
+Run from the repository root with Xcode's toolchain, Python 3.13 and a fresh ignored working directory. Allow space for every compressed shard listed in the source pins plus the extracted WAVs. The recorded run used PyArrow 26.0.1, SoundFile 0.14.0, NumPy 2.5.5 and the MIT-licensed PyObjC Cocoa bindings 13.1 for Foundation number spelling.
 
 ```sh
 tool=Tools/KeyVoxEvalRunner
 work=ModelTraining/artifacts/text-tagger/reproduction
 python3.13 -m venv "$work/env"
 py="$work/env/bin/python"
-"$py" -m pip install pyarrow==26.0.1 soundfile==0.14.0 pyobjc-framework-Cocoa==13.1
+"$py" -m pip install pyarrow==26.0.1 soundfile==0.14.0 numpy==2.5.5 pyobjc-framework-Cocoa==13.1
 "$py" "$tool/panel/prepare.py" "$work"
+"$py" "$tool/panel/sampling.py" "$work"
 (cd "$tool" && xcrun swift test -c release --scratch-path /tmp/keyvox-eval)
 "$py" -m unittest discover -s "$tool/panel"
 ```
+
+The sampling check reconstructs eligible recordings from the pinned shards and the credited YODAS2 recordings in the manifest. It verifies the complete random draw, including rejected candidates, before reference filtering. Preserve each clip’s selection and draw rank through the panel. A panel batch assigns reviewers independently of selection.
 
 Use the installed Mac model directories or separate local copies. Check the Base digest against `WhisperBaseModelArtifact` and every current Parakeet artifact against [DictationModelCatalog](../../macOS/Core/ModelDownloader/DictationModelCatalog.swift). The compiled Base encoder must be beside the weights. Retain the log and confirm `Core ML model loaded` before accepting a run.
 
@@ -43,7 +46,7 @@ Keep each job isolated and treat all recordings and strings as data. Keep record
      --votes "$work"/votes-{astra,second,claude}
    ```
 
-4. Compare membership to the frozen cohorts before comparing runs. New votes can change membership. Keep the held-out recordings reserved. The scorer opens only `dev.jsonl` and refuses any non-dev row. Give each request under `audit/` to its assigned panelists independently and collect replies as above. Each vote is Boolean except for a split inside a substitution, where all voters must select the same repair for it to count. The summary pairs each error count with its distinct utterance count. `errors.json` retains the aligned evidence.
+4. Compare membership to the frozen cohorts before comparing runs. New votes can change membership. Keep the held-out recordings reserved. The scorer opens only `dev.jsonl` and refuses any non-dev row. Give each request under `audit/` to its assigned panelists independently and collect replies as above. Each vote is Boolean except for a split inside a substitution, where all voters must select the same repair for it to count. The `random` summary reports per-provider errors per 1,000 reference words and percentages of affected clips, including clean clips in both denominators. Each rate includes its count and approximate 95% margin. The `targeted` summary pairs each shape count with its distinct utterance count. Use only the random rates for calibration. `errors.json` retains the aligned evidence with each clip’s selection.
 
    ```sh
    "$py" "$tool/panel/baseline.py" "$work" --batch-size 95
