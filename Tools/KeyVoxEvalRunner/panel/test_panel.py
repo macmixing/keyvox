@@ -14,22 +14,23 @@ class PanelTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.file = self.root / "dev.jsonl"
-        self.clip = dict(id="a", source="yodas2", origin="u", speaker="s", sha256="h", split="dev")
+        self.clip = dict(id="a", source="yodas2", origin="u", speaker="s", sha256="h", split="dev", selection="targeted")
 
     def test_holdout_rejected_before_reading_capture(self):
-        self.file.write_text(json.dumps(dict(self.clip, split="test")))
+        self.file.write_text(json.dumps(dict(self.clip, split="test", selection="heldout")))
         with self.assertRaises(ValueError):
             events(self.root)
 
     def test_cross_split_aliases_and_anonymous_speech(self):
         for field in ("speaker", "origin", "sha256"):
-            other = dict(id="b", source="yodas2", origin="v", speaker="t", sha256="i", split="test")
+            other = dict(id="b", source="yodas2", origin="v", speaker="t", sha256="i", split="test", selection="heldout")
             other[field] = self.clip[field]
             self.file.write_text("\n".join(map(json.dumps, [self.clip, other])))
             with self.assertRaises(ValueError):
                 manifest(self.file)
         for source, split in [("fleurs", "test"), ("voxpopuli", "dev")]:
-            self.file.write_text(json.dumps(dict(self.clip, source=source, split=split, speaker=None)))
+            self.file.write_text(json.dumps(dict(self.clip, source=source, split=split, speaker=None,
+                                                selection="heldout" if split == "test" else "targeted")))
             with self.assertRaises(ValueError):
                 manifest(self.file)
 

@@ -11,6 +11,11 @@
       "en/train-00001-of-00030.parquet": "7948745b67871656b5a06564a663b69c8e7ea342062517f95968cb47171df4dd",
       "en/train-00002-of-00030.parquet": "5f82edd14a55c9e89d1d9bc78255594cbb277e8a25f9156ab53633f5898654b6",
       "en/validation-00000-of-00001.parquet": "bc8bbe5fe23aba60c3e02e6f6239943bc92abc0aa327c926bd3a2d61e44d646b"
+    },
+    "sampling": {
+      "seed": "c8eafd55",
+      "eligible": 8653,
+      "draw": 500
     }
   },
   "fleurs": {
@@ -28,6 +33,11 @@
       "data/en_us/test.tsv": "74c046239374deeb60fa63f258f907388093a32bcaa3140965f70ef05c79f7ca",
       "data/en_us/audio/train.tar.gz": "5f4491948c2bd29ac00f4b8afae2378f0a1dcdde4041b5cd284a80dff01fa9f5",
       "data/en_us/train.tsv": "3ccfc83672cc03a835143e325abb38b4163e3a21725bc1a7d1165bc309b95852"
+    },
+    "sampling": {
+      "seed": "c8eafd55",
+      "eligible": 3603,
+      "draw": 360
     }
   },
   "yodas2": {
@@ -38,11 +48,21 @@
       "audio": "data/en000/audio/{shard}.tar.gz"
     },
     "files": {
+      "data/en000/audio/00000000.tar.gz": "8fc81c4a0669bfee95a0770e61a6624d282af7374e6cfd20a023fc260a2991d7",
       "data/en000/audio/00000001.tar.gz": "2741b1d95d9a746e86b1ed8e06d8339f689d536bd0dd2b362b4815271809f9b1",
       "data/en000/audio/00000002.tar.gz": "dbeaa42c73db715f31268d29f19953c5a3a4b7a51701ee3d94095322a561a9a2",
       "data/en000/audio/00000003.tar.gz": "b93e102fc91c29dc30118b48356e1e523deaebcdc531302e8fd8849f377633eb",
       "data/en000/audio/00000004.tar.gz": "22c67614f844529697f01f0889723c5a2befe64d50106077aa39f71eca454f58",
-      "data/en000/audio/00000005.tar.gz": "f031fad0ee3efd10b29f720c1b653ddd59cb51c695f29f66e8a4d618d8af2ea8"
+      "data/en000/audio/00000005.tar.gz": "f031fad0ee3efd10b29f720c1b653ddd59cb51c695f29f66e8a4d618d8af2ea8",
+      "data/en000/audio/00000006.tar.gz": "090508472a90c9ccf17f416851d34a8baf3375947bd61c6e8f92bc8920b1e99f",
+      "data/en000/audio/00000007.tar.gz": "4f2a056dfce6f11c2087449fb9edf7b9928d548075bd3d5048f23c7f425a0bda",
+      "data/en000/audio/00000008.tar.gz": "a62e482f0e67e99075ac6e11152ab015dc53cb0adc217d487c83886a0fd71325",
+      "data/en000/audio/00000009.tar.gz": "733109e1b9745b1fc28972084ea5e7474806b1586adf9c16693d2f893173387f"
+    },
+    "sampling": {
+      "seed": "c8eafd55",
+      "eligible": 612,
+      "draw": 510
     }
   }
 }

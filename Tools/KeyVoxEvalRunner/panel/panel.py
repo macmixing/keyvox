@@ -42,6 +42,10 @@ def manifest(path):
         uid, split = clip["id"], clip["split"]
         if uid in clips or split not in ("dev", "test"):
             raise ValueError(uid)
+        selection, rank = clip.get("selection"), clip.get("rank")
+        allowed = ("random", "targeted") if split == "dev" else ("heldout",)
+        if selection not in allowed or (selection == "random") != bool(rank):
+            raise ValueError(f"Invalid selection at {uid}")
         if clip["source"] == "fleurs":
             if split != "dev" or clip["speaker"] is not None:
                 raise ValueError(uid)
