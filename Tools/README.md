@@ -104,6 +104,10 @@ Builds benchmark evaluator and enforces pronunciation quality gates (coverage, h
 Tools/Pronunciation/benchmarks/run_quality_gates.sh --repo-root "$(pwd)"
 ```
 
+## [Dictation text tagger training](KeyVoxTextTaggerTraining/README.md)
+
+Rechecks the filtered English windows, trains the runtime tokenizer and samples labeled corrections using the English sound-alike table and verified dev counts.
+
 ## Predictive Keyboard Models
 
 ### `KeyVoxTypingModels/`

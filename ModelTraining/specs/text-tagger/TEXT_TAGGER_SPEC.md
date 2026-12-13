@@ -1,4 +1,4 @@
-# English dictation baseline and sound-alike candidates
+# English dictation baseline, sound-alike candidates and training data
 
 Phase 1 measures both shipping Mac providers on 1,286 English dev recordings. The 215 test recordings have audio-checked references and provider captures for reference verification only. No test errors or scores enter this baseline.
 
@@ -217,6 +217,48 @@ On the single reserved run, hits increased from 159 / 525 (30.29%) to 200 / 525 
 The corpus cannot supply absent or singleton sequences at a floor of two. The remaining missing reading involves a numeric token outside the spelling model. An eligible pair still needs an exact match or a bounded class edit supported by the fitting half and must rank in the first eight. For phrase-to-phrase errors, 53 lacked an observed phrase and eight fell outside the rules. These are measured limits of this build. The reserved half cannot supply new spellings or rules.
 
 The independent pronunciation check found 90 exact, 371 near, 63 outside and one unresolved fitting error. Of the 63 outside, 36 were hits. On the reserved half, 88 were exact, 369 near, 66 outside and two unresolved. The hits included 43 exact, 129 near and 28 outside. Of the 64 errors outside the learned rules, 50 were near by the independent check and 14 were outside.
+
+## English training data
+
+The [training tools](../../../Tools/KeyVoxTextTaggerTraining/README.md) use the [pinned inputs](../../datasets/text-tagger/english.json) above. Europarl and Global Voices remain excluded. The [inventory](../../datasets/text-tagger/inventory.json) rechecks all 2,576,507 windows against 1,286 dev, 215 test and 30 keyboard references using literal normalized word tuples, including across adjacent windows of the same document. Zero duplicate windows, complete reference matches, short-reference matches or shared 8-grams. Corrupted text passes the same reference exclusion.
+
+Train case-preserving SentencePiece Unigram on all 76,698,820 clean words. Preserve case and whitespace, with byte fallback. Reserve surplus pieces to apply both typing-model filters, then discard the lowest-scoring surplus multi-character pieces. The [tokenizer manifest](../../datasets/text-tagger/tokenizer.json) binds the local model to all 32,768 runtime IDs, types and scores in the 477,294-byte vocabulary.
+
+### Calibration and replay
+
+The [configuration](../../datasets/text-tagger/corruption.json) pools both providers. All 1,439 expanded errors occur in the complete dev file. Use the 538 affected random provider recordings to preserve joint error counts per affected window, including paired boundary and case changes. Repeat each budget 30 times. Sample window lengths to reach 30 times the random reference exposure of 44,028 words. Keep 5,380 of 21,520 windows clean. This intentionally increases the affected fraction from 538/1,486 to 75% while preserving the rates per word.
+
+| Fix | Random errors | Training errors | Both per 1,000 words |
+| --- | ---: | ---: | ---: |
+| Boundary | 120 | 3,600 | 2.726 |
+| Casing | 490 | 14,700 | 11.129 |
+| Sound-alike | 452 | 13,560 | 10.266 |
+
+For 4 → 1 and 4 → 2, observed only in random dev, reserve their measured shares of 1/452 each. Allocate the remaining 13,500 substitutions by largest remainder from the 598 targeted observations. Use targeted shares for split and casing subtypes. Weight unpunctuated pauses by context on both sides in the clause. Convert a comma to a period. Preserve genuine capitals after a split and label induced capitals for lowercasing. Keep correct sentence starts and mixed-case spellings. Mask ellipsis continuations and numeric words. Feed the encoder inline text and record paragraph seams separately by word index. For each sound substitution, weight matching heard forms by corpus frequency and require the full cased target in the decoded row. Retry unavailable combinations without dropping edits. Only two windows supply the single 6 → 3 mapping. Their 23 occurrences use distinct corruptions with another casing edit.
+
+| Shape | Targeted dev | Training |
+| --- | ---: | ---: |
+| Remove / comma | 99 / 104 | 1,756 / 1,844 |
+| Seam / in chunk | 118 / 85 | 2,092 / 1,508 |
+| Lowercase / capitalized / all caps | 309 / 179 / 1 | 9,289 / 5,381 / 30 |
+| 1 → 1 | 283 | 6,389 |
+| 1 → 2 | 100 | 2,257 |
+| 1 → 3 | 4 | 90 |
+| 2 → 1 | 114 | 2,574 |
+| 2 → 2 | 55 | 1,242 |
+| 2 → 3 | 10 | 226 |
+| 2 → 4 | 1 | 22 |
+| 3 → 1 | 6 | 135 |
+| 3 → 2 | 14 | 316 |
+| 3 → 3 | 6 | 135 |
+| 4 → 1 | 0 | 30 |
+| 4 → 2 | 0 | 30 |
+| 4 → 3 | 1 | 23 |
+| 4 → 4 | 2 | 45 |
+| 5 → 2 | 1 | 23 |
+| 6 → 3 | 1 | 23 |
+
+The [measured labels](../../datasets/text-tagger/calibration.json) reproduce all 21,520 clean originals byte for byte from both inline and paragraph text, including 908 windows with at least two later edits after a word-count change. The sound head also gets 1,690,462 unchanged spans. Every pair is within 0.005 percentage points of its calibrated dev share. Two separate synthetic checks reproduce the original expanded and random counts for every fix and length pair, including the random-only 4 → 1 and 4 → 2. All 945 expanded and 717 random rows round-trip. These checks supply no training rows.
 
 ## Frozen membership
 

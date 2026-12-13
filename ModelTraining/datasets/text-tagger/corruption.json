@@ -1,0 +1,7 @@
+{
+  "seed": 1829,
+  "clean_fraction": 0.25,
+  "repetitions": 30,
+  "rates": "random",
+  "shapes": "targeted"
+}
