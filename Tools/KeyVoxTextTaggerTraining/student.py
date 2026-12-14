@@ -3,7 +3,7 @@ import mlx.core as mx
 import mlx.nn as nn
 
 from joint import heads, logits
-from reference import EMBED, WIDTH, INNER, LAYERS, HEADS, HEAD
+from reference import EMBED, VOCAB, WIDTH, INNER, LAYERS, HEADS, HEAD
 
 
 def initialize(teacher):
@@ -11,8 +11,8 @@ def initialize(teacher):
         return mx.random.normal((rows, cols)) * (1/cols)**0.5
 
     w = heads(WIDTH)
-    for key in ("embedding", "margin", "profile"):
-        w[key] = teacher[key]
+    w["profile"] = teacher["profile"]
+    w["embedding"] = mx.random.normal((VOCAB, EMBED)) * 0.35
     w["projection"] = linear(WIDTH, EMBED)
     for i in range(LAYERS):
         prefix = f"block{i}_"
@@ -49,4 +49,4 @@ def forward(w, batch, dtype=mx.float32):
         x = x + (nn.silu(gate) * up) @ weight(prefix+"down").T
     x = mx.fast.rms_norm(x.astype(mx.float32), w["norm"], 1e-5)
     pooled = x.reshape(-1, WIDTH)[batch["gather"]].mean(1)
-    return logits(w, pooled, batch)
+    return logits(w, pooled)

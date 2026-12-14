@@ -3,21 +3,20 @@ from concurrent.futures import ProcessPoolExecutor
 import json
 import numpy as np
 
-from dataset import DATA, LOCAL, PANEL, TABLE, check_inputs, digest
+from dataset import DATA, LOCAL, PANEL, check_inputs, digest
 from select_text import SELECTED as WINDOWS, INDEX
 from calibration import budgets, dev
-from candidates import Index, invert, load
+from index_table import vocabulary
 from leakage import tokens
 from overlap import Overlap
 from phrases import spans
-from synthesize import casing_options, pause_sites, sound_sites
+from synthesize import casing_options, pause_sites
 
 
 def features(budget):
     yield from budget.cases
     for action, _, _, paired in budget.boundaries:
         yield action, paired is not False
-    yield from budget.sounds
 
 
 def columns():
@@ -28,7 +27,7 @@ def columns():
 def inventory():
     manifest = json.loads((DATA / "inventory.json").read_text())
     path = LOCAL / "inventory.json"
-    if digest(path) != manifest["inventory_sha256"] or digest(TABLE) != manifest["table_sha256"]:
+    if digest(path) != manifest["inventory_sha256"]:
         raise ValueError("Rebuild the English inventory")
     selected = json.loads(INDEX.read_text())
     positions = LOCAL / "selected-offsets.json"
@@ -44,15 +43,8 @@ def offsets(index):
 
 
 def scan(chunk):
-    table, lexicon = load()
+    lexicon = set(vocabulary())
     names = {name: i for i, name in enumerate(columns())}
-    targets = {}
-    for target, alternatives in invert(table).items():
-        pairs = {(heard.count(" ") + 1, target.count(" ") + 1) for heard in alternatives}
-        if pairs & names.keys():
-            targets[target] = [names[pair] for pair in pairs if pair in names]
-    del table
-    index = Index(targets)
     blocked = Overlap(PANEL)
     data = np.zeros((len(chunk), len(names)), dtype=np.uint8)
     previous, tail = None, ()
@@ -73,9 +65,6 @@ def scan(chunk):
                 counts[names[action]] += 1
             for _, action, paired in pause_sites(text, parts, ()):
                 counts[names[action, paired]] += 1
-            for _, _, target in sound_sites(index, text, parts):
-                for col in targets[target]:
-                    counts[col] += 1
     return data
 
 

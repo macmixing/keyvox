@@ -8,11 +8,9 @@ import subprocess
 import tempfile
 
 from dataset import DATA, LOCAL, PANEL, WINDOWS, check_inputs, digest, save
-from candidates import Index, load
 from calibration import CONFIG
 from leakage import tokens
 from overlap import Overlap
-from phrases import spans
 
 SELECTED = LOCAL / "dictation.jsonl"
 INDEX = DATA / "selection.json"
@@ -33,12 +31,6 @@ def partition(sentences, goal):
 
 
 def split(binary, goal):
-    # Retain the complete context for the longest heard sequences. Their few
-    # available originals also carry the extra independently cased variants.
-    table, edges = load()
-    longest = max(heard.count(" ") for heard in table)
-    rare = Index({t for h, choices in table.items() if h.count(" ") == longest for t in choices})
-    del table
     with tempfile.TemporaryFile(mode="w+") as raw, tempfile.TemporaryFile(mode="w+") as output:
         with WINDOWS.open("rb") as corpus:
             for offset, line in enumerate(corpus):
@@ -62,8 +54,7 @@ def split(binary, goal):
                     pieces = sentences
                     index, sentences = next(groups, (-1, []))
                     if (len(pieces) > 1 and " ".join(pieces) == text
-                            and all(s and s[0].isupper() and not s.isupper() for s in pieces)
-                            and not any(rare.matches(text, list(spans(text, edges))))):
+                            and all(s and s[0].isupper() and not s.isupper() for s in pieces)):
                         for piece in partition(pieces, goal):
                             yield dict(row, text=piece)
                         continue

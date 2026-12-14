@@ -46,15 +46,11 @@ def captures():
 
 
 def underlying(row, edit):
-    # Phase 1 measured processed text. Map the whole raw span, never a partial anchor.
-    original = words(row["inlineText"])
-    mapped = dict(anchors(original, words(row["processedText"])))
-    start, end = edit["index"], edit["stop"]
+    # Phase 1 measured processed text. Map the raw word, never a partial anchor.
+    mapped = dict(anchors(words(row["inlineText"]), words(row["processedText"])))
+    index = mapped.get(edit["index"])
     for e in row["errors"]:
-        if e["fix"] != edit["fix"] or e["index"] != mapped.get(start):
-            continue
-        if e.get("heard_count", 1) == end-start and all(
-                mapped.get(i) == e["index"]+i-start for i in range(start, end)):
+        if e["fix"] == edit["fix"] and e["index"] == index:
             return e
 
 
@@ -63,28 +59,17 @@ def correct(row, edit, error):
         return False
     if edit["fix"] == "boundary":
         return edit["value"] == error["action"]
-    if edit["fix"] == "sound":
-        result = edit["value"].split()
-        intended = error["intended"]
-    else:
-        result = [CASE[edit["value"]](words(row["inlineText"])[edit["index"]])]
-        intended = [error["intended"]]
-    return [s.replace("’", "'") for s in result] == [s.replace("’", "'") for s in intended]
+    result = CASE[edit["value"]](words(row["inlineText"])[edit["index"]])
+    return result.replace("’", "'") == error["intended"].replace("’", "'")
 
 
-def recovered(row, after, error, edits):
-    """Verify the downstream output at the original position after any length changes."""
-    original = start = error["index"]
-    for edit in edits:
-        if edit["fix"] == "sound":
-            mapped = dict(anchors(words(row["inlineText"]), words(row["processedText"])))
-            if mapped.get(edit["index"], original) < original:
-                start += len(words(edit["value"])) - (edit["stop"]-edit["index"])
+def recovered(after, error):
+    """Verify the downstream output at the error's position."""
+    start = error["index"]
     result = words(after)
     if error["fix"] == "boundary":
         return 0 < start < len(result) and gaps(after)[start] == GAP[error["action"]]
-    target = error["intended"] if error["fix"] == "sound" else [error["intended"]]
-    return [s.replace("’", "'") for s in result[start:start+len(target)]] == [s.replace("’", "'") for s in target]
+    return start < len(result) and result[start].replace("’", "'") == error["intended"].replace("’", "'")
 
 
 if __name__ == "__main__":

@@ -5,18 +5,17 @@ from pathlib import Path
 import json
 
 from dataset import DATA, LOCAL, save
-from candidates import load
 from alignment import anchors, gaps, words
-from contexts import window, case_features, split_features, sound_features, depth
+from contexts import window, case_features, split_features, depth
 from corpus_counts import load as load_counts
-from labels import before, TERMINALS
+from index_table import vocabulary
+from labels import FIXES, before, TERMINALS
 from phrases import spans
 from shards import read
 
 
 def profile(teacher=None, manifest=DATA/"shards.json"):
-    stats, counts = load_counts(), json.loads((LOCAL/"inventory.json").read_text())["counts"]
-    table, edges = load()
+    stats, edges = load_counts(), set(vocabulary())
     result = defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
 
     def record(group, name, features):
@@ -34,21 +33,13 @@ def profile(teacher=None, manifest=DATA/"shards.json"):
                 features = split_features(stats, parts, index, *depth(text, parts, index))
                 features["seam"] = int(seam)
                 name = value
-            elif fix == "casing":
+            else:
                 features = case_features(stats, parts, index)
                 features["after_split"] = int(before(text, parts, index).strip() in TERMINALS)
                 name = value
-            else:
-                heard = " ".join(w for _, _, w in parts[index:stop])
-                features = sound_features(counts, heard, value)
-                features["available"] = int(value in table.get(heard, ()))
-                features["initial"] = int(not index or before(text, parts, index).strip() in TERMINALS)
-                name = "sound"
             for label in groups:
                 record(label, name, features)
                 record(label, fix+"_window", window(text, parts))
-                if fix == "sound" and features["available"]:
-                    record(label, "available", features)
 
     if teacher:
         from dev import captures, correct, key, underlying
@@ -79,13 +70,14 @@ def profile(teacher=None, manifest=DATA/"shards.json"):
                     observations.append((edit["fix"], a, b, edit["value"],
                                          "\n\n" in paragraph_gaps[a], row["provider"]+state))
             for e in row["errors"]:
+                if e["fix"] not in FIXES:
+                    continue
                 i = indices[e["index"]]
-                value = e.get("action") or " ".join(e["intended"]).replace("’", "'")
                 if e["fix"] == "casing" and original[i] == e["intended"]:
                     # This is a processed-output error only, not a raw corruption.
                     continue
                 state = "hit" if (e["fix"], e["index"]) in credited else "miss"
-                observations.append((e["fix"], i, i+e.get("heard_count",1), value,
+                observations.append((e["fix"], i, i+1, e["action"],
                                      e.get("location")=="seam", row["provider"]+"_"+state))
             collect(row["inlineText"], observations, row["provider"])
     else:
@@ -96,7 +88,6 @@ def profile(teacher=None, manifest=DATA/"shards.json"):
                     continue
                 labels = [("boundary", i, i+1, v, i in row["seams"], None) for i,v in row["boundary"] if v != "keep"]
                 labels += [("casing", i, i+1, v, False, None) for i,v in enumerate(row["casing"]) if v and v!="keep"]
-                labels += [("sound", a, b, t, False, None) for a,b,t in row["sound"]]
                 collect(row["text"], labels, "synthetic")
     return result
 

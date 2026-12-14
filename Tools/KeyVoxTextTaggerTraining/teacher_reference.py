@@ -34,7 +34,7 @@ class TeacherReference:
     def capture(self, layer, args):
         self.hidden = args[0]
 
-    def __call__(self, processor, text, parts, matches, boundaries, observe):
+    def __call__(self, processor, text, parts, boundaries, observe):
         import hashlib
         tokenized = self.tokenizer.encode(text)
         endpoints = teacher_endpoints(parts, *zip(*tokenized.offsets[1:-1]))
@@ -55,6 +55,5 @@ class TeacherReference:
         value, gate = F.linear(h, p["up"]).chunk(2, -1)
         x = x + F.linear(F.gelu(value)*gate, p["down"])
         states = F.layer_norm(x, hidden, p["final"], eps=self.config.norm_eps).mean(1)
-        heads = [p[k] for k in ("boundary", "casing", "sound")]
-        model = p["embedding"], None, None, None, p["profile"], heads, p["margin"]
-        score(model, processor, tokenized.ids, states, matches, boundaries, observe)
+        model = None, None, None, None, p["profile"], [p["boundary"], p["casing"]]
+        score(model, tokenized.ids, states, boundaries, observe)

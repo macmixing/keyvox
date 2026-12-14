@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The tagger supplies a filtered, multi-pronunciation training TSV and sorted OOVs.
-# Do not run its phone streams through the legacy signature path.
-if [[ "${1:-}" == "--text-tagger" ]]; then
-  shift
-  exec "$(dirname "$0")/TextTagger/g2p.sh" "$@"
-fi
-
 usage() {
   cat <<'EOF'
 Usage:

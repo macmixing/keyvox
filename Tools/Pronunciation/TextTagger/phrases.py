@@ -1,10 +1,7 @@
-"""Extract cased, contiguous word runs for phrase counting."""
+"""Split text into cased words, keeping dictionary edge apostrophes attached."""
 import re
-import sys
 
 from inputs import WORD, key
-
-FLOOR = 2
 
 
 # Leave paired quotes outside the span, including around a dictionary contraction.
@@ -23,18 +20,3 @@ def spans(text, lexicon):
                 and key(text[start:end + 1]) in lexicon):
             end += 1
         yield start, end, text[start:end]
-
-
-def runs(text, lexicon):
-    run = []
-    end = 0
-    for start, stop, word in spans(text, lexicon):
-        allowed = word in lexicon or key(word) in lexicon
-        if run and (not allowed or not text[end:start].isspace()):
-            yield tuple(run)
-            run.clear()
-        if allowed:
-            run.append(sys.intern(word))
-        end = stop
-    if run:
-        yield tuple(run)

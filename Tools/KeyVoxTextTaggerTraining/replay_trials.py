@@ -18,8 +18,6 @@ STEP = 1000
 def candidates(row):
     original = words(row["inlineText"])
     for edit in row["w8"]:
-        if edit["fix"] == "sound":
-            continue
         if edit["fix"] == "casing":
             word = original[edit["index"]]
             if CASE[edit["value"]](word) == word:
@@ -54,9 +52,9 @@ def sweep(executable, rows):
     with tempfile.TemporaryDirectory(dir=RUN) as temp:
         folder = Path(temp)
         config = json.loads((runtime/"tagger_config.json").read_text())
-        config["thresholds"]["en"] = dict.fromkeys(ACTIONS, 0.) | {"sound_alike": 1.}
+        config["thresholds"]["en"] = dict.fromkeys(ACTIONS, 0.)
         save(folder/"tagger_config.json", config)
-        for name in ("tagger-v1.kvdt", "sound-alike-groups-en.kvs", "tokenizer.bin"):
+        for name in ("tagger-v1.kvdt", "apostrophes-en.txt", "tokenizer.bin"):
             (folder/name).symlink_to(runtime/name)
         save(folder/"inputs.json", requests)
         subprocess.run([executable, ROOT/"Tools/Models", folder/"inputs.json",

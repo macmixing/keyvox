@@ -39,7 +39,7 @@ class Audit:
         if without == result["after"]:
             return "unnecessary"
         error = underlying(row, edit)
-        if correct(row, edit, error) and recovered(row, result["after"], error, result["edits"]):
+        if correct(row, edit, error) and recovered(result["after"], error):
             return "full"
         if result["after"] == row["gold"]:
             return "helpful_other"
@@ -76,8 +76,6 @@ def indirect_cases(row, result, credited_cases):
         case = underlying(row, dict(edit, fix="casing"))
         if not case or case["index"] in credited_cases:
             continue
-        rest = result["edits"][:index] + result["edits"][index+1:]
-        if (recovered(row, result["after"], case, result["edits"])
-                and not recovered(row, result["withoutEdit"][index], case, rest)):
+        if recovered(result["after"], case) and not recovered(result["withoutEdit"][index], case):
             yield case
             credited_cases.add(case["index"])

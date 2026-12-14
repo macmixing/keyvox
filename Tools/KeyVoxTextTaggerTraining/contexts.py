@@ -44,15 +44,6 @@ def case_features(stats, parts, i):
                 first=int(i == 0))
 
 
-def sound_features(counts, heard, target):
-    h, t = counts.get(heard, 0), counts.get(target, 0)
-    return dict(heard=frequency(h), target=frequency(t), same_case=int(heard[0].isupper()==target[0].isupper()),
-                ratio=bisect_right((.01, .1, 1., 10., 100.), (h+1)/(t+1)),
-                width=bisect_right((3, 5, 8), len(heard.replace(" ", ""))),
-                contraction=int("'" in heard or "'" in target),
-                same_initial=int(key(heard[0]) == key(target[0])))
-
-
 def depth(text, parts, i):
     a = i-1
     while a and not before(text, parts, a).strip():

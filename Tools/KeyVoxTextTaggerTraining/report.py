@@ -7,15 +7,9 @@ from rapidfuzz.distance import Levenshtein
 from dev import RUN, captures, key, underlying, words
 from judgments import Audit, indirect_cases
 from operating_point import safe
-from labels import CASE
+from labels import CASE, FIXES
 from tune import identity, selected
 from dataset import save
-
-
-def category(fix, heard, intended):
-    if fix == "sound":
-        return ["sound", f"{heard}->{intended}"]
-    return [fix]
 
 
 def verify_edits(rows, replay):
@@ -56,13 +50,12 @@ def summarize(rows, results):
                 clips[provider][group, metric].add(uid)
 
         for error in row["errors"]:
-            count(category(error["fix"], error.get("heard_count"), error.get("intended_count")), "errors")
+            if error["fix"] in FIXES:
+                count([error["fix"]], "errors")
         credited_cases = set()
         for index, edit in enumerate(result["edits"]):
             error = underlying(row, edit)
-            groups = category(edit["fix"], edit["stop"]-edit["index"],
-                              error["intended_count"] if error and edit["fix"] == "sound"
-                              else len(words(edit["value"])))
+            groups = [edit["fix"]]
             if not any(e["fix"] == edit["fix"] for e in row["errors"]):
                 count(groups, "clean_edits")
             verdict = audit.classify(row, result, index)
@@ -93,7 +86,7 @@ if __name__ == "__main__":
     verify_edits(rows, replay)
     report = summarize(rows, replay)
     for provider, groups in report["scores"].items():
-        for fix in ("boundary", "casing", "sound"):
+        for fix in FIXES:
             if not safe(groups[fix]["full"], groups[fix]["harmful"]):
                 raise ValueError(f"{provider} {fix} exceeds the dev harm limit")
     save(RUN/"report.json", report)

@@ -1,5 +1,5 @@
 """Tie the verified shards and measured distributions to their build inputs."""
-from dataset import DATA, TABLE, digest, save
+from dataset import DATA, digest, save
 from calibration import CONFIG, budgets, copies_per_partition, dev, inline_errors
 from measurement import profile
 
@@ -7,7 +7,7 @@ from measurement import profile
 def lineage():
     return {path.name: digest(path) for path in (
         DATA / "english.json", DATA / "inventory.json", DATA / "corruption.json",
-        DATA / "contexts.json", DATA / "selection.json", TABLE)}
+        DATA / "contexts.json", DATA / "selection.json")}
 
 
 def verify_joint(training, templates):

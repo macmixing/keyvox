@@ -7,10 +7,9 @@ import random
 from dataset import PANEL
 from select_text import SELECTED as WINDOWS
 from calibration import Budget, CONFIG
-from candidates import load
 from context_weights import ContextWeights
+from index_table import vocabulary
 from measurement import measured
-from opportunities import inventory
 from overlap import Overlap
 from placement import render
 from shards import encode, read, write
@@ -23,7 +22,7 @@ def fingerprint(row):
 
 
 def clean(row):
-    return (not row["sound"] and all(label == "keep" for _, label in row["boundary"])
+    return (all(label == "keep" for _, label in row["boundary"])
             and all(label in (None, "keep") for label in row["casing"]))
 
 
@@ -86,7 +85,7 @@ def deduplicate(parts, pool):
     if not replace:
         return
     rng = random.Random(CONFIG["seed"])
-    generator = Generator(*load(), inventory()["counts"], rng, ContextWeights())
+    generator = Generator(set(vocabulary()), rng, ContextWeights())
     blocked = Overlap(PANEL)
     with WINDOWS.open("rb") as corpus:
         for k, indices in replace.items():

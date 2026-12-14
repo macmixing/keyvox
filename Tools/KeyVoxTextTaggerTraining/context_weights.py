@@ -4,7 +4,7 @@ import json
 import math
 
 from dataset import DATA, LOCAL, digest, save
-from contexts import case_features, depth, sound_features, split_features
+from contexts import case_features, depth, split_features
 from corpus_counts import COUNTS, load
 from labels import CASE, GAP
 
@@ -22,10 +22,10 @@ def fit():
     reference = json.loads((LOCAL/"before-contexts.json").read_text())["synthetic"]
     real = json.loads((LOCAL/"dev-contexts.json").read_text())
     weights = {}
-    for name in (*CASE, *GAP, "available"):
+    for name in (*CASE, *GAP):
         weights[name] = {}
         for feature, counts in reference[name].items():
-            if feature in ("after_split", "seam", "first", "initial", "available"):
+            if feature in ("after_split", "seam", "first"):
                 continue
             observed = sum((Counter(real[p].get(name, {}).get(feature, {}))
                             for p in ("whisper", "parakeet")), Counter())
@@ -53,9 +53,6 @@ class ContextWeights:
 
     def case(self, action, parts, i):
         return self.weight(action, case_features(self.stats, parts, i))
-
-    def sound(self, counts, heard, target):
-        return self.weight("available", sound_features(counts, heard, target))
 
 
 if __name__ == "__main__":

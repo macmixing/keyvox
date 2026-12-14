@@ -7,6 +7,7 @@ from dataset import DATA, MANIFEST, PANEL, digest
 from inputs import words
 from alignment import anchors, gaps
 from evaluation import references
+from labels import FIXES
 
 CONFIG = json.loads((DATA / "corruption.json").read_text())
 
@@ -41,10 +42,9 @@ def dev():
 class Budget:
     boundaries: tuple = ()
     cases: tuple = ()
-    sounds: tuple = ()
 
     def counts(self):
-        return len(self.boundaries), len(self.cases) + sum(b[3] is True for b in self.boundaries), len(self.sounds)
+        return len(self.boundaries), len(self.cases) + sum(b[3] is True for b in self.boundaries)
 
 
 def inline_errors(rows):
@@ -52,6 +52,8 @@ def inline_errors(rows):
     # needs only the gap repair, even when sentence normalization capitalized it.
     inputs = {}
     for row in rows:
+        if row["fix"] not in FIXES:
+            continue
         uid = row["id"]
         if uid not in inputs:
             pair = json.loads((PANEL/"capture"/(uid+".json")).read_text())
@@ -62,9 +64,6 @@ def inline_errors(rows):
                 source = words(capture["inlineText"])
                 mapping = dict(anchors(words(capture["processedText"]), source))
                 inputs[uid][capture["provider"]] = source, mapping
-        if row["fix"] == "sound":
-            yield row
-            continue
         source, mapping = inputs[uid][row["provider"]]
         word = source[mapping[row["index"]]]
         if row["fix"] == "casing" and word == row["intended"]:
@@ -75,10 +74,11 @@ def inline_errors(rows):
 def budgets(rows):
     groups = defaultdict(list)
     for row in rows:
-        groups[row["provider"], row["id"]].append(row)
+        if row["fix"] in FIXES:
+            groups[row["provider"], row["id"]].append(row)
     for group in groups.values():
         cases = {r["index"]: r["action"] for r in group if r["fix"] == "casing"}
-        boundaries, sounds = [], []
+        boundaries = []
         for r in group:
             if r["fix"] == "boundary":
                 mark = ("." if r["action"] == "replace_with_comma"
@@ -88,9 +88,7 @@ def budgets(rows):
                     del cases[r["index"]]
                 # None denotes a continuation already in lowercase on input.
                 boundaries.append((r["action"], r["location"], mark, None if r.get("raw_lower") else paired))
-            if r["fix"] == "sound":
-                sounds.append((r["heard_count"], r["intended_count"]))
-        yield Budget(tuple(boundaries), tuple(cases.values()), tuple(sounds))
+        yield Budget(tuple(boundaries), tuple(cases.values()))
 
 
 def allocate(values, total, rng):
@@ -106,47 +104,14 @@ def allocate(values, total, rng):
     return result
 
 
-def assign_sounds(batches, sounds, support, partitions, rng):
-    # The smallest pools need the greatest number of distinct variants.
-    # Allocate their repeats the richest available lowercase budgets first.
-    slots = defaultdict(list)
-    for i, batch in enumerate(batches):
-        if not batch.boundaries and len(batch.sounds) == 1:
-            slots[batch.cases].append(i)
-    selected, extra = {}, set()
-    regular = []
-    counts = Counter(sounds)
-    repeats = sorted((cases for cases in slots if len(cases) >= 2 and set(cases) == {"lowercase"}),
-                     key=len, reverse=True)
-    for pair in sorted(sounds, key=lambda pair: support[pair]):
-        available = support[pair]
-        required = counts[pair] * partitions
-        if available < required or available < max(support.values()) / 20:
-            repeat = available < required
-            cases = next(c for c in repeats if slots[c]) if repeat else ()
-            i = slots[cases].pop()
-            selected[i] = pair
-            if repeat:
-                extra.add(i)
-        else:
-            regular.append(pair)
-    rng.shuffle(regular)
-    base, supplementary = [], []
-    for i, b in enumerate(batches):
-        pairs = (selected[i],) if i in selected else tuple(regular.pop() for _ in b.sounds)
-        (supplementary if i in extra else base).append(Budget(b.boundaries, b.cases, pairs))
-    return base, supplementary
-
-
 def copies_per_partition(windows, affected):
     return round(windows * (1 - CONFIG["clean_fraction"]) / affected / CONFIG["partitions"])
 
 
-def calibrate(rates, shapes, rng, support, repetitions, partitions=1):
+def calibrate(rates, shapes, rng, repetitions):
     # Replicate whole affected provider recordings, including split/case links.
     templates = list(budgets(rates)) * repetitions
     model = list(budgets(shapes))
-    totals = tuple(map(sum, zip(*(b.counts() for b in templates))))
     # A targeted split can only fill a slot with the same casing requirement.
     # Keep induced capitals, genuine capitals and raw lowercase distinct.
     slots = Counter(v[3] for b in templates for v in b.boundaries)
@@ -156,12 +121,7 @@ def calibrate(rates, shapes, rng, support, repetitions, partitions=1):
         if not choices:
             raise ValueError("Missing targeted boundary pairing")
         boundaries[pairing] = allocate(choices, count, rng)
-    targeted = [v for b in model for v in b.sounds]
-    supported = set(targeted)
-    missing = [v for b in templates for v in b.sounds if v not in supported]
-    sounds = allocate(targeted, totals[2] - len(missing), rng) + missing
     other = allocate((v for b in model for v in b.cases), sum(len(b.cases) for b in templates), rng)
     rng.shuffle(templates)
-    batches = [Budget(tuple(boundaries[v[3]].pop() for v in b.boundaries),
-                      tuple(other.pop() for _ in b.cases), b.sounds) for b in templates]
-    return assign_sounds(batches, sounds, support, partitions, rng)
+    return [Budget(tuple(boundaries[v[3]].pop() for v in b.boundaries),
+                   tuple(other.pop() for _ in b.cases)) for b in templates]

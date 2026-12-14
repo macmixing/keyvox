@@ -22,17 +22,17 @@ class UniqueInputTests(unittest.TestCase):
             self.assertEqual(replace, {index: [0]})
             self.assertEqual(len(occupied), 1)
 
-    def test_forced_substitution_moves_without_changing_clean_coverage(self):
-        table = {"aa": ["bb"]}
-        gen = Generator(table, set(), {"aa": 1}, random.Random(3))
-        texts = ["bb.", "cc bb."]
-        request = Budget(sounds=((1, 1),))
+    def test_forced_edit_moves_without_changing_clean_coverage(self):
+        gen = Generator(set(), random.Random(3))
+        texts = ["Aa bb.", "Cc dd ee."]
+        request = Budget(cases=("lowercase",))
         rows = [dict(offset=i, **gen.sample(t, b)) for i, (t, b) in
                 enumerate(zip(texts, [request, Budget()]))]
+        forced = rows[0]["text"]
         corpus = io.BytesIO(json.dumps({"text": texts[0]}).encode())
         occupied = set(map(fingerprint, rows))
         resolve(rows, [0], occupied, gen, Mock(), corpus)
         self.assertTrue(clean(rows[0]))
         self.assertEqual(measured(rows[1], set()), request)
-        self.assertEqual([apply(r, set(), table) for r in rows], texts)
-        self.assertEqual(len({r["text"] for r in rows} | {"aa."}), 3)
+        self.assertEqual([apply(r, set()) for r in rows], texts)
+        self.assertEqual(len({r["text"] for r in rows} | {forced}), 3)

@@ -5,6 +5,8 @@ from phrases import spans
 CASE = {"lowercase": str.lower, "capitalized": str.capitalize, "all_caps": str.upper}
 GAP = {"remove": " ", "replace_with_comma": ", "}
 TERMINALS = frozenset(".?!")
+# Frozen Phase 1 errors also hold sound-alike rows, which the tagger does not repair.
+FIXES = ("boundary", "casing")
 SEAM = "\n\n"
 
 
@@ -21,20 +23,16 @@ def eligible(text, parts, i):
     return labelable(text, parts, i) and (word.islower() or word.isupper() or word == word.capitalize())
 
 
-def labels(text, parts, heard, boundaries, cases, sound):
-    replaced = {i for start, end, _ in sound for i in range(start, end)}
+def labels(text, parts, boundaries, cases):
     casing = []
     for i in range(len(parts)):
         gap = before(text, parts, i).strip()
         if i and gap in TERMINALS:
             boundaries.setdefault(i, "keep")
-        active = i not in replaced and labelable(text, parts, i)
-        casing.append(cases.get(i, "keep") if active else None)
-    negatives = [[a, b] for a, b, _ in heard.matches(text, parts)
-                 if all(i not in replaced and labelable(text, parts, i) for i in range(a, b))]
+        casing.append(cases.get(i, "keep") if labelable(text, parts, i) else None)
     seams = sorted(i for i in boundaries if before(text, parts, i).endswith(SEAM))
     return dict(text=text.replace(SEAM, " "), seams=seams, boundary=sorted(boundaries.items()),
-                casing=casing, sound=sound, keep_original=negatives)
+                casing=casing)
 
 
 def paragraphs(row, lexicon):
@@ -49,7 +47,7 @@ def paragraphs(row, lexicon):
     return text
 
 
-def apply(row, lexicon, table, *, paragraph=False):
+def apply(row, lexicon, *, paragraph=False):
     text = paragraphs(row, lexicon) if paragraph else row["text"]
     parts = list(spans(text, lexicon))
     edits = []
@@ -64,13 +62,6 @@ def apply(row, lexicon, table, *, paragraph=False):
     for (start, end, _), action in zip(parts, row["casing"]):
         if action and action != "keep":
             edits.append((start, end, CASE[action](text[start:end])))
-    for first, stop, target in row["sound"]:
-        a, b = parts[first][0], parts[stop-1][1]
-        if (text[a:b] != " ".join(w for _, _, w in parts[first:stop])
-                or target not in table.get(text[a:b], ())
-                or any(row["casing"][first:stop])):
-            raise ValueError("Unrecoverable sound-alike")
-        edits.append((a, b, target))
     limit = len(text)
     for start, end, replacement in sorted(edits, reverse=True):
         if end > limit:

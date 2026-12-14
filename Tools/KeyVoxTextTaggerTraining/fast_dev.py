@@ -9,79 +9,41 @@ import time
 import mlx.core as mx
 import numpy as np
 
-from batches import Alternatives, batch, batches
+from batches import batch, batches
 from examples import BOUNDARY, CASING, RUN
 import fit
+from labels import FIXES
 import student
 
 PACKED = RUN / "dev-packed.npz"
 STATES = RUN / "dev-packed.npy"
 META = RUN / "dev-packed.pkl"
-FIXES = ("boundary", "casing", "sound")
 PROVIDERS = ("whisper", "parakeet")
 HARM = 4
-
-
-class DevAlternatives(Alternatives):
-    """Only the table rows that dev spans can reach, re-indexed from zero."""
-
-    def __init__(self, rows):
-        import functools
-        import sentencepiece
-        from dataset import LOCAL, TABLE
-        from examples import read_table
-        from table import LIMIT
-        table = list(read_table(TABLE).items())
-        self.sound_weights = np.ones((len(rows), LIMIT + 1), dtype=np.float32)
-        vocab = {}
-        self.lookup = np.zeros((len(rows), LIMIT + 1), dtype=np.int32)
-        for i, row in enumerate(rows):
-            heard, choices = table[row]
-            for j, name in enumerate([heard, *choices]):
-                self.lookup[i, j] = vocab.setdefault(name, len(vocab) + 1)
-        processor = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL / "english.model"))
-        encode = functools.lru_cache(None)(processor.encode)
-        tokens, scales, offsets = [], [], [0, 0]
-        for name in vocab:
-            for i, word in enumerate(reversed(name.split())):
-                for j, piece in enumerate(reversed(encode(word))):
-                    tokens.append(piece)
-                    scales.append(0.75**i * 0.5**j)
-            offsets.append(len(tokens))
-        self.offsets = np.array(offsets, dtype=np.int32)
-        self.tokens = np.array(tokens, dtype=np.int32)
-        self.scales = np.array(scales, dtype=np.float32)
 
 
 class DevSet:
     def __init__(self, teacher=True, student_=True):
         with np.load(PACKED) as file:
             self.data = dict(file)
-        rows, inverse = np.unique(self.data["sound"][:, 2], return_inverse=True)
-        self.data["sound"] = self.data["sound"].copy()
-        self.data["sound"][:, 2] = inverse
-        self.alternatives = DevAlternatives(rows)
         if teacher:
             self.data["states"] = np.load(STATES)
         self.data["soft_words"] = np.zeros((len(self.data["words"]), 7), np.float16)
-        self.data["soft_spans"] = np.zeros((len(self.data["sound"]), 9), np.float16)
         self.meta = pickle.loads(META.read_bytes())
         self.order = list(batches(self.data["offsets"], 6144))
 
     def logits(self, w, stage):
         words = np.zeros((len(self.data["words"]), 7), np.float32)
-        spans = np.full((len(self.data["sound"]), 9), -1e4, np.float32)
         forward = fit.teacher if stage == "teacher" else student.forward
         for a, b in self.order:
-            inputs, word_slice, span_slice = batch(self.data, a, b, self.alternatives, teacher=stage == "teacher")
-            boundary, casing, sound = forward(w, inputs)
-            mx.eval(boundary, casing, sound)
+            inputs, word_slice = batch(self.data, a, b, teacher=stage == "teacher")
+            boundary, casing = forward(w, inputs)
+            mx.eval(boundary, casing)
             words[word_slice] = np.array(mx.concatenate([boundary, casing], axis=-1))
-            spans[span_slice] = np.array(sound)
-        return words, spans
+        return words
 
-    def proposals(self, words, spans):
-        """Per-head winning edits, mirroring tune.proposals and the curve's span resolution."""
+    def proposals(self, words):
+        """Per-head winning edits, mirroring tune.proposals."""
         offsets = self.data["offsets"]
         labels = self.data["words"][:, 4:]
         result = []
@@ -97,10 +59,8 @@ class DevSet:
 
         bw, bc, bu = decide(words[:, :3])
         cw, cc, cu = decide(words[:, 3:])
-        sw, sc, su = decide(spans)
         for r, meta in enumerate(self.meta):
             w0, w1 = offsets[r, 2], offsets[r + 1, 2]
-            s0 = offsets[r, 3]
             edits = []
             for i in range(w1 - w0):
                 k = w0 + i
@@ -116,27 +76,13 @@ class DevSet:
                         verdict = "unnecessary"
                     if verdict is not None:
                         edits.append(("casing", i, i + 1, action, float(cc[k]), verdict))
-            sound = []
-            for j, (a, b, _, choices) in enumerate(meta["matches"]):
-                k = s0 + j
-                if sw[k] and su[k]:
-                    choice = choices[sw[k] - 1]
-                    sound.append(("sound", a, b, choice, float(sc[k]), meta["verdicts"]["sound"][a, b, choice]))
-            occupied = set()
-            for score in sorted({e[4] for e in sound}, reverse=True):
-                group = [(e, set(range(e[1], e[2]))) for e in sound if e[4] == score]
-                group = [(e, s) for e, s in group if not occupied & s]
-                for e, s in group:
-                    if not any(s & o for f, o in group if f is not e):
-                        edits.append(e)
-                        occupied.update(s)
             result.append(edits)
         return result
 
     def errors(self):
         counts = Counter()
         for meta in self.meta:
-            for fix, *_ in meta["errors"]:
+            for fix in meta["errors"]:
                 counts[meta["provider"], fix] += 1
         return counts
 
@@ -220,7 +166,7 @@ if __name__ == "__main__":
     for path in args.checkpoints:
         start = time.monotonic()
         w = dict(mx.load(str(path)))
-        m = metrics(dev, dev.proposals(*dev.logits(w, args.stage)))
+        m = metrics(dev, dev.proposals(dev.logits(w, args.stage)))
         results[str(path)] = m
         print(summary(path.stem, m), f"({time.monotonic()-start:.1f}s)", flush=True)
     if args.json:

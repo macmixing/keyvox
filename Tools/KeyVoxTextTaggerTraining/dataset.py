@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Pronunciation/TextTagger"))
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(TOOLS / "Pronunciation/TextTagger"), str(TOOLS / "KeyVoxTextTaggerRuntime")]
 from pins import HERE, OUTPUT as DATA, PINS, ROOT, SOURCES, WORK, digest
 from verify import verify_pins
 
@@ -12,7 +13,6 @@ MANIFEST = json.loads((DATA / "english.json").read_text())
 WINDOWS = WORK / "windows.jsonl"
 PANEL = WORK.parent / "random"
 LOCAL = WORK.parent / "training"
-TABLE = DATA / "sound-alike-groups-en.tsv"
 
 
 def check_inputs():

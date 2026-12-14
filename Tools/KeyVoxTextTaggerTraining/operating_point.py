@@ -66,8 +66,7 @@ def choose(events):
     minimum = cost[feasible].min()
     feasible &= cost == minimum
     best = np.unravel_index(np.where(feasible, fixes, -1).argmax(), shape)
-    limits = {k: int(axis[j])/STEP for k, axis, j in zip(ACTIONS, axes, best)}
-    return dict(limits, sound_alike=1.)
+    return {k: int(axis[j])/STEP for k, axis, j in zip(ACTIONS, axes, best)}
 
 
 def tune(rows):

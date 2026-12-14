@@ -3,22 +3,18 @@ import bisect
 from concurrent.futures import ProcessPoolExecutor
 import json
 import os
-from pathlib import Path
-import sys
 
 import numpy as np
 import sentencepiece
 from tokenizers import Tokenizer
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "KeyVoxTextTaggerRuntime"))
+from dataset import DATA, LOCAL, digest
 from index_table import vocabulary
 from piece_ranges import piece_ranges
-from dataset import DATA, LOCAL, TABLE, digest
 from labels import CASE, GAP
 from manifest import lineage
 from phrases import spans
 from shards import read
-from table import read as read_table
 
 RUN = LOCAL.parent / "phase5"
 PINS = {
@@ -30,22 +26,26 @@ BOUNDARY = ["keep", *GAP]
 CASING = ["keep", *CASE]
 
 
+def entries(data):
+    # The pinned Phase 5 manifest also lists the variants built for retired sound-alike labels.
+    return data["base"] + data.get("additional", [])
+
+
 def manifest():
     data = json.loads((DATA / "shards.json").read_text())
     if data["inputs"] != lineage() or data["calibration_sha256"] != digest(DATA / "calibration.json"):
         raise ValueError("Training input mismatch")
-    shards = data["base"] + data["additional"]
+    shards = entries(data)
     if len({s["sha256"] for s in shards}) != len(shards):
         raise ValueError("Duplicate shard")
     return shards
 
 
 def load_inputs():
-    global teacher, student, edges, table
+    global teacher, student, edges
     teacher = Tokenizer.from_file(str(RUN / "tokenizer.json"))
     student = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL / "english.model"))
     edges = set(vocabulary())
-    table = {name: (i, choices) for i, (name, choices) in enumerate(read_table(TABLE).items())}
 
 
 def teacher_endpoints(parts, starts, ends):
@@ -70,18 +70,7 @@ def encode(row):
         assert 0 <= a <= b < len(ids)-2 and 0 <= c <= d < len(s)
         words.append((a+1, b+1, c, d, BOUNDARY.index(boundaries[i]) if i in boundaries else -1,
                       CASING.index(case) if case else -1))
-    sound = []
-
-    def add(a, b, target=None):
-        phrase = " ".join(w for _, _, w in parts[a:b])
-        index, choices = table[phrase]
-        sound.append((a, b, index, 1 + choices.index(target) if target else 0))
-
-    for span in row["sound"]:
-        add(*span)
-    for span in row["keep_original"]:
-        add(*span)
-    return ids, [p.id for p in s], words, sound
+    return ids, [p.id for p in s], words
 
 
 def prepare(shard):
@@ -93,8 +82,8 @@ def prepare(shard):
     arrays = [np.asarray([v for field in column for v in field], dtype=np.int32)
               for column in zip(*rows)]
     with path.with_suffix(".partial").open("wb") as out:
-        np.savez(out, offsets=np.vstack([np.zeros(4, dtype=np.int64), sizes.cumsum(0)]),
-                 teacher=arrays[0], student=arrays[1], words=arrays[2], sound=arrays[3])
+        np.savez(out, offsets=np.vstack([np.zeros(3, dtype=np.int64), sizes.cumsum(0)]),
+                 teacher=arrays[0], student=arrays[1], words=arrays[2])
     path.with_suffix(".partial").replace(path)
     return path.name
 

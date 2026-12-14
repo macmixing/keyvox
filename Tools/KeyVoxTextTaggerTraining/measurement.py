@@ -19,16 +19,15 @@ def measured(row, lexicon):
             if parts[i][2].islower():
                 paired = None
             boundaries.append((action, "seam" if i in row["seams"] else "in_chunk", gap.strip(), paired))
-    sounds = tuple((b-a, len(target.split())) for a, b, target in row["sound"])
-    return Budget(tuple(boundaries), tuple(cases.values()), sounds)
+    return Budget(tuple(boundaries), tuple(cases.values()))
 
 
 def profile(batches):
     fixes, shapes, joint = Counter(), Counter(), Counter()
     for b in batches:
         counts = b.counts()
-        joint["%d:%d:%d" % counts] += 1
-        fixes.update(dict(zip(("boundary", "casing", "sound"), counts)))
+        joint["%d:%d" % counts] += 1
+        fixes.update(dict(zip(("boundary", "casing"), counts)))
         for action, location, mark, paired in b.boundaries:
             shapes.update([action, location, mark])
             if paired is None:
@@ -36,17 +35,4 @@ def profile(batches):
             if paired:
                 shapes["lowercase"] += 1
         shapes.update(b.cases)
-        shapes.update("%d:%d" % pair for pair in b.sounds)
     return dict(fixes=fixes, shapes=shapes, joint=joint)
-
-
-def shifted(row):
-    for a, b, target in row["sound"]:
-        if len(target.split()) == b-a:
-            continue
-        edits = sum(start >= b for start, _, _ in row["sound"])
-        edits += sum(i >= b and v != "keep" for i, v in row["boundary"])
-        edits += sum(v not in (None, "keep") for v in row["casing"][b:])
-        if edits >= 2:
-            return True
-    return False

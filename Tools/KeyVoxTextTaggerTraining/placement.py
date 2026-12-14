@@ -17,7 +17,7 @@ def render(generator, blocked, text, request, *, prefer_context=False):
         return None
     try:
         blocked.check(tokens(result["text"]))
-        if apply(result, generator.lexicon, generator.heard.sequences) == text:
+        if apply(result, generator.lexicon) == text:
             return result
     except ValueError:
         # A new lexical context can change an edge apostrophe or form a
@@ -68,24 +68,3 @@ def assign(generator, blocked, offsets, sites, requests):
             windows.seek(int(offset))
             text = json.loads(windows.readline())["text"]
             yield dict(offset=int(offset), **generator.sample(text, Budget()))
-
-
-def additional(generator, blocked, pools, requests):
-    """Use distinct corruptions of scarce targets, outside the base traversal."""
-    emitted = set()
-    with WINDOWS.open("rb") as windows:
-        for request in requests:
-            pair, = request.sounds
-            for _ in range(10000):
-                offset = generator.rng.choice(pools[pair])
-                windows.seek(int(offset))
-                row = json.loads(windows.readline())
-                if row["source"] == "libriheavy":
-                    continue
-                result = render(generator, blocked, row["text"], request)
-                if result and result["text"] not in emitted:
-                    emitted.add(result["text"])
-                    yield dict(offset=int(offset), **result)
-                    break
-            else:
-                raise ValueError(f"Could not vary scarce pair {pair}")

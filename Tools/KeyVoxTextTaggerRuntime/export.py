@@ -12,20 +12,10 @@ from phrases import spans
 from reference import CONTEXT, attention_fixture, checkpoint, export, predict
 from labels import before, labelable, TERMINALS
 
-
-def matches_for(text, parts, table):
-    matches = []
-    for a, (start, _, _) in enumerate(parts):
-        for i in range(a, len(parts)):
-            if i > a and before(text, parts, i) != " ":
-                break
-            key = text[start:parts[i][1]].replace("’", "'")
-            if key in table:
-                matches.append((a, i + 1, key, table[key]))
-    return matches
+FIXES = ("boundary_remove", "boundary_comma", "casing")
 
 
-def sample(processor, edges, table):
+def sample(processor, edges):
     with WINDOWS.open() as lines:
         for line in lines:
             text = json.loads(line)["text"]
@@ -35,9 +25,7 @@ def sample(processor, edges, table):
             boundaries = [i for i in range(1, len(parts)) if before(text, parts, i).strip() in TERMINALS]
             if not boundaries or not all(labelable(text, parts, i) for i in range(len(parts))):
                 continue
-            matches = matches_for(text, parts, table)
-            if any(b > a+1 for a, b, _, _ in matches):
-                return text, parts, matches, boundaries
+            return text, parts, boundaries
     raise ValueError("No qualifying benchmark window")
 
 
@@ -50,32 +38,32 @@ def main():
     directory = args.directory
     directory.mkdir(exist_ok=True, parents=True)
     torch.set_num_threads(1)
-    table, edges, config = prepare(directory)
+    edges, config = prepare(directory)
     path = directory / "tagger-v1.kvdt"
     with (directory / "gemm.bin").open("wb") as checks:
         model = export(path, checks, checkpoint(args.checkpoint) if args.checkpoint else None)
-    config.update(weights_sha256=digest(path), thresholds={"en": dict(
-        boundary_remove=0.5, boundary_comma=0.5, casing=0.5, sound_alike=0.5)})
+    limits = dict.fromkeys(FIXES, 0.5)
     if args.thresholds:
-        config["thresholds"]["en"] = json.loads(args.thresholds.read_text())
+        tuned = json.loads(args.thresholds.read_text())
+        limits = {fix: tuned[fix] for fix in FIXES}
+    config.update(weights_sha256=digest(path), thresholds={"en": limits})
     (directory / "tagger_config.json").write_text(json.dumps(config, indent=2) + "\n")
     processor = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL / "english.model"))
-    text, parts, matches, boundaries = sample(processor, edges, table)
-    fixture = predict(model, processor, text, parts, matches, boundaries)
+    text, parts, boundaries = sample(processor, edges)
+    fixture = predict(model, processor, text, parts, boundaries)
     attention_fixture(directory / "attention.f32", len(fixture["ids"]))
     stress = " ".join([text] * (CONTEXT // len(fixture["ids"]) + 2))
-    fixture.update(text=text, stress=stress, matches=len(matches))
+    fixture.update(text=text, stress=stress)
     (directory / "reference.json").write_text(json.dumps(fixture))
     extended = list(spans(stress, edges))
     seams = [i for i in range(1, len(extended)) if before(stress, extended, i).strip() in TERMINALS]
-    phrases = matches_for(stress, extended, table)
-    long = predict(model, processor, stress, extended, phrases, seams)
-    (directory / "windows.json").write_text(json.dumps(dict(long, text=stress, matches=len(phrases))))
+    long = predict(model, processor, stress, extended, seams)
+    (directory / "windows.json").write_text(json.dumps(dict(long, text=stress)))
     # Exercise zero-width byte pieces and a word wider than the encoder context.
     oversized = chr(0x10400) * (CONTEXT // 4 + 16) + chr(0x10401)
-    edge = predict(model, processor, oversized, list(spans(oversized, edges)), [], [])
-    (directory / "fallback.json").write_text(json.dumps(dict(edge, text=oversized, matches=0)))
-    print("Words, tokens, spans, logits:", len(parts), len(fixture["ids"]), len(matches), len(fixture["logits"]))
+    edge = predict(model, processor, oversized, list(spans(oversized, edges)), [])
+    (directory / "fallback.json").write_text(json.dumps(dict(edge, text=oversized)))
+    print("Words, tokens, logits:", len(parts), len(fixture["ids"]), len(fixture["logits"]))
     print("Weights:", path.stat().st_size, "bytes")
 
 

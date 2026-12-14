@@ -31,11 +31,13 @@ def checkpoint(path):
                        *take(prefix+"pair", 2*INNER, WIDTH).chunk(2), take(prefix+"down", WIDTH, INNER)))
     norm = take("norm", WIDTH)
     profile = take("profile", PROFILE)
-    heads = [take(name, rows, WIDTH+PROFILE) for name, rows in (("boundary", 3), ("casing", 4), ("sound", EMBED))]
-    margin = take("margin", 1)
+    heads = [take(name, rows, WIDTH+PROFILE) for name, rows in (("boundary", 3), ("casing", 4))]
+    # Checkpoints trained with the retired sound-alike head still carry it; it is never exported.
+    for retired in ("sound", "margin"):
+        tensors.pop(retired, None)
     if tensors:
         raise ValueError(f"Unexpected tensors: {list(tensors)}")
-    return embedding, projection, blocks, norm, profile, heads, margin
+    return embedding, projection, blocks, norm, profile, heads
 
 
 def export(path, checks, trained=None):
@@ -61,13 +63,13 @@ def export(path, checks, trained=None):
 
     torch.manual_seed(413)
     with path.open("wb") as stream:
-        stream.write(struct.pack("<4s9I", b"KVD1", VOCAB, EMBED, WIDTH, INNER, LAYERS,
+        stream.write(struct.pack("<4s9I", b"KVD2", VOCAB, EMBED, WIDTH, INNER, LAYERS,
                                  HEADS, CONTEXT, STRIDE, PROFILE))
         if trained is not None:
-            embedding, projection, blocks, norm, profile, heads, margin = trained
+            embedding, projection, blocks, norm, profile, heads = trained
             return (half(embedding), linear(*projection.shape, projection),
                     [tuple(half(w) if w.ndim == 1 else linear(*w.shape, w) for w in layer) for layer in blocks],
-                    half(norm), half(profile), [linear(*w.shape, w) for w in heads], half(margin))
+                    half(norm), half(profile), [linear(*w.shape, w) for w in heads])
         embedding = half(torch.randn(VOCAB, EMBED))
         projection = linear(WIDTH, EMBED)
         blocks = []
@@ -77,9 +79,8 @@ def export(path, checks, trained=None):
                            linear(WIDTH, INNER)))
         norm = half(torch.ones(WIDTH))
         profile = half(torch.randn(PROFILE))
-        heads = [linear(n, WIDTH + PROFILE) for n in (3, 4, EMBED)]
-        margin = half(torch.randn(1))
-    return embedding, projection, blocks, norm, profile, heads, margin
+        heads = [linear(n, WIDTH + PROFILE) for n in (3, 4)]
+    return embedding, projection, blocks, norm, profile, heads
 
 
 def attention_fixture(path, length):
@@ -116,16 +117,8 @@ def encode(ids, embedding, projection, blocks, norm):
     return rms(x, norm)
 
 
-def ordered(rows, decay=0.5):
-    # An asymmetric recurrence makes both the order and the number of items observable.
-    value = rows[0]
-    for row in rows[1:]:
-        value = value * decay + row
-    return value
-
-
-def predict(model, processor, text, parts, matches, boundaries, observe=None):
-    embedding, projection, blocks, norm, profile, heads, margin = model
+def predict(model, processor, text, parts, boundaries, observe=None):
+    embedding, projection, blocks, norm, _, _ = model
     tokens = processor.encode(text, out_type="immutable_proto").pieces
     ids = [p.id for p in tokens]
     last = max(0, len(ids) - CONTEXT)
@@ -146,40 +139,19 @@ def predict(model, processor, text, parts, matches, boundaries, observe=None):
             shared = None
         states.append((endpoint(first, shared) + endpoint(final, shared)) * 0.5)
 
-    return score(model, processor, ids, states, matches, boundaries, observe)
+    return score(model, ids, states, boundaries, observe)
 
 
-def score(model, processor, ids, states, matches, boundaries, observe):
-    embedding, _, _, _, profile, heads, margin = model
-
-    def candidate(phrase):
-        words = [ordered(embedding[processor.encode(word)]) for word in phrase.split()]
-        return ordered(words, decay=0.75)
-
-    def project(row, index):
-        return F.linear(torch.cat((row, profile)), heads[index])
-
+def score(model, ids, states, boundaries, observe=None):
+    profile, heads = model[4], model[5]
     logits = []
-
-    def record(row, fix, start, stop, actions):
-        logits.append(row)
-        if observe is not None:
-            observe(row, fix, start, stop, actions)
-
-    # Match the runtime trace order while using the full pooled reference.
-    for first in range(0, len(states), STRIDE):
-        stop = min(first+STRIDE, len(states))
-        for i in range(first, stop):
-            row = states[i]
-            if i in boundaries:
-                record(project(row, 0), "boundary", i, i+1, None)
-            record(project(row, 1), "casing", i, i+1, None)
-        for a, b, heard, choices in matches:
-            if not first <= a < stop:
+    for i, row in enumerate(states):
+        for fix, head in (("boundary", 0), ("casing", 1)):
+            if fix == "boundary" and i not in boundaries:
                 continue
-            query = project(ordered(states[a:b]), 2)
-            scores = torch.stack([query @ candidate(seq) for seq in [heard, *choices]]) / math.sqrt(EMBED)
-            scores[0] += margin.item()
-            record(scores, "sound", a, b, choices)
+            logit = F.linear(torch.cat((row, profile)), heads[head])
+            logits.append(logit)
+            if observe is not None:
+                observe(logit, fix, i)
     return dict(ids=ids, logits=torch.cat(logits).tolist(),
                 probabilities=torch.cat([row.softmax(0) for row in logits]).tolist())

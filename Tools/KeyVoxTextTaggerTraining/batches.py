@@ -1,47 +1,12 @@
-"""Build shared word and candidate coordinates, preserving full long-window context."""
-import functools
+"""Build shared word coordinates, preserving full long-window context."""
+from pathlib import Path
+import sys
 
 import mlx.core as mx
 import numpy as np
-import sentencepiece
 
-from examples import LOCAL, RUN, TABLE, read_table
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "KeyVoxTextTaggerRuntime"))
 from reference import CONTEXT, STRIDE
-from table import LIMIT
-
-
-class Alternatives:
-    def __init__(self):
-        rows = read_table(TABLE)
-        self.sound_weights = np.load(RUN/"sound-weights.npy")
-        vocab = {}
-        self.lookup = np.zeros((len(rows), LIMIT+1), dtype=np.int32)
-        for i, (heard, choices) in enumerate(rows.items()):
-            for j, name in enumerate([heard, *choices]):
-                self.lookup[i, j] = vocab.setdefault(name, len(vocab)+1)
-
-        processor = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL / "english.model"))
-        encode = functools.lru_cache(None)(processor.encode)
-        # Expand the two ordered recurrences into weighted embedding gathers.
-        tokens, scales, offsets = [], [], [0, 0]
-        for name in vocab:
-            for i, word in enumerate(reversed(name.split())):
-                for j, piece in enumerate(reversed(encode(word))):
-                    tokens.append(piece)
-                    scales.append(0.75**i * 0.5**j)
-            offsets.append(len(tokens))
-        self.offsets = np.array(offsets, dtype=np.int32)
-        self.tokens = np.array(tokens, dtype=np.int32)
-        self.scales = np.array(scales, dtype=np.float32)
-
-    def batch(self, indices):
-        phrases, inverse = np.unique(self.lookup[indices], return_inverse=True)
-        starts = self.offsets[phrases]
-        sizes = self.offsets[phrases+1] - starts
-        owners = np.repeat(np.arange(len(starts), dtype=np.int32), sizes)
-        positions = np.arange(len(owners)) + (starts + sizes - sizes.cumsum())[owners]
-        return dict(tokens=self.tokens[positions], scales=self.scales[positions], owners=owners,
-                    choices=inverse.astype(np.int32), valid=phrases != 0)
 
 
 def windows(tokens, offsets, endpoints):
@@ -73,28 +38,17 @@ def windows(tokens, offsets, endpoints):
     return dict(ids=padded, valid_tokens=positions < lengths[:, None], gather=gather.astype(np.int32))
 
 
-def batch(data, start, end, alternatives, *, teacher=False):
+def batch(data, start, end, *, teacher=False):
     offsets = data["offsets"][start:end+1]
     word_slice = slice(offsets[0, 2], offsets[-1, 2])
-    span_slice = slice(offsets[0, 3], offsets[-1, 3])
     words = data["words"][word_slice]
-    sound = data["sound"][span_slice]
-    bases = np.repeat(offsets[:-1, 2] - offsets[0, 2], np.diff(offsets[:, 3]))
-    lengths = sound[:, 1] - sound[:, 0]
-    owners = np.repeat(np.arange(len(sound), dtype=np.int32), lengths)
-    decay = lengths.cumsum()[owners]-1-np.arange(len(owners))
-    indices = (bases+sound[:, 1]-1)[owners] - decay
-    result = alternatives.batch(sound[:, 2])
-    result.update(span=owners, indices=indices.astype(np.int32), decay=(0.5**decay).astype(np.float32),
-                  labels=words[:, 4:], target=sound[:, 3],
-                  sound_weight=alternatives.sound_weights[sound[:, 2], sound[:, 3]])
+    result = dict(labels=words[:, 4:])
     if teacher:
         result["states"] = data["states"][word_slice]
     else:
         result.update(windows(data["student"], offsets, words[:, 2:4]))
         result["soft_words"] = data["soft_words"][word_slice]
-        result["soft_spans"] = data["soft_spans"][span_slice]
-    return {k: mx.array(v) for k, v in result.items()}, word_slice, span_slice
+    return {k: mx.array(v) for k, v in result.items()}, word_slice
 
 
 def batches(offsets, budget):

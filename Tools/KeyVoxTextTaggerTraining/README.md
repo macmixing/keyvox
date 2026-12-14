@@ -1,8 +1,8 @@
 # English dictation training data
 
-Run on macOS from the checkout root. To reproduce the pinned Phase 5 shards, run the data generation commands at revision `f5797043`. Use the current training and evaluation tools with those shards. A fresh build at the current revision preserves boundary and casing pairings and writes a different manifest. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#calibration-and-replay) records both distributions.
+Run on macOS from the checkout root. To reproduce the pinned Phase 5 shards, run the data generation commands at revision `f5797043`. Use the current training and evaluation tools with those shards. A fresh build at the current revision preserves boundary and casing pairings. It draws no sound-alike substitutions and spreads the corrupted windows over boundary and casing templates only, so its rows and manifest differ from the pinned shards. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#calibration-and-replay) records both distributions.
 
-Use the [Phase 2 build](../Pronunciation/TextTagger/README.md), including its local `english/build.json`, pronunciation inputs, exclusion sources and `windows.jsonl`. The [input manifest](../../ModelTraining/datasets/text-tagger/english.json) pins the source lock, windows and saved Phase 1 error files. Keep `random/{dev,test}.jsonl` alongside them. Only text and metadata are read.
+Use the [corpus build](../Pronunciation/TextTagger/README.md), including its pinned CMUdict, exclusion sources and `windows.jsonl`. The [input manifest](../../ModelTraining/datasets/text-tagger/english.json) pins the source lock, windows and saved Phase 1 error files. Keep `random/{dev,test}.jsonl` alongside them. Only text and metadata are read.
 
 ```sh
 tool=Tools/KeyVoxTextTaggerTraining
@@ -19,22 +19,22 @@ xcrun swiftc -O Tools/Pronunciation/TextTagger/EnglishWindows.swift -o "$work/en
 "$py" -B -m unittest discover -s "$tool"
 ```
 
-- `inventory.py` checks the frozen references, indexes window byte offsets by length and counts heard and intended spans in the pinned text. Rebuild it if the table or corpus changes.
+- `inventory.py` checks the frozen references and indexes window byte offsets by length. Rebuild it if the corpus changes.
 - `tokenizer.py` writes the local SentencePiece model and [runtime vocabulary](../Models/text-tagger/tokenizer.bin). The binary starts with ASCII `KVU1` and a little-endian UInt32 count. Each ID in order has a one-byte SentencePiece type, one-byte UTF-8 length, little-endian Float32 score and piece bytes. Use identity normalization, a dummy leading space, escaped spaces, preserved whitespace and byte fallback. There are no BOS or EOS IDs.
 - `corpus_counts.py` learns frequency, casing and clause statistics from the full clean pool. `select_text.py` resegments within source windows at sentence breaks, samples lengths using dev aggregates, checks exclusions again and writes `dictation.jsonl`. The [selection](../../ModelTraining/datasets/text-tagger/selection.json) pins this input and its offset index.
 - [Context weights](../../ModelTraining/datasets/text-tagger/contexts.json) apply capped, smoothed log ratios to eligible corruptions. To recalibrate, use `profile_contexts.py --manifest <original-shards.json> before-contexts.json` on the original Phase 3 shards, then `profile_contexts.py --teacher <original-teacher.predictions.json> dev-contexts.json` and `context_weights.py` with the model environment below. Only aggregate feature counts enter the ratios. Reproduction uses the committed weights directly.
-- `build.py` uses [corruption.json](../../ModelTraining/datasets/text-tagger/corruption.json) to allocate dev error combinations across the shuffled selection. Random dev supplies the joint fix counts and the shares of pairs missing from targeted dev. Only substitute a targeted boundary with the same casing requirement. Targeted counts divide the remaining substitutions. The [report](../../ModelTraining/datasets/text-tagger/calibration.json) records dev and measured training counts. Joint keys are boundary, casing and sound counts per affected window, in that order.
-- Rebuild the data stages for a new corpus. Keep generated JSONL, inventories and the SentencePiece model local. Track the manifests and runtime table.
+- `build.py` uses [corruption.json](../../ModelTraining/datasets/text-tagger/corruption.json) to allocate dev error combinations across the shuffled selection. Random dev supplies the joint fix counts. Only substitute a targeted boundary with the same casing requirement. Targeted dev supplies the casing actions. Frozen sound-alike errors are left out. The [report](../../ModelTraining/datasets/text-tagger/calibration.json) records dev and measured training counts. Joint keys are boundary and casing counts per affected window, in that order. The pinned Phase 5 report predates the removal of sound-alikes and also counts them.
+- Rebuild the data stages for a new corpus. Keep generated JSONL, inventories and the SentencePiece model local. Track the manifests.
 
 ## Reading the training set
 
-Read both lists in [shards.json](../../ModelTraining/datasets/text-tagger/shards.json) and mix their rows when training. `base` covers every source offset once. `additional` contains distinct variants for word-count pairs with fewer eligible windows than required. The manifest pins compressed byte lengths, SHA-256 digests, rows and clean and heard word totals. Each local file is `$work/shards/<sha256>.jsonl.gz`. Use `shards.read(entry)` to check its bytes and stream the rows. Only the files named by this manifest belong to the current build.
+Read [shards.json](../../ModelTraining/datasets/text-tagger/shards.json) and mix the rows of every listed shard when training. `base` covers every source offset once. The pinned Phase 5 manifest also lists `additional`, distinct variants built for the retired sound-alike labels. `examples.entries` reads both lists. The manifest pins compressed byte lengths, SHA-256 digests, rows and clean and heard word totals. Each local file is `$work/shards/<sha256>.jsonl.gz`. Use `shards.read(entry)` to check its bytes and stream the rows. Only the files named by this manifest belong to the current build.
 
 The build checks the pinned inventory and references, then indexes eligible sites using the corruption rules. When two rows have the same inline input, preserve the clean row and redraw the conflicting edit. If the original has no alternative, transfer the full edit combination to a clean window. The final pass reopens the shards and checks hashes, coverage of every original offset, unique inline inputs, both replays, reference overlap and the emitted label mix against both the allocation and the original raw random templates before publishing the manifest.
 
 ## Reading a training row
 
-`offset` locates the original JSON line in the selected `dictation.jsonl` by byte. Feed only the corrupted inline `text` to the encoder. All indices address zero-based Phase 2 words in that string. `seams` lists the first word after each paragraph break for measurement and replay. `boundary` stores word/action pairs. `casing` is dense with null for masked words. `sound` stores half-open start, stop and exact cased target triples. `keep_original` stores every eligible unchanged heard range, including overlapping matches. Mixed-case spellings receive keep labels. Resolve candidate lists against the pinned table. Replay all positive edits right to left on both inline and reconstructed paragraph text, preserving bytes outside the edits.
+`offset` locates the original JSON line in the selected `dictation.jsonl` by byte. Feed only the corrupted inline `text` to the encoder. All indices address zero-based Phase 2 words in that string. `seams` lists the first word after each paragraph break for measurement and replay. `boundary` stores word/action pairs. `casing` is dense with null for masked words. Mixed-case spellings receive keep labels. Rows in the pinned Phase 5 shards also carry `sound` and `keep_original` labels for the retired sound-alike head. Training ignores them. Replay all positive edits right to left on both inline and reconstructed paragraph text, preserving bytes outside the edits.
 
 See the [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#english-training-data) for source exclusions, sampling and measured results.
 
@@ -51,22 +51,18 @@ py="$run/env/bin/python"
 "$py" -m pip install -r "$tool/requirements-model.txt"
 curl -fsSL 'https://huggingface.co/jhu-clsp/mmBERT-small/resolve/abc32620dd4f6ab06f5fbe905dc25f310618e09f/{config.json,tokenizer.json,pytorch_model.bin}' -o "$run/#1"
 "$py" -B "$tool/examples.py"
-"$py" -B "$tool/coverage.py"
-"$py" -B "$tool/sound_weights.py"
 "$py" -B "$tool/mmbert.py"
 "$py" -B "$tool/fit.py" teacher
 "$py" -B "$tool/select_epoch.py" teacher
-"$py" -B "$tool/validation.py"
-"$py" -B "$tool/sound_ranking.py" "$run/teacher.npz"
 "$py" -B "$tool/fit.py" targets
 "$py" -B "$tool/fit.py" student
 "$py" -B "$tool/select_epoch.py" student
 "$py" -B -m unittest discover -s "$tool" -p distillation_test.py
 ```
 
-`coverage.py` counts eligible dev substitutions with matching positive synthetic labels. `sound_weights.py` balances the positive loss using aggregate histograms of the eligible alternatives. Rebuild these weights with the shards. `validation.py` corrupts unused clean source documents. `sound_ranking.py` diagnoses keep decisions and alternative ranks on those substitutions and dev. Only the dev curves select checkpoints.
+Only the dev curves select checkpoints.
 
-`examples.py` checks both tokenizers, teacher weights, input lineage and shard digests. It aligns word endpoints independently for each encoder. `mmbert.py` compares against Transformers, then caches the frozen trunk by shard digest. Only reuse these caches for the same input pins and encoder. Teacher and student runs checkpoint after each shard. With unchanged inputs and settings, use `--resume` and the same `--epoch` to restart a pass. Selection continues from the current best optimizer state while mean average precision over six dev series improves. Keep the best complete epoch. Generate its targets before distillation. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) describes the objective and numerical comparison.
+`examples.py` checks both tokenizers, teacher weights, input lineage and shard digests. It aligns word endpoints independently for each encoder. The student copies the teacher's profile and starts a fresh input embedding. `mmbert.py` compares against Transformers, then caches the frozen trunk by shard digest. Only reuse these caches for the same input pins and encoder. Teacher and student runs checkpoint after each shard. With unchanged inputs and settings, use `--resume` and the same `--epoch` to restart a pass. Selection continues from the current best optimizer state while mean average precision over four dev series improves. Keep the best complete epoch. Generate its targets before distillation. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) describes the objective and numerical comparison.
 
 ## Dev calibration and replay
 
@@ -82,12 +78,12 @@ exporter=Tools/KeyVoxTextTaggerRuntime/export.py
 (cd Tools/KeyVoxEvalRunner && xcrun swift build -c release --product TaggerReplay --scratch-path /tmp/keyvox-replay)
 "$py" -B "$tool/operating_point.py" --sweep /tmp/keyvox-replay/release/TaggerReplay
 "$py" -B "$exporter" "$work/runtime" --checkpoint "$run/student.npz" --thresholds "$run/thresholds.json"
-cp "$work/runtime/"{tagger-v1.kvdt,tagger_config.json,sound-alike-groups-en.kvs,tokenizer.bin} Tools/Models/text-tagger/
+cp "$work/runtime/"{tagger-v1.kvdt,tagger_config.json,apostrophes-en.txt,tokenizer.bin} Tools/Models/text-tagger/
 /tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/captures.json" "$run/replay.json"
 "$py" -B "$tool/report.py"
 ```
 
-`tune.py` requires the quantized reference to reproduce the exported bytes. It records paired FP32 and W8A32 deltas. `curves.py` scores each head independently against Phase 1 labels. `operating_point.py` searches strict 0.001 cutoffs for removal, comma and casing with sound-alikes disabled. Replay each distinct set of accepted edits once per capture through Swift, including leave-one-out comparisons. Require at least four full recoveries per harmful edit separately for each provider and fix. Both boundary actions share this limit. An active fix needs at least one recovery on each provider. Minimize the sum of the shared cutoffs and prefer more full recoveries on ties.
+`tune.py` requires the quantized reference to reproduce the exported bytes. It records paired FP32 and W8A32 deltas. `curves.py` scores each head independently against Phase 1 labels. `operating_point.py` searches strict 0.001 cutoffs for removal, comma and casing. Replay each distinct set of accepted edits once per capture through Swift, including leave-one-out comparisons. Require at least four full recoveries per harmful edit separately for each provider and fix. Both boundary actions share this limit. An active fix needs at least one recovery on each provider. Minimize the sum of the shared cutoffs and prefer more full recoveries on ties.
 
 For unresolved edits, send the local `blind.json` pairs to three independent text reviewers. Ask which version is closer to the reference in meaning, case and punctuation, allowing equivalent forms. Save each token-to-verdict map (`A`, `B` or `equal`) as `vote-0.json` through `vote-2.json` in `$run/ballots/`. Use a new filename prefix for each batch. A split without a majority requires a new blind panel. Save those mappings with an `adjudicate-` filename prefix. Repeat calibration without `--sweep` to reuse the same model’s combinations. Pending votes initially contribute zero harms. Require all votes at the chosen point before publishing it. Keep all item-level evidence local.
 
@@ -104,7 +100,7 @@ Pack dev once, then score any teacher or student checkpoint in seconds. Proxy ru
 "$py" -B "$tool/proxy.py" teacher "$run/proxy-teacher.npz" --count 10 --offset 0 --score
 ```
 
-`dev_inputs.py` writes `dev-packed.npz`, `.pkl` and the cached teacher states in `.npy`, with a verdict for every possible non-keep edit. `fast_dev.py` prints AP and the bar for each provider and fix. `--json` saves the full metrics. `proxy.py` writes the checkpoint to its output path and, with `--score`, the metrics beside it as `.fast.json`. `--init` starts from a checkpoint instead of fresh weights, `--peak` overrides the default peak, `--epochs` repeats the plan and `--unweighted` disables the sound loss weights. `--manifest` takes a `shards.json`-style file instead of the pinned manifest. Each `--extra` file is a JSON list of shard entries. An entry can add `dir` for its `.npz`, `soft_dir` for its soft targets and `repeat` for passes per epoch. Teacher runs read frozen states from `<dir>/<sha256>.npy`. `mmbert.cache` writes them for an `.npz` in `$run`, for example `PYTHONPATH="$tool" "$py" -B -c "import mlx.core as mx, mmbert; w = {k: v.astype(mx.float16) for k, v in mmbert.weights().items()}; mmbert.cache(w, {'sha256': 'real-c0'})"`. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#english-model-v2) defines the verdicts and the bar.
+`dev_inputs.py` writes `dev-packed.npz`, `.pkl` and the cached teacher states in `.npy`, with a verdict for every possible non-keep edit. `fast_dev.py` prints AP and the bar for each provider and fix. `--json` saves the full metrics. `proxy.py` writes the checkpoint to its output path and, with `--score`, the metrics beside it as `.fast.json`. `--init` starts from a checkpoint instead of fresh weights, `--peak` overrides the default peak and `--epochs` repeats the plan. `--manifest` takes a `shards.json`-style file instead of the pinned manifest. Each `--extra` file is a JSON list of shard entries. An entry can add `dir` for its `.npz`, `soft_dir` for its soft targets and `repeat` for passes per epoch. Teacher runs read frozen states from `<dir>/<sha256>.npy`. `mmbert.cache` writes them for an `.npz` in `$run`, for example `PYTHONPATH="$tool" "$py" -B -c "import mlx.core as mx, mmbert; w = {k: v.astype(mx.float16) for k, v in mmbert.weights().items()}; mmbert.cache(w, {'sha256': 'real-c0'})"`. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#english-model-v2) defines the verdicts and the bar.
 
 ## Real engine transcripts
 
@@ -119,7 +115,7 @@ speech="$work/engine-speech"
 "$py" -B "$tool/real_rows.py" "$speech/references.jsonl" "$run/real" "$speech/capture" --no-boundary
 ```
 
-`engine_audio.py` keeps gold-flagged 4–30 second segments at 16 kHz mono and skips unknown speakers and every `ep:` speaker in the candidate manifest. It ranks each shard's candidates by SHA-256 of `v2/<audio_id>` and keeps the first `--limit` (default 4,000). It writes `wav/`, `train.jsonl` with split `train` and `references.jsonl`. `real_rows.py` writes `real.jsonl`, the packed `real.npz` and a one-entry `real.entry.json`. `--no-boundary` omits boundary labels, `--sound-only` keeps only sound-alike and `keep_original` labels and `--providers` limits the engines.
+`engine_audio.py` keeps gold-flagged 4–30 second segments at 16 kHz mono and skips unknown speakers and every `ep:` speaker in the candidate manifest. It ranks each shard's candidates by SHA-256 of `v2/<audio_id>` and keeps the first `--limit` (default 4,000). It writes `wav/`, `train.jsonl` with split `train` and `references.jsonl`. `real_rows.py` writes `real.jsonl`, the packed `real.npz` and a one-entry `real.entry.json`. `--no-boundary` omits boundary labels and `--providers` limits the engines.
 
 ## English model v2
 

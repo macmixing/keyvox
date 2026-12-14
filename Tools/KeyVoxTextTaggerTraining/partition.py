@@ -5,12 +5,12 @@ import numpy as np
 
 from dataset import PANEL
 from calibration import CONFIG, budgets, calibrate, copies_per_partition, dev, inline_errors
-from candidates import load
 from context_weights import ContextWeights
+from index_table import vocabulary
 from measurement import profile
-from opportunities import columns, inventory, offsets
+from opportunities import inventory, offsets
 from overlap import Overlap
-from placement import additional, assign
+from placement import assign
 from shards import encode, write
 from synthesize import Generator
 
@@ -18,36 +18,21 @@ from synthesize import Generator
 def jobs(sites):
     count = CONFIG["partitions"]
     order = np.random.default_rng(CONFIG["seed"]).permutation(len(sites))
-    support = dict(zip(columns(), np.count_nonzero(sites, axis=0).tolist()))
     rates, _, _, _ = dev()
     affected = len(list(budgets(inline_errors(rates))))
     copies = copies_per_partition(len(sites), affected)
     for i, indices in enumerate(np.array_split(order, count)):
-        yield i, indices, sites[indices], support, copies
+        yield i, indices, sites[indices], copies
 
 
 def produce(job):
-    i, indices, sites, support, copies = job
-    index = inventory()
-    starts = offsets(index)
+    i, indices, sites, copies = job
+    starts = offsets(inventory())
     rng = random.Random(CONFIG["seed"] + i)
     rates, shapes, _, _ = dev()
-    base, extra = calibrate(inline_errors(rates), inline_errors(shapes), rng, support, copies, CONFIG["partitions"])
-    generator = Generator(*load(), index["counts"], rng, ContextWeights())
-    blocked = Overlap(PANEL)
-    rows = assign(generator, blocked, starts[indices], sites, base)
-    return write_part(i, rows, base, rng), extra
-
-
-def produce_additional(sites, requests):
-    index = inventory()
-    starts = offsets(index)
-    scarce = {b.sounds[0] for b in requests}
-    pools = {p: starts[sites[:, col] > 0] for col, p in enumerate(columns()) if p in scarce}
-    i = CONFIG["partitions"]
-    rng = random.Random(CONFIG["seed"] + i)
-    generator = Generator(*load(), index["counts"], rng, ContextWeights())
-    rows = additional(generator, Overlap(PANEL), pools, requests)
+    requests = calibrate(inline_errors(rates), inline_errors(shapes), rng, copies)
+    generator = Generator(set(vocabulary()), rng, ContextWeights())
+    rows = assign(generator, Overlap(PANEL), starts[indices], sites, requests)
     return write_part(i, rows, requests, rng)
 
 

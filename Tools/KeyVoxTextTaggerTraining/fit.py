@@ -8,7 +8,7 @@ import mlx.optimizers as optim
 import numpy as np
 from mlx.utils import tree_flatten, tree_unflatten
 
-from batches import Alternatives, batch, batches
+from batches import batch, batches
 from examples import RUN, manifest
 from joint import heads, logits, objective
 import mmbert
@@ -28,7 +28,7 @@ def teacher(w, batch):
     hidden = mmbert.mlp(batch["states"].astype(mx.float16),
                         *(w[k].astype(mx.float16) for k in ("scale", "up", "down")))
     x = mmbert.norm(hidden.astype(mx.float32), w["final"]).mean(1)
-    return logits(w, x, batch)
+    return logits(w, x)
 
 
 def load(shard, distill):
@@ -43,25 +43,23 @@ def load(shard, distill):
     return data
 
 
-def targets(w, alternatives, shards):
+def targets(w, shards):
     for i, shard in enumerate(shards):
         start = time.monotonic()
         data = load(shard, False)
         soft_words = np.empty((len(data["words"]), 7), dtype=np.float16)
-        soft_spans = np.empty((len(data["sound"]), alternatives.lookup.shape[1]), dtype=np.float16)
         for a, b in batches(data["offsets"], BUDGET):
-            inputs, words, spans = batch(data, a, b, alternatives, teacher=True)
-            boundary, casing, sound = teacher(w, inputs)
-            mx.eval(boundary, casing, sound)
+            inputs, words = batch(data, a, b, teacher=True)
+            boundary, casing = teacher(w, inputs)
+            mx.eval(boundary, casing)
             soft_words[words] = np.array(mx.concatenate([boundary, casing], axis=-1))
-            soft_spans[spans] = np.array(sound)
-        if not np.isfinite(soft_words).all() or not np.isfinite(soft_spans).all():
+        if not np.isfinite(soft_words).all():
             raise ArithmeticError("Invalid teacher logits")
-        np.savez(RUN / (shard["sha256"]+".soft.npz"), soft_words=soft_words, soft_spans=soft_spans)
+        np.savez(RUN / (shard["sha256"]+".soft.npz"), soft_words=soft_words)
         print("targets", i, round(time.monotonic()-start, 2))
 
 
-def fit(stage, alternatives, shards, resume, epoch=1):
+def fit(stage, shards, resume, epoch=1):
     distill = stage == "student"
     forward = student.forward if distill else teacher
     peak = (0.00015 if distill else 0.001) / epoch
@@ -98,7 +96,7 @@ def fit(stage, alternatives, shards, resume, epoch=1):
         np.random.default_rng(SEED+i+(epoch-1)*len(shards)).shuffle(order)
         report = []
         for a, b in order:
-            inputs, words, _ = batch(data, a, b, alternatives, teacher=not distill)
+            inputs, words = batch(data, a, b, teacher=not distill)
             seen += words.stop-words.start
             progress = seen/total
             factor = min(progress/0.03, 0.55+0.45*math.cos(math.pi*progress))
@@ -131,14 +129,9 @@ if __name__ == "__main__":
     parser.add_argument("--epoch", type=int, default=1)
     args = parser.parse_args()
     mx.random.seed(SEED)
-    choices = Alternatives()
-    # Learn basic copy and replacement decisions before correcting the
-    # positive distribution. Distill with the corrected mix throughout.
-    if args.stage == "teacher" and args.epoch <= 3:
-        choices.sound_weights.fill(1.)
     shards = manifest()
     np.random.default_rng(SEED+args.epoch-1).shuffle(shards)
     if args.stage == "targets":
-        targets(mx.load(str(RUN/"teacher.npz")), choices, shards)
+        targets(mx.load(str(RUN/"teacher.npz")), shards)
     else:
-        fit(args.stage, choices, shards, args.resume, args.epoch)
+        fit(args.stage, shards, args.resume, args.epoch)

@@ -10,8 +10,8 @@ import mlx.optimizers as optim
 import numpy as np
 from mlx.utils import tree_flatten, tree_unflatten
 
-from batches import Alternatives, batch, batches
-from examples import RUN
+from batches import batch, batches
+from examples import RUN, entries
 import fit
 from joint import objective
 import student
@@ -32,12 +32,10 @@ def load(shard, distill):
             data.update(file)
     else:
         data["states"] = np.load(folder / (name + ".npy"), mmap_mode="r")
-    if "sound_scale" in shard:
-        data["sound_scale"] = shard["sound_scale"]
     return data
 
 
-def run(stage, shards, alternatives, init, out, epochs, peak, betas, repeat, budget, freeze_mlp=True):
+def run(stage, shards, init, out, epochs, peak, betas, repeat, budget, freeze_mlp=True):
     distill = stage == "student"
     forward = student.forward if distill else fit.teacher
     if init == "fresh":
@@ -60,9 +58,7 @@ def run(stage, shards, alternatives, init, out, epochs, peak, betas, repeat, bud
         order = list(batches(data["offsets"], budget))
         np.random.default_rng(SEED + step).shuffle(order)
         for a, b in order:
-            inputs, words, _ = batch(data, a, b, alternatives, teacher=not distill)
-            if "sound_scale" in data:
-                inputs["sound_weight"] = inputs["sound_weight"] * data["sound_scale"]
+            inputs, words = batch(data, a, b, teacher=not distill)
             seen += words.stop - words.start
             progress = seen / total
             factor = min(progress / 0.03, 0.55 + 0.45 * math.cos(math.pi * progress))
@@ -81,39 +77,22 @@ def run(stage, shards, alternatives, init, out, epochs, peak, betas, repeat, bud
     return time.monotonic() - start
 
 
-def cached_alternatives():
-    """The full table encoding takes minutes. Reuse it across proxy runs."""
-    path = RUN / "alternatives-cache.npz"
-    if path.exists():
-        choices = Alternatives.__new__(Alternatives)
-        with np.load(path) as data:
-            for key in ("lookup", "offsets", "tokens", "scales"):
-                setattr(choices, key, data[key])
-        choices.sound_weights = np.load(RUN / "sound-weights.npy")
-        return choices
-    choices = Alternatives()
-    np.savez(path, lookup=choices.lookup, offsets=choices.offsets, tokens=choices.tokens, scales=choices.scales)
-    return choices
-
-
-def targets(teacher_path, shards, alternatives, suffix=".soft.npz"):
+def targets(teacher_path, shards, suffix=".soft.npz"):
     """Teacher soft targets for added shards, matching fit.targets."""
     w = dict(mx.load(str(teacher_path)))
     for shard in shards:
         folder = Path(shard.get("dir", RUN))
         data = load(shard, False)
         soft_words = np.empty((len(data["words"]), 7), dtype=np.float16)
-        soft_spans = np.empty((len(data["sound"]), alternatives.lookup.shape[1]), dtype=np.float16)
         for a, b in batches(data["offsets"], 6144):
-            inputs, words, spans = batch(data, a, b, alternatives, teacher=True)
-            boundary, casing, sound = fit.teacher(w, inputs)
-            mx.eval(boundary, casing, sound)
+            inputs, words = batch(data, a, b, teacher=True)
+            boundary, casing = fit.teacher(w, inputs)
+            mx.eval(boundary, casing)
             soft_words[words] = np.array(mx.concatenate([boundary, casing], axis=-1))
-            soft_spans[spans] = np.array(sound)
         path = Path(shard.get("soft_dir", folder)) / (shard["sha256"] + suffix)
         if path.is_symlink():
             raise PermissionError(f"{path} links to another workspace")
-        np.savez(path, soft_words=soft_words, soft_spans=soft_spans)
+        np.savez(path, soft_words=soft_words)
 
 
 def select(manifest, count, offset=0):
@@ -133,7 +112,6 @@ if __name__ == "__main__":
     parser.add_argument("--init", default="fresh")
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--peak", type=float)
-    parser.add_argument("--unweighted", action="store_true")
     parser.add_argument("--budget", type=int, default=6144)
     parser.add_argument("--score", action="store_true")
     args = parser.parse_args()
@@ -141,27 +119,24 @@ if __name__ == "__main__":
     mx.random.seed(SEED)
     if args.manifest:
         data = json.loads(args.manifest.read_text())
-        manifest = data["base"] + data["additional"] if isinstance(data, dict) else data
+        manifest = entries(data) if isinstance(data, dict) else data
     else:
         from examples import manifest as pinned
         manifest = pinned()
     shards = select(manifest, args.count, args.offset) if args.count else []
     for path in args.extra:
         shards += json.loads(path.read_text())
-    choices = cached_alternatives()
     if args.stage == "targets":
-        targets(args.init, shards, choices)
+        targets(args.init, shards)
         raise SystemExit
-    if args.unweighted:
-        choices.sound_weights.fill(1.)
     distill = args.stage == "student"
     peak = args.peak or (0.00015 if distill else 0.001)
     betas = (0.9, 0.999 if distill else 0.98)
-    seconds = run(args.stage, shards, choices, args.init, args.out, args.epochs, peak, betas, True, args.budget)
+    seconds = run(args.stage, shards, args.init, args.out, args.epochs, peak, betas, True, args.budget)
     print("trained", args.out.name, len(shards), "shards", round(seconds, 1), "s", flush=True)
     if args.score:
         from fast_dev import DevSet, metrics, summary
         dev = DevSet(teacher=not distill)
-        m = metrics(dev, dev.proposals(*dev.logits(dict(mx.load(str(args.out))), args.stage)))
+        m = metrics(dev, dev.proposals(dev.logits(dict(mx.load(str(args.out))), args.stage)))
         args.out.with_suffix(".fast.json").write_text(json.dumps(m, indent=1))
         print(summary(args.out.stem, m), flush=True)

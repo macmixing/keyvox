@@ -1,8 +1,4 @@
 """Place a requested combination of edits on one clean window or decline it."""
-from functools import lru_cache
-from itertools import accumulate
-
-from candidates import Index, invert
 from labels import CASE, GAP, SEAM, before, eligible, labels
 from phrases import spans
 
@@ -54,56 +50,15 @@ def pauses(text, parts, action, paired, used):
             yield i, 1
 
 
-def sound_sites(index, text, parts):
-    for i, j, target in index.matches(text, parts):
-        if (text[parts[i][0]:parts[j-1][1]] == target
-                and all(eligible(text, parts, k) for k in range(i, j))):
-            yield i, j, target
-
-
 class Generator:
-    def __init__(self, table, lexicon, counts, rng, context=None):
+    def __init__(self, lexicon, rng, context=None):
         self.context = context
-        self.heard = Index(table)
-        self.intended = Index(invert(table))
         self.lexicon = lexicon
-        self.counts = counts
         self.rng = rng
-
-    @lru_cache(maxsize=32768)
-    def alternatives(self, target, length):
-        forms = [h for h in self.intended.sequences[target] if h.count(" ") + 1 == length]
-        def weight(heard):
-            if self.context is None:
-                return self.counts[heard]
-            return self.counts[heard]**0.7 * self.context.sound(self.counts, heard, target)
-        return forms, list(accumulate(weight(h) for h in forms))
-
-    def sound_options(self, text, parts, wanted):
-        for i, j, target in sound_sites(self.intended, text, parts):
-            for pair in wanted:
-                if pair[1] == j-i:
-                    forms, weights = self.alternatives(target, pair[0])
-                    if forms:
-                        yield pair, (i, j, forms, weights, target)
 
     def sample(self, text, budget, *, prefer_context=False):
         parts = list(spans(text, self.lexicon))
-        used, changes, gaps, cases = set(), {}, {}, {}
-        if budget.sounds:
-            options = {pair: [] for pair in budget.sounds}
-            for pair, choice in self.sound_options(text, parts, options):
-                options[pair].append(choice)
-            for pair in sorted(budget.sounds, key=lambda p: len(options[p])):
-                choices = [v for v in options[pair] if used.isdisjoint(range(v[0], v[1]))]
-                if not choices:
-                    return
-                # Sampling a site by its total mass, then a form within that
-                # site, preserves the calibrated weight of each pair.
-                i, j, forms, weights, target = self.rng.choices(choices, [v[3][-1] for v in choices])[0]
-                heard = self.rng.choices(forms, cum_weights=weights)[0]
-                used.update(range(i, j))
-                changes[i] = j, heard, target
+        used, gaps, cases = set(), {}, {}
         for action, location, mark, paired in sorted(budget.boundaries, key=lambda b: b[3] is not False):
             options = list(pauses(text, parts, action, paired, used))
             if not options:
@@ -130,41 +85,29 @@ class Generator:
                 i, replacement = self.rng.choice(options)
             cases[i] = action, replacement
             used.add(i)
-        return self.render(text, parts, changes, gaps, cases)
+        return self.render(text, parts, gaps, cases)
 
-    def render(self, text, parts, changes, gaps, cases):
-        result, boundaries, casing, sound = [], {}, {}, []
-        i = position = 0
-        while i < len(parts):
-            start, end, _ = parts[i]
+    def render(self, text, parts, gaps, cases):
+        result, boundaries, casing = [], {}, {}
+        for i, (start, end, _) in enumerate(parts):
             if i in gaps:
-                boundaries[position], gap = gaps[i]
+                boundaries[i], gap = gaps[i]
                 result.append(gap)
             else:
                 result.append(before(text, parts, i))
-            if i in changes:
-                i, heard, target = changes[i]
-                stop = position + len(heard.split())
-                sound.append([position, stop, target])
-                result.append(heard)
-                position = stop
-                continue
             word = text[start:end]
             if i in cases:
                 action, replacement = cases[i]
                 # Casing must preserve the original spelling, including apostrophes.
                 if word != parts[i][2] or replacement == word or CASE[action](replacement) != word:
                     return
-                casing[position] = action
+                casing[i] = action
                 word = replacement
             result.append(word)
-            position += 1
-            i += 1
         result.append(text[parts[-1][1]:])
         corrupted = "".join(result)
         final = list(spans(corrupted, self.lexicon))
-        if (len(final) != position or any(not eligible(corrupted, final, k)
-                                         for a, b, _ in sound for k in range(a, b))):
+        if len(final) != len(parts):
             return
         if SEAM in corrupted:
             inline = list(spans(corrupted.replace(SEAM, " "), self.lexicon))
@@ -172,4 +115,4 @@ class Generator:
             # Reject a draw if the two hosts would see different heard keys.
             if [w for _, _, w in inline] != [w for _, _, w in final]:
                 return
-        return labels(corrupted, final, self.heard, boundaries, casing, sound)
+        return labels(corrupted, final, boundaries, casing)

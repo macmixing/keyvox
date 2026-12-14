@@ -7,26 +7,20 @@ import sentencepiece
 import torch
 
 from dev import RUN, captures, correct, underlying, words
-from examples import LOCAL, TABLE, read_table
+from examples import LOCAL
 from dataset import save
 from index_table import vocabulary
-from labels import CASE
+from labels import CASE, FIXES
 from reference import checkpoint
-from tune import proposals, selected
-
-FIXES = ("boundary", "casing", "sound")
+from tune import proposals
 GRID = (0., .4, .5, .6, .7, .75, .8, .85, .9, .925, .95, .975, .99, .995, .999)
 
 
 def candidates(row, predicted):
     # Score each head on its own to isolate ranking from cross-head suppression.
     heard = words(row["inlineText"])
-    spans = [e for e in predicted if e["fix"] == "sound"]
-    winners = set(selected(spans, {"sound_alike": 0.}))
     for edit in predicted:
         value, index = edit["value"], edit["index"]
-        if edit["fix"] == "sound" and ("sound", index, edit["stop"], value) not in winners:
-            continue
         if edit["fix"] == "casing" and CASE[value](heard[index]) == heard[index]:
             continue
         yield edit
@@ -37,7 +31,8 @@ def curve(rows, model):
     points = defaultdict(list)
     for row in rows:
         for error in row["errors"]:
-            errors[row["provider"], error["fix"]] += 1
+            if error["fix"] in FIXES:
+                errors[row["provider"], error["fix"]] += 1
         for edit in candidates(row, row[model]):
             ok = correct(row, edit, underlying(row, edit))
             points[row["provider"], edit["fix"]].append((edit["score"], int(ok)))
@@ -71,9 +66,9 @@ def evaluate(stage, path, prefix):
         model = checkpoint(path)
     rows = captures()
     processor = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL/"english.model"))
-    edges, table = set(vocabulary()), read_table(TABLE)
+    edges = set(vocabulary())
     for row in rows:
-        row[stage] = proposals(model, processor, edges, table, row["inlineText"])[0]
+        row[stage] = proposals(model, processor, edges, row["inlineText"])[0]
     save(RUN/(prefix+".predictions.json"), rows)
     result = curve(rows, stage)
     save(RUN/(prefix+".curve.json"), result)
