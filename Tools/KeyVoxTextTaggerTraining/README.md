@@ -92,3 +92,46 @@ cp "$work/runtime/"{tagger-v1.kvdt,tagger_config.json,sound-alike-groups-en.kvs,
 For unresolved edits, send the local `blind.json` pairs to three independent text reviewers. Ask which version is closer to the reference in meaning, case and punctuation, allowing equivalent forms. Save each token-to-verdict map (`A`, `B` or `equal`) as `vote-0.json` through `vote-2.json` in `$run/ballots/`. Use a new filename prefix for each batch. A split without a majority requires a new blind panel. Save those mappings with an `adjudicate-` filename prefix. Repeat calibration without `--sweep` to reuse the same model’s combinations. Pending votes initially contribute zero harms. Require all votes at the chosen point before publishing it. Keep all item-level evidence local.
 
 `report.py` checks the final Swift decisions against W8A32, verifies the untouched baseline on edited clips and enforces the same harm ratio. Full casing repairs include verified recoveries caused by boundary edits when the ablated output still has the casing error.
+
+## Fast dev loop
+
+Pack dev once, then score any teacher or student checkpoint in seconds. Proxy runs train on a seeded subset of shards, ten by default.
+
+```sh
+"$py" -B "$tool/dev_inputs.py"
+"$py" -B "$tool/fast_dev.py" teacher "$run"/teacher-{1,2,3,4,5}.npz
+"$py" -B "$tool/fast_dev.py" student "$run/student.npz" --json "$run/student.fast.json"
+"$py" -B "$tool/proxy.py" teacher "$run/proxy-teacher.npz" --count 10 --offset 0 --score
+```
+
+`dev_inputs.py` writes `dev-packed.npz`, `.pkl` and the cached teacher states in `.npy`, with a verdict for every possible non-keep edit. `fast_dev.py` prints AP and the bar for each provider and fix. `--json` saves the full metrics. `proxy.py` writes the checkpoint to its output path and, with `--score`, the metrics beside it as `.fast.json`. `--init` starts from a checkpoint instead of fresh weights, `--peak` overrides the default peak, `--epochs` repeats the plan and `--unweighted` disables the sound loss weights. `--manifest` takes a `shards.json`-style file instead of the pinned manifest. Each `--extra` file is a JSON list of shard entries. An entry can add `dir` for its `.npz`, `soft_dir` for its soft targets and `repeat` for passes per epoch. Teacher runs read frozen states from `<dir>/<sha256>.npy`. `mmbert.cache` writes them for an `.npz` in `$run`, for example `PYTHONPATH="$tool" "$py" -B -c "import mlx.core as mx, mmbert; w = {k: v.astype(mx.float16) for k, v in mmbert.weights().items()}; mmbert.cache(w, {'sha256': 'real-c0'})"`. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#english-model-v2) defines the verdicts and the bar.
+
+## Real engine transcripts
+
+Download VoxPopuli English training shards 3–29 at the pinned revision into `$voxpopuli`. Build the [evaluation CLI](../KeyVoxEvalRunner/README.md) and locate the shipping models as described there.
+
+```sh
+speech="$work/engine-speech"
+"$py" -m pip install pyarrow==26.0.1 soundfile==0.14.0
+"$py" -B "$tool/engine_audio.py" "$speech" "$voxpopuli"/train-000{03..29}-of-00030.parquet
+/tmp/keyvox-eval/release/KeyVoxEvalRunner "$speech/train.jsonl" "$speech/capture" \
+  "$whisper/ggml-base.bin" "$parakeet" Tools/Models 2>"$speech/capture.log"
+"$py" -B "$tool/real_rows.py" "$speech/references.jsonl" "$run/real" "$speech/capture" --no-boundary
+```
+
+`engine_audio.py` keeps gold-flagged 4–30 second segments at 16 kHz mono and skips unknown speakers and every `ep:` speaker in the candidate manifest. It ranks each shard's candidates by SHA-256 of `v2/<audio_id>` and keeps the first `--limit` (default 4,000). It writes `wav/`, `train.jsonl` with split `train` and `references.jsonl`. `real_rows.py` writes `real.jsonl`, the packed `real.npz` and a one-entry `real.entry.json`. `--no-boundary` omits boundary labels, `--sound-only` keeps only sound-alike and `keep_original` labels and `--providers` limits the engines.
+
+## English model v2
+
+Keep the v1 checkpoints as `teacher-shipped.npz` and `student-shipped.npz`. Copy `real.entry.json` to `real-30.json` and `real-20.json` and add `"repeat": 30` or `"repeat": 20`. Write `v2-shards.json` from the pinned `shards.json` with `soft_dir` on every entry, and add the same `soft_dir` to `real-20.json`. Cache the real rows' teacher states first. `targets` refuses to write through a symlink.
+
+```sh
+"$py" -B "$tool/proxy.py" teacher "$run/teacher-v2.npz" --count 101 --extra "$run/real-30.json" \
+  --init "$run/teacher-shipped.npz" --peak 0.0002 --score
+"$py" -B "$tool/proxy.py" targets "$run/targets-v2" --manifest "$run/v2-shards.json" --count 101 \
+  --extra "$run/real-20.json" --init "$run/teacher-v2.npz"
+"$py" -B "$tool/proxy.py" student "$run/student.npz" --manifest "$run/v2-shards.json" --count 101 \
+  --extra "$run/real-20.json" --init "$run/student-shipped.npz" --peak 0.00003 --score
+```
+
+`targets` ignores its output argument and writes `<sha256>.soft.npz` for every selected shard. Then repeat dev calibration and replay above. `tune.py` reads `$run/student.npz`.

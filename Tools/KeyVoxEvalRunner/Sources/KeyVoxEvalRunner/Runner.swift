@@ -15,7 +15,7 @@ struct Clip: Decodable {
     let sha256: String
 
     func validate(includeHeldOut: Bool) throws {
-        guard split == "dev" || (split == "test" && includeHeldOut),
+        guard split == "dev" || split == "train" || (split == "test" && includeHeldOut),
               !id.isEmpty, id.allSatisfy({ $0.isLetter || $0.isNumber || "-_".contains($0) }),
               audio == "wav/\(id).wav" else { throw Failure.invalidClip(id) }
     }
