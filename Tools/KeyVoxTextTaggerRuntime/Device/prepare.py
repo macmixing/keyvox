@@ -6,7 +6,6 @@ import plistlib
 import shutil
 import subprocess
 import tempfile
-import uuid
 
 
 DEVICE = Path(__file__).resolve().parent
@@ -84,23 +83,14 @@ def prepare(work, fixtures):
                if objects[e].get("target") == au_id)
     stage_sources(work, fixtures, shared)
 
-    def add(isa, **fields):
-        key = uuid.uuid4().hex[:24].upper()
-        objects[key] = dict(isa=isa, **fields)
-        return key
-
-    # Keep the AU target and its dependencies. Add the tagger only to the AU.
+    # Keep the AU target and the packages it links, which already include the tagger.
     names = {objects[d]["productName"] for d in au["packageProductDependencies"]}
-    refs = [p for p in root["packageReferences"]
-            if Path(objects[p].get("relativePath", "")).name in names]
-    tagger = add("XCLocalSwiftPackageReference", relativePath="../Packages/" + TAGGER)
-    root["packageReferences"] = refs + [tagger]
+    if TAGGER not in names:
+        raise SystemExit(f"The AU target no longer links {TAGGER}")
+    root["packageReferences"] = [p for p in root["packageReferences"]
+                                 if Path(objects[p].get("relativePath", "")).name in names]
     for ref in root["packageReferences"]:
         objects[ref]["relativePath"] = str((IOS / objects[ref]["relativePath"]).resolve())
-    product = add("XCSwiftPackageProductDependency", package=tagger, productName=TAGGER)
-    au["packageProductDependencies"].append(product)
-    frameworks, = (objects[p] for p in au["buildPhases"] if objects[p]["isa"] == "PBXFrameworksBuildPhase")
-    frameworks["files"].append(add("PBXBuildFile", productRef=product))
 
     # Retain the two host links that make Xcode embed the AU's dynamic frameworks.
     root["targets"] = [host_id, au_id]
