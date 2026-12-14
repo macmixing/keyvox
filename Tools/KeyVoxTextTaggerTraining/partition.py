@@ -4,7 +4,7 @@ import random
 import numpy as np
 
 from dataset import PANEL
-from calibration import CONFIG, budgets, calibrate, dev, inline_errors
+from calibration import CONFIG, budgets, calibrate, copies_per_partition, dev, inline_errors
 from candidates import load
 from context_weights import ContextWeights
 from measurement import profile
@@ -21,10 +21,9 @@ def jobs(sites):
     support = dict(zip(columns(), np.count_nonzero(sites, axis=0).tolist()))
     rates, _, _, _ = dev()
     affected = len(list(budgets(inline_errors(rates))))
-    copies = round(len(sites) * (1 - CONFIG["clean_fraction"]) / affected / count)
+    copies = copies_per_partition(len(sites), affected)
     for i, indices in enumerate(np.array_split(order, count)):
         yield i, indices, sites[indices], support, copies
-    yield count, None, sites, support, copies
 
 
 def produce(job):
@@ -36,14 +35,23 @@ def produce(job):
     base, extra = calibrate(inline_errors(rates), inline_errors(shapes), rng, support, copies, CONFIG["partitions"])
     generator = Generator(*load(), index["counts"], rng, ContextWeights())
     blocked = Overlap(PANEL)
-    if indices is None:
-        scarce = {b.sounds[0] for b in extra}
-        pools = {p: starts[sites[:, col] > 0] for col, p in enumerate(columns()) if p in scarce}
-        requests = extra * CONFIG["partitions"]
-        rows = additional(generator, blocked, pools, requests)
-    else:
-        requests = base
-        rows = assign(generator, blocked, starts[indices], sites, requests)
+    rows = assign(generator, blocked, starts[indices], sites, base)
+    return write_part(i, rows, base, rng), extra
+
+
+def produce_additional(sites, requests):
+    index = inventory()
+    starts = offsets(index)
+    scarce = {b.sounds[0] for b in requests}
+    pools = {p: starts[sites[:, col] > 0] for col, p in enumerate(columns()) if p in scarce}
+    i = CONFIG["partitions"]
+    rng = random.Random(CONFIG["seed"] + i)
+    generator = Generator(*load(), index["counts"], rng, ContextWeights())
+    rows = additional(generator, Overlap(PANEL), pools, requests)
+    return write_part(i, rows, requests, rng)
+
+
+def write_part(i, rows, requests, rng):
     encoded = []
     for n, row in enumerate(rows, 1):
         encoded.append(encode(row))

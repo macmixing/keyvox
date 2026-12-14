@@ -138,18 +138,30 @@ def assign_sounds(batches, sounds, support, partitions, rng):
     return base, supplementary
 
 
+def copies_per_partition(windows, affected):
+    return round(windows * (1 - CONFIG["clean_fraction"]) / affected / CONFIG["partitions"])
+
+
 def calibrate(rates, shapes, rng, support, repetitions, partitions=1):
     # Replicate whole affected provider recordings, including split/case links.
     templates = list(budgets(rates)) * repetitions
     model = list(budgets(shapes))
     totals = tuple(map(sum, zip(*(b.counts() for b in templates))))
-    boundaries = allocate((v for b in model for v in b.boundaries), totals[0], rng)
+    # A targeted split can only fill a slot with the same casing requirement.
+    # Keep induced capitals, genuine capitals and raw lowercase distinct.
+    slots = Counter(v[3] for b in templates for v in b.boundaries)
+    boundaries = {}
+    for pairing, count in slots.items():
+        choices = [v for b in model for v in b.boundaries if v[3] is pairing]
+        if not choices:
+            raise ValueError("Missing targeted boundary pairing")
+        boundaries[pairing] = allocate(choices, count, rng)
     targeted = [v for b in model for v in b.sounds]
     supported = set(targeted)
     missing = [v for b in templates for v in b.sounds if v not in supported]
     sounds = allocate(targeted, totals[2] - len(missing), rng) + missing
     other = allocate((v for b in model for v in b.cases), sum(len(b.cases) for b in templates), rng)
     rng.shuffle(templates)
-    batches = [Budget(tuple(boundaries.pop() for _ in b.boundaries),
+    batches = [Budget(tuple(boundaries[v[3]].pop() for v in b.boundaries),
                       tuple(other.pop() for _ in b.cases), b.sounds) for b in templates]
     return assign_sounds(batches, sounds, support, partitions, rng)
