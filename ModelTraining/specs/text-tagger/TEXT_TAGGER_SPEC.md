@@ -315,6 +315,8 @@ Maximum absolute errors against CPU PyTorch 2.15.0 cover 46 projections (Acceler
 
 ## English trained model
 
+This section records the first shipped model (v1). [English model v2](#english-model-v2) replaces its weights and thresholds and keeps its tokenizer, table and runtime shape.
+
 [Training and replay](../../../Tools/KeyVoxTextTaggerTraining/README.md) use the full [shard manifest](../../datasets/text-tagger/shards.json), SHA-256 `8ca98ba8db156b5fc198baeae1024508bcd1dad4673737e4d85e6ab90681b04c`. Every training pass includes all 2,402,925 rows and 63,642,782 heard words. No recordings, references or provider text supply gradient updates. The 215 test clips remain reserved.
 
 - [mmBERT-small](https://huggingface.co/jhu-clsp/mmBERT-small/tree/abc32620dd4f6ab06f5fbe905dc25f310618e09f) is MIT licensed. Check the [file pins](../../../Tools/KeyVoxTextTaggerTraining/examples.py) and [credits](../../../THIRD_PARTY_NOTICES.md#english-dictation-tagger-sound-alike-table-and-tokenizer). Cache FP16 states at the first and last teacher token of each word after the last attention residual. Fine-tune the last MLP, its normalization and final normalization, profile, candidate embeddings, margin and all three projections. Save word and span logits from the finished teacher.
@@ -363,7 +365,7 @@ Stop on the first full pass without an increase in mean dev AP. Teacher passes s
 | Parakeet | Sound-alike | 428 / 329 | 0.269% | 0.812% | 0.017% | 0.119% | 0.119% |
 | Macro | All | 2,352 / 2,572 provider transcripts | 12.585% | 18.864% | 8.591% | 14.671% | 14.612% |
 
-The [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json) pins all three mapped files. Independent export reproduced the 14,353,548-byte weights byte for byte. Across 1,052,692 output values, the FP32 to W8A32 absolute logit difference averaged 0.013860 and peaked at 0.182308. Probability differences averaged 0.00010143 and peaked at 0.037967. At the selected thresholds two transcripts changed proposed edits after quantization. Swift reproduced every W8A32 decision on dev.
+The v1 [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json) pinned all three mapped files. Independent export reproduced the 14,353,548-byte v1 weights byte for byte. Across 1,052,692 output values, the FP32 to W8A32 absolute logit difference averaged 0.013860 and peaked at 0.182308. Probability differences averaged 0.00010143 and peaked at 0.037967. At the selected thresholds two transcripts changed proposed edits after quantization. Swift reproduced every W8A32 decision on dev.
 
 ### Dev thresholds and outcomes
 
@@ -371,7 +373,7 @@ Use the recorded raw outputs from 743 random and 543 targeted dev clips per prov
 
 Require at least four full fixes per harmful edit separately for each fix and provider. Disable sound-alikes. Compare 1,532 distinct nonempty sets of boundary and casing edits across the dev transcripts, including each possible combination induced by the 0.001 grid. Evaluate their combined outputs and leave-one-out ablations in Swift. The English configuration is shared. Require each enabled fix to recover at least one error on both providers. Minimize the sum of the cutoffs, preferring more full fixes on ties. Pending votes contribute zero harms during the search. Require all decisions at the chosen point to have final judgments.
 
-The cutoffs are **remove 0.000, comma 0.955, casing 0.926, sound-alike 1.000**. Confidence must be strictly greater. Removal still has to beat keep and comma outright. At 0.954 for comma, Whisper has 14 harmful boundary edits for 48 fixes. At 0.925 for casing, Parakeet has 20 harmful casing edits for 76 fixes. Both exceed the limit.
+The v1 cutoffs were **remove 0.000, comma 0.955, casing 0.926, sound-alike 1.000**. Confidence must be strictly greater. Removal still has to beat keep and comma outright. At 0.954 for comma, Whisper has 14 harmful boundary edits for 48 fixes. At 0.925 for casing, Parakeet has 20 harmful casing edits for 76 fixes. Both exceed the limit.
 
 A full fix recovers a verified error at its aligned position, including the entire intended sequence for a substitution. Withhold each edit in turn. Identical downstream output counts as unnecessary. For remaining off-reference changes, three independent reviewers compare randomized versions against the reference, using majority votes and fresh blind adjudication on a three-way split. Other helpful edits improve text without directly recovering a verified error of that type.
 
@@ -434,13 +436,142 @@ Cased and punctuated distances sum per-utterance Levenshtein edits over 36,733 w
 
 ### Trained W8A32 verification
 
-Same Phase 4 release procedure, 19,996,140 mapped bytes and 4,022 forward values. These maxima compare the runtime to the **quantized** PyTorch reference. The physical AU ran the same parity probe after timing in a separate process from the benchmark host.
+Same Phase 4 release procedure on the v1 weights, 19,996,140 mapped bytes and 4,022 forward values. These maxima compare the runtime to the **quantized** PyTorch reference. The physical AU ran the same parity probe after timing in a separate process from the benchmark host.
 
 | Platform | Median ms | p95 ms | Heap MB | Footprint delta MB | GEMM | Logits | Probability |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | M2 Pro | 6.65 | 11.30 | 6.61 | 5.96 | 3.81e-6 | 9.42e-6 | 5.36e-7 |
 | iPhone 18 Pro Simulator | 15.92 | 26.13 | 6.35 | 3.23 | 3.81e-6 | 9.66e-6 | 6.56e-7 |
 | iPhone 13 Pro AU | 9.34 | 10.01 | 4.26 | 2.18 | 3.81e-6 | 9.42e-6 | 5.36e-7 |
+
+## English model v2
+
+v2 is the current English model. It replaces the v1 weights and thresholds in the [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json). The tokenizer, table, runtime shape and 19,996,140 mapped bytes are unchanged. Unlike v1, real engine transcripts of speaker-disjoint training speech supply gradient updates. Selection and calibration use the same 1,286 dev clips per provider and 2,352 verified errors. The 215 test clips remain unscored.
+
+### Fast dev loop
+
+[dev_inputs.py](../../../Tools/KeyVoxTextTaggerTraining/dev_inputs.py) packs the frozen dev captures like a shard (`dev-packed.npz`, `.pkl` and cached teacher states in `.npy`). It stores a verdict for every possible non-keep edit. An edit that recovers a verified error at its aligned position is full, as in replay. Otherwise an oracle compares the edit with the aligned reference:
+
+- Casing is helpful when it produces the reference word and harmful when the heard word already matches it. Unaligned words are neutral.
+- Boundary is harmful where the reference ends a sentence and helpful where it has no mark or a comma. Unaligned gaps are neutral.
+- Sound-alike compares word-level Levenshtein distance to the case-folded reference. Closer is helpful, farther harmful, equal neutral.
+
+[fast_dev.py](../../../Tools/KeyVoxTextTaggerTraining/fast_dev.py) scores teacher or student checkpoints in one batched pass. It mirrors `tune.proposals` and the curves' span resolution. A lowercase edit at the start of the text or after terminal punctuation counts as unnecessary, even when it matches a verified error, because sentence capitalization restores the capital unless a boundary edit joins the words. It reports AP per provider and fix and a bar: the largest full-fix total at one shared strict cutoff where each provider has full > 0 and full ≥ 4 × (harmful + 0.5 × neutral). Neutral counts half because about 11 of the 29 oracle-neutral edits in the 271-edit v1 panel audit were harmful.
+
+[proxy.py](../../../Tools/KeyVoxTextTaggerTraining/proxy.py) trains teacher or student runs with the full-scale objective, schedule and seed on a seeded selection of shards, ten by default. Extra shard entries can name their own directory, soft-target directory and repeat count. The v2 runs used all 101 shards.
+
+| Checkpoint | Full-scale AP | Fast dev AP |
+| --- | ---: | ---: |
+| Teacher pass 1 | 17.983% | 17.98% |
+| Teacher pass 2 | 18.332% | 18.41% |
+| Teacher pass 3 | 18.489% | 18.49% |
+| Teacher pass 4 | 18.864% | 18.90% |
+| Teacher pass 5 | 18.812% | 18.82% |
+| Student pass 1 | 13.118% | 13.12% |
+| Student pass 3 (v1) | 14.671% | 14.67% |
+| Student pass 4 | 14.452% | 14.45% |
+| Original-data pilot | 13.80% | 13.80% |
+| New-data pilot | 16.57% | 16.58% |
+
+Both select teacher pass four. Ten-shard proxy runs preserve the full-scale rankings.
+
+| Comparison | Ten-shard proxy | Full scale |
+| --- | ---: | ---: |
+| Teacher mean AP, original → new data | 12.18 → 15.59% | 12.585 → 18.864% |
+| Sound AP W / P, unweighted → weighted | 1.77 / 0.69 → 1.89 / 0.88% | 1.73 / 0.59 → 2.01 / 0.81% |
+
+On an M3 Ultra a teacher pass took about 7 minutes plus about 1 minute of dev evaluation, and a student pass about 22 minutes. A ten-shard teacher proxy trains in 35–40 seconds on the M3 Ultra and about 135 seconds on an M2 Pro. Scoring takes 0.2–1.5 seconds.
+
+The agreement table uses the original verdicts. Later measurements count a lowercase edit at a sentence start or terminal slot as unnecessary, because sentence capitalization restores the word unless a boundary edit also joins it, and judge sound-alikes by word distance to the reference. Under these verdicts the v1 teacher scores 15.42% and the v1 student 11.90%.
+
+### Real engine transcripts
+
+[engine_audio.py](../../../Tools/KeyVoxTextTaggerTraining/engine_audio.py) extracts gold-flagged VoxPopuli English **training** segments of 4–30 seconds at 16 kHz mono. It skips unknown speakers and every `ep:` speaker in the [candidate manifest](../../datasets/text-tagger/clips.csv), so no dev or test speaker enters. Shards 3–29 at the pinned revision `42f01879c780b4a2e90ec0b4f616c2ece526e4f1` (CC0 dataset files) supplied 15,238 clips, about 46 hours. The source pins list digests for shards 0–2 only. The [Mac CLI](../../../Tools/KeyVoxEvalRunner/README.md) transcribed every clip with the shipping Whisper Base and Parakeet models.
+
+[real_rows.py](../../../Tools/KeyVoxTextTaggerTraining/real_rows.py) aligns each transcript to its reference. Apart from sound-alike positives, words inside recognition errors stay unlabeled.
+
+- A substitution is a sound-alike positive only when the table offers the reference span for the heard span. Spacing, hyphenation, dialect spelling and contraction-versus-expansion differences do not count. Keep the positive only when the other engine heard that stretch as the reference has it.
+- Casing labels take the reference case of aligned words, except at reference sentence starts and the first word.
+- Boundary labels follow reference punctuation after a heard terminal mark. `--no-boundary` omits them.
+- Correctly heard table spans become `keep_original` examples. Duplicate texts are dropped.
+
+The output has 27,483 rows, 778,645 heard words and 2,240 confirmed sound-alike positives. Reference punctuation follows the transcribers' house style. Training the teacher on those boundary labels cut the dev boundary bar from 67 to 26, so v2 omits them.
+
+### Recipe
+
+- **Teacher:** fine-tune the v1 teacher for one pass over all 101 shards plus the real rows without boundary labels, repeated 30 times, peak 0.0002. Fast dev AP 15.92 versus 15.42 for the v1 teacher, casing bar 139 versus 28, boundary bar 67 unchanged. Regenerate soft targets from it.
+- **Student:** fine-tune the v1 student for one pass over all 101 shards plus the same real rows repeated 20 times, distilled from the new teacher's targets, peak 0.00003. Fast dev AP 14.53 versus 11.90 for the v1 student.
+- **Rejected:** real boundary labels (teacher boundary bar 26), and a student distilled from the v1 teacher with real rows including boundary labels (student casing bar 0).
+
+### Thresholds and outcomes
+
+Calibration repeats the v1 search and Swift replay. Three independent text reviewers judged each unresolved edit blind over three rounds of 853, 63 and 7 items. All three agreed on 811 of the first 853. The cutoffs are **remove 0.000, comma 0.934, casing 0.955, sound-alike 1.000**. Sound-alikes stay disabled. The weights SHA-256 is `a1b4b05061f356e1f265bf84adf64c398b168f4115f620e75328ada572ce8bb3` (14,353,548 bytes).
+
+The final Swift replay passes the four-to-one harm rule for every provider and fix. Recall divides full fixes by errors.
+
+| Provider | Fix | Errors | Full fixes | Harmful | Unnecessary | Other helpful | Recall | v1 full / harmful |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | Boundary | 189 | 55 | 13 | 1 | 14 | 29.1% | 48 / 12 |
+| Whisper | Casing | 553 | 134 | 12 | 90 | 6 | 24.2% | 55 / 7 |
+| Whisper | Sound-alike | 622 | 0 | 0 | 0 | 0 | 0.0% | 0 / 0 |
+| Parakeet | Boundary | 134 | 43 | 9 | 0 | 5 | 32.1% | 40 / 5 |
+| Parakeet | Casing | 426 | 81 | 20 | 80 | 14 | 19.0% | 76 / 19 |
+| Parakeet | Sound-alike | 428 | 0 | 0 | 0 | 0 | 0.0% | 0 / 0 |
+
+Distances use the v1 definitions.
+
+| Provider | Unchanged WER | v2 WER | Unchanged CER | v2 CER |
+| --- | ---: | ---: | ---: | ---: |
+| Whisper | 5,500 (14.9729%) | 5,375 (14.6326%) | 14,265 (6.6067%) | 14,014 (6.4905%) |
+| Parakeet | 4,614 (12.5609%) | 4,534 (12.3431%) | 10,830 (5.0158%) | 10,664 (4.9389%) |
+
+The iPhone 13 Pro AU repeated the Phase 4 procedure with v2 and passed.
+
+| Platform | Median ms | p95 ms | Heap MB | Footprint delta MB | GEMM | Logits | Probability |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| iPhone 13 Pro AU | 9.25 | 10.28 | 4.57 | 1.88 | 3.34e-6 | 1.08e-5 | 9.5e-7 |
+
+### Sound-alike research
+
+Sound-alikes stay disabled. All results use fast dev scoring. The top 40 are the 40 most confident sound edits.
+
+| Checkpoint | Sound AP W / P | Top 40 full / harmful |
+| --- | ---: | ---: |
+| v1 teacher | 1.99 / 0.84% | 10 / 20 |
+| v2 teacher | 1.47 / 0.57% | 9 / 19 |
+| v1 student | 0.27 / 0.12% | 4 / 31 |
+| v2 student | 0.16 / 0.10% | 3 / 30 |
+
+No checkpoint reaches the bar except one teacher variant with four full fixes. These interventions also missed it:
+
+- Real engine rows, from about 6,000 to all 27,483.
+- Pruning the table with real confusion counts, or adding real confusion likelihood as a feature.
+- Gating on engine per-word confidence (Whisper token probability, Parakeet token probability).
+- Relabeling synthetic positives that a causal language model cannot support from context, at 5, 10 and 15 nats. Student sound AP 0.08–0.18%.
+- Distilling combined teacher and language-model scores on 302,493 spans from 16 shards including all real rows. The student stopped proposing (0.00 / 0.00%).
+
+A 1.5B causal language model prefers the intended text by a median of 15 nats on synthetic corruptions but only 4 nats on real engine errors.
+
+Judges rescored the 6,000 most plausible dev spans, prefiltered by teacher and masked language model scores. Combination weights were tuned on dev, so these are upper bounds, not calibrated results.
+
+| Judge | Full at bar | Whisper full / harmful / neutral | Parakeet full / harmful / neutral |
+| --- | ---: | ---: | ---: |
+| mmBERT-small masked substitution, zero-shot (AP 2.49 / 1.24%) | 0 | — | — |
+| Qwen2.5-1.5B (Apache-2.0) sentence likelihood | 26 | 17 / 0 / 2 | 9 / 2 / 0 |
+| Qwen2.5-1.5B + 0.5 × teacher logit | 41 | 29 / 0 / 4 | 12 / 2 / 2 |
+| Qwen2.5-0.5B + 0.5 × teacher logit | 38 | 28 / 1 / 6 | 10 / 1 / 2 |
+
+Fresh students with the same 20-shard and real-row budget also failed: 324 wide and six layers (10,900,945 parameters) gave sound AP 0.03 / 0.05%, 648 wide and six layers (33,229,729) 0.01 / 0.23%. Both have bar 0.
+
+The smallest passing judge ran in MLX bf16 on an M2 Pro, one batch per utterance over its roughly 17 candidate sentences, on 300 dev utterances. It cannot run inside the fixed runtime shape.
+
+| Measure | Qwen2.5-0.5B judge | Trained tagger, M2 Pro |
+| --- | ---: | ---: |
+| Parameters | 494,032,768 | 10,900,945 |
+| Bytes | 988,097,824 weights (≈494 MB at 8 bits) | 19,996,140 mapped |
+| Median ms | 389.4 | 6.65 |
+| p95 ms | 1,375.7 | 11.30 |
+| Peak memory MB | 4,181 | 6.61 heap |
 
 ## Frozen membership
 
