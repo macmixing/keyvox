@@ -71,23 +71,19 @@ Keep the verified dev captures in `random/capture/`. The following commands use 
 ```sh
 exporter=Tools/KeyVoxTextTaggerRuntime/export.py
 "$py" -B "$tool/dev.py"
-"$py" -B "$exporter" "$work/runtime" --checkpoint "$run/student.npz"
-"$py" -B "$tool/tune.py"
-"$py" -B "$tool/curves.py" fp
-"$py" -B "$tool/curves.py" w8
+"$py" -B "$tool/dev_inputs.py"
 (cd Tools/KeyVoxEvalRunner && xcrun swift build -c release --product TaggerReplay --scratch-path /tmp/keyvox-replay)
-"$py" -B "$tool/operating_point.py" --sweep /tmp/keyvox-replay/release/TaggerReplay
+"$py" -B "$exporter" "$work/joined" --checkpoint "$run/student.npz"
+/tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/captures.json" "$run/joined.json" "$work/joined"
+"$py" -B "$tool/seam_cutoffs.py" --joined-replay "$run/joined.json" --adjudicated "$run/adjudicated-joins.json"
 "$py" -B "$exporter" "$work/runtime" --checkpoint "$run/student.npz" --thresholds "$run/thresholds.json"
 cp "$work/runtime/"{tagger-v1.kvdt,tagger_config.json,apostrophes-en.txt,tokenizer.bin} Tools/Models/text-tagger/
 /tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/captures.json" "$run/replay.json"
-"$py" -B "$tool/report.py"
 ```
 
-`tune.py` requires the quantized reference to reproduce the exported bytes. It records paired FP32 and W8A32 deltas. `curves.py` scores each head independently against Phase 1 labels. `operating_point.py` searches strict 0.001 cutoffs for removal, comma and casing. Replay each distinct set of accepted edits once per capture through Swift, including leave-one-out comparisons. Require at least four full recoveries per harmful edit separately for each provider and fix. Both boundary actions share this limit. An active fix needs at least one recovery on each provider. Minimize the sum of the shared cutoffs and prefer more full recoveries on ties.
+Before the first replay, set the English cut-offs in `$work/joined/tagger_config.json` to `{"join": {"whisper": 0, "parakeet": 0}, "lowercase": 1}` so every chunk join is joined. That replay records which next words dictation lowercases after a join. `seam_cutoffs.py` scores every chunk join and every capital the runtime may lowercase with the serialized W8A32 reference and writes `$run/thresholds.json` with a join cut-off per engine and the lowercase cut-off. A join counts as correct only when its break removal is right and the added lowercasing keeps every reference capital. Oracle-neutral joins need a blind verdict: send them to three independent text reviewers and save the majority as `"provider|id|word": "correct"` or `"wrong"` in `adjudicated-joins.json`. Five folds by clip report held-out precision. The shipped cut-off repeats the choice on all of dev and sits halfway to the next higher score. The final replay must join exactly the chunk joins above each cut-off. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#chunk-join-operating-point) records the bar and outcomes.
 
-For unresolved edits, send the local `blind.json` pairs to three independent text reviewers. Ask which version is closer to the reference in meaning, case and punctuation, allowing equivalent forms. Save each token-to-verdict map (`A`, `B` or `equal`) as `vote-0.json` through `vote-2.json` in `$run/ballots/`. Use a new filename prefix for each batch. A split without a majority requires a new blind panel. Save those mappings with an `adjudicate-` filename prefix. Repeat calibration without `--sweep` to reuse the same model’s combinations. Pending votes initially contribute zero harms. Require all votes at the chosen point before publishing it. Keep all item-level evidence local.
-
-`report.py` checks the final Swift decisions against W8A32, verifies the untouched baseline on edited clips and enforces the same harm ratio. Full casing repairs include verified recoveries caused by boundary edits when the ablated output still has the casing error.
+`curves.py` scores each head independently against Phase 1 labels. `tune.py`, `replay_trials.py`, `operating_point.py` and `report.py` hold the schema 4 search behind the v1 and v2 thresholds: strict 0.001 cutoffs for removal, comma and casing with at least four full recoveries per harmful edit, checked edit by edit in Swift. Their sweeps need a schema 4 runtime.
 
 ## Fast dev loop
 
@@ -130,4 +126,4 @@ Keep the v1 checkpoints as `teacher-shipped.npz` and `student-shipped.npz`. Copy
   --extra "$run/real-20.json" --init "$run/student-shipped.npz" --peak 0.00003 --score
 ```
 
-`targets` ignores its output argument and writes `<sha256>.soft.npz` for every selected shard. Then repeat dev calibration and replay above. `tune.py` reads `$run/student.npz`.
+`targets` ignores its output argument and writes `<sha256>.soft.npz` for every selected shard. Then repeat dev calibration and replay above. `seam_cutoffs.py` reads `$run/student.npz` unless `--checkpoint` names another.

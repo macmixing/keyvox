@@ -234,9 +234,9 @@ The [weights](../../datasets/text-tagger/contexts.json) use smoothed aggregate f
 
 The [reference exporter](../../../Tools/KeyVoxTextTaggerRuntime/README.md) exports trained or random weights for [KeyVoxTextTagger](../../../Packages/KeyVoxTextTagger/README.md). The planned 128/384/1,024 shape needs 19,166,208 bytes before mapping the tokenizer. With a 20,000,000-byte total budget, maximize the smallest retained fraction of the three widths, favoring the wider trunk on ties. Embedding and intermediate widths are even and the six heads require a hidden width divisible by twelve. The selected shape uses 32,768 × 104 FP16 embeddings projected to width 324, six blocks with six 54-channel heads, RoPE, pre-RMSNorm and 840-channel SwiGLU. The 256-piece windows advance by 64 with a final window anchored at the end. Average each word's first and last pieces in the window with the widest context on both sides.
 
-Append the eight-channel English profile before each head projection. Random-weight verification uses 0.5 thresholds for all actions. The iOS app, the Transcription AU, macOS and the Android engine inject the tagger into [post-processing](../../../Packages/KeyVoxCore/README.md#dictationtexttagging), which tags each utterance once with locks from the owning normalizers.
+Append the eight-channel English profile before each head projection. Random-weight verification uses 0.5 cut-offs for joins on both engines and for lowercasing. The iOS app, the Transcription AU, macOS and the Android engine inject the tagger into [post-processing](../../../Packages/KeyVoxCore/README.md#dictationtexttagging), which tags each utterance once with locks from the owning normalizers.
 
-Schema 4 pins the 14,318,810-byte KVD2 W8A32 file, the 477,294-byte tokenizer and the 7,737-byte apostrophe list (825 CMUdict spellings that begin or end with an apostrophe). The files map 14,803,841 bytes in total. Until the [sound-alike removal](#sound-alike-research-and-removal), the KVD1 weights also held the sound-alike head and keep margin (14,353,548 bytes) and schema 3 pinned a 5,165,298-byte KVS2 sound-alike index that also carried the apostrophe list, for 19,996,140 mapped bytes.
+Schema 5 pins the 14,318,810-byte KVD2 W8A32 file, the 477,294-byte tokenizer and the 7,737-byte apostrophe list (825 CMUdict spellings that begin or end with an apostrophe). The files map 14,803,841 bytes in total. It holds a join cut-off per engine and a lowercase cut-off from the [chunk-join operating point](#chunk-join-operating-point). Schema 4 held the boundary removal, comma and casing thresholds it replaced. Until the [sound-alike removal](#sound-alike-research-and-removal), the KVD1 weights also held the sound-alike head and keep margin (14,353,548 bytes) and schema 3 pinned a 5,165,298-byte KVS2 sound-alike index that also carried the apostrophe list, for 19,996,140 mapped bytes.
 
 ### Random-weight verification
 
@@ -376,7 +376,7 @@ Same Phase 4 release procedure on the v1 weights, 19,996,140 mapped bytes and 4,
 
 ## English model v2
 
-v2 is the current English model. It replaces the v1 weights and thresholds in the [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json). The tokenizer, table, runtime shape and 19,996,140 mapped bytes were unchanged from v1. The [sound-alike removal](#sound-alike-research-and-removal) later dropped the table and the sound head without changing any split or casing decision. Unlike v1, real engine transcripts of speaker-disjoint training speech supply gradient updates. Selection and calibration use the same 1,286 dev clips per provider and 2,352 verified errors. The 215 test clips remain unscored.
+v2 is the current English model. It replaces the v1 weights and thresholds in the [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json). The [chunk-join operating point](#chunk-join-operating-point) later replaced those thresholds. The tokenizer, table, runtime shape and 19,996,140 mapped bytes were unchanged from v1. The [sound-alike removal](#sound-alike-research-and-removal) later dropped the table and the sound head without changing any split or casing decision. Unlike v1, real engine transcripts of speaker-disjoint training speech supply gradient updates. Selection and calibration use the same 1,286 dev clips per provider and 2,352 verified errors. The 215 test clips remain unscored.
 
 ### Fast dev loop
 
@@ -433,7 +433,7 @@ The last labeling with sound-alikes had 27,483 rows, 778,645 heard words and 2,3
 
 ### Thresholds and outcomes
 
-Calibration repeats the v1 search and Swift replay. Three independent text reviewers judged each unresolved edit blind over three rounds of 853, 63 and 7 items. All three agreed on 811 of the first 853. The cutoffs are **remove 0.000, comma 0.934, casing 0.955, sound-alike 1.000**. Sound-alikes stay disabled. The weights SHA-256 is `a1b4b05061f356e1f265bf84adf64c398b168f4115f620e75328ada572ce8bb3` (14,353,548 bytes).
+These schema 4 cut-offs shipped until the [chunk-join operating point](#chunk-join-operating-point). Calibration repeats the v1 search and Swift replay. Three independent text reviewers judged each unresolved edit blind over three rounds of 853, 63 and 7 items. All three agreed on 811 of the first 853. The cutoffs are **remove 0.000, comma 0.934, casing 0.955, sound-alike 1.000**. Sound-alikes stay disabled. The weights SHA-256 is `a1b4b05061f356e1f265bf84adf64c398b168f4115f620e75328ada572ce8bb3` (14,353,548 bytes).
 
 The final Swift replay passes the four-to-one harm rule for every provider and fix. Recall divides full fixes by errors.
 
@@ -502,6 +502,43 @@ The smallest passing judge ran in MLX bf16 on an M2 Pro, one batch per utterance
 | Median ms | 389.4 | 6.65 |
 | p95 ms | 1,375.7 | 11.30 |
 | Peak memory MB | 4,181 | 6.61 heap |
+
+### Chunk-join operating point
+
+The shipped tagger makes two edits that never add a mark, comma or capital: it joins a falsely split sentence, removing the break and lowercasing the next word unless it is a name, and it lowercases a stray capital. The bar is at least 95% of shipped edits correct on held-out dev data, counting harmful, neutral and unnecessary edits as wrong. The weights are unchanged and the 215 test clips remain unscored.
+
+**Where false splits come from.** Every sentence mark in dictation output comes from the engine's raw text. The engines transcribe audio split at pauses of at least 1.5 seconds (chunks of at least 2 seconds, with a forced cut at 24 seconds) one chunk at a time and tend to end each chunk with a mark. Where the earlier chunk ends with a mark, the paragraphs rendering places a blank line: a chunk join. Of the verified false splits, 76 of 189 for Whisper and 74 of 134 for Parakeet sit at chunk joins, 8 and 8 at forced cuts joined with a space, and 105 and 52 inside a chunk. Inside a chunk about one break in ten is wrong. Hand checks of samples put the real split errors near 95 for Whisper and 91 for Parakeet; the rest are reference style. Whisper's chunk assembly already lowercases a chunk's first word when the previous chunk did not end a sentence; Parakeet's does not.
+
+**Runtime.** `TranscriptionProviderResult` names the engine, and `DictationChunkJoins` finds the chunk joins in the paragraphs rendering. The tagger scores a break only at a chunk join and joins it when P(remove) + P(comma) is strictly above that engine's cut-off. `DictationJoinedWordCasing` then lowercases the next word when it is an ordinary dictionary word with only an initial capital, using the same name-aware check as Whisper's chunk assembly. The lowercase cut-off is 1, which turns stray-capital lowercasing off. [TaggerReplay](../../../Tools/KeyVoxEvalRunner/Sources/TaggerReplay/Replay.swift) calls the same tagging step as dictation, protected spans included.
+
+**Selection.** [seam_cutoffs.py](../../../Tools/KeyVoxTextTaggerTraining/seam_cutoffs.py) scores every chunk join with the serialized W8A32 reference, so the cut-offs separate the scores the runtime computes. A join is correct when the break removal is a full or helpful fix (or a comma there would be a full fix) and the added lowercasing does not undo a reference capital. Three independent blind text reviewers settled the 38 oracle-neutral chunk joins by majority, 37 of them unanimously: 10 correct, 28 wrong. Five folds by clip pick, on the other folds, the lowest cut-off whose joins are at least 98% correct with at least ten joins, and score the held-out fold. The shipped cut-off repeats the choice on all of dev and sits halfway to the next higher score: **Whisper 0.995278, Parakeet 0.977227, lowercase 1**. Swift reproduces every W8A32 decision on dev; the closest chunk join lies 0.00004 from its cut-off. No lowercase cut-off reaches the target on either engine.
+
+| Engine | Chunk joins | Should join | Held-out correct / wrong | Held-out precision | Dev replay correct / wrong | Next words lowercased | Verified split errors |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | 138 | 82 | 24 / 1 | 96.0% | 21 / 0 | 0 | 189 |
+| Parakeet | 130 | 79 | 38 / 1 | 97.4% | 36 / 0 | 18 | 134 |
+
+The held-out joins fix about 25% of Whisper's and 42% of Parakeet's real split errors. The dev replay is in-sample.
+
+The Phase 4 benchmark now treats every sentence break as a chunk join, the most boundary scoring a dictation can request. Size is unchanged.
+
+| Platform | Median ms | p95 ms | Heap MB | Footprint delta MB | GEMM | Logits | Probability |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mac (M2 Pro) | 5.13 | 7.78 | 6.56 | 4.11 | 3.34e-6 | 7.15e-6 | 9.5e-7 |
+| iPhone 13 Pro AU | 8.77 | 9.86 | 4.93 | 1.74 | 3.34e-6 | 7.15e-6 | 9.5e-7 |
+
+**Parakeet chunk starts.** Running Parakeet's chunk starts through Whisper's name-aware lowercasing when the previous chunk did not end a sentence changed 34 capitals on the 48 affected dev clips: 25 right and 9 wrong (73.5%). Most wrong ones were real sentence starts where Parakeet had dropped the period. It does not ship.
+
+**Re-decoding Whisper chunk joins.** Offline only, the shipping Whisper Base model re-decoded each of the 138 chunk joins with 3 seconds of audio on each side of the kept pause, through KeyVox's chunk decoding. The join is taken when the seam aligns and the re-decoded text has no sentence mark there; 17 seams did not align and keep their break. Timing was measured on a loaded M2 Pro.
+
+| Rule | Joins | Correct | Precision | Recall of 82 |
+| --- | ---: | ---: | ---: | ---: |
+| Tagger | 21 | 21 | 100% | 25.6% |
+| Re-decode | 72 | 67 | 93.1% | 81.7% |
+| Both | 17 | 17 | 100% | 20.7% |
+| Either | 76 | 71 | 93.4% | 86.6% |
+
+Each re-decode added a median 143 ms and 324 ms at p95 per chunk join, and about 55 MB at peak over the loaded model.
 
 ## Frozen membership
 
