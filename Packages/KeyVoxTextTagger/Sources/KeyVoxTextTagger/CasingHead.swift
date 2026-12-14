@@ -1,9 +1,8 @@
 import KeyVoxCore
 
 enum CasingHead {
-    static func edit(_ scores: [Float], word: Int, threshold: Float) -> DictationTextTagEdit? {
-        let actions: [DictationWordCasing] = [.lowercase, .capitalized, .allCaps]
-        guard let index = scores.uniqueWinner(above: threshold) else { return nil }
-        return .setCasing(wordIndex: word, casing: actions[index-1])
+    /// Lowercases a capital the model scores above the cutoff. The tagger never adds capitals.
+    static func edit(_ scores: [Float], word: Int, cutoff: Float) -> DictationTextTagEdit? {
+        scores[1] > cutoff ? .setCasing(wordIndex: word, casing: .lowercase) : nil
     }
 }

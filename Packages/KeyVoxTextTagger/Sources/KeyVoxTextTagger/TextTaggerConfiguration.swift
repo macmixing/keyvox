@@ -1,9 +1,13 @@
 import Foundation
 import CTextTaggerMath
+import KeyVoxCore
 
 struct TextTaggerConfiguration: Decodable {
     struct Thresholds: Decodable {
-        let boundaryRemove, boundaryComma, casing: Float
+        /// Per engine, the score a chunk join's sentence break must exceed before it is removed.
+        /// Engines without a value never join.
+        let join: [String: Float]
+        let lowercase: Float
     }
 
     let schema: Int
@@ -16,9 +20,10 @@ struct TextTaggerConfiguration: Decodable {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let url = directory.appendingPathComponent("tagger_config.json")
         let config = try decoder.decode(Self.self, from: Data(contentsOf: url))
-        guard config.schema == 4, let values = config.thresholds[TextTaggerLanguage.english.rawValue],
-              [values.boundaryRemove, values.boundaryComma, values.casing]
-                .allSatisfy({ (0...1).contains($0) }) else { throw CocoaError(.fileReadCorruptFile) }
+        guard config.schema == 5, let values = config.thresholds[TextTaggerLanguage.english.rawValue],
+              values.join.keys.allSatisfy({ DictationTranscriptionEngine(rawValue: $0) != nil }),
+              (Array(values.join.values) + [values.lowercase]).allSatisfy({ (0...1).contains($0) })
+        else { throw CocoaError(.fileReadCorruptFile) }
         return config
     }
 
