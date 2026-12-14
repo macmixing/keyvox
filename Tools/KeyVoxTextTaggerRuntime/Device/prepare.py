@@ -54,7 +54,8 @@ def stage_sources(work, fixtures, shared):
     for name in ("BenchmarkHost.swift", "BenchmarkClient.swift"):
         shutil.copy(DEVICE / name, host)
     shutil.copy(DEVICE / "AUBenchmark.swift", au)
-    shutil.copy(ROOT / "Packages/KeyVoxTextTagger/Tests/KeyVoxTextTaggerTests/Benchmark.swift", au)
+    for name in ("Benchmark.swift", "ParityProbe.swift"):
+        shutil.copy(ROOT / "Packages/KeyVoxTextTagger/Tests/KeyVoxTextTaggerTests" / name, au)
 
     # Reuse the actual AU's bundle lookup and channel. Intercept only benchmark messages.
     insert(au / "App/TranscriptionAUServiceRegistry.swift",

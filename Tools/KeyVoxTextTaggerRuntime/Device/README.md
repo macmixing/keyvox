@@ -36,7 +36,7 @@ build can be installed.
 DEVICE='replace-with-iPhone-UDID'
 xcodebuild -project "$PROJECT" -scheme TaggerBench -configuration Release \
   -destination "platform=iOS,id=$DEVICE" -derivedDataPath "$WORK/DerivedData" \
-  -allowProvisioningUpdates build
+  -allowProvisioningUpdates ENABLE_TESTABILITY=YES build
 ```
 
 ## Run and retrieve
@@ -62,7 +62,7 @@ cat "$RUN.log"
 ```
 
 Check the run UUID, distinct host and AU PIDs, and the extension ID
-`com.cueit.keyvox.taggerbench.transcription-au` above the benchmark output.
+`com.cueit.keyvox.taggerbench.transcription-au` above the benchmark output. After timing, the AU runs the same projection, attention and forward parity checks as the package suite. Testability exposes internal math to this isolated probe.
 An `ERROR` log or missing result supplies no measurement. The benchmark measures
 the tagger in the AU process with dictation services still idle.
 After saving the result outside the temporary directory, discard the generated

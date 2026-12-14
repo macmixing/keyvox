@@ -14,7 +14,11 @@ final class AUBenchmark: @unchecked Sendable {
                 DispatchQueue.global(qos: .userInitiated).async { [self] in
                     let directory = TranscriptionAUServiceRegistry.containingAppBundleURL
                         .appendingPathComponent("text-tagger", isDirectory: true)
-                    let result = Result { try TaggerBenchmark.run(directory: directory) }
+                    let result = Result {
+                        let timing = try TaggerBenchmark.run(directory: directory)
+                        let parity = try ParityProbe(directory: directory).run()
+                        return timing + "\nTAGGER " + parity
+                    }
                     lock.withLock { outcome = result }
                 }
             }
