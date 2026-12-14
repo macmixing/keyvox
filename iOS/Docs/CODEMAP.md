@@ -47,6 +47,7 @@ The current default runtime flow is:
 - **`KeyVox Widget/`**: ActivityKit/WidgetKit surface for the lock screen and Dynamic Island, plus the stop-session App Intent.
 - **`../Packages/KeyVoxCore/`**: shared dictation pipeline, provider seams, dictation-language values/display names, the Whisper Base language catalog and service configuration, provider-specific VAD coordination, deterministic paragraph/list state and variant handling, dictionary store, post-processing order, model-artifact cleanup, audio-file loading, packaged file-type resources, guarded compact-time/date/math normalization, silence heuristics, and list formatting behavior.
 - **`../Packages/KeyVoxLinguistics/`**: `KeyVoxPronunciation` for the English lexicon and phonetic encoding, linguistic provider contracts, native and portable analyzers, UTF-16 token/range models, feature availability, language normalization, analysis-health evaluation, and lazy health-based fallback routing.
+- **`../Packages/KeyVoxTextTagger/`**: the English dictation text tagger for sentence splits, casing and sound-alike replacements behind KeyVoxCore's `DictationTextTagging` contract. The containing app and the Transcription AU link it; the keyboard does not.
 - **`../Packages/KeyVoxModels/`**: shared Whisper Base artifact identity and streaming model-file checksum verification used by the app-owned installer.
 - **`../Packages/KeyVoxState/`**: shared observable-state boundary that preserves Combine behavior on Apple platforms.
 - **`../Packages/KeyVoxPromotions/`**: campaign manifest loading, eligibility, selection, persistence, and published campaign state.
@@ -1343,7 +1344,8 @@ Packages/
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxLinguistics/CapitalizedSpellings.swift`
   - Looks up the bundled per-language list of words spelled only with capitals (`capitalized_spellings_<language>.txt`), shared by keyboard predictions in the typing language and dictation continuation casing, which uses the English list.
 - `KeyVox iOS.xcodeproj/project.pbxproj`
-  - The containing-app target copies `averaged-perceptron-tagger-eng` and `wordnet-3.0` into its bundle. The keyboard target has no ownership of these resources.
+  - The containing-app target copies `averaged-perceptron-tagger-eng`, `wordnet-3.0` and `text-tagger` into its bundle. The keyboard target has no ownership of these resources.
+  - Links `KeyVoxTextTagger` into the containing app and the Transcription AU only.
 
 ### Shared Runtime Infrastructure
 
@@ -1440,6 +1442,7 @@ Packages/
   - Builds dictionary, onboarding, settings, App Store review-request state, weekly stats, app haptics, the shared app-tab router, Whisper, Parakeet, the active-provider router, post-processing, dictation model management, local Vibes model management, local Vibes inference, keyboard bridge, transcription, Shortcut dictation coordination, Dictation Shortcut intro state, KeyVox Vibes style rewrite coordination, PocketTTS runtime services, the TTS unlock gate, KeyVox Vibes purchase/trial state, the KeyVox Speak and Vibes intro controllers, the App Store update coordinator, iCloud sync, Live Activity, and URL-routing services.
   - Applies the persisted Whisper language when the service is created and keeps later device-local language changes synchronized with `WhisperService`.
   - Creates one health-routed linguistic analyzer from containing-app resources and injects it into Whisper continuation analysis, `TranscriptionPostProcessor`, the local Vibes transformer, and `PocketTTSEngine`.
+  - Injects the dictation text tagger loaded from the containing app's `text-tagger` folder into `TranscriptionPostProcessor`, and gives `TranscriptionManager` a locale provider with the saved dictation language and the device region.
   - Creates the iOS `PromotionCenter` with the current app version, iOS audience, the screens in `IOSPromotionScreen`, the facts from `IOSPromotionFact`, the debug options for used promotions, App Group defaults, and runtime-selected bundled or remote manifest source, and updates the facts whenever the settings or the hinge state change.
   - Owns the app's single `AppHingePresence`.
   - Creates `OnboardingStore` with the current protected-data availability, and tells `CloudSyncCoordinator` to treat the install as existing while onboarding state is still unresolved so an unreadable launch is never seeded as a fresh dictionary install.
@@ -1950,10 +1953,14 @@ Packages/
 
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPipeline.swift`
   - Owns the transcribe, post-process, optional transform, and insertion boundary and carries the provider-reported language into text-processing context and the final result.
+  - Tags the inline and paragraph texts once per utterance with the host's locale context and the provider-reported language, then processes the output and every deterministic variant from the tagged texts without tagging again.
   - Accepts a caller-supplied utterance ID and, when an output delivery handler is configured, delivers `DictationPipelineOutputDelivery` values carrying that ID, the output text, and the selected style identifier instead of calling the paste closure.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift`
   - Owns ordered transcription normalization and uses the analyzer injected by the containing app for dictionary and numeric linguistic evidence.
+  - Builds the injected text tagger once on a background queue (the first tagging waits for it), tags first with locks from `TranscriptionProtectedSpanResolver`, and applies edits to both renderings through `DictationTextTagEditApplier`.
   - Removes model-generated literal ellipsis artifacts as its last step before the all-caps override, keeping spoken ellipses and repairing word spacing.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TextTagging/TranscriptionProtectedSpanResolver.swift`
+  - Collects the text the tagger must not change from read-only range queries on the dictionary matcher and the email, website, spoken-command and ellipsis normalizers, plus the resolver's own token check for digits, code symbols, a period, question mark or exclamation mark followed by a letter or digit, file extensions and stylized casing.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/AudioParagraphChunker.swift`
   - Splits long captures into decode chunks and, when providers pass shared VAD speech segments, prefers fallback boundaries in VAD-confirmed gaps so active speech is not split.
 - `KeyVox iOS/Core/Audio/AudioRecorder.swift`
@@ -1981,7 +1988,7 @@ Packages/
 - `KeyVox Transcription AU/App/TranscriptionAU.swift`
   - An Audio Unit that renders no audio and exists for its message channel.
 - `KeyVox Transcription AU/App/TranscriptionAUServiceRegistry.swift`
-  - Composition root for the extension's process: builds the app's dictation services on the shared container, applies the saved dictation settings, rereads the dictionary per dictation, builds the post-processor off the main thread, and unloads the dictation models on request.
+  - Composition root for the extension's process: builds the app's dictation services on the shared container, applies the saved dictation settings, rereads the dictionary per dictation, builds the post-processor off the main thread with the text tagger from the containing app's `text-tagger` folder, supplies the dictation locale context, and unloads the dictation models on request.
 - `KeyVox Transcription AU/Core/TranscriptionAUMessageChannel.swift`
   - Turns the keyboard's messages into session and restyle calls on the main thread and answers with their results; a message carrying several capture chunks adds them to the session one by one, in order.
 - `KeyVox Transcription AU/Core/TranscriptionAURestyle.swift`
@@ -2022,6 +2029,7 @@ Packages/
   - iOS-local transcription-service abstraction used by the runtime manager.
 - `KeyVox iOS/Core/Transcription/TranscriptionManager.swift`
   - Primary iOS runtime state machine and dictation owner.
+  - Passes the registry's locale provider into `DictationPipeline` for text tagging.
   - Exposes typed start/stop command results used by keyboard, URL, and App Shortcut entry points; a new recording marks the previously published IPC transcript as an earlier dictation's before capture begins, keeping it as the latest transcription.
   - Passes each utterance ID into `DictationPipeline`, receives output through the pipeline's delivery handler, publishes it only when the delivery matches the active utterance, and publishes the utterance ID and selected style identifier with the transcript; interrupted-capture recovery reuses the recovery ID as its utterance ID.
   - When immediate microphone release is requested, preserves transcription after an initial shutdown failure, retries shutdown after output completes, and restores the configured idle timeout if that retry also fails.

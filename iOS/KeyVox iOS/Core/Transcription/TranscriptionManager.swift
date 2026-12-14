@@ -40,6 +40,7 @@ final class TranscriptionManager: ObservableObject {
     private let autoParagraphsEnabledProvider: () -> Bool
     private let listFormattingEnabledProvider: () -> Bool
     private let capsLockEnabledProvider: () -> Bool
+    private let localeContextProvider: () -> DictationLocaleContext
     private let processOutputText: (DictationPipelineTextProcessingContext) async -> DictationPipelineTextProcessingResult
     private let outputProcessingRequiresDeterministicVariantsProvider: () -> Bool
     let recordPipelineResult: (DictationPipelineResult, String) -> Void
@@ -77,6 +78,9 @@ final class TranscriptionManager: ObservableObject {
             self?.capsLockEnabledProvider() ?? false
         },
         listRenderModeProvider: { .multiline },
+        localeContextProvider: { [weak self] in
+            self?.localeContextProvider() ?? DictationLocaleContext()
+        },
         recordSpokenWords: { [weak self] text in
             self?.weeklyWordStatsStore.recordSpokenWords(from: text)
             self?.recordSuccessfulDictation()
@@ -123,6 +127,7 @@ final class TranscriptionManager: ObservableObject {
         autoParagraphsEnabledProvider: @escaping () -> Bool = { true },
         listFormattingEnabledProvider: @escaping () -> Bool = { true },
         capsLockEnabledProvider: @escaping () -> Bool = { false },
+        localeContextProvider: @escaping () -> DictationLocaleContext = { DictationLocaleContext() },
         processOutputTextWithContext: @escaping (DictationPipelineTextProcessingContext) async -> DictationPipelineTextProcessingResult = {
             .unchanged($0.baseText)
         },
@@ -158,6 +163,7 @@ final class TranscriptionManager: ObservableObject {
         self.autoParagraphsEnabledProvider = autoParagraphsEnabledProvider
         self.listFormattingEnabledProvider = listFormattingEnabledProvider
         self.capsLockEnabledProvider = capsLockEnabledProvider
+        self.localeContextProvider = localeContextProvider
         self.processOutputText = processOutputTextWithContext
         self.outputProcessingRequiresDeterministicVariantsProvider = outputProcessingRequiresDeterministicVariantsProvider
         self.recordPipelineResult = recordPipelineResult

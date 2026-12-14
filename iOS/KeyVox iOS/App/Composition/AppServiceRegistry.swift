@@ -7,6 +7,7 @@ import KeyVoxLinguistics
 import KeyVoxLocalInference
 import KeyVoxPromotions
 import KeyVoxStyleRewrite
+import KeyVoxTextTagger
 
 @MainActor
 final class AppServiceRegistry {
@@ -166,7 +167,10 @@ final class AppServiceRegistry {
             },
             backgroundDownloadCoordinator: backgroundDownloadCoordinator
         )
-        let postProcessor = TranscriptionPostProcessor(linguisticAnalyzer: linguisticAnalyzer)
+        let postProcessor = TranscriptionPostProcessor(
+            linguisticAnalyzer: linguisticAnalyzer,
+            textTagger: { DictationTextTagger.load(resources: Bundle.main.resourceURL) }
+        )
         let keyboardBridge = KeyVoxKeyboardBridge()
         let styleRewriteArtifactStore = StyleRewriteLatestArtifactStore(defaults: settingsDefaults)
         let localRewriteBackgroundDownloadJobStore = LocalRewriteBackgroundDownloadJobStore(
@@ -264,6 +268,12 @@ final class AppServiceRegistry {
             },
             capsLockEnabledProvider: {
                 settingsDefaults.object(forKey: UserDefaultsKeys.capsLockEnabled) as? Bool ?? false
+            },
+            localeContextProvider: { [weak settingsStore] in
+                DictationLocaleContext(
+                    configuredLanguageCode: settingsStore?.whisperDictationLanguage.rawValue,
+                    hostRegionIdentifier: Locale.current.region?.identifier
+                )
             },
             processOutputTextWithContext: { [weak styleRewritePipelineCoordinator] context in
                 await styleRewritePipelineCoordinator?.processOutputText(context) ?? .unchanged(context.baseText)

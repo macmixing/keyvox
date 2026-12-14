@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E7A90A3634AECD31B69D2C87 /* text-tagger in Resources */ = {isa = PBXBuildFile; fileRef = E7A9AFFFDD08D81DD168981D /* text-tagger */; };
+		E7A99C5579A0A79021397F22 /* KeyVoxTextTagger in Frameworks */ = {isa = PBXBuildFile; productRef = E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */; };
+		E7A9ABDC757BF7E32569FDF0 /* KeyVoxTextTagger in Frameworks */ = {isa = PBXBuildFile; productRef = E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */; };
 		5B64A2A42FF01A9A00A10001 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = 5B64A2A32FF01A9A00A10001 /* THIRD_PARTY_NOTICES.md */; };
 		5B64A2A62FF01A9A00A10001 /* PDFKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B64A2A52FF01A9A00A10001 /* PDFKit.framework */; };
 		8E70C9122F62B1DB00E9E555 /* LaunchLogo.png in Resources */ = {isa = PBXBuildFile; fileRef = 8E70C9132F62B1DB00E9E555 /* LaunchLogo.png */; };
@@ -154,6 +157,7 @@
 		8EECE7322F64020900BECF17 /* Launch Screen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = "Launch Screen.storyboard"; sourceTree = "<group>"; };
 		D20000032FF5000100AA0001 /* averaged-perceptron-tagger-eng */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "averaged-perceptron-tagger-eng"; path = "../Tools/Models/averaged-perceptron-tagger-eng"; sourceTree = SOURCE_ROOT; };
 		D20000042FF5000100AA0001 /* wordnet-3.0 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "wordnet-3.0"; path = "../Tools/Models/wordnet-3.0"; sourceTree = SOURCE_ROOT; };
+		E7A9AFFFDD08D81DD168981D /* text-tagger */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "text-tagger"; path = "../Tools/Models/text-tagger"; sourceTree = SOURCE_ROOT; };
 		DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "KeyVox Transcription AU.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DB0000012FFB000100AA0001 /* KeyVox Speak AU.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "KeyVox Speak AU.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -455,6 +459,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7A9ABDC757BF7E32569FDF0 /* KeyVoxTextTagger in Frameworks */,
 				F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */,
 				A7E200022FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				AB7E00052FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
@@ -492,6 +497,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7A99C5579A0A79021397F22 /* KeyVoxTextTagger in Frameworks */,
 				DA00000F2FFA000100AA0001 /* KeyVoxCore in Frameworks */,
 				DA0000102FFA000100AA0001 /* KeyVoxLinguistics in Frameworks */,
 				DA0000112FFA000100AA0001 /* KeyVoxLocalInference in Frameworks */,
@@ -531,6 +537,7 @@
 			children = (
 				D20000032FF5000100AA0001 /* averaged-perceptron-tagger-eng */,
 				D20000042FF5000100AA0001 /* wordnet-3.0 */,
+				E7A9AFFFDD08D81DD168981D /* text-tagger */,
 				5B64A2A32FF01A9A00A10001 /* THIRD_PARTY_NOTICES.md */,
 				8EECE7322F64020900BECF17 /* Launch Screen.storyboard */,
 				8E70C9132F62B1DB00E9E555 /* LaunchLogo.png */,
@@ -662,6 +669,7 @@
 			);
 			name = "KeyVox iOS";
 			packageProductDependencies = (
+				E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */,
 				928D300FF612F97300000002 /* KeyVoxModels */,
 				F41000032FF3000100AA0001 /* KeyVoxPromotions */,
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
@@ -731,6 +739,7 @@
 			);
 			name = "KeyVox Transcription AU";
 			packageProductDependencies = (
+				E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
 				D10000082FF4000100AA0001 /* KeyVoxLinguistics */,
 				9B5100032FB1000100AA0001 /* KeyVoxLocalInference */,
@@ -818,6 +827,7 @@
 			mainGroup = 8E9E38492F5BF1F000EAFA72;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */,
 				928D300FF612F97300000001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxModels" */,
 				F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */,
 				B4C200042FF2000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextComposition" */,
@@ -879,6 +889,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7A90A3634AECD31B69D2C87 /* text-tagger in Resources */,
 				D20000012FF5000100AA0001 /* averaged-perceptron-tagger-eng in Resources */,
 				D20000022FF5000100AA0001 /* wordnet-3.0 in Resources */,
 				5B64A2A42FF01A9A00A10001 /* THIRD_PARTY_NOTICES.md in Resources */,
@@ -1689,6 +1700,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxTextTagger;
+		};
 		8E9E38942F5BF56600EAFA72 /* XCLocalSwiftPackageReference "../Packages/KeyVoxCore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxCore;
@@ -1767,6 +1782,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */;
+			productName = KeyVoxTextTagger;
+		};
 		8E7DB28D2F80FBE0009E3576 /* SwiftSoup */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8E7DB28C2F80FB54009E3576 /* XCRemoteSwiftPackageReference "SwiftSoup" */;

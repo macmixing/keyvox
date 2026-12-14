@@ -138,6 +138,9 @@ final class TranscriptionAUSession {
                 services.settingsDefaults.object(forKey: UserDefaultsKeys.capsLockEnabled) as? Bool ?? false
             },
             listRenderModeProvider: { .multiline },
+            localeContextProvider: { [services] in
+                services.dictationLocaleContext
+            },
             recordSpokenWords: { [services] text in
                 services.recordSpokenWords(from: text)
             },

@@ -1,6 +1,7 @@
 import Foundation
 import KeyVoxCore
 import KeyVoxStyleRewrite
+import KeyVoxTextTagger
 import KeyVoxVibesAdapters
 
 /// The composition root for the Transcription AU extension's process. It builds the same
@@ -65,7 +66,10 @@ final class TranscriptionAUServiceRegistry {
         // Building the post-processor loads its language data, which takes long enough to hold
         // up the start of a dictation, so it loads off the main thread while the user speaks.
         self.postProcessorLoading = Task.detached(priority: .userInitiated) {
-            TranscriptionPostProcessor(linguisticAnalyzer: linguisticAnalyzer)
+            TranscriptionPostProcessor(
+                linguisticAnalyzer: linguisticAnalyzer,
+                textTagger: { DictationTextTagger.load(resources: Self.containingAppBundleURL) }
+            )
         }
         self.styleRewritePipelineCoordinator = StyleRewritePipelineCoordinator(
             selectedStyleProvider: { selectedVibe.style },
@@ -108,6 +112,15 @@ final class TranscriptionAUServiceRegistry {
         }
         activeProviderRouter.replaceActiveProvider(with: activeProvider, warmNewProviderIfReady: true)
         activeProviderSelection = selection
+    }
+
+    /// The dictation locale for the tagger: the language saved in the app's dictation settings and
+    /// the device region.
+    var dictationLocaleContext: DictationLocaleContext {
+        DictationLocaleContext(
+            configuredLanguageCode: AppSettingsStore.resolvedWhisperDictationLanguage(from: settingsDefaults).rawValue,
+            hostRegionIdentifier: Locale.current.region?.identifier
+        )
     }
 
     /// Frees the dictation models; the next dictation loads its model again.
