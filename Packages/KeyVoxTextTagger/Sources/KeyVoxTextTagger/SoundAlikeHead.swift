@@ -35,7 +35,7 @@ struct SoundAlikeHead {
             return dot / sqrtf(Float(size))
         }
 
-        let keep = similarity(heard) + Float(math.half(weights.margin).pointee)
+        let keep = similarity(heard) + math.half(weights.margin)[0]
         let probabilities = scores.probabilities([keep] + choices.map(similarity))
         guard let winner = probabilities.uniqueWinner(above: threshold) else { return nil }
         return Proposal(range: range, replacement: choices[winner-1], confidence: probabilities[winner])

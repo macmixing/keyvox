@@ -4,15 +4,15 @@
 #include <arm_neon.h>
 #endif
 
-static float scale_at(const uint16_t *scales, int i) {
+float kv_half(const uint16_t *values, int i) {
     _Float16 value;
-    memcpy(&value, scales + i, sizeof(value));
+    memcpy(&value, values + i, sizeof(value));
     return (float)value;
 }
 
 void kv_unpack(const int8_t *weights, const uint16_t *scales, float *out, int rows, int width) {
     for (int i = 0; i < rows; ++i) {
-        float scale = scale_at(scales, i);
+        float scale = kv_half(scales, i);
         int j = 0;
 #if defined(__aarch64__)
         for (; j + 8 <= width; j += 8) {
@@ -34,7 +34,7 @@ void kv_scalar(const float *x, const int8_t *w, const uint16_t *scales,
                float *out, int m, int n, int k) {
     for (int i = 0; i < m; ++i)
         for (int j = 0; j < n; ++j) {
-            float sum = 0, scale = scale_at(scales, j);
+            float sum = 0, scale = kv_half(scales, j);
             for (int p = 0; p < k; ++p)
                 sum += x[i*k+p] * ((float)w[j*k+p] * scale);
             out[i*n+j] = sum;

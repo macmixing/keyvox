@@ -10,8 +10,8 @@ struct EncoderMath {
     let weights: TensorWeightFile
     let bytes: UnsafeRawBufferPointer
 
-    func half(_ offset: Int) -> UnsafePointer<Float16> {
-        (bytes.baseAddress! + offset).assumingMemoryBound(to: Float16.self)
+    func half(_ offset: Int) -> HalfValues {
+        HalfValues(bits: (bytes.baseAddress! + offset).assumingMemoryBound(to: UInt16.self))
     }
 
     func linear(_ w: LinearWeight, _ x: UnsafePointer<Float>, _ y: Vector, _ count: Int) {
