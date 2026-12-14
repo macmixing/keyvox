@@ -2,14 +2,12 @@ import Foundation
 import KeyVoxCore
 
 struct WordSpanTokenizer {
-    let source: NSString
     let words: [DictationWordSpan]
     let locks: [NSRange]
 
-    init(_ input: DictationTextTaggerInput, resolver: SoundAlikeCandidateResolver) {
-        source = input.text as NSString
+    init(_ input: DictationTextTaggerInput, apostrophes: EdgeApostrophes) {
         locks = input.lockedRanges
-        words = DictationWordSpan.tokenize(input.text, includesApostrophe: resolver.apostrophes.contains)
+        words = DictationWordSpan.tokenize(input.text, includesApostrophe: apostrophes.spellings.contains)
     }
 
     func unlocked(_ range: NSRange) -> Bool {
@@ -19,9 +17,5 @@ struct WordSpanTokenizer {
     func eligible(_ index: Int) -> Bool {
         let word = words[index]
         return !word.followsEllipsis && unlocked(word.range)
-    }
-
-    func key(_ index: Int) -> String {
-        source.substring(with: words[index].range).replacingOccurrences(of: "’", with: "'")
     }
 }

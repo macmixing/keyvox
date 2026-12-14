@@ -26,7 +26,6 @@ struct ParityProbe {
         let text: String
         let ids: [Int]
         let logits, probabilities: [Float]
-        let matches: Int
     }
 
     private func compare(_ filename: String, words: Int) throws -> String {
@@ -34,7 +33,7 @@ struct ParityProbe {
         let fixture = try JSONDecoder().decode(Reference.self, from: Data(
             contentsOf: directory.appendingPathComponent(filename)))
         let input = DictationTextTaggerInput(text: fixture.text, localeContext: .init(asrLanguageCode: "en"))
-        let spans = WordSpanTokenizer(input, resolver: model.resolver)
+        let spans = WordSpanTokenizer(input, apostrophes: model.apostrophes)
         try require(spans.words.count == words)
         if words > model.weights.stride || words == 1 {
             try require(fixture.ids.count > model.weights.context)
@@ -42,9 +41,6 @@ struct ParityProbe {
             try require(fixture.ids.count == 60)
         }
         try require(model.tokenizer.encode(input.text, words: spans.words.map(\.range)).ids == fixture.ids)
-        var matches = 0
-        model.resolver.matches(spans) { _, _, _ in matches += 1 }
-        try require(matches == fixture.matches)
         var logits = [Float](), probabilities = [Float]()
         _ = model.infer(input) { row, distribution in
             logits += row

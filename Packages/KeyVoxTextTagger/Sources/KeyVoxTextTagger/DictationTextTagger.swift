@@ -5,7 +5,7 @@ import KeyVoxCore
 public final class DictationTextTagger: DictationTextTagging, @unchecked Sendable {
     let weights: TensorWeightFile
     let tokenizer: SentencePieceTokenizer
-    let resolver: SoundAlikeCandidateResolver
+    let apostrophes: EdgeApostrophes
     private let encoder: TransformerEncoder
     private let config: TextTaggerConfiguration
     let lock = NSLock()
@@ -29,9 +29,9 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
         let settings = try TextTaggerConfiguration.read(directory)
         config = settings
         let language = TextTaggerLanguage.english.rawValue
-        let table = directory.appendingPathComponent("sound-alike-groups-\(language).kvs")
-        resolver = try SoundAlikeCandidateResolver(data: TextTaggerConfiguration.mapped(
-            table, digest: settings.soundAlikeSha256[language]))
+        let edges = directory.appendingPathComponent("apostrophes-\(language).txt")
+        apostrophes = EdgeApostrophes(data: try TextTaggerConfiguration.mapped(
+            edges, digest: settings.apostrophesSha256[language]))
         let pieces = directory.appendingPathComponent("tokenizer.bin")
         tokenizer = try SentencePieceTokenizer(table: TextTaggerConfiguration.mapped(
             pieces, digest: settings.tokenizerSha256))
@@ -41,7 +41,7 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
     }
 
     public func includesApostrophe(_ key: String) -> Bool {
-        resolver.apostrophes.contains(key)
+        apostrophes.spellings.contains(key)
     }
 
     public func tag(_ input: DictationTextTaggerInput) -> [DictationTextTagEdit] {
@@ -53,51 +53,33 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
               let limits = config.thresholds[language.rawValue] else { return [] }
         lock.lock()
         defer { lock.unlock() }
-        let spans = WordSpanTokenizer(input, resolver: resolver)
+        let spans = WordSpanTokenizer(input, apostrophes: apostrophes)
         guard !spans.words.isEmpty else { return [] }
         let tokens = tokenizer.encode(input.text, words: spans.words.map(\.range))
         guard !tokens.ranges.contains(where: \.isEmpty) else { return [] }
         return weights.data.withUnsafeBytes { raw in
             let math = EncoderMath(weights: weights, bytes: raw)
             var edits = [DictationTextTagEdit]()
-            var casing = [(Int, DictationTextTagEdit)]()
-            var proposals = [SoundAlikeHead.Proposal]()
+            var casing = [DictationTextTagEdit]()
             var activeWindow: Int?
             let count = spans.words.count
             for first in stride(from: 0, to: count, by: weights.stride) {
                 let starts = first..<min(first + weights.stride, count)
-                let search = CandidateSearch(resolver: resolver, input: spans, starts: starts)
-                // Score each start once. Include enough following words for the
-                // longest candidate and resolve overlaps globally after all batches.
-                let end = min(count, starts.upperBound + resolver.index.maxWords - 1)
-                let pooled = encoder.pool(tokens.ids, tokens.ranges[first..<end], math, activeWindow: &activeWindow)
+                let pooled = encoder.pool(tokens.ids, tokens.ranges[starts], math, activeWindow: &activeWindow)
                 let scores = HeadScores(math: math, pooled: pooled, firstWord: first, observe: observe)
                 for i in starts {
                     let word = spans.words[i]
                     if let gap = word.boundary, spans.unlocked(gap) {
-                        let row = scores.probabilities(scores.project(weights.boundary, i..<(i+1)))
+                        let row = scores.probabilities(scores.project(weights.boundary, i))
                         if let edit = BoundaryHead.edit(row, word: i, thresholds: limits) { edits.append(edit) }
                     }
                     if spans.eligible(i) {
-                        let row = scores.probabilities(scores.project(weights.casing, i..<(i+1)))
-                        if let edit = CasingHead.edit(row, word: i, threshold: limits.casing) { casing.append((i, edit)) }
-                    }
-                }
-                let sound = SoundAlikeHead(scores: scores, tokenizer: tokenizer)
-                search.visit { range, heard, candidates in
-                    if let item = sound.proposal(range, heard: heard, choices: candidates, threshold: limits.soundAlike) {
-                        proposals.append(item)
+                        let row = scores.probabilities(scores.project(weights.casing, i))
+                        if let edit = CasingHead.edit(row, word: i, threshold: limits.casing) { casing.append(edit) }
                     }
                 }
             }
-            let winners = SoundAlikeHead.resolve(proposals)
-            var replaced = IndexSet()
-            for item in winners {
-                replaced.insert(integersIn: item.range)
-                edits.append(.replaceSpan(wordRange: item.range, replacement: item.replacement))
-            }
-            for (index, edit) in casing where !replaced.contains(index) { edits.append(edit) }
-            return edits
+            return edits + casing
         }
     }
 }

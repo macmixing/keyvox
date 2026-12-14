@@ -70,7 +70,7 @@ enum TaggerBenchmark {
         let extended = DictationTextTaggerInput(
             text: Array(repeating: sample.text, count: 120).joined(separator: " "), localeContext: locale)
         let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])
-        let mapped = try files.filter { ["kvdt", "kvs", "bin"].contains($0.pathExtension) && $0.lastPathComponent != "gemm.bin" }
+        let mapped = try files.filter { ["kvdt", "bin", "txt"].contains($0.pathExtension) && $0.lastPathComponent != "gemm.bin" }
             .reduce(0) { try $0 + $1.resourceValues(forKeys: [.fileSizeKey]).fileSize! }
         let peak = try Peak()
         guard let model = DictationTextTagger.load(directory: directory) as? DictationTextTagger else {

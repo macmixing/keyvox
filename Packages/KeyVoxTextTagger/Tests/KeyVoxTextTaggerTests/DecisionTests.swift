@@ -3,20 +3,8 @@ import KeyVoxCore
 @testable import KeyVoxTextTagger
 
 final class DecisionTests: XCTestCase {
-    func testOverlappingTiesDoNotDiscardIndependentProposals() {
-        let proposals: [SoundAlikeHead.Proposal] = [
-            .init(range: 2..<5, replacement: "A", confidence: 0.8),
-            .init(range: 4..<7, replacement: "B", confidence: 0.8),
-            .init(range: 0..<2, replacement: "C", confidence: 0.8),
-            .init(range: 1..<4, replacement: "D", confidence: 0.7)
-        ]
-        XCTAssertEqual(SoundAlikeHead.resolve(proposals).map(\.range), [0..<2])
-        XCTAssertEqual(SoundAlikeHead.resolve(proposals.reversed()).map(\.range), [0..<2])
-    }
-
     func testStrictThresholdsAndOriginalWinsTies() {
-        let limits = TextTaggerConfiguration.Thresholds(boundaryRemove: 0.5, boundaryComma: 0.4,
-                                                         casing: 0.5, soundAlike: 0.5)
+        let limits = TextTaggerConfiguration.Thresholds(boundaryRemove: 0.5, boundaryComma: 0.4, casing: 0.5)
         XCTAssertNil(BoundaryHead.edit([0.2, 0.5, 0.3], word: 2, thresholds: limits))
         XCTAssertEqual(BoundaryHead.edit([0.2, 0.3, 0.5], word: 2, thresholds: limits),
                        .replaceBoundary(wordIndex: 2, replacement: .comma))

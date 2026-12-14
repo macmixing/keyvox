@@ -3,12 +3,12 @@ import CTextTaggerMath
 
 struct TextTaggerConfiguration: Decodable {
     struct Thresholds: Decodable {
-        let boundaryRemove, boundaryComma, casing, soundAlike: Float
+        let boundaryRemove, boundaryComma, casing: Float
     }
 
     let schema: Int
     let weightsSha256, tokenizerSha256: String
-    let soundAlikeSha256: [String: String]
+    let apostrophesSha256: [String: String]
     let thresholds: [String: Thresholds]
 
     static func read(_ directory: URL) throws -> Self {
@@ -16,8 +16,8 @@ struct TextTaggerConfiguration: Decodable {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let url = directory.appendingPathComponent("tagger_config.json")
         let config = try decoder.decode(Self.self, from: Data(contentsOf: url))
-        guard config.schema == 3, let values = config.thresholds[TextTaggerLanguage.english.rawValue],
-              [values.boundaryRemove, values.boundaryComma, values.casing, values.soundAlike]
+        guard config.schema == 4, let values = config.thresholds[TextTaggerLanguage.english.rawValue],
+              [values.boundaryRemove, values.boundaryComma, values.casing]
                 .allSatisfy({ (0...1).contains($0) }) else { throw CocoaError(.fileReadCorruptFile) }
         return config
     }

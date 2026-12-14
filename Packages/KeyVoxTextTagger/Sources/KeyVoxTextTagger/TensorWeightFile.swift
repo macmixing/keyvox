@@ -19,8 +19,8 @@ struct EncoderBlock {
 final class TensorWeightFile {
     let data: Data
     let embedding, width, inner, heads, context, stride, profileSize: Int
-    let tokens, norm, profile, margin: Int
-    let projection, boundary, casing, sound: LinearWeight
+    let tokens, norm, profile: Int
+    let projection, boundary, casing: LinearWeight
     let layers: [EncoderBlock]
     let scratch: UnsafeMutablePointer<Float>
 
@@ -28,7 +28,7 @@ final class TensorWeightFile {
 
     init(data: Data) throws {
         let invalid = CocoaError(.fileReadCorruptFile)
-        guard data.count >= 40, data.prefix(4).elementsEqual("KVD1".utf8) else { throw invalid }
+        guard data.count >= 40, data.prefix(4).elementsEqual("KVD2".utf8) else { throw invalid }
         self.data = data
         let shape = data.withUnsafeBytes { raw in (1...9).map { raw.uint32(4 * $0) } }
         let (e, d, f, count, h, n, step, p) = (shape[1], shape[2], shape[3], shape[4],
@@ -58,10 +58,8 @@ final class TensorWeightFile {
         profile = half(p)
         boundary = linear(3, d+p)
         casing = linear(4, d+p)
-        sound = linear(e, d+p)
-        margin = half(1)
         guard cursor == data.count else { throw invalid }
-        matrices = [projection] + layers.flatMap { $0.matrices } + [boundary, casing, sound]
+        matrices = [projection] + layers.flatMap { $0.matrices } + [boundary, casing]
         scratch = .allocate(capacity: Int(KV_TILE_FLOATS))
     }
 

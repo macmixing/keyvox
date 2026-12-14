@@ -15,14 +15,12 @@ struct HeadScores {
     let firstWord: Int
     let observe: (([Float], [Float]) -> Void)?
 
-    func project(_ layer: LinearWeight, _ words: Range<Int>) -> [Float] {
+    func project(_ layer: LinearWeight, _ word: Int) -> [Float] {
         let d = math.weights.width
         let profile = math.half(math.weights.profile)
         var features = [Float](repeating: 0, count: layer.columns)
-        for word in words {
-            let offset = (word-firstWord)*d
-            for j in 0..<d { features[j] = features[j]*0.5 + pooled[offset+j] }
-        }
+        let offset = (word-firstWord)*d
+        for j in 0..<d { features[j] = pooled[offset+j] }
         for j in 0..<math.weights.profileSize { features[d+j] = Float(profile[j]) }
         var output = [Float](repeating: 0, count: layer.rows)
         math.linear(layer, features, &output, 1)
