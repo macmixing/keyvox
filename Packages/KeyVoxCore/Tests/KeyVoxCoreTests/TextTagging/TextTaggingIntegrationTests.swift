@@ -173,6 +173,37 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(mismatched.paragraphsText, paragraphs + " later")
     }
 
+    func testTaggerLearnsTheEngineAndOnlyTheSentenceBreaksWhereChunksWereJoined() async {
+        let inline = "send it now. Then call me. Bye"
+        let paragraphs = "send it now.\n\nThen call me. Bye"
+        let then = Self.words(inline).firstIndex(of: "Then")!
+        let tagger = ScriptedTagger { _ in [] }
+
+        _ = await runPipeline(
+            provider: StubProvider(inline: inline, paragraphs: paragraphs, paragraphsSelected: true, engine: .parakeet),
+            tagger: tagger
+        )
+
+        XCTAssertEqual(tagger.inputs.count, 1)
+        XCTAssertEqual(tagger.inputs.first?.engine, .parakeet)
+        XCTAssertEqual(tagger.inputs.first?.chunkJoinWordIndices, IndexSet(integer: then))
+    }
+
+    func testJoinedSentenceLowercasesItsFirstWordUnlessItIsAName() async {
+        for (raw, word, isName) in [("we went home. Then we slept", "Then", false), ("I met. Sarah yesterday", "Sarah", true)] {
+            let index = Self.words(raw).firstIndex(of: word)!
+            let tagger = ScriptedTagger { _ in [.replaceBoundary(wordIndex: index, replacement: .space)] }
+            let gap = (raw as NSString).range(of: ". " + word)
+
+            let tagged = await processor(tagger).tagTextsAsync(
+                inlineText: raw, paragraphsText: raw, dictionaryEntries: [], localeContext: english
+            )
+
+            let joined = (raw as NSString).replacingCharacters(in: gap, with: " " + (isName ? word : word.lowercased()))
+            XCTAssertEqual(tagged.inlineText, joined, raw)
+        }
+    }
+
     func testCapsLockStillUppercasesTaggedOutputLast() async {
         let raw = "Please Send The report"
         let send = Self.words(raw).firstIndex(of: "Send")!
@@ -266,12 +297,14 @@ private final class StubProvider: DictationTranscriptionProviding {
     let inline: String
     let paragraphs: String
     let paragraphsSelected: Bool
+    let engine: DictationTranscriptionEngine?
     let lastResultWasLikelyNoSpeech = false
 
-    init(inline: String, paragraphs: String, paragraphsSelected: Bool) {
+    init(inline: String, paragraphs: String, paragraphsSelected: Bool, engine: DictationTranscriptionEngine? = nil) {
         self.inline = inline
         self.paragraphs = paragraphs
         self.paragraphsSelected = paragraphsSelected
+        self.engine = engine
     }
 
     func transcribe(
@@ -284,7 +317,8 @@ private final class StubProvider: DictationTranscriptionProviding {
             text: enableAutoParagraphs ? paragraphs : inline,
             languageCode: "en",
             paragraphsText: paragraphs,
-            inlineText: inline
+            inlineText: inline,
+            engine: engine
         ))
     }
 }

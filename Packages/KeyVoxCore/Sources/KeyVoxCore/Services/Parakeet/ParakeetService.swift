@@ -125,7 +125,8 @@ public final class ParakeetService: StatePublishing, DictationProvider {
             text: finalText,
             languageCode: detectedLanguageCode,
             paragraphsText: paragraphsText,
-            inlineText: inlineText
+            inlineText: inlineText,
+            engine: .parakeet
         ))
     }
 

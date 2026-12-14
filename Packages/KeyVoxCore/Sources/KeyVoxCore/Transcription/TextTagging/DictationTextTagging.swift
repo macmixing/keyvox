@@ -41,11 +41,24 @@ public struct DictationTextTaggerInput: Sendable, Equatable {
     public let localeContext: DictationLocaleContext
     /// UTF-16 ranges in this exact text. Protected text remains available as context.
     public let lockedRanges: [NSRange]
+    /// The engine that produced the text. Without it no sentence break is joined.
+    public let engine: DictationTranscriptionEngine?
+    /// Indices of the words that start a separately transcribed chunk after a sentence mark.
+    /// Only the break before one of these words may be joined.
+    public let chunkJoinWordIndices: IndexSet
 
-    public init(text: String, localeContext: DictationLocaleContext, lockedRanges: [NSRange] = []) {
+    public init(
+        text: String,
+        localeContext: DictationLocaleContext,
+        lockedRanges: [NSRange] = [],
+        engine: DictationTranscriptionEngine? = nil,
+        chunkJoinWordIndices: IndexSet = []
+    ) {
         self.text = text
         self.localeContext = localeContext
         self.lockedRanges = lockedRanges
+        self.engine = engine
+        self.chunkJoinWordIndices = chunkJoinWordIndices
     }
 }
 

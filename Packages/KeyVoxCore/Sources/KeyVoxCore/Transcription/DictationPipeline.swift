@@ -40,17 +40,20 @@ public struct TranscriptionProviderResult: Sendable {
     public let languageCode: String?
     public let paragraphsText: String?
     public let inlineText: String?
+    public let engine: DictationTranscriptionEngine?
 
     public init(
         text: String,
         languageCode: String?,
         paragraphsText: String?,
-        inlineText: String?
+        inlineText: String?,
+        engine: DictationTranscriptionEngine? = nil
     ) {
         self.text = text
         self.languageCode = languageCode
         self.paragraphsText = paragraphsText
         self.inlineText = inlineText
+        self.engine = engine
     }
 }
 
@@ -295,6 +298,7 @@ public final class DictationPipeline {
             let paragraphRawText = result?.paragraphsText ?? rawText
             let inlineRawText = result?.inlineText ?? rawText
             let languageCode = result?.languageCode
+            let engine = result?.engine
             let wasLikelyNoSpeech = rawText.isEmpty && self.transcriptionProvider.lastResultWasLikelyNoSpeech
             #if DEBUG
             self.logPipelineStage("rawText", rawText)
@@ -338,7 +342,8 @@ public final class DictationPipeline {
                     inlineText: inlineRawText,
                     paragraphsText: paragraphRawText,
                     dictionaryEntries: dictionaryEntries,
-                    localeContext: hostLocaleContext.withASRLanguageCode(languageCode)
+                    localeContext: hostLocaleContext.withASRLanguageCode(languageCode),
+                    engine: engine
                 )
                 let taggedRawText = rawText == paragraphRawText
                     ? tagged.paragraphsText

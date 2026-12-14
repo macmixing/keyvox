@@ -108,7 +108,13 @@ The pipeline does not know about windows, controls, or clipboard behavior. Those
 
 ### `DictationTextTagging`
 
-Taggers receive the original text, locale context, and protected UTF-16 ranges.
+Taggers receive the original text, locale context, and protected UTF-16 ranges, plus the
+transcription engine and the indices of words whose sentence break sits where the engine's
+chunks were joined. `TranscriptionProviderResult.engine` names the engine, and
+`DictationChunkJoins` finds the joins in the paragraphs rendering, where a blank line marks them.
+When a tagger joins two sentences, `DictationJoinedWordCasing` lowercases the next word if it is an
+ordinary dictionary word whose only capital marked the removed sentence start; names keep theirs.
+`ContinuationCapital` owns that check for this step and for Whisper's chunk assembly.
 `DictationWordSpan` gives the tagger and applier the same zero-based word indices.
 Both callers supply the same lexicon lookup for leading and trailing apostrophes.
 Boundary edits target the gap before a word. Casing edits target one word.
@@ -128,7 +134,8 @@ mark followed by a letter or digit, file extensions, or stylized casing.
 `DictationPipeline` tags the inline text once per utterance through `tagTextsAsync`, applies
 the edits to both renderings, then processes the output and every deterministic variant with
 `skipTextTagging`. The host's `localeContextProvider` supplies the configured language and
-region; the ASR language replaces the host value for each utterance.
+region; the ASR language replaces the host value for each utterance. `textTagProposalAsync`
+returns the inputs and edits of that same step without applying them, for offline replay.
 
 ### `TranscriptionPostProcessor`
 
