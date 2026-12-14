@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS("13.3")],
     dependencies: [
         .package(path: "../../Packages/KeyVoxCore"),
+        .package(path: "../../Packages/KeyVoxTextTagger"),
         .package(path: "../../Packages/KeyVoxLinguistics"),
     ],
     targets: [
@@ -15,6 +16,10 @@ let package = Package(
                 .product(name: "KeyVoxCore", package: "KeyVoxCore"),
                 .product(name: "KeyVoxLinguistics", package: "KeyVoxLinguistics"),
             ]
+        ),
+        .executableTarget(
+            name: "TaggerReplay",
+            dependencies: ["KeyVoxCore", "KeyVoxTextTagger", "KeyVoxLinguistics"]
         ),
         .testTarget(name: "KeyVoxEvalRunnerTests", dependencies: ["KeyVoxEvalRunner"])
     ]

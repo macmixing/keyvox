@@ -1,10 +1,10 @@
-# English dictation baseline, sound-alike candidates, training data and runtime
+# English dictation baseline, sound-alike candidates, training data, runtime and English model
 
 Phase 1 measures both shipping Mac providers on 1,286 English dev recordings. The 215 test recordings have audio-checked references and provider captures for reference verification only. No test errors or scores enter this baseline.
 
 ## Sources and rights
 
-[Source pins](../../datasets/text-tagger/sources.json) identify immutable revisions and SHA-256 digests. The [candidate manifest](../../datasets/text-tagger/clips.csv) identifies the source member, local split, selection, draw rank, panel batch, speaker key, YODAS2 interval in seconds and SHA-256 of each panel WAV. IDs refer to recordings, not transcript text. No audio, references, panel votes, model weights or individual provider outputs ship with this repository.
+[Source pins](../../datasets/text-tagger/sources.json) identify immutable revisions and SHA-256 digests. The [candidate manifest](../../datasets/text-tagger/clips.csv) identifies the source member, local split, selection, draw rank, panel batch, speaker key, YODAS2 interval in seconds and SHA-256 of each panel WAV. IDs refer to recordings, not transcript text. No audio, references, panel votes, teacher weights or individual provider outputs ship with this repository.
 
 - [ESPnet YODAS2](https://huggingface.co/datasets/espnet/yodas2/blob/1b8ee741784192802c676d3a168eb5f6bbda5059/README.md), Li et al. The card distinguishes [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) original recordings from the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) dataset. English `en000` audio only. Trimmed to continuous passages, without captions. For the original panel, spoken introductions identify the presenter of the SVG annotation demo (Loredana), the hosts of Heal Talk Tuesdays and Organic Health Revelations, John of Marketing by John, and Parker of Animoplex. The keys group appearances by speaker and video, including intervals whose introduction falls outside the excerpt.
 - [VoxPopuli](https://huggingface.co/datasets/facebook/voxpopuli/blob/42f01879c780b4a2e90ec0b4f616c2ece526e4f1/README.md), Wang et al. [Dataset files](https://github.com/facebookresearch/voxpopuli#license) are CC0 1.0. No upstream code or pretrained models used. © European Union – Source: European Parliament. The [Legal Notice](https://www.europarl.europa.eu/legal-notice/en) permits commercial reuse with attribution and requires a source link for excerpts. Use the [English validation and training shards](https://huggingface.co/datasets/facebook/voxpopuli/tree/42f01879c780b4a2e90ec0b4f616c2ece526e4f1/en) pinned in the manifest. The manifest retains the plenary session, date, speech time and speaker ID. Use the complete supplied segments.
@@ -150,7 +150,7 @@ For the length pairs below, each percentage uses the corresponding direction as 
 
 ## English sound-alike candidates
 
-The [build](../../../Tools/Pronunciation/TextTagger/README.md) has a separate [source lock](../../../Tools/Pronunciation/TextTagger/sources.lock.json) and [licenses](../../../Tools/Pronunciation/TextTagger/LICENSES.md). It leaves the keyboard and package resources unchanged. The [table](../../../Tools/Models/text-tagger/sound-alike-groups-en.tsv) and [configuration](../../../Tools/Models/text-tagger/tagger_config.json) are standalone assets. The configuration pins the SHA-256 of the UTF-8 TSV including its final newline. Schema 2 stores every distinct cased sequence once, with spaces between words. Sort UTF-8 keys by ASCII lowercase bytes, breaking ties by original bytes. A TSV record holds the first key of a block of up to 16,384 sequences and its Base85-encoded XZ payload. Each payload contains the little-endian two-byte block count, one alternative count per sequence, the remaining keys and the ranked target IDs. Each remaining key has a one-byte shared prefix length and a zero-terminated UTF-8 byte suffix. Target IDs are zero-based three-byte little-endian indices across the entire file. Zero alternatives mark target-only sequences. The unchanged sequence is implicit.
+The [build](../../../Tools/Pronunciation/TextTagger/README.md) has a separate [source lock](../../../Tools/Pronunciation/TextTagger/sources.lock.json) and [licenses](../../../Tools/Pronunciation/TextTagger/LICENSES.md). It leaves the keyboard and package resources unchanged. The [table](../../datasets/text-tagger/sound-alike-groups-en.tsv) and [configuration](../../datasets/text-tagger/tagger_config.json) are build inputs. The configuration pins the SHA-256 of the UTF-8 TSV including its final newline. Schema 2 stores every distinct cased sequence once, with spaces between words. Sort UTF-8 keys by ASCII lowercase bytes, breaking ties by original bytes. A TSV record holds the first key of a block of up to 16,384 sequences and its Base85-encoded XZ payload. Each payload contains the little-endian two-byte block count, one alternative count per sequence, the remaining keys and the ranked target IDs. Each remaining key has a one-byte shared prefix length and a zero-terminated UTF-8 byte suffix. Target IDs are zero-based three-byte little-endian indices across the entire file. Zero alternatives mark target-only sequences. The unchanged sequence is implicit.
 
 ### Counts and exclusion
 
@@ -226,51 +226,71 @@ Train case-preserving SentencePiece Unigram on all 76,698,820 clean words. Prese
 
 ### Calibration and replay
 
-The [configuration](../../datasets/text-tagger/corruption.json) pools both providers. All 1,439 expanded errors occur in the complete dev file. The [shard manifest](../../datasets/text-tagger/shards.json) covers each of the 2,576,507 source windows once and separately lists 5,400 additional variants. The 111 gzip JSONL shards contain 2,581,907 examples with 77,364,845 original and 77,455,715 heard words. The base corpus contributes 76,698,820 original words.
+Use the full Phase 2 pool for the tokenizer, table and corpus statistics. The [selection](../../datasets/text-tagger/selection.json) resegments long windows within each document at sentence boundaries toward 29 words, keeps context for the longest substitution shapes, and samples by dev length band. Recheck references, deduplicate and cap book text at 15% of words. The [shard manifest](../../datasets/text-tagger/shards.json) covers all 2,397,865 selected windows (63,323,919 original words) plus 5,060 variants. Its 101 gzip JSONL shards contain 2,402,925 examples with 63,557,692 original and 63,642,782 heard words.
 
-Repeat the joint edit counts of the 538 affected random provider recordings 359 times in each of ten shuffled partitions. This preserves the relative mix and co-occurrence of fixes, including paired boundary and casing changes. Leave 650,487 examples clean (25.19%). At random dev density even one edit per affected window would leave more than a quarter clean. Training therefore has a higher error density. Rates below use original words, with 44,028 dev words across both providers.
+The [configuration](../../datasets/text-tagger/corruption.json) pools both providers. All 1,439 expanded errors occur in complete dev. Align processed labels back to raw engine words before allocating edits. Of 142 removals, 75 already have lowercase continuations in raw output, including 72 on paragraph seams. Another 18 of 181 comma repairs already have lowercase continuations. Preserve those forms when inserting the split. Exclude 31 random and 63 targeted casing corrections already satisfied in raw text. Keep genuine capitals, label induced capitals for lowercasing, mask ellipsis continuations and numeric words, and record paragraph seams outside the inline encoder input.
 
-| Fix | Random errors | Training errors | Share in both | Dev / 1,000 | Training / 1,000 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Boundary | 120 | 430,800 | 11.30% | 2.726 | 5.568 |
-| Casing | 490 | 1,759,100 | 46.14% | 11.129 | 22.738 |
-| Sound-alike | 452 | 1,622,680 | 42.56% | 10.266 | 20.974 |
+The exported model used the shards generated at `f5797043`. That allocation repeated 535 affected raw random provider recordings 336 times in each of ten partitions, then shuffled targeted split subtypes across casing requirements and repeated one supplemental allocation across partitions. Together these reduced casing labels from 1,542,240 to 1,508,426. Windows with one split, two casing errors and no substitution fell from 23,520 to 14,641. The counts below describe those actual shards, including 605,325 clean examples (25.19%).
 
-For 4 → 1 and 4 → 2, observed only in random dev, reserve their measured shares of 1/452 each. Allocate the remaining 1,615,500 substitutions by largest remainder within each partition from the 598 targeted observations. Use targeted shares for split and casing subtypes. Weight unpunctuated pauses by context on both sides in the clause. Convert a comma to a period. Preserve genuine capitals after a split and label induced capitals for lowercasing. Keep correct sentence starts and mixed-case spellings. Mask ellipsis continuations and numeric words. Feed the encoder inline text and record paragraph seams separately by word index.
+New builds allocate targeted split subtypes separately for induced capitals, genuine capitals and already lowercase continuations. Combine the exact supplemental requests reserved by each partition. Before publishing, compare every emitted joint count with the repeated raw random templates. A separate rebuild matched all 51 combinations, including 1,542,240 casing labels and 23,520 windows with one split, two casing errors and no substitution. All 2,402,925 examples passed both replays and the overlap checks. The measured weights and their input manifest remain unchanged.
 
-Index eligible edits before assigning combinations. Weight heard forms by corpus frequency and require the full cased target in the decoded row. The 5 → 2 and 6 → 3 quotas exceed the 67 and two available source windows respectively. Reserve 2,700 examples for each using two separate casing edits per variant. The 5,400 distinct variants draw from 60 and two originals respectively. Exclude book windows from these additional draws to preserve the 15% cap.
+Training has a higher error density than random dev. Dev rates use the original processed labels over 44,028 reference words. Training rates use original clean words.
 
-| Shape | Targeted dev | Training |
+| Fix | Random errors | Training errors | Dev / 1,000 | Training / 1,000 |
+| --- | ---: | ---: | ---: | ---: |
+| Boundary | 120 | 403,200 | 2.726 | 6.344 |
+| Casing | 490 | 1,508,426 | 11.129 | 23.733 |
+| Sound-alike | 452 | 1,518,720 | 10.266 | 23.895 |
+
+Reserve the random-only pairs 4 → 1 and 4 → 2 at 1/452 each. Allocate the rest by largest remainder from 598 targeted substitutions. Require the complete cased target in the table. Additional variants for 5 → 2 and 6 → 3 use 72 and two non-book originals respectively, drawing the largest available independent lowercase budgets first for the scarcest pairs. Keep clean examples when resolving duplicate inputs. Redraw the conflicting edit or relocate its whole combination to a clean window.
+
+| Shape | Targeted dev (processed) | Training |
 | --- | ---: | ---: |
-| Remove / comma | 99 / 104 | 210,090 / 220,710 |
-| Seam / in chunk | 118 / 85 | 250,410 / 180,390 |
-| Lowercase / capitalized / all caps | 309 / 179 / 1 | 1,111,580 / 643,920 / 3,600 |
-| 1 → 1 | 283 | 764,530 |
-| 1 → 2 | 100 | 270,150 |
-| 1 → 3 | 4 | 10,810 |
-| 2 → 1 | 114 | 307,970 |
-| 2 → 2 | 55 | 148,580 |
-| 2 → 3 | 10 | 27,020 |
-| 2 → 4 | 1 | 2,700 |
-| 3 → 1 | 6 | 16,210 |
-| 3 → 2 | 14 | 37,820 |
-| 3 → 3 | 6 | 16,210 |
-| 4 → 1 | 0 | 3,590 |
-| 4 → 2 | 0 | 3,590 |
-| 4 → 3 | 1 | 2,700 |
-| 4 → 4 | 2 | 5,400 |
-| 5 → 2 | 1 | 2,700 |
-| 6 → 3 | 1 | 2,700 |
+| Remove / comma | 99 / 104 | 196,630 / 206,570 |
+| Seam / in chunk | 118 / 85 | 234,380 / 168,820 |
+| Lowercase / capitalized / all caps | 309 / 179 / 1 | 787,456 / 716,960 / 4,010 |
+| 1 → 1 | 283 | 715,550 |
+| 1 → 2 | 100 | 252,840 |
+| 1 → 3 | 4 | 10,110 |
+| 2 → 1 | 114 | 288,240 |
+| 2 → 2 | 55 | 139,060 |
+| 2 → 3 | 10 | 25,280 |
+| 2 → 4 | 1 | 2,530 |
+| 3 → 1 | 6 | 15,170 |
+| 3 → 2 | 14 | 35,400 |
+| 3 → 3 | 6 | 15,170 |
+| 4 → 1 | 0 | 3,360 |
+| 4 → 2 | 0 | 3,360 |
+| 4 → 3 | 1 | 2,530 |
+| 4 → 4 | 2 | 5,060 |
+| 5 → 2 | 1 | 2,530 |
+| 6 → 3 | 1 | 2,530 |
 
-Resolve duplicate inline inputs across shards before measuring the labels. Keep clean examples and redraw conflicting edits, moving the full edit combination to an unused clean window if necessary.
+The [audit](../../datasets/text-tagger/calibration.json) reconstructs all 2,402,925 originals byte for byte from both inline and paragraph inputs. There are 102,112 windows with at least two later edits after a word-count change and 78,914,449 unchanged candidate spans. All inline inputs are distinct. Original and corrupted text passed the reference checks with zero complete matches or shared 8-grams.
 
-The [measured labels](../../datasets/text-tagger/calibration.json) reproduce all 2,581,907 originals byte for byte from both inline and paragraph inputs. There are 114,909 windows with at least two later edits after a word-count change and 97,420,743 unchanged candidate spans. All 16 pairs fall within 0.00031 percentage points of their calibrated shares. All inline inputs are distinct. Both original and corrupted text passed the reference checks with zero complete matches or shared 8-grams.
+### Synthetic and recorded contexts
+
+Compare every 50th row per base shard (51,537 before and 47,960 after) with the 2,572 raw dev transcripts. Short windows under ten words fell from 53% to 1% (dev 1%). Windows with digits rose from 8% to 11% (13%), with commas from 31% to 69% (66%). Apostrophes fell from 34% to 26% (24%) and windows with at least half their words three letters or shorter from 33% to 17% (15%). Windows with at least three internal capitals remain less common at 28% versus 40%.
+
+Exclude the 94 already correct raw forms from this casing profile. The original teacher’s misses are labeled errors without a correct winning action. Conflicts count its winning edits to a word, span or separator already aligned to the reference. Exclude other unverified proposals from this diagnostic. Each cell counts occurrences / opportunities, pooled across providers. The pause proxy uses only comma frequencies before and after adjacent words in clean text. No acoustic timing is available to the model.
+
+| Context | Original synthetic | New synthetic | Dev errors | Teacher misses | Teacher conflicts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Removal, at least six preceding unpunctuated words | 1,017 / 4,064 | 2,131 / 3,874 | 102 / 142 | 67 / 95 | 7 / 12 |
+| Removal, smoothed comma tendency ≥ 0.1 | 1,099 / 4,064 | 2,478 / 3,874 | 98 / 142 | 71 / 95 | 8 / 12 |
+| Comma, at least six preceding unpunctuated words | 1,766 / 4,390 | 2,163 / 4,234 | 135 / 181 | 96 / 137 | 27 / 37 |
+| Lowercasing after terminal punctuation | 6,371 / 21,871 | 3,971 / 15,505 | 197 / 427 | 73 / 214 | 115 / 141 |
+| Capitalization, ≥ 98% uppercase initials inside sentences | 7,244 / 12,804 | 2,223 / 14,483 | 5 / 455 | 3 / 401 | 0 / 78 |
+| Table match, heard form ≥ 100,000 occurrences | 12,888 / 32,415 | 8,603 / 30,266 | 87 / 447 | 71 / 410 | 154 / 293 |
+| Table match, same initial ignoring case | 18,980 / 32,415 | 22,373 / 30,266 | 350 / 447 | 329 / 410 | 146 / 293 |
+
+The [weights](../../datasets/text-tagger/contexts.json) use smoothed aggregate feature ratios, temper their log sum by 0.7 and clamp it to ±5. No dev strings or individual confusion pairs enter the generator. The table diagnostic above ignores intervening punctuation. One match crosses punctuation, leaving 446 eligible errors out of 1,050. Of those, synthetic training covers 341 error occurrences with at least one matching positive example, up from 283. Whisper has 190 covered, 62 unseen and 370 ineligible errors. Parakeet has 151 covered, 43 unseen and 234 ineligible. All 604 ineligible errors remain in recall.
 
 ## English runtime
 
-The [reference exporter](../../../Tools/KeyVoxTextTaggerRuntime/README.md) generates untrained weights for [KeyVoxTextTagger](../../../Packages/KeyVoxTextTagger/README.md). The planned 128/384/1,024 shape needs 19,166,208 bytes before mapping the tokenizer or table. With a 20,000,000-byte total budget, maximize the smallest retained fraction of the three widths, favoring the wider trunk on ties. Embedding and intermediate widths are even and the six heads require a hidden width divisible by twelve. The selected shape uses 32,768 × 104 FP16 embeddings projected to width 324, six blocks with six 54-channel heads, RoPE, pre-RMSNorm and 840-channel SwiGLU. The 256-piece windows advance by 64 with a final window anchored at the end. Average each word's first and last pieces in the window with the widest context on both sides.
+The [reference exporter](../../../Tools/KeyVoxTextTaggerRuntime/README.md) exports trained or random weights for [KeyVoxTextTagger](../../../Packages/KeyVoxTextTagger/README.md). The planned 128/384/1,024 shape needs 19,166,208 bytes before mapping the tokenizer or table. With a 20,000,000-byte total budget, maximize the smallest retained fraction of the three widths, favoring the wider trunk on ties. Embedding and intermediate widths are even and the six heads require a hidden width divisible by twelve. The selected shape uses 32,768 × 104 FP16 embeddings projected to width 324, six blocks with six 54-channel heads, RoPE, pre-RMSNorm and 840-channel SwiGLU. The 256-piece windows advance by 64 with a final window anchored at the end. Average each word's first and last pieces in the window with the widest context on both sides.
 
-Append the eight-channel English profile before each head projection. For sound-alikes, fold contextual words in order, halving the previous state before each addition. Project to embedding width. Encode each candidate word independently with the same recurrence over its token embeddings, then fold words with a 0.75 multiplier. Divide the dot product by the square root of the embedding width. Add the learned margin only to the unchanged sequence. Verification uses 0.5 thresholds for all actions. Trained thresholds and host integration remain separate.
+Append the eight-channel English profile before each head projection. For sound-alikes, fold contextual words in order, halving the previous state before each addition. Project to embedding width. Encode each candidate word independently with the same recurrence over its token embeddings, then fold words with a 0.75 multiplier. Divide the dot product by the square root of the embedding width. Add the learned margin only to the unchanged sequence. Random-weight verification uses 0.5 thresholds for all actions. Host integration remains separate.
 
 Schema 3 pins the 14,353,548-byte W8A32 file, 477,294-byte tokenizer and 5,165,298-byte KVS2 index. The files map 19,996,140 bytes in total. Independent 96-key blocks replace the 11,057,375-byte KVS1 layout. Prefix sharing, exact case positions, relative IDs, repeated rank references and separate entropy-coded spelling and rank streams preserve all 630,660 heard keys and 2,170,036 alternatives. The exporter compares every decoded record against the TSV. The Swift decoder checks the corresponding logical digest in the parity suite.
 
@@ -292,6 +312,135 @@ Maximum absolute errors against CPU PyTorch 2.15.0 cover 46 projections (Acceler
 | Limit | 1e-5 | 1e-3 | 5e-4 |
 | Mac | 2.32e-6 | 1.67e-6 | 2.98e-7 |
 | Simulator | 2.32e-6 | 1.79e-6 | 6.56e-7 |
+
+## English trained model
+
+[Training and replay](../../../Tools/KeyVoxTextTaggerTraining/README.md) use the full [shard manifest](../../datasets/text-tagger/shards.json), SHA-256 `8ca98ba8db156b5fc198baeae1024508bcd1dad4673737e4d85e6ab90681b04c`. Every training pass includes all 2,402,925 rows and 63,642,782 heard words. No recordings, references or provider text supply gradient updates. The 215 test clips remain reserved.
+
+- [mmBERT-small](https://huggingface.co/jhu-clsp/mmBERT-small/tree/abc32620dd4f6ab06f5fbe905dc25f310618e09f) is MIT licensed. Check the [file pins](../../../Tools/KeyVoxTextTaggerTraining/examples.py) and [credits](../../../THIRD_PARTY_NOTICES.md#english-dictation-tagger-sound-alike-table-and-tokenizer). Cache FP16 states at the first and last teacher token of each word after the last attention residual. Fine-tune the last MLP, its normalization and final normalization, profile, candidate embeddings, margin and all three projections. Save word and span logits from the finished teacher.
+- The FP32 student has 10,900,945 parameters at the measured Phase 4 shape. Initialize the shared candidate/token table, profile and margin from the teacher. Optimize all tensors with 60% hard-label cross entropy and 40% temperature-scaled KL divergence at 1.5. Mask inactive labels, include every unchanged candidate span and weight positive boundary, casing and sound labels 1, 3 and 5. Sum the three independently normalized losses.
+- Use MLX on M2 Pro and M3 Ultra, seed 413, shuffled shards and batches of approximately 6,144 heard words grouped by length. AdamW uses a 3% warmup cap on cosine decay to one tenth of peak, weight decay 0.01 and global gradient clipping at 1. Teacher peak 0.001 (0.00005 for pretrained parameters), student peak 0.00015. Divide peaks by the pass number and retain optimizer state across passes. Adam coefficients are 0.9 and 0.98 for the teacher, 0.9 and 0.999 for the student.
+
+### Matched pilots and selection
+
+Compare the original data and the new selection at exactly 6,144,000 heard words and 1,000 updates on the same GPU. Use identical starting tensors (matching SHA-256), the same per-step schedule and seed. After 990 regular batches, split the remaining word budget across ten contiguous batches of whole examples in the next unused shard. Compute AP by summing precision times the increase in recall at each distinct score. Score each head independently before cross-head suppression and post-processing. Resolve overlapping sound proposals, skip unchanged casing and require a complete Phase 1 match at the aligned position. Missed candidates remain in the denominator. Average the six provider/fix series equally. Each provider has 1,286 dev utterances.
+
+| Pilot AP | Whisper original → new | Parakeet original → new | Mean original → new |
+| --- | ---: | ---: | ---: |
+| Boundary | 18.16 → 24.49% | 24.18 → 37.46% | 21.17 → 30.97% |
+| Casing | 9.76 → 9.16% | 30.26 → 27.60% | 20.01 → 18.38% |
+| Sound-alike | 0.39 → 0.65% | 0.06 → 0.08% | 0.22 → 0.37% |
+
+Mean AP rose from 13.80% to 16.57%. The paired 95% bootstrap interval for the change was +0.99 to +4.56 percentage points over 2,000 resamples of 1,286 clips, retaining both providers together. Capitalization hits rose from 41 to 80 out of 455, but lowercasing hits after terminal punctuation fell from 144 to 114 out of 285. These are direct head decisions. Some raw lowercase words become capitals only during post-processing.
+
+### Sound ranking
+
+[Validation](../../../Tools/KeyVoxTextTaggerTraining/validation.py) inserts one complete substitution in each of 2,500 unused clean windows from source document IDs absent from the new training selection. On interior spans, both heard-form word adjacencies occur in the clean selection for 1,143 / 2,010 synthetic and 236 / 400 real substitutions. Both intended adjacencies occur for 1,890 / 2,010 synthetic but only 253 / 400 real substitutions. Adjacent word counts measure local plausibility, not semantic fit.
+
+The heard form was at least as frequent as its target for 852 / 2,500 synthetic and 284 / 446 eligible real errors. Case-folded normalized edit distance was below 0.4 for 596 / 2,500 versus 243 / 446. The table’s first alternative matched 591 / 2,500 versus 172 / 446. The [sound loss](../../../Tools/KeyVoxTextTaggerTraining/sound_weights.py) reweights synthetic positives by iterative proportional fitting to marginal histograms of frequency ratio, edit distance, both frequency bands, initial case agreement, contraction presence and candidate rank. Smooth bins, clip factors to 1/12 through 12, then preserve total positive mass. Apply from teacher pass four and throughout distillation. A fourth pass from the same pass-three checkpoint with unchanged weights gave 1.73% Whisper and 0.59% Parakeet sound AP versus 2.01% and 0.81% with reweighting.
+
+The [head diagnostic](../../../Tools/KeyVoxTextTaggerTraining/sound_ranking.py) counts every candidate span independently before overlap resolution, with recall restricted to eligible errors. Cells compare teacher pass one → selected pass four. Keep margin fell from 3.098 to 2.785. Removing it would promote more targets but also changes the competing proposals. It remains learned.
+
+| Set | Eligible / spans | Intended ranks first among alternatives | Keep wins on error | Exact wins | Exact with no margin | Eligible AP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | 252 / 49,522 | 167 → 169 | 203 → 185 | 35 → 52 | 83 → 107 | 4.03 → 4.97% |
+| Parakeet | 194 / 49,644 | 138 → 138 | 170 → 160 | 19 → 26 | 61 → 77 | 1.05 → 1.68% |
+| Synthetic | 2,500 / 33,376 | 2,145 → 2,164 | 536 → 456 | 1,747 → 1,833 | 2,042 → 2,072 | 53.73 → 56.12% |
+
+### Checkpoint and quantization results
+
+Stop on the first full pass without an increase in mean dev AP. Teacher passes scored 17.983%, 18.332%, 18.489%, 18.864% and 18.812%. Distill pass four. Student passes scored 13.118%, 14.321%, 14.671% and 14.452%. Export pass three at the exact Phase 4 shape. The original-data teacher fell from 12.585% to 11.944%. The original-data student reached 7.575% and 8.591% before regeneration.
+
+[Precision and recall at 15 thresholds](english-dev-curves.csv) include counts of exact matches and proposals. Precision is undefined for zero proposals. The baseline columns use the best completed original-data FP32 checkpoints. These dev curves measure ranking against verified labels before downstream processing. They do not classify unverified proposals as harmful.
+
+| Provider | Fix | Errors / utterances with error | Original teacher AP | New teacher AP | Original student AP | New student AP | W8A32 AP |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | Boundary | 189 / 162 | 11.256% | 26.232% | 8.480% | 27.684% | 27.357% |
+| Whisper | Casing | 553 / 327 | 7.200% | 11.664% | 5.493% | 6.744% | 6.733% |
+| Whisper | Sound-alike | 622 / 454 | 0.823% | 2.006% | 0.227% | 0.265% | 0.268% |
+| Parakeet | Boundary | 134 / 112 | 26.098% | 40.632% | 15.273% | 32.302% | 32.235% |
+| Parakeet | Casing | 426 / 285 | 29.865% | 31.838% | 22.058% | 20.911% | 20.960% |
+| Parakeet | Sound-alike | 428 / 329 | 0.269% | 0.812% | 0.017% | 0.119% | 0.119% |
+| Macro | All | 2,352 / 2,572 provider transcripts | 12.585% | 18.864% | 8.591% | 14.671% | 14.612% |
+
+The [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json) pins all three mapped files. Independent export reproduced the 14,353,548-byte weights byte for byte. Across 1,052,692 output values, the FP32 to W8A32 absolute logit difference averaged 0.013860 and peaked at 0.182308. Probability differences averaged 0.00010143 and peaked at 0.037967. At the selected thresholds two transcripts changed proposed edits after quantization. Swift reproduced every W8A32 decision on dev.
+
+### Dev thresholds and outcomes
+
+Use the recorded raw outputs from 743 random and 543 targeted dev clips per provider. [Replay](../../../Tools/KeyVoxEvalRunner/Sources/TaggerReplay/Replay.swift) tags inline text once and maps the edits to both variants before processing paragraphs. Give every comparison its own analyzer so a fallback on one input cannot change another. All 221 edited transcripts reproduced the captured baseline when processed without edits. Phase 6 lock resolution remains separate.
+
+Require at least four full fixes per harmful edit separately for each fix and provider. Disable sound-alikes. Compare 1,532 distinct nonempty sets of boundary and casing edits across the dev transcripts, including each possible combination induced by the 0.001 grid. Evaluate their combined outputs and leave-one-out ablations in Swift. The English configuration is shared. Require each enabled fix to recover at least one error on both providers. Minimize the sum of the cutoffs, preferring more full fixes on ties. Pending votes contribute zero harms during the search. Require all decisions at the chosen point to have final judgments.
+
+The cutoffs are **remove 0.000, comma 0.955, casing 0.926, sound-alike 1.000**. Confidence must be strictly greater. Removal still has to beat keep and comma outright. At 0.954 for comma, Whisper has 14 harmful boundary edits for 48 fixes. At 0.925 for casing, Parakeet has 20 harmful casing edits for 76 fixes. Both exceed the limit.
+
+A full fix recovers a verified error at its aligned position, including the entire intended sequence for a substitution. Withhold each edit in turn. Identical downstream output counts as unnecessary. For remaining off-reference changes, three independent reviewers compare randomized versions against the reference, using majority votes and fresh blind adjudication on a three-way split. Other helpful edits improve text without directly recovering a verified error of that type.
+
+Of 271 edits, 153 directly repaired labeled errors, 37 were otherwise helpful, 43 were harmful and 38 were unnecessary. Boundary edits also recovered 45 Whisper and 21 Parakeet casing errors, verified against the ablations. This gives 219 complete recoveries of 2,352 errors. These are in-sample dev outcomes. The test split remains reserved.
+
+Cells give events / affected utterances for 1,286 utterances per provider. Leaving the text unchanged retains the errors shown and makes zero fixes or edits. Clean counts edits on utterances without a verified error of that type.
+
+| Provider | Fix | Errors | Full fixes | Harmful | Unnecessary | Other helpful | Clean |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | Boundary | 189 / 162 | 48 / 43 | 12 / 12 | 0 | 12 / 12 | 7 / 7 |
+| Whisper | Casing | 553 / 327 | 55 / 49 | 7 / 7 | 19 / 19 | 5 / 5 | 13 / 13 |
+| Whisper | Sound-alike | 622 / 454 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | Boundary | 134 / 112 | 40 / 37 | 5 / 5 | 0 | 5 / 5 | 5 / 5 |
+| Parakeet | Casing | 426 / 285 | 76 / 70 | 19 / 19 | 19 / 18 | 15 / 15 | 30 / 29 |
+| Parakeet | Sound-alike | 428 / 329 | 0 | 0 | 0 | 0 | 0 |
+
+Each sound error counts once, including absent candidates. Group edits to correct text by heard and replacement length.
+
+| Provider | Heard → intended | Errors | Full fixes | Harmful | Unnecessary | Other helpful | Clean |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | 1 → 1 | 320 / 251 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 1 → 1 | 223 / 185 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 1 → 2 | 77 / 75 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 1 → 2 | 49 / 48 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 1 → 3 | 3 / 3 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 1 → 3 | 2 / 2 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 2 → 1 | 126 / 111 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 2 → 1 | 111 / 101 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 2 → 2 | 50 / 45 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 2 → 2 | 28 / 28 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 2 → 3 | 11 / 11 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 2 → 3 | 4 / 4 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 2 → 4 | 1 / 1 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 2 → 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 3 → 1 | 7 / 7 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 3 → 1 | 1 / 1 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 3 → 2 | 13 / 13 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 3 → 2 | 7 / 7 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 3 → 3 | 4 / 4 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 3 → 3 | 2 / 2 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 4 → 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 4 → 1 | 1 / 1 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 4 → 2 | 1 / 1 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 4 → 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 4 → 3 | 3 / 3 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 4 → 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 4 → 4 | 4 / 4 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 4 → 4 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 5 → 2 | 1 / 1 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 5 → 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Whisper | 6 → 3 | 1 / 1 | 0 | 0 | 0 | 0 | 0 |
+| Parakeet | 6 → 3 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Cased and punctuated distances sum per-utterance Levenshtein edits over 36,733 whitespace-separated words or 215,917 Unicode characters per provider.
+
+| Provider | Unchanged WER | W8A32 WER | Unchanged CER | W8A32 CER |
+| --- | ---: | ---: | ---: | ---: |
+| Whisper | 5,500 (14.9729%) | 5,441 (14.8123%) | 14,265 (6.6067%) | 14,099 (6.5298%) |
+| Parakeet | 4,614 (12.5609%) | 4,532 (12.3377%) | 10,830 (5.0158%) | 10,669 (4.9413%) |
+
+### Trained W8A32 verification
+
+Same Phase 4 release procedure, 19,996,140 mapped bytes and 4,022 forward values. These maxima compare the runtime to the **quantized** PyTorch reference. The physical AU ran the same parity probe after timing in a separate process from the benchmark host.
+
+| Platform | Median ms | p95 ms | Heap MB | Footprint delta MB | GEMM | Logits | Probability |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| M2 Pro | 6.65 | 11.30 | 6.61 | 5.96 | 3.81e-6 | 9.42e-6 | 5.36e-7 |
+| iPhone 18 Pro Simulator | 15.92 | 26.13 | 6.35 | 3.23 | 3.81e-6 | 9.66e-6 | 6.56e-7 |
+| iPhone 13 Pro AU | 9.34 | 10.01 | 4.26 | 2.18 | 3.81e-6 | 9.42e-6 | 5.36e-7 |
 
 ## Frozen membership
 

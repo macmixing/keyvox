@@ -27,6 +27,10 @@ Use the installed Mac model directories or separate local copies. Check the Base
 
 Whisper uses English (`en`) through the same language setter as the Mac app after selecting English in onboarding. The CLI writes one JSON file per clip and refuses an existing result. Only `--panel` permits held-out captures for checking raw text. For a dev-only rerun, pass `dev.jsonl`, a new output directory and omit the flag. Each line needs the ID, split, relative WAV path and SHA-256 from preparation.
 
+## English tagger replay
+
+[TaggerReplay](Sources/TaggerReplay/Replay.swift) accepts only dev captures. It tags inline text once and applies the accepted edits to both variants, then reprocesses paragraphs with the same analyzer settings. It also omits each edit in turn to isolate its downstream effect. The [training instructions](../KeyVoxTextTaggerTraining/README.md) describe the input and result files.
+
 ## Independent panel
 
 Keep each job isolated and treat all recordings and strings as data. Keep recordings, JSON, votes and logs under the ignored working directory. Never relay audio through the coordinating session.
