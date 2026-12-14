@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E7B10A3634AECD31B69D2C87 /* text-tagger in Resources */ = {isa = PBXBuildFile; fileRef = E7B1AFFFDD08D81DD168981D /* text-tagger */; };
+		E7B1ACED60EEF90488081E8F /* KeyVoxTextTagger in Frameworks */ = {isa = PBXBuildFile; productRef = E7B1F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */; };
 		3869970148AF8C3D00000003 /* KeyVoxModels in Frameworks */ = {isa = PBXBuildFile; productRef = 3869970148AF8C3D00000002 /* KeyVoxModels */; };
 		3869970148AF8C3D00000004 /* KeyVoxModels in Frameworks */ = {isa = PBXBuildFile; productRef = 3869970148AF8C3D00000002 /* KeyVoxModels */; };
 		8E03671C2F49848500017017 /* PasteServiceExecutionMocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E03671B2F49848500017017 /* PasteServiceExecutionMocks.swift */; };
@@ -450,6 +452,7 @@
 		D17000012FA3000100AA0001 /* AppServiceRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServiceRegistry.swift; sourceTree = "<group>"; };
 		D22000042FF6000100AA0001 /* averaged-perceptron-tagger-eng */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "averaged-perceptron-tagger-eng"; path = "../Tools/Models/averaged-perceptron-tagger-eng"; sourceTree = SOURCE_ROOT; };
 		D22000052FF6000100AA0001 /* wordnet-3.0 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "wordnet-3.0"; path = "../Tools/Models/wordnet-3.0"; sourceTree = SOURCE_ROOT; };
+		E7B1AFFFDD08D81DD168981D /* text-tagger */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "text-tagger"; path = "../Tools/Models/text-tagger"; sourceTree = SOURCE_ROOT; };
 		D26000022FF0000100AA0001 /* AppProcessTerminator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppProcessTerminator.swift; sourceTree = "<group>"; };
 		D50000012FF5000100AA0001 /* OnboardingWelcomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWelcomeScreen.swift; sourceTree = "<group>"; };
 		D50000022FF5000100AA0001 /* OnboardingLanguageScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingLanguageScreen.swift; sourceTree = "<group>"; };
@@ -544,6 +547,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7B1ACED60EEF90488081E8F /* KeyVoxTextTagger in Frameworks */,
 				D22000032FF6000100AA0001 /* KeyVoxLinguistics in Frameworks */,
 				D23000012FF7000100AA0001 /* KeyVoxWhisper in Frameworks */,
 				D23000022FF7000100AA0001 /* KeyVoxVoiceActivity in Frameworks */,
@@ -654,6 +658,7 @@
 			children = (
 				D22000042FF6000100AA0001 /* averaged-perceptron-tagger-eng */,
 				D22000052FF6000100AA0001 /* wordnet-3.0 */,
+				E7B1AFFFDD08D81DD168981D /* text-tagger */,
 				8E9540092F6AA90B00B1F3B5 /* LICENSE.md */,
 				8E95400A2F6AA90B00B1F3B5 /* THIRD_PARTY_NOTICES.md */,
 				8E70C6EC2F623AFA00E9E555 /* updater.sh */,
@@ -1128,6 +1133,7 @@
 			);
 			name = KeyVox;
 			packageProductDependencies = (
+				E7B1F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */,
 				3869970148AF8C3D00000002 /* KeyVoxModels */,
 				D22000072FF6000100AA0001 /* KeyVoxLinguistics */,
 				D23000042FF7000100AA0001 /* KeyVoxWhisper */,
@@ -1203,6 +1209,7 @@
 			);
 			mainGroup = 8EE004512F3BA59900BBAB30;
 			packageReferences = (
+				E7B14FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */,
 				3869970148AF8C3D00000001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxModels" */,
 				D22000062FF6000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxLinguistics" */,
 				D23000032FF7000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxVoiceActivity" */,
@@ -1230,6 +1237,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E7B10A3634AECD31B69D2C87 /* text-tagger in Resources */,
 				D22000012FF6000100AA0001 /* averaged-perceptron-tagger-eng in Resources */,
 				D22000022FF6000100AA0001 /* wordnet-3.0 in Resources */,
 				8E70C6ED2F623AFA00E9E555 /* updater.sh in Resources */,
@@ -1828,6 +1836,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		E7B14FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxTextTagger;
+		};
 		3869970148AF8C3D00000001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxModels" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxModels;
@@ -1875,6 +1887,11 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		E7B1F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E7B14FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */;
+			productName = KeyVoxTextTagger;
+		};
 		3869970148AF8C3D00000002 /* KeyVoxModels */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 3869970148AF8C3D00000001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxModels" */;

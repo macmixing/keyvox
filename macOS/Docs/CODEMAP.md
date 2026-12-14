@@ -283,7 +283,7 @@ KeyVox/
 5. Both providers use the shared detector from `KeyVoxVoiceActivity` as a no-speech gate. Whisper additionally maps its speech segments through `WhisperSpeechRangePlanner` to skip chunks with no overlap and compact selected speech ranges before decoding; Parakeet uses VAD only to reject a whole capture and otherwise keeps its original chunk audio.
 6. `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/AudioParagraphChunker.swift` detects long internal silence and computes conservative chunk boundaries shared by both providers, placing forced long-chunk boundaries outside the VAD speech segments each provider supplies.
 7. `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperService.swift` or `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Parakeet/ParakeetService.swift` transcribes the chunk stream through the active provider and stitches chunk text with paragraph or space separators.
-8. `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift` uses the shared linguistic analyzer while orchestrating email pre-normalization, dictionary correction, spoken colon/quantity/math normalization, list formatting, late cleanup, date/time/email/website repair, numeric grouping, whitespace/capitalization, terminal punctuation, and all-caps finishing through focused helpers under `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/`.
+8. `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPipeline.swift` tags the inline and paragraph texts once with `Packages/KeyVoxTextTagger`, then `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift` uses the shared linguistic analyzer while orchestrating email pre-normalization, dictionary correction, spoken colon/quantity/math normalization, list formatting, late cleanup, date/time/email/website repair, numeric grouping, whitespace/capitalization, terminal punctuation, and all-caps finishing through focused helpers under `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/`.
 9. `Core/Vibes/MacVibesCoordinator.swift` optionally runs local KeyVox Vibes rewrites through `MacLocalStyleRewriteTextTransformer`, `MacLocalRewriteInferenceService`, `Packages/KeyVoxLocalInference`, and bundled LoRA adapters from `Packages/KeyVoxVibesAdapters` when Vibes AI is installed, carrying the provider-reported language into shared output repair.
 10. `Core/Services/Paste/PasteService.swift` resolves macOS editor context through its composition coordinators, delegates leading capitalization, leading spacing, adjacent terminal-punctuation, and trailing-separator policy to `Packages/KeyVoxTextComposition`, then inserts text via Accessibility first and menu-bar Paste fallback second.
 11. `Core/Overlay/OverlayManager.swift` owns overlay lifecycle orchestration and delegates motion/persistence helpers.
@@ -307,6 +307,7 @@ KeyVox/
   - Supplies portable token boundaries and grammatical roles with WordNet-backed lexical resolution where requested.
 - `macOS/KeyVox.xcodeproj/project.pbxproj`
   - Copies `averaged-perceptron-tagger-eng` and `wordnet-3.0` into the application bundle for lazy fallback resolution.
+  - Copies `text-tagger` into the application bundle and links `KeyVoxTextTagger` for dictation text tagging.
 
 ### Shared Style Rewrite Analysis
 
@@ -375,6 +376,7 @@ KeyVox/
   - Retains shared runtime services and app-owned sync helpers.
   - Instantiates `WhisperService`, `ParakeetService`, and `SwitchableDictationProvider`.
   - Creates one health-routed linguistic analyzer from app-bundle resources and shares it across Whisper continuation analysis, transcription post-processing, and Mac Vibes output repair.
+  - Injects the dictation text tagger loaded from the app bundle's `text-tagger` folder into `TranscriptionPostProcessor`.
   - Normalizes active-provider selection changes back into the runtime only when transcription is idle.
   - Applies the persisted Whisper language during composition and keeps later local selection changes synchronized with `WhisperService`.
   - Hooks downloader post-install preparation so Whisper preloads after a Whisper Base install and Parakeet preloads after a Parakeet install, instead of on the first trigger path.
@@ -486,6 +488,7 @@ KeyVox/
   - Owns runtime state, dependencies, active-provider pipeline composition, initialization, and teardown for the macOS dictation manager.
   - Publishes `successfulDictationRevision` as a monotonic in-memory signal for UI that needs to react to every successful dictation, including repeated identical text.
   - Hides the recording overlay from the paste-completion callback while still transcribing and supplies `DictationPipeline` with the Vibes coordinator's deterministic-variant requirement.
+  - Supplies `DictationPipeline` with a locale provider holding the saved dictation language and the device region for text tagging.
 - `Core/Transcription/TranscriptionManager+Bindings.swift`
   - Binds keyboard/caps-lock/model readiness publishers into runtime availability, trigger orchestration, formatting-shortcut monitor eligibility, and overlay hands-free state.
 - `Core/Transcription/TranscriptionManager+RecordingSession.swift`
@@ -560,6 +563,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPipeline.swift`
   - Boundary helper for transcribe -> post-process -> paste orchestration with injected dependencies for smoke/integration tests.
   - Carries the provider-reported language into text-processing context and the final result so downstream consumers do not infer language from text.
+  - Tags the inline and paragraph texts once per utterance with the host's locale context and the provider-reported language, then processes the output and every deterministic variant from the tagged texts without tagging again.
   - Treats the host-provided dictionary-hint flag as an audio/silence eligibility signal and enables prompting only when the supplied user dictionary is nonempty.
   - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, and all variants are in the result before completion.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPromptEchoGuard.swift`
@@ -567,6 +571,9 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift`
   - Post-transcription orchestration using the injected shared linguistic analyzer (email pre-normalization, dictionary correction, idiom/colon/spoken-quantity/math/list passes, laughter/spam/model-artifact/time/date/email/website/numeric grouping cleanup, then whitespace, spoken terminal punctuation, sentence capitalization, ellipsis continuation casing, terminal-time and terminal-period completion, model ellipsis artifact removal, and all-caps finishing).
   - Rebuilds and applies matching from the supplied persisted dictionary entries without adding hidden app or product entries.
+  - Builds the injected text tagger once on a background queue (the first tagging waits for it), tags first with locks from `TranscriptionProtectedSpanResolver`, and applies edits to both renderings through `DictationTextTagEditApplier`.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TextTagging/TranscriptionProtectedSpanResolver.swift`
+  - Collects the text the tagger must not change from read-only range queries on the dictionary matcher and the email, website, spoken-command and ellipsis normalizers, plus the resolver's own token check for digits, code symbols, a period, question mark or exclamation mark followed by a letter or digit, file extensions and stylized casing.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/AudioParagraphChunker.swift`
   - Shared conservative silence/fallback chunking used by both Whisper and Parakeet services.
   - Accepts VAD speech segments and places forced fallback boundaries outside them when the allowed window has a gap, falling back to the RMS-based search otherwise.
@@ -1194,6 +1201,7 @@ KeyVox/
 - Local packages:
   - `Packages/KeyVoxCore`: extracted shared engine, packaged resources, and reusable tests
   - `Packages/KeyVoxLinguistics`: native and portable linguistic analysis with health-based routing and the separate `KeyVoxPronunciation` product
+  - `Packages/KeyVoxTextTagger`: English dictation text tagger for sentence splits, casing and sound-alike replacements
   - `Packages/KeyVoxModels`: shared model artifact metadata and file-integrity verification
   - `Packages/KeyVoxState`: shared observable-state boundary
   - `Packages/KeyVoxPromotions`: campaign manifests, eligibility, selection, and state

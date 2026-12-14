@@ -3,6 +3,7 @@ import Combine
 import KeyVoxCore
 import KeyVoxLinguistics
 import KeyVoxPromotions
+import KeyVoxTextTagger
 
 @MainActor
 final class AppServiceRegistry {
@@ -32,7 +33,10 @@ final class AppServiceRegistry {
             audioRecorder: audioRecorder,
             serviceRegistry: self,
             vibesCoordinator: vibesCoordinator,
-            postProcessor: TranscriptionPostProcessor(linguisticAnalyzer: linguisticAnalyzer)
+            postProcessor: TranscriptionPostProcessor(
+                linguisticAnalyzer: linguisticAnalyzer,
+                textTagger: { DictationTextTagger.load(resources: Bundle.main.resourceURL) }
+            )
         )
         audioRecorder.prepareRecordingSession()
 

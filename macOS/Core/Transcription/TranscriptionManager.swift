@@ -73,6 +73,12 @@ class TranscriptionManager: ObservableObject {
         listRenderModeProvider: {
             PasteService.shared.preferredListRenderModeForFocusedElement()
         },
+        localeContextProvider: { [weak self] in
+            DictationLocaleContext(
+                configuredLanguageCode: self?.appSettings.whisperDictationLanguage.rawValue,
+                hostRegionIdentifier: Locale.current.region?.identifier
+            )
+        },
         recordSpokenWords: { [weak self] text in
             self?.weeklyWordStatsStore.recordSpokenWords(from: text)
         },
