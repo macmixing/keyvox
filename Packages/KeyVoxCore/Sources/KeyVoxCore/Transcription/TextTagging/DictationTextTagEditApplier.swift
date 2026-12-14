@@ -23,7 +23,6 @@ public enum DictationTextTagEditApplier {
     private struct Change {
         let ranges: [NSRange]
         let replacement: String
-        let isSpan: Bool
     }
 
     private static func apply(
@@ -44,24 +43,14 @@ public enum DictationTextTagEditApplier {
             guard ranges.count == sources.count else { continue }
             switch edit {
             case .replaceBoundary(_, let replacement):
-                changes.append(Change(ranges: ranges, replacement: replacement == .comma ? ", " : " ", isSpan: false))
+                changes.append(Change(ranges: ranges, replacement: replacement == .comma ? ", " : " "))
             case .setCasing(_, let casing):
                 let word = original.text.substring(with: ranges[0])
-                changes.append(Change(ranges: ranges, replacement: cased(word, as: casing), isSpan: false))
-            case .replaceSpan(_, let replacement):
-                let words = DictationWordSpan.tokenize(replacement, includesApostrophe: includesApostrophe)
-                let text = replacement as NSString
-                guard span(words[...], in: text) == NSRange(location: 0, length: text.length) else { continue }
-                changes.append(Change(ranges: ranges, replacement: replacement, isSpan: true))
+                changes.append(Change(ranges: ranges, replacement: cased(word, as: casing)))
             }
         }
 
-        // Phrase replacements supply their own casing, even for one-word spans.
-        changes.sort {
-            let lhs = $0.ranges[0].location
-            let rhs = $1.ranges[0].location
-            return lhs == rhs ? $0.isSpan && !$1.isSpan : lhs < rhs
-        }
+        changes.sort { $0.ranges[0].location < $1.ranges[0].location }
         var end = 0
         let accepted = changes.filter { change in
             guard change.ranges[0].location >= end else { return false }
@@ -103,25 +92,9 @@ public enum DictationTextTagEditApplier {
             case .setCasing(let index, _):
                 guard words.indices.contains(index), !words[index].followsEllipsis else { return nil }
                 range = words[index].range
-            case .replaceSpan(let indices, _):
-                guard indices.lowerBound >= 0, indices.upperBound <= words.count,
-                      let target = span(words[indices], in: text) else { return nil }
-                range = target
             }
             return locks.contains { NSIntersectionRange($0, range).length > 0 } ? nil : range
         }
-    }
-
-    /// A phrase can consume spaces between its words, never punctuation or line breaks.
-    private static func span(_ words: ArraySlice<DictationWordSpan>, in text: NSString) -> NSRange? {
-        guard let first = words.first, !first.followsEllipsis else { return nil }
-        var end = NSMaxRange(first.range)
-        for word in words.dropFirst() {
-            let gap = text.substring(with: NSRange(end..<word.range.location))
-            guard !gap.isEmpty, gap.allSatisfy({ $0 == " " }) else { return nil }
-            end = NSMaxRange(word.range)
-        }
-        return NSRange(first.range.location..<end)
     }
 
     private static func cased(_ word: String, as casing: DictationWordCasing) -> String {

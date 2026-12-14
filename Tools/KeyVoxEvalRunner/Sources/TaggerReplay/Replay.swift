@@ -30,11 +30,6 @@ private struct Edit: Codable, Hashable {
             case .capitalized: value = "capitalized"
             case .allCaps: value = "all_caps"
             }
-        case .replaceSpan(let range, let text):
-            fix = "sound"
-            index = range.lowerBound
-            stop = range.upperBound
-            value = text
         }
     }
 }

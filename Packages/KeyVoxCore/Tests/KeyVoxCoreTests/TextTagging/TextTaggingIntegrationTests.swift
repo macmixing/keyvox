@@ -13,11 +13,9 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
     func testDictionaryExactAndPhoneticMatchesAreLockedAndStillApplied() async {
         let raw = "we moved cue board notes into Cueboard today"
         let words = Self.words(raw)
-        let heard = try! XCTUnwrap(Self.range(of: ["cue", "board"], in: words))
         let exact = try! XCTUnwrap(words.firstIndex(of: "Cueboard"))
         let notes = try! XCTUnwrap(words.firstIndex(of: "notes"))
         let tagger = ScriptedTagger { _ in [
-            .replaceSpan(wordRange: heard, replacement: "queue bored"),
             .setCasing(wordIndex: exact, casing: .lowercase),
             .setCasing(wordIndex: notes, casing: .capitalized),
         ] }
@@ -80,31 +78,6 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(tagged.hasSuffix("NAMES"))
     }
 
-    func testSpansOverlappingAProtectedRangeAtStartMiddleOrEndAreRejectedWhole() async {
-        let raw = "please open cue board notes now"
-        let words = Self.words(raw)
-        let cue = try! XCTUnwrap(words.firstIndex(of: "cue"))
-        let entries = [DictionaryEntry(phrase: "Cueboard")]
-        let spans = [
-            (cue - 1)..<(cue + 1),
-            (cue - 1)..<(cue + 3),
-            (cue + 1)..<(cue + 3),
-        ]
-        for span in spans {
-            let tagger = ScriptedTagger { _ in [.replaceSpan(wordRange: span, replacement: "replaced words")] }
-            let tagged = await processor(tagger).tagTextsAsync(
-                inlineText: raw, paragraphsText: raw, dictionaryEntries: entries, localeContext: english
-            )
-            XCTAssertEqual(tagged.inlineText, raw, "\(span)")
-        }
-
-        let free = ScriptedTagger { _ in [.replaceSpan(wordRange: 0..<1, replacement: "kindly")] }
-        let tagged = await processor(free).tagTextsAsync(
-            inlineText: raw, paragraphsText: raw, dictionaryEntries: entries, localeContext: english
-        )
-        XCTAssertEqual(tagged.inlineText, "kindly open cue board notes now")
-    }
-
     // MARK: - Downstream normalizers keep ownership
 
     func testNumbersDatesTimesAndListsFormatAfterTagging() {
@@ -136,27 +109,21 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
 
     // MARK: - Pipeline
 
-    func testOneTaggingPassRepairsAndKeepsSeamsWithExpandingAndContractingEditsInAllFourVariants() async {
+    func testOneTaggingPassRepairsAndKeepsSeamsInAllFourVariants() async {
         let inline = "we went to the store. And bought some milk. Then we left the shop. It was late"
         let paragraphs = "we went to the store.\n\nAnd bought some milk.\n\nThen we left the shop.\n\nIt was late"
         let words = Self.words(inline)
         let and = try! XCTUnwrap(words.firstIndex(of: "And"))
         let then = try! XCTUnwrap(words.firstIndex(of: "Then"))
-        let milk = try! XCTUnwrap(words.firstIndex(of: "milk"))
-        let leftThe = try! XCTUnwrap(Self.range(of: ["left", "the"], in: words))
-        let went = try! XCTUnwrap(words.firstIndex(of: "went"))
         let edits: [DictationTextTagEdit] = [
             .replaceBoundary(wordIndex: and, replacement: .space),
             .setCasing(wordIndex: and, casing: .lowercase),
             .replaceBoundary(wordIndex: then, replacement: .comma),
             .setCasing(wordIndex: then, casing: .lowercase),
-            .replaceSpan(wordRange: milk..<(milk + 1), replacement: "oat milk"),
-            .replaceSpan(wordRange: leftThe, replacement: "exited"),
-            .replaceSpan(wordRange: went..<(went + 1), replacement: "walked over"),
         ]
         let tagger = ScriptedTagger { _ in edits }
-        let editedInline = "we walked over to the store and bought some oat milk, then we exited shop. It was late"
-        let editedParagraphs = "we walked over to the store and bought some oat milk, then we exited shop.\n\nIt was late"
+        let editedInline = "we went to the store and bought some milk, then we left the shop. It was late"
+        let editedParagraphs = "we went to the store and bought some milk, then we left the shop.\n\nIt was late"
 
         let result = await runPipeline(
             provider: StubProvider(inline: inline, paragraphs: paragraphs, paragraphsSelected: true),
@@ -269,12 +236,6 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
     private static func words(_ text: String) -> [String] {
         let source = text as NSString
         return DictationWordSpan.tokenize(text).map { source.substring(with: $0.range) }
-    }
-
-    private static func range(of sequence: [String], in words: [String]) -> Range<Int>? {
-        words.indices.first { start in
-            start + sequence.count <= words.count && Array(words[start..<(start + sequence.count)]) == sequence
-        }.map { $0..<($0 + sequence.count) }
     }
 
     private static func covers(_ lock: NSRange, _ substring: String, in text: String) -> Bool {

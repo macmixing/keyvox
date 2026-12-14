@@ -65,6 +65,4 @@ public enum DictationTextTagEdit: Sendable, Equatable {
     /// Replace the terminal mark and separator immediately before this word.
     case replaceBoundary(wordIndex: Int, replacement: BoundaryReplacement)
     case setCasing(wordIndex: Int, casing: DictationWordCasing)
-    /// Replace a nonempty range with a complete, already cased word sequence.
-    case replaceSpan(wordRange: Range<Int>, replacement: String)
 }

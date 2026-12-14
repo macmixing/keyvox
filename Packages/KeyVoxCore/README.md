@@ -111,7 +111,7 @@ The pipeline does not know about windows, controls, or clipboard behavior. Those
 Taggers receive the original text, locale context, and protected UTF-16 ranges.
 `DictationWordSpan` gives the tagger and applier the same zero-based word indices.
 Both callers supply the same lexicon lookup for leading and trailing apostrophes.
-Boundary edits target the gap before a word. A phrase replacement supplies its own casing.
+Boundary edits target the gap before a word. Casing edits target one word.
 
 `DictationTextTagEditApplier` maps edits before applying them right to left. For paired
 inline and paragraph text, a lock or invalid target in either version vetoes the edit
