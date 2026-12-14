@@ -68,6 +68,11 @@
 		E3A100032FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
 		E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
 		F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */ = {isa = PBXBuildFile; productRef = F41000032FF3000100AA0001 /* KeyVoxPromotions */; };
+		C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C5A100012FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
+		C11F00042FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C5A100042FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -175,9 +180,30 @@
 		7B0A00012FF9000100AA0001 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOS" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"Core/Clips/KeyboardClipsDrawerContent+Filtering.swift",
+				Core/Clips/KeyboardClipsDrawerFilterLayout.swift,
+				Core/Clips/KeyboardClipsDrawerLayout.swift,
+				Core/KeyboardKeyFlipWave.swift,
 				Core/KeyboardStyle.swift,
+				Core/KeyboardTypography.swift,
 				"Core/Theme/KeyboardThemeColor+UIKit.swift",
 				Core/Theme/KeyboardThemeTrait.swift,
+				Views/Clips/ClipLookCopy.swift,
+				Views/Clips/KeyboardClipsDrawerAutoscroll.swift,
+				Views/Clips/KeyboardClipsDrawerFilterButton.swift,
+				Views/Clips/KeyboardClipsDrawerFilterCopy.swift,
+				Views/Clips/KeyboardClipsDrawerFilterSlide.swift,
+				Views/Clips/KeyboardClipsDrawerFilterView.swift,
+				"Views/Clips/KeyboardClipsDrawerView+FilterFlip.swift",
+				"Views/Clips/KeyboardClipsDrawerView+Filtering.swift",
+				"Views/Clips/KeyboardClipsDrawerView+FilterReveal.swift",
+				Views/Clips/KeyboardClipsDrawerTileView.swift,
+				"Views/Clips/KeyboardClipsDrawerView+Grow.swift",
+				"Views/Clips/KeyboardClipsDrawerView+Reorder.swift",
+				"Views/Clips/KeyboardClipsDrawerView+Swipe.swift",
+				Views/Clips/KeyboardClipsDrawerView.swift,
+				Views/Components/KeyboardKeyFlipTransition.swift,
+				Views/Components/KeyboardRoundedBorderRenderer.swift,
 			);
 			target = 8E9E38512F5BF1F000EAFA72 /* KeyVox iOS */;
 		};
@@ -198,8 +224,11 @@
 		8E7DB73E2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox iOSTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"App/Clips/ClipColor+SystemColor.swift",
+				App/Clips/ClipRowLook.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
+				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxIPCBridge.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
@@ -213,6 +242,7 @@
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityAttributes.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityCoordinator.swift,
+				App/Page/PageFont.swift,
 				Resources/Assets.xcassets,
 				"Resources/Kanit-Light.ttf",
 				"Resources/Kanit-Medium.ttf",
@@ -224,8 +254,11 @@
 		8E7DB73F2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox Keyboard" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"App/Clips/ClipColor+SystemColor.swift",
+				App/Clips/ClipRowLook.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
+				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxIPCBridge.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
@@ -237,6 +270,7 @@
 				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
 				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
+				App/Page/PageFont.swift,
 				Resources/Assets.xcassets,
 				"Resources/Kanit-Light.ttf",
 				"Resources/Kanit-Medium.ttf",
@@ -440,6 +474,7 @@
 				A7E200032FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				E3A100032FF6000100AA0001 /* KeyVoxEmoji in Frameworks */,
 				AB7E00032FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
+				C11F00042FF8000100AA0001 /* KeyVoxClips in Frameworks */,
 				C10000012FF0000100AA0001 /* KeyVoxCore in Frameworks */,
 				8EB365C62F9F220100EBD9A2 /* KeyVoxStyleRewrite in Frameworks */,
 				9B5100042FB1000100AA0001 /* KeyVoxLocalInference in Frameworks */,
@@ -461,6 +496,8 @@
 			files = (
 				E7A9ABDC757BF7E32569FDF0 /* KeyVoxTextTagger in Frameworks */,
 				F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */,
+				C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */,
+				C5A100012FF9000100AA0001 /* KeyVoxSync in Frameworks */,
 				A7E200022FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				AB7E00052FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
 				9A7000012FA6000100AA0001 /* ZIPFoundation in Frameworks */,
@@ -485,6 +522,8 @@
 				A7E200042FF5000100AA0001 /* KeyVoxTypingLanguageCatalog in Frameworks */,
 				E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */,
 				AB7E00042FF7000100AA0001 /* KeyVoxKeyboardThemes in Frameworks */,
+				C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */,
+				C5A100042FF9000100AA0001 /* KeyVoxSync in Frameworks */,
 				C10000022FF0000100AA0001 /* KeyVoxCore in Frameworks */,
 				928D300FF612F97300000004 /* KeyVoxModels in Frameworks */,
 				8EB365C92F9F20D300EBD9A2 /* KeyVoxStyleRewrite in Frameworks */,
@@ -615,6 +654,7 @@
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
 				E3A100022FF6000100AA0001 /* KeyVoxEmoji */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
+				C11F00032FF8000100AA0001 /* KeyVoxClips */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
 				8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */,
 				9B5100032FB1000100AA0001 /* KeyVoxLocalInference */,
@@ -672,6 +712,8 @@
 				E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */,
 				928D300FF612F97300000002 /* KeyVoxModels */,
 				F41000032FF3000100AA0001 /* KeyVoxPromotions */,
+				C11F00032FF8000100AA0001 /* KeyVoxClips */,
+				C5A100032FF9000100AA0001 /* KeyVoxSync */,
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
@@ -713,6 +755,8 @@
 				A7E200012FF5000100AA0001 /* KeyVoxTypingLanguageCatalog */,
 				E3A100022FF6000100AA0001 /* KeyVoxEmoji */,
 				AB7E00022FF7000100AA0001 /* KeyVoxKeyboardThemes */,
+				C11F00032FF8000100AA0001 /* KeyVoxClips */,
+				C5A100032FF9000100AA0001 /* KeyVoxSync */,
 				8E9E38952F5BF56600EAFA72 /* KeyVoxCore */,
 				8EB365C82F9F20D300EBD9A2 /* KeyVoxStyleRewrite */,
 				9B5100032FB1000100AA0001 /* KeyVoxLocalInference */,
@@ -830,6 +874,8 @@
 				E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */,
 				928D300FF612F97300000001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxModels" */,
 				F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */,
+				C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */,
+				C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */,
 				B4C200042FF2000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextComposition" */,
 				A7E100012FF5000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPredictiveKeyboard" */,
 				E3A100012FF6000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxEmoji" */,
@@ -1760,6 +1806,14 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxPromotions;
 		};
+		C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxClips;
+		};
+		C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxSync;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -1880,6 +1934,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */;
 			productName = KeyVoxPromotions;
+		};
+		C11F00032FF8000100AA0001 /* KeyVoxClips */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */;
+			productName = KeyVoxClips;
+		};
+		C5A100032FF9000100AA0001 /* KeyVoxSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */;
+			productName = KeyVoxSync;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

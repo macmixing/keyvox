@@ -40,6 +40,25 @@ struct KeyboardKeyFlipWaveTests {
         #expect(KeyboardKeyFlipWave.timing(forKeyAt: CGPoint(x: -50, y: 500), in: size, direction: .leftToRight).end <= KeyboardKeyFlipWave.duration + 0.000_001)
     }
 
+    @Test func keysTurningInOverADrawerStartAsTheWaveReachesThem() {
+        for direction in [KeyboardKeyFlipWave.Direction.leftToRight, .rightToLeft] {
+            let nearest = KeyboardKeyFlipWave.turnInTiming(forKeyAt: CGPoint(x: 200, y: 110), in: size, direction: direction)
+            #expect(nearest.start == timing(x: 200, y: 110, direction).start)
+            #expect(nearest.turnover == nearest.start)
+            #expect(nearest.start < nearest.end)
+            for corner in [CGPoint.zero, CGPoint(x: size.width, y: size.height)] {
+                let key = KeyboardKeyFlipWave.turnInTiming(forKeyAt: corner, in: size, direction: direction)
+                #expect(key.end <= KeyboardKeyFlipWave.turnInDuration + 0.000_001)
+            }
+        }
+    }
+
+    @Test func keysTurningAwayOverADrawerAreGoneByTheEndOfTheirWave() {
+        for corner in [CGPoint.zero, CGPoint(x: size.width, y: size.height)] {
+            #expect(timing(x: corner.x, y: corner.y, .leftToRight).turnover <= KeyboardKeyFlipWave.turnAwayDuration + 0.000_001)
+        }
+    }
+
     @Test func theLanguageSwitchKeepsItsPace() {
         let pace = KeyboardKeyFlipWave.languageSwitch
         #expect(pace.duration == KeyboardKeyFlipWave.duration)

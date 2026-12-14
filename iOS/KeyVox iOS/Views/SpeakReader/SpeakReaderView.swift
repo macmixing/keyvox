@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The full-screen reader for a Speak transcript: the page, which scrolls under a navigation
 /// toolbar that holds the reader's buttons, and a dock under the page that holds the playback
-/// controls its presenter hands it, in the look `SpeakReaderLookStore` holds, which also keeps
-/// whether the dock shows.
+/// controls its presenter hands it, in the look `PageLookStore` holds, which also keeps whether
+/// the dock shows.
 struct SpeakReaderView<Controls: View>: View {
     let text: String
     /// Changes when the transcript is another one, which starts the page from its top.
@@ -11,7 +11,7 @@ struct SpeakReaderView<Controls: View>: View {
     let onClose: () -> Void
     let controls: Controls
 
-    @EnvironmentObject private var lookStore: SpeakReaderLookStore
+    @EnvironmentObject private var lookStore: PageLookStore
     @State private var isLookPanelPresented = false
 
     init(
@@ -48,14 +48,15 @@ struct SpeakReaderView<Controls: View>: View {
             // The page takes the dock's room as the dock leaves and gives it back as the dock returns.
             .animation(.easeInOut(duration: 0.25), value: lookStore.dockVisibility)
             .background(lookStore.theme.pageColor.ignoresSafeArea())
-            .speakReaderToolbar(
-                text: text,
+            .pageToolbar(
                 tint: lookStore.theme.textColor,
                 isLookPanelPresented: $isLookPanelPresented,
-                showsDock: showsDock,
                 onClose: onClose
             ) {
-                SpeakReaderLookPanel(
+                SpeakReaderDockButton(showsDock: showsDock)
+                SpeakReaderCopyButton(text: text)
+            } lookPanel: {
+                PageLookPanel(
                     textSize: $lookStore.textSize,
                     theme: $lookStore.theme,
                     font: $lookStore.font,

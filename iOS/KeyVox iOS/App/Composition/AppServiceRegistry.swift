@@ -15,7 +15,10 @@ final class AppServiceRegistry {
 
     let dictionaryStore: DictionaryStore
     let settingsStore: AppSettingsStore
-    let speakReaderLookStore: SpeakReaderLookStore
+    let pageLookStore: PageLookStore
+    let scratchStore: ScratchStore
+    let clipStore: ClipStore
+    let clipsKeyboardHandoff: ClipsKeyboardHandoff
     let onboardingStore: OnboardingStore
     let dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     let weeklyWordStatsStore: WeeklyWordStatsStore
@@ -398,10 +401,10 @@ final class AppServiceRegistry {
             isSpeakAnywhereSetupShowing: { speakAnywhereSetupPresence.isShowing }
         )
         ttsManagerRef = ttsManager
-        let speakReaderLookStore = SpeakReaderLookStore(defaults: settingsDefaults)
+        let pageLookStore = PageLookStore(defaults: settingsDefaults)
         let iCloudSyncCoordinator = CloudSyncCoordinator(
             settingsStore: settingsStore,
-            speakReaderLookStore: speakReaderLookStore,
+            pageLookStore: pageLookStore,
             dictionaryStore: dictionaryStore,
             defaults: settingsDefaults,
             hasExistingLocalInstallation: !onboardingStore.hasResolvedPersistentState
@@ -518,7 +521,13 @@ final class AppServiceRegistry {
 
         self.dictionaryStore = dictionaryStore
         self.settingsStore = settingsStore
-        self.speakReaderLookStore = speakReaderLookStore
+        self.pageLookStore = pageLookStore
+        let appDatabase = AppDatabase()
+        let scratchStore = ScratchStore(database: appDatabase)
+        let clipStore = ClipStore(database: appDatabase, scratchStore: scratchStore)
+        self.scratchStore = scratchStore
+        self.clipStore = clipStore
+        self.clipsKeyboardHandoff = ClipsKeyboardHandoff(clipStore: clipStore, scratchStore: scratchStore)
         self.onboardingStore = onboardingStore
         self.dictationShortcutSetupIntroController = dictationShortcutSetupIntroController
         self.weeklyWordStatsStore = weeklyWordStatsStore
