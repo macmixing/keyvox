@@ -10,6 +10,16 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
     private let config: TextTaggerConfiguration
     let lock = NSLock()
 
+    /// The folder each host bundles the model files in, beside its other resources.
+    public static let directoryName = "text-tagger"
+
+    /// The tagger in the bundled folder inside `resources`, or a pass-through when its files are
+    /// absent or fail their pinned hashes.
+    public static func load(resources: URL?) -> any DictationTextTagging {
+        guard let resources else { return NoOpDictationTextTagger() }
+        return load(directory: resources.appendingPathComponent(directoryName, isDirectory: true))
+    }
+
     public static func load(directory: URL) -> any DictationTextTagging {
         do { return try Self(directory: directory) }
         catch { return NoOpDictationTextTagger() }
