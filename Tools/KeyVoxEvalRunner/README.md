@@ -25,7 +25,7 @@ Use the installed Mac model directories or separate local copies. Check the Base
   "$whisper/ggml-base.bin" "$parakeet" Tools/Models --panel 2>"$work/capture.log"
 ```
 
-Whisper uses English (`en`) through the same language setter as the Mac app after selecting English in onboarding. The CLI writes one JSON file per clip and refuses an existing result. Only `--panel` permits held-out captures for checking raw text. For a dev-only rerun, pass `dev.jsonl`, a new output directory and omit the flag. Each line needs the ID, split, relative WAV path and SHA-256 from preparation.
+Whisper uses English (`en`) through the same language setter as the Mac app after selecting English in onboarding. The CLI writes one JSON file per clip and refuses an existing result. Only `--panel` permits held-out captures for checking raw text. For a dev-only rerun, pass `dev.jsonl`, a new output directory and omit the flag. Clips with split `train` are also accepted without the flag, for the speaker-disjoint training speech from [engine_audio.py](../KeyVoxTextTaggerTraining/README.md#real-engine-transcripts). Each line needs the ID, split, relative WAV path and SHA-256 from preparation.
 
 ## English tagger replay
 
