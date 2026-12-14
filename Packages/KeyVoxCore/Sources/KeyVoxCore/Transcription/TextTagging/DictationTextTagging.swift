@@ -2,6 +2,13 @@ import Foundation
 
 public protocol DictationTextTagging: Sendable {
     func tag(_ input: DictationTextTaggerInput) -> [DictationTextTagEdit]
+    /// Whether an edge apostrophe belongs to the case-folded word, so edits map to the
+    /// same word indices the tagger used.
+    func includesApostrophe(_ key: String) -> Bool
+}
+
+extension DictationTextTagging {
+    public func includesApostrophe(_ key: String) -> Bool { false }
 }
 
 public struct DictationLocaleContext: Sendable, Equatable {
@@ -17,6 +24,15 @@ public struct DictationLocaleContext: Sendable, Equatable {
         self.asrLanguageCode = asrLanguageCode
         self.configuredLanguageCode = configuredLanguageCode
         self.hostRegionIdentifier = hostRegionIdentifier
+    }
+
+    /// The same configured language and region with the language the recognizer reported.
+    public func withASRLanguageCode(_ code: String?) -> DictationLocaleContext {
+        DictationLocaleContext(
+            asrLanguageCode: code,
+            configuredLanguageCode: configuredLanguageCode,
+            hostRegionIdentifier: hostRegionIdentifier
+        )
     }
 }
 

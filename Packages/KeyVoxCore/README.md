@@ -75,7 +75,7 @@ At a high level, the package is designed to support this engine flow:
 1. Audio frames are segmented conservatively with `AudioParagraphChunker` when paragraph-aware transcription is enabled.
 2. `WhisperService` runs inference through `KeyVoxWhisper`, tracks request lifecycle, and reports likely no-speech outcomes.
 3. `DictationPipeline` coordinates transcription, post-processing, word-count recording, and final text handoff to a host-provided paste boundary.
-4. `TranscriptionPostProcessor` applies ordered cleanup stages, including dictionary correction, list formatting, and targeted normalization passes.
+4. `TranscriptionPostProcessor` tags the text once when the host injects a tagger, then applies ordered cleanup stages, including dictionary correction, list formatting, and targeted normalization passes.
 5. The host app remains responsible for where audio came from and what happens with the final text.
 
 ## Main Entry Points
@@ -115,8 +115,20 @@ Boundary edits target the gap before a word. A phrase replacement supplies its o
 
 `DictationTextTagEditApplier` maps edits before applying them right to left. For paired
 inline and paragraph text, a lock or invalid target in either version vetoes the edit
-in both. Only a boundary repair can collapse a paragraph break. The contract is
-standalone and the processing pipeline does not yet invoke it.
+in both. Only a boundary repair can collapse a paragraph break.
+
+Hosts inject a tagger factory into `TranscriptionPostProcessor`, which builds it once on
+a background queue so neither the host's main thread nor dictionary updates wait for it;
+the first tagging does. Without one the post-processor uses `NoOpDictationTextTagger`.
+`TranscriptionProtectedSpanResolver` collects the locks from read-only range queries on the
+normalizers that own them: dictionary matches (including exact entries and dictionary emails),
+email addresses, websites, spoken punctuation and colon commands, and ellipsis forms. Its own
+token check adds tokens with digits, code symbols, a period, question mark or exclamation
+mark followed by a letter or digit, file extensions, or stylized casing.
+`DictationPipeline` tags the inline text once per utterance through `tagTextsAsync`, applies
+the edits to both renderings, then processes the output and every deterministic variant with
+`skipTextTagging`. The host's `localeContextProvider` supplies the configured language and
+region; the ASR language replaces the host value for each utterance.
 
 ### `TranscriptionPostProcessor`
 
@@ -124,6 +136,7 @@ standalone and the processing pipeline does not yet invoke it.
 
 Its staged pipeline currently covers:
 
+- text tagging, when a tagger is injected and the caller has not already tagged the text
 - email literal cleanup
 - dictionary matching and correction
 - idiom normalization

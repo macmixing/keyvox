@@ -226,6 +226,7 @@ public final class DictationPipeline {
     private let listFormattingEnabledProvider: () -> Bool
     private let capsLockEnabledProvider: () -> Bool
     private let listRenderModeProvider: () -> ListRenderMode
+    private let localeContextProvider: () -> DictationLocaleContext
     private let recordSpokenWords: (String) -> Void
     private let pasteText: (String) -> Void
     private let outputDeliveryHandler: ((DictationPipelineOutputDelivery) -> Void)?
@@ -240,6 +241,7 @@ public final class DictationPipeline {
         listFormattingEnabledProvider: @escaping () -> Bool,
         capsLockEnabledProvider: @escaping () -> Bool = { false },
         listRenderModeProvider: @escaping () -> ListRenderMode,
+        localeContextProvider: @escaping () -> DictationLocaleContext = { DictationLocaleContext() },
         recordSpokenWords: @escaping (String) -> Void,
         pasteText: @escaping (String) -> Void,
         outputDeliveryHandler: ((DictationPipelineOutputDelivery) -> Void)? = nil,
@@ -257,6 +259,7 @@ public final class DictationPipeline {
         self.listFormattingEnabledProvider = listFormattingEnabledProvider
         self.capsLockEnabledProvider = capsLockEnabledProvider
         self.listRenderModeProvider = listRenderModeProvider
+        self.localeContextProvider = localeContextProvider
         self.recordSpokenWords = recordSpokenWords
         self.pasteText = pasteText
         self.outputDeliveryHandler = outputDeliveryHandler
@@ -276,6 +279,7 @@ public final class DictationPipeline {
         let autoParagraphsEnabled = autoParagraphsEnabledProvider()
         let listFormattingEnabled = listFormattingEnabledProvider()
         let userDictionaryEntries = dictionaryEntriesProvider()
+        let hostLocaleContext = localeContextProvider()
         let shouldUseDictionaryHintPrompt = useDictionaryHintPrompt
             && !userDictionaryEntries.isEmpty
         transcriptionController?.updateDictionaryHintPrompt(
@@ -328,13 +332,25 @@ public final class DictationPipeline {
             let dictionaryEntries = userDictionaryEntries
             let renderMode = self.listRenderModeProvider()
             Task { @MainActor [self] in
+                // One tagging pass serves the output and every deterministic variant, so all four
+                // agree word for word.
+                let tagged = await self.postProcessor.tagTextsAsync(
+                    inlineText: inlineRawText,
+                    paragraphsText: paragraphRawText,
+                    dictionaryEntries: dictionaryEntries,
+                    localeContext: hostLocaleContext.withASRLanguageCode(languageCode)
+                )
+                let taggedRawText = rawText == paragraphRawText
+                    ? tagged.paragraphsText
+                    : (rawText == inlineRawText ? tagged.inlineText : rawText)
                 let finalText = await self.postProcessor.processAsync(
-                    rawText,
+                    taggedRawText,
                     dictionaryEntries: dictionaryEntries,
                     renderMode: renderMode,
                     listFormattingEnabled: listFormattingEnabled,
                     forceAllCaps: false,
-                    languageCode: languageCode
+                    languageCode: languageCode,
+                    skipTextTagging: true
                 )
                 #if DEBUG
                 self.logPipelineStage("finalText", finalText)
@@ -377,8 +393,8 @@ public final class DictationPipeline {
                 let variantsRequiredBeforeOutput = self.outputProcessingRequiresDeterministicVariantsProvider()
                 let outputVariants = variantsRequiredBeforeOutput
                     ? await self.deterministicVariants(
-                        paragraphRawText: paragraphRawText,
-                        inlineRawText: inlineRawText,
+                        paragraphRawText: tagged.paragraphsText,
+                        inlineRawText: tagged.inlineText,
                         selectedText: finalText,
                         selectedParagraphsEnabled: autoParagraphsEnabled,
                         selectedListsEnabled: listFormattingEnabled,
@@ -421,8 +437,8 @@ public final class DictationPipeline {
                 let deterministicVariants = variantsRequiredBeforeOutput
                     ? outputVariants
                     : await self.deterministicVariants(
-                        paragraphRawText: paragraphRawText,
-                        inlineRawText: inlineRawText,
+                        paragraphRawText: tagged.paragraphsText,
+                        inlineRawText: tagged.inlineText,
                         selectedText: finalText,
                         selectedParagraphsEnabled: autoParagraphsEnabled,
                         selectedListsEnabled: listFormattingEnabled,
@@ -517,7 +533,8 @@ public final class DictationPipeline {
                 renderMode: paragraphsEnabled || listsEnabled ? renderMode : .singleLineInline,
                 listFormattingEnabled: listsEnabled,
                 forceAllCaps: false,
-                languageCode: languageCode
+                languageCode: languageCode,
+                skipTextTagging: true
             )
         }
 

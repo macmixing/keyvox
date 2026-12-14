@@ -40,6 +40,10 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
     private let modelEllipsisArtifactNormalizer = ModelEllipsisArtifactNormalizer()
     private let terminalPunctuationNormalizer = TerminalPunctuationNormalizer()
     private let terminalPeriodNormalizer = TerminalPeriodNormalizer()
+    private let protectedSpanResolver = TranscriptionProtectedSpanResolver()
+    private let textTaggerLoading = DispatchGroup()
+    /// Written once by the loading work before `textTaggerLoading` leaves; read only after it.
+    private var loadedTextTagger: any DictationTextTagging = NoOpDictationTextTagger()
     private var dictionaryFingerprint = ""
 
     // Keep teardown explicit to avoid synthesized deinit runtime issues in test host.
@@ -49,8 +53,21 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         self.init(linguisticAnalyzer: TextLinguistics.provider)
     }
 
-    public init(linguisticAnalyzer: any LinguisticAnalyzing) {
+    /// `textTagger` runs once on a background queue so a host can load model files without
+    /// holding up the main thread or dictionary updates. The first tagging waits for it.
+    public init(
+        linguisticAnalyzer: any LinguisticAnalyzing,
+        textTagger: @escaping @Sendable () -> any DictationTextTagging = { NoOpDictationTextTagger() }
+    ) {
         self.linguisticAnalyzer = linguisticAnalyzer
+        DispatchQueue.global(qos: .userInitiated).async(group: textTaggerLoading) {
+            self.loadedTextTagger = textTagger()
+        }
+    }
+
+    private var textTagger: any DictationTextTagging {
+        textTaggerLoading.wait()
+        return loadedTextTagger
     }
 
     public func updateDictionaryEntries(_ entries: [DictionaryEntry]) {
@@ -68,13 +85,17 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         dictionaryMatcher.rebuildIndex(entries: entries)
     }
 
+    /// `localeContext` defaults to the language in `languageCode`. Callers that already tagged
+    /// the text with `tagTextsAsync` pass `skipTextTagging` so it is tagged only once.
     public func process(
         _ text: String,
         dictionaryEntries: [DictionaryEntry],
         renderMode: ListRenderMode,
         listFormattingEnabled: Bool = true,
         forceAllCaps: Bool = false,
-        languageCode: String? = nil
+        languageCode: String? = nil,
+        localeContext: DictationLocaleContext? = nil,
+        skipTextTagging: Bool = false
     ) -> String {
         let debugLoggingEnabled = currentDebugLoggingEnabled
         return processingQueue.sync {
@@ -85,6 +106,9 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 listFormattingEnabled: listFormattingEnabled,
                 forceAllCaps: forceAllCaps,
                 languageCode: languageCode,
+                textTaggingLocale: skipTextTagging
+                    ? nil
+                    : localeContext ?? DictationLocaleContext(asrLanguageCode: languageCode),
                 debugLoggingEnabled: debugLoggingEnabled
             )
         }
@@ -96,9 +120,14 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         renderMode: ListRenderMode,
         listFormattingEnabled: Bool = true,
         forceAllCaps: Bool = false,
-        languageCode: String? = nil
+        languageCode: String? = nil,
+        localeContext: DictationLocaleContext? = nil,
+        skipTextTagging: Bool = false
     ) async -> String {
         let debugLoggingEnabled = currentDebugLoggingEnabled
+        let textTaggingLocale = skipTextTagging
+            ? nil
+            : localeContext ?? DictationLocaleContext(asrLanguageCode: languageCode)
         return await withCheckedContinuation { continuation in
             processingQueue.async {
                 let output = self.processOnQueue(
@@ -108,11 +137,89 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                     listFormattingEnabled: listFormattingEnabled,
                     forceAllCaps: forceAllCaps,
                     languageCode: languageCode,
+                    textTaggingLocale: textTaggingLocale,
                     debugLoggingEnabled: debugLoggingEnabled
                 )
                 continuation.resume(returning: output)
             }
         }
+    }
+
+    /// Tags the inline text once and applies the edits that map safely in both renderings, which
+    /// differ only in the separators at silence boundaries.
+    public func tagTextsAsync(
+        inlineText: String,
+        paragraphsText: String,
+        dictionaryEntries: [DictionaryEntry],
+        localeContext: DictationLocaleContext
+    ) async -> (inlineText: String, paragraphsText: String) {
+        let debugLoggingEnabled = currentDebugLoggingEnabled
+        return await withCheckedContinuation { continuation in
+            processingQueue.async {
+                let output = TextLinguistics.$processingLanguageCode.withValue(localeContext.asrLanguageCode) {
+                    TextLinguistics.$provider.withValue(self.linguisticAnalyzer) {
+                        self.withDebugLogging(debugLoggingEnabled) {
+                            self.tagSynchronously(
+                                inlineText: inlineText,
+                                paragraphsText: paragraphsText,
+                                dictionaryEntries: dictionaryEntries,
+                                localeContext: localeContext
+                            )
+                        }
+                    }
+                }
+                continuation.resume(returning: output)
+            }
+        }
+    }
+
+    private func tagSynchronously(
+        inlineText: String,
+        paragraphsText: String,
+        dictionaryEntries: [DictionaryEntry],
+        localeContext: DictationLocaleContext
+    ) -> (inlineText: String, paragraphsText: String) {
+        guard !(textTagger is NoOpDictationTextTagger), !inlineText.isEmpty else {
+            return (inlineText, paragraphsText)
+        }
+        updateDictionaryEntriesSynchronously(dictionaryEntries)
+        let inline = taggerInput(inlineText, dictionaryEntries: dictionaryEntries, localeContext: localeContext)
+        let edits = textTagger.tag(inline)
+        #if DEBUG
+        if TranscriptionPostProcessingDebugLogging.isEnabled {
+            print("[KVXPost] textTagEdits proposed=\(edits.count) lockedRanges=\(inline.lockedRanges.count)")
+        }
+        #endif
+        guard !edits.isEmpty else { return (inlineText, paragraphsText) }
+        let paragraphs = paragraphsText == inlineText
+            ? inline
+            : taggerInput(paragraphsText, dictionaryEntries: dictionaryEntries, localeContext: localeContext)
+        let output = DictationTextTagEditApplier.apply(
+            edits,
+            inline: inline,
+            paragraphs: paragraphs,
+            includesApostrophe: textTagger.includesApostrophe
+        )
+        #if DEBUG
+        logPipelineStage("textTagged", output.inlineText)
+        #endif
+        return output
+    }
+
+    private func taggerInput(
+        _ text: String,
+        dictionaryEntries: [DictionaryEntry],
+        localeContext: DictationLocaleContext
+    ) -> DictationTextTaggerInput {
+        DictationTextTaggerInput(
+            text: text,
+            localeContext: localeContext,
+            lockedRanges: protectedSpanResolver.lockedRanges(
+                in: text,
+                dictionaryMatcher: dictionaryMatcher,
+                dictionaryEntries: dictionaryEntries
+            )
+        )
     }
 
     private func processOnQueue(
@@ -122,6 +229,7 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         listFormattingEnabled: Bool,
         forceAllCaps: Bool,
         languageCode: String?,
+        textTaggingLocale: DictationLocaleContext?,
         debugLoggingEnabled: Bool
     ) -> String {
         TextLinguistics.$processingLanguageCode.withValue(languageCode) {
@@ -133,7 +241,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                         renderMode: renderMode,
                         listFormattingEnabled: listFormattingEnabled,
                         forceAllCaps: forceAllCaps,
-                        languageCode: languageCode
+                        languageCode: languageCode,
+                        textTaggingLocale: textTaggingLocale
                     )
                 }
             }
@@ -165,7 +274,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         renderMode: ListRenderMode,
         listFormattingEnabled: Bool = true,
         forceAllCaps: Bool = false,
-        languageCode: String? = nil
+        languageCode: String? = nil,
+        textTaggingLocale: DictationLocaleContext?
     ) -> String {
         guard !text.isEmpty else { return "" }
 
@@ -180,7 +290,15 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         #endif
 
         updateDictionaryEntriesSynchronously(dictionaryEntries)
-        let emailNormalizedInput = EmailAddressNormalizer.normalize(in: text)
+        let taggedText = textTaggingLocale.map {
+            tagSynchronously(
+                inlineText: text,
+                paragraphsText: text,
+                dictionaryEntries: dictionaryEntries,
+                localeContext: $0
+            ).inlineText
+        } ?? text
+        let emailNormalizedInput = EmailAddressNormalizer.normalize(in: taggedText)
         #if DEBUG
         logPipelineStage("emailNormalizedInput", emailNormalizedInput)
         #endif
