@@ -490,12 +490,12 @@ The agreement table uses the original verdicts. Later measurements count a lower
 
 [real_rows.py](../../../Tools/KeyVoxTextTaggerTraining/real_rows.py) aligns each transcript to its reference. Apart from sound-alike positives, words inside recognition errors stay unlabeled.
 
-- A substitution is a sound-alike positive only when the table offers the reference span for the heard span. Spacing, hyphenation, dialect spelling and contraction-versus-expansion differences do not count. Keep the positive only when the other engine heard that stretch as the reference has it.
+- A substitution is a sound-alike positive only when the table offers the reference span for the heard span. Spacing, hyphenation, dialect spelling and contraction-versus-expansion differences do not count. Apostrophes still count, so its and it's or citizens and citizens' differ. A dialect class applies only after a stem of at least three letters, so four and for or filled and filed differ. A contraction matches its expansion when the part before the apostrophe is the first word, or the first word plus the second word's initial, and the clitic ends the second word. Spelling alone cannot separate can't from can it, so that pair still counts as a contraction. Keep the positive only when the other engine heard that stretch as the reference has it.
 - Casing labels take the reference case of aligned words, except at reference sentence starts and the first word.
 - Boundary labels follow reference punctuation after a heard terminal mark. `--no-boundary` omits them.
 - Correctly heard table spans become `keep_original` examples. Duplicate texts are dropped.
 
-The output has 27,483 rows, 778,645 heard words and 2,240 confirmed sound-alike positives. Reference punctuation follows the transcribers' house style. Training the teacher on those boundary labels cut the dev boundary bar from 67 to 26, so v2 omits them.
+The output has 27,483 rows, 778,645 heard words and 2,381 confirmed sound-alike positives. v2 trained on an earlier labeling with 2,240, which also discarded apostrophe-only differences and dialect classes without a stem. The fix changes only sound-alike labels, and sound-alikes stay disabled. Reference punctuation follows the transcribers' house style. Training the teacher on those boundary labels cut the dev boundary bar from 67 to 26, so v2 omits them.
 
 ### Recipe
 
@@ -561,7 +561,7 @@ Judges rescored the 6,000 most plausible dev spans, prefiltered by teacher and m
 | Qwen2.5-1.5B + 0.5 × teacher logit | 41 | 29 / 0 / 4 | 12 / 2 / 2 |
 | Qwen2.5-0.5B + 0.5 × teacher logit | 38 | 28 / 1 / 6 | 10 / 1 / 2 |
 
-Fresh students with the same 20-shard and real-row budget also failed: 324 wide and six layers (10,900,945 parameters) gave sound AP 0.03 / 0.05%, 648 wide and six layers (33,229,729) 0.01 / 0.23%. Both have bar 0.
+Fresh students with the same 20-shard and real-row budget also failed: 324 wide and six layers (10,900,945 parameters) gave sound AP 0.03 / 0.05%, 648 wide and six layers (33,229,729) 0.01 / 0.23%, 648 wide and twelve layers (62,910,721) 0.04 / 0.10%. All three have bar 0, so student size is not the limit within this range.
 
 The smallest passing judge ran in MLX bf16 on an M2 Pro, one batch per utterance over its roughly 17 candidate sentences, on 300 dev utterances. It cannot run inside the fixed runtime shape.
 

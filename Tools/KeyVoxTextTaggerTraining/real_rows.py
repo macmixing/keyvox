@@ -6,6 +6,7 @@ spans become keep examples. Words inside other recognition errors stay unlabeled
 import argparse
 from collections import Counter
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -28,15 +29,32 @@ STYLE = [("isation", "ization"), ("ise", "ize"), ("yse", "yze"), ("our", "or"), 
          ("ae", "e"), ("oe", "e")]
 
 
+# A dialect class changes a suffix or inner syllable, so it needs a stem before it.
+# Shorter words such as "four" and "for" are distinct words, not spellings.
+STEM = 3
+
+
 def letters(text):
-    return "".join(ch for ch in text.casefold() if ch.isalnum())
+    """Letters, digits and apostrophes, so spacing and hyphenation fall away."""
+    return "".join(ch for ch in normal(text).casefold() if ch.isalnum() or ch == "'")
 
 
 def styled(text):
     value = letters(text)
     for old, new in STYLE:
-        value = value.replace(old, new)
+        value = re.sub(rf"(?<=[^\W_]{{{STEM}}}){old}", new, value)
     return value
+
+
+def contraction(short, long):
+    """One word against its expansion: the part before the apostrophe is the first word,
+    or the first word plus the second word's initial, and the clitic ends the second word."""
+    if len(short) != 1 or len(long) != 2 or normal(short[0]).count("'") != 1:
+        return False
+    stem, clitic = normal(short[0]).casefold().split("'")
+    first, second = (w.casefold() for w in long)
+    return bool(clitic) and len(clitic) < len(second) and second.endswith(clitic) and (
+        stem == first or stem == first + second[0])
 
 
 def convention(heard, target):
@@ -44,10 +62,7 @@ def convention(heard, target):
     if letters(heard) == letters(target) or styled(heard) == styled(target):
         return True
     short, long = sorted((heard.split(), target.split()), key=len)
-    if len(short) < len(long) and any("'" in normal(w) for w in short):
-        stems = [normal(w).split("'")[0].casefold() for w in short]
-        return long[0].casefold().startswith(stems[0][:2])
-    return False
+    return contraction(short, long)
 
 
 def action_for(word):
