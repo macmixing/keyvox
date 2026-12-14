@@ -66,6 +66,17 @@ public struct ColonNormalizer {
         return stripTerminalPunctuationForShortStandaloneAssociation(in: collapsed)
     }
 
+    /// The spoken colons this normalizer writes as a colon, with the punctuation around them that
+    /// the colon replaces, as UTF-16 ranges in `text`.
+    public func spokenCommandRanges(in text: String, dictionaryEntries: [DictionaryEntry] = []) -> [NSRange] {
+        guard !text.isEmpty else { return [] }
+        let words = wordTokens(in: text)
+        return words.indices.compactMap { index in
+            spokenColonRange(at: index, words: words, text: text, dictionaryEntries: dictionaryEntries)
+                .map { NSRange($0, in: text) }
+        }
+    }
+
     /// The span a written colon replaces when the word at `index` is a spoken colon.
     private func spokenColonRange(
         at index: Int,

@@ -63,18 +63,51 @@ extension DictionaryMatcher {
         return current
     }
 
+    /// A resolved dictionary email: the text it replaces, the part of that text that names the
+    /// address, and its written form.
+    private struct EmailReplacement {
+        let range: NSRange
+        let addressRange: NSRange
+        let replacement: String
+    }
+
+    /// The text dictionary email resolution would rewrite, as UTF-16 ranges in `text`, without
+    /// changing it.
+    func dictionaryEmailRanges(in text: String) -> [NSRange] {
+        guard !text.isEmpty, !emailEntriesByDomain.isEmpty else { return [] }
+        var ranges = (spokenEmailReplacements(in: text)
+            + compactEmailReplacements(in: text)
+            + literalEmailReplacements(in: text)).map(\.addressRange)
+        if standaloneDictionaryEmailReplacement(in: text) != nil {
+            ranges.append(NSRange(location: 0, length: (text as NSString).length))
+        }
+        return ranges
+    }
+
+    private func applying(_ replacements: [EmailReplacement], to text: String) -> String {
+        guard !replacements.isEmpty else { return text }
+        let mutable = NSMutableString(string: text)
+        for replacement in replacements.reversed() {
+            mutable.replaceCharacters(in: replacement.range, with: replacement.replacement)
+        }
+        return mutable as String
+    }
+
     private func replaceSpokenEmailCandidates(in text: String) -> String {
-        guard let regex = Self.spokenEmailCandidateRegex else { return text }
+        applying(spokenEmailReplacements(in: text), to: text)
+    }
+
+    private func spokenEmailReplacements(in text: String) -> [EmailReplacement] {
+        guard let regex = Self.spokenEmailCandidateRegex else { return [] }
 
         let nsText = text as NSString
         let matches = regex.matches(in: text, options: [], range: NSRange(location: 0, length: nsText.length))
         #if DEBUG
         logEmailNormalization("spoken matches=\(matches.count) text=\(debugTextSummary(text))")
         #endif
-        guard !matches.isEmpty else { return text }
 
-        let mutable = NSMutableString(string: text)
-        for match in matches.reversed() {
+        var replacements: [EmailReplacement] = []
+        for match in matches {
             let boundary = nsText.substring(with: match.range(at: 1))
             let localRawOriginal = nsText.substring(with: match.range(at: 2))
             let domainRaw = nsText.substring(with: match.range(at: 3))
@@ -111,27 +144,31 @@ extension DictionaryMatcher {
                 "spoken replace local=\(debugTokenSummary(localRaw)) domain=\(debugDomainSummary(domain)) overflowWords=\(wordCount(domainResolution.overflow)) replacementDomain=\(debugDomainSummary(resolved.entry.domain))"
             )
             #endif
-            mutable.replaceCharacters(
-                in: match.range,
-                with: boundary + markerPrefix + prefix + resolved.entry.canonical + overflowSuffix
-            )
+            replacements.append(EmailReplacement(
+                range: match.range,
+                addressRange: NSRange(match.range(at: 2).location..<NSMaxRange(match.range)),
+                replacement: boundary + markerPrefix + prefix + resolved.entry.canonical + overflowSuffix
+            ))
         }
 
-        return mutable as String
+        return replacements
     }
 
     private func replaceCompactEmailCandidates(in text: String) -> String {
-        guard let regex = Self.compactSpokenEmailCandidateRegex else { return text }
+        applying(compactEmailReplacements(in: text), to: text)
+    }
+
+    private func compactEmailReplacements(in text: String) -> [EmailReplacement] {
+        guard let regex = Self.compactSpokenEmailCandidateRegex else { return [] }
 
         let nsText = text as NSString
         let matches = regex.matches(in: text, options: [], range: NSRange(location: 0, length: nsText.length))
         #if DEBUG
         logEmailNormalization("compact matches=\(matches.count) text=\(debugTextSummary(text))")
         #endif
-        guard !matches.isEmpty else { return text }
 
-        let mutable = NSMutableString(string: text)
-        for match in matches.reversed() {
+        var replacements: [EmailReplacement] = []
+        for match in matches {
             let boundary = nsText.substring(with: match.range(at: 1))
             let localRaw = normalizeLocal(nsText.substring(with: match.range(at: 2)))
             let domainRaw = nsText.substring(with: match.range(at: 3))
@@ -157,24 +194,31 @@ extension DictionaryMatcher {
                 "compact replace local=\(debugTokenSummary(localRaw)) domain=\(debugDomainSummary(domain)) overflowWords=\(wordCount(domainResolution.overflow)) replacementDomain=\(debugDomainSummary(entry.domain))"
             )
             #endif
-            mutable.replaceCharacters(in: match.range, with: boundary + entry.canonical + overflowSuffix)
+            replacements.append(EmailReplacement(
+                range: match.range,
+                addressRange: NSRange(match.range(at: 2).location..<NSMaxRange(match.range)),
+                replacement: boundary + entry.canonical + overflowSuffix
+            ))
         }
 
-        return mutable as String
+        return replacements
     }
 
     private func replaceLiteralEmailCandidates(in text: String) -> String {
-        guard let regex = Self.literalEmailCandidateRegex else { return text }
+        applying(literalEmailReplacements(in: text), to: text)
+    }
+
+    private func literalEmailReplacements(in text: String) -> [EmailReplacement] {
+        guard let regex = Self.literalEmailCandidateRegex else { return [] }
 
         let nsText = text as NSString
         let matches = regex.matches(in: text, options: [], range: NSRange(location: 0, length: nsText.length))
         #if DEBUG
         logEmailNormalization("literal matches=\(matches.count) text=\(debugTextSummary(text))")
         #endif
-        guard !matches.isEmpty else { return text }
 
-        let mutable = NSMutableString(string: text)
-        for match in matches.reversed() {
+        var replacements: [EmailReplacement] = []
+        for match in matches {
             let localRawOriginal = nsText.substring(with: match.range(at: 1))
             let localRaw = normalizeLocal(localRawOriginal)
             let domainRaw = nsText.substring(with: match.range(at: 2))
@@ -206,23 +250,32 @@ extension DictionaryMatcher {
                 "literal replace local=\(debugTokenSummary(localRaw)) domain=\(debugDomainSummary(domain)) overflowWords=\(wordCount(domainResolution.overflow)) replacement=\(debugTextSummary(replacementWithOverflow))"
             )
             #endif
-            mutable.replaceCharacters(in: match.range, with: replacementWithOverflow)
+            replacements.append(EmailReplacement(
+                range: match.range,
+                addressRange: match.range,
+                replacement: replacementWithOverflow
+            ))
         }
 
-        return mutable as String
+        return replacements
     }
 
     private func replaceStandaloneShortUtteranceWithDictionaryEmail(in text: String) -> String {
+        standaloneDictionaryEmailReplacement(in: text) ?? text
+    }
+
+    /// The dictionary email a short utterance names in full, if any.
+    private func standaloneDictionaryEmailReplacement(in text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return text }
-        guard !trimmed.contains("@") else { return text }
-        guard shouldAttemptStandaloneEmailFallback(trimmed) else { return text }
+        guard !trimmed.isEmpty else { return nil }
+        guard !trimmed.contains("@") else { return nil }
+        guard shouldAttemptStandaloneEmailFallback(trimmed) else { return nil }
 
         guard let resolved = resolveStandaloneDictionaryEmail(in: trimmed) else {
             #if DEBUG
             logEmailNormalization("standalone reject reason=resolve_failed text=\(debugTextSummary(trimmed))")
             #endif
-            return text
+            return nil
         }
 
         #if DEBUG

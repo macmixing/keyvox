@@ -67,6 +67,20 @@ public enum WebsiteNormalizer {
         return regex.firstMatch(in: text, options: [], range: range) != nil
     }
 
+    /// The addresses whose domain casing this normalizer owns, including any path, as UTF-16
+    /// ranges in `text`.
+    public static func matchedRanges(in text: String) -> [NSRange] {
+        guard let regex = domainTokenRegex else { return [] }
+        let nsText = text as NSString
+        let fullRange = NSRange(location: 0, length: nsText.length)
+        return regex.matches(in: text, options: [], range: fullRange).compactMap { match in
+            let domainRange = match.range(at: 1)
+            guard domainRange.location != NSNotFound,
+                  shouldNormalizeDomainCasing(nsText.substring(with: domainRange)) else { return nil }
+            return match.range
+        }
+    }
+
     static func normalizeDomainCasing(in text: String) -> String {
         guard let regex = domainTokenRegex else { return text }
 

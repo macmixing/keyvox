@@ -432,7 +432,8 @@ public struct SentenceCapitalizationNormalizer {
         return WebsiteNormalizer.isLikelyTopLevelDomain(tld)
     }
 
-    private func isLikelyFilenameExtensionBoundary(_ text: String, dotLocation: Int) -> Bool {
+    /// Whether the dot at `dotLocation` separates a file name from a recognized extension.
+    func isLikelyFilenameExtensionBoundary(_ text: String, dotLocation: Int) -> Bool {
         let nsText = text as NSString
         guard dotLocation > 0, dotLocation + 1 < nsText.length else { return false }
 

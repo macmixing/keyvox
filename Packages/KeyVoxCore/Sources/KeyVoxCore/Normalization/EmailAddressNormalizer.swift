@@ -29,6 +29,23 @@ public enum EmailAddressNormalizer {
         return output
     }
 
+    /// The email literals this normalizer owns, as UTF-16 ranges in `text`.
+    public static func matchedRanges(in text: String) -> [NSRange] {
+        guard text.contains("@") else { return [] }
+        return ranges(of: emailLiteralRegex, in: text)
+    }
+
+    /// Spaced dot runs this normalizer joins into an ellipsis, as UTF-16 ranges in `text`.
+    static func spacedEllipsisRanges(in text: String) -> [NSRange] {
+        ranges(of: spacedEllipsisRegex, in: text)
+    }
+
+    private static func ranges(of regex: NSRegularExpression?, in text: String) -> [NSRange] {
+        guard let regex else { return [] }
+        let fullRange = NSRange(location: 0, length: (text as NSString).length)
+        return regex.matches(in: text, options: [], range: fullRange).map(\.range)
+    }
+
     private static func lowercaseEmailLiterals(in text: String) -> String {
         guard text.contains("@") else { return text }
         guard let regex = emailLiteralRegex else { return text }

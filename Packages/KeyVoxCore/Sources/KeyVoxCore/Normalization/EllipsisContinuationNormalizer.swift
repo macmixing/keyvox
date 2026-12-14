@@ -7,6 +7,14 @@ struct EllipsisContinuationNormalizer {
 
     private let casingPolicy = ContinuationCasingPolicy()
 
+    /// Each ellipsis with the word after it whose casing this normalizer owns, as UTF-16 ranges
+    /// in `text`.
+    static func continuationRanges(in text: String) -> [NSRange] {
+        guard let regex = continuationRegex else { return [] }
+        let fullRange = NSRange(location: 0, length: (text as NSString).length)
+        return regex.matches(in: text, options: [], range: fullRange).map(\.range)
+    }
+
     func normalize(in text: String, dictionaryEntries: [DictionaryEntry]) -> String {
         guard let regex = Self.continuationRegex else { return text }
 

@@ -143,17 +143,60 @@ public final class DictionaryMatcher {
         let dictionaryEmailNormalizedInput = normalizeEmailsUsingDictionary(in: text)
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: dictionaryEmailNormalizedInput)
 
-        guard !entriesByTokenCount.isEmpty else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: .empty)
+        var stats = DebugStats()
+        let selected = selectedReplacements(in: emailNormalizedInput, stats: &stats)
+        guard !selected.isEmpty else {
+            return DictionaryMatchResult(text: emailNormalizedInput, stats: stats)
         }
 
-        let tokens = tokenize(emailNormalizedInput)
-        guard !tokens.isEmpty else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: .empty)
+        var output = emailNormalizedInput
+        // Apply from right to left so earlier replacements do not invalidate later NSRanges.
+        for item in selected.sorted(by: { $0.range.location > $1.range.location }) {
+            guard let swiftRange = Range(item.range, in: output) else { continue }
+            output.replaceSubrange(swiftRange, with: item.replacement)
+            stats.accepted += 1
         }
+
+        return DictionaryMatchResult(text: output, stats: stats)
+    }
+
+    /// The text `apply(to:)` would replace with dictionary entries, including dictionary email
+    /// addresses, as UTF-16 ranges in `text`, without changing it.
+    public func matchedRanges(in text: String) -> [NSRange] {
+        guard !text.isEmpty else { return [] }
+        var stats = DebugStats()
+        return dictionaryEmailRanges(in: text)
+            + selectedReplacements(in: text, stats: &stats).map(\.range)
+            + exactEntryRanges(in: text)
+    }
+
+    /// Entries the text already spells exactly, which `apply(to:)` leaves as they are.
+    private func exactEntryRanges(in text: String) -> [NSRange] {
+        guard !entriesByTokenCount.isEmpty else { return [] }
+        let tokens = tokenize(text)
+        let nsText = text as NSString
+        var ranges: [NSRange] = []
+        for start in tokens.indices {
+            for (tokenCount, entries) in entriesByTokenCount where start + tokenCount <= tokens.count {
+                let range = NSRange(
+                    tokens[start].range.location..<NSMaxRange(tokens[start + tokenCount - 1].range)
+                )
+                let observed = nsText.substring(with: range)
+                if entries.contains(where: { $0.phrase == observed }) {
+                    ranges.append(range)
+                }
+            }
+        }
+        return ranges
+    }
+
+    private func selectedReplacements(in text: String, stats: inout DebugStats) -> [ProposedReplacement] {
+        guard !entriesByTokenCount.isEmpty else { return [] }
+
+        let tokens = tokenize(text)
+        guard !tokens.isEmpty else { return [] }
         let clauseBoundaryStarts = clauseBoundaryTokenStarts(tokens: tokens)
 
-        var stats = DebugStats()
         var proposed: [ProposedReplacement] = []
 
         // Pipeline: propose replacements, resolve overlaps deterministically, then apply right-to-left.
@@ -167,7 +210,7 @@ public final class DictionaryMatcher {
                     start: start,
                     tokenCount: tokenCount,
                     tokens: tokens,
-                    text: emailNormalizedInput,
+                    text: text,
                     candidates: candidates,
                     stats: &stats
                 ) {
@@ -178,7 +221,7 @@ public final class DictionaryMatcher {
             if let middleInitialReplacement = proposeMiddleInitialThreeTokenReplacement(
                 start: start,
                 tokens: tokens,
-                text: emailNormalizedInput,
+                text: text,
                 stats: &stats
             ) {
                 proposed.append(middleInitialReplacement)
@@ -187,7 +230,7 @@ public final class DictionaryMatcher {
             if let compressedTailReplacement = proposeCompressedTailThreeTokenReplacement(
                 start: start,
                 tokens: tokens,
-                text: emailNormalizedInput,
+                text: text,
                 stats: &stats
             ) {
                 proposed.append(compressedTailReplacement)
@@ -196,7 +239,7 @@ public final class DictionaryMatcher {
             if let exactMultiTokenJoinReplacement = proposeExactMultiTokenJoinReplacement(
                 start: start,
                 tokens: tokens,
-                text: emailNormalizedInput,
+                text: text,
                 stats: &stats
             ) {
                 proposed.append(exactMultiTokenJoinReplacement)
@@ -205,7 +248,7 @@ public final class DictionaryMatcher {
             if let splitReplacement = proposeSplitJoinReplacement(
                 start: start,
                 tokens: tokens,
-                text: emailNormalizedInput,
+                text: text,
                 stats: &stats
             ) {
                 proposed.append(splitReplacement)
@@ -214,16 +257,14 @@ public final class DictionaryMatcher {
             if let mergedTokenReplacement = proposeMergedTokenReplacement(
                 start: start,
                 tokens: tokens,
-                text: emailNormalizedInput,
+                text: text,
                 stats: &stats
             ) {
                 proposed.append(mergedTokenReplacement)
             }
         }
 
-        guard !proposed.isEmpty else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: stats)
-        }
+        guard !proposed.isEmpty else { return [] }
 
         var selected = selectNonOverlapping(proposed: proposed, rejectedOverlapCounter: &stats.rejectedOverlap)
         if selected.contains(where: \.requiresPeerSupport) {
@@ -245,19 +286,7 @@ public final class DictionaryMatcher {
                 stats.rejectedCommonWord += (beforeCount - selected.count)
             }
         }
-        guard !selected.isEmpty else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: stats)
-        }
-
-        var output = emailNormalizedInput
-        // Apply from right to left so earlier replacements do not invalidate later NSRanges.
-        for item in selected.sorted(by: { $0.range.location > $1.range.location }) {
-            guard let swiftRange = Range(item.range, in: output) else { continue }
-            output.replaceSubrange(swiftRange, with: item.replacement)
-            stats.accepted += 1
-        }
-
-        return DictionaryMatchResult(text: output, stats: stats)
+        return selected
     }
 
     private func hasClauseLocalIndependentSupport(

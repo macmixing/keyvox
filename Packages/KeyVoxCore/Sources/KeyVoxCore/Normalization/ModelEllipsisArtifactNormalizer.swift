@@ -5,6 +5,13 @@ struct ModelEllipsisArtifactNormalizer {
         pattern: #"\.{3,}(?:[ \t]+\.)?"#
     )
 
+    /// The dot runs this normalizer owns, as UTF-16 ranges in `text`.
+    static func artifactRanges(in text: String) -> [NSRange] {
+        guard let regex = artifactRegex else { return [] }
+        let fullRange = NSRange(location: 0, length: (text as NSString).length)
+        return regex.matches(in: text, options: [], range: fullRange).map(\.range)
+    }
+
     func removeArtifacts(from text: String) -> String {
         guard let regex = Self.artifactRegex else { return text }
 

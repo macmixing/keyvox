@@ -29,6 +29,7 @@ public struct TerminalPunctuationNormalizer {
         pattern: #"[.!?…][\"'”’\)\]\}]*\s*$"#
     )
     private static let namePhrases = try? PunctuationNamePhrases()
+    private static let dottedEllipsisArtifact = ".dot.dot."
     private let casingPolicy = ContinuationCasingPolicy()
 
     public init() {}
@@ -40,7 +41,7 @@ public struct TerminalPunctuationNormalizer {
         guard !text.isEmpty else { return text }
 
         let artifactNormalized = text.replacingOccurrences(
-            of: ".dot.dot.",
+            of: Self.dottedEllipsisArtifact,
             with: "...",
             options: .caseInsensitive
         )
@@ -122,9 +123,44 @@ public struct TerminalPunctuationNormalizer {
         return lastMatch.nextWordIndex == words.endIndex && isPauseSymbol(lastSymbol)
     }
 
+    /// The spoken punctuation commands and spoken ellipses this normalizer writes as marks,
+    /// with the punctuation around them that the mark replaces, as UTF-16 ranges in `text`.
+    public func spokenCommandRanges(in text: String) -> [NSRange] {
+        let nsText = text as NSString
+        var ranges: [NSRange] = []
+        var searchRange = NSRange(location: 0, length: nsText.length)
+        while true {
+            let found = nsText.range(of: Self.dottedEllipsisArtifact, options: .caseInsensitive, range: searchRange)
+            guard found.location != NSNotFound else { break }
+            ranges.append(found)
+            searchRange = NSRange(NSMaxRange(found)..<nsText.length)
+        }
+
+        let words = wordTokens(in: text)
+        guard !words.isEmpty else { return ranges }
+        let commands = terminalCommandMatches(in: words, text: text)
+            .filter { isEligibleCommand(match: $0, words: words, text: text) }
+        for match in spokenEllipsisMatches(in: words, text: text) + commands {
+            ranges.append(NSRange(replacementRange(for: match, words: words, text: text), in: text))
+        }
+        return ranges
+    }
+
     private func normalizeSpokenEllipses(in text: String) -> String {
         let words = wordTokens(in: text)
-        guard words.count >= 3 else { return text }
+        let matches = spokenEllipsisMatches(in: words, text: text)
+        guard !matches.isEmpty else { return text }
+
+        var normalized = text
+        for match in matches.reversed() {
+            let range = replacementRange(for: match, words: words, text: normalized)
+            normalized.replaceSubrange(range, with: match.symbols)
+        }
+        return normalized
+    }
+
+    private func spokenEllipsisMatches(in words: [WordToken], text: String) -> [CommandMatch] {
+        guard words.count >= 3 else { return [] }
 
         var matches: [CommandMatch] = []
         var index = words.startIndex
@@ -145,15 +181,7 @@ public struct TerminalPunctuationNormalizer {
             matches.append(CommandMatch(firstWordIndex: index, nextWordIndex: finalIndex + 1, symbols: "…"))
             index = finalIndex + 1
         }
-
-        guard !matches.isEmpty else { return text }
-
-        var normalized = text
-        for match in matches.reversed() {
-            let range = replacementRange(for: match, words: words, text: normalized)
-            normalized.replaceSubrange(range, with: match.symbols)
-        }
-        return normalized
+        return matches
     }
 
     private func isSpokenDot(_ word: WordToken) -> Bool {
