@@ -85,7 +85,7 @@ Tools/Pronunciation/train_g2p.sh --cmudict /path/to/cmudict.dict --word-list /pa
 
 ### [Pronunciation/TextTagger](Pronunciation/TextTagger/README.md)
 
-The independent English tagger build uses `train_g2p.sh --text-tagger` for full phoneme sequences and writes the source table and hash to `ModelTraining/datasets/text-tagger/`.
+Builds the clean English text windows that dictation tagger training reads and pins the CMUdict source of the tagger's apostrophe list.
 
 ### `Pronunciation/verify_licenses.sh`
 
@@ -94,7 +94,7 @@ Verifies pronunciation source/license policy against:
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md`
 - `THIRD_PARTY_NOTICES.md`
-- Separate tagger pins, license credits and table hash under `Pronunciation/TextTagger/` and `ModelTraining/datasets/text-tagger/`
+- Separate tagger pins and license credits under `Pronunciation/TextTagger/` and `ModelTraining/datasets/text-tagger/`
 
 ### `Pronunciation/benchmarks/run_quality_gates.sh`
 
@@ -106,7 +106,7 @@ Tools/Pronunciation/benchmarks/run_quality_gates.sh --repo-root "$(pwd)"
 
 ## [Dictation text tagger training](KeyVoxTextTaggerTraining/README.md)
 
-Rechecks the filtered English windows, trains the runtime tokenizer and samples labeled corrections using the English sound-alike table and verified dev counts. Fine-tunes the teacher, distills the student and tunes thresholds on English dev.
+Rechecks the filtered English windows, trains the runtime tokenizer and samples labeled sentence-split and casing corrections using verified dev counts. Fine-tunes the teacher, distills the student and tunes thresholds on English dev.
 
 ## [Dictation tagger verification](KeyVoxTextTaggerRuntime/README.md)
 

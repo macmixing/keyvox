@@ -974,7 +974,7 @@ KeyVox/
 - `Tools/Pronunciation/train_g2p.sh`
   - Build-time Phonetisaurus/OpenFst G2P generation for OOV pronunciation candidates used when regenerating package-owned pronunciation resources.
 - `Tools/Pronunciation/TextTagger/`
-  - Builds the English sound-alike table separately using the full-phone mode of `train_g2p.sh`.
+  - Builds the clean English text windows for dictation tagger training and pins the CMUdict source of its apostrophe list.
 - `Tools/Pronunciation/verify_licenses.sh`
   - Enforces allowed-source and attribution policy before distribution.
 - `Tools/Pronunciation/benchmarks/run_quality_gates.sh`
@@ -1201,7 +1201,7 @@ KeyVox/
 - Local packages:
   - `Packages/KeyVoxCore`: extracted shared engine, packaged resources, and reusable tests
   - `Packages/KeyVoxLinguistics`: native and portable linguistic analysis with health-based routing and the separate `KeyVoxPronunciation` product
-  - `Packages/KeyVoxTextTagger`: English dictation text tagger for sentence splits, casing and sound-alike replacements
+  - `Packages/KeyVoxTextTagger`: English dictation text tagger for sentence splits and casing
   - `Packages/KeyVoxModels`: shared model artifact metadata and file-integrity verification
   - `Packages/KeyVoxState`: shared observable-state boundary
   - `Packages/KeyVoxPromotions`: campaign manifests, eligibility, selection, and state
