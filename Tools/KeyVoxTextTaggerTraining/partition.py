@@ -4,8 +4,9 @@ import random
 import numpy as np
 
 from dataset import PANEL
-from calibration import CONFIG, budgets, calibrate, dev
+from calibration import CONFIG, budgets, calibrate, dev, inline_errors
 from candidates import load
+from context_weights import ContextWeights
 from measurement import profile
 from opportunities import columns, inventory, offsets
 from overlap import Overlap
@@ -19,7 +20,7 @@ def jobs(sites):
     order = np.random.default_rng(CONFIG["seed"]).permutation(len(sites))
     support = dict(zip(columns(), np.count_nonzero(sites, axis=0).tolist()))
     rates, _, _, _ = dev()
-    affected = len(list(budgets(rates)))
+    affected = len(list(budgets(inline_errors(rates))))
     copies = round(len(sites) * (1 - CONFIG["clean_fraction"]) / affected / count)
     for i, indices in enumerate(np.array_split(order, count)):
         yield i, indices, sites[indices], support, copies
@@ -32,8 +33,8 @@ def produce(job):
     starts = offsets(index)
     rng = random.Random(CONFIG["seed"] + i)
     rates, shapes, _, _ = dev()
-    base, extra = calibrate(rates, shapes, rng, support, copies, CONFIG["partitions"])
-    generator = Generator(*load(), index["counts"], rng)
+    base, extra = calibrate(inline_errors(rates), inline_errors(shapes), rng, support, copies, CONFIG["partitions"])
+    generator = Generator(*load(), index["counts"], rng, ContextWeights())
     blocked = Overlap(PANEL)
     if indices is None:
         scarce = {b.sounds[0] for b in extra}

@@ -1,0 +1,29 @@
+{
+  "goal": 29,
+  "offsets_sha256": "fa52bc8bf00abd9d0c747617348f55d6d55a16a28e1b43f4e2773bccf9d20c31",
+  "original_sha256": "d68c37e4b8502161a21395664b7572b3e484cf7c6a50e5e9900a8dcb0ef1d9e7",
+  "references": 1531,
+  "retained": {
+    "0": 0.015305635458736288,
+    "1": 0.8867150716838282,
+    "2": 1.0
+  },
+  "seed": 1829,
+  "selected_sha256": "1baf885139b0e1ddbed9d4babf580096275c17b5f3d869426043f688ae779fe8",
+  "windows": {
+    "libriheavy": 215169,
+    "oasst2": 28575,
+    "tatoeba": 396795,
+    "wikinews": 80789,
+    "wikinews-archive": 1338,
+    "wildchat": 1675199
+  },
+  "words": {
+    "libriheavy": 9498587,
+    "oasst2": 794237,
+    "tatoeba": 5391681,
+    "wikinews": 2210024,
+    "wikinews-archive": 36010,
+    "wildchat": 45393380
+  }
+}

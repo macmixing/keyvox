@@ -1,4 +1,4 @@
-"""Recheck the complete pool, count heard forms and locate scarce target spans."""
+"""Recheck the complete pool, count heard and intended forms and locate scarce target spans."""
 from collections import Counter, defaultdict
 import hashlib
 import json
@@ -13,7 +13,9 @@ from phrases import spans
 def main():
     check_inputs()
     table, lexicon = load()
-    index = Index(table)
+    phrases = set(table)
+    phrases.update(target for choices in table.values() for target in choices)
+    index = Index(phrases)
     blocked = Overlap(PANEL)
     counts, sources, words = Counter(), Counter(), Counter()
     offsets = defaultdict(list)
@@ -43,8 +45,8 @@ def main():
             offset += len(line)
             if len(seen) % 250000 == 0:
                 print(len(seen), flush=True)
-    if counts.keys() != table.keys():
-        raise ValueError(f"Missing {len(table.keys() - counts.keys())} heard forms")
+    if counts.keys() != phrases:
+        raise ValueError(f"Missing {len(phrases - counts.keys())} heard or intended forms")
     path = LOCAL / "inventory.json"
     save(path, dict(counts=counts, offsets=offsets))
     save(DATA / "inventory.json", dict(windows=sources, words=words, references=blocked.count,

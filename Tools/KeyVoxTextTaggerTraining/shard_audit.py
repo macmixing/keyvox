@@ -4,7 +4,8 @@ from collections import Counter
 import numpy as np
 import json
 
-from dataset import PANEL, WINDOWS
+from dataset import PANEL
+from select_text import SELECTED as WINDOWS
 from calibration import CONFIG
 from candidates import load
 from labels import apply

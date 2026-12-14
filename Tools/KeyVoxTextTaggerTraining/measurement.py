@@ -16,6 +16,8 @@ def measured(row, lexicon):
             paired = cases.get(i) == "lowercase"
             if paired:
                 del cases[i]
+            if parts[i][2].islower():
+                paired = None
             boundaries.append((action, "seam" if i in row["seams"] else "in_chunk", gap.strip(), paired))
     sounds = tuple((b-a, len(target.split())) for a, b, target in row["sound"])
     return Budget(tuple(boundaries), tuple(cases.values()), sounds)
@@ -29,6 +31,8 @@ def profile(batches):
         fixes.update(dict(zip(("boundary", "casing", "sound"), counts)))
         for action, location, mark, paired in b.boundaries:
             shapes.update([action, location, mark])
+            if paired is None:
+                shapes["raw_lower"] += 1
             if paired:
                 shapes["lowercase"] += 1
         shapes.update(b.cases)

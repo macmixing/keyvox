@@ -30,6 +30,16 @@ class LabelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply(row, set(), {"aa bb": ["cc"], "dd": ["ee"]})
 
+    def test_raw_lowercase_seam_only_trains_gap(self):
+        from labels import GAP, TERMINALS
+        mark = sorted(TERMINALS)[0]
+        budget = Budget(((next(iter(GAP)), "seam", mark, None),))
+        text = " ".join(chr(i)*2 for i in range(97, 101)) + mark
+        row = self.generator.sample(text, budget)
+        self.assertEqual(measured(row, set()), budget)
+        self.assertTrue(all(v == "keep" for v in row["casing"]))
+        self.assertEqual(apply(row, set(), self.table, paragraph=True), text)
+
     def test_overlap_negatives_and_ellipsis(self):
         clean = "gg ii… gg ii."
         row = self.generator.sample(clean, Budget())

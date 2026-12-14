@@ -6,7 +6,8 @@ from measurement import profile
 
 def lineage():
     return {path.name: digest(path) for path in (
-        DATA / "english.json", DATA / "inventory.json", DATA / "corruption.json", TABLE)}
+        DATA / "english.json", DATA / "inventory.json", DATA / "corruption.json",
+        DATA / "contexts.json", DATA / "selection.json", TABLE)}
 
 
 def results(training):

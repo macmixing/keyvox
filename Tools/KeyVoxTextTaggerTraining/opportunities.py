@@ -3,7 +3,8 @@ from concurrent.futures import ProcessPoolExecutor
 import json
 import numpy as np
 
-from dataset import DATA, LOCAL, PANEL, TABLE, WINDOWS, check_inputs, digest
+from dataset import DATA, LOCAL, PANEL, TABLE, check_inputs, digest
+from select_text import SELECTED as WINDOWS, INDEX
 from calibration import budgets, dev
 from candidates import Index, invert, load
 from leakage import tokens
@@ -15,7 +16,7 @@ from synthesize import casing_options, pause_sites, sound_sites
 def features(budget):
     yield from budget.cases
     for action, _, _, paired in budget.boundaries:
-        yield action, paired
+        yield action, paired is not False
     yield from budget.sounds
 
 
@@ -29,7 +30,13 @@ def inventory():
     path = LOCAL / "inventory.json"
     if digest(path) != manifest["inventory_sha256"] or digest(TABLE) != manifest["table_sha256"]:
         raise ValueError("Rebuild the English inventory")
-    return json.loads(path.read_text())
+    selected = json.loads(INDEX.read_text())
+    positions = LOCAL / "selected-offsets.json"
+    if digest(positions) != selected["offsets_sha256"] or digest(WINDOWS) != selected["selected_sha256"]:
+        raise ValueError("Unverified selection")
+    data = json.loads(path.read_text())
+    data["offsets"] = json.loads(positions.read_text())
+    return data
 
 
 def offsets(index):

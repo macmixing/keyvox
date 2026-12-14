@@ -5,7 +5,7 @@ import json
 
 from dataset import DATA, MANIFEST, PANEL, digest
 from inputs import words
-from alignment import gaps
+from alignment import anchors, gaps
 from evaluation import references
 
 CONFIG = json.loads((DATA / "corruption.json").read_text())
@@ -44,7 +44,32 @@ class Budget:
     sounds: tuple = ()
 
     def counts(self):
-        return len(self.boundaries), len(self.cases) + sum(b[3] for b in self.boundaries), len(self.sounds)
+        return len(self.boundaries), len(self.cases) + sum(b[3] is True for b in self.boundaries), len(self.sounds)
+
+
+def inline_errors(rows):
+    # Phase 1 labels address processed text. A raw lowercase continuation
+    # needs only the gap repair, even when sentence normalization capitalized it.
+    inputs = {}
+    for row in rows:
+        uid = row["id"]
+        if uid not in inputs:
+            pair = json.loads((PANEL/"capture"/(uid+".json")).read_text())
+            if not all(r["split"] == "dev" and r["id"] == uid for r in pair):
+                raise ValueError("Non-dev capture")
+            inputs[uid] = {}
+            for capture in pair:
+                source = words(capture["inlineText"])
+                mapping = dict(anchors(words(capture["processedText"]), source))
+                inputs[uid][capture["provider"]] = source, mapping
+        if row["fix"] == "sound":
+            yield row
+            continue
+        source, mapping = inputs[uid][row["provider"]]
+        word = source[mapping[row["index"]]]
+        if row["fix"] == "casing" and word == row["intended"]:
+            continue
+        yield dict(row, raw_lower=word.islower())
 
 
 def budgets(rows):
@@ -61,7 +86,8 @@ def budgets(rows):
                 paired = cases.get(r["index"]) == "lowercase"
                 if paired:
                     del cases[r["index"]]
-                boundaries.append((r["action"], r["location"], mark, paired))
+                # None denotes a continuation already in lowercase on input.
+                boundaries.append((r["action"], r["location"], mark, None if r.get("raw_lower") else paired))
             if r["fix"] == "sound":
                 sounds.append((r["heard_count"], r["intended_count"]))
         yield Budget(tuple(boundaries), tuple(cases.values()), tuple(sounds))
@@ -81,8 +107,8 @@ def allocate(values, total, rng):
 
 
 def assign_sounds(batches, sounds, support, partitions, rng):
-    # Place scarce pairs alone. If even the entire eligible pool cannot
-    # supply the quota, give each repeat two independent casing changes.
+    # The smallest pools need the greatest number of distinct variants.
+    # Allocate their repeats the richest available lowercase budgets first.
     slots = defaultdict(list)
     for i, batch in enumerate(batches):
         if not batch.boundaries and len(batch.sounds) == 1:
@@ -90,12 +116,14 @@ def assign_sounds(batches, sounds, support, partitions, rng):
     selected, extra = {}, set()
     regular = []
     counts = Counter(sounds)
-    for pair in sounds:
+    repeats = sorted((cases for cases in slots if len(cases) >= 2 and set(cases) == {"lowercase"}),
+                     key=len, reverse=True)
+    for pair in sorted(sounds, key=lambda pair: support[pair]):
         available = support[pair]
         required = counts[pair] * partitions
         if available < required or available < max(support.values()) / 20:
             repeat = available < required
-            cases = ("lowercase", "lowercase") if repeat else ()
+            cases = next(c for c in repeats if slots[c]) if repeat else ()
             i = slots[cases].pop()
             selected[i] = pair
             if repeat:
@@ -115,20 +143,13 @@ def calibrate(rates, shapes, rng, support, repetitions, partitions=1):
     templates = list(budgets(rates)) * repetitions
     model = list(budgets(shapes))
     totals = tuple(map(sum, zip(*(b.counts() for b in templates))))
-    boundaries = allocate((v[:3] for b in model for v in b.boundaries), totals[0], rng)
+    boundaries = allocate((v for b in model for v in b.boundaries), totals[0], rng)
     targeted = [v for b in model for v in b.sounds]
     supported = set(targeted)
     missing = [v for b in templates for v in b.sounds if v not in supported]
     sounds = allocate(targeted, totals[2] - len(missing), rng) + missing
-    cases = allocate((v for b in model for v in
-                      (*b.cases, *("lowercase" for x in b.boundaries if x[3]))), totals[1], rng)
-    paired = sum(x[3] for b in templates for x in b.boundaries)
-    if cases.count("lowercase") < paired:
-        raise ValueError("Insufficient lowercase targets for paired splits")
-    other = [v for v in cases if v != "lowercase"]
-    other += ["lowercase"] * (cases.count("lowercase") - paired)
-    rng.shuffle(other)
+    other = allocate((v for b in model for v in b.cases), sum(len(b.cases) for b in templates), rng)
     rng.shuffle(templates)
-    batches = [Budget(tuple((*boundaries.pop(), x[3]) for x in b.boundaries),
+    batches = [Budget(tuple(boundaries.pop() for _ in b.boundaries),
                       tuple(other.pop() for _ in b.cases), b.sounds) for b in templates]
     return assign_sounds(batches, sounds, support, partitions, rng)

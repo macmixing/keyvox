@@ -4,15 +4,15 @@ import json
 
 import numpy as np
 
-from dataset import WINDOWS
+from select_text import SELECTED as WINDOWS
 from calibration import Budget
 from labels import apply
 from leakage import tokens
 from opportunities import columns, features
 
 
-def render(generator, blocked, text, request):
-    result = generator.sample(text, request)
+def render(generator, blocked, text, request, *, prefer_context=False):
+    result = generator.sample(text, request, prefer_context=prefer_context)
     if result is None:
         return None
     try:
@@ -49,16 +49,19 @@ def assign(generator, blocked, offsets, sites, requests):
     with WINDOWS.open("rb") as windows:
         for group in sorted(groups, key=priority):
             pending = groups[group]
-            for i in np.flatnonzero(candidates(group)):
-                windows.seek(int(offsets[i]))
-                text = json.loads(windows.readline())["text"]
-                result = render(generator, blocked, text, pending[-1])
-                if result is not None:
-                    available[i] = False
-                    pending.pop()
-                    yield dict(offset=int(offsets[i]), **result)
-                    if not pending:
-                        break
+            for prefer in (True, False):
+                for i in np.flatnonzero(candidates(group)):
+                    windows.seek(int(offsets[i]))
+                    text = json.loads(windows.readline())["text"]
+                    result = render(generator, blocked, text, pending[-1], prefer_context=prefer)
+                    if result is not None:
+                        available[i] = False
+                        pending.pop()
+                        yield dict(offset=int(offsets[i]), **result)
+                        if not pending:
+                            break
+                if not pending:
+                    break
             if pending:
                 raise ValueError(f"Missing {len(pending)} placements for {pending[-1]}")
         for offset in offsets[available]:

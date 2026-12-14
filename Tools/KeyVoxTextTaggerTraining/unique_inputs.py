@@ -4,9 +4,11 @@ import hashlib
 import json
 import random
 
-from dataset import PANEL, WINDOWS
+from dataset import PANEL
+from select_text import SELECTED as WINDOWS
 from calibration import Budget, CONFIG
 from candidates import load
+from context_weights import ContextWeights
 from measurement import measured
 from opportunities import inventory
 from overlap import Overlap
@@ -84,7 +86,7 @@ def deduplicate(parts, pool):
     if not replace:
         return
     rng = random.Random(CONFIG["seed"])
-    generator = Generator(*load(), inventory()["counts"], rng)
+    generator = Generator(*load(), inventory()["counts"], rng, ContextWeights())
     blocked = Overlap(PANEL)
     with WINDOWS.open("rb") as corpus:
         for k, indices in replace.items():
