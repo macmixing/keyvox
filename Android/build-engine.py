@@ -109,6 +109,10 @@ for name in ['averaged-perceptron-tagger-eng', 'wordnet-3.0']:
     if not source.is_dir():
         raise SystemExit('Linguistic model assets are required: ' + str(source))
     shutil.copytree(source, linguistic_resources / name)
+text_tagger = root.parent / 'Tools/Models/text-tagger'
+if not text_tagger.is_dir():
+    raise SystemExit('Text tagger assets are required: ' + str(text_tagger))
+shutil.copytree(text_tagger, resources / 'text-tagger')
 if args.qairt_root:
     dsp = resources / 'KeyVoxQnnRuntime.resources'
     dsp.mkdir()

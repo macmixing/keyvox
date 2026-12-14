@@ -2,6 +2,7 @@ import Foundation
 import KeyVoxCore
 import KeyVoxLinguistics
 import KeyVoxPronunciation
+import KeyVoxTextTagger
 import KeyVoxVoiceActivity
 
 @MainActor
@@ -20,6 +21,7 @@ final class EngineSession {
     var optionalModelAvailable = false
     private var autoParagraphsEnabled: Bool
     private var listFormattingEnabled: Bool
+    var hostRegionIdentifier: String?
 
     init(
         resources: URL,
@@ -27,11 +29,13 @@ final class EngineSession {
         dictionaryDirectory: URL,
         runtimeDirectory: URL,
         socIdentifier: String,
+        hostRegionIdentifier: String?,
         autoParagraphsEnabled: Bool,
         listFormattingEnabled: Bool
     ) throws {
         self.autoParagraphsEnabled = autoParagraphsEnabled
         self.listFormattingEnabled = listFormattingEnabled
+        self.hostRegionIdentifier = hostRegionIdentifier
         try KeyVoxCoreResources.configure(bundleURL: resources.appendingPathComponent("KeyVoxCore_KeyVoxCore.resources"))
         try KeyVoxLinguisticsResources.configure(
             bundleURL: resources.appendingPathComponent("KeyVoxLinguistics_KeyVoxLinguistics.resources")
@@ -60,7 +64,9 @@ final class EngineSession {
             whisperFactory: { acceleration.makeWhisper(model: $0, params: $1) },
             linguisticAnalyzer: linguisticAnalyzer)
         postProcessorPreparation = Task.detached(priority: .userInitiated) {
-            TranscriptionPostProcessor(linguisticAnalyzer: linguisticAnalyzer)
+            TranscriptionPostProcessor(linguisticAnalyzer: linguisticAnalyzer, textTagger: {
+                DictationTextTagger.load(resources: resources)
+            })
         }
     }
 
@@ -121,7 +127,14 @@ final class EngineSession {
                     dictionaryEntriesProvider: { self.dictionary.entries },
                     autoParagraphsEnabledProvider: { self.autoParagraphsEnabled },
                     listFormattingEnabledProvider: { self.listFormattingEnabled },
-                    listRenderModeProvider: { .multiline }, recordSpokenWords: { _ in }, pasteText: { _ in })
+                    listRenderModeProvider: { .multiline },
+                    localeContextProvider: {
+                        DictationLocaleContext(
+                            configuredLanguageCode: DictationLanguage.automatic.rawValue,
+                            hostRegionIdentifier: self.hostRegionIdentifier
+                        )
+                    },
+                    recordSpokenWords: { _ in }, pasteText: { _ in })
                 self.pipeline = pipeline
                 pipeline.run(audioFrames: frames, useDictionaryHintPrompt: false) { result in
                     guard self.request == id else { return }

@@ -28,6 +28,7 @@ public final class NativeEngine {
         String runtime,
         String soc,
         String appVersion,
+        String hostRegion,
         boolean autoParagraphsEnabled,
         boolean listFormattingEnabled
     );

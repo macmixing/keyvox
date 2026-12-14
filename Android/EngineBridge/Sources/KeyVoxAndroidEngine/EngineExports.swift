@@ -10,6 +10,7 @@ public func configure(
     _ runtime: UnsafePointer<CChar>,
     _ soc: UnsafePointer<CChar>,
     _ appVersion: UnsafePointer<CChar>,
+    _ hostRegion: UnsafePointer<CChar>,
     _ autoParagraphsEnabled: Bool,
     _ listFormattingEnabled: Bool
 ) {
@@ -20,6 +21,8 @@ public func configure(
     let runtime = URL(fileURLWithPath: String(cString: runtime), isDirectory: true)
     let soc = String(cString: soc)
     let appVersion = String(cString: appVersion)
+    let hostRegion = String(cString: hostRegion)
+    let hostRegionIdentifier = hostRegion.isEmpty ? nil : hostRegion
     AndroidDictionaryCasingStore.shared.configure(directory: dictionary)
     Task { @MainActor in
         do {
@@ -30,10 +33,12 @@ public func configure(
                     dictionaryDirectory: dictionary,
                     runtimeDirectory: runtime,
                     socIdentifier: soc,
+                    hostRegionIdentifier: hostRegionIdentifier,
                     autoParagraphsEnabled: autoParagraphsEnabled,
                     listFormattingEnabled: listFormattingEnabled
                 )
             } else {
+                EngineSession.shared?.hostRegionIdentifier = hostRegionIdentifier
                 EngineSession.shared?.setAppSettings(
                     autoParagraphsEnabled: autoParagraphsEnabled,
                     listFormattingEnabled: listFormattingEnabled

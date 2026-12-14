@@ -17,7 +17,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *value, void *reserved) {
 
 JNIEXPORT jboolean JNICALL Java_org_keyvox_android_engine_NativeEngine_initialize(
     JNIEnv *env, jclass type, jstring resources, jstring models, jstring dictionary,
-    jstring promotions, jstring runtime, jstring soc, jstring app_version, jboolean auto_paragraphs_enabled,
+    jstring promotions, jstring runtime, jstring soc, jstring app_version, jstring host_region, jboolean auto_paragraphs_enabled,
     jboolean list_formatting_enabled) {
     if (!keyvox_install_main_loop()) return JNI_FALSE;
     if (!keyvox_archive_bridge_initialize(env, vm, type)) return JNI_FALSE;
@@ -34,8 +34,9 @@ JNIEXPORT jboolean JNICALL Java_org_keyvox_android_engine_NativeEngine_initializ
     const char *n = p ? (*env)->GetStringUTFChars(env, runtime, 0) : 0;
     const char *s = n ? (*env)->GetStringUTFChars(env, soc, 0) : 0;
     const char *v = s ? (*env)->GetStringUTFChars(env, app_version, 0) : 0;
-    if (v) keyvox_engine_configure(
-        r, m, d, p, n, s, v,
+    const char *h = v ? (*env)->GetStringUTFChars(env, host_region, 0) : 0;
+    if (h) keyvox_engine_configure(
+        r, m, d, p, n, s, v, h,
         auto_paragraphs_enabled == JNI_TRUE,
         list_formatting_enabled == JNI_TRUE);
     if (r) (*env)->ReleaseStringUTFChars(env, resources, r);
@@ -45,7 +46,8 @@ JNIEXPORT jboolean JNICALL Java_org_keyvox_android_engine_NativeEngine_initializ
     if (n) (*env)->ReleaseStringUTFChars(env, runtime, n);
     if (s) (*env)->ReleaseStringUTFChars(env, soc, s);
     if (v) (*env)->ReleaseStringUTFChars(env, app_version, v);
-    return v && !(*env)->ExceptionCheck(env);
+    if (h) (*env)->ReleaseStringUTFChars(env, host_region, h);
+    return h && !(*env)->ExceptionCheck(env);
 }
 
 JNIEXPORT void JNICALL Java_org_keyvox_android_engine_NativeEngine_transcribe(

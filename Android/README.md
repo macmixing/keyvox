@@ -12,7 +12,11 @@ and configure the installed Android SDK through `local.properties` or
 
 ## Engine build
 
-`EngineBridge` also cross-compiles [KeyVoxTextTagger](../Packages/KeyVoxTextTagger/README.md) for ARM64. The engine does not run the tagger or stage verification assets.
+`EngineBridge` also cross-compiles [KeyVoxTextTagger](../Packages/KeyVoxTextTagger/README.md) for ARM64.
+`EngineSession` gives the post-processor the English dictation tagger, loaded from
+the staged `text-tagger` resources on a background queue. Its locale context
+reports automatic language detection, because Android has no dictation-language
+setting, and the device country passed through `NativeEngine.initialize`.
 
 Build the existing Android Whisper prefix using `Tools/build-portable-whisper.sh`.
 Then supply the installed Swift 6.3.3 compiler, Android SDK shared-library
@@ -34,7 +38,9 @@ profile or any required NPU component is absent. See the [performance
 record](Docs/PERFORMANCE.md) for repeated pipeline probes.
 
 The script follows actual ELF dependencies, copies unchanged SwiftPM resource
-bundles and their notices, and stages the result under `app/build/generated/engine`.
+bundles and their notices, copies the whole `Tools/Models/text-tagger` folder to
+`swift-resources/text-tagger`, and stages the result under `app/build/generated/engine`.
+It fails if the tagger folder is missing.
 `EngineSession` configures `KeyVoxLinguistics_KeyVoxPronunciation.resources` alongside
 the Core and analyzer bundles before dictionary matching starts.
 Repeat staging after engine/package changes or `gradlew clean`. Gradle fails if

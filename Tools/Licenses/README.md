@@ -13,6 +13,7 @@ keeps its original license; the KeyVox source license is MIT.
 | Swift Android SDK runtime and Foundation dependencies | Swift 6.3.3 Android artifact bundle; Apache-2.0 with runtime exceptions, LLVM terms, ICU/Unicode and component-specific permissive terms | Complete version-matched notices and actual archive identities retained in `Swift-Android`; exact build-source checkout reproducibility remains limited by SDK metadata |
 | Whisper model used for device verification | `ggerganov/whisper.cpp` conversion of OpenAI Whisper `ggml-tiny.en.bin`; upstream code and weights MIT | Exact local bytes match immutable published LFS identity in `runtime-models.lock.json`; model not bundled; full OpenAI notice retained |
 | Existing bundled Silero VAD model | Published GGML conversion of Silero v5.1.2, MIT | Exact bundled bytes match immutable published LFS identity; full pinned Silero notice now included in the resource bundle |
+| English dictation tagger model, tokenizer and sound-alike table | KeyVox-trained `Tools/Models/text-tagger/` files pinned by SHA-256 in `tagger_config.json`; source credits in `Tools/Pronunciation/TextTagger/LICENSES.md` | Staged in Android `assets/swift-resources/text-tagger/`; full attribution in [TextTagger/NOTICE.md](TextTagger/NOTICE.md) |
 | Speech recording used for device verification | Whisper v1.7.6 `samples/jfk.wav` | Local verification only; not incorporated in repository or distribution |
 
 The native build installs `share/licenses/keyvox-speech`. Include that directory
@@ -22,8 +23,8 @@ remain applicable; these third-party components are not relicensed to MIT.
 
 The model record identifies published conversion artifacts, their licenses, and
 the exact verified bytes. It does not claim independent reproduction of their
-historical conversion commands. No additional NLP model or corpus has yet been
-adopted by the experiment. Existing manually edited pronunciation data is unchanged.
+historical conversion commands. The English dictation tagger's training sources and teacher are credited in
+`TextTagger/NOTICE.md`. Existing manually edited pronunciation data is unchanged.
 
 ## Model file integrity
 

@@ -74,6 +74,7 @@ public final class DictationSession {
                                 context.getApplicationInfo().nativeLibraryDir,
                                 android.os.Build.VERSION.SDK_INT >= 31 ? android.os.Build.SOC_MODEL : "",
                                 org.keyvox.android.BuildConfig.VERSION_NAME,
+                                java.util.Locale.getDefault().getCountry(),
                                 autoParagraphsEnabled.getAsBoolean(),
                                 listFormattingEnabled.getAsBoolean())) fail();
                     } catch (LinkageError | RuntimeException error) { Log.e("KeyVoxEngine", "Initialization failed", error); fail(); }
