@@ -4,15 +4,15 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Pronunciation/TextTagger"))
-from pins import HERE, OUTPUT, PINS, ROOT, SOURCES, WORK, digest
+from pins import HERE, OUTPUT as DATA, PINS, ROOT, SOURCES, WORK, digest
 from verify import verify_pins
 
-DATA = ROOT / "ModelTraining/datasets/text-tagger"
+OUTPUT = ROOT / "Tools/Models/text-tagger"
 MANIFEST = json.loads((DATA / "english.json").read_text())
 WINDOWS = WORK / "windows.jsonl"
 PANEL = WORK.parent / "random"
 LOCAL = WORK.parent / "training"
-TABLE = OUTPUT / "sound-alike-groups-en.tsv"
+TABLE = DATA / "sound-alike-groups-en.tsv"
 
 
 def check_inputs():

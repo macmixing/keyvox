@@ -9,7 +9,7 @@ import torch
 from index_table import LOCAL, digest, prepare
 from dataset import WINDOWS
 from phrases import spans
-from reference import CONTEXT, attention_fixture, export, predict
+from reference import CONTEXT, attention_fixture, checkpoint, export, predict
 from labels import before, labelable, TERMINALS
 
 
@@ -44,16 +44,21 @@ def sample(processor, edges, table):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    directory = parser.parse_args().directory
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--thresholds", type=Path, help="Tuned English thresholds JSON")
+    args = parser.parse_args()
+    directory = args.directory
     directory.mkdir(exist_ok=True, parents=True)
     torch.set_num_threads(1)
     table, edges, config = prepare(directory)
     path = directory / "tagger-v1.kvdt"
     with (directory / "gemm.bin").open("wb") as checks:
-        model = export(path, checks)
+        model = export(path, checks, checkpoint(args.checkpoint) if args.checkpoint else None)
     config.update(weights_sha256=digest(path), thresholds={"en": dict(
         boundary_remove=0.5, boundary_comma=0.5, casing=0.5, sound_alike=0.5)})
-    (directory / "tagger_config.json").write_text(json.dumps(config, indent=2))
+    if args.thresholds:
+        config["thresholds"]["en"] = json.loads(args.thresholds.read_text())
+    (directory / "tagger_config.json").write_text(json.dumps(config, indent=2) + "\n")
     processor = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL / "english.model"))
     text, parts, matches, boundaries = sample(processor, edges, table)
     fixture = predict(model, processor, text, parts, matches, boundaries)

@@ -227,7 +227,7 @@ notice appear in supporting documentation. Kevin Atkinson makes no
 representations about the suitability of this database for any purpose. It is
 provided "as is" without express or implied warranty.
 
-### English dictation sound-alike table and tokenizer
+### English dictation tagger, sound-alike table and tokenizer
 
 The [tagger source credits and licenses](Tools/Pronunciation/TextTagger/LICENSES.md) and [source lock](Tools/Pronunciation/TextTagger/sources.lock.json) cover the English table in `Tools/Models/text-tagger/`. KeyVox combined CMUdict pronunciations (Carnegie Mellon University, BSD-2-Clause) with SCOWL spellings (Kevin Atkinson and contributors, SCOWL Copyright). The full notices are in the pronunciation resources above.
 
@@ -235,7 +235,9 @@ The table uses word and phrase counts from filtered English text by the Tatoeba 
 
 KeyVox also used the filtered text above to train the English Unigram vocabulary and create synthetic dictation examples. The tokenizer table contains learned pieces and scores. [SentencePiece](https://github.com/google/sentencepiece) ([Apache 2.0](https://github.com/google/sentencepiece/blob/master/LICENSE)) is a build-time tool. The evaluation panel supplies aggregate error counts for sampling. Its recordings and reference text are excluded from training.
 
-The English runtime index repacks those ranked sequences and retains edge apostrophe spellings derived from the same pronunciation sources. [PyTorch](https://github.com/pytorch/pytorch/blob/main/LICENSE) is used offline to initialize random verification tensors and compute numeric references. No PyTorch code or verification weights are distributed with the apps.
+KeyVox trained `tagger-v1.kvdt` on those synthetic examples. The learned model asset is excluded from the repository’s MIT source license. The offline teacher was [mmBERT-small](https://huggingface.co/jhu-clsp/mmBERT-small/blob/abc32620dd4f6ab06f5fbe905dc25f310618e09f/README.md) by Marc Marone, Orion Weller, William Fleshman, Eugene Yang, Dawn Lawrie and Benjamin Van Durme (Johns Hopkins CLSP, [MIT](https://opensource.org/license/mit)). Its fine-tuned logits supervised the student. Neither the teacher checkpoint nor its tokenizer ships. [MLX](https://github.com/ml-explore/mlx/blob/main/LICENSE) and [Transformers](https://github.com/huggingface/transformers/blob/main/LICENSE) are training and verification tools.
+
+The English runtime index repacks those ranked sequences and retains edge apostrophe spellings derived from the same pronunciation sources. [PyTorch](https://github.com/pytorch/pytorch/blob/main/LICENSE) is used offline to export quantized weights and compute numeric references. No PyTorch code or verification weights are distributed with the apps.
 
 ### Tatoeba English sentences (derived predictive-keyboard data)
 - Source: <https://tatoeba.org/en/downloads>

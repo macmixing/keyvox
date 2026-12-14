@@ -1,23 +1,56 @@
 """CPU PyTorch oracle. All projections use the serialized W8A32 values."""
 import math
 import struct
+import numpy as np
 import torch
 from torch.nn import functional as F
+from piece_ranges import piece_ranges
 
 VOCAB, EMBED, WIDTH, INNER, LAYERS, HEADS, CONTEXT, STRIDE = 32768, 104, 324, 840, 6, 6, 256, 64
 HEAD = WIDTH // HEADS
 PROFILE = 8
 
 
-def export(path, checks):
+def checkpoint(path):
+    with np.load(path, allow_pickle=False) as arrays:
+        tensors = {k: torch.from_numpy(v) for k, v in arrays.items()}
+
+    def take(key, *shape):
+        value = tensors.pop(key)
+        if value.shape != shape or value.dtype != torch.float32 or not value.isfinite().all():
+            raise ValueError(key)
+        return value
+
+    embedding = take("embedding", VOCAB, EMBED)
+    projection = take("projection", WIDTH, EMBED)
+    blocks = []
+    for i in range(LAYERS):
+        prefix = f"block{i}_"
+        blocks.append((take(prefix+"first", WIDTH), *take(prefix+"qkv", 3*WIDTH, WIDTH).chunk(3),
+                       take(prefix+"out", WIDTH, WIDTH), take(prefix+"second", WIDTH),
+                       *take(prefix+"pair", 2*INNER, WIDTH).chunk(2), take(prefix+"down", WIDTH, INNER)))
+    norm = take("norm", WIDTH)
+    profile = take("profile", PROFILE)
+    heads = [take(name, rows, WIDTH+PROFILE) for name, rows in (("boundary", 3), ("casing", 4), ("sound", EMBED))]
+    margin = take("margin", 1)
+    if tensors:
+        raise ValueError(f"Unexpected tensors: {list(tensors)}")
+    return embedding, projection, blocks, norm, profile, heads, margin
+
+
+def export(path, checks, trained=None):
     def half(tensor):
         data = tensor.half()
+        if not data.isfinite().all():
+            raise ValueError("FP16 overflow")
         stream.write(data.numpy().tobytes())
         return data.float()
 
-    def linear(rows, cols):
-        weights = torch.empty(rows, cols).uniform_(-1/math.sqrt(cols), 1/math.sqrt(cols))
+    def linear(rows, cols, weights=None):
+        if weights is None:
+            weights = torch.empty(rows, cols).uniform_(-1/math.sqrt(cols), 1/math.sqrt(cols))
         scale = (weights.abs().amax(dim=1) / 127).half().float()
+        scale[scale == 0] = 1
         quantized = (weights / scale[:, None]).round().clamp(-127, 127).to(torch.int8)
         stream.write(quantized.numpy().tobytes())
         matrix = quantized.float() * half(scale)[:, None]
@@ -30,6 +63,11 @@ def export(path, checks):
     with path.open("wb") as stream:
         stream.write(struct.pack("<4s9I", b"KVD1", VOCAB, EMBED, WIDTH, INNER, LAYERS,
                                  HEADS, CONTEXT, STRIDE, PROFILE))
+        if trained is not None:
+            embedding, projection, blocks, norm, profile, heads, margin = trained
+            return (half(embedding), linear(*projection.shape, projection),
+                    [tuple(half(w) if w.ndim == 1 else linear(*w.shape, w) for w in layer) for layer in blocks],
+                    half(norm), half(profile), [linear(*w.shape, w) for w in heads], half(margin))
         embedding = half(torch.randn(VOCAB, EMBED))
         projection = linear(WIDTH, EMBED)
         blocks = []
@@ -86,7 +124,7 @@ def ordered(rows, decay=0.5):
     return value
 
 
-def predict(model, processor, text, parts, matches, boundaries):
+def predict(model, processor, text, parts, matches, boundaries, observe=None):
     embedding, projection, blocks, norm, profile, heads, margin = model
     tokens = processor.encode(text, out_type="immutable_proto").pieces
     ids = [p.id for p in tokens]
@@ -102,15 +140,17 @@ def predict(model, processor, text, parts, matches, boundaries):
         return hidden[offset][i-offset]
 
     states = []
-    for start, end, _ in parts:
-        # SentencePiece attaches a scalar's source width only to its final byte.
-        positions = [i for i, p in enumerate(tokens) if p.begin < end and
-                     (p.end > start or (p.begin == start and processor.is_byte(p.id)))]
-        first, final = positions[0], positions[-1]
+    for first, final in piece_ranges(processor, tokens, parts):
         shared = best(first, final+1)
         if first < shared or final >= shared + CONTEXT:
             shared = None
         states.append((endpoint(first, shared) + endpoint(final, shared)) * 0.5)
+
+    return score(model, processor, ids, states, matches, boundaries, observe)
+
+
+def score(model, processor, ids, states, matches, boundaries, observe):
+    embedding, _, _, _, profile, heads, margin = model
 
     def candidate(phrase):
         words = [ordered(embedding[processor.encode(word)]) for word in phrase.split()]
@@ -120,20 +160,26 @@ def predict(model, processor, text, parts, matches, boundaries):
         return F.linear(torch.cat((row, profile)), heads[index])
 
     logits = []
+
+    def record(row, fix, start, stop, actions):
+        logits.append(row)
+        if observe is not None:
+            observe(row, fix, start, stop, actions)
+
     # Match the runtime trace order while using the full pooled reference.
     for first in range(0, len(states), STRIDE):
         stop = min(first+STRIDE, len(states))
         for i in range(first, stop):
             row = states[i]
             if i in boundaries:
-                logits.append(project(row, 0))
-            logits.append(project(row, 1))
+                record(project(row, 0), "boundary", i, i+1, None)
+            record(project(row, 1), "casing", i, i+1, None)
         for a, b, heard, choices in matches:
             if not first <= a < stop:
                 continue
             query = project(ordered(states[a:b]), 2)
             scores = torch.stack([query @ candidate(seq) for seq in [heard, *choices]]) / math.sqrt(EMBED)
             scores[0] += margin.item()
-            logits.append(scores)
+            record(scores, "sound", a, b, choices)
     return dict(ids=ids, logits=torch.cat(logits).tolist(),
                 probabilities=torch.cat([row.softmax(0) for row in logits]).tolist())

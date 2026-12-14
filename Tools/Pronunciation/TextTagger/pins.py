@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 WORK = ROOT / "ModelTraining/artifacts/text-tagger/english"
 SOURCES = WORK / "sources"
-OUTPUT = ROOT / "Tools/Models/text-tagger"
+OUTPUT = ROOT / "ModelTraining/datasets/text-tagger"
 PINS = json.loads((HERE / "sources.lock.json").read_text())["sources"]
 
 

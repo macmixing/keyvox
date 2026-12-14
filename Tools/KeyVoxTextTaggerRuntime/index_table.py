@@ -28,7 +28,7 @@ def vocabulary():
 
 
 def prepare(directory):
-    config = json.loads((OUTPUT / "tagger_config.json").read_text())
+    config = json.loads((DATA / "tagger_config.json").read_text())
     if config["schema"] != 2 or digest(TABLE) != config["sound_alike_sha256"]["en"]:
         raise ValueError("Unrecognized training table")
     tokenizer = OUTPUT / "tokenizer.bin"

@@ -1,6 +1,16 @@
 {
-  "schema": 2,
+  "schema": 3,
   "sound_alike_sha256": {
-    "en": "6b48268f163bfc1f0d92bf58e27958709bb9783eccbd90987e91d0cc05f40367"
+    "en": "8a6f105faa0cc277bf9f0a6b6bc5fb80459873c0dd57f41c5e42917932044e30"
+  },
+  "tokenizer_sha256": "5aea33452de2a8db5462de43b0af19d4227c7c0fb3e0253c2c42a292c1c77021",
+  "weights_sha256": "b19b9d418f20081c91a2affc389a1b6fdb4cf481fe54b189ee8bff20c0b1b3cc",
+  "thresholds": {
+    "en": {
+      "boundary_comma": 0.955,
+      "boundary_remove": 0.0,
+      "casing": 0.926,
+      "sound_alike": 1.0
+    }
   }
 }

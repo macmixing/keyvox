@@ -11,7 +11,7 @@ py="$work/runtime-env/bin/python"
 "$py" -B "$tool/export.py" "$work/runtime"
 ```
 
-The exporter verifies the tokenizer and table, packs the complete English index and compares every decoded record against the source. Swift independently hashes the reconstructed spellings and ranked IDs against `records.sha256`. The exporter also writes deterministic random weights, reference scores, isolated matrix inputs and products. The first qualifying clean window has 40 words, 60 subwords, a terminal boundary and a phrase match. Only the local verification folder contains its text. No recordings are needed.
+The exporter verifies the tokenizer and table, packs the complete English index and compares every decoded record against the source. Swift independently hashes the reconstructed spellings and ranked IDs against `records.sha256`. Supply `--checkpoint "$work/phase5/student.npz" --thresholds "$work/phase5/thresholds.json"` for the trained English export. Without these options the exporter uses deterministic random weights and neutral thresholds. Both paths write reference scores, isolated matrix inputs and products. The first qualifying clean window has 40 words, 60 subwords, a terminal boundary and a phrase match. Only the local verification folder contains its text. No recordings are needed.
 
 Run from `Packages/KeyVoxTextTagger` with the generated directory in place. Otherwise the PyTorch-dependent cases skip. Choose an installed arm64 Simulator and use fresh temporary build directories.
 

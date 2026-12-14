@@ -1,6 +1,6 @@
 # English sound-alike build
 
-This target writes only the generated English table and its configuration to [Tools/Models/text-tagger](../../Models/text-tagger). The [spec](../../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) describes the measurements and the [source credits](LICENSES.md) cover build inputs.
+This target writes only the generated English table and its configuration to [the build dataset](../../../ModelTraining/datasets/text-tagger). The [spec](../../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) describes the measurements and the [source credits](LICENSES.md) cover build inputs.
 
 ## Rebuild
 
