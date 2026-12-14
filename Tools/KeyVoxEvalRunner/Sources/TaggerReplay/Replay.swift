@@ -57,9 +57,23 @@ enum Replay {
         var results = [Output]()
         for row in rows {
             let locale = DictationLocaleContext(asrLanguageCode: row.languageCode, configuredLanguageCode: language.rawValue)
-            let inline = DictationTextTaggerInput(text: row.inlineText, localeContext: locale)
-            let paragraphs = DictationTextTaggerInput(text: row.paragraphsText, localeContext: locale)
-            let edits = tagger.tag(inline).filter {
+            guard let engine = DictationTranscriptionEngine(rawValue: row.provider) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            // Dictation's own tagging step: protected spans, engine, chunk joins and joined-word casing.
+            let tagging = TranscriptionPostProcessor(
+                linguisticAnalyzer: LinguisticAnalyzerFactory.healthRouted(
+                    portableResourceDirectory: { resources }, portableLanguageCode: language.rawValue,
+                    diagnosticHandler: { _ in }
+                ),
+                textTagger: { tagger }
+            )
+            guard let proposal = await tagging.textTagProposalAsync(
+                inlineText: row.inlineText, paragraphsText: row.paragraphsText, dictionaryEntries: [],
+                localeContext: locale, engine: engine
+            ) else { throw CocoaError(.fileReadCorruptFile) }
+            let (inline, paragraphs, tagged) = proposal
+            let edits = tagged.filter {
                 DictationTextTagEditApplier.apply([$0], inline: inline, paragraphs: paragraphs,
                     includesApostrophe: tagger.includesApostrophe).paragraphsText != paragraphs.text
             }

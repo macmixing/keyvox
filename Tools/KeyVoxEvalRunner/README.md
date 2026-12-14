@@ -29,7 +29,7 @@ Whisper uses English (`en`) through the same language setter as the Mac app afte
 
 ## English tagger replay
 
-[TaggerReplay](Sources/TaggerReplay/Replay.swift) accepts only dev captures. It tags inline text once and applies the accepted edits to both variants, then reprocesses paragraphs with the same analyzer settings. It also omits each edit in turn to isolate its downstream effect. The [training instructions](../KeyVoxTextTaggerTraining/README.md) describe the input and result files.
+[TaggerReplay](Sources/TaggerReplay/Replay.swift) accepts only dev captures. It tags inline text once through dictation's own tagging step in `TranscriptionPostProcessor`, with the capture's engine, chunk joins and protected spans, and applies the accepted edits to both variants, then reprocesses paragraphs with the same analyzer settings. It also omits each edit in turn to isolate its downstream effect. The [training instructions](../KeyVoxTextTaggerTraining/README.md) describe the input and result files.
 
 ## Independent panel
 
