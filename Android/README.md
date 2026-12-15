@@ -14,7 +14,9 @@ and configure the installed Android SDK through `local.properties` or
 
 `EngineBridge` also cross-compiles [KeyVoxTextTagger](../Packages/KeyVoxTextTagger/README.md) for ARM64.
 `EngineSession` gives the post-processor the English dictation tagger, loaded from
-the staged `text-tagger` resources on a background queue. Its locale context
+the staged `text-tagger` resources on a background queue. Android hands the engine
+finished recordings only, so there is no live seam re-decode and chunk joins use
+the tagger cut-off. Its locale context
 reports automatic language detection, because Android has no dictation-language
 setting, and the device country passed through `NativeEngine.initialize`.
 

@@ -236,7 +236,7 @@ The [reference exporter](../../../Tools/KeyVoxTextTaggerRuntime/README.md) expor
 
 Append the eight-channel English profile before each head projection. Random-weight verification uses 0.5 cut-offs for joins on both engines and for lowercasing. The iOS app, the Transcription AU, macOS and the Android engine inject the tagger into [post-processing](../../../Packages/KeyVoxCore/README.md#dictationtexttagging), which tags each utterance once with locks from the owning normalizers.
 
-Schema 5 pins the 14,318,810-byte KVD2 W8A32 file, the 477,294-byte tokenizer and the 7,737-byte apostrophe list (825 CMUdict spellings that begin or end with an apostrophe). The files map 14,803,841 bytes in total. It holds a join cut-off per engine and a lowercase cut-off from the [chunk-join operating point](#chunk-join-operating-point). Schema 4 held the boundary removal, comma and casing thresholds it replaced. Until the [sound-alike removal](#sound-alike-research-and-removal), the KVD1 weights also held the sound-alike head and keep margin (14,353,548 bytes) and schema 3 pinned a 5,165,298-byte KVS2 sound-alike index that also carried the apostrophe list, for 19,996,140 mapped bytes.
+Schema 6 pins the 14,318,810-byte KVD2 W8A32 file, the 477,294-byte tokenizer and the 7,737-byte apostrophe list (825 CMUdict spellings that begin or end with an apostrophe). The files map 14,803,841 bytes in total. It holds two join cut-offs per engine, one for dictation without seam re-decodes and one for joins a re-decode confirmed, and a lowercase cut-off from the [chunk-join operating point](#chunk-join-operating-point). Schema 5 held a single join cut-off per engine. Schema 4 held the boundary removal, comma and casing thresholds it replaced. Until the [sound-alike removal](#sound-alike-research-and-removal), the KVD1 weights also held the sound-alike head and keep margin (14,353,548 bytes) and schema 3 pinned a 5,165,298-byte KVS2 sound-alike index that also carried the apostrophe list, for 19,996,140 mapped bytes.
 
 ### Random-weight verification
 
@@ -509,16 +509,20 @@ The shipped tagger makes two edits that never add a mark, comma or capital: it j
 
 **Where false splits come from.** Every sentence mark in dictation output comes from the engine's raw text. The engines transcribe audio split at pauses of at least 1.5 seconds (chunks of at least 2 seconds, with a forced cut at 24 seconds) one chunk at a time and tend to end each chunk with a mark. Where the earlier chunk ends with a mark, the paragraphs rendering places a blank line: a chunk join. Of the verified false splits, 76 of 189 for Whisper and 74 of 134 for Parakeet sit at chunk joins, 8 and 8 at forced cuts joined with a space, and 105 and 52 inside a chunk. Inside a chunk about one break in ten is wrong. Hand checks of samples put the real split errors near 95 for Whisper and 91 for Parakeet; the rest are reference style. Whisper's chunk assembly already lowercases a chunk's first word when the previous chunk did not end a sentence; Parakeet's does not.
 
-**Runtime.** `TranscriptionProviderResult` names the engine, and `DictationChunkJoins` finds the chunk joins in the paragraphs rendering. The tagger scores a break only at a chunk join and joins it when P(remove) + P(comma) is strictly above that engine's cut-off. `DictationJoinedWordCasing` then lowercases the next word when it is an ordinary dictionary word with only an initial capital, using the same name-aware check as Whisper's chunk assembly. The lowercase cut-off is 1, which turns stray-capital lowercasing off. [TaggerReplay](../../../Tools/KeyVoxEvalRunner/Sources/TaggerReplay/Replay.swift) calls the same tagging step as dictation, protected spans included.
+**Runtime.** `TranscriptionProviderResult` names the engine and the frame of each chunk join, and `DictationChunkJoins` finds the chunk joins in the paragraphs rendering. On the iOS app, the iOS Transcription AU and macOS, a `DictationSeamRedecodeSession` re-decodes the audio around each long pause on the engine's loaded model while the user keeps talking: once 1 second of audio follows the pause and again, replacing that text, once 3 seconds follow. Whisper hears detected speech up to 3 seconds on each side with gaps shortened; Parakeet hears the contiguous audio from 3 seconds before the pause to 3 seconds after it. At the end of dictation only the decode in flight is awaited and queued ones are dropped; a cancel during that wait abandons the dictation. A chunk join is confirmed when the re-decoded text holds the words around it with no sentence mark between them. The tagger scores a break only at a chunk join and joins it when P(remove) + P(comma) is strictly above a cut-off: with re-decodes, the engine's `redecode` cut-off for a confirmed join and never otherwise; without them, as on Android, the engine's `tagger` cut-off. `DictationJoinedWordCasing` then lowercases the next word when it is an ordinary dictionary word with only an initial capital, using the same name-aware check as Whisper's chunk assembly. The lowercase cut-off is 1, which turns stray-capital lowercasing off. [TaggerReplay](../../../Tools/KeyVoxEvalRunner/Sources/TaggerReplay/Replay.swift) calls the same tagging step as dictation, protected spans and recorded re-decodes included, and [SeamReplay](../../../Tools/KeyVoxEvalRunner/Sources/SeamReplay/SeamReplay.swift) records the re-decodes by streaming each dev clip through the same session.
 
-**Selection.** [seam_cutoffs.py](../../../Tools/KeyVoxTextTaggerTraining/seam_cutoffs.py) scores every chunk join with the serialized W8A32 reference, so the cut-offs separate the scores the runtime computes. A join is correct when the break removal is a full or helpful fix (or a comma there would be a full fix) and the added lowercasing does not undo a reference capital. Three independent blind text reviewers settled the 38 oracle-neutral chunk joins by majority, 37 of them unanimously: 10 correct, 28 wrong. Five folds by clip pick, on the other folds, the lowest cut-off whose joins are at least 98% correct with at least ten joins, and score the held-out fold. The shipped cut-off repeats the choice on all of dev and sits halfway to the next higher score: **Whisper 0.995278, Parakeet 0.977227, lowercase 1**. Swift reproduces every W8A32 decision on dev; the closest chunk join lies 0.00004 from its cut-off. No lowercase cut-off reaches the target on either engine.
+**Selection.** [seam_cutoffs.py](../../../Tools/KeyVoxTextTaggerTraining/seam_cutoffs.py) scores every chunk join with the serialized W8A32 reference, so the cut-offs separate the scores the runtime computes. A join is correct when the break removal is a full or helpful fix (or a comma there would be a full fix) and the added lowercasing does not undo a reference capital. Three independent blind text reviewers settled the 38 oracle-neutral chunk joins by majority, 37 of them unanimously: 10 correct, 28 wrong. The `tagger` cut-off is chosen on every chunk join and the `redecode` cut-off on the joins the re-decode confirmed. For each target from 95% to 99%, five folds by clip pick, on the other folds, the lowest cut-off whose joins reach the target with at least ten joins, and score the held-out fold; the target with the most held-out correct joins at 95% held-out precision or better is used. The shipped cut-off repeats the choice on all of dev and sits halfway to the next higher score: **Whisper tagger 0.980841, redecode 0.942518; Parakeet tagger 0.977227, redecode 0.000607; lowercase 1**. No lowercase cut-off reaches 95% on either engine; 109 Whisper and 174 Parakeet wrong capitals on dev are not the first word after a false split.
 
-| Engine | Chunk joins | Should join | Held-out correct / wrong | Held-out precision | Dev replay correct / wrong | Next words lowercased | Verified split errors |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Whisper | 138 | 82 | 24 / 1 | 96.0% | 21 / 0 | 0 | 189 |
-| Parakeet | 130 | 79 | 38 / 1 | 97.4% | 36 / 0 | 18 | 134 |
+The live re-decode reached 135 of Whisper's 139 chunk joins and 129 of Parakeet's 130, and every replayed paragraphs rendering matched its capture. Three of Whisper's missed joins and Parakeet's one are in clips where no re-decode finished, so they use the `tagger` cut-off; the fourth Whisper join is in a clip with other re-decodes, so it keeps its break.
 
-The held-out joins fix about 25% of Whisper's and 42% of Parakeet's real split errors. The dev replay is in-sample.
+| Engine | Re-decodes | Should join | Held-out correct / wrong | Held-out precision | Held-out recall | Dev replay correct / wrong | Next words lowercased |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | yes | 82 | 43 / 2 | 95.6% | 52% | 42 / 1 | 0 |
+| Whisper | no | 82 | 39 / 2 | 95.1% | 48% | 37 / 1 | 0 |
+| Parakeet | yes | 77 | 61 / 2 | 96.8% | 79% | 61 / 2 | 36 |
+| Parakeet | no | 77 | 38 / 1 | 97.4% | 49% | 36 / 0 | 18 |
+
+The dev replay is in-sample. Verified split errors are 189 for Whisper and 134 for Parakeet. Whisper's re-decode joins 71 chunk joins, 67 of them correct; the four wrong ones score as high as correct joins, mostly reference-style breaks in talk-style clips, so the Whisper `redecode` cut-off trades recall for precision. KeyVoxWhisper segments carry text and a no-speech probability but no token probabilities, so there is no re-decode margin to combine with the tagger score.
 
 The Phase 4 benchmark now treats every sentence break as a chunk join, the most boundary scoring a dictation can request. Size is unchanged.
 
@@ -529,7 +533,7 @@ The Phase 4 benchmark now treats every sentence break as a chunk join, the most 
 
 **Parakeet chunk starts.** Running Parakeet's chunk starts through Whisper's name-aware lowercasing when the previous chunk did not end a sentence changed 34 capitals on the 48 affected dev clips: 25 right and 9 wrong (73.5%). Most wrong ones were real sentence starts where Parakeet had dropped the period. It does not ship.
 
-**Re-decoding Whisper chunk joins.** Offline only, the shipping Whisper Base model re-decoded each of the 138 chunk joins with 3 seconds of audio on each side of the kept pause, through KeyVox's chunk decoding. The join is taken when the seam aligns and the re-decoded text has no sentence mark there; 17 seams did not align and keep their break. Timing was measured on a loaded M2 Pro.
+**First offline re-decode study.** Before the live session, and offline only, the shipping Whisper Base model re-decoded each of the 138 chunk joins with 3 seconds of audio on each side of the kept pause, through KeyVox's chunk decoding. The join is taken when the seam aligns and the re-decoded text has no sentence mark there; 17 seams did not align and keep their break. Timing was measured on a loaded M2 Pro.
 
 | Rule | Joins | Correct | Precision | Recall of 82 |
 | --- | ---: | ---: | ---: | ---: |
@@ -538,7 +542,23 @@ The Phase 4 benchmark now treats every sentence break as a chunk join, the most 
 | Both | 17 | 17 | 100% | 20.7% |
 | Either | 76 | 71 | 93.4% | 86.6% |
 
-Each re-decode added a median 143 ms and 324 ms at p95 per chunk join, and about 55 MB at peak over the loaded model.
+Each re-decode added a median 143 ms and 324 ms at p95 per chunk join, and about 55 MB at peak over the loaded model. The same offline study with the shipping Parakeet model took a median 97 ms per seam. In the live session these decodes run while the user is talking. With both models loaded, SeamReplay peaked at a 395 MB footprint on the Mac and took 153 seconds for the 214 dev clips with chunk joins, including their full transcriptions.
+
+Seam re-decode cost in the iPhone 13 Pro Transcription AU, from the device harness's dictation run
+(`Tools/KeyVoxTextTaggerRuntime/Device`). Three spoken-style dev clips (v1959, yj0119, yj0139; 9.8 to
+21.6 s) were streamed through `TranscriptionAUSession` at real-time pace, each once without and once
+with live re-decodes, after one unreported dictation loaded the engine:
+
+| Engine | Stop to transcript, off (ms) | Stop to transcript, on (ms) | Peak footprint, off / on (MB) | Least memory left before the limit (MB) |
+|---|---|---|---|---|
+| Whisper | 546, 618, 1350 | 546, 606, 1313 | 254–257 / 255–258 | 1278 |
+| Parakeet | 313, 562, 608 | 280, 546, 592 | 68–74 / 71–75 | 1461 |
+
+Re-decodes add no wait after the user stops: each "on" run was within 37 ms of its "off" run and never
+slower. Peak footprint is unchanged within 3 MB, and at least 1278 MB stayed available below the
+extension's limit. The probe's recorded tagger inputs show the live verdicts reaching the tagger:
+Whisper joined yj0139 and Parakeet joined v1959 only with re-decodes, and Parakeet's re-decode kept
+the mark at yj0139.
 
 ## Frozen membership
 
