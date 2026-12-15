@@ -129,6 +129,8 @@ private final class TriggerFormattingFakeDelegate: DictationTriggerControllerDel
         quickTapCancellationCount += 1
     }
 
+    func triggerCancelSeamRedecodes() {}
+
     func triggerCancelRecordingForFormattingShortcut(completion: @escaping () -> Void) {
         cancelFormattingRecordingCount += 1
         triggerState = .idle

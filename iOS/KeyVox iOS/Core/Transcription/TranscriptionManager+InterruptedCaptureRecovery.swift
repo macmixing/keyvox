@@ -8,6 +8,7 @@ extension TranscriptionManager {
     }
 
     func handleRecorderSessionInterrupted() async {
+        cancelSeamRedecodes()
         cancelIdleTimeout()
         cancelUtteranceSafetyWatchdog()
         pendingPipelineOutputText = nil

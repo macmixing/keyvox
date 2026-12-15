@@ -6,6 +6,7 @@ extension TranscriptionManager {
     func handleRecorderInterruptedCapture(_ stoppedCapture: StoppedCapture) async -> Bool {
         guard state == .recording else { return false }
 
+        cancelSeamRedecodes()
         cancelUtteranceSafetyWatchdog()
         activeUtteranceID = UUID()
         state = .idle
@@ -161,6 +162,7 @@ extension TranscriptionManager {
         activeInterruptedCaptureRecoveryID = nil
         lastErrorMessage = nil
 
+        cancelSeamRedecodes()
         switch state {
         case .recording:
             recorder.cancelCurrentUtterance()

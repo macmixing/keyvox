@@ -18,6 +18,7 @@ extension TranscriptionManager {
         activeStopRequestPurpose = .quickTapCancellation
         state = .stopping
         isLocked = true
+        cancelSeamRedecodes()
 
         audioRecorder.stopRecording { [weak self] _ in
             guard let self else { return }
@@ -43,6 +44,7 @@ extension TranscriptionManager {
         activeStopRequestPurpose = .formattingShortcutCancellation
         state = .stopping
         isLocked = true
+        cancelSeamRedecodes()
 
         audioRecorder.stopRecording { [weak self] _ in
             guard let self else { return }
@@ -94,6 +96,7 @@ extension TranscriptionManager {
             updateOverlayHandsFreeVisualState()
             return
         }
+        startSeamRedecodes()
         vibesCoordinator.prewarmForUpcomingDictationIfNeeded()
     }
 
@@ -114,10 +117,14 @@ extension TranscriptionManager {
         isLocked = false
         cachedCapsLockIsOn = keyboardMonitor.isCapsLockOn
         updateOverlayHandsFreeVisualState()
+        let seamRedecodes = handOffSeamRedecodes()
 
         audioRecorder.stopRecording { [weak self] frames in
             guard let self = self else { return }
-            guard self.activeStopRequestID == stopRequestID else { return }
+            guard self.activeStopRequestID == stopRequestID else {
+                seamRedecodes?.cancel()
+                return
+            }
             self.activeStopRequestID = nil
             self.stopRequestedAt = nil
             self.activeStopRequestPurpose = nil
@@ -138,6 +145,7 @@ extension TranscriptionManager {
             #endif
 
             if !self.audioRecorder.lastCaptureHadNonDeadSignal {
+                seamRedecodes?.cancel()
                 OverlayManager.shared.hide()
                 WarningManager.shared.show(.microphoneSilence(
                     reason: .muted,
@@ -148,6 +156,7 @@ extension TranscriptionManager {
             }
 
             guard !frames.isEmpty else {
+                seamRedecodes?.cancel()
                 OverlayManager.shared.hide()
                 let microphoneName = self.audioRecorder.currentCaptureDeviceName
                 let shouldShowNoSpeechWarning = self.audioRecorder.lastCaptureDuration >= self.noSpeechWarningMinimumCaptureDuration
@@ -191,7 +200,8 @@ extension TranscriptionManager {
             )
             self.dictationPipeline.run(
                 audioFrames: frames,
-                useDictionaryHintPrompt: useDictionaryHintPrompt
+                useDictionaryHintPrompt: useDictionaryHintPrompt,
+                seamRedecodes: seamRedecodes
             ) { pipelineResult in
                 let transcribeDuration = pipelineResult.inferenceDuration
                 #if DEBUG

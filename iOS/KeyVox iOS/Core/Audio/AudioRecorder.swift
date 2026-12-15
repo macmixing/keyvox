@@ -24,6 +24,8 @@ protocol AudioRecording: AnyObject {
     func ensureEngineRunning() async throws
     func stopMonitoring(keepAudioSessionActive: Bool) async throws
     func cancelCurrentUtterance()
+    /// Receives each converted 16 kHz block of the current recording as it is captured, until it stops.
+    func setFrameSink(_ sink: (([Float]) -> Void)?)
 }
 
 @MainActor

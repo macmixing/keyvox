@@ -29,6 +29,8 @@ final class TranscriptionManager: ObservableObject {
 
     let recorder: any AudioRecording
     let transcriptionService: any DictationProvider
+    /// Re-decodes the pauses of the recording in progress.
+    var seamRedecodes: DictationSeamRedecodeSession?
     let dictionaryStore: DictionaryStore
     private let weeklyWordStatsStore: WeeklyWordStatsStore
     private let postProcessor: TranscriptionPostProcessor
@@ -100,13 +102,15 @@ final class TranscriptionManager: ObservableObject {
     func runDictationPipeline(
         audioFrames: [Float],
         useDictionaryHintPrompt: Bool,
-        utteranceID: UUID
+        utteranceID: UUID,
+        seamRedecodes: DictationSeamRedecodeSession? = nil
     ) async -> DictationPipelineResult {
         await withCheckedContinuation { continuation in
             dictationPipeline.run(
                 audioFrames: audioFrames,
                 useDictionaryHintPrompt: useDictionaryHintPrompt,
-                utteranceID: utteranceID
+                utteranceID: utteranceID,
+                seamRedecodes: seamRedecodes
             ) { result in
                 continuation.resume(returning: result)
             }
@@ -272,6 +276,7 @@ final class TranscriptionManager: ObservableObject {
 
         do {
             try await recorder.startRecording()
+            startSeamRedecodes()
             isSessionActive = true
             sessionDisablePending = false
             keyboardBridge.publishRecordingStarted()
@@ -321,6 +326,7 @@ final class TranscriptionManager: ObservableObject {
         print("--- Speed Profile Start ---")
         #endif
 
+        let seamRedecodes = handOffSeamRedecodes()
         let stoppedCapture = await recorder.stopRecording()
         var shouldRetryImmediateRelease = false
         if releaseMicImmediately, captureMonitoring == .ownedBy(utteranceID) {
@@ -331,7 +337,8 @@ final class TranscriptionManager: ObservableObject {
         let result = await completeStopRecording(
             stoppedCapture,
             utteranceID: utteranceID,
-            startTime: startTime
+            startTime: startTime,
+            seamRedecodes: seamRedecodes
         )
 
         if isSessionActive, captureMonitoring == .ownedBy(utteranceID),
@@ -353,15 +360,18 @@ final class TranscriptionManager: ObservableObject {
     func completeStopRecording(
         _ stoppedCapture: StoppedCapture,
         utteranceID: UUID,
-        startTime: Date
+        startTime: Date,
+        seamRedecodes: DictationSeamRedecodeSession? = nil
     ) async -> TranscriptionStopCommandResult {
         guard utteranceID == activeUtteranceID else {
+            seamRedecodes?.cancel()
             await releaseStyleRewritePrewarmSession("stale-utterance")
             await finishAndDisableSessionIfNeeded()
             return .superseded
         }
 
         guard !stoppedCapture.outputFrames.isEmpty else {
+            seamRedecodes?.cancel()
             await releaseStyleRewritePrewarmSession("empty-capture")
             state = .idle
             keyboardBridge.publishNoSpeech()
@@ -371,6 +381,7 @@ final class TranscriptionManager: ObservableObject {
 
         refreshModelAvailability()
         guard isModelAvailable else {
+            seamRedecodes?.cancel()
             await releaseStyleRewritePrewarmSession("dictation-model-unavailable")
             lastErrorMessage = missingModelMessageProvider()
             state = .idle
@@ -397,7 +408,8 @@ final class TranscriptionManager: ObservableObject {
         let result = await runDictationPipeline(
             audioFrames: stoppedCapture.outputFrames,
             useDictionaryHintPrompt: usedDictionaryHintPrompt,
-            utteranceID: utteranceID
+            utteranceID: utteranceID,
+            seamRedecodes: seamRedecodes
         )
         let pipelineOutputWasPublished = publishedPipelineOutputUtteranceID == utteranceID
         if immediatePipelineOutputUtteranceID == utteranceID {

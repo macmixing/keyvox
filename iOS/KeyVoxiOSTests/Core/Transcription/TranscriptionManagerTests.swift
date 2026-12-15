@@ -1071,6 +1071,8 @@ private final class StubAudioRecorder: AudioRecording {
         isMonitoring = false
     }
 
+    func setFrameSink(_ sink: (([Float]) -> Void)?) {}
+
     func cancelCurrentUtterance() {
         cancelCurrentUtteranceCallCount += 1
         isRecording = false

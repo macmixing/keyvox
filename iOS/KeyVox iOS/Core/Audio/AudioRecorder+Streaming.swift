@@ -32,10 +32,17 @@ final class AudioCaptureAccumulator {
     private var maxActiveSignalRunDuration: TimeInterval = 0
     private var hadNonDeadSignal = false
     private lazy var liveSpeechDetector: LiveVoiceActivityDetector? = LiveVoiceActivityDetector()
+    private var frameSink: (([Float]) -> Void)?
+
+    /// Receives each block of converted frames as it is captured, until the next reset.
+    func setFrameSink(_ sink: (([Float]) -> Void)?) {
+        queue.sync { frameSink = sink }
+    }
 
     func reset() {
         queue.sync {
             converter = nil
+            frameSink = nil
             audioData.removeAll(keepingCapacity: true)
             lastNonDeadSignalTime = .distantPast
             lastVisualActiveSignalTime = .distantPast
@@ -119,6 +126,7 @@ final class AudioCaptureAccumulator {
             let frameCount = Int(convertedBuffer.frameLength)
             let frames = Array(UnsafeBufferPointer(start: floatData[0], count: frameCount))
             audioData.append(contentsOf: frames)
+            frameSink?(frames)
             // Without the detector the meter follows loudness alone.
             let speechProbability = liveSpeechDetector?.append(frames) ?? 1
             let isSpeech = speechProbability >= VoiceActivityConfiguration.standard.threshold

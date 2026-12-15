@@ -69,9 +69,11 @@ extension AudioRecorder: AVCaptureAudioDataOutputSampleBufferDelegate {
         }
 
         let frames = Array(UnsafeBufferPointer(start: floatData[0], count: Int(convertedBuffer.frameLength)))
-        audioDataQueue.sync {
+        let frameSink = audioDataQueue.sync {
             audioData.append(contentsOf: frames)
+            return self.frameSink
         }
+        frameSink?(frames)
         // Without the detector the meter follows loudness alone.
         let speechProbability = liveSpeechDetector?.append(frames) ?? 1
         let isSpeech = speechProbability >= VoiceActivityConfiguration.standard.threshold
