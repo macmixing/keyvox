@@ -16,6 +16,10 @@ public final class SwitchableDictationProvider: DictationProvider {
         activeProvider.lastResultWasLikelyNoSpeech
     }
 
+    var activeSeamRedecoder: (any DictationSeamRedecoding)? {
+        activeProvider as? any DictationSeamRedecoding
+    }
+
     public func transcribe(
         audioFrames: [Float],
         useDictionaryHintPrompt: Bool,

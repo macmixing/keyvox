@@ -53,6 +53,8 @@ That split is intentional. `KeyVoxCore` should stay focused on reusable engine b
   High-level pipeline assembly and post-processing entry points.
 - `Sources/KeyVoxCore/Transcription/TextTagging/`
   The text tagger contract, no-op implementation, shared word offsets, and edit application.
+- `Sources/KeyVoxCore/Transcription/SeamRedecode/`
+  The live seam re-decode session, its decode windows, and the verdict for each chunk join.
 - `Sources/KeyVoxCore/Services/Whisper/`
   Whisper model lifecycle, chunk transcription flow, retry heuristics, and paragraph-aware chunk assembly.
 - `Sources/KeyVoxCore/Language/`
@@ -72,9 +74,9 @@ That split is intentional. `KeyVoxCore` should stay focused on reusable engine b
 
 At a high level, the package is designed to support this engine flow:
 
-1. Audio frames are segmented conservatively with `AudioParagraphChunker` when paragraph-aware transcription is enabled.
+1. Audio frames are segmented conservatively with `AudioParagraphChunker` when paragraph-aware transcription is enabled. While the user is still talking, a host can feed the recording to a `DictationSeamRedecodeSession`, which re-decodes the audio around each long pause on the engine's loaded model.
 2. `WhisperService` runs inference through `KeyVoxWhisper`, tracks request lifecycle, and reports likely no-speech outcomes.
-3. `DictationPipeline` coordinates transcription, post-processing, word-count recording, and final text handoff to a host-provided paste boundary.
+3. `DictationPipeline` coordinates transcription, post-processing, word-count recording, and final text handoff to a host-provided paste boundary. Given a seam re-decode session, it first waits for that session's decode in flight; cancelling the session during that wait ends the run without a result, as a provider cancel does.
 4. `TranscriptionPostProcessor` tags the text once when the host injects a tagger, then applies ordered cleanup stages, including dictionary correction, list formatting, and targeted normalization passes.
 5. The host app remains responsible for where audio came from and what happens with the final text.
 
@@ -115,6 +117,10 @@ chunks were joined. `TranscriptionProviderResult.engine` names the engine, and
 When a tagger joins two sentences, `DictationJoinedWordCasing` lowercases the next word if it is an
 ordinary dictionary word whose only capital marked the removed sentence start; names keep theirs.
 `ContinuationCapital` owns that check for this step and for Whisper's chunk assembly.
+`DictationChunkAssembly` joins chunk texts for both engines and records the silence boundary frame of
+each chunk join as `TranscriptionProviderResult.chunkJoinFrames`. When the dictation's pauses were
+re-decoded, `DictationTextTaggerInput.chunkJoinRedecodes` holds an entry for every chunk join: true
+when the re-decode joined the sentences, false otherwise. Without re-decodes it is empty.
 `DictationWordSpan` gives the tagger and applier the same zero-based word indices.
 Both callers supply the same lexicon lookup for leading and trailing apostrophes.
 Boundary edits target the gap before a word. Casing edits target one word.
@@ -134,8 +140,28 @@ mark followed by a letter or digit, file extensions, or stylized casing.
 `DictationPipeline` tags the inline text once per utterance through `tagTextsAsync`, applies
 the edits to both renderings, then processes the output and every deterministic variant with
 `skipTextTagging`. The host's `localeContextProvider` supplies the configured language and
-region; the ASR language replaces the host value for each utterance. `textTagProposalAsync`
+region; the ASR language replaces the host value for each utterance. When the engine reports no
+language, as Parakeet does, and the configured language is automatic, the pipeline tags in the
+language `NLLanguageRecognizer` identifies in the transcript; platforms without NaturalLanguage
+leave it unset. `textTagProposalAsync`
 returns the inputs and edits of that same step without applying them, for offline replay.
+
+### Seam re-decode
+
+`DictationSeamRedecodeSession` takes the recording's 16 kHz frames as they arrive, from any thread.
+Every 0.5 s of new audio it asks `AudioParagraphChunker` for its silent runs. A pause is decoded once
+1 s of audio follows it and again once 3 s follow; the later text replaces the earlier one. Decodes
+run one at a time through `DictationSeamRedecoding` on the model the engine already holds, and are
+skipped while it transcribes. `DictationSeamWindow` defines what each decode hears: Whisper decodes
+detected speech up to 3 s on each side of the pause with gaps shortened, and Parakeet decodes the
+contiguous audio from 3 s before the pause to 3 s after it. `finish()` waits only for the decode in
+flight and drops the ones still queued; `cancel()` also marks the dictation waiting on the session as
+abandoned. `DictationSeamRedecodes` finds the text for each blank line of the paragraphs rendering by
+the pause that holds its boundary frame, and returns none when no decode finished or another engine
+transcribed the dictation. `DictationSeamRedecodeVerdict` gives each chunk join the text of the last
+blank line before its word and aligns the words around the join with that text; a join is confirmed
+only when the text holds those words without a sentence mark between them.
+`SwitchableDictationProvider` forwards re-decodes to the active engine.
 
 ### `TranscriptionPostProcessor`
 

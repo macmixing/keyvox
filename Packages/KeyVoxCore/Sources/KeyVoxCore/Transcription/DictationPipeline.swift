@@ -41,19 +41,23 @@ public struct TranscriptionProviderResult: Sendable {
     public let paragraphsText: String?
     public let inlineText: String?
     public let engine: DictationTranscriptionEngine?
+    /// The recording frame of the long pause behind each blank line in `paragraphsText`, in order.
+    public let chunkJoinFrames: [Int]
 
     public init(
         text: String,
         languageCode: String?,
         paragraphsText: String?,
         inlineText: String?,
-        engine: DictationTranscriptionEngine? = nil
+        engine: DictationTranscriptionEngine? = nil,
+        chunkJoinFrames: [Int] = []
     ) {
         self.text = text
         self.languageCode = languageCode
         self.paragraphsText = paragraphsText
         self.inlineText = inlineText
         self.engine = engine
+        self.chunkJoinFrames = chunkJoinFrames
     }
 }
 
@@ -272,13 +276,38 @@ public final class DictationPipeline {
         self.outputProcessingRequiresDeterministicVariantsProvider = outputProcessingRequiresDeterministicVariantsProvider
     }
 
+    /// `seamRedecodes` is the session that re-decoded long pauses while the user was talking. Its
+    /// decode in flight finishes before transcription starts, so both never share the model. Cancelling
+    /// the session during that wait abandons the run without a result, as a provider cancel does.
     public func run(
         audioFrames: [Float],
         useDictionaryHintPrompt: Bool,
         utteranceID: UUID = UUID(),
+        seamRedecodes: DictationSeamRedecodeSession? = nil,
         completion: @escaping (DictationPipelineResult) -> Void
     ) {
         let inferenceStart = Date()
+        guard let seamRedecodes else {
+            transcribe(audioFrames: audioFrames, useDictionaryHintPrompt: useDictionaryHintPrompt,
+                       utteranceID: utteranceID, inferenceStart: inferenceStart, redecodes: nil, completion: completion)
+            return
+        }
+        Task { @MainActor [self] in
+            let redecodes = await seamRedecodes.finish()
+            guard !seamRedecodes.isCancelled else { return }
+            transcribe(audioFrames: audioFrames, useDictionaryHintPrompt: useDictionaryHintPrompt,
+                       utteranceID: utteranceID, inferenceStart: inferenceStart, redecodes: redecodes, completion: completion)
+        }
+    }
+
+    private func transcribe(
+        audioFrames: [Float],
+        useDictionaryHintPrompt: Bool,
+        utteranceID: UUID,
+        inferenceStart: Date,
+        redecodes: DictationSeamRedecodes?,
+        completion: @escaping (DictationPipelineResult) -> Void
+    ) {
         let autoParagraphsEnabled = autoParagraphsEnabledProvider()
         let listFormattingEnabled = listFormattingEnabledProvider()
         let userDictionaryEntries = dictionaryEntriesProvider()
@@ -299,6 +328,10 @@ public final class DictationPipeline {
             let inlineRawText = result?.inlineText ?? rawText
             let languageCode = result?.languageCode
             let engine = result?.engine
+            let chunkJoinRedecodeTexts = redecodes?.texts(
+                atBoundaryFrames: result?.chunkJoinFrames ?? [],
+                engine: engine
+            ) ?? []
             let wasLikelyNoSpeech = rawText.isEmpty && self.transcriptionProvider.lastResultWasLikelyNoSpeech
             #if DEBUG
             self.logPipelineStage("rawText", rawText)
@@ -342,8 +375,10 @@ public final class DictationPipeline {
                     inlineText: inlineRawText,
                     paragraphsText: paragraphRawText,
                     dictionaryEntries: dictionaryEntries,
-                    localeContext: hostLocaleContext.withASRLanguageCode(languageCode),
-                    engine: engine
+                    localeContext: hostLocaleContext.withASRLanguageCode(languageCode)
+                        .resolvingLanguage(of: paragraphRawText),
+                    engine: engine,
+                    chunkJoinRedecodeTexts: chunkJoinRedecodeTexts
                 )
                 let taggedRawText = rawText == paragraphRawText
                     ? tagged.paragraphsText

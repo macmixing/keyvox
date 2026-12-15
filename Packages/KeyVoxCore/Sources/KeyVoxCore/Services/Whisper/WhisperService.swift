@@ -150,6 +150,7 @@ public class WhisperService: StatePublishing, DictationProvider {
         inlineText: String? = nil,
         likelyNoSpeech: Bool,
         detectedLanguageCode: String?,
+        chunkJoinFrames: [Int] = [],
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
         guard isCurrentRequest(requestID) else { return }
@@ -166,7 +167,8 @@ public class WhisperService: StatePublishing, DictationProvider {
             languageCode: detectedLanguageCode,
             paragraphsText: paragraphsText,
             inlineText: inlineText,
-            engine: .whisper
+            engine: .whisper,
+            chunkJoinFrames: chunkJoinFrames
         ))
     }
 

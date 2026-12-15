@@ -155,7 +155,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         paragraphsText: String,
         dictionaryEntries: [DictionaryEntry],
         localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine? = nil
+        engine: DictationTranscriptionEngine? = nil,
+        chunkJoinRedecodeTexts: [String?] = []
     ) async -> (inlineText: String, paragraphsText: String) {
         await onProcessingQueue(localeContext) {
             self.tagSynchronously(
@@ -163,7 +164,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 paragraphsText: paragraphsText,
                 dictionaryEntries: dictionaryEntries,
                 localeContext: localeContext,
-                engine: engine
+                engine: engine,
+                chunkJoinRedecodeTexts: chunkJoinRedecodeTexts
             )
         }
     }
@@ -175,7 +177,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         paragraphsText: String,
         dictionaryEntries: [DictionaryEntry],
         localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?
+        engine: DictationTranscriptionEngine?,
+        chunkJoinRedecodeTexts: [String?] = []
     ) async -> (inline: DictationTextTaggerInput, paragraphs: DictationTextTaggerInput, edits: [DictationTextTagEdit])? {
         await onProcessingQueue(localeContext) {
             guard let proposal = self.proposeSynchronously(
@@ -183,7 +186,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 paragraphsText: paragraphsText,
                 dictionaryEntries: dictionaryEntries,
                 localeContext: localeContext,
-                engine: engine
+                engine: engine,
+                chunkJoinRedecodeTexts: chunkJoinRedecodeTexts
             ) else { return nil }
             let paragraphs = self.paragraphsInput(
                 paragraphsText,
@@ -218,14 +222,16 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         paragraphsText: String,
         dictionaryEntries: [DictionaryEntry],
         localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?
+        engine: DictationTranscriptionEngine?,
+        chunkJoinRedecodeTexts: [String?]
     ) -> (inlineText: String, paragraphsText: String) {
         guard let proposal = proposeSynchronously(
             inlineText: inlineText,
             paragraphsText: paragraphsText,
             dictionaryEntries: dictionaryEntries,
             localeContext: localeContext,
-            engine: engine
+            engine: engine,
+            chunkJoinRedecodeTexts: chunkJoinRedecodeTexts
         ), !proposal.edits.isEmpty else { return (inlineText, paragraphsText) }
         let paragraphs = paragraphsInput(
             paragraphsText,
@@ -251,17 +257,25 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         paragraphsText: String,
         dictionaryEntries: [DictionaryEntry],
         localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?
+        engine: DictationTranscriptionEngine?,
+        chunkJoinRedecodeTexts: [String?]
     ) -> (inline: DictationTextTaggerInput, edits: [DictationTextTagEdit])? {
         guard !(textTagger is NoOpDictationTextTagger), !inlineText.isEmpty else { return nil }
         updateDictionaryEntriesSynchronously(dictionaryEntries)
+        let joins = DictationChunkJoins.wordIndices(
+            inParagraphs: paragraphsText,
+            includesApostrophe: textTagger.includesApostrophe
+        )
         let inline = taggerInput(
             inlineText,
             dictionaryEntries: dictionaryEntries,
             localeContext: localeContext,
             engine: engine,
-            chunkJoinWordIndices: DictationChunkJoins.wordIndices(
-                inParagraphs: paragraphsText,
+            chunkJoinWordIndices: joins,
+            chunkJoinRedecodes: DictationSeamRedecodeVerdict.verdicts(
+                paragraphsText: paragraphsText,
+                chunkJoinWordIndices: joins,
+                redecodeTexts: chunkJoinRedecodeTexts,
                 includesApostrophe: textTagger.includesApostrophe
             )
         )
@@ -292,7 +306,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 dictionaryEntries: dictionaryEntries,
                 localeContext: localeContext,
                 engine: engine,
-                chunkJoinWordIndices: inline.chunkJoinWordIndices
+                chunkJoinWordIndices: inline.chunkJoinWordIndices,
+                chunkJoinRedecodes: inline.chunkJoinRedecodes
             )
     }
 
@@ -301,7 +316,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         dictionaryEntries: [DictionaryEntry],
         localeContext: DictationLocaleContext,
         engine: DictationTranscriptionEngine?,
-        chunkJoinWordIndices: IndexSet
+        chunkJoinWordIndices: IndexSet,
+        chunkJoinRedecodes: [Int: Bool]
     ) -> DictationTextTaggerInput {
         DictationTextTaggerInput(
             text: text,
@@ -312,7 +328,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 dictionaryEntries: dictionaryEntries
             ),
             engine: engine,
-            chunkJoinWordIndices: chunkJoinWordIndices
+            chunkJoinWordIndices: chunkJoinWordIndices,
+            chunkJoinRedecodes: chunkJoinRedecodes
         )
     }
 
@@ -390,7 +407,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 paragraphsText: text,
                 dictionaryEntries: dictionaryEntries,
                 localeContext: $0,
-                engine: nil
+                engine: nil,
+                chunkJoinRedecodeTexts: []
             ).inlineText
         } ?? text
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: taggedText)

@@ -133,11 +133,12 @@ extension ParakeetService {
                     )
                 }
 
-                let paragraphText = self.assembleTranscription(
-                    from: transcribedChunks,
+                let paragraphs = self.assembledChunks(
+                    transcribedChunks,
                     silenceBoundaryFrames: Set(chunkResult.silenceBoundaryFrames),
                     enableAutoParagraphs: true
                 )
+                let paragraphText = paragraphs.text
                 let inlineText = self.assembleTranscription(
                     from: transcribedChunks,
                     silenceBoundaryFrames: Set(chunkResult.silenceBoundaryFrames),
@@ -187,6 +188,7 @@ extension ParakeetService {
                     inlineText: likelyNoSpeech ? "" : cleanedInlineText,
                     likelyNoSpeech: likelyNoSpeech,
                     detectedLanguageCode: detectedLanguageCode,
+                    chunkJoinFrames: likelyNoSpeech ? [] : paragraphs.chunkJoinFrames,
                     completion: completion
                 )
             } catch let error as ParakeetError {
@@ -210,32 +212,20 @@ extension ParakeetService {
         silenceBoundaryFrames: Set<Int>,
         enableAutoParagraphs: Bool
     ) -> String {
-        guard !chunks.isEmpty else { return "" }
+        assembledChunks(chunks, silenceBoundaryFrames: silenceBoundaryFrames, enableAutoParagraphs: enableAutoParagraphs).text
+    }
 
-        let punctuationNormalizer = TerminalPunctuationNormalizer()
-        var assembled = ""
-        var lastNonEmptyChunkIndex: Int?
-
-        for (index, chunk) in chunks.enumerated() {
-            guard !chunk.text.isEmpty else { continue }
-
-            if let previousIndex = lastNonEmptyChunkIndex, !assembled.isEmpty {
-                let sawSilenceBoundary = enableAutoParagraphs && chunks[previousIndex..<index].contains {
-                    guard let boundaryFrame = $0.trailingBoundaryFrame else { return false }
-                    return silenceBoundaryFrames.contains(boundaryFrame)
-                }
-                let separator = sawSilenceBoundary &&
-                    punctuationNormalizer.hasTerminalSentencePunctuation(chunks[previousIndex].text)
-                    ? "\n\n"
-                    : " "
-                assembled += separator
-            }
-
-            assembled += chunk.text
-            lastNonEmptyChunkIndex = index
-        }
-
-        return assembled.trimmingCharacters(in: .whitespacesAndNewlines)
+    func assembledChunks(
+        _ chunks: [TranscribedChunk],
+        silenceBoundaryFrames: Set<Int>,
+        enableAutoParagraphs: Bool
+    ) -> DictationChunkAssembly.Assembled {
+        DictationChunkAssembly.assemble(
+            texts: chunks.map(\.text),
+            trailingBoundaryFrames: chunks.map(\.trailingBoundaryFrame),
+            silenceBoundaryFrames: silenceBoundaryFrames,
+            enableAutoParagraphs: enableAutoParagraphs
+        )
     }
 
     func normalizeWhitespace(_ text: String, preservingNewlines: Bool = false) -> String {
