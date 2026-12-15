@@ -14,8 +14,8 @@ import OSLog
 /// `ScratchStore`, so the starred clips load with Scratch. An order the keyboard's Clips drawer put the starred clips in is
 /// saved when the store loads and when the keyboard says it left one. Two devices reordering
 /// offline can give two starred clips the same position, so clips that share one are ordered by
-/// their identifiers, and every device shows the same order. A clip whose shape or color this build
-/// does not know is not shown, and its starred position is never changed here.
+/// their identifiers, and every device shows the same order. An unfamiliar shape uses a display
+/// fallback. A clip with an unknown color stays hidden and keeps its stored starred position.
 final class ClipStore: ObservableObject {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "KeyVox", category: "ClipStore")
 
@@ -147,11 +147,15 @@ final class ClipStore: ObservableObject {
         guard let context = openDatabase?.viewContext, isLoaded else { return false }
 
         if let record = records[clip.id] {
-            guard record.text != clip.text || record.shape != clip.shape.rawValue || record.color != clip.color.rawValue else {
+            // Editing text or color must not replace a shape from a newer build with the fallback.
+            let shapeChanged = ClipShape(storedValue: record.shape) != clip.shape
+            guard record.text != clip.text || shapeChanged || record.color != clip.color.rawValue else {
                 return false
             }
             record.text = clip.text
-            record.shape = clip.shape.rawValue
+            if shapeChanged {
+                record.shape = clip.shape.rawValue
+            }
             record.color = clip.color.rawValue
             record.modifiedAt = .now
         } else {
@@ -294,15 +298,14 @@ final class ClipStore: ObservableObject {
     }
 
     private static func clip(from record: ClipRecord, id: UUID) -> Clip? {
-        guard let shape = record.shape.flatMap(ClipShape.init(rawValue:)),
-              let color = record.color.flatMap(ClipColor.init(rawValue:)) else {
+        guard let color = record.color.flatMap(ClipColor.init(rawValue:)) else {
             return nil
         }
         let createdAt = record.createdAt ?? .distantPast
         return Clip(
             id: id,
             text: record.text ?? "",
-            shape: shape,
+            shape: ClipShape(storedValue: record.shape),
             color: color,
             createdAt: createdAt,
             modifiedAt: record.modifiedAt ?? createdAt
