@@ -86,17 +86,14 @@ struct AppToolbarContent: ToolbarContent {
 
     private var sessionToggleButton: some View {
         Button(action: toggleSession) {
-            Image("keyvox-circle")
-                .resizable()
-                .renderingMode(.original)
-                .scaledToFit()
-                .frame(width: 28, height: 28)
+            Label {
+                Text(isSessionEnabled
+                    ? String(localized: "Disable dictation session", comment: "VoiceOver label for the toolbar button that turns off the dictation session.")
+                    : String(localized: "Enable dictation session", comment: "VoiceOver label for the toolbar button that turns on the dictation session."))
+            } icon: {
+                HomeToolbarIcon.session
+            }
         }
-        .accessibilityLabel(
-            isSessionEnabled
-                ? String(localized: "Disable dictation session", comment: "VoiceOver label for the toolbar button that turns off the dictation session.")
-                : String(localized: "Enable dictation session", comment: "VoiceOver label for the toolbar button that turns on the dictation session.")
-        )
     }
 
     private func toggleSession() {

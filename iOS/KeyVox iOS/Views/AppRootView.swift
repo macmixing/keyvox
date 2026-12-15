@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 
 struct AppRootView: View {
     private enum RootDestination: Equatable {
@@ -28,13 +29,17 @@ struct AppRootView: View {
     @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
     @State private var previousDestination: RootDestination?
+    @State private var canPresentLaunchDestination = false
     @State private var onboardingOverlayState: RootOverlayState = .hidden
     @State private var onboardingOverlayOpacity = 1.0
     @State private var isDescendantBlockingReviewRequest = false
 
+    private var isLaunchResolved: Bool {
+        appLaunchRouteStore.hasResolvedInitialLaunchContext && onboardingStore.hasResolvedPersistentState
+    }
+
     private var destination: RootDestination {
-        if !appLaunchRouteStore.hasResolvedInitialLaunchContext
-            || !onboardingStore.hasResolvedPersistentState {
+        if !canPresentLaunchDestination {
             return .launchHold
         }
 
@@ -150,6 +155,18 @@ struct AppRootView: View {
             onboardingOverlayState = destination == .onboarding ? .visible : .hidden
             onboardingOverlayOpacity = 1
             updateKeyVoxSpeakIntroPresentation(for: destination)
+        }
+        .onChange(of: isLaunchResolved, initial: true) { _, resolved in
+            guard resolved else { return }
+            // During launch UIKit can animate the first tab layout from zero size even
+            // when SwiftUI's root transition is disabled. Leave that animation scope first.
+            if UIView.inheritedAnimationDuration > 0 {
+                DispatchQueue.main.async {
+                    canPresentLaunchDestination = true
+                }
+            } else {
+                canPresentLaunchDestination = true
+            }
         }
         .onChange(of: destination, initial: false) { oldValue, newValue in
             previousDestination = oldValue
