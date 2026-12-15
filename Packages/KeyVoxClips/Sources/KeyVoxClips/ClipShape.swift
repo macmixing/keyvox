@@ -13,6 +13,11 @@ public enum ClipShape: String, CaseIterable, Codable, Equatable, Hashable, Ident
     case crown = "crown"
     case bolt = "bolt"
 
+    /// A missing or unfamiliar shape should never hide the clip it decorates.
+    public init(storedValue: String?) {
+        self = storedValue.flatMap(Self.init(rawValue:)) ?? .circle
+    }
+
     public var id: String {
         rawValue
     }

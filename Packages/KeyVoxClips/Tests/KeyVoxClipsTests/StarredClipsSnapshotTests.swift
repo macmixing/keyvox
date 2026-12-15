@@ -55,6 +55,28 @@ final class StarredClipsSnapshotTests: XCTestCase {
         XCTAssertEqual(decoded.clips[1].text, "🎉\r\n  trailing\t")
     }
 
+    func testUnavailableShapeKeepsBothClipsAndScratchInOrder() throws {
+        let first = StarredClipSnapshotItem(id: UUID(), text: UUID().uuidString, shape: .circle, color: .red)
+        let second = StarredClipSnapshotItem(id: UUID(), text: UUID().uuidString, shape: .bolt, color: .mint)
+        let expected = StarredClipsSnapshot(clips: [first, second], scratchText: UUID().uuidString, scratchIndex: 1)
+        let data = try JSONEncoder().encode(expected)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var clips = try XCTUnwrap(json["clips"] as? [[String: Any]])
+
+        let unavailable: [Any?] = [UUID().uuidString, nil, NSNull(), 42]
+        for value in unavailable {
+            clips[0]["shape"] = value
+            json["clips"] = clips
+            let encoded = try JSONSerialization.data(withJSONObject: json)
+            XCTAssertEqual(try JSONDecoder().decode(StarredClipsSnapshot.self, from: encoded), expected)
+        }
+
+        clips[0].removeValue(forKey: "text")
+        json["clips"] = clips
+        let missingText = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertThrowsError(try JSONDecoder().decode(StarredClipsSnapshot.self, from: missingText))
+    }
+
     func testSnapshotJSONContainsOnlyVersionScratchTextAndMinimalClipFields() throws {
         let timestamp = Date(timeIntervalSince1970: 1_765_123_456)
         let clip = Clip(

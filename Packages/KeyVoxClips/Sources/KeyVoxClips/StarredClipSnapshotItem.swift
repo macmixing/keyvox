@@ -26,4 +26,14 @@ public struct StarredClipSnapshotItem: Identifiable, Codable, Equatable, Hashabl
             color: clip.color
         )
     }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(UUID.self, forKey: .id),
+            text: try container.decode(String.self, forKey: .text),
+            shape: ClipShape(storedValue: try? container.decode(String.self, forKey: .shape)),
+            color: try container.decode(ClipColor.self, forKey: .color)
+        )
+    }
 }
