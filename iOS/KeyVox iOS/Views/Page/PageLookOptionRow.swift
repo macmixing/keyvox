@@ -8,6 +8,8 @@ struct PageLookOptionRow<Option: Identifiable & Equatable, Label: View>: View {
     let accessibilityLabel: (Option) -> String
     /// The chosen tile's fill.
     var selectionColor: Color = .yellow
+    /// Leave nil to use the standard page tile background.
+    var unselectedColor: Color?
     @ViewBuilder let label: (Option) -> Label
 
     @Environment(\.appHaptics) private var appHaptics
@@ -21,7 +23,11 @@ struct PageLookOptionRow<Option: Identifiable & Equatable, Label: View>: View {
                     selection = option
                 } label: {
                     label(option)
-                        .pageLookTile(isSelected: selection == option, selectionColor: selectionColor)
+                        .pageLookTile(
+                            isSelected: selection == option,
+                            selectionColor: selectionColor,
+                            unselectedColor: unselectedColor
+                        )
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(accessibilityLabel(option))
