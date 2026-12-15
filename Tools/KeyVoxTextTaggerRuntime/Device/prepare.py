@@ -16,6 +16,8 @@ HOST = "TaggerBench"
 BUNDLE = "com.cueit.keyvox.taggerbench"
 AU = "KeyVox Transcription AU"
 TAGGER = "KeyVoxTextTagger"
+# The containing app bundles these for the dictation pipeline's linguistic analyzer.
+LINGUISTIC = ("averaged-perceptron-tagger-eng", "wordnet-3.0")
 
 
 def insert(path, marker, replacement):
@@ -25,12 +27,16 @@ def insert(path, marker, replacement):
     path.write_text(source.replace(marker, replacement))
 
 
-def stage_sources(work, fixtures, shared):
+def stage_sources(work, fixtures, dictation, shared):
     host, au = work / HOST, work / AU
     host.mkdir()
     # Use the same AU discovery entitlement as the installed dictation hosts.
     (work / "Host.entitlements").write_bytes(plistlib.dumps({"inter-app-audio": True}))
     shutil.copytree(fixtures, host / "text-tagger")
+    if dictation:
+        shutil.copytree(dictation, host / "dictation")
+        for name in LINGUISTIC:
+            shutil.copytree(ROOT / "Tools/Models" / name, host / name)
     shutil.copytree(IOS / AU, au, ignore=shutil.ignore_patterns("*.entitlements"))
     for relative in shared:
         source = IOS / "KeyVox iOS" / relative
@@ -52,7 +58,8 @@ def stage_sources(work, fixtures, shared):
         shutil.copy(DEVICE / "BenchmarkRequest.swift", folder)
     for name in ("BenchmarkHost.swift", "BenchmarkClient.swift"):
         shutil.copy(DEVICE / name, host)
-    shutil.copy(DEVICE / "AUBenchmark.swift", au)
+    for name in ("AUBenchmark.swift", "AUDictationProbe.swift", "ProcessMemorySampler.swift", "RecordingTextTagger.swift"):
+        shutil.copy(DEVICE / name, au)
     for name in ("Benchmark.swift", "ParityProbe.swift", "EveryBreakJoinInput.swift"):
         shutil.copy(ROOT / "Packages/KeyVoxTextTagger/Tests/KeyVoxTextTaggerTests" / name, au)
 
@@ -64,11 +71,25 @@ def stage_sources(work, fixtures, shared):
     insert(au / "Core/TranscriptionAUMessageChannel.swift", method,
            "private let benchmark = AUBenchmark()\n\n    " + method + """
         if let id = message[BenchmarkRequest.run] as? String {
-            return benchmark.reply(to: id)
+            return benchmark.reply(to: id, kind: message[BenchmarkRequest.kind] as? String)
         }""")
+    # Dictation runs read the models bundled with the host and can turn seam re-decodes off.
+    registry = au / "App/TranscriptionAUServiceRegistry.swift"
+    insert(registry, "modelPathResolver: modelLocator.resolvedWhisperModelPath,",
+           'modelPathResolver: { AUDictationProbe.model("whisper/ggml-base.bin").path },')
+    insert(registry, "textTagger: { DictationTextTagger.load(resources: Self.containingAppBundleURL) }",
+           "textTagger: { RecordingTextTagger(DictationTextTagger.load(resources: Self.containingAppBundleURL)) }")
+    insert(registry, "ParakeetService(modelURLResolver: modelLocator.resolvedParakeetModelDirectoryURL)",
+           'ParakeetService(modelURLResolver: { AUDictationProbe.model("parakeet") })')
+    insert(au / "Core/TranscriptionAUSession.swift",
+           "if let session = DictationSeamRedecodeSession(",
+           "if AUDictationProbe.seamRedecodesEnabled, let session = DictationSeamRedecodeSession(")
+    insert(au / "Core/TranscriptionAUSession.swift",
+           "let seamRedecodes = self.seamRedecodes\n",
+           "let seamRedecodes = self.seamRedecodes\n        AUDictationProbe.lastSeamRedecodes = seamRedecodes\n")
 
 
-def prepare(work, fixtures):
+def prepare(work, fixtures, dictation):
     project = plistlib.loads(subprocess.check_output([
         "plutil", "-convert", "xml1", "-o", "-", PROJECT / "project.pbxproj",
     ]))
@@ -81,7 +102,7 @@ def prepare(work, fixtures):
     au_group, = au["fileSystemSynchronizedGroups"]
     shared, = (objects[e]["membershipExceptions"] for e in objects[host_group]["exceptions"]
                if objects[e].get("target") == au_id)
-    stage_sources(work, fixtures, shared)
+    stage_sources(work, fixtures, dictation, shared)
 
     # Keep the AU target and the packages it links, which already include the tagger.
     names = {objects[d]["productName"] for d in au["packageProductDependencies"]}
@@ -98,7 +119,8 @@ def prepare(work, fixtures):
     objects[root["mainGroup"]]["children"] = [host_group, au_group, root["productRefGroup"]]
     objects[root["productRefGroup"]]["children"] = [host["productReference"], au["productReference"]]
     objects[host["productReference"]]["path"] = HOST + ".app"
-    objects[host_group].update(path=HOST, explicitFolders=["text-tagger"], exceptions=[])
+    folders = ["text-tagger"] + (["dictation", *LINGUISTIC] if dictation else [])
+    objects[host_group].update(path=HOST, explicitFolders=folders, exceptions=[])
     embeds = [d for d in host["packageProductDependencies"]
               if objects[d]["productName"] in {"KeyVoxVoiceActivity", "KeyVoxLocalInference"}]
     host.update(name=HOST, productName=HOST, packageProductDependencies=embeds)
@@ -141,10 +163,14 @@ def prepare(work, fixtures):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("fixtures", type=Path)
+    parser.add_argument("--dictation", type=Path,
+                        help="Folder with models/whisper (ggml-base.bin and its encoder), models/parakeet "
+                             "and clips/*.wav for dictation runs")
     args = parser.parse_args()
     work = Path(tempfile.mkdtemp(prefix="TaggerBench-", dir="/tmp"))
     try:
-        prepare(work, args.fixtures.resolve(strict=True))
+        prepare(work, args.fixtures.resolve(strict=True),
+                args.dictation.resolve(strict=True) if args.dictation else None)
     except Exception:
         shutil.rmtree(work)
         raise

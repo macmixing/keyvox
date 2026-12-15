@@ -5,12 +5,18 @@ the scores dictation actually computes. A join removes a sentence break where th
 scored as P(remove) + P(comma). A join is correct when its verdict is full or helpful, or when the comma
 at that break would be a full fix, and the lowercasing of the next word that dictation adds after a
 join does not undo a reference capital. Harmful, neutral and unnecessary edits count as wrong.
-Lowercase proposals cover every word the runtime may lowercase and use the same verdicts, where
-lowercasing the first word of a sentence counts as unnecessary. For each engine,
-cross-validation by clip picks on the other folds the lowest score whose strictly higher proposals reach
-the target precision, and scores the held-out fold. The shipped cutoff repeats the choice on all of dev
-and sits halfway to the next higher proposal. An edit without a qualifying cutoff gets 1.0, which turns
-it off."""
+
+The tagger cutoff applies to dictations without seam re-decodes and is chosen on every chunk join. The
+redecode cutoff applies to chunk joins whose re-decode joined the sentences, read from a Swift replay
+with the recorded re-decodes; a join the re-decode did not confirm keeps its mark. Lowercase proposals
+cover every word the runtime may lowercase and use the same verdicts, where lowercasing the first word
+of a sentence counts as unnecessary.
+
+For each target precision, cross-validation by clip picks on the other folds the lowest score whose
+strictly higher proposals reach the target and scores the held-out fold. Of the targets whose held-out
+precision reaches the bar, the one with the most held-out correct edits is used. The shipped cutoff
+repeats the choice on all of dev and sits halfway to the next higher proposal. An edit without a
+qualifying cutoff gets 1.0, which turns it off."""
 import argparse
 import hashlib
 import io
@@ -83,11 +89,11 @@ def proposals(checkpoint, adjudicated, lowered):
                 ok = verdict in ("full", "helpful", "correct") or verdicts.get((i, "replace_with_comma")) == "full"
                 if (*name, i) in lowered:
                     ok = ok and oracle(rows[name])[0](i, "lowercase") != "harmful"
-                yield "join", meta, heads["boundary"][i][remove] + heads["boundary"][i][comma], ok
+                yield "join", meta, i, heads["boundary"][i][remove] + heads["boundary"][i][comma], ok
             if labels[k, 1] == 0:
                 verdict = meta["verdicts"]["casing"].get((i, "lowercase"))
                 if verdict is not None:
-                    yield "lowercase", meta, heads["casing"][i][lower], verdict in ("full", "helpful")
+                    yield "lowercase", meta, i, heads["casing"][i][lower], verdict in ("full", "helpful")
 
 
 def counts(items, cutoff):
@@ -110,42 +116,70 @@ def shipped(items, cutoff):
     return round((cutoff + above) / 2, 6)
 
 
+def joined_words(replay):
+    """Chunk joins a TaggerReplay output joined."""
+    return {(o["provider"], o["id"], e["index"]) for o in json.loads(replay.read_text())
+            for e in o["edits"] if e["fix"] == "boundary"}
+
+
+def held_out(pool, target, minimum, folds):
+    correct = wrong = 0
+    for fold in range(folds):
+        cutoff = lowest([(s, ok) for f, s, ok in pool if f != fold], target, minimum)
+        if cutoff is not None:
+            c, n = counts([(s, ok) for f, s, ok in pool if f == fold], cutoff)
+            correct, wrong = correct + c, wrong + n - c
+    return correct, wrong
+
+
+def choose(name, pool, args):
+    """Cutoff at the target with the most held-out correct edits whose held-out precision reaches the bar."""
+    should = sum(ok for _, _, ok in pool)
+    best = None
+    for target in sorted(args.targets):
+        correct, wrong = held_out(pool, target, args.min, args.folds)
+        precision = correct / max(correct + wrong, 1)
+        print(f"  {name} target {target}: held-out correct {correct} wrong {wrong} "
+              f"precision {precision:.3f} recall {correct / max(should, 1):.3f} of {should}")
+        if correct and precision >= args.bar and (best is None or correct > best[0]):
+            best = correct, target
+    cutoff = None if best is None else lowest([(s, ok) for _, s, ok in pool], best[1], args.min)
+    print(f"  {name} cutoff {shipped([(s, ok) for _, s, ok in pool], cutoff)}")
+    return shipped([(s, ok) for _, s, ok in pool], cutoff)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, default=RUN / "student.npz")
     parser.add_argument("--adjudicated", type=Path,
                         help="Blind majority verdicts for neutral joins: {'provider|id|word': 'correct' or 'wrong'}")
     parser.add_argument("--joined-replay", type=Path, required=True,
-                        help="TaggerReplay output on dev with both join cutoffs at 0 and lowercase at 1")
-    parser.add_argument("--target", type=float, default=0.98)
+                        help="TaggerReplay output on dev with every join cutoff at 0 and lowercase at 1")
+    parser.add_argument("--redecode-replay", type=Path, required=True,
+                        help="TaggerReplay output with tagger cutoffs at 1 and redecode cutoffs at 0")
+    parser.add_argument("--targets", type=float, nargs="+", default=[0.95, 0.96, 0.97, 0.98, 0.99])
+    parser.add_argument("--bar", type=float, default=0.95)
     parser.add_argument("--min", type=int, default=10)
     parser.add_argument("--folds", type=int, default=5)
     args = parser.parse_args()
     adjudicated = json.loads(args.adjudicated.read_text()) if args.adjudicated else {}
-    items = {}
     lowered = lowered_after_joins(args.joined_replay)
-    for edit, meta, score, ok in proposals(args.checkpoint, adjudicated, lowered):
+    redecoded = joined_words(args.redecode_replay)
+    items = {}
+    for edit, meta, i, score, ok in proposals(args.checkpoint, adjudicated, lowered):
         fold = int(hashlib.sha256(meta["id"].encode()).hexdigest(), 16) % args.folds
-        items.setdefault((edit, meta["provider"]), []).append((fold, score, ok))
+        groups = ["lowercase"] if edit == "lowercase" else (
+            ["tagger", "redecode"] if (meta["provider"], meta["id"], i) in redecoded else ["tagger"])
+        for group in groups:
+            items.setdefault((group, meta["provider"]), []).append((fold, score, ok))
     limits = dict(join={})
-    for edit in ("join", "lowercase"):
-        cutoffs = {}
-        for engine in ENGINES:
-            pool = items.get((edit, engine), [])
-            correct = wrong = 0
-            for fold in range(args.folds):
-                cutoff = lowest([(s, ok) for f, s, ok in pool if f != fold], args.target, args.min)
-                if cutoff is not None:
-                    c, n = counts([(s, ok) for f, s, ok in pool if f == fold], cutoff)
-                    correct, wrong = correct + c, wrong + n - c
-            scored = [(s, ok) for _, s, ok in pool]
-            cutoffs[engine] = shipped(scored, lowest(scored, args.target, args.min))
-            print(f"{edit} {engine}: proposals {len(pool)}, held-out correct {correct} wrong {wrong}, "
-                  f"cutoff {cutoffs[engine]}")
-        if edit == "join":
-            limits["join"] = {engine: value for engine, value in cutoffs.items() if value < 1}
-        else:
-            limits["lowercase"] = max(cutoffs.values())
+    for engine in ENGINES:
+        print(f"join {engine}:")
+        cutoffs = {group: choose(group, items.get((group, engine), []), args) for group in ("tagger", "redecode")}
+        if min(cutoffs.values()) < 1:
+            limits["join"][engine] = cutoffs
+    lowercase = [choose(f"lowercase {engine}", items.get(("lowercase", engine), []), args) for engine in ENGINES]
+    limits["lowercase"] = max(lowercase)
     save(RUN / "thresholds.json", limits)
     print(limits)
 

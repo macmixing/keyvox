@@ -7,6 +7,8 @@ private struct Capture: Decodable {
     let id, split, provider, inlineText, paragraphsText, processedText: String
     let languageCode: String?
     let combinations: [[Edit]]?
+    /// SeamReplay's text for each chunk join, when the engine re-decoded it.
+    let chunkJoinRedecodeTexts: [String?]?
 }
 
 private struct Edit: Codable, Hashable {
@@ -70,7 +72,7 @@ enum Replay {
             )
             guard let proposal = await tagging.textTagProposalAsync(
                 inlineText: row.inlineText, paragraphsText: row.paragraphsText, dictionaryEntries: [],
-                localeContext: locale, engine: engine
+                localeContext: locale, engine: engine, chunkJoinRedecodeTexts: row.chunkJoinRedecodeTexts ?? []
             ) else { throw CocoaError(.fileReadCorruptFile) }
             let (inline, paragraphs, tagged) = proposal
             let edits = tagged.filter {

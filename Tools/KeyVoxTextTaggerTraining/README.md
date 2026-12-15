@@ -72,16 +72,22 @@ Keep the verified dev captures in `random/capture/`. The following commands use 
 exporter=Tools/KeyVoxTextTaggerRuntime/export.py
 "$py" -B "$tool/dev.py"
 "$py" -B "$tool/dev_inputs.py"
-(cd Tools/KeyVoxEvalRunner && xcrun swift build -c release --product TaggerReplay --scratch-path /tmp/keyvox-replay)
+(cd Tools/KeyVoxEvalRunner && xcrun swift build -c release --scratch-path /tmp/keyvox-replay)
 "$py" -B "$exporter" "$work/joined" --checkpoint "$run/student.npz"
+"$py" -B "$exporter" "$work/redecode" --checkpoint "$run/student.npz"
 /tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/captures.json" "$run/joined.json" "$work/joined"
-"$py" -B "$tool/seam_cutoffs.py" --joined-replay "$run/joined.json" --adjudicated "$run/adjudicated-joins.json"
+/tmp/keyvox-replay/release/SeamReplay "$run/captures.json" "$wav" "$run/redecodes.json" \
+  "$whisper/ggml-base.bin" "$parakeet" Tools/Models
+/tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/redecoded-captures.json" "$run/redecode.json" "$work/redecode"
+"$py" -B "$tool/seam_cutoffs.py" --joined-replay "$run/joined.json" --redecode-replay "$run/redecode.json" \
+  --adjudicated "$run/adjudicated-joins.json"
 "$py" -B "$exporter" "$work/runtime" --checkpoint "$run/student.npz" --thresholds "$run/thresholds.json"
 cp "$work/runtime/"{tagger-v1.kvdt,tagger_config.json,apostrophes-en.txt,tokenizer.bin} Tools/Models/text-tagger/
 /tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/captures.json" "$run/replay.json"
+/tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/redecoded-captures.json" "$run/redecode-replay.json"
 ```
 
-Before the first replay, set the English cut-offs in `$work/joined/tagger_config.json` to `{"join": {"whisper": 0, "parakeet": 0}, "lowercase": 1}` so every chunk join is joined. That replay records which next words dictation lowercases after a join. `seam_cutoffs.py` scores every chunk join and every capital the runtime may lowercase with the serialized W8A32 reference and writes `$run/thresholds.json` with a join cut-off per engine and the lowercase cut-off. A join counts as correct only when its break removal is right and the added lowercasing keeps every reference capital. Oracle-neutral joins need a blind verdict: send them to three independent text reviewers and save the majority as `"provider|id|word": "correct"` or `"wrong"` in `adjudicated-joins.json`. Five folds by clip report held-out precision. The shipped cut-off repeats the choice on all of dev and sits halfway to the next higher score. The final replay must join exactly the chunk joins above each cut-off. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#chunk-join-operating-point) records the bar and outcomes.
+`$wav` is the folder of dev WAVs named by clip ID, and `$whisper` and `$parakeet` are the installed Mac model directories. Before the first replay, set the English cut-offs in `$work/joined/tagger_config.json` to `{"join": {"whisper": {"tagger": 0, "redecode": 0}, "parakeet": {"tagger": 0, "redecode": 0}}, "lowercase": 1}` so every chunk join is joined; that replay has no re-decodes and records which next words dictation lowercases after a join. In `$work/redecode/tagger_config.json` set each engine to `{"tagger": 1, "redecode": 0}` with lowercase 1, so only joins the re-decode confirmed are joined. SeamReplay records each chunk join's re-decode text; every row must have `matchesCapture` true. Write `redecoded-captures.json` as `captures.json` with each replayed row's `chunkJoinRedecodeTexts` added. `seam_cutoffs.py` scores every chunk join and every capital the runtime may lowercase with the serialized W8A32 reference and writes `$run/thresholds.json` with a `tagger` and a `redecode` join cut-off per engine and the lowercase cut-off. The tagger cut-off applies to dictation without re-decodes and is chosen on every chunk join; the redecode cut-off is chosen on the joins the re-decode confirmed. A join counts as correct only when its break removal is right and the added lowercasing keeps every reference capital. Oracle-neutral joins need a blind verdict: send them to three independent text reviewers and save the majority as `"provider|id|word": "correct"` or `"wrong"` in `adjudicated-joins.json`. Five folds by clip report held-out precision for each target precision; the target with the most held-out correct edits among those reaching 95% is used, and a cut-off with none gets 1. The shipped cut-off repeats the choice on all of dev and sits halfway to the next higher score. The final replays must join exactly the chunk joins above each cut-off. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#chunk-join-operating-point) records the bar and outcomes.
 
 `curves.py` scores each head independently against Phase 1 labels. `tune.py`, `replay_trials.py`, `operating_point.py` and `report.py` hold the schema 4 search behind the v1 and v2 thresholds: strict 0.001 cutoffs for removal, comma and casing with at least four full recoveries per harmful edit, checked edit by edit in Swift. Their sweeps need a schema 4 runtime.
 

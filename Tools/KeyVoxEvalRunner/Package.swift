@@ -21,6 +21,10 @@ let package = Package(
             name: "TaggerReplay",
             dependencies: ["KeyVoxCore", "KeyVoxTextTagger", "KeyVoxLinguistics"]
         ),
+        .executableTarget(
+            name: "SeamReplay",
+            dependencies: ["KeyVoxCore", "KeyVoxLinguistics"]
+        ),
         .testTarget(name: "KeyVoxEvalRunnerTests", dependencies: ["KeyVoxEvalRunner"])
     ]
 )
