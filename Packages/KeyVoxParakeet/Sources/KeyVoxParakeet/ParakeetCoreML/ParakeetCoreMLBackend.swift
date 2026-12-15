@@ -88,7 +88,7 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
             mergedTokens = Self.mergedTokens(
                 mergedTokens,
                 appending: decodedChunk.emittedTokens,
-                usesTailContext: window.usesTailContext
+                tailOverlap: window.tailOverlap
             )
 
             if let chunkNoSpeechProbability = decodedChunk.noSpeechProbability {

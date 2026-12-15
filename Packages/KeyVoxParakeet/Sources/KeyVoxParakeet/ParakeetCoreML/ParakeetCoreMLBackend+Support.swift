@@ -169,6 +169,14 @@ extension ParakeetCoreMLBackend {
         let startFrame: Int
         let endFrame: Int
         let usesTailContext: Bool
+
+        /// For a window that decodes the last seconds again, the range it shares with the full window
+        /// before it.
+        var tailOverlap: Range<Int>? {
+            guard usesTailContext else { return nil }
+            let lastFullWindowEnd = endFrame - endFrame % Constants.chunkFrameCount
+            return startFrame..<max(startFrame, lastFullWindowEnd)
+        }
     }
 
     struct RelativeTextTiming: Equatable {
@@ -323,14 +331,13 @@ extension ParakeetCoreMLBackend {
     static func mergedTokens(
         _ accumulated: [EmittedToken],
         appending next: [EmittedToken],
-        usesTailContext: Bool
+        tailOverlap: Range<Int>?
     ) -> [EmittedToken] {
         guard !accumulated.isEmpty else { return next }
         guard !next.isEmpty else { return accumulated }
 
-        if usesTailContext {
-            let replacementStartFrame = next[0].startFrame
-            return accumulated.filter { $0.endFrame <= replacementStartFrame } + next
+        if let tailOverlap {
+            return ParakeetWindowSplice.merged(accumulated, with: next, overlap: tailOverlap)
         }
 
         let mergedTokenIDs = mergedTokenIDs(

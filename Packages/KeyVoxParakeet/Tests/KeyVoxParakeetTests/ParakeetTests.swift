@@ -517,10 +517,35 @@ final class ParakeetTests: XCTestCase {
         let merged = ParakeetCoreMLBackend.mergedTokens(
             accumulated,
             appending: rescue,
-            usesTailContext: true
+            tailOverlap: 200..<400
         )
 
         XCTAssertEqual(merged.map(\.tokenID), [10, 20, 31, 41, 50])
+    }
+
+    func testTailContextJoinsAtASharedTokenInsideTheOverlap() {
+        let accumulated = [
+            emittedToken(10, startFrame: 0, endFrame: 10_000),
+            emittedToken(20, startFrame: 10_000, endFrame: 20_000),
+            emittedToken(30, startFrame: 20_000, endFrame: 30_000),
+            emittedToken(40, startFrame: 30_000, endFrame: 40_000),
+            emittedToken(99, startFrame: 40_000, endFrame: 50_000),
+        ]
+        // The later window misreads its first word, which it heard without the audio before it.
+        let next = [
+            emittedToken(21, startFrame: 10_500, endFrame: 20_000),
+            emittedToken(30, startFrame: 21_280, endFrame: 30_000),
+            emittedToken(40, startFrame: 30_000, endFrame: 40_000),
+            emittedToken(50, startFrame: 40_000, endFrame: 50_000),
+        ]
+
+        let merged = ParakeetCoreMLBackend.mergedTokens(
+            accumulated,
+            appending: next,
+            tailOverlap: 10_000..<40_000
+        )
+
+        XCTAssertEqual(merged.map(\.tokenID), [10, 20, 30, 40, 50])
     }
 
     func testNonTailContextMergedTokensUseExactTokenOverlap() {
@@ -538,7 +563,7 @@ final class ParakeetTests: XCTestCase {
         let merged = ParakeetCoreMLBackend.mergedTokens(
             accumulated,
             appending: next,
-            usesTailContext: false
+            tailOverlap: nil
         )
 
         XCTAssertEqual(merged.map(\.tokenID), [10, 20, 30, 40])
