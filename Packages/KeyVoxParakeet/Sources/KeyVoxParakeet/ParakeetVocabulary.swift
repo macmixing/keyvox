@@ -83,6 +83,11 @@ internal struct ParakeetVocabulary {
             ?? Locale.current.localizedString(forLanguageCode: languageCode)
     }
 
+    /// A text piece with its word-start marker turned into a space.
+    func decodedPiece(_ piece: String) -> String {
+        piece.replacingOccurrences(of: "▁", with: " ").replacingOccurrences(of: "Ġ", with: " ")
+    }
+
     func decodedText(from tokenIDs: [Int32]) -> String {
         let pieces = tokenIDs.compactMap { tokenID -> String? in
             guard case let .text(token)? = kind(for: tokenID) else { return nil }
