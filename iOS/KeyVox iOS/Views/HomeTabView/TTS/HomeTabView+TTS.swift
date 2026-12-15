@@ -162,6 +162,7 @@ extension HomeTabView {
                 }
 
                 ttsPreparationProgressSlot
+                    .geometryGroup()
                     .animation(.easeOut(duration: 0.14), value: isTTSPreparationVisible)
 
                 if showsExpandedTTSTranscript {
