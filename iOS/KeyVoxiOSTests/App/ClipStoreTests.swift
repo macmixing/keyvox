@@ -183,21 +183,56 @@ struct ClipStoreTests {
         #expect(file.openStore().starredOrder.clipIDs == expected)
     }
 
-    @Test func starredPositionOfAClipThisBuildCannotShowIsKept() async throws {
+    @Test(arguments: [UUID().uuidString, nil] as [String?])
+    func unavailableShapeKeepsClipEditableAndStarred(storedShape: String?) throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let id = UUID()
+        let context = try file.database().open().viewContext
+        let record = ClipRecord(context: context)
+        record.id = id
+        record.text = id.uuidString
+        record.shape = storedShape
+        record.color = ClipColor.red.rawValue
+        record.starredPosition = 0
+        try context.save()
+
+        let store = file.openStore()
+        var clip = try #require(store.starredClips.first)
+        #expect(clip.id == id)
+        #expect(clip.text == id.uuidString)
+        #expect(clip.shape == .circle)
+        #expect(clip.color == .red)
+        #expect(!store.save(clip))
+
+        clip.text = UUID().uuidString
+        clip.color = .mint
+        #expect(store.save(clip))
+        let saved = try #require(try file.database().open().viewContext.fetch(ClipRecord.fetchRequest()).first)
+        #expect(saved.shape == storedShape)
+        #expect(saved.text == clip.text)
+        #expect(saved.color == clip.color.rawValue)
+
+        clip.shape = .moon
+        #expect(store.save(clip))
+        #expect(file.openStore().starredClips.first?.shape == .moon)
+    }
+
+    @Test func starredPositionOfAClipWithAnUnknownColorIsKept() async throws {
         let file = try StoreFile()
         defer { file.remove() }
         let store = file.openStore()
         let first = try storeClip("First", in: store)
         let second = try storeClip("Second", in: store)
 
-        // A newer version can store a clip in a shape this build does not know.
+        // A newer version can store a clip in a color this build does not know.
         let unknownID = UUID()
         let other = try file.database().open().viewContext
         let unknown = NSEntityDescription.insertNewObject(forEntityName: "Clip", into: other)
         unknown.setValue(unknownID, forKey: "id")
         unknown.setValue("Newer", forKey: "text")
-        unknown.setValue(UUID().uuidString, forKey: "shape")
-        unknown.setValue(first.color.rawValue, forKey: "color")
+        unknown.setValue(first.shape.rawValue, forKey: "shape")
+        unknown.setValue(UUID().uuidString, forKey: "color")
         unknown.setValue(5, forKey: "starredPosition")
         try other.save()
         try await waitUntil { store.contains(unknownID) }
