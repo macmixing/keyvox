@@ -3,17 +3,20 @@ import SwiftUI
 
 /// A clip's shape drawn in its color.
 struct ClipShapeIcon: View {
-    static let side = ClipRowLook.iconSide
-    static let symbolSize = ClipRowLook.symbolSize
+    @Environment(\.displayScale) private var displayScale
 
     let shape: ClipShape
-    let color: ClipColor
+    let color: Color
 
     var body: some View {
-        Image(systemName: shape.symbolName)
-            .font(.system(size: Self.symbolSize))
-            .foregroundStyle(color.darkColor)
-            .frame(width: Self.side, height: Self.side)
-            .accessibilityHidden(true)
+        if let image = ClipAssetImage.render(
+            named: shape.assetName(filled: true),
+            side: ClipRowLook.assetSide,
+            color: UIColor(color),
+            scale: displayScale
+        ) {
+            Image(uiImage: image)
+                .accessibilityHidden(true)
+        }
     }
 }

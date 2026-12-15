@@ -9,8 +9,8 @@ nonisolated enum ClipRowLook {
     static let iconSide: CGFloat = 24
     /// The diameter of a color option in the editor and drawer.
     static let swatchSide: CGFloat = 22
-    /// The size the shape's symbol is drawn at.
-    static let symbolSize: CGFloat = 17
+    /// The drawing square shared by clip shapes and the Scratch mark.
+    static let assetSide: CGFloat = 20
     /// The space between the shape and the text.
     static let iconTextSpacing: CGFloat = 10
     /// The size of the clip's line of text.

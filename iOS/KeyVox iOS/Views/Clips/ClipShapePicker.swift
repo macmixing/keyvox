@@ -24,9 +24,10 @@ struct ClipShapePicker: View {
                     accessibilityLabel: ClipLookCopy.name(of:),
                     selectionColor: selectionStyle.tileColor
                 ) { shape in
-                    Image(systemName: shape.symbolName)
-                        .font(.system(size: ClipShapeIcon.symbolSize))
-                        .foregroundStyle(shape == selection ? selectionStyle.shapeColor ?? color.darkColor : color.darkColor)
+                    ClipShapeIcon(
+                        shape: shape,
+                        color: shape == selection ? selectionStyle.shapeColor ?? color.darkColor : color.darkColor
+                    )
                 }
                 .frame(height: ClipRowLook.rowHeight)
             }
