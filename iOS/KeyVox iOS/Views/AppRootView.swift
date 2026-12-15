@@ -16,6 +16,7 @@ struct AppRootView: View {
     }
 
     @EnvironmentObject private var appLaunchRouteStore: AppLaunchRouteStore
+    @EnvironmentObject private var appTabRouter: AppTabRouter
     @EnvironmentObject private var onboardingStore: OnboardingStore
     @EnvironmentObject private var dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     @EnvironmentObject private var transcriptionManager: TranscriptionManager
@@ -54,6 +55,10 @@ struct AppRootView: View {
         return onboardingStore.shouldShowOnboarding ? .onboarding : .main
     }
 
+    private var canPresentIntroSheet: Bool {
+        destination == .main && !appTabRouter.isScratchPresented
+    }
+
     var body: some View {
         ZStack {
             if destination == .onboarding || destination == .main {
@@ -81,7 +86,7 @@ struct AppRootView: View {
         .sheet(
             isPresented: Binding(
                 get: {
-                    destination == .main
+                    canPresentIntroSheet
                         && dictationShortcutSetupIntroController.isPresented
                         && ttsPurchaseController.isUnlockSheetPresented == false
                         && keyVoxSpeakIntroController.isPresented == false
@@ -90,6 +95,7 @@ struct AppRootView: View {
                 },
                 set: { isPresented in
                     if isPresented == false,
+                       canPresentIntroSheet,
                        dictationShortcutSetupIntroController.isPresented {
                         dismissAutomaticDictationShortcutSetup()
                     }
@@ -103,7 +109,7 @@ struct AppRootView: View {
         .sheet(
             isPresented: Binding(
                 get: {
-                    destination == .main
+                    canPresentIntroSheet
                         && dictationShortcutSetupIntroController.isPresented == false
                         && keyVoxSpeakIntroController.isPresented
                         && ttsPurchaseController.isUnlockSheetPresented == false
@@ -112,7 +118,7 @@ struct AppRootView: View {
                 },
                 set: { isPresented in
                     if isPresented == false,
-                       destination == .main,
+                       canPresentIntroSheet,
                        ttsPurchaseController.isUnlockSheetPresented == false,
                        keyVoxVibesIntroController.isPresented == false,
                        keyVoxVibesPurchaseController.sheetPresentation == nil {
@@ -128,14 +134,14 @@ struct AppRootView: View {
         .sheet(
             isPresented: Binding(
                 get: {
-                    destination == .main
+                    canPresentIntroSheet
                         && dictationShortcutSetupIntroController.isPresented == false
                         && keyVoxVibesIntroController.isPresented
                         && keyVoxVibesPurchaseController.sheetPresentation == nil
                 },
                 set: { isPresented in
                     if isPresented == false,
-                       destination == .main,
+                       canPresentIntroSheet,
                        keyVoxVibesPurchaseController.sheetPresentation == nil {
                         keyVoxVibesIntroController.dismiss()
                     }
