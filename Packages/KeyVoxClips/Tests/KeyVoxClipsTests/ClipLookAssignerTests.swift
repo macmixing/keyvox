@@ -16,7 +16,7 @@ final class ClipLookAssignerTests: XCTestCase {
     }
 
     func testChoosesSingleRemainingUnusedShapeDeterministically() {
-        let unusedShape: ClipShape = .leaf
+        let unusedShape: ClipShape = .ghost
         let existingClips = ClipShape.allCases
             .filter { $0 != unusedShape }
             .map { makeClip(shape: $0, color: .red) }

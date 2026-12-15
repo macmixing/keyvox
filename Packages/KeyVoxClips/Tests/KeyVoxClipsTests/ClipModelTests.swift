@@ -3,31 +3,29 @@ import XCTest
 @testable import KeyVoxClips
 
 final class ClipModelTests: XCTestCase {
-    func testClipShapeCasesRawValuesAndSymbols() throws {
-        let expected: [(ClipShape, String, String)] = [
-            (.circle, "circle", "circle.fill"),
-            (.square, "square", "square.fill"),
-            (.triangle, "triangle", "triangle.fill"),
-            (.diamond, "diamond", "diamond.fill"),
-            (.hexagon, "hexagon", "hexagon.fill"),
-            (.heart, "heart", "heart.fill"),
-            (.moon, "moon", "moon.fill"),
-            (.bolt, "bolt", "bolt.fill"),
-            (.drop, "drop", "drop.fill"),
-            (.leaf, "leaf", "leaf.fill"),
-            (.flame, "flame", "flame.fill"),
-            (.cloud, "cloud", "cloud.fill"),
+    func testClipShapeOrderAndStoredIdentifiers() throws {
+        let expected: [(ClipShape, String)] = [
+            (.circle, "circle"),
+            (.square, "square"),
+            (.triangle, "triangle"),
+            (.diamond, "diamond"),
+            (.heart, "heart"),
+            (.moon, "moon"),
+            (.cloud, "cloud"),
+            (.flame, "flame"),
+            (.ghost, "ghost"),
+            (.musicNote, "musicNote"),
+            (.crown, "crown"),
+            (.bolt, "bolt"),
         ]
 
-        XCTAssertEqual(ClipShape.allCases.count, 12)
         XCTAssertEqual(ClipShape.allCases, expected.map(\.0))
 
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
 
-        for (shape, expectedRawValue, expectedSymbol) in expected {
+        for (shape, expectedRawValue) in expected {
             XCTAssertEqual(shape.rawValue, expectedRawValue)
-            XCTAssertEqual(shape.symbolName, expectedSymbol)
             XCTAssertEqual(ClipShape(rawValue: expectedRawValue), shape)
 
             let data = try encoder.encode(shape)
@@ -138,5 +136,5 @@ final class ClipModelTests: XCTestCase {
 }
 
 private extension ClipShape {
-    static var sparkleFreeDefault: ClipShape { .hexagon }
+    static var sparkleFreeDefault: ClipShape { .musicNote }
 }

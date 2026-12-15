@@ -44,8 +44,6 @@ final class KeyboardClipsDrawerTileView: UIControl {
         static let barWidth: CGFloat = 3
         /// How strongly the clip's color is laid over the key fill.
         static let colorWashOpacity: CGFloat = 0.16
-        /// The side of the square an asset image is drawn in, inside the icon's own square.
-        static let assetIconSide: CGFloat = 20
         static let starredColor = UIColor.systemYellow
     }
 
@@ -362,16 +360,7 @@ final class KeyboardClipsDrawerTileView: UIControl {
 
     /// Draws the icon and sets the typefaces at the tile's size.
     private func updateContents() {
-        switch model.icon {
-        case let .clip(look):
-            iconView.contentMode = .center
-            iconView.image = UIImage(
-                systemName: look.shape.symbolName,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: ClipRowLook.symbolSize * sizeScale)
-            )
-        case .asset:
-            drawAssetIcon()
-        }
+        drawAssetIcon()
         if let isStarred = model.isStarred {
             starButton.setImage(
                 UIImage(
@@ -386,22 +375,18 @@ final class KeyboardClipsDrawerTileView: UIControl {
         fullTextLabel.font = textLabel.font
     }
 
-    /// Draws an asset icon as a finished image at its size and in its color, as the toolbar's
-    /// marks are drawn, so the keyboard never tints a vector image live.
     private func drawAssetIcon() {
-        guard case let .asset(name) = model.icon, let image = UIImage(named: name) else { return }
-        let side = Metrics.assetIconSide * sizeScale
-        let size = CGSize(width: side, height: side)
-        let color = (model.color?.systemColor ?? KeyboardStyle.keyLabelColor).resolvedColor(with: traitCollection)
-        let format = UIGraphicsImageRendererFormat(for: traitCollection)
-        format.opaque = false
+        let name = switch model.icon {
+        case let .clip(look): look.shape.assetName(filled: true)
+        case let .asset(name): name
+        }
         iconView.contentMode = .center
-        iconView.image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            let rect = CGRect(origin: .zero, size: size)
-            image.withRenderingMode(.alwaysOriginal).draw(in: rect)
-            color.setFill()
-            UIRectFillUsingBlendMode(rect, .sourceIn)
-        }.withRenderingMode(.alwaysOriginal)
+        iconView.image = ClipAssetImage.render(
+            named: name,
+            side: ClipRowLook.assetSide * sizeScale,
+            color: (model.color?.systemColor ?? KeyboardStyle.keyLabelColor).resolvedColor(with: traitCollection),
+            scale: traitCollection.displayScale
+        )
     }
 
     private func updateVisualState() {
@@ -422,7 +407,6 @@ final class KeyboardClipsDrawerTileView: UIControl {
         let clipColor = model.color?.systemColor
         colorWashView.backgroundColor = clipColor?.withAlphaComponent(Metrics.colorWashOpacity)
         barView.backgroundColor = clipColor
-        iconView.tintColor = clipColor ?? KeyboardStyle.keyLabelColor
         starButton.tintColor = model.isStarred == true ? Metrics.starredColor : KeyboardStyle.secondaryLabelColor
         borderRenderer.strokeColor = KeyboardStyle.keyBorderColor.resolvedColor(with: traitCollection).cgColor
 

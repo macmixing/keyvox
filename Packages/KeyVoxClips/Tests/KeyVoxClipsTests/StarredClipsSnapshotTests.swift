@@ -59,7 +59,7 @@ final class StarredClipsSnapshotTests: XCTestCase {
         let timestamp = Date(timeIntervalSince1970: 1_765_123_456)
         let clip = Clip(
             text: "exact text\nline 2",
-            shape: .drop,
+            shape: .crown,
             color: .mint,
             createdAt: timestamp,
             modifiedAt: timestamp.addingTimeInterval(120)
@@ -84,7 +84,7 @@ final class StarredClipsSnapshotTests: XCTestCase {
         XCTAssertEqual(Set(rawClips[0].keys), ["id", "text", "shape", "color"])
         XCTAssertEqual(rawClips[0]["id"] as? String, clip.id.uuidString)
         XCTAssertEqual(rawClips[0]["text"] as? String, "exact text\nline 2")
-        XCTAssertEqual(rawClips[0]["shape"] as? String, "drop")
+        XCTAssertEqual(rawClips[0]["shape"] as? String, "crown")
         XCTAssertEqual(rawClips[0]["color"] as? String, "mint")
     }
 

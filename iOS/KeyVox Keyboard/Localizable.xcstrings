@@ -771,6 +771,41 @@
         }
       }
     },
+    "Crown" : {
+      "comment" : "VoiceOver name of the crown shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Krone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corona"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couronne"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couronne"
+          }
+        }
+      }
+    },
     "Cyan" : {
       "comment" : "VoiceOver name of the cyan color a clip can have in KeyVox Clips.",
       "localizations" : {
@@ -977,41 +1012,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OK"
-          }
-        }
-      }
-    },
-    "Drop" : {
-      "comment" : "VoiceOver name of the water drop shape a clip can have in KeyVox Clips.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tropfen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gota"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gota"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Goutte"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Goutte"
           }
         }
       }
@@ -1366,6 +1366,41 @@
         }
       }
     },
+    "Ghost" : {
+      "comment" : "VoiceOver name of the ghost shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gespenst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantasma"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantasma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantôme"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantôme"
+          }
+        }
+      }
+    },
     "Go" : {
       "comment" : "VoiceOver label for the keyboard's return key when the text field uses the Go return key. Use the name the system keyboard uses in this language.",
       "localizations" : {
@@ -1467,41 +1502,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Cœur"
-          }
-        }
-      }
-    },
-    "Hexagon" : {
-      "comment" : "VoiceOver name of the hexagon shape a clip can have in KeyVox Clips.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sechseck"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hexágono"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hexágono"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hexagone"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hexagone"
           }
         }
       }
@@ -1646,41 +1646,6 @@
         }
       }
     },
-    "Leaf" : {
-      "comment" : "VoiceOver name of the leaf shape a clip can have in KeyVox Clips.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Blatt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hoja"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Hoja de árbol"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Feuille"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Feuille"
-          }
-        }
-      }
-    },
     "Lists" : {
       "comment" : "VoiceOver label for the keyboard toolbar toggle that turns automatic lists in dictation on or off.",
       "localizations" : {
@@ -1782,6 +1747,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lune"
+          }
+        }
+      }
+    },
+    "Music Note" : {
+      "comment" : "VoiceOver name of the music note shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Musiknote"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nota musical"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nota musical"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note de musique"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note de musique"
           }
         }
       }

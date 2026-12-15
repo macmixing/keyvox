@@ -222,6 +222,8 @@
 			membershipExceptions = (
 				"App/Clips/ClipColor+SystemColor.swift",
 				App/Clips/ClipRowLook.swift,
+				App/Clips/ClipAssetImage.swift,
+				"App/Clips/ClipShape+Asset.swift",
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				"App/Integration/KeyVoxIPCBridge+Clips.swift",
@@ -252,6 +254,8 @@
 			membershipExceptions = (
 				"App/Clips/ClipColor+SystemColor.swift",
 				App/Clips/ClipRowLook.swift,
+				App/Clips/ClipAssetImage.swift,
+				"App/Clips/ClipShape+Asset.swift",
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				"App/Integration/KeyVoxIPCBridge+Clips.swift",
