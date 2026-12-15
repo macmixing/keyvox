@@ -33,7 +33,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--checkpoint", type=Path)
-    parser.add_argument("--thresholds", type=Path, help="Tuned English cutoffs JSON: per-engine join and lowercase")
+    parser.add_argument("--thresholds", type=Path,
+                        help="Tuned English cutoffs JSON: per-engine join (tagger, redecode) and lowercase")
     args = parser.parse_args()
     directory = args.directory
     directory.mkdir(exist_ok=True, parents=True)
@@ -42,10 +43,11 @@ def main():
     path = directory / "tagger-v1.kvdt"
     with (directory / "gemm.bin").open("wb") as checks:
         model = export(path, checks, checkpoint(args.checkpoint) if args.checkpoint else None)
-    limits = dict(join=dict.fromkeys(ENGINES, 0.5), lowercase=0.5)
+    limits = dict(join={engine: dict(tagger=0.5, redecode=0.5) for engine in ENGINES}, lowercase=0.5)
     if args.thresholds:
         tuned = json.loads(args.thresholds.read_text())
-        limits = dict(join={engine: tuned["join"][engine] for engine in ENGINES if engine in tuned["join"]},
+        limits = dict(join={engine: dict(tagger=tuned["join"][engine]["tagger"], redecode=tuned["join"][engine]["redecode"])
+                            for engine in ENGINES if engine in tuned["join"]},
                       lowercase=tuned["lowercase"])
     config.update(weights_sha256=digest(path), thresholds={"en": limits})
     (directory / "tagger_config.json").write_text(json.dumps(config, indent=2) + "\n")

@@ -1,5 +1,5 @@
 {
-  "schema": 5,
+  "schema": 6,
   "apostrophes_sha256": {
     "en": "bd0a3f9063bcdae1eedbaf0e318e618a5d8666bcf6c2672566384981669ac63c"
   },
@@ -8,8 +8,14 @@
   "thresholds": {
     "en": {
       "join": {
-        "whisper": 0.995278,
-        "parakeet": 0.977227
+        "whisper": {
+          "tagger": 0.980841,
+          "redecode": 0.942518
+        },
+        "parakeet": {
+          "tagger": 0.977227,
+          "redecode": 0.000607
+        }
       },
       "lowercase": 1.0
     }

@@ -42,13 +42,7 @@ final class HostIntegrationTests: XCTestCase {
     }
 
     func testSentenceBreaksJoinOnlyWhereChunksMetForAnEngineWithACutoff() throws {
-        let directory = try copiedModel()
-        let config = directory.appendingPathComponent("tagger_config.json")
-        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: config)) as? [String: Any])
-        json["thresholds"] = ["en": ["join": [DictationTranscriptionEngine.whisper.rawValue: 0], "lowercase": 1]]
-        try JSONSerialization.data(withJSONObject: json).write(to: config)
-        let tagger = try DictationTextTagger(directory: directory)
-        let sentences = "I went home. Then I slept. It was late"
+        let tagger = try tagger(join: [DictationTranscriptionEngine.whisper.rawValue: ["tagger": 0, "redecode": 1]])
         let breaks = DictationTextTaggerInput.joiningEveryBreak(
             sentences, localeContext: english,
             includesApostrophe: tagger.includesApostrophe
@@ -64,6 +58,36 @@ final class HostIntegrationTests: XCTestCase {
         XCTAssertEqual(edits(.whisper, []), [])
         XCTAssertEqual(edits(.parakeet, breaks), [])
         XCTAssertEqual(edits(nil, breaks), [])
+    }
+
+    func testARedecodeThatKeepsTheMarkBlocksTheJoinAndOneThatJoinsUsesItsOwnCutoff() throws {
+        let tagger = try tagger(join: [DictationTranscriptionEngine.parakeet.rawValue: ["tagger": 1, "redecode": 0]])
+        let breaks = DictationTextTaggerInput.joiningEveryBreak(
+            sentences, localeContext: english,
+            includesApostrophe: tagger.includesApostrophe
+        ).chunkJoinWordIndices
+        let seam = try XCTUnwrap(breaks.first)
+
+        func edits(_ redecodes: [Int: Bool]) -> [DictationTextTagEdit] {
+            tagger.tag(DictationTextTaggerInput(
+                text: sentences, localeContext: english, engine: .parakeet,
+                chunkJoinWordIndices: IndexSet(integer: seam), chunkJoinRedecodes: redecodes
+            ))
+        }
+        XCTAssertEqual(edits([:]), [])
+        XCTAssertEqual(edits([seam: false]), [])
+        XCTAssertEqual(edits([seam: true]), [.replaceBoundary(wordIndex: seam, replacement: .space)])
+    }
+
+    private let sentences = "I went home. Then I slept. It was late"
+
+    private func tagger(join: [String: [String: Float]]) throws -> DictationTextTagger {
+        let directory = try copiedModel()
+        let config = directory.appendingPathComponent("tagger_config.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: config)) as? [String: Any])
+        json["thresholds"] = ["en": ["join": join, "lowercase": 1]]
+        try JSONSerialization.data(withJSONObject: json).write(to: config)
+        return try DictationTextTagger(directory: directory)
     }
 
     // MARK: - Helpers
