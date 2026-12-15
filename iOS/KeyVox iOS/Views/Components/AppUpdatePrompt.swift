@@ -25,6 +25,7 @@ private struct AppUpdatePromptModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .allowsHitTesting(prompt == nil)
             .accessibilityHidden(prompt != nil)
             .overlay {
                 if let prompt {
