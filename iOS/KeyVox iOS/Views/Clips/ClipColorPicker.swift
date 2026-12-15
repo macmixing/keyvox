@@ -14,7 +14,8 @@ struct ClipColorPicker: View {
             options: reversed ? ClipColor.allCases.reversed() : ClipColor.allCases,
             selection: $selection,
             accessibilityLabel: ClipLookCopy.name(of:),
-            selectionColor: selectionColor
+            selectionColor: selectionColor,
+            unselectedColor: .clear
         ) { color in
             Circle()
                 .fill(color.darkColor)

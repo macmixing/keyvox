@@ -22,7 +22,8 @@ struct ClipShapePicker: View {
                     options: reversed ? rowShapes.reversed() : rowShapes,
                     selection: $selection,
                     accessibilityLabel: ClipLookCopy.name(of:),
-                    selectionColor: selectionStyle.tileColor
+                    selectionColor: selectionStyle.tileColor,
+                    unselectedColor: .clear
                 ) { shape in
                     ClipShapeIcon(
                         shape: shape,

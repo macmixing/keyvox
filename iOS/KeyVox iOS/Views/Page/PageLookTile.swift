@@ -1,14 +1,18 @@
 import SwiftUI
 
 extension View {
-    /// The tile behind one choice in a page's look panel: `selectionColor` with dark content when
-    /// it is the chosen one, a quiet fill with light content otherwise.
+    /// A page option uses the standard button fill unless the row supplies its own background.
     func pageLookTile(
         isSelected: Bool = false,
         isEnabled: Bool = true,
-        selectionColor: Color = .yellow
+        selectionColor: Color = .yellow,
+        unselectedColor: Color? = nil
     ) -> some View {
-        modifier(PageLookTile(isSelected: isSelected, isEnabled: isEnabled, selectionColor: selectionColor))
+        modifier(PageLookTile(
+            isSelected: isSelected,
+            isEnabled: isEnabled,
+            fill: isSelected ? selectionColor : (unselectedColor ?? AppTheme.secondaryButtonFill)
+        ))
     }
 }
 
@@ -17,7 +21,7 @@ private struct PageLookTile: ViewModifier {
 
     let isSelected: Bool
     let isEnabled: Bool
-    let selectionColor: Color
+    let fill: Color
 
     func body(content: Content) -> some View {
         content
@@ -25,7 +29,7 @@ private struct PageLookTile: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: Self.cornerRadius)
-                    .fill(isSelected ? selectionColor : AppTheme.secondaryButtonFill)
+                    .fill(fill)
             )
             .contentShape(RoundedRectangle(cornerRadius: Self.cornerRadius))
     }
