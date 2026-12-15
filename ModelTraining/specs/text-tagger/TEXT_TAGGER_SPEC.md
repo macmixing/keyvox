@@ -542,7 +542,7 @@ The Phase 4 benchmark now treats every sentence break as a chunk join, the most 
 | Both | 17 | 17 | 100% | 20.7% |
 | Either | 76 | 71 | 93.4% | 86.6% |
 
-Each re-decode added a median 143 ms and 324 ms at p95 per chunk join, and about 55 MB at peak over the loaded model. The same offline study with the shipping Parakeet model took a median 97 ms per seam. In the live session these decodes run while the user is talking. With both models loaded, SeamReplay peaked at a 395 MB footprint on the Mac and took 153 seconds for the 214 dev clips with chunk joins, including their full transcriptions.
+Each re-decode added a median 143 ms and 324 ms at p95 per chunk join, and about 55 MB at peak over the loaded model. The same offline study with the shipping Parakeet model took a median 97 ms per seam. In the live session these decodes run while the user is talking. With both models loaded, SeamReplay peaked at a 400 MB footprint on the Mac and took 147 seconds for the 214 dev clips with chunk joins, including their full transcriptions.
 
 Seam re-decode cost in the iPhone 13 Pro Transcription AU, from the device harness's dictation run
 (`Tools/KeyVoxTextTaggerRuntime/Device`). Three spoken-style dev clips (v1959, yj0119, yj0139; 9.8 to
@@ -551,11 +551,11 @@ with live re-decodes, after one unreported dictation loaded the engine:
 
 | Engine | Stop to transcript, off (ms) | Stop to transcript, on (ms) | Peak footprint, off / on (MB) | Least memory left before the limit (MB) |
 |---|---|---|---|---|
-| Whisper | 546, 618, 1350 | 546, 606, 1313 | 254–257 / 255–258 | 1278 |
-| Parakeet | 313, 562, 608 | 280, 546, 592 | 68–74 / 71–75 | 1461 |
+| Whisper | 547, 622, 1354 | 545, 603, 1313 | 258–259 / 257–259 | 1276 |
+| Parakeet | 309, 551, 594 | 284, 527, 596 | 71–77 / 73–77 | 1458 |
 
-Re-decodes add no wait after the user stops: each "on" run was within 37 ms of its "off" run and never
-slower. Peak footprint is unchanged within 3 MB, and at least 1278 MB stayed available below the
+Re-decodes add no wait after the user stops: no "on" run was more than 2 ms slower than its "off" run,
+and most were faster. Peak footprint is unchanged within 3 MB, and at least 1276 MB stayed available below the
 extension's limit. The probe's recorded tagger inputs show the live verdicts reaching the tagger:
 Whisper joined yj0139 and Parakeet joined v1959 only with re-decodes, and Parakeet's re-decode kept
 the mark at yj0139.
