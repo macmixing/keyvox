@@ -16,6 +16,13 @@ final class SentencePieceTokenizer: Sendable {
         index = try table.withUnsafeBytes { try Index($0) }
     }
 
+    func score(of id: Int) -> Float {
+        guard (0..<Self.vocabularySize).contains(id) else { return index.unknownScore }
+        return table.withUnsafeBytes { raw in
+            Index.score(raw, at: Int(index.offset[id]))
+        }
+    }
+
     /// The supplied words are ordered, nonoverlapping UTF-16 spans of the original text.
     func encode(_ text: String, words: [NSRange]) -> (ids: [Int], ranges: [Range<Int>]) {
         guard !text.isEmpty else { return ([], []) }
@@ -162,6 +169,7 @@ final class SentencePieceTokenizer: Sendable {
                 cursor += 6
                 let score = Self.score(raw, at: cursor)
                 guard length > 0, cursor + length <= raw.count, score.isFinite else { throw invalid }
+                offset[id] = UInt32(cursor)
                 let piece = raw[cursor..<(cursor + length)]
                 switch id {
                 case 0:
@@ -179,7 +187,6 @@ final class SentencePieceTokenizer: Sendable {
                         hash = Self.advance(hash, piece[i])
                         if i + 1 < piece.endIndex { canExtend[Int(hash)] = true }
                     }
-                    offset[id] = UInt32(cursor)
                     link[id] = head[Int(hash)]
                     head[Int(hash)] = UInt16(id)
                 }

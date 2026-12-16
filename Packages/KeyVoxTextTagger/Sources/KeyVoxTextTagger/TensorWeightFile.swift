@@ -18,27 +18,27 @@ struct EncoderBlock {
 /// Offsets stay valid for the lifetime of the mapping. No pointer escapes withUnsafeBytes.
 final class TensorWeightFile {
     let data: Data
-    let embedding, width, inner, heads, context, stride, profileSize: Int
-    let tokens, norm, profile: Int
-    let projection, boundary, casing: LinearWeight
+    let embedding, width, inner, heads, context, stride: Int
+    let tokens, norm: Int
+    let projection: LinearWeight
     let layers: [EncoderBlock]
+    let boundary, casing: ResidualHead
     let scratch: UnsafeMutablePointer<Float>
 
     let matrices: [LinearWeight]
 
     init(data: Data) throws {
         let invalid = CocoaError(.fileReadCorruptFile)
-        guard data.count >= 40, data.prefix(4).elementsEqual("KVD2".utf8) else { throw invalid }
+        guard data.count >= 44, data.prefix(4).elementsEqual("KVD5".utf8) else { throw invalid }
         self.data = data
-        let shape = data.withUnsafeBytes { raw in (1...9).map { raw.uint32(4 * $0) } }
-        let (e, d, f, count, h, n, step, p) = (shape[1], shape[2], shape[3], shape[4],
-                                                shape[5], shape[6], shape[7], shape[8])
+        let shape = data.withUnsafeBytes { raw in (1...10).map { raw.uint32(4 * $0) } }
+        let (e, d, f, count, h, n, step) = (shape[1], shape[2], shape[3], shape[4], shape[5], shape[6], shape[7])
         guard shape[0] == SentencePieceTokenizer.vocabularySize, (2...128).contains(e), e.isMultiple(of: 2),
               (e...384).contains(d), (d...1024).contains(f), f.isMultiple(of: 2),
               count == 6, h == 6, d.isMultiple(of: 2*h), n == 256, step == 64,
-              (2...64).contains(p), p.isMultiple(of: 2) else { throw invalid }
-        (embedding, width, inner, heads, context, stride, profileSize) = (e, d, f, h, n, step, p)
-        var cursor = 40
+              shape[8...].allSatisfy((1...1024).contains) else { throw invalid }
+        (embedding, width, inner, heads, context, stride) = (e, d, f, h, n, step)
+        var cursor = 44
         func half(_ length: Int) -> Int {
             defer { cursor += 2 * length }
             return cursor
@@ -55,11 +55,14 @@ final class TensorWeightFile {
                          gate: linear(f,d), up: linear(f,d), down: linear(d,f))
         }
         norm = half(d)
-        profile = half(p)
-        boundary = linear(3, d+p)
-        casing = linear(4, d+p)
+        // Each layer reads a constant after its words.
+        func head(classes: Int, words: Int, hidden: Int) -> ResidualHead {
+            ResidualHead(base: linear(classes, d + 1), up: linear(hidden, words * d + 1), down: linear(classes, hidden))
+        }
+        boundary = head(classes: 3, words: 3, hidden: shape[8])
+        casing = head(classes: 2, words: 2, hidden: shape[9])
         guard cursor == data.count else { throw invalid }
-        matrices = [projection] + layers.flatMap { $0.matrices } + [boundary, casing]
+        matrices = [projection] + layers.flatMap { $0.matrices } + boundary.matrices + casing.matrices
         scratch = .allocate(capacity: Int(KV_TILE_FLOATS))
     }
 

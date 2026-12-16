@@ -1,15 +1,14 @@
 {
-  "schema": 4,
+  "schema": 8,
   "apostrophes_sha256": {
     "en": "bd0a3f9063bcdae1eedbaf0e318e618a5d8666bcf6c2672566384981669ac63c"
   },
   "tokenizer_sha256": "5aea33452de2a8db5462de43b0af19d4227c7c0fb3e0253c2c42a292c1c77021",
-  "weights_sha256": "74a35d4f172a21ef202aa68d2add2974002a19136bb8a7244b47e73a84be971f",
+  "weights_sha256": "6895f3f43e23d75bb58d8595a5305b1e09edd32fda865e83a29d8d7d637fb9ab",
   "thresholds": {
     "en": {
-      "boundary_remove": 0.0,
-      "boundary_comma": 0.934,
-      "casing": 0.955
+      "stray_capital": 0.603393,
+      "wrong_period": 0.77728
     }
   }
 }

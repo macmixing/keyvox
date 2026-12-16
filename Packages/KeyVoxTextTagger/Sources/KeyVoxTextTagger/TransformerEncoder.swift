@@ -38,28 +38,25 @@ final class TransformerEncoder {
         return abs(2*left-ideal) <= abs(2*right-ideal) ? left : right
     }
 
-    func pool(_ ids: [Int], _ ranges: ArraySlice<Range<Int>>, _ math: EncoderMath,
-              activeWindow: inout Int?) -> [Float] {
+    /// Averages the word's first and last tokens. Marks come in text order, so neighboring words
+    /// reuse the window in `activeWindow`.
+    func pool(_ ids: [Int], _ word: Range<Int>, _ math: EncoderMath, activeWindow: inout Int?) -> [Float] {
         let n = weights.context, d = weights.width
         func best(_ range: Range<Int>) -> Int {
             Self.window(length: ids.count, range: range, context: n, stride: weights.stride)
         }
-        var pooled = [Float](repeating: 0, count: ranges.count*d)
-        for (index, range) in ranges.enumerated() {
-            let start = best(range)
-            let fits = start <= range.lowerBound && range.upperBound <= start+n
-            // If no single window contains the word, balance each endpoint independently.
-            for token in [range.lowerBound, range.upperBound-1] {
-                let offset = fits ? start : best(token..<(token+1))
-                if activeWindow != offset {
-                    forward(ids[offset..<min(ids.count, offset+n)], math)
-                    activeWindow = offset
-                }
-                let row = (token-offset)*d
-                for j in 0..<d {
-                    pooled[index*d+j] += workspace[row+j] * 0.5
-                }
+        let start = best(word)
+        let fits = start <= word.lowerBound && word.upperBound <= start+n
+        var pooled = [Float](repeating: 0, count: d)
+        // If no single window contains the word, balance each endpoint independently.
+        for token in [word.lowerBound, word.upperBound-1] {
+            let offset = fits ? start : best(token..<(token+1))
+            if activeWindow != offset {
+                forward(ids[offset..<min(ids.count, offset+n)], math)
+                activeWindow = offset
             }
+            let row = (token-offset)*d
+            for j in 0..<d { pooled[j] += workspace[row+j] * 0.5 }
         }
         return pooled
     }

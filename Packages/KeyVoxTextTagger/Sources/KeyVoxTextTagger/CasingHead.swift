@@ -1,9 +1,9 @@
 import KeyVoxCore
 
+/// Decides from a word in its sentence whether its capital is wrong.
 enum CasingHead {
-    static func edit(_ scores: [Float], word: Int, threshold: Float) -> DictationTextTagEdit? {
-        let actions: [DictationWordCasing] = [.lowercase, .capitalized, .allCaps]
-        guard let index = scores.uniqueWinner(above: threshold) else { return nil }
-        return .setCasing(wordIndex: word, casing: actions[index-1])
+    /// Class zero keeps the capital.
+    static func edit(_ probabilities: [Float], word: Int, threshold: Float) -> DictationTextTagEdit? {
+        1 - probabilities[0] > threshold ? .setCasing(wordIndex: word, casing: .lowercase) : nil
     }
 }

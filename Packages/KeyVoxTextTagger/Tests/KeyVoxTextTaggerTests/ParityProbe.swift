@@ -12,7 +12,7 @@ struct ParityProbe {
             projections(), attentionProducts(),
             compare("reference.json", words: 40),
             compare("windows.json", words: 240),
-            compare("fallback.json", words: 1)
+            compare("fallback.json", words: 2)
         ].joined(separator: "\nTAGGER ")
     }
 
@@ -35,7 +35,7 @@ struct ParityProbe {
         let input = DictationTextTaggerInput(text: fixture.text, localeContext: .init(asrLanguageCode: "en"))
         let spans = WordSpanTokenizer(input, apostrophes: model.apostrophes)
         try require(spans.words.count == words)
-        if words > model.weights.stride || words == 1 {
+        if words > model.weights.stride || words == 2 {
             try require(fixture.ids.count > model.weights.context)
         } else {
             try require(fixture.ids.count == 60)

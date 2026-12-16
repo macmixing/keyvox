@@ -1,36 +1,29 @@
 import Foundation
 
-extension Array where Element == Float {
-    /// Class zero always means keep.
-    func uniqueWinner(above threshold: Float) -> Int? {
-        guard let best = self.max(), best > threshold,
-              let index = firstIndex(of: best), index > 0, lastIndex(of: best) == index else { return nil }
-        return index
-    }
-}
-
+/// Class probabilities of an output layer on the frozen encoder.
 struct HeadScores {
     let math: EncoderMath
-    let pooled: [Float]
-    let firstWord: Int
     let observe: (([Float], [Float]) -> Void)?
 
-    func project(_ layer: LinearWeight, _ word: Int) -> [Float] {
-        let d = math.weights.width
-        let profile = math.half(math.weights.profile)
-        var features = [Float](repeating: 0, count: layer.columns)
-        let offset = (word-firstWord)*d
-        for j in 0..<d { features[j] = pooled[offset+j] }
-        for j in 0..<math.weights.profileSize { features[d+j] = Float(profile[j]) }
-        var output = [Float](repeating: 0, count: layer.rows)
-        math.linear(layer, features, &output, 1)
-        return output
+    /// Class zero means leave the text as it is.
+    func probabilities(_ head: ResidualHead, word: [Float], beside: [Float] = []) -> [Float] {
+        var logits = product(head.base, word + [1])
+        var hidden = product(head.up, word + beside + [1])
+        for i in hidden.indices {
+            hidden[i] = hidden[i] / (1 + expf(-hidden[i]))
+        }
+        for (i, correction) in product(head.down, hidden).enumerated() {
+            logits[i] += correction
+        }
+        var probabilities = logits
+        EncoderMath.softmax(&probabilities, probabilities.count)
+        observe?(logits, probabilities)
+        return probabilities
     }
 
-    func probabilities(_ logits: [Float]) -> [Float] {
-        var result = logits
-        EncoderMath.softmax(&result, logits.count)
-        observe?(logits, result)
+    private func product(_ layer: LinearWeight, _ features: [Float]) -> [Float] {
+        var result = [Float](repeating: 0, count: layer.rows)
+        math.linear(layer, features, &result, 1)
         return result
     }
 }

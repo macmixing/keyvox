@@ -54,32 +54,51 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
         lock.lock()
         defer { lock.unlock() }
         let spans = WordSpanTokenizer(input, apostrophes: apostrophes)
-        guard !spans.words.isEmpty else { return [] }
+        let judged = (spans.sentencePeriods().map(Judged.period)
+            + spans.midSentenceCapitals(using: tokenizer).map(Judged.capital)).sorted { $0.wordIndex < $1.wordIndex }
+        guard !judged.isEmpty else { return [] }
         let tokens = tokenizer.encode(input.text, words: spans.words.map(\.range))
         guard !tokens.ranges.contains(where: \.isEmpty) else { return [] }
         return weights.data.withUnsafeBytes { raw in
             let math = EncoderMath(weights: weights, bytes: raw)
-            var edits = [DictationTextTagEdit]()
-            var casing = [DictationTextTagEdit]()
+            let scores = HeadScores(math: math, observe: observe)
             var activeWindow: Int?
-            let count = spans.words.count
-            for first in stride(from: 0, to: count, by: weights.stride) {
-                let starts = first..<min(first + weights.stride, count)
-                let pooled = encoder.pool(tokens.ids, tokens.ranges[starts], math, activeWindow: &activeWindow)
-                let scores = HeadScores(math: math, pooled: pooled, firstWord: first, observe: observe)
-                for i in starts {
-                    let word = spans.words[i]
-                    if let gap = word.boundary, spans.unlocked(gap) {
-                        let row = scores.probabilities(scores.project(weights.boundary, i))
-                        if let edit = BoundaryHead.edit(row, word: i, thresholds: limits) { edits.append(edit) }
-                    }
-                    if spans.eligible(i) {
-                        let row = scores.probabilities(scores.project(weights.casing, i))
-                        if let edit = CasingHead.edit(row, word: i, threshold: limits.casing) { casing.append(edit) }
-                    }
+            return judged.flatMap { item -> [DictationTextTagEdit] in
+                let index = item.wordIndex
+                let word = encoder.pool(tokens.ids, tokens.ranges[index], math, activeWindow: &activeWindow)
+                // Every judged word follows another one.
+                let prevRange = tokens.ranges[index - 1]
+                let previous = encoder.pool(tokens.ids, prevRange, math, activeWindow: &activeWindow)
+                switch item {
+                case .period:
+                    let afterRange = tokens.ranges[index]
+                    let dotRange = prevRange.upperBound < afterRange.lowerBound
+                        ? prevRange.upperBound..<afterRange.lowerBound
+                        : (prevRange.upperBound - 1)..<prevRange.upperBound
+                    let period = encoder.pool(tokens.ids, dotRange, math, activeWindow: &activeWindow)
+                    return BoundaryHead.edits(
+                        scores.probabilities(weights.boundary, word: word, beside: previous + period),
+                        word: index, capitalized: spans.isCapitalized(index), threshold: limits.wrongPeriod
+                    )
+                case .capital:
+                    let edit = CasingHead.edit(
+                        scores.probabilities(weights.casing, word: word, beside: previous), word: index,
+                        threshold: limits.strayCapital
+                    )
+                    return edit.map { [$0] } ?? []
                 }
             }
-            return edits + casing
+        }
+    }
+
+    private enum Judged {
+        case period(Int)
+        case capital(Int)
+
+        var wordIndex: Int {
+            switch self {
+            case .period(let index), .capital(let index): index
+            }
         }
     }
 }

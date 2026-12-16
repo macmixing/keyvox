@@ -76,14 +76,23 @@ enum TaggerBenchmark {
         guard let model = DictationTextTagger.load(directory: directory) as? DictationTextTagger else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        for _ in 0..<5 { _ = autoreleasepool { model.tag(short) } }
-        for _ in 0..<3 { _ = autoreleasepool { model.tag(long) } }
-        _ = autoreleasepool { model.tag(extended) }
+        // An engine that reports no language costs the most under automatic detection: the pipeline
+        // identifies the language of its text before tagging.
+        let automatic = DictationLocaleContext(configuredLanguageCode: DictationLanguage.automatic.rawValue)
+        func tag(_ input: DictationTextTaggerInput) {
+            autoreleasepool {
+                _ = automatic.resolvingLanguage(of: input.text)
+                _ = model.tag(input)
+            }
+        }
+        for _ in 0..<5 { tag(short) }
+        for _ in 0..<3 { tag(long) }
+        tag(extended)
         let (heap, footprint) = try peak.finish()
         var times = [Double]()
         for _ in 0..<100 {
             let start = DispatchTime.now().uptimeNanoseconds
-            _ = autoreleasepool { model.tag(short) }
+            tag(short)
             times.append(Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6)
         }
         times.sort()

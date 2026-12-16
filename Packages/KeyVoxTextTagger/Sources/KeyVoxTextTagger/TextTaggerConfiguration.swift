@@ -3,7 +3,10 @@ import CTextTaggerMath
 
 struct TextTaggerConfiguration: Decodable {
     struct Thresholds: Decodable {
-        let boundaryRemove, boundaryComma, casing: Float
+        /// The chance of being wrong a sentence period must exceed before it is removed.
+        let wrongPeriod: Float
+        /// The chance of being wrong a capital inside a sentence must exceed before it is lowered.
+        let strayCapital: Float
     }
 
     let schema: Int
@@ -16,9 +19,9 @@ struct TextTaggerConfiguration: Decodable {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let url = directory.appendingPathComponent("tagger_config.json")
         let config = try decoder.decode(Self.self, from: Data(contentsOf: url))
-        guard config.schema == 4, let values = config.thresholds[TextTaggerLanguage.english.rawValue],
-              [values.boundaryRemove, values.boundaryComma, values.casing]
-                .allSatisfy({ (0...1).contains($0) }) else { throw CocoaError(.fileReadCorruptFile) }
+        guard config.schema == 8, let limits = config.thresholds[TextTaggerLanguage.english.rawValue],
+              (0...1).contains(limits.wrongPeriod), (0...1).contains(limits.strayCapital)
+        else { throw CocoaError(.fileReadCorruptFile) }
         return config
     }
 

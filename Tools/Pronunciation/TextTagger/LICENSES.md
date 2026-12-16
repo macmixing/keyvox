@@ -17,6 +17,8 @@
 | profanity-list | MIT | [David Sojevic and contributors](https://github.com/dsojevic/profanity-list), exclusion filter only. |
 | hatecheck | CC-BY-4.0 | Röttger et al., [HateCheck](https://github.com/paul-rottger/hatecheck-data), [terms](https://creativecommons.org/licenses/by/4.0/). English exclusion patterns from all target groups. |
 
+The two output layers of the shipped model were trained on real speech instead, pinned in [dictation-speech.json](../../../ModelTraining/datasets/text-tagger/dictation-speech.json): VoxPopuli (CC0 1.0), the AMI Meeting Corpus (CC BY 4.0), the ICSI Meeting Corpus (CC BY 4.0), and LibriSpeech with the LibriSpeech-PC transcripts (CC BY 4.0). Qwen3-4B (Apache 2.0) checked offline which period labels to trust. The [third-party notices](../../../THIRD_PARTY_NOTICES.md#english-dictation-tagger-and-tokenizer) carry their credits.
+
 The pinned shards that trained the shipped weights also drew substitutions from a since-removed sound-alike table built with SCOWL spellings (Kevin Atkinson and contributors, [SCOWL Copyright](../../../Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/SCOWL-COPYRIGHT.txt)). Revision `5cf2cd18` pins that source.
 
 The complete [CMUdict notice](../../../Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/CMUDICT-LICENSE.txt) covers the same revision used here. Retain it with redistribution. See also the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) and [Phase 1 evaluation credits](../../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md). Reference text is used for exclusion.
