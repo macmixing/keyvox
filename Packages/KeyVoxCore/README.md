@@ -128,7 +128,10 @@ mark followed by a letter or digit, file extensions, or stylized casing.
 `DictationPipeline` tags the inline text once per utterance through `tagTextsAsync`, applies
 the edits to both renderings, then processes the output and every deterministic variant with
 `skipTextTagging`. The host's `localeContextProvider` supplies the configured language and
-region; the ASR language replaces the host value for each utterance.
+region; the ASR language replaces the host value for each utterance. When the engine reports no
+language, as Parakeet does, and the configured language is automatic or unset, the post-processor
+tags in the language `NLLanguageRecognizer` identifies in the transcript; platforms without
+NaturalLanguage leave it unset.
 
 ### `TranscriptionPostProcessor`
 

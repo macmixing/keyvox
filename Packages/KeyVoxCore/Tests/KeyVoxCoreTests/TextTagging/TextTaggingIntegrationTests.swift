@@ -107,6 +107,22 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
         ])
     }
 
+    func testAnEngineThatReportsNoLanguageIsTaggedInTheLanguageOfItsTextUnderAutomaticDetection() async {
+        let automatic = DictationLocaleContext(configuredLanguageCode: DictationLanguage.automatic.rawValue)
+        let englishText = "we went to the store and bought some milk before we went back home for the night"
+        let frenchText = "nous sommes allés au magasin et nous avons acheté du lait avant de rentrer à la maison"
+        let cases: [(DictationLocaleContext, String, String?)] = [
+            (automatic, englishText, "en"), (automatic, frenchText, "fr"), (english, englishText, nil)
+        ]
+        for (context, text, expected) in cases {
+            let tagger = ScriptedTagger { _ in [] }
+            _ = await processor(tagger).tagTextsAsync(
+                inlineText: text, paragraphsText: text, dictionaryEntries: [], localeContext: context
+            )
+            XCTAssertEqual(tagger.inputs.map(\.localeContext), [context.withASRLanguageCode(expected)])
+        }
+    }
+
     // MARK: - Pipeline
 
     func testOneTaggingPassRepairsAndKeepsSeamsInAllFourVariants() async {

@@ -183,6 +183,7 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
             return (inlineText, paragraphsText)
         }
         updateDictionaryEntriesSynchronously(dictionaryEntries)
+        let localeContext = localeContext.resolvingLanguage(of: inlineText)
         let inline = taggerInput(inlineText, dictionaryEntries: dictionaryEntries, localeContext: localeContext)
         let edits = textTagger.tag(inline)
         #if DEBUG

@@ -571,7 +571,9 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift`
   - Post-transcription orchestration using the injected shared linguistic analyzer (email pre-normalization, dictionary correction, idiom/colon/spoken-quantity/math/list passes, laughter/spam/model-artifact/time/date/email/website/numeric grouping cleanup, then whitespace, spoken terminal punctuation, sentence capitalization, ellipsis continuation casing, terminal-time and terminal-period completion, model ellipsis artifact removal, and all-caps finishing).
   - Rebuilds and applies matching from the supplied persisted dictionary entries without adding hidden app or product entries.
-  - Builds the injected text tagger once on a background queue (the first tagging waits for it), tags first with locks from `TranscriptionProtectedSpanResolver`, and applies edits to both renderings through `DictationTextTagEditApplier`.
+  - Builds the injected text tagger once on a background queue (the first tagging waits for it), tags first with locks from `TranscriptionProtectedSpanResolver`, in the language `DictationTextLanguage` identifies in the transcript when the provider reports none under Auto Detect, and applies edits to both renderings through `DictationTextTagEditApplier`.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TextTagging/DictationTextLanguage.swift`
+  - Identifies the language a transcript is written in with `NLLanguageRecognizer`, for an engine that reports none under Auto Detect.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TextTagging/TranscriptionProtectedSpanResolver.swift`
   - Collects the text the tagger must not change from read-only range queries on the dictionary matcher and the email, website, spoken-command and ellipsis normalizers, plus the resolver's own token check for digits, code symbols, a period, question mark or exclamation mark followed by a letter or digit, file extensions and stylized casing.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/AudioParagraphChunker.swift`
