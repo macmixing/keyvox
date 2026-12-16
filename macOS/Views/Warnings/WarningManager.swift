@@ -48,14 +48,12 @@ final class WarningManager {
             rootView: WarningOverlayView(
                 kind: kind,
                 openSystemSettings: {
-                    Task { @MainActor in
-                        if case .accessibilityPermission = kind {
-                            WindowManager.shared.openAccessibilitySettings()
-                        } else if let url = kind.systemSettingsURL {
-                            NSWorkspace.shared.open(url)
-                        }
-                        WarningManager.shared.hide()
+                    if case .accessibilityPermission = kind {
+                        WindowManager.shared.openAccessibilitySettings()
+                    } else if let url = kind.systemSettingsURL {
+                        NSWorkspace.shared.open(url)
                     }
+                    WarningManager.shared.hide()
                 },
                 openKeyVoxSettings: {
                     Task { @MainActor in
