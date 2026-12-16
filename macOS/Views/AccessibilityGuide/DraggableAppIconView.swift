@@ -20,6 +20,9 @@ final class AppIconDragSourceView: NSView, NSDraggingSource {
         self.appURL = appURL
         icon = NSWorkspace.shared.icon(forFile: appURL.path)
         super.init(frame: .zero)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+        setAccessibilityLabel("KeyVox")
     }
 
     @available(*, unavailable)
