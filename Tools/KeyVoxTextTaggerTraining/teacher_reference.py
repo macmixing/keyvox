@@ -8,7 +8,7 @@ from tokenizers import Tokenizer
 from transformers import ModernBertConfig, ModernBertModel
 
 from examples import RUN, PINS, digest, teacher_endpoints
-from reference import score
+from trained_heads import score
 
 
 class TeacherReference:
@@ -55,5 +55,4 @@ class TeacherReference:
         value, gate = F.linear(h, p["up"]).chunk(2, -1)
         x = x + F.linear(F.gelu(value)*gate, p["down"])
         states = F.layer_norm(x, hidden, p["final"], eps=self.config.norm_eps).mean(1)
-        model = None, None, None, None, p["profile"], [p["boundary"], p["casing"]]
-        score(model, tokenized.ids, states, boundaries, observe)
+        score(states, p["profile"], [p["boundary"], p["casing"]], boundaries, observe)

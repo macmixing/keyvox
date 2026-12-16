@@ -1,20 +1,11 @@
-"""Measure paired FP32 and serialized W8A32 decisions, calibrating only on dev."""
-import io
-from pathlib import Path
-import tempfile
-
+"""A checkpoint's boundary and casing proposals for one transcript."""
 import numpy as np
-import sentencepiece
-import torch
 
-from dev import RUN, captures
-from examples import BOUNDARY, CASING, LOCAL
+from examples import BOUNDARY, CASING
 from alignment import ellipsis
-from dataset import save
-from index_table import vocabulary
 from labels import before, TERMINALS
 from phrases import spans
-from reference import checkpoint, export, predict
+from trained_heads import predict
 
 
 def proposals(model, processor, edges, text):
@@ -41,7 +32,7 @@ def proposals(model, processor, edges, text):
     if callable(model):
         model(processor, text, parts, boundaries, collect)
     else:
-        predict(model, processor, text, parts, boundaries, observe=collect)
+        predict(model, processor, text, parts, boundaries, collect)
     return edits, np.array([logits, probabilities])
 
 
@@ -57,34 +48,3 @@ def limit(edit):
 
 def selected(edits, limits):
     return sorted(identity(e) for e in edits if e["score"] > limits[limit(e)])
-
-
-@torch.inference_mode()
-def measure():
-    torch.set_num_threads(1)
-    rows = captures()
-    processor = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL/"english.model"))
-    edges = set(vocabulary())
-    fp = checkpoint(RUN/"student.npz")
-    with tempfile.TemporaryDirectory(dir=RUN) as tmp:
-        path = Path(tmp) / "tagger-v1.kvdt"
-        quantized = export(path, io.BytesIO(), fp)
-        if path.read_bytes() != (RUN.parent/"runtime"/path.name).read_bytes():
-            raise ValueError("Reference differs from exported model")
-    total, maximum, count = np.zeros(2), np.zeros(2), 0
-    for row in rows:
-        row["fp"], a = proposals(fp, processor, edges, row["inlineText"])
-        row["w8"], b = proposals(quantized, processor, edges, row["inlineText"])
-        delta = abs(a-b)
-        maximum = np.maximum(maximum, delta.max(axis=1, initial=0))
-        total += delta.sum(axis=1)
-        count += delta.shape[1]
-    report = dict(maximum=maximum.tolist(), mean=(total/count).tolist(), values=count,
-                  utterances=len(rows))
-    print(report)
-    save(RUN/"quantization.json", report)
-    save(RUN/"proposals.json", rows)
-
-
-if __name__ == "__main__":
-    measure()

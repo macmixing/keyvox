@@ -53,7 +53,8 @@ enum Replay {
         let language = DictationLanguage(rawValue: "en")
         let input = try Data(contentsOf: URL(fileURLWithPath: args[2]))
         let rows = try JSONDecoder().decode([Capture].self, from: input)
-        guard rows.allSatisfy({ $0.split == "dev" }) else { throw CocoaError(.fileReadCorruptFile) }
+        // The held-out panel split is never replayed.
+        guard rows.allSatisfy({ $0.split != "test" }) else { throw CocoaError(.fileReadCorruptFile) }
         var results = [Output]()
         for row in rows {
             let locale = DictationLocaleContext(asrLanguageCode: row.languageCode, configuredLanguageCode: language.rawValue)

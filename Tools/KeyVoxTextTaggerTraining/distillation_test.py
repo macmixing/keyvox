@@ -11,8 +11,9 @@ import torch
 from batches import batch
 from examples import LOCAL, RUN, manifest
 from joint import heads, objective
-from reference import CONTEXT, STRIDE, WIDTH, checkpoint, encode
+from reference import CONTEXT, STRIDE, WIDTH, encode
 from student import forward, initialize
+from trained_heads import checkpoint
 from piece_ranges import piece_ranges
 from operating_point import choose
 

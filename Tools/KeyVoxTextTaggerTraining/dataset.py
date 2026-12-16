@@ -5,6 +5,8 @@ import sys
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS / "Pronunciation/TextTagger"), str(TOOLS / "KeyVoxTextTaggerRuntime")]
+# Last, because the panel has its own calibration module.
+sys.path.append(str(TOOLS / "KeyVoxEvalRunner/panel"))
 from pins import HERE, OUTPUT as DATA, PINS, ROOT, SOURCES, WORK, digest
 from verify import verify_pins
 

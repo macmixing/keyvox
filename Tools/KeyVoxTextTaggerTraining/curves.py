@@ -1,7 +1,6 @@
 """English dev operating points, before downstream processing, for model selection."""
 import argparse
 from collections import Counter, defaultdict
-import json
 
 import sentencepiece
 import torch
@@ -11,7 +10,7 @@ from examples import LOCAL
 from dataset import save
 from index_table import vocabulary
 from labels import CASE, FIXES
-from reference import checkpoint
+from trained_heads import checkpoint
 from tune import proposals
 GRID = (0., .4, .5, .6, .7, .75, .8, .85, .9, .925, .95, .975, .99, .995, .999)
 
@@ -78,13 +77,8 @@ def evaluate(stage, path, prefix):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["teacher", "student", "w8", "fp"])
+    parser.add_argument("stage", choices=["teacher", "student"])
     parser.add_argument("--epoch", type=int, default=1)
     args = parser.parse_args()
-    if args.stage in ("teacher", "student"):
-        prefix = args.stage if args.epoch == 1 else f"{args.stage}-{args.epoch}"
-        evaluate(args.stage, RUN/(prefix+".npz"), prefix)
-    else:
-        result = curve(json.loads((RUN/"proposals.json").read_text()), args.stage)
-        save(RUN/(args.stage+".curve.json"), result)
-        print(result["macro_ap"])
+    prefix = args.stage if args.epoch == 1 else f"{args.stage}-{args.epoch}"
+    evaluate(args.stage, RUN/(prefix+".npz"), prefix)

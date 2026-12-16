@@ -64,30 +64,67 @@ Only the dev curves select checkpoints.
 
 `examples.py` checks both tokenizers, teacher weights, input lineage and shard digests. It aligns word endpoints independently for each encoder. The student copies the teacher's profile and starts a fresh input embedding. `mmbert.py` compares against Transformers, then caches the frozen trunk by shard digest. Only reuse these caches for the same input pins and encoder. Teacher and student runs checkpoint after each shard. With unchanged inputs and settings, use `--resume` and the same `--epoch` to restart a pass. Selection continues from the current best optimizer state while mean average precision over four dev series improves. Keep the best complete epoch. Generate its targets before distillation. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md) describes the objective and numerical comparison.
 
-## Dev calibration and replay
+## Dev curves
 
-Keep the verified dev captures in `random/capture/`. The following commands use only recorded dev text and reject other splits. Set `DEVELOPER_DIR` to Xcode’s Developer directory. Use a fresh scratch directory for the Mac executable.
+Keep the verified dev captures in `random/capture/`. `dev.py` and `dev_inputs.py` use only recorded dev text and reject other splits. `curves.py` scores each training head independently against Phase 1 labels. `replay_trials.py`, `operating_point.py` and `report.py` hold the schema 4 search behind the v1 and v2 thresholds: strict 0.001 cutoffs for removal, comma and casing with at least four full recoveries per harmful edit, checked edit by edit in Swift. Run that search at revision `fe445bf8`, whose `tune.py` also writes its `proposals.json` and whose runtime reads schema 4.
+
+## Dictation heads
+
+The shipped model keeps the student's encoder and replaces its heads with two small ones: one judges the sentence periods an engine wrote, the other the capitals it wrote inside a sentence. Both read only the text. `dictation_heads.py` fits them on real dictation and chooses their cut-offs on the audio-checked dev recordings, whose speakers they never trained on. Write the speech sets, capture them with both engines through [KeyVoxEvalRunner](../KeyVoxEvalRunner/README.md), check the period labels with the open model, then fit, export and replay. Set `DEVELOPER_DIR` to Xcode’s Developer directory. The label check needs Apple silicon and its own environment.
 
 ```sh
+speech="$work/dictation-speech"
 exporter=Tools/KeyVoxTextTaggerRuntime/export.py
-"$py" -B "$tool/dev.py"
-"$py" -B "$exporter" "$work/runtime" --checkpoint "$run/student.npz"
-"$py" -B "$tool/tune.py"
-"$py" -B "$tool/curves.py" fp
-"$py" -B "$tool/curves.py" w8
-(cd Tools/KeyVoxEvalRunner && xcrun swift build -c release --product TaggerReplay --scratch-path /tmp/keyvox-replay)
-"$py" -B "$tool/operating_point.py" --sweep /tmp/keyvox-replay/release/TaggerReplay
-"$py" -B "$exporter" "$work/runtime" --checkpoint "$run/student.npz" --thresholds "$run/thresholds.json"
+"$py" -m pip install pyarrow==26.0.1 soundfile==0.14.0
+"$py" -B "$tool/voxpopuli_speech.py" "$speech/voxpopuli" "$voxpopuli"/*.parquet
+"$py" -B "$tool/librispeech_speech.py" "$speech/librispeech" "$librispeech_pc" "$librispeech"/*.parquet
+"$py" -B "$tool/ami_speech.py" "$speech/ami" "$ami_annotations" "$ami_recordings"
+"$py" -B "$tool/icsi_speech.py" "$speech/icsi" "$icsi_transcripts" "$icsi_recordings"
+(cd Tools/KeyVoxEvalRunner && xcrun swift build -c release --scratch-path /tmp/keyvox-eval)
+for source in voxpopuli librispeech ami icsi; do
+  for set in train proof; do
+    /tmp/keyvox-eval/release/KeyVoxEvalRunner "$speech/$source/$set.jsonl" "$speech/$source/$set-capture" \
+      "$whisper/ggml-base.bin" "$parakeet" Tools/Models
+  done
+done
+pairs() { for source in voxpopuli librispeech ami icsi; do
+  [ -s "$speech/$source/$2.jsonl" ] && printf '%s\n' "$1" "$speech/$source/$2-capture" "$speech/$source/$2-references.json"
+done; }
+python3.14 -m venv "$work/checks-venv"
+"$work/checks-venv/bin/python" -m pip install -r "$tool/requirements-checks.txt"
+"$py" -B "$tool/label_checks.py" $(pairs --captures train) --out "$run/period-questions.json"
+"$work/checks-venv/bin/python" -B "$tool/open_model_likelihood.py" "$run/period-questions.json" "$run/period-scores.json"
+jq -s 'map({(.id): {text: .gold_text, speaker: (if .speaker == null then "\(.source):\(.id)"
+  elif (.speaker | test(":")) then .speaker else "\(.source):\(.speaker)" end)}}) | add' \
+  "$work/random/dev.jsonl" > "$run/panel-references.json"
+"$py" -B "$tool/dictation_heads.py" $(pairs --train train) --checks "$run/period-scores.json" \
+  --dev "$work/random/capture" "$run/panel-references.json"
+"$py" -B "$exporter" "$work/runtime" --checkpoint "$run/student.npz" \
+  --head "$run/dictation-heads.npz" --thresholds "$run/thresholds.json"
 cp "$work/runtime/"{tagger-v1.kvdt,tagger_config.json,apostrophes-en.txt,tokenizer.bin} Tools/Models/text-tagger/
-/tmp/keyvox-replay/release/TaggerReplay Tools/Models "$run/captures.json" "$run/replay.json"
-"$py" -B "$tool/report.py"
 ```
 
-`tune.py` requires the quantized reference to reproduce the exported bytes. It records paired FP32 and W8A32 deltas. `curves.py` scores each head independently against Phase 1 labels. `operating_point.py` searches strict 0.001 cutoffs for removal, comma and casing. Replay each distinct set of accepted edits once per capture through Swift, including leave-one-out comparisons. Require at least four full recoveries per harmful edit separately for each provider and fix. Both boundary actions share this limit. An active fix needs at least one recovery on each provider. Minimize the sum of the shared cutoffs and prefer more full recoveries on ties.
+- `voxpopuli_speech.py`, `librispeech_speech.py`, `ami_speech.py` and `icsi_speech.py` write the recordings of the pinned sources in [dictation-speech.json](../../ModelTraining/datasets/text-tagger/dictation-speech.json), and for each of two sets a KeyVoxEvalRunner manifest and a references file. `speech_clips.py` decides the set from the speaker: `proof` holds the pinned held-out speakers and `train` the rest. A speaker of the audio-checked recordings in [clips.csv](../../ModelTraining/datasets/text-tagger/clips.csv) is in neither. ICSI has no proof speakers, and `icsi_speech.py` reads its compressed recordings with `ffmpeg` from the path. LibriSpeech keeps the 3,000 proof readings with the lowest SHA-1 of their clip ID.
+- A references file maps each clip ID to its human `text` and `speaker`. A captures folder is KeyVoxEvalRunner's output, the unchanged text each shipping engine hands to the tagger. Repeat `--train` and `--dev` to pool sources. The dev pair is the audio-checked dev captures and their corrected text.
+- `mark_labels.py` labels each sentence period. It stays when the reference ends a clause there, with any mark that parts two clauses, or when the engine misheard the words around it and a clause ends nearby. A period the reference does not cover is left out. `capital_labels.py` labels each capital from the same word in the reference, or from the words in its place when it was misheard. A period the reference lacks has one of two classes, by whether the reference also writes the next word small.
+- A reference often runs two spoken sentences together, so its period labels alone teach the head to join real sentences. `label_checks.py` writes both readings of every period the reference lacks, the engine's words and the reference's own, and `open_model_likelihood.py` scores each with the pinned open model: with the period, joined by a space and joined by a comma. `dictation_heads.py` trusts the label only when a joined reading is likelier by its margin over both readings, and otherwise trains the head to keep that period. The capital head needs no check and learns from the capitals the runtime judges.
+- `dictation_heads.py` scores the dev recordings under exact W8A32 quantization against their corrected text. The cut-off of a head is the lowest one at which the share of right edits over both engines reaches its target and, within each source of dev speech alone, its floor. A source is the part of a speaker's name before the colon, so read sentences cannot carry a head that is wrong on spontaneous speech. A head that no cut-off makes right often enough on every source gets a cut-off of one and edits nothing. It prints the edits that were right and wrong and the share fixed on each engine and source.
 
-For unresolved edits, send the local `blind.json` pairs to three independent text reviewers. Ask which version is closer to the reference in meaning, case and punctuation, allowing equivalent forms. Save each token-to-verdict map (`A`, `B` or `equal`) as `vote-0.json` through `vote-2.json` in `$run/ballots/`. Use a new filename prefix for each batch. A split without a majority requires a new blind panel. Save those mappings with an `adjudicate-` filename prefix. Repeat calibration without `--sweep` to reuse the same model’s combinations. Pending votes initially contribute zero harms. Require all votes at the chosen point before publishing it. Keep all item-level evidence local.
+Replay the dev recordings through the Swift runtime. Score the proof speakers once, after the cut-offs are frozen:
 
-`report.py` checks the final Swift decisions against W8A32, verifies the untouched baseline on edited clips and enforces the same harm ratio. Full casing repairs include verified recoveries caused by boundary edits when the ablated output still has the casing error.
+```sh
+"$py" -B "$tool/dev.py"
+/tmp/keyvox-eval/release/TaggerReplay Tools/Models "$run/captures.json" "$run/dev.replay.json"
+"$py" -B "$tool/replay_report.py" "$run/panel-references.json" --replay "$run/captures.json" "$run/dev.replay.json"
+for source in voxpopuli librispeech ami; do
+  jq -s add "$speech/$source/proof-capture"/*.json > "$run/proof-$source.json"
+  /tmp/keyvox-eval/release/TaggerReplay Tools/Models "$run/proof-$source.json" "$run/proof-$source.replay.json"
+done
+"$py" -B "$tool/replay_report.py" "$speech"/*/proof-references.json \
+  $(for file in "$run"/proof-*.replay.json; do printf '%s\n' --replay "${file%.replay.json}.json" "$file"; done)
+```
+
+`replay_report.py` prints each engine over all sources and over each one. It counts a lowered capital under common words when the references write that word small inside a sentence at least 95% of the time, and under name-like words otherwise. The [spec](../../ModelTraining/specs/text-tagger/TEXT_TAGGER_SPEC.md#dictation-heads) records the data, the cut-offs and the outcomes.
 
 ## Fast dev loop
 
@@ -130,4 +167,4 @@ Keep the v1 checkpoints as `teacher-shipped.npz` and `student-shipped.npz`. Copy
   --extra "$run/real-20.json" --init "$run/student-shipped.npz" --peak 0.00003 --score
 ```
 
-`targets` ignores its output argument and writes `<sha256>.soft.npz` for every selected shard. Then repeat dev calibration and replay above. `tune.py` reads `$run/student.npz`.
+`targets` ignores its output argument and writes `<sha256>.soft.npz` for every selected shard. Then fit the [dictation heads](#dictation-heads) on the new student.

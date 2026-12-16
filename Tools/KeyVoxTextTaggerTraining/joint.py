@@ -2,7 +2,7 @@
 import mlx.core as mx
 import mlx.nn as nn
 
-from reference import PROFILE
+from trained_heads import PROFILE
 
 
 def heads(width):
