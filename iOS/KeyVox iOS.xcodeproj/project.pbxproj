@@ -7,9 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		E7A90A3634AECD31B69D2C87 /* text-tagger in Resources */ = {isa = PBXBuildFile; fileRef = E7A9AFFFDD08D81DD168981D /* text-tagger */; };
-		E7A99C5579A0A79021397F22 /* KeyVoxTextTagger in Frameworks */ = {isa = PBXBuildFile; productRef = E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */; };
-		E7A9ABDC757BF7E32569FDF0 /* KeyVoxTextTagger in Frameworks */ = {isa = PBXBuildFile; productRef = E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */; };
 		5B64A2A42FF01A9A00A10001 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = 5B64A2A32FF01A9A00A10001 /* THIRD_PARTY_NOTICES.md */; };
 		5B64A2A62FF01A9A00A10001 /* PDFKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5B64A2A52FF01A9A00A10001 /* PDFKit.framework */; };
 		8E70C9122F62B1DB00E9E555 /* LaunchLogo.png in Resources */ = {isa = PBXBuildFile; fileRef = 8E70C9132F62B1DB00E9E555 /* LaunchLogo.png */; };
@@ -47,6 +44,11 @@
 		B4C200022FF2000100AA0001 /* KeyVoxTextComposition in Frameworks */ = {isa = PBXBuildFile; productRef = B4C200032FF2000100AA0001 /* KeyVoxTextComposition */; };
 		C10000012FF0000100AA0001 /* KeyVoxCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8E9E38952F5BF56600EAFA72 /* KeyVoxCore */; };
 		C10000022FF0000100AA0001 /* KeyVoxCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8E9E38952F5BF56600EAFA72 /* KeyVoxCore */; };
+		C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C11F00042FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
+		C5A100012FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
+		C5A100042FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
 		D10000012FF4000100AA0001 /* KeyVoxWhisper in Frameworks */ = {isa = PBXBuildFile; productRef = D10000072FF4000100AA0001 /* KeyVoxWhisper */; };
 		D10000022FF4000100AA0001 /* KeyVoxLinguistics in Frameworks */ = {isa = PBXBuildFile; productRef = D10000082FF4000100AA0001 /* KeyVoxLinguistics */; };
 		D10000032FF4000100AA0001 /* KeyVoxVoiceActivity in Frameworks */ = {isa = PBXBuildFile; productRef = D10000092FF4000100AA0001 /* KeyVoxVoiceActivity */; };
@@ -67,12 +69,10 @@
 		DB0000102FFB000100AA0001 /* KeyVoxLinguistics in Frameworks */ = {isa = PBXBuildFile; productRef = DB0000192FFB000100AA0001 /* KeyVoxLinguistics */; };
 		E3A100032FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
 		E3A100042FF6000100AA0001 /* KeyVoxEmoji in Frameworks */ = {isa = PBXBuildFile; productRef = E3A100022FF6000100AA0001 /* KeyVoxEmoji */; };
+		E7A90A3634AECD31B69D2C87 /* text-tagger in Resources */ = {isa = PBXBuildFile; fileRef = E7A9AFFFDD08D81DD168981D /* text-tagger */; };
+		E7A99C5579A0A79021397F22 /* KeyVoxTextTagger in Frameworks */ = {isa = PBXBuildFile; productRef = E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */; };
+		E7A9ABDC757BF7E32569FDF0 /* KeyVoxTextTagger in Frameworks */ = {isa = PBXBuildFile; productRef = E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */; };
 		F41000012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */ = {isa = PBXBuildFile; productRef = F41000032FF3000100AA0001 /* KeyVoxPromotions */; };
-		C11F00012FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
-		C5A100012FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
-		C11F00042FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
-		C11F00052FF8000100AA0001 /* KeyVoxClips in Frameworks */ = {isa = PBXBuildFile; productRef = C11F00032FF8000100AA0001 /* KeyVoxClips */; };
-		C5A100042FF9000100AA0001 /* KeyVoxSync in Frameworks */ = {isa = PBXBuildFile; productRef = C5A100032FF9000100AA0001 /* KeyVoxSync */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -162,21 +162,12 @@
 		8EECE7322F64020900BECF17 /* Launch Screen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = "Launch Screen.storyboard"; sourceTree = "<group>"; };
 		D20000032FF5000100AA0001 /* averaged-perceptron-tagger-eng */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "averaged-perceptron-tagger-eng"; path = "../Tools/Models/averaged-perceptron-tagger-eng"; sourceTree = SOURCE_ROOT; };
 		D20000042FF5000100AA0001 /* wordnet-3.0 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "wordnet-3.0"; path = "../Tools/Models/wordnet-3.0"; sourceTree = SOURCE_ROOT; };
-		E7A9AFFFDD08D81DD168981D /* text-tagger */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "text-tagger"; path = "../Tools/Models/text-tagger"; sourceTree = SOURCE_ROOT; };
 		DA0000012FFA000100AA0001 /* KeyVox Transcription AU.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "KeyVox Transcription AU.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DB0000012FFB000100AA0001 /* KeyVox Speak AU.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "KeyVox Speak AU.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		E7A9AFFFDD08D81DD168981D /* text-tagger */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "text-tagger"; path = "../Tools/Models/text-tagger"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		8E10F5912F65C82E00A0AA65 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOSTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-				InfoPlist.xcstrings,
-				PrivacyInfo.xcprivacy,
-			);
-			target = 8E9E385E2F5BF1F200EAFA72 /* KeyVox iOSTests */;
-		};
 		7B0A00012FF9000100AA0001 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOS" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -194,18 +185,27 @@
 				Views/Clips/KeyboardClipsDrawerFilterCopy.swift,
 				Views/Clips/KeyboardClipsDrawerFilterSlide.swift,
 				Views/Clips/KeyboardClipsDrawerFilterView.swift,
+				Views/Clips/KeyboardClipsDrawerTileView.swift,
+				Views/Clips/KeyboardClipsDrawerView.swift,
 				"Views/Clips/KeyboardClipsDrawerView+FilterFlip.swift",
 				"Views/Clips/KeyboardClipsDrawerView+Filtering.swift",
 				"Views/Clips/KeyboardClipsDrawerView+FilterReveal.swift",
-				Views/Clips/KeyboardClipsDrawerTileView.swift,
 				"Views/Clips/KeyboardClipsDrawerView+Grow.swift",
 				"Views/Clips/KeyboardClipsDrawerView+Reorder.swift",
 				"Views/Clips/KeyboardClipsDrawerView+Swipe.swift",
-				Views/Clips/KeyboardClipsDrawerView.swift,
 				Views/Components/KeyboardKeyFlipTransition.swift,
 				Views/Components/KeyboardRoundedBorderRenderer.swift,
 			);
 			target = 8E9E38512F5BF1F000EAFA72 /* KeyVox iOS */;
+		};
+		8E10F5912F65C82E00A0AA65 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOSTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				InfoPlist.xcstrings,
+				PrivacyInfo.xcprivacy,
+			);
+			target = 8E9E385E2F5BF1F200EAFA72 /* KeyVox iOSTests */;
 		};
 		8E7DB1A62F809A1C009E3576 /* Exceptions for "KeyVox Share" folder in "KeyVox Share" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -224,22 +224,22 @@
 		8E7DB73E2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox iOSTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				App/Clips/ClipAssetImage.swift,
 				"App/Clips/ClipColor+SystemColor.swift",
 				App/Clips/ClipRowLook.swift,
-				App/Clips/ClipAssetImage.swift,
 				"App/Clips/ClipShape+Asset.swift",
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
-				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxIPCBridge.swift,
+				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageSelection.swift,
 				App/KeyboardToolbar/KeyboardToolbarButton.swift,
+				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
 				"App/KeyboardToolbar/KeyboardToolbarLayout+Moves.swift",
 				"App/KeyboardToolbar/KeyboardToolbarLayout+Placement.swift",
-				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
 				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityAttributes.swift,
@@ -256,22 +256,22 @@
 		8E7DB73F2F81EAF7009E3576 /* Exceptions for "KeyVox iOS" folder in "KeyVox Keyboard" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				App/Clips/ClipAssetImage.swift,
 				"App/Clips/ClipColor+SystemColor.swift",
 				App/Clips/ClipRowLook.swift,
-				App/Clips/ClipAssetImage.swift,
 				"App/Clips/ClipShape+Asset.swift",
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyboardTypingMemoryLocation.swift,
-				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxIPCBridge.swift,
+				"App/Integration/KeyVoxIPCBridge+Clips.swift",
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageSelection.swift,
 				App/KeyboardToolbar/KeyboardToolbarButton.swift,
+				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
 				"App/KeyboardToolbar/KeyboardToolbarLayout+Moves.swift",
 				"App/KeyboardToolbar/KeyboardToolbarLayout+Placement.swift",
-				App/KeyboardToolbar/KeyboardToolbarLayout.swift,
 				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
 				App/Page/PageFont.swift,
@@ -420,9 +420,9 @@
 		8E7EC0502F5C28B00080C762 /* KeyVox Keyboard */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				7B0A00012FF9000100AA0001 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOS" target */,
 				8E10F5912F65C82E00A0AA65 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOSTests" target */,
 				8E7EC05A2F5C28B00080C762 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox Keyboard" target */,
-				7B0A00012FF9000100AA0001 /* Exceptions for "KeyVox Keyboard" folder in "KeyVox iOS" target */,
 			);
 			path = "KeyVox Keyboard";
 			sourceTree = "<group>";
@@ -1750,10 +1750,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../Packages/KeyVoxTextTagger;
-		};
 		8E9E38942F5BF56600EAFA72 /* XCLocalSwiftPackageReference "../Packages/KeyVoxCore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxCore;
@@ -1790,6 +1786,14 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxTextComposition;
 		};
+		C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxClips;
+		};
+		C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxSync;
+		};
 		D10000042FF4000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxWhisper" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxWhisper;
@@ -1806,17 +1810,13 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxEmoji;
 		};
+		E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/KeyVoxTextTagger;
+		};
 		F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../Packages/KeyVoxPromotions;
-		};
-		C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../Packages/KeyVoxClips;
-		};
-		C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../Packages/KeyVoxSync;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -1840,11 +1840,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */;
-			productName = KeyVoxTextTagger;
-		};
 		8E7DB28D2F80FBE0009E3576 /* SwiftSoup */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8E7DB28C2F80FB54009E3576 /* XCRemoteSwiftPackageReference "SwiftSoup" */;
@@ -1904,6 +1899,16 @@
 			package = B4C200042FF2000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextComposition" */;
 			productName = KeyVoxTextComposition;
 		};
+		C11F00032FF8000100AA0001 /* KeyVoxClips */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */;
+			productName = KeyVoxClips;
+		};
+		C5A100032FF9000100AA0001 /* KeyVoxSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */;
+			productName = KeyVoxSync;
+		};
 		D10000072FF4000100AA0001 /* KeyVoxWhisper */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = D10000042FF4000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxWhisper" */;
@@ -1934,20 +1939,15 @@
 			package = E3A100012FF6000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxEmoji" */;
 			productName = KeyVoxEmoji;
 		};
+		E7A9F6C433ACAC2A27CC06A0 /* KeyVoxTextTagger */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E7A94FF15B936B8851E2CAA5 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextTagger" */;
+			productName = KeyVoxTextTagger;
+		};
 		F41000032FF3000100AA0001 /* KeyVoxPromotions */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F41000022FF3000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxPromotions" */;
 			productName = KeyVoxPromotions;
-		};
-		C11F00032FF8000100AA0001 /* KeyVoxClips */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C11F00022FF8000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxClips" */;
-			productName = KeyVoxClips;
-		};
-		C5A100032FF9000100AA0001 /* KeyVoxSync */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C5A100022FF9000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxSync" */;
-			productName = KeyVoxSync;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
