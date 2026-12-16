@@ -6,6 +6,37 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.4.2] - 2026-12-16
+
+Makes it easy to turn on Accessibility access for KeyVox on macOS 27.3.
+
+### Added
+
+- Added a panel beside System Settings on macOS 27.3 that shows each step for allowing KeyVox, including an app icon to drag in when KeyVox isn't listed.
+
+### Fixed
+
+- Fixed the Accessibility buttons in setup and the menu bar not opening System Settings on macOS 27.3.
+- Fixed setup marking Accessibility as done on macOS 27.3 when KeyVox was allowed in only some apps.
+
+### Package versions
+
+KeyVox macOS 1.4.2:
+- KeyVoxCore            1.3.17
+- KeyVoxLinguistics     1.1.0
+- KeyVoxLocalInference  1.0.5
+- KeyVoxModels          1.0.0
+- KeyVoxParakeet        1.1.1
+- KeyVoxPromotions      2.0.0
+- KeyVoxState           1.0.0
+- KeyVoxStyleRewrite    1.2.0
+- KeyVoxTextComposition 1.1.0
+- KeyVoxVibesAdapters   1.0.5
+- KeyVoxVoiceActivity   1.2.1
+- KeyVoxWhisper         1.2.1
+
+---
+
 ## [1.4.1] - 2026-12-07
 
 Picks up quiet and soft speech more reliably, keeps spoken lists together, and lets you browse the tips on the Home page.
