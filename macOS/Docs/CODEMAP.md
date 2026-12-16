@@ -49,12 +49,14 @@ KeyVox/
 │   │   ├── WindowManager+Updates.swift
 │   │   ├── WindowManager+VibesIntro.swift
 │   │   ├── WindowManager+FirstDictationOnboarding.swift
+│   │   ├── WindowManager+AccessibilityGuide.swift
 │   │   ├── AppSettingsStore.swift
 │   │   ├── AppServiceRegistry.swift
 │   │   ├── LoginItemController.swift
 │   │   ├── DockIconVisibilityController.swift
 │   │   ├── WeeklyWordStatsStore.swift
 │   │   ├── UserDefaultsKeys.swift
+│   │   ├── AccessibilityGuide/
 │   │   └── iCloud/
 │   ├── Core/
 │   │   ├── KeyboardMonitor.swift
@@ -90,6 +92,8 @@ KeyVox/
 │   │   │   ├── MacTriggerTapClassifier.swift
 │   │   │   └── MacVibesTriggerActionController.swift
 │   │   ├── Services/
+│   │   │   ├── AccessibilityAccessRequester.swift
+│   │   │   ├── AccessibilityRecentRequests.swift
 │   │   │   ├── AppProcessTerminator.swift
 │   │   │   ├── Paste/
 │   │   │   │   ├── Accessibility/
@@ -139,6 +143,7 @@ KeyVox/
 │   │   │   ├── OnboardingSetupScreen.swift
 │   │   │   ├── OnboardingMicrophoneStepController.swift
 │   │   │   └── OnboardingMicrophonePickerView.swift
+│   │   ├── AccessibilityGuide/
 │   │   ├── FirstDictation/
 │   │   ├── RecordingOverlay.swift
 │   │   ├── VibePillOverlay.swift
@@ -356,6 +361,10 @@ KeyVox/
 - `App/WindowManager+FirstDictationOnboarding.swift`
   - Dedicated post-setup first-dictation window lifecycle.
   - Hosts the separate first-dictation flow after setup onboarding completes, animates intro-to-practice resizing from a centered frame, and opens Settings when the user completes or skips the flow.
+- `App/WindowManager+AccessibilityGuide.swift`
+  - Single entry point for asking for Accessibility access and opening its System Settings page, used by onboarding, the menu bar warning row, and the Accessibility warning panel.
+- `App/AccessibilityGuide/*`
+  - `AccessibilityGuidePanelController` owns the guide panel's lifetime, position, and layering beside System Settings, `SystemSettingsWindowLocator` finds the area System Settings covers, `AccessibilityGuidePlacement` picks the side with room, and `AccessibilityGuideModel` holds which steps apply.
 - `App/MacRuntimeFlags.swift`
   - Centralized macOS environment flag parser for forcing setup onboarding, first-dictation onboarding, the debug microphone picker, debug model-download preview errors, raw-text debug logs, and the KeyVox Vibes intro without clearing persisted defaults.
   - Also parses the debug-only bundled promotion manifest, promotion preview campaign, used-promotion show and reset, and forced fresh-dictionary-install flags.
@@ -678,6 +687,10 @@ KeyVox/
   - Defines the tracked GitHub release feed plus the optional local override resolver used by update checks.
 - `Core/Services/UpdatePromptPresenting.swift`
   - Small UI presentation seam used so update-check behavior stays testable and decoupled from prompt-window ownership.
+- `Core/Services/AccessibilityAccessRequester.swift`
+  - Single owner of the macOS Accessibility request, the all-apps access check that completes the onboarding step, and the System Settings link.
+- `Core/Services/AccessibilityRecentRequests.swift`
+  - Reads the macOS Recently Requested list so the Accessibility guide knows whether KeyVox is in the System Settings add menu.
 - `Core/Services/AppProcessTerminator.swift`
   - Centralized immediate-termination helper used only after updater install handoff or self-move relaunch handoff has been confirmed.
 - `Core/Services/Paste/PasteService.swift`
@@ -1067,6 +1080,8 @@ KeyVox/
 - `Views/Onboarding/*`
   - First-run welcome, language selection, model download, and permission setup inside the shared onboarding window.
   - `OnboardingView` owns routing, while each screen owns its presentation and `WindowManager` callbacks retain authorization-window behavior.
+- `Views/AccessibilityGuide/*`
+  - Panel content that walks people through allowing KeyVox: the numbered steps, a picture of the add menu, and the draggable app icon used when KeyVox is not in that menu.
 - `Views/FirstDictation/*`
   - Optional first-dictation practice surfaces shown only after setup onboarding, with skip and completion reported back to `WindowManager+FirstDictationOnboarding`.
 - `Views/Settings/*`

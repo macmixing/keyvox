@@ -78,7 +78,7 @@ enum WarningKind {
         case .microphoneSilence:
             return URL(string: "x-apple.systempreferences:com.apple.preference.sound?Input")
         case .accessibilityPermission:
-            return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+            return AccessibilityAccessRequester.systemSettingsURL
         case .modelMissing, .modelUpdating:
             return nil
         }
