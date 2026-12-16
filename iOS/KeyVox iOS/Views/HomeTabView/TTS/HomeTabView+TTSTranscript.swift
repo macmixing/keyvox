@@ -35,6 +35,7 @@ extension HomeTabView {
             onFullScreen: { isTTSReaderPresented = true },
             onClose: { setTTSTranscriptExpanded(false) }
         )
+        .transition(.identity)
         .id(currentPlaybackTranscriptScrollID)
         .opacity(isTTSTranscriptPanelContentVisible ? 1 : 0)
         .compositingGroup()
@@ -48,7 +49,7 @@ extension HomeTabView {
     }
 
     var showsExpandedTTSTranscript: Bool {
-        showsTTSTranscriptPanelContainer
+        showsTTSTranscriptPanelContainer && !currentPlaybackTranscriptText.isEmpty
     }
 
     var shouldShowExpandedTTSTranscriptPanel: Bool {

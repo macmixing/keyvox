@@ -17,7 +17,7 @@ struct KeyboardClipsDrawerFilteringTests {
         let last = clip(.red, .circle)
         let scratch = Model(clipID: nil, icon: .asset(""), name: nil, text: "")
         let source = Content(sections: [
-            .init(tiles: [first, clip(.blue, .leaf), last], leadsFullWidth: true, isReorderable: true),
+            .init(tiles: [first, clip(.blue, .ghost), last], leadsFullWidth: true, isReorderable: true),
             .init(tiles: [scratch], leadsFullWidth: true, isReorderable: false),
         ])
         let result = source.filtered(by: ClipFilter(color: .red))
@@ -32,7 +32,7 @@ struct KeyboardClipsDrawerFilteringTests {
         let match = clip(.mint, .diamond)
         let source = Content(sections: [
             .init(tiles: [clip(.blue, .diamond)], leadsFullWidth: true, isReorderable: true),
-            .init(tiles: [clip(.mint, .leaf), match], leadsFullWidth: false, isReorderable: false),
+            .init(tiles: [clip(.mint, .ghost), match], leadsFullWidth: false, isReorderable: false),
         ])
         let result = source.filtered(by: ClipFilter(color: .mint, shape: .diamond))
         #expect(result.sections.map(\.tiles) == [[], [match]])

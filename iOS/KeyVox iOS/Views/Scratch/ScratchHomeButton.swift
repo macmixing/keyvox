@@ -5,12 +5,11 @@ struct ScratchHomeButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image("keyvox-scratch-mark")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 25, height: 25)
-                .foregroundStyle(.white)
+            Label {
+                Text(ScratchCopy.toolbarName)
+            } icon: {
+                HomeToolbarIcon.scratch
+            }
         }
-        .accessibilityLabel(ScratchCopy.toolbarName)
     }
 }

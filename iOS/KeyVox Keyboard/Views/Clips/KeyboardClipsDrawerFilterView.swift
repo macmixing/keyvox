@@ -14,7 +14,7 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
 
     private static let symbolSize: CGFloat = 20
     private static let closeSymbolSize: CGFloat = 18
-    private static let scratchMarkSide: CGFloat = 23.5
+    private static let assetSide: CGFloat = 23.5
 
     var onAction: ((Action) -> Void)?
     private let modeButton = KeyboardClipsDrawerFilterButton()
@@ -115,7 +115,7 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
         if let scratch {
             scratchButton.asset(
                 scratch ? "keyvox-scratch-mark" : "keyvox-scratch-mark-outline",
-                side: Self.scratchMarkSide,
+                side: Self.assetSide,
                 color: scratch ? KeyboardStyle.clipFilterSelectionColor : gray,
                 selected: scratch
             )
@@ -123,8 +123,16 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
         if mode == .colors {
             modeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.shapes
             modeButton.accessibilityValue = filter.shape.map(ClipLookCopy.name(of:))
-            let color = filter.shape == nil ? gray : filter.color?.systemColor ?? gray
-            modeButton.symbol(filter.shape?.outlineSymbolName ?? "square.on.circle", size: Self.symbolSize, color: color)
+            if let shape = filter.shape {
+                modeButton.asset(
+                    shape.assetName(filled: false),
+                    side: Self.assetSide,
+                    color: filter.color?.systemColor ?? gray,
+                    selected: false
+                )
+            } else {
+                modeButton.symbol("square.on.circle", size: Self.symbolSize, color: gray)
+            }
         } else {
             modeButton.accessibilityLabel = KeyboardClipsDrawerFilterCopy.colors
             modeButton.accessibilityValue = filter.color.map(ClipLookCopy.name(of:))
@@ -138,9 +146,9 @@ final class KeyboardClipsDrawerFilterView: UIView, UIScrollViewDelegate {
             case let .shape(shape):
                 let selected = shape == filter.shape
                 button.accessibilityLabel = ClipLookCopy.name(of: shape)
-                button.symbol(
-                    selected ? shape.symbolName : shape.outlineSymbolName,
-                    size: Self.symbolSize,
+                button.asset(
+                    shape.assetName(filled: selected),
+                    side: Self.assetSide,
                     color: filter.color?.systemColor ?? (selected ? KeyboardStyle.clipFilterSelectionColor : gray),
                     selected: selected
                 )

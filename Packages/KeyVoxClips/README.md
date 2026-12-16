@@ -7,7 +7,7 @@ This package owns the domain models, temporary filters, starring order, clip slo
 ## What Lives Here
 
 - `Clip`: permanent `UUID` identity, verbatim `text`, `ClipShape`, `ClipColor`, `createdAt`, and `modifiedAt`.
-- `ClipShape`: 12 stable stored shape identifiers with plain-string SF Symbol names.
+- `ClipShape` defines 12 stored shape identifiers. Declaration order determines the picker order, starting at the microphone side of each row.
 - `ClipColor`: 8 stable stored color identifiers mapped to visual colors by host apps.
 - `StarredClipOrder`: unbounded ordered list of starred clip identifiers with starring, unstarring, deletion removal, reordering, and arranging the starred clips in an order given from outside (`arranged(as:)`); Scratch takes a place in it under `scratchID` once it, or a starred clip past it, is moved, and sits after the starred clips until then.
 - `ClipGridSlots`: where each clip of a run sits, in one column or in two, a run that leads full width giving its first clip a row of its own and one with a trailing place (`trailingIndex`) giving its last clip a row of its own after the others; and the place whose slot is at a row and column.

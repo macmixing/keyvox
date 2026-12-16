@@ -55,11 +55,33 @@ final class StarredClipsSnapshotTests: XCTestCase {
         XCTAssertEqual(decoded.clips[1].text, "🎉\r\n  trailing\t")
     }
 
+    func testUnavailableShapeKeepsBothClipsAndScratchInOrder() throws {
+        let first = StarredClipSnapshotItem(id: UUID(), text: UUID().uuidString, shape: .circle, color: .red)
+        let second = StarredClipSnapshotItem(id: UUID(), text: UUID().uuidString, shape: .bolt, color: .mint)
+        let expected = StarredClipsSnapshot(clips: [first, second], scratchText: UUID().uuidString, scratchIndex: 1)
+        let data = try JSONEncoder().encode(expected)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var clips = try XCTUnwrap(json["clips"] as? [[String: Any]])
+
+        let unavailable: [Any?] = [UUID().uuidString, nil, NSNull(), 42]
+        for value in unavailable {
+            clips[0]["shape"] = value
+            json["clips"] = clips
+            let encoded = try JSONSerialization.data(withJSONObject: json)
+            XCTAssertEqual(try JSONDecoder().decode(StarredClipsSnapshot.self, from: encoded), expected)
+        }
+
+        clips[0].removeValue(forKey: "text")
+        json["clips"] = clips
+        let missingText = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertThrowsError(try JSONDecoder().decode(StarredClipsSnapshot.self, from: missingText))
+    }
+
     func testSnapshotJSONContainsOnlyVersionScratchTextAndMinimalClipFields() throws {
         let timestamp = Date(timeIntervalSince1970: 1_765_123_456)
         let clip = Clip(
             text: "exact text\nline 2",
-            shape: .drop,
+            shape: .crown,
             color: .mint,
             createdAt: timestamp,
             modifiedAt: timestamp.addingTimeInterval(120)
@@ -84,7 +106,7 @@ final class StarredClipsSnapshotTests: XCTestCase {
         XCTAssertEqual(Set(rawClips[0].keys), ["id", "text", "shape", "color"])
         XCTAssertEqual(rawClips[0]["id"] as? String, clip.id.uuidString)
         XCTAssertEqual(rawClips[0]["text"] as? String, "exact text\nline 2")
-        XCTAssertEqual(rawClips[0]["shape"] as? String, "drop")
+        XCTAssertEqual(rawClips[0]["shape"] as? String, "crown")
         XCTAssertEqual(rawClips[0]["color"] as? String, "mint")
     }
 

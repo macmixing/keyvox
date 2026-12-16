@@ -13,18 +13,18 @@ enum ClipLookCopy {
             return String(localized: "Triangle", comment: "VoiceOver name of the triangle shape a clip can have in KeyVox Clips.")
         case .diamond:
             return String(localized: "Diamond", comment: "VoiceOver name of the diamond shape a clip can have in KeyVox Clips.")
-        case .hexagon:
-            return String(localized: "Hexagon", comment: "VoiceOver name of the hexagon shape a clip can have in KeyVox Clips.")
+        case .musicNote:
+            return String(localized: "Music Note", comment: "VoiceOver name of the music note shape a clip can have in KeyVox Clips.")
         case .heart:
             return String(localized: "Heart", comment: "VoiceOver name of the heart shape a clip can have in KeyVox Clips.")
         case .moon:
             return String(localized: "Moon", comment: "VoiceOver name of the crescent moon shape a clip can have in KeyVox Clips.")
         case .bolt:
             return String(localized: "Bolt", comment: "VoiceOver name of the lightning bolt shape a clip can have in KeyVox Clips.")
-        case .drop:
-            return String(localized: "Drop", comment: "VoiceOver name of the water drop shape a clip can have in KeyVox Clips.")
-        case .leaf:
-            return String(localized: "Leaf", comment: "VoiceOver name of the leaf shape a clip can have in KeyVox Clips.")
+        case .crown:
+            return String(localized: "Crown", comment: "VoiceOver name of the crown shape a clip can have in KeyVox Clips.")
+        case .ghost:
+            return String(localized: "Ghost", comment: "VoiceOver name of the ghost shape a clip can have in KeyVox Clips.")
         case .flame:
             return String(localized: "Flame", comment: "VoiceOver name of the flame shape a clip can have in KeyVox Clips.")
         case .cloud:

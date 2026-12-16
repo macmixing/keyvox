@@ -22,11 +22,13 @@ struct ClipShapePicker: View {
                     options: reversed ? rowShapes.reversed() : rowShapes,
                     selection: $selection,
                     accessibilityLabel: ClipLookCopy.name(of:),
-                    selectionColor: selectionStyle.tileColor
+                    selectionColor: selectionStyle.tileColor,
+                    unselectedColor: .clear
                 ) { shape in
-                    Image(systemName: shape.symbolName)
-                        .font(.system(size: ClipShapeIcon.symbolSize))
-                        .foregroundStyle(shape == selection ? selectionStyle.shapeColor ?? color.darkColor : color.darkColor)
+                    ClipShapeIcon(
+                        shape: shape,
+                        color: shape == selection ? selectionStyle.shapeColor ?? color.darkColor : color.darkColor
+                    )
                 }
                 .frame(height: ClipRowLook.rowHeight)
             }

@@ -12,7 +12,7 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
     private let mark = UIImageView()
     private let ring = UIView()
     private var symbolName: String?
-    private var pointSize = ClipRowLook.symbolSize
+    private var pointSize: CGFloat = 0
     private var assetMark: AssetMark?
     private var lastRasterizedAssetPixelSize = CGSize.zero
     private var lastRasterizedAssetColor: UIColor?
@@ -55,15 +55,17 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
         setNeedsLayout()
     }
 
-    func symbol(_ name: String, size: CGFloat = ClipRowLook.symbolSize, color: UIColor, selected: Bool = false) {
+    func symbol(_ name: String, size: CGFloat, color: UIColor) {
+        assetMark = nil
         symbolName = name
         pointSize = size
         mark.tintColor = color
-        updateSelection(selected)
+        updateSelection(false)
         updateSymbol()
     }
 
     func asset(_ name: String, side: CGFloat, color: UIColor, selected: Bool) {
+        symbolName = nil
         let next = AssetMark(name: name, side: side, color: color)
         if next != assetMark {
             assetMark = next
@@ -80,7 +82,7 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
 
     private func updateSymbol() {
         guard let symbolName else { return }
-        let config = UIImage.SymbolConfiguration(pointSize: pointSize * scale, weight: isSelected ? .semibold : .medium)
+        let config = UIImage.SymbolConfiguration(pointSize: pointSize * scale, weight: .medium)
         mark.image = UIImage(systemName: symbolName, withConfiguration: config)
         setNeedsLayout()
     }
@@ -119,7 +121,7 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
     private func updateAssetImageIfNeeded() {
         guard let assetMark else { return }
         let size = mark.bounds.size
-        guard size.width > 0, size.height > 0, let baseImage = UIImage(named: assetMark.name) else { return }
+        guard size.width > 0, size.height > 0 else { return }
 
         let screenScale = window?.screen.scale ?? UIScreen.main.scale
         let pixelSize = CGSize(width: (size.width * screenScale).rounded(), height: (size.height * screenScale).rounded())
@@ -129,18 +131,13 @@ final class KeyboardClipsDrawerFilterButton: UIControl {
             return
         }
 
-        let format = UIGraphicsImageRendererFormat(for: traitCollection)
-        format.opaque = false
-        format.scale = screenScale
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            let rect = CGRect(origin: .zero, size: size)
-            baseImage.withRenderingMode(.alwaysOriginal).draw(in: rect)
-            resolvedColor.setFill()
-            UIRectFillUsingBlendMode(rect, .sourceIn)
-        }
-
+        mark.image = ClipAssetImage.render(
+            named: assetMark.name,
+            side: size.width,
+            color: resolvedColor,
+            scale: screenScale
+        )
         lastRasterizedAssetPixelSize = pixelSize
         lastRasterizedAssetColor = resolvedColor
-        mark.image = image.withRenderingMode(.alwaysOriginal)
     }
 }
