@@ -11,8 +11,6 @@
 		3869970148AF8C3D00000004 /* KeyVoxModels in Frameworks */ = {isa = PBXBuildFile; productRef = 3869970148AF8C3D00000002 /* KeyVoxModels */; };
 		8E03671C2F49848500017017 /* PasteServiceExecutionMocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E03671B2F49848500017017 /* PasteServiceExecutionMocks.swift */; };
 		8E37FC672FB0F954004DD69A /* WindowManagerOnboardingWindowLevelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E37FC662FB0F954004DD69A /* WindowManagerOnboardingWindowLevelTests.swift */; };
-		D270000A2FF0000100AA0001 /* AccessibilityGuidePlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D270001A2FF0000100AA0001 /* AccessibilityGuidePlacementTests.swift */; };
-		D270000B2FF0000100AA0001 /* AccessibilityRecentRequestsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D270001B2FF0000100AA0001 /* AccessibilityRecentRequestsTests.swift */; };
 		8E4B085D2F453E1700C5DB85 /* PasteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B085C2F453E1700C5DB85 /* PasteService.swift */; };
 		8E4B085F2F45407E00C5DB85 /* TranscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */; };
 		8E4B08612FD0000100C5DB85 /* MacAppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */; };
@@ -299,8 +297,6 @@
 /* Begin PBXFileReference section */
 		8E03671B2F49848500017017 /* PasteServiceExecutionMocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteServiceExecutionMocks.swift; sourceTree = "<group>"; };
 		8E37FC662FB0F954004DD69A /* WindowManagerOnboardingWindowLevelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManagerOnboardingWindowLevelTests.swift; sourceTree = "<group>"; };
-		D270001A2FF0000100AA0001 /* AccessibilityGuidePlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityGuidePlacementTests.swift; sourceTree = "<group>"; };
-		D270001B2FF0000100AA0001 /* AccessibilityRecentRequestsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityRecentRequestsTests.swift; sourceTree = "<group>"; };
 		8E4B085C2F453E1700C5DB85 /* PasteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteService.swift; sourceTree = "<group>"; };
 		8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionManager.swift; sourceTree = "<group>"; };
 		8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAppTheme.swift; sourceTree = "<group>"; };
@@ -902,7 +898,6 @@
 		AB1000062F60000100AA0001 /* Services */ = {
 			isa = PBXGroup;
 			children = (
-				D270001B2FF0000100AA0001 /* AccessibilityRecentRequestsTests.swift */,
 				F30000352FC2000100AA0001 /* AppUpdateApplicationsPrereflightTests.swift */,
 				F30000312FC2000100AA0001 /* AppUpdateChecksumVerifierTests.swift */,
 				F30000332FC2000100AA0001 /* AppUpdateLaunchNoticeServiceTests.swift */,
@@ -953,7 +948,6 @@
 			isa = PBXGroup;
 			children = (
 				8E37FC662FB0F954004DD69A /* WindowManagerOnboardingWindowLevelTests.swift */,
-				D270001A2FF0000100AA0001 /* AccessibilityGuidePlacementTests.swift */,
 				B12000022FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift */,
 				AB2000342F60000100AA0001 /* AppSettingsStoreTests.swift */,
 				AB2000232F60000100AA0001 /* KeyVoxAppActivationPolicyTests.swift */,
@@ -1528,8 +1522,6 @@
 				C604DD0866464B25A31D073B /* UpdatePromptOverlayTests.swift in Sources */,
 				333F4E6BD3734E409DEDB489 /* UpdatePromptPanelQueueTests.swift in Sources */,
 				8E37FC672FB0F954004DD69A /* WindowManagerOnboardingWindowLevelTests.swift in Sources */,
-				D270000A2FF0000100AA0001 /* AccessibilityGuidePlacementTests.swift in Sources */,
-				D270000B2FF0000100AA0001 /* AccessibilityRecentRequestsTests.swift in Sources */,
 				B12000012FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift in Sources */,
 				AB3000342F60000100AA0001 /* AppSettingsStoreTests.swift in Sources */,
 				E18000142FA4000100AA0001 /* KeyVoxiCloudSyncCoordinatorTests.swift in Sources */,
