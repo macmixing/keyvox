@@ -236,7 +236,7 @@ The [reference exporter](../../../Tools/KeyVoxTextTaggerRuntime/README.md) expor
 
 Append the eight-channel English profile before each head projection. Random-weight verification uses 0.5 thresholds for all actions. The iOS app, the Transcription AU, macOS and the Android engine inject the tagger into [post-processing](../../../Packages/KeyVoxCore/README.md#dictationtexttagging), which tags each utterance once with locks from the owning normalizers.
 
-Schema 4 pins the 14,318,810-byte KVD2 W8A32 file, the 477,294-byte tokenizer and the 7,737-byte apostrophe list (825 CMUdict spellings that begin or end with an apostrophe). The files map 14,803,841 bytes in total. Until the [sound-alike removal](#sound-alike-research-and-removal), the KVD1 weights also held the sound-alike head and keep margin (14,353,548 bytes) and schema 3 pinned a 5,165,298-byte KVS2 sound-alike index that also carried the apostrophe list, for 19,996,140 mapped bytes.
+Schema 4 pins the 14,318,810-byte KVD2 W8A32 file, the 477,294-byte tokenizer and the 7,737-byte apostrophe list (825 CMUdict spellings that begin or end with an apostrophe). The files map 14,803,841 bytes in total. Until the [sound-alike removal](#sound-alike-research-and-removal), the KVD1 weights also held the sound-alike head and keep margin (14,353,548 bytes) and schema 3 pinned a 5,165,298-byte KVS2 sound-alike index that also carried the apostrophe list, for 19,996,140 mapped bytes. The [dictation heads](#dictation-heads) later replaced the profile and the head projections under schema 8.
 
 ### Random-weight verification
 
@@ -376,7 +376,7 @@ Same Phase 4 release procedure on the v1 weights, 19,996,140 mapped bytes and 4,
 
 ## English model v2
 
-v2 is the current English model. It replaces the v1 weights and thresholds in the [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json). The tokenizer, table, runtime shape and 19,996,140 mapped bytes were unchanged from v1. The [sound-alike removal](#sound-alike-research-and-removal) later dropped the table and the sound head without changing any split or casing decision. Unlike v1, real engine transcripts of speaker-disjoint training speech supply gradient updates. Selection and calibration use the same 1,286 dev clips per provider and 2,352 verified errors. The 215 test clips remain unscored.
+v2 was the English model until the [dictation heads](#dictation-heads) replaced its heads and thresholds and kept its encoder. It replaced the v1 weights and thresholds in the [runtime configuration](../../../Tools/Models/text-tagger/tagger_config.json). The tokenizer, table, runtime shape and 19,996,140 mapped bytes were unchanged from v1. The [sound-alike removal](#sound-alike-research-and-removal) later dropped the table and the sound head without changing any split or casing decision. Unlike v1, real engine transcripts of speaker-disjoint training speech supply gradient updates. Selection and calibration use the same 1,286 dev clips per provider and 2,352 verified errors. The 215 test clips remain unscored.
 
 ### Fast dev loop
 
@@ -502,6 +502,103 @@ The smallest passing judge ran in MLX bf16 on an M2 Pro, one batch per utterance
 | Median ms | 389.4 | 6.65 |
 | p95 ms | 1,375.7 | 11.30 |
 | Peak memory MB | 4,181 | 6.61 heap |
+
+## Dictation heads
+
+The dictation heads are the current English model. They keep the v2 encoder, tokenizer and apostrophe list and replace the v2 heads, profile and thresholds with two heads fitted on real dictation. One judges each sentence period an engine wrote, the other each capital it wrote inside a sentence. Both read only the text: nothing reads audio, pauses, timing or engine confidence, and neither engine runs again. The [runtime package](../../../Packages/KeyVoxTextTagger/README.md#edits) describes what each head judges and the [training tools](../../../Tools/KeyVoxTextTaggerTraining/README.md#dictation-heads) how the heads are fitted.
+
+Schema 8 pins the 14,568,569-byte KVD5 W8A32 file (SHA-256 `6895f3f43e23d75bb58d8595a5305b1e09edd32fda865e83a29d8d7d637fb9ab`) with the unchanged tokenizer and apostrophe list. The files map 15,053,600 bytes.
+
+An engine that reports no language is tagged in its configured language. Under automatic detection Core identifies the language of the transcript with `NLLanguageRecognizer`, so English dictation on Parakeet is tagged and other languages are left alone. A platform without that framework leaves such a transcript untagged.
+
+### Data and labels
+
+[dictation-speech.json](../../datasets/text-tagger/dictation-speech.json) pins the speech. Both shipping engines transcribed 74,651 training clips through the [Mac CLI](../../../Tools/KeyVoxEvalRunner/README.md): 32,062 from LibriSpeech with the LibriSpeech-PC transcripts, 18,340 from VoxPopuli, 13,538 from AMI and 10,711 from ICSI. No speaker of the audio-checked recordings and no held-out speaker is among them. Every label comes from the human reference of the clip.
+
+- **Periods:** 207,768 sentence periods that a reference covers. The reference has no clause end at 50,029 of them. A reference often runs two spoken sentences together, so Qwen3-4B (4-bit MLX, revision `4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25`) reads both versions of each of those, and the label calls for an edit only where it finds a joined reading likelier by 5 nats, averaged over the engine's words and the reference's words with one reading counting up to 12. That holds for 6,602. The others teach the head to keep the period.
+- **Capitals:** 8,705 capitals the runtime judges, 4,635 of them stray. The open model's check brought no gain for capitals and is not used.
+
+Each head is the average of two fits that differ in seed. The encoder stays frozen under W8A32 quantization.
+
+### Cut-offs
+
+The cut-offs come from the 1,286 audio-checked dev clips per engine: 627 read FLEURS sentences, 531 prepared VoxPopuli speeches and 128 spontaneous YODAS2 clips. A cut-off is the lowest one at which the share of right edits over both engines reaches the target, 85% for periods and 90% for capitals, and at least 80% within each of the three kinds of speech alone. Dictation is spontaneous speech, so read sentences must not carry a head that is wrong on it. The cut-offs are **wrong period 0.77728** and **stray capital 0.603393**.
+
+The Swift runtime replayed the dev clips with these cut-offs. A wrong period is one the corrected text does not have. A common capital is a stray capital on a word the references write small inside a sentence at least 95% of the time.
+
+| Engine | Speech | Wrong periods | Period edits right / wrong | Fixed | Common stray capitals | Capital edits right / wrong | Fixed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper | All | 240 | 6 / 1 | 2.5% | 69 | 2 / 0 | 2.9% |
+| Whisper | Read | 128 | 5 / 1 | 3.9% | 55 | 0 / 0 | 0.0% |
+| Whisper | Prepared | 66 | 1 / 0 | 1.5% | 7 | 0 / 0 | 0.0% |
+| Whisper | Spontaneous | 46 | 0 / 0 | 0.0% | 7 | 2 / 0 | 28.6% |
+| Parakeet | All | 188 | 3 / 0 | 1.6% | 138 | 46 / 4 | 33.3% |
+| Parakeet | Read | 97 | 0 / 0 | 0.0% | 66 | 11 / 0 | 16.7% |
+| Parakeet | Prepared | 24 | 1 / 0 | 4.2% | 34 | 15 / 0 | 44.1% |
+| Parakeet | Spontaneous | 67 | 2 / 0 | 3.0% | 38 | 20 / 4 | 52.6% |
+
+On dev and on the held-out speakers the period head removed no period that a capital follows, so it never lowered a word. Apart from the one inside a number noted under the held-out speakers, every period it removed is one the engine itself followed with a small letter. Whisper's period edits are 85.7% right and Parakeet's capital edits 92.0%. One more Whisper period edit on a read sentence falls where the corrected text does not cover the words. On words that are sometimes names the capital head made three more edits on Parakeet, two right and one wrong, and none on Whisper. Of the capitals the runtime judges, 58 are stray on Parakeet and 6 on Whisper. The head lowers 48 and 2 of them and 5 and 0 that are not. Most of Whisper's stray capitals are on words the runtime does not judge.
+
+### The period fix on spontaneous speech
+
+The period head is right on read sentences and wrong on spontaneous speech, and no cut-off separates the two. With `FLOOR` set to zero in `dictation_heads.py`, so that only the 85% target over all dev clips counts, the cut-off would be 0.308, and the edits right / wrong would be:
+
+| Engine | Read | Prepared | Spontaneous |
+| --- | ---: | ---: | ---: |
+| Whisper | 50 / 3 | 6 / 0 | 2 / 9 |
+| Parakeet | 32 / 2 | 2 / 0 | 2 / 2 |
+
+Whisper often writes a period and then a small letter. On read sentences the period is the mistake (62 of 64 such places in dev, counted once by a script that is not kept), on spontaneous speech the small letter usually is (15 of 21), and the words alone seldom tell which. The cut-off therefore sits where spontaneous speech has no wrong edit. There the period fix corrects 2.5% of Whisper's wrong periods and 1.6% of Parakeet's, and none of Whisper's on spontaneous speech. No wrong period that a capital follows was corrected.
+
+These changes were measured once, with scripts that are not kept, and none made spontaneous period edits right more often than wrong:
+
+- Higher label margins, training on meetings only, without the read books, on one engine's transcripts only, and heavier weights on kept periods.
+- More fits per head, a head for periods before a capital only, and sentence-level averages of the encoder outputs as extra inputs.
+- Fine-tuning the top two encoder blocks on the same labels.
+- Adding 2,000 to 30,000 reference sentence ends with the next word written small as periods to keep.
+- The open model itself as the judge: at a 6-nat margin its period edits on spontaneous Whisper transcripts are 5 right and 4 wrong.
+
+### Comparison with v2
+
+The v2 heads on the same dev clips, through the v2 Swift runtime and the same scoring:
+
+| Engine | Speech | Period edits right / wrong | Common capital edits right / wrong | Unscored lowered words |
+| --- | --- | ---: | ---: | ---: |
+| Whisper | All | 65 / 16 | 1 / 0 | 181 |
+| Whisper | Spontaneous | 3 / 10 | 1 / 0 | 32 |
+| Parakeet | All | 44 / 9 | 44 / 10 | 99 |
+| Parakeet | Spontaneous | 2 / 5 | 21 / 8 | 48 |
+
+An unscored lowered word is neither after a removed period nor a capital inside a sentence that the reference covers. The dictation heads lower none. v2 removes more wrong periods on read sentences and is wrong on spontaneous speech more often than right, so the dictation heads replace it.
+
+### Held-out speakers
+
+After the cut-offs were frozen, the Swift runtime scored the pinned held-out speakers: 3,669 AMI clips, 2,111 VoxPopuli clips and the 3,000 LibriSpeech clips with the lowest SHA-1 of their ID. Their references are not audio-checked, so a wrong period here is any period the reference lacks, and many of those join two spoken sentences. An earlier fit, before the label of a one-letter word after a period was corrected, had been scored on these speakers as well. No choice was made from either scoring.
+
+| Engine | Speech | Period edits right / wrong | Common stray capitals | Capital edits right / wrong | Fixed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Whisper | All | 18 / 4 | 228 | 13 / 1 | 5.7% |
+| Whisper | Read books | 5 / 1 | 125 | 6 / 0 | 4.8% |
+| Whisper | Prepared | 1 / 0 | 45 | 1 / 0 | 2.2% |
+| Whisper | Meetings | 12 / 3 | 58 | 6 / 1 | 10.3% |
+| Parakeet | All | 8 / 0 | 908 | 338 / 87 | 37.2% |
+| Parakeet | Read books | 2 / 0 | 228 | 59 / 16 | 25.9% |
+| Parakeet | Prepared | 2 / 0 | 117 | 51 / 3 | 43.6% |
+| Parakeet | Meetings | 4 / 0 | 563 | 228 / 68 | 40.5% |
+
+Whisper's period edits are 81.8% right here and fix 0.5% of the 3,637 periods the references lack. Parakeet's fix 0.2% of 3,440. Parakeet's capital edits are 79.5% right, below the 92.0% on dev: 77.0% on meetings, 78.7% on read books and 94.4% on prepared speeches. On words that are sometimes names the capital head made 10 edits on Parakeet, 7 right, and 3 on Whisper, none right.
+
+`TaggerReplay` passes the tagger no protected ranges. One of the Whisper period edits counted right on meetings lies inside a number, which Core protects, so the apps do not make it.
+
+### Verification
+
+The [English runtime](#random-weight-verification) procedure, with each measured call also identifying the language of the text as Core does for an engine that reports none.
+
+| Platform | Median ms | p95 ms | Peak heap MB | Footprint delta MB | GEMM | Logits | Probability |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Limit | 20 | 40 | 8 | 30 (AU) | 1e-5 | 1e-3 | 5e-4 |
+| Mac (M2 Pro) | 7.71 | 12.03 | 5.90 | 3.78 | 3.34e-6 | 9.54e-7 | 3.58e-7 |
+| iPhone 13 Pro AU | 10.88 | 11.19 | 4.58 | 1.88 | 3.34e-6 | 9.54e-7 | 3.58e-7 |
 
 ## Frozen membership
 

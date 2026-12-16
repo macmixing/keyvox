@@ -106,7 +106,7 @@ Tools/Pronunciation/benchmarks/run_quality_gates.sh --repo-root "$(pwd)"
 
 ## [Dictation text tagger training](KeyVoxTextTaggerTraining/README.md)
 
-Rechecks the filtered English windows, trains the runtime tokenizer and samples labeled sentence-split and casing corrections using verified dev counts. Fine-tunes the teacher, distills the student and tunes thresholds on English dev.
+Rechecks the filtered English windows, trains the runtime tokenizer and samples labeled sentence-split and casing corrections using verified dev counts. Fine-tunes the teacher, distills the student and tunes thresholds on English dev. Fits the two dictation heads on real engine transcripts of pinned speech and chooses their cut-offs on English dev.
 
 ## [Dictation tagger verification](KeyVoxTextTaggerRuntime/README.md)
 
