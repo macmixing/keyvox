@@ -64,7 +64,7 @@ Those concerns belong in other package or app boundaries. `KeyVoxParakeet` stays
 - `Sources/KeyVoxParakeet/Segment.swift`
   Public transcription result models.
 - `Sources/KeyVoxParakeet/ParakeetCoreML/`
-  Internal Core ML backend implementation, support helpers, tensor bridging, inference, and decoding. `ParakeetWindowSplice` joins the last decode window, which repeats earlier audio, at a word both windows heard alike.
+  Internal Core ML backend implementation, support helpers, tensor bridging, inference, and decoding.
 - `Tests/KeyVoxParakeetTests/ParakeetTests.swift`
   Package-owned regression coverage for runtime and vocabulary behavior.
 

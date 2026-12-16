@@ -19,7 +19,6 @@ protocol DictationTriggerControllerDelegate: AnyObject {
     func triggerStartRecording()
     func triggerStopRecordingAndTranscribe()
     func triggerCancelQuickTapRecording()
-    func triggerCancelSeamRedecodes()
     func triggerCancelRecordingForFormattingShortcut(completion: @escaping () -> Void)
     func triggerPresentFormattingProcessing(_ kind: DictationDeterministicControlKind)
     func triggerPerformFormatting(_ kind: DictationDeterministicControlKind) async
@@ -51,7 +50,6 @@ final class DictationTriggerController {
         delegate.triggerPlaySound(named: "Bottle")
         cancelDeferredRecordingStart()
         delegate.triggerVibeActionController.cancelPendingSingleTap()
-        delegate.triggerCancelSeamRedecodes()
         delegate.triggerAudioRecorder.stopRecording { _ in }
         delegate.triggerProvider.cancelTranscription()
         delegate.triggerIsLocked = false

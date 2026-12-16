@@ -8,7 +8,7 @@ enum BenchmarkClient {
         case benchmark(String)
     }
 
-    static func run(id: String, kind: String) async throws -> String {
+    static func run(id: String) async throws -> String {
         let description = TranscriptionAUContract.componentDescription
         let discoveryDeadline = ContinuousClock.now + .seconds(10)
         while AVAudioUnitComponentManager.shared().components(matching: description).isEmpty {
@@ -23,10 +23,10 @@ enum BenchmarkClient {
         let unit = try await AVAudioUnit.instantiate(with: description, options: [.loadOutOfProcess])
         defer { withExtendedLifetime(unit) {} }
         let channel = unit.auAudioUnit.messageChannel(for: TranscriptionAUContract.messageChannelName)
-        let deadline = ContinuousClock.now + .seconds(kind == "dictation" ? 1_200 : 300)
+        let deadline = ContinuousClock.now + .seconds(300)
         var process: Int32?
         while ContinuousClock.now < deadline {
-            guard let reply = channel.callAudioUnit?([BenchmarkRequest.run: id, BenchmarkRequest.kind: kind]),
+            guard let reply = channel.callAudioUnit?([BenchmarkRequest.run: id]),
                   reply[BenchmarkRequest.run] as? String == id else { throw Failure.missingReply }
             guard let bundle = reply[BenchmarkRequest.bundle] as? String,
                   bundle == Bundle.main.bundleIdentifier! + ".transcription-au",

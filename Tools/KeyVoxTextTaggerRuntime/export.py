@@ -12,7 +12,7 @@ from phrases import spans
 from reference import CONTEXT, attention_fixture, checkpoint, export, predict
 from labels import before, labelable, TERMINALS
 
-ENGINES = ("whisper", "parakeet")
+FIXES = ("boundary_remove", "boundary_comma", "casing")
 
 
 def sample(processor, edges):
@@ -33,8 +33,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--checkpoint", type=Path)
-    parser.add_argument("--thresholds", type=Path,
-                        help="Tuned English cutoffs JSON: per-engine join (tagger, redecode) and lowercase")
+    parser.add_argument("--thresholds", type=Path, help="Tuned English thresholds JSON")
     args = parser.parse_args()
     directory = args.directory
     directory.mkdir(exist_ok=True, parents=True)
@@ -43,12 +42,10 @@ def main():
     path = directory / "tagger-v1.kvdt"
     with (directory / "gemm.bin").open("wb") as checks:
         model = export(path, checks, checkpoint(args.checkpoint) if args.checkpoint else None)
-    limits = dict(join={engine: dict(tagger=0.5, redecode=0.5) for engine in ENGINES}, lowercase=0.5)
+    limits = dict.fromkeys(FIXES, 0.5)
     if args.thresholds:
         tuned = json.loads(args.thresholds.read_text())
-        limits = dict(join={engine: dict(tagger=tuned["join"][engine]["tagger"], redecode=tuned["join"][engine]["redecode"])
-                            for engine in ENGINES if engine in tuned["join"]},
-                      lowercase=tuned["lowercase"])
+        limits = {fix: tuned[fix] for fix in FIXES}
     config.update(weights_sha256=digest(path), thresholds={"en": limits})
     (directory / "tagger_config.json").write_text(json.dumps(config, indent=2) + "\n")
     processor = sentencepiece.SentencePieceProcessor(model_file=str(LOCAL / "english.model"))

@@ -32,8 +32,7 @@ struct ParityProbe {
         let model = try DictationTextTagger(directory: directory)
         let fixture = try JSONDecoder().decode(Reference.self, from: Data(
             contentsOf: directory.appendingPathComponent(filename)))
-        let input = DictationTextTaggerInput.joiningEveryBreak(
-            fixture.text, localeContext: .init(asrLanguageCode: "en"), includesApostrophe: model.includesApostrophe)
+        let input = DictationTextTaggerInput(text: fixture.text, localeContext: .init(asrLanguageCode: "en"))
         let spans = WordSpanTokenizer(input, apostrophes: model.apostrophes)
         try require(spans.words.count == words)
         if words > model.weights.stride || words == 1 {

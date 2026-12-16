@@ -19,7 +19,6 @@
 		8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */; };
 		8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */; };
 		8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */; };
-		8E4B08692FD0000400C5DB85 /* TranscriptionManager+SeamRedecode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08682FD0000400C5DB85 /* TranscriptionManager+SeamRedecode.swift */; };
 		8E4B08692FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */; };
 		8E4CE8532F6CE8FD009C7CE8 /* KeyVoxCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000012FD1000100AA0001 /* KeyVoxCore */; };
 		D23000012FF6000100AA0001 /* KeyVoxPronunciation in Frameworks */ = {isa = PBXBuildFile; productRef = D23000032FF6000100AA0001 /* KeyVoxPronunciation */; };
@@ -296,7 +295,6 @@
 		8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+Bindings.swift"; sourceTree = "<group>"; };
 		8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationTriggerController.swift; sourceTree = "<group>"; };
 		8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+RecordingSession.swift"; sourceTree = "<group>"; };
-		8E4B08682FD0000400C5DB85 /* TranscriptionManager+SeamRedecode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+SeamRedecode.swift"; sourceTree = "<group>"; };
 		8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+OverlayAndDebug.swift"; sourceTree = "<group>"; };
 		8E57FB892F3C9B6100935A26 /* UserDefaultsKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDefaultsKeys.swift; sourceTree = "<group>"; };
 		8E57FB952F3E444B00935A26 /* SettingsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsComponents.swift; sourceTree = "<group>"; };
@@ -999,7 +997,6 @@
 				8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */,
 				8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */,
 				8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */,
-				8E4B08682FD0000400C5DB85 /* TranscriptionManager+SeamRedecode.swift */,
 				8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */,
 			);
 			path = Transcription;
@@ -1321,7 +1318,6 @@
 				8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */,
 				8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */,
 				8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */,
-				8E4B08692FD0000400C5DB85 /* TranscriptionManager+SeamRedecode.swift in Sources */,
 				8E4B08692FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift in Sources */,
 				8E4B085D2F453E1700C5DB85 /* PasteService.swift in Sources */,
 				8E57FB9C2F3E444B00935A26 /* SettingsView+Home.swift in Sources */,

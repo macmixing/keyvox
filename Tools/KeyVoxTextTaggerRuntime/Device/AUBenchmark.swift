@@ -7,20 +7,9 @@ final class AUBenchmark: @unchecked Sendable {
     private var run: String?
     private var outcome: Result<String, Error>?
 
-    func reply(to id: String, kind: String?) -> [AnyHashable: Any] {
+    func reply(to id: String) -> [AnyHashable: Any] {
         lock.withLock {
-            if run == nil, kind == "dictation" {
-                run = id
-                Task { @MainActor [self] in
-                    let result: Result<String, Error>
-                    do {
-                        result = .success(try await AUDictationProbe.run())
-                    } catch {
-                        result = .failure(error)
-                    }
-                    lock.withLock { outcome = result }
-                }
-            } else if run == nil {
+            if run == nil {
                 run = id
                 DispatchQueue.global(qos: .userInitiated).async { [self] in
                     let directory = TranscriptionAUServiceRegistry.containingAppBundleURL

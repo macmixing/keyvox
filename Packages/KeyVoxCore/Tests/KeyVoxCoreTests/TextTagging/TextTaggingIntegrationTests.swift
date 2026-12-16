@@ -173,105 +173,6 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(mismatched.paragraphsText, paragraphs + " later")
     }
 
-    func testTaggerLearnsTheEngineAndOnlyTheSentenceBreaksWhereChunksWereJoined() async {
-        let inline = "send it now. Then call me. Bye"
-        let paragraphs = "send it now.\n\nThen call me. Bye"
-        let then = Self.words(inline).firstIndex(of: "Then")!
-        let tagger = ScriptedTagger { _ in [] }
-
-        _ = await runPipeline(
-            provider: StubProvider(inline: inline, paragraphs: paragraphs, paragraphsSelected: true, engine: .parakeet),
-            tagger: tagger
-        )
-
-        XCTAssertEqual(tagger.inputs.count, 1)
-        XCTAssertEqual(tagger.inputs.first?.engine, .parakeet)
-        XCTAssertEqual(tagger.inputs.first?.chunkJoinWordIndices, IndexSet(integer: then))
-    }
-
-    func testAnEngineThatReportsNoLanguageIsTaggedInTheLanguageItsTextIsWrittenInUnderAutomaticDetection() async {
-        let paragraphs = "we went to the store.\n\nAnd bought some milk before we went back home for the night"
-        let inline = paragraphs.replacingOccurrences(of: "\n\n", with: " ")
-        let automatic = DictationLocaleContext(configuredLanguageCode: DictationLanguage.automatic.rawValue)
-        for (configured, expected) in [(automatic, "en"), (english, nil)] {
-            let tagger = ScriptedTagger { _ in [] }
-
-            _ = await runPipeline(
-                provider: StubProvider(inline: inline, paragraphs: paragraphs, paragraphsSelected: true,
-                                       engine: .parakeet, languageCode: nil),
-                tagger: tagger,
-                localeContext: configured
-            )
-
-            XCTAssertEqual(tagger.inputs.first?.localeContext.asrLanguageCode, expected)
-            XCTAssertEqual(tagger.inputs.first?.localeContext.configuredLanguageCode, configured.configuredLanguageCode)
-        }
-    }
-
-    func testTheTaggerLearnsWhatTheEngineHeardWhenItRedecodedTheChunkJoinDuringRecording() async throws {
-        let paragraphs = "we went home.\n\nThen we slept"
-        let join = try XCTUnwrap(DictationChunkJoins.wordIndices(inParagraphs: paragraphs).first)
-        let audio = Self.tone(4) + Array(repeating: 0, count: 2 * 16_000) + Self.tone(4)
-        let boundary = try XCTUnwrap(AudioParagraphChunker().split(audio).silenceBoundaryFrames.first)
-        for (heard, joins) in [(paragraphs.replacingOccurrences(of: ".\n\nThen", with: " then"), true),
-                               (paragraphs.replacingOccurrences(of: "\n\n", with: " "), false)] {
-            let session = try XCTUnwrap(DictationSeamRedecodeSession(redecoder: FixedRedecoder(text: heard)))
-            for start in stride(from: 0, to: audio.count, by: 1_600) {
-                session.append(Array(audio[start..<min(audio.count, start + 1_600)]))
-                await session.waitForScheduledDecodes()
-            }
-            let tagger = ScriptedTagger { _ in [] }
-
-            _ = await runPipeline(
-                provider: StubProvider(inline: paragraphs.replacingOccurrences(of: "\n\n", with: " "), paragraphs: paragraphs,
-                                       paragraphsSelected: true, engine: .whisper, chunkJoinFrames: [boundary]),
-                tagger: tagger,
-                seamRedecodes: session
-            )
-
-            XCTAssertEqual(tagger.inputs.first?.chunkJoinRedecodes, [join: joins])
-        }
-    }
-
-    func testCancellingTheDictationWhileItWaitsForTheLastRedecodeSkipsTranscription() async throws {
-        let audio = Self.tone(4) + Array(repeating: 0, count: 2 * 16_000) + Self.tone(4)
-        for cancels in [false, true] {
-            let redecoder = GatedRedecoder()
-            redecoder.started = expectation(description: "decode in flight")
-            let session = try XCTUnwrap(DictationSeamRedecodeSession(redecoder: redecoder))
-            for start in stride(from: 0, to: audio.count, by: 1_600) {
-                session.append(Array(audio[start..<min(audio.count, start + 1_600)]))
-            }
-            await fulfillment(of: [redecoder.started!], timeout: 5)
-            let provider = StubProvider(inline: "we slept", paragraphs: "we slept", paragraphsSelected: true, engine: .whisper)
-            let transcribed = expectation(description: "transcribed")
-            transcribed.isInverted = cancels
-            provider.transcribed = { transcribed.fulfill() }
-
-            pipeline(provider: provider, tagger: ScriptedTagger { _ in [] })
-                .run(audioFrames: [0.1], useDictionaryHintPrompt: false, seamRedecodes: session) { _ in }
-            if cancels { session.cancel() }
-            redecoder.release()
-
-            await fulfillment(of: [transcribed], timeout: 1)
-        }
-    }
-
-    func testJoinedSentenceLowercasesItsFirstWordUnlessItIsAName() async {
-        for (raw, word, isName) in [("we went home. Then we slept", "Then", false), ("I met. Sarah yesterday", "Sarah", true)] {
-            let index = Self.words(raw).firstIndex(of: word)!
-            let tagger = ScriptedTagger { _ in [.replaceBoundary(wordIndex: index, replacement: .space)] }
-            let gap = (raw as NSString).range(of: ". " + word)
-
-            let tagged = await processor(tagger).tagTextsAsync(
-                inlineText: raw, paragraphsText: raw, dictionaryEntries: [], localeContext: english
-            )
-
-            let joined = (raw as NSString).replacingCharacters(in: gap, with: " " + (isName ? word : word.lowercased()))
-            XCTAssertEqual(tagged.inlineText, joined, raw)
-        }
-    }
-
     func testCapsLockStillUppercasesTaggedOutputLast() async {
         let raw = "Please Send The report"
         let send = Self.words(raw).firstIndex(of: "Send")!
@@ -312,26 +213,9 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
     private func runPipeline(
         provider: StubProvider,
         tagger: ScriptedTagger,
-        capsLock: Bool = false,
-        localeContext: DictationLocaleContext? = nil,
-        seamRedecodes: DictationSeamRedecodeSession? = nil
+        capsLock: Bool = false
     ) async -> DictationPipelineResult {
-        let dictation = pipeline(provider: provider, tagger: tagger, capsLock: capsLock, localeContext: localeContext)
-        return await withCheckedContinuation { continuation in
-            dictation.run(audioFrames: [0.1], useDictionaryHintPrompt: false, seamRedecodes: seamRedecodes) {
-                continuation.resume(returning: $0)
-            }
-        }
-    }
-
-    private func pipeline(
-        provider: StubProvider,
-        tagger: ScriptedTagger,
-        capsLock: Bool = false,
-        localeContext: DictationLocaleContext? = nil
-    ) -> DictationPipeline {
-        let localeContext = localeContext ?? english
-        return DictationPipeline(
+        let pipeline = DictationPipeline(
             transcriptionProvider: provider,
             postProcessor: processor(tagger),
             dictionaryEntriesProvider: { [] },
@@ -339,15 +223,14 @@ final class TextTaggingIntegrationTests: LinguisticAnalyzerTestCase {
             listFormattingEnabledProvider: { true },
             capsLockEnabledProvider: { capsLock },
             listRenderModeProvider: { .multiline },
-            localeContextProvider: { localeContext },
+            localeContextProvider: { [english] in english },
             recordSpokenWords: { _ in },
             pasteText: { _ in },
             outputProcessingRequiresDeterministicVariantsProvider: { true }
         )
-    }
-
-    private static func tone(_ seconds: Int) -> [Float] {
-        (0..<(seconds * 16_000)).map { 0.3 * sin(Float($0) * 0.05) }
+        return await withCheckedContinuation { continuation in
+            pipeline.run(audioFrames: [0.1], useDictionaryHintPrompt: false) { continuation.resume(returning: $0) }
+        }
     }
 
     private static func words(_ text: String) -> [String] {
@@ -383,20 +266,12 @@ private final class StubProvider: DictationTranscriptionProviding {
     let inline: String
     let paragraphs: String
     let paragraphsSelected: Bool
-    let engine: DictationTranscriptionEngine?
-    let chunkJoinFrames: [Int]
-    let languageCode: String?
     let lastResultWasLikelyNoSpeech = false
-    var transcribed: () -> Void = {}
 
-    init(inline: String, paragraphs: String, paragraphsSelected: Bool, engine: DictationTranscriptionEngine? = nil,
-         chunkJoinFrames: [Int] = [], languageCode: String? = "en") {
+    init(inline: String, paragraphs: String, paragraphsSelected: Bool) {
         self.inline = inline
         self.paragraphs = paragraphs
         self.paragraphsSelected = paragraphsSelected
-        self.engine = engine
-        self.chunkJoinFrames = chunkJoinFrames
-        self.languageCode = languageCode
     }
 
     func transcribe(
@@ -405,41 +280,11 @@ private final class StubProvider: DictationTranscriptionProviding {
         enableAutoParagraphs: Bool,
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
-        transcribed()
         completion(TranscriptionProviderResult(
             text: enableAutoParagraphs ? paragraphs : inline,
-            languageCode: languageCode,
+            languageCode: "en",
             paragraphsText: paragraphs,
-            inlineText: inline,
-            engine: engine,
-            chunkJoinFrames: chunkJoinFrames
+            inlineText: inline
         ))
     }
-}
-
-/// Holds its decode until released.
-@MainActor
-private final class GatedRedecoder: DictationSeamRedecoding {
-    var started: XCTestExpectation?
-    private var gate: CheckedContinuation<Void, Never>?
-    var seamRedecodeEngine: DictationTranscriptionEngine? { .whisper }
-
-    func redecodeSeam(_ audio: [Float], pause: Range<Int>) async -> String? {
-        started?.fulfill()
-        await withCheckedContinuation { gate = $0 }
-        return "we slept"
-    }
-
-    func release() {
-        gate?.resume()
-        gate = nil
-    }
-}
-
-@MainActor
-private final class FixedRedecoder: DictationSeamRedecoding {
-    let text: String
-    init(text: String) { self.text = text }
-    var seamRedecodeEngine: DictationTranscriptionEngine? { .whisper }
-    func redecodeSeam(_ audio: [Float], pause: Range<Int>) async -> String? { text }
 }

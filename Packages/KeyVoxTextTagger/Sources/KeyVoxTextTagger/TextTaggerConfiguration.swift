@@ -1,28 +1,9 @@
 import Foundation
 import CTextTaggerMath
-import KeyVoxCore
 
 struct TextTaggerConfiguration: Decodable {
     struct Thresholds: Decodable {
-        /// Per engine, the scores a chunk join's sentence break must exceed before it is removed.
-        /// Engines without values never join.
-        let join: [String: JoinCutoffs]
-        let lowercase: Float
-    }
-
-    struct JoinCutoffs: Decodable {
-        /// For a chunk join in a dictation without seam re-decodes.
-        let tagger: Float
-        /// For a chunk join whose re-decode joined the sentences. One the re-decode did not join never joins.
-        let redecode: Float
-
-        func cutoff(redecodeJoins: Bool?) -> Float? {
-            switch redecodeJoins {
-            case nil: tagger
-            case true?: redecode
-            case false?: nil
-            }
-        }
+        let boundaryRemove, boundaryComma, casing: Float
     }
 
     let schema: Int
@@ -35,11 +16,9 @@ struct TextTaggerConfiguration: Decodable {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let url = directory.appendingPathComponent("tagger_config.json")
         let config = try decoder.decode(Self.self, from: Data(contentsOf: url))
-        guard config.schema == 6, let values = config.thresholds[TextTaggerLanguage.english.rawValue],
-              values.join.keys.allSatisfy({ DictationTranscriptionEngine(rawValue: $0) != nil }),
-              (values.join.values.flatMap { [$0.tagger, $0.redecode] } + [values.lowercase])
-                .allSatisfy({ (0...1).contains($0) })
-        else { throw CocoaError(.fileReadCorruptFile) }
+        guard config.schema == 4, let values = config.thresholds[TextTaggerLanguage.english.rawValue],
+              [values.boundaryRemove, values.boundaryComma, values.casing]
+                .allSatisfy({ (0...1).contains($0) }) else { throw CocoaError(.fileReadCorruptFile) }
         return config
     }
 

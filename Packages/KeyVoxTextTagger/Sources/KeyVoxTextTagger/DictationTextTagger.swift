@@ -51,7 +51,6 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
     func infer(_ input: DictationTextTaggerInput, observe: (([Float], [Float]) -> Void)?) -> [DictationTextTagEdit] {
         guard let language = TextTaggerLanguage(input.localeContext),
               let limits = config.thresholds[language.rawValue] else { return [] }
-        let joinCutoffs = input.engine.flatMap { limits.join[$0.rawValue] }
         lock.lock()
         defer { lock.unlock() }
         let spans = WordSpanTokenizer(input, apostrophes: apostrophes)
@@ -70,16 +69,13 @@ public final class DictationTextTagger: DictationTextTagging, @unchecked Sendabl
                 let scores = HeadScores(math: math, pooled: pooled, firstWord: first, observe: observe)
                 for i in starts {
                     let word = spans.words[i]
-                    if input.chunkJoinWordIndices.contains(i), let gap = word.boundary, spans.unlocked(gap) {
+                    if let gap = word.boundary, spans.unlocked(gap) {
                         let row = scores.probabilities(scores.project(weights.boundary, i))
-                        if let cutoff = joinCutoffs?.cutoff(redecodeJoins: input.chunkJoinRedecodes[i]),
-                           let edit = BoundaryHead.edit(row, word: i, cutoff: cutoff) {
-                            edits.append(edit)
-                        }
+                        if let edit = BoundaryHead.edit(row, word: i, thresholds: limits) { edits.append(edit) }
                     }
                     if spans.eligible(i) {
                         let row = scores.probabilities(scores.project(weights.casing, i))
-                        if let edit = CasingHead.edit(row, word: i, cutoff: limits.lowercase) { casing.append(edit) }
+                        if let edit = CasingHead.edit(row, word: i, threshold: limits.casing) { casing.append(edit) }
                     }
                 }
             }

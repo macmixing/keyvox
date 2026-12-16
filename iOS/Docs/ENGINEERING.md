@@ -289,7 +289,6 @@ Rules:
 - Building `TranscriptionPostProcessor` loads its language data, which is slow, so the registry builds it off the main thread while the user speaks and the pipeline waits for it.
 - The registry injects `DictationTextTagger.load(resources:)` with the containing app's bundle, so the extension reads the app's single `text-tagger` folder. `dictationLocaleContext` supplies the saved dictation language and the device region.
 - `TranscriptionAUSession` mirrors `TranscriptionManager`'s stop sequence: empty capture, model availability, provider warmup, dictionary hint gate, `DictationPipeline.run`, latest-artifact recording, Vibes release, transcript publishing.
-- At `begin`, `TranscriptionAUSession` loads the active model and starts a `DictationSeamRedecodeSession` fed through the capture accumulator's frame sink, so long pauses are re-decoded while the user talks; `finish` hands it to `DictationPipeline.run` and keeps it until the next dictation, so abandoning a dictation still cancels a transcription waiting on its last decode; failed dictations cancel it too. `TranscriptionManager+SeamRedecode` does the same for the app's own recordings through `AudioRecording.setFrameSink`, and recorder interruptions cancel it there as well.
 - The active provider is replaced only when the saved selection changes; replacing it unloads the loaded model.
 - The extension's process outlives a dismissed keyboard, so the keyboard's `releaseModels` message unloads both dictation models when it goes away.
 
@@ -1231,7 +1230,7 @@ The signed workflow can run from Shortcuts and can be assigned by the user to sy
 Recorder file split:
 
 - `AudioRecorder+Session.swift` owns session setup, engine lifecycle, route recovery, and interruption observation
-- `AudioRecorder+Streaming.swift` owns buffer conversion, accumulation, the frame sink for the seam re-decode session, and live metering
+- `AudioRecorder+Streaming.swift` owns buffer conversion, accumulation, and live metering
 - `AudioRecorder+StopPipeline.swift` owns stop-time and interruption-time capture finalization
 - `StoppedCaptureProcessor.swift` owns the stop-time processing itself, including silence rejection, for the recorder and the Transcription AU extension
 - `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder and the Transcription AU extension

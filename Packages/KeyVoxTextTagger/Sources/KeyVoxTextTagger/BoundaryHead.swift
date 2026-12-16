@@ -1,9 +1,13 @@
 import KeyVoxCore
 
 enum BoundaryHead {
-    /// Removes a sentence break when the chance that it should stay is low enough. The caller only
-    /// asks at chunk joins, so breaks inside a chunk are never edited.
-    static func edit(_ scores: [Float], word: Int, cutoff: Float) -> DictationTextTagEdit? {
-        scores[1] + scores[2] > cutoff ? .replaceBoundary(wordIndex: word, replacement: .space) : nil
+    static func edit(_ scores: [Float], word: Int, thresholds: TextTaggerConfiguration.Thresholds)
+        -> DictationTextTagEdit? {
+        guard scores[1] != scores[2] else { return nil }
+        let remove = scores[1] > scores[2]
+        let best = remove ? scores[1] : scores[2]
+        guard best > scores[0], best > (remove ? thresholds.boundaryRemove : thresholds.boundaryComma)
+        else { return nil }
+        return .replaceBoundary(wordIndex: word, replacement: remove ? .space : .comma)
     }
 }

@@ -266,7 +266,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 - `../Packages/KeyVoxCore/`: `DictationPipeline`, `TranscriptionPostProcessor`, the Whisper and Parakeet services, and language normalization; `../Packages/KeyVoxWhisper/`, `KeyVoxParakeet/`, and `KeyVoxVoiceActivity/` sit under it.
 - `KeyVox iOS/Core/Audio/`: `AudioRecorder` and its session, streaming, and stop pipeline; `StoppedCaptureProcessor`; `AudioCaptureTuning`.
-- `KeyVox iOS/Core/Transcription/`: `TranscriptionManager`, the app's dictation owner, with its session lifecycle, seam re-decode session, interrupted-capture recovery, `SessionPolicy`, and typed command results.
+- `KeyVox iOS/Core/Transcription/`: `TranscriptionManager`, the app's dictation owner, with its session lifecycle, interrupted-capture recovery, `SessionPolicy`, and typed command results.
 - `KeyVox Transcription AU/`: `TranscriptionAUServiceRegistry` (the extension's composition root), the message channel, and `TranscriptionAUSession`, which runs one keyboard dictation; `TranscriptionAURestyle` runs keyboard restyles there.
 
 ### App UI

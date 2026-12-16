@@ -30,8 +30,6 @@ class TranscriptionManager: ObservableObject {
     let modelDownloader: ModelDownloader
     let audioRecorder: AudioRecorder
     let provider: any DictationProvider
-    /// Re-decodes the pauses of the recording in progress.
-    var seamRedecodes: DictationSeamRedecodeSession?
     let whisperService: WhisperService
     let parakeetService: ParakeetService
     let dictionaryStore: DictionaryStore
@@ -199,10 +197,6 @@ extension TranscriptionManager: DictationTriggerControllerDelegate {
 
     func triggerCancelQuickTapRecording() {
         cancelQuickTapRecording()
-    }
-
-    func triggerCancelSeamRedecodes() {
-        cancelSeamRedecodes()
     }
 
     func triggerCancelRecordingForFormattingShortcut(completion: @escaping () -> Void) {

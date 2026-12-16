@@ -67,26 +67,3 @@ An `ERROR` log or missing result supplies no measurement. The benchmark measures
 the tagger in the AU process with dictation services still idle.
 After saving the result outside the temporary directory, discard the generated
 directory printed by `print -r -- "$WORK"`.
-
-## Dictation run
-
-Pass `--dictation DIR` to `prepare.py` to also measure whole dictations in the AU.
-`DIR` holds `models/whisper` (`ggml-base.bin` and `ggml-base-encoder.mlmodelc`),
-`models/parakeet` (the installed Parakeet model folder) and `clips/*.wav`. The
-generator bundles it with the containing app's linguistic resources, points the
-copied AU's model locator at it and lets the probe turn seam re-decodes off.
-Launch with `dictation` in place of `benchmark`:
-
-```zsh
-xcrun devicectl device process launch --device "$DEVICE" --terminate-existing "$HOST" dictation "$RUN"
-```
-
-For each engine the AU first dictates one clip to load the model, then speaks
-every clip into `TranscriptionAUSession` in 100 ms blocks at real-time pace,
-once without and once with seam re-decodes. Each `DICTATION` line reports the
-time from stop to transcript, the peak physical footprint while the clip ran,
-the least memory `os_proc_available_memory` reported before the process limit,
-the text of each seam re-decode the session finished and the transcript. A
-`TAGGER` line under it shows what the tagger received for that dictation: the
-engine, the language codes, the chunk joins, the re-decode verdicts and the
-edits it proposed.

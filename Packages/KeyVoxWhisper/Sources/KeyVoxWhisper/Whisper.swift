@@ -33,14 +33,6 @@ struct WhisperRuntime {
     var fullGetSegmentT0: (_ context: OpaquePointer, _ index: Int32) -> Int64
     var fullGetSegmentT1: (_ context: OpaquePointer, _ index: Int32) -> Int64
     var fullGetSegmentNoSpeechProb: (_ context: OpaquePointer, _ index: Int32) -> Float
-    var fullNTokens: (_ context: OpaquePointer, _ segment: Int32) -> Int32 = { _, _ in 0 }
-    var fullGetTokenID: (_ context: OpaquePointer, _ segment: Int32, _ token: Int32) -> Int32 = { _, _, _ in 0 }
-    var fullGetTokenText: (_ context: OpaquePointer, _ segment: Int32, _ token: Int32) -> UnsafePointer<CChar>? = { _, _, _ in nil }
-    var fullGetTokenP: (_ context: OpaquePointer, _ segment: Int32, _ token: Int32) -> Float = { _, _, _ in 0 }
-    var fullGetTokenT0: (_ context: OpaquePointer, _ segment: Int32, _ token: Int32) -> Int64 = { _, _, _ in 0 }
-    var fullGetTokenT1: (_ context: OpaquePointer, _ segment: Int32, _ token: Int32) -> Int64 = { _, _, _ in 0 }
-    /// The first special token id; text tokens sort below it.
-    var tokenEOT: (_ context: OpaquePointer) -> Int32 = { _ in .max }
     var fullLangId: (_ context: OpaquePointer) -> Int32
     var fixedModelLanguageId: (_ context: OpaquePointer) -> Int32?
     var langStr: (_ id: Int32) -> UnsafePointer<CChar>?
@@ -71,27 +63,6 @@ struct WhisperRuntime {
         },
         fullGetSegmentNoSpeechProb: { context, index in
             whisper_full_get_segment_no_speech_prob(context, index)
-        },
-        fullNTokens: { context, segment in
-            whisper_full_n_tokens(context, segment)
-        },
-        fullGetTokenID: { context, segment, token in
-            whisper_full_get_token_id(context, segment, token)
-        },
-        fullGetTokenText: { context, segment, token in
-            whisper_full_get_token_text(context, segment, token)
-        },
-        fullGetTokenP: { context, segment, token in
-            whisper_full_get_token_p(context, segment, token)
-        },
-        fullGetTokenT0: { context, segment, token in
-            whisper_full_get_token_t0(context, segment, token)
-        },
-        fullGetTokenT1: { context, segment, token in
-            whisper_full_get_token_t1(context, segment, token)
-        },
-        tokenEOT: { context in
-            whisper_token_eot(context)
         },
         fullLangId: { context in
             whisper_full_lang_id(context)
@@ -218,7 +189,6 @@ public final class Whisper {
                     withExtendedLifetime(paramsSnapshot) {}
                 }
                 var localParams = paramsSnapshot.raw
-                localParams.token_timestamps = true
                 let fixedLanguageID = runtime.fixedModelLanguageId(context.raw)
                 if let fixedLanguageID {
                     guard fixedLanguageID >= 0, let language = runtime.langStr(fixedLanguageID) else {
@@ -257,25 +227,13 @@ public final class Whisper {
                         let endTime = Int(runtime.fullGetSegmentT1(context.raw, Int32(index)) * 10)
                         let text = String(cString: cText)
                         let noSpeechProbability = runtime.fullGetSegmentNoSpeechProb(context.raw, Int32(index))
-                        let eot = runtime.tokenEOT(context.raw)
-                        let tokens: [WhisperToken] = (0..<runtime.fullNTokens(context.raw, Int32(index))).compactMap { token in
-                            guard runtime.fullGetTokenID(context.raw, Int32(index), token) < eot,
-                                  let tokenText = runtime.fullGetTokenText(context.raw, Int32(index), token) else { return nil }
-                            return WhisperToken(
-                                text: String(cString: tokenText),
-                                probability: runtime.fullGetTokenP(context.raw, Int32(index), token),
-                                startTime: Int(runtime.fullGetTokenT0(context.raw, Int32(index), token) * 10),
-                                endTime: Int(runtime.fullGetTokenT1(context.raw, Int32(index), token) * 10)
-                            )
-                        }
 
                         segments.append(
                             Segment(
                                 startTime: startTime,
                                 endTime: endTime,
                                 text: text,
-                                noSpeechProbability: noSpeechProbability,
-                                tokens: tokens
+                                noSpeechProbability: noSpeechProbability
                             )
                         )
                     }

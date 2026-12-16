@@ -29,9 +29,7 @@ Whisper uses English (`en`) through the same language setter as the Mac app afte
 
 ## English tagger replay
 
-[TaggerReplay](Sources/TaggerReplay/Replay.swift) accepts only dev captures. It tags inline text once through dictation's own tagging step in `TranscriptionPostProcessor`, with the capture's engine, chunk joins, seam re-decode texts when the row has `chunkJoinRedecodeTexts`, and protected spans, and applies the accepted edits to both variants, then reprocesses paragraphs with the same analyzer settings. It also omits each edit in turn to isolate its downstream effect.
-
-[SeamReplay](Sources/SeamReplay/SeamReplay.swift) also accepts only dev captures and needs both installed engine models. For each capture whose paragraphs contain a chunk join it streams the WAV in 100 ms blocks through `DictationSeamRedecodeSession` as a recording would, waiting after each block for the decodes it scheduled as a device keeping up with live audio does, then finishes the session and transcribes the clip. Each output row has `id`, `provider`, `matchesCapture` (the replayed paragraphs equal the capture's), `chunkJoinRedecodeTexts` with one text or null per chunk join, the number of `redecodes`, and `chunkJoinFrames`, `decodedPauses` and `frameCount` in 16 kHz frames. Copy `chunkJoinRedecodeTexts` into the matching TaggerReplay input rows to replay dictation with re-decodes. The [training instructions](../KeyVoxTextTaggerTraining/README.md) describe the input and result files.
+[TaggerReplay](Sources/TaggerReplay/Replay.swift) accepts only dev captures. It tags inline text once and applies the accepted edits to both variants, then reprocesses paragraphs with the same analyzer settings. It also omits each edit in turn to isolate its downstream effect. The [training instructions](../KeyVoxTextTaggerTraining/README.md) describe the input and result files.
 
 ## Independent panel
 

@@ -4,16 +4,13 @@ public struct ParakeetSegment: Sendable, Equatable {
     public let text: String
     public let confidence: Float?
     public let noSpeechProbability: Float?
-    /// The segment's text tokens in order. Empty when the backend does not report them.
-    public let tokens: [ParakeetToken]
 
     public init(
         startTime: Int,
         endTime: Int,
         text: String,
         confidence: Float? = nil,
-        noSpeechProbability: Float? = nil,
-        tokens: [ParakeetToken] = []
+        noSpeechProbability: Float? = nil
     ) {
         precondition(endTime >= startTime, "endTime must be greater than or equal to startTime")
         self.startTime = startTime
@@ -21,7 +18,6 @@ public struct ParakeetSegment: Sendable, Equatable {
         self.text = text
         self.confidence = confidence
         self.noSpeechProbability = noSpeechProbability
-        self.tokens = tokens
     }
 }
 

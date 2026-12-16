@@ -22,7 +22,6 @@
 - `Sources/KeyVoxWhisper/Whisper.swift`: context lifecycle + transcription calls.
 - `Sources/KeyVoxWhisper/WhisperParams.swift`: decode params bridge + compatibility aliases.
 - `Sources/KeyVoxWhisper/Segment.swift`: segment output model.
-- `Sources/KeyVoxWhisper/WhisperToken.swift`: a segment's text tokens with their probability and time.
 - `Sources/KeyVoxWhisper/WhisperLanguage.swift`: language enum.
 - `Sources/KeyVoxWhisper/WhisperError.swift`: wrapper errors with translatable descriptions.
 - `Sources/KeyVoxWhisper/KeyVoxWhisperLocalization.swift`: bundle used for translations; the package bundle on Apple platforms and the English text written in code elsewhere, so portable hosts never need the resource bundle at runtime.

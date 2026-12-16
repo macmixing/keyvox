@@ -21,7 +21,6 @@ final class TranscriptionAUSession {
     private var activeUtteranceID = UUID()
 
     private var dictationPipeline: DictationPipeline?
-    private var seamRedecodes: DictationSeamRedecodeSession?
 
     init(services: TranscriptionAUServiceRegistry) {
         self.services = services
@@ -35,12 +34,6 @@ final class TranscriptionAUSession {
         services.applySavedDictationSettings()
         guard services.activeProviderRouter.isModelReady else { return false }
 
-        // Load the model now so long pauses can be re-decoded while the user talks.
-        services.activeProviderRouter.warmup()
-        if let session = DictationSeamRedecodeSession(redecoder: services.activeProviderRouter) {
-            seamRedecodes = session
-            captureAccumulator.setFrameSink { session.append($0) }
-        }
         services.styleRewritePipelineCoordinator.prewarmForUpcomingDictationIfNeeded()
         return true
     }
@@ -82,8 +75,6 @@ final class TranscriptionAUSession {
     func finish(styleIdentifier: String?) {
         selectVibe(styleIdentifier)
         let utteranceID = activeUtteranceID
-        // Kept until the next dictation, so a cancel still reaches a transcription waiting on its last decode.
-        let seamRedecodes = self.seamRedecodes
         let stream = captureAccumulator.snapshot()
         let stoppedCapture = StoppedCaptureProcessor.process(
             snapshot: stream.samples,
@@ -98,7 +89,7 @@ final class TranscriptionAUSession {
         captureAccumulator.reset()
 
         Task {
-            let outcome = await transcribe(stoppedCapture, utteranceID: utteranceID, seamRedecodes: seamRedecodes)
+            let outcome = await transcribe(stoppedCapture, utteranceID: utteranceID)
             guard utteranceID == activeUtteranceID else { return }
             self.outcome = outcome
         }
@@ -122,8 +113,6 @@ final class TranscriptionAUSession {
         activeUtteranceID = UUID()
         outcome = .pending
         services.activeProviderRouter.cancelTranscription()
-        seamRedecodes?.cancel()
-        seamRedecodes = nil
         captureAccumulator.reset()
     }
 
@@ -167,19 +156,13 @@ final class TranscriptionAUSession {
         return pipeline
     }
 
-    private func transcribe(
-        _ stoppedCapture: StoppedCapture,
-        utteranceID: UUID,
-        seamRedecodes: DictationSeamRedecodeSession?
-    ) async -> Outcome {
+    private func transcribe(_ stoppedCapture: StoppedCapture, utteranceID: UUID) async -> Outcome {
         let coordinator = services.styleRewritePipelineCoordinator
         guard !stoppedCapture.outputFrames.isEmpty else {
-            seamRedecodes?.cancel()
             await coordinator.releasePrewarmSession(reason: "empty-capture")
             return .noSpeech
         }
         guard services.activeProviderRouter.isModelReady else {
-            seamRedecodes?.cancel()
             await coordinator.releasePrewarmSession(reason: "dictation-model-unavailable")
             return .failed
         }
@@ -198,8 +181,7 @@ final class TranscriptionAUSession {
             dictationPipeline.run(
                 audioFrames: stoppedCapture.outputFrames,
                 useDictionaryHintPrompt: useDictionaryHintPrompt,
-                utteranceID: utteranceID,
-                seamRedecodes: seamRedecodes
+                utteranceID: utteranceID
             ) { result in
                 continuation.resume(returning: result)
             }

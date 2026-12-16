@@ -30,10 +30,6 @@ extension AudioRecorder {
         return stoppedCapture
     }
 
-    func setFrameSink(_ sink: (([Float]) -> Void)?) {
-        streamingState.setFrameSink(sink)
-    }
-
     func cancelCurrentUtterance() {
         guard isRecording else { return }
         isRecording = false

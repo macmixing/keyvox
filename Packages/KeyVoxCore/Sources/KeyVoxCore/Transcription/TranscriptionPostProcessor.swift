@@ -19,7 +19,6 @@ enum TranscriptionPostProcessingDebugLogging {
 
 public final class TranscriptionPostProcessor: @unchecked Sendable {
     private let linguisticAnalyzer: any LinguisticAnalyzing
-    private let joinedWordCasing: DictationJoinedWordCasing
     private let processingQueue = DispatchQueue(
         label: "com.cueit.keyvox.transcription-post-processing",
         qos: .userInitiated
@@ -61,7 +60,6 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         textTagger: @escaping @Sendable () -> any DictationTextTagging = { NoOpDictationTextTagger() }
     ) {
         self.linguisticAnalyzer = linguisticAnalyzer
-        joinedWordCasing = DictationJoinedWordCasing(linguisticAnalyzer: linguisticAnalyzer)
         DispatchQueue.global(qos: .userInitiated).async(group: textTaggerLoading) {
             self.loadedTextTagger = textTagger()
         }
@@ -148,68 +146,26 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
     }
 
     /// Tags the inline text once and applies the edits that map safely in both renderings, which
-    /// differ only in the separators at silence boundaries. The paragraphs rendering marks where the
-    /// engine's chunks were joined, and the tagger only joins sentences there.
+    /// differ only in the separators at silence boundaries.
     public func tagTextsAsync(
         inlineText: String,
         paragraphsText: String,
         dictionaryEntries: [DictionaryEntry],
-        localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine? = nil,
-        chunkJoinRedecodeTexts: [String?] = []
+        localeContext: DictationLocaleContext
     ) async -> (inlineText: String, paragraphsText: String) {
-        await onProcessingQueue(localeContext) {
-            self.tagSynchronously(
-                inlineText: inlineText,
-                paragraphsText: paragraphsText,
-                dictionaryEntries: dictionaryEntries,
-                localeContext: localeContext,
-                engine: engine,
-                chunkJoinRedecodeTexts: chunkJoinRedecodeTexts
-            )
-        }
-    }
-
-    /// The tagger inputs and edits the tagging step of `tagTextsAsync` would apply, so an offline
-    /// replay measures exactly what dictation does. Nil when no tagger is loaded or the text is empty.
-    public func textTagProposalAsync(
-        inlineText: String,
-        paragraphsText: String,
-        dictionaryEntries: [DictionaryEntry],
-        localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?,
-        chunkJoinRedecodeTexts: [String?] = []
-    ) async -> (inline: DictationTextTaggerInput, paragraphs: DictationTextTaggerInput, edits: [DictationTextTagEdit])? {
-        await onProcessingQueue(localeContext) {
-            guard let proposal = self.proposeSynchronously(
-                inlineText: inlineText,
-                paragraphsText: paragraphsText,
-                dictionaryEntries: dictionaryEntries,
-                localeContext: localeContext,
-                engine: engine,
-                chunkJoinRedecodeTexts: chunkJoinRedecodeTexts
-            ) else { return nil }
-            let paragraphs = self.paragraphsInput(
-                paragraphsText,
-                inline: proposal.inline,
-                dictionaryEntries: dictionaryEntries,
-                localeContext: localeContext,
-                engine: engine
-            )
-            return (proposal.inline, paragraphs, proposal.edits)
-        }
-    }
-
-    private func onProcessingQueue<T>(
-        _ localeContext: DictationLocaleContext,
-        _ work: @escaping () -> T
-    ) async -> T {
         let debugLoggingEnabled = currentDebugLoggingEnabled
         return await withCheckedContinuation { continuation in
             processingQueue.async {
                 let output = TextLinguistics.$processingLanguageCode.withValue(localeContext.asrLanguageCode) {
                     TextLinguistics.$provider.withValue(self.linguisticAnalyzer) {
-                        self.withDebugLogging(debugLoggingEnabled) { work() }
+                        self.withDebugLogging(debugLoggingEnabled) {
+                            self.tagSynchronously(
+                                inlineText: inlineText,
+                                paragraphsText: paragraphsText,
+                                dictionaryEntries: dictionaryEntries,
+                                localeContext: localeContext
+                            )
+                        }
                     }
                 }
                 continuation.resume(returning: output)
@@ -221,28 +177,26 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         inlineText: String,
         paragraphsText: String,
         dictionaryEntries: [DictionaryEntry],
-        localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?,
-        chunkJoinRedecodeTexts: [String?]
+        localeContext: DictationLocaleContext
     ) -> (inlineText: String, paragraphsText: String) {
-        guard let proposal = proposeSynchronously(
-            inlineText: inlineText,
-            paragraphsText: paragraphsText,
-            dictionaryEntries: dictionaryEntries,
-            localeContext: localeContext,
-            engine: engine,
-            chunkJoinRedecodeTexts: chunkJoinRedecodeTexts
-        ), !proposal.edits.isEmpty else { return (inlineText, paragraphsText) }
-        let paragraphs = paragraphsInput(
-            paragraphsText,
-            inline: proposal.inline,
-            dictionaryEntries: dictionaryEntries,
-            localeContext: localeContext,
-            engine: engine
-        )
+        guard !(textTagger is NoOpDictationTextTagger), !inlineText.isEmpty else {
+            return (inlineText, paragraphsText)
+        }
+        updateDictionaryEntriesSynchronously(dictionaryEntries)
+        let inline = taggerInput(inlineText, dictionaryEntries: dictionaryEntries, localeContext: localeContext)
+        let edits = textTagger.tag(inline)
+        #if DEBUG
+        if TranscriptionPostProcessingDebugLogging.isEnabled {
+            print("[KVXPost] textTagEdits proposed=\(edits.count) lockedRanges=\(inline.lockedRanges.count)")
+        }
+        #endif
+        guard !edits.isEmpty else { return (inlineText, paragraphsText) }
+        let paragraphs = paragraphsText == inlineText
+            ? inline
+            : taggerInput(paragraphsText, dictionaryEntries: dictionaryEntries, localeContext: localeContext)
         let output = DictationTextTagEditApplier.apply(
-            proposal.edits,
-            inline: proposal.inline,
+            edits,
+            inline: inline,
             paragraphs: paragraphs,
             includesApostrophe: textTagger.includesApostrophe
         )
@@ -252,72 +206,10 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         return output
     }
 
-    private func proposeSynchronously(
-        inlineText: String,
-        paragraphsText: String,
-        dictionaryEntries: [DictionaryEntry],
-        localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?,
-        chunkJoinRedecodeTexts: [String?]
-    ) -> (inline: DictationTextTaggerInput, edits: [DictationTextTagEdit])? {
-        guard !(textTagger is NoOpDictationTextTagger), !inlineText.isEmpty else { return nil }
-        updateDictionaryEntriesSynchronously(dictionaryEntries)
-        let joins = DictationChunkJoins.wordIndices(
-            inParagraphs: paragraphsText,
-            includesApostrophe: textTagger.includesApostrophe
-        )
-        let inline = taggerInput(
-            inlineText,
-            dictionaryEntries: dictionaryEntries,
-            localeContext: localeContext,
-            engine: engine,
-            chunkJoinWordIndices: joins,
-            chunkJoinRedecodes: DictationSeamRedecodeVerdict.verdicts(
-                paragraphsText: paragraphsText,
-                chunkJoinWordIndices: joins,
-                redecodeTexts: chunkJoinRedecodeTexts,
-                includesApostrophe: textTagger.includesApostrophe
-            )
-        )
-        let edits = joinedWordCasing.completing(
-            textTagger.tag(inline),
-            in: inline,
-            includesApostrophe: textTagger.includesApostrophe
-        )
-        #if DEBUG
-        if TranscriptionPostProcessingDebugLogging.isEnabled {
-            print("[KVXPost] textTagEdits proposed=\(edits.count) lockedRanges=\(inline.lockedRanges.count)")
-        }
-        #endif
-        return (inline, edits)
-    }
-
-    private func paragraphsInput(
-        _ paragraphsText: String,
-        inline: DictationTextTaggerInput,
-        dictionaryEntries: [DictionaryEntry],
-        localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?
-    ) -> DictationTextTaggerInput {
-        paragraphsText == inline.text
-            ? inline
-            : taggerInput(
-                paragraphsText,
-                dictionaryEntries: dictionaryEntries,
-                localeContext: localeContext,
-                engine: engine,
-                chunkJoinWordIndices: inline.chunkJoinWordIndices,
-                chunkJoinRedecodes: inline.chunkJoinRedecodes
-            )
-    }
-
     private func taggerInput(
         _ text: String,
         dictionaryEntries: [DictionaryEntry],
-        localeContext: DictationLocaleContext,
-        engine: DictationTranscriptionEngine?,
-        chunkJoinWordIndices: IndexSet,
-        chunkJoinRedecodes: [Int: Bool]
+        localeContext: DictationLocaleContext
     ) -> DictationTextTaggerInput {
         DictationTextTaggerInput(
             text: text,
@@ -326,10 +218,7 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 in: text,
                 dictionaryMatcher: dictionaryMatcher,
                 dictionaryEntries: dictionaryEntries
-            ),
-            engine: engine,
-            chunkJoinWordIndices: chunkJoinWordIndices,
-            chunkJoinRedecodes: chunkJoinRedecodes
+            )
         )
     }
 
@@ -406,9 +295,7 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
                 inlineText: text,
                 paragraphsText: text,
                 dictionaryEntries: dictionaryEntries,
-                localeContext: $0,
-                engine: nil,
-                chunkJoinRedecodeTexts: []
+                localeContext: $0
             ).inlineText
         } ?? text
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: taggedText)

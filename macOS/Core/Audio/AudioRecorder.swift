@@ -19,8 +19,6 @@ class AudioRecorder: NSObject, ObservableObject {
     var isStopFinalizationPending = false
 
     var audioData: [Float] = []
-    /// Receives each converted 16 kHz block as it is captured. Guarded by `audioDataQueue`.
-    var frameSink: (([Float]) -> Void)?
     let audioDataQueue = DispatchQueue(label: "AudioRecorder.audioDataQueue")
     let captureQueueSpecificKey = DispatchSpecificKey<UInt8>()
     let captureQueueSpecificValue: UInt8 = 1

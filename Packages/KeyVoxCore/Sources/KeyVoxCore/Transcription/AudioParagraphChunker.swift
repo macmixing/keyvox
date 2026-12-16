@@ -13,8 +13,6 @@ public struct AudioParagraphChunker {
         public let chunks: [Chunk]
         public let boundaryFrames: [Int]
         public let silenceBoundaryFrames: [Int]
-        /// The silent run each silence boundary sits in, in the same order.
-        public let silenceRuns: [Range<Int>]
         public let fallbackBoundaryFrames: [Int]
         public let chunkFrameLengths: [Int]
         public let silenceThreshold: Float
@@ -71,7 +69,6 @@ public struct AudioParagraphChunker {
                 chunks: [],
                 boundaryFrames: [],
                 silenceBoundaryFrames: [],
-                silenceRuns: [],
                 fallbackBoundaryFrames: [],
                 chunkFrameLengths: [],
                 silenceThreshold: config.minimumSilenceThreshold,
@@ -88,7 +85,6 @@ public struct AudioParagraphChunker {
         let silenceThreshold = max(config.minimumSilenceThreshold, ambientFloor * config.silenceThresholdMultiplier)
 
         var silenceBoundaryFrames: [Int] = []
-        var silenceRuns: [Range<Int>] = []
         var chunkStartFrame = 0
         var silentRunStartWindow: Int?
 
@@ -115,7 +111,6 @@ public struct AudioParagraphChunker {
             guard audioFrames.count - boundary >= config.minChunkFrames else { continue }
 
             silenceBoundaryFrames.append(boundary)
-            silenceRuns.append(runStartFrame..<runEndFrame)
             chunkStartFrame = boundary
         }
 
@@ -167,7 +162,6 @@ public struct AudioParagraphChunker {
             chunks: chunks,
             boundaryFrames: boundaryFrames,
             silenceBoundaryFrames: silenceBoundaryFrames,
-            silenceRuns: silenceRuns,
             fallbackBoundaryFrames: fallbackBoundaryFrames.sorted(),
             chunkFrameLengths: chunkFrameLengths,
             silenceThreshold: silenceThreshold,

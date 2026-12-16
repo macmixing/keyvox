@@ -3,15 +3,14 @@ import KeyVoxCore
 @testable import KeyVoxTextTagger
 
 final class DecisionTests: XCTestCase {
-    func testJoinsAndLowercasesOnlyAboveStrictCutoffsAndNeverAddsMarksOrCapitals() {
-        XCTAssertNil(BoundaryHead.edit([0.5, 0.25, 0.25], word: 2, cutoff: 0.5))
-        XCTAssertEqual(BoundaryHead.edit([0.4, 0.1, 0.5], word: 2, cutoff: 0.5),
-                       .replaceBoundary(wordIndex: 2, replacement: .space))
-        XCTAssertNil(CasingHead.edit([0.2, 0.5, 0.1, 0.2], word: 1, cutoff: 0.5))
-        XCTAssertEqual(CasingHead.edit([0.1, 0.6, 0.2, 0.1], word: 1, cutoff: 0.5),
-                       .setCasing(wordIndex: 1, casing: .lowercase))
-        XCTAssertNil(CasingHead.edit([0.0, 0.0, 1.0, 0.0], word: 1, cutoff: 0.0))
-        XCTAssertNil(CasingHead.edit([0.0, 1.0, 0.0, 0.0], word: 1, cutoff: 1.0))
+    func testStrictThresholdsAndOriginalWinsTies() {
+        let limits = TextTaggerConfiguration.Thresholds(boundaryRemove: 0.5, boundaryComma: 0.4, casing: 0.5)
+        XCTAssertNil(BoundaryHead.edit([0.2, 0.5, 0.3], word: 2, thresholds: limits))
+        XCTAssertEqual(BoundaryHead.edit([0.2, 0.3, 0.5], word: 2, thresholds: limits),
+                       .replaceBoundary(wordIndex: 2, replacement: .comma))
+        XCTAssertNil([Float(0.5), 0.5].uniqueWinner(above: 0.4))
+        XCTAssertNil([Float(0.2), 0.4, 0.4].uniqueWinner(above: 0.3))
+        XCTAssertNil(CasingHead.edit([0.2, 0.5, 0.1, 0.2], word: 1, threshold: 0.5))
     }
 
     func testWindowPoolingMaximizesSmallerMarginIncludingTail() {

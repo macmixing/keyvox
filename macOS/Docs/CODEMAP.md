@@ -497,8 +497,6 @@ KeyVox/
   - Persists the most recent successful final transcription for the Settings Home tab card.
   - Marks `hasCompletedFirstDictation` on successful normal dictation and triggers popup eligibility when the first successful dictation happens outside the first-dictation window.
   - Stops and discards an in-progress ordinary recording when a consumed formatting chord takes ownership, then runs the latest-insertion change after recorder shutdown.
-- `Core/Transcription/TranscriptionManager+SeamRedecode.swift`
-  - Starts, hands over and cancels the recording's seam re-decode session, fed through `AudioRecorder.frameSink`.
 - `Core/Transcription/TranscriptionManager+OverlayAndDebug.swift`
   - Keeps overlay hands-free visual updates, playback sound effects, and debug-only transformation-speed logging out of recording-session flow.
 - `Core/DictationTriggerController.swift`
@@ -565,7 +563,6 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPipeline.swift`
   - Boundary helper for transcribe -> post-process -> paste orchestration with injected dependencies for smoke/integration tests.
   - Carries the provider-reported language into text-processing context and the final result so downstream consumers do not infer language from text.
-  - Waits for the host's seam re-decode session, when given one, before transcription.
   - Tags the inline and paragraph texts once per utterance with the host's locale context and the provider-reported language, then processes the output and every deterministic variant from the tagged texts without tagging again.
   - Treats the host-provided dictionary-hint flag as an audio/silence eligibility signal and enables prompting only when the supplied user dictionary is nonempty.
   - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, and all variants are in the result before completion.
@@ -670,7 +667,7 @@ KeyVox/
 - `Core/Audio/AudioRecorder+Session.swift`
   - Selected-device resolution plus capture-engine lifecycle setup and teardown.
 - `Core/Audio/AudioRecorder+Streaming.swift`
-  - Deterministic all-channel summing with clipping protection, mono conversion/downsampling, frame buffering, the optional frame sink, and quiet/dead/active waveform state updates scaled by live speech probability.
+  - Deterministic all-channel summing with clipping protection, mono conversion/downsampling, frame buffering, and quiet/dead/active waveform state updates scaled by live speech probability.
 - `Core/Audio/AudioRecorder+PostProcessing.swift`
   - Stop-time gap removal, normalization, capture classification, and final output frame selection.
 - `Core/Audio/AudioRecorder+Thresholds.swift`

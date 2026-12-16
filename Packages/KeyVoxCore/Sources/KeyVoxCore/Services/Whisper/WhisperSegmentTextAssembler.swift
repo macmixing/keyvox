@@ -3,16 +3,15 @@ import KeyVoxPronunciation
 import KeyVoxLinguistics
 
 struct WhisperSegmentTextAssembler: Sendable {
-    private let continuationCapital: ContinuationCapital
+    private let pronunciationLookup: PronunciationLookup
+    private let linguisticAnalyzer: any LinguisticAnalyzing
 
     init(
         pronunciationLookup: PronunciationLookup,
         linguisticAnalyzer: any LinguisticAnalyzing = TextLinguistics.provider
     ) {
-        continuationCapital = ContinuationCapital(
-            pronunciationLookup: pronunciationLookup,
-            linguisticAnalyzer: linguisticAnalyzer
-        )
+        self.pronunciationLookup = pronunciationLookup
+        self.linguisticAnalyzer = linguisticAnalyzer
     }
 
     func assemble(
@@ -58,13 +57,28 @@ struct WhisperSegmentTextAssembler: Sendable {
     ) -> String {
         let combinedText = "\(precedingText) \(segmentText)"
         let segmentStart = combinedText.index(combinedText.endIndex, offsetBy: -segmentText.count)
-        guard let wordRange = continuationCapital.lowercasableWord(
-            in: combinedText,
-            startingAt: NSRange(segmentStart..<combinedText.endIndex, in: combinedText),
-            languageCode: languageCode
-        ), let candidateRange = Range(wordRange, in: combinedText) else { return segmentText }
+        let analysis = linguisticAnalyzer.analyze(
+            combinedText,
+            range: NSRange(segmentStart..<combinedText.endIndex, in: combinedText),
+            languageCode: languageCode,
+            features: [.names],
+            grouping: .words
+        )
+        guard let candidate = analysis.tokens.first,
+              candidate.identity == .ordinaryWord,
+              let candidateRange = Range(candidate.range, in: combinedText) else { return segmentText }
 
         let token = String(combinedText[candidateRange])
+        guard token.count > 1,
+              token.first?.isUppercase == true,
+              token.dropFirst().allSatisfy({ !$0.isLetter || $0.isLowercase }) else {
+            return segmentText
+        }
+
+        let normalizedToken = DictionaryTextNormalization.normalizedToken(token)
+        guard pronunciationLookup.pronunciation(for: normalizedToken) != nil else {
+            return segmentText
+        }
 
         let lowerOffset = combinedText.distance(from: segmentStart, to: candidateRange.lowerBound)
         let upperOffset = combinedText.distance(from: segmentStart, to: candidateRange.upperBound)

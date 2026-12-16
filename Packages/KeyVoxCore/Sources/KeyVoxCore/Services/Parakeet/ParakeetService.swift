@@ -114,7 +114,6 @@ public final class ParakeetService: StatePublishing, DictationProvider {
         inlineText: String? = nil,
         likelyNoSpeech: Bool,
         detectedLanguageCode: String?,
-        chunkJoinFrames: [Int] = [],
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
         guard isCurrentRequest(requestID) else { return }
@@ -126,9 +125,7 @@ public final class ParakeetService: StatePublishing, DictationProvider {
             text: finalText,
             languageCode: detectedLanguageCode,
             paragraphsText: paragraphsText,
-            inlineText: inlineText,
-            engine: .parakeet,
-            chunkJoinFrames: chunkJoinFrames
+            inlineText: inlineText
         ))
     }
 

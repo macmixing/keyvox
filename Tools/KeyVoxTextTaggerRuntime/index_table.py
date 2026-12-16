@@ -27,5 +27,5 @@ def prepare(directory):
     edges = vocabulary()
     apostrophes = directory / "apostrophes-en.txt"
     apostrophes.write_text("\n".join(edges), encoding="utf-8")
-    return set(edges), dict(schema=6, apostrophes_sha256={"en": digest(apostrophes)},
+    return set(edges), dict(schema=4, apostrophes_sha256={"en": digest(apostrophes)},
                             tokenizer_sha256=digest(tokenizer))

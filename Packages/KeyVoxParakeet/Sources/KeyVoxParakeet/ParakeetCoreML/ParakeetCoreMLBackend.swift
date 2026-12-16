@@ -88,7 +88,7 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
             mergedTokens = Self.mergedTokens(
                 mergedTokens,
                 appending: decodedChunk.emittedTokens,
-                tailOverlap: window.tailOverlap
+                usesTailContext: window.usesTailContext
             )
 
             if let chunkNoSpeechProbability = decodedChunk.noSpeechProbability {
@@ -110,16 +110,7 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
                     endTime: milliseconds(forFrameCount: audioFrames.count),
                     text: mergedText,
                     confidence: averageConfidence,
-                    noSpeechProbability: noSpeechProbability,
-                    tokens: mergedTokens.compactMap { token in
-                        guard case let .text(piece)? = vocabulary.kind(for: token.tokenID) else { return nil }
-                        return ParakeetToken(
-                            text: vocabulary.decodedPiece(piece),
-                            probability: token.confidence,
-                            startTime: milliseconds(forFrameIndex: token.startFrame),
-                            endTime: milliseconds(forFrameIndex: token.endFrame)
-                        )
-                    }
+                    noSpeechProbability: noSpeechProbability
                 )
             ]
 

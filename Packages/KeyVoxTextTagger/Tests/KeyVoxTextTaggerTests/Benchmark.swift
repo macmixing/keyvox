@@ -64,6 +64,11 @@ enum TaggerBenchmark {
     static func run(directory: URL) throws -> String {
         let reference = try Data(contentsOf: directory.appendingPathComponent("reference.json"))
         let sample = try JSONDecoder().decode(Sample.self, from: reference)
+        let locale = DictationLocaleContext(asrLanguageCode: "en")
+        let short = DictationTextTaggerInput(text: sample.text, localeContext: locale)
+        let long = DictationTextTaggerInput(text: sample.stress, localeContext: locale)
+        let extended = DictationTextTaggerInput(
+            text: Array(repeating: sample.text, count: 120).joined(separator: " "), localeContext: locale)
         let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])
         let mapped = try files.filter { ["kvdt", "bin", "txt"].contains($0.pathExtension) && $0.lastPathComponent != "gemm.bin" }
             .reduce(0) { try $0 + $1.resourceValues(forKeys: [.fileSizeKey]).fileSize! }
@@ -71,13 +76,6 @@ enum TaggerBenchmark {
         guard let model = DictationTextTagger.load(directory: directory) as? DictationTextTagger else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        // Every sentence break counts as a chunk join, the most work a dictation can ask for.
-        func input(_ text: String) -> DictationTextTaggerInput {
-            .joiningEveryBreak(text, localeContext: DictationLocaleContext(asrLanguageCode: "en"),
-                               engine: .whisper, includesApostrophe: model.includesApostrophe)
-        }
-        let short = input(sample.text), long = input(sample.stress)
-        let extended = input(Array(repeating: sample.text, count: 120).joined(separator: " "))
         for _ in 0..<5 { _ = autoreleasepool { model.tag(short) } }
         for _ in 0..<3 { _ = autoreleasepool { model.tag(long) } }
         _ = autoreleasepool { model.tag(extended) }
