@@ -444,6 +444,7 @@ The supported runtime flags are:
 - `KEYVOX_PROMOTION_SHOW_USED`
 - `KEYVOX_PROMOTION_RESET_USED`
 - `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL`
+- `KEYVOX_FORCE_SCRATCH_CLIPS_ONBOARDING`
 
 ### Force Onboarding Runtime Flag
 
@@ -477,6 +478,8 @@ Behavior:
 The promotion flags are debug presentation tools: `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST` selects the bundled local manifest, while `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID` selects a non-empty campaign identifier. `KEYVOX_PROMOTION_SHOW_USED` shows campaigns whose button was used without forgetting that they were, and `KEYVOX_PROMOTION_RESET_USED` forgets that the campaigns it names, separated by commas, or `all` of them, were used. Production builds ignore all four values.
 
 `KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL` accepts the same truthy values in debug builds and makes `CloudSyncCoordinator` bootstrap the dictionary as a fresh install by seeding the initial `KeyVox` entry into the local entries. Production builds ignore it.
+
+`KEYVOX_FORCE_SCRATCH_CLIPS_ONBOARDING` accepts the same truthy values in debug builds and makes the launch walk through Scratch and Clips as someone new to them (`ScratchClipsOnboardingPreview`). For that launch `ScratchStore` and `ClipStore` use an empty database in the app's temporary folder that iCloud does not sync, `ScratchClipsGuidanceStore` reads and writes a defaults suite cleared at launch, and Clips is removed from the keyboard toolbar layout through `AppSettingsStore`, a real layout change that is saved and synced. The App Group database and the guidance keys are not opened. `ClipsKeyboardHandoff` writes the walk-through's clips to the keyboard's file as usual, so the keyboard shows them until a launch without the flag writes the person's own again. The order the keyboard had left for the person's own clips is set aside when the walk-through begins and given back on the next launch without the flag, which also drops any order left for a walk-through's clips. Production builds ignore the flag.
 
 ### TTS Free-Speak Bypass Runtime Flag
 

@@ -116,6 +116,9 @@ nonisolated enum UserDefaultsKeys {
         static let hasSavedScratchPageAsClip = "KeyVox.App.HasSavedScratchPageAsClip"
         /// Whether the clip saved card has shown on this device (`ScratchClipsGuidanceStore`).
         static let hasShownClipSavedCard = "KeyVox.App.HasShownClipSavedCard"
+        /// The order the keyboard had left for the person's own clips when a debug walk-through of
+        /// Scratch and Clips began, kept until a launch without one (`ScratchClipsOnboardingPreview`).
+        static let scratchClipsOnboardingPreviewHeldClipOrder = "KeyVox.App.ScratchClipsOnboardingPreviewHeldClipOrder"
         /// When KeyVox first opened on this device (`AppFirstLaunchStore`). The stored name
         /// comes from the review request, which recorded it first, so the dates it saved carry on.
         static let firstLaunchAt = "KeyVox.App.Review.FirstLaunchAt"
