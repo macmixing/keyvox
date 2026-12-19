@@ -215,7 +215,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 - `KeyVox iOS/App/AppReview/`: review-request policy, its persisted state, and the coordinator that schedules it.
 - `KeyVox iOS/App/KeyVoxSpeak/`, `KeyVoxVibes/`, `Purchases/`: intro controllers, purchase and trial owners (`TTSPurchaseController`, `KeyVoxVibesPurchaseController`, `KeyVoxVibesTrialPolicy`), and the shared StoreKit layer (`StoreUnlockStore`); `SpeakClipboardReader` reads the clipboard for Speak.
 - `KeyVox iOS/App/Promotions/`: maps `KeyVoxPromotions` campaigns to app screens and facts.
-- `KeyVox iOS/App/Presentation/`: pure presentation rules shared across screens (Speak and Speak Anywhere flow rules, inline warnings, download sizes) and device facts (`AppDevice`, `AppHingePresence`, `AppActionButtonPresence`, `AppForegroundWindow`).
+- `KeyVox iOS/App/Presentation/`: pure presentation rules shared across screens (Speak and Speak Anywhere flow rules, inline warnings, download sizes) and device facts (`AppDevice`, `AppHingePresence`, `AppActionButtonPresence`, `AppHomeIndicatorPresence`, `AppForegroundWindow`).
 - `KeyVox iOS/App/Stats/` and `Feedback/`: `WeeklyWordStatsStore`, app haptics, and copy feedback.
 
 ### Onboarding and Root Routing
