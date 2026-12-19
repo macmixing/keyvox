@@ -1,8 +1,19 @@
 import SwiftUI
 import UIKit
 
-/// A plain-text editor that sets every character in the shared page look.
+/// A plain-text editor that sets every character in the shared page look. While it is empty it can
+/// show a placeholder where writing begins, a faint line in the page look that is never part of
+/// the text.
 struct PageTextEditor: UIViewRepresentable {
+    /// How much of the text color an empty editor's placeholder keeps.
+    private static let placeholderOpacity: Double = 0.45
+
+    struct Placeholder: Equatable {
+        let text: String
+        /// What VoiceOver reads for the empty editor.
+        let spokenText: String
+    }
+
     struct Look: Equatable {
         let textSize: PageTextSize
         let theme: PageTheme
@@ -25,6 +36,8 @@ struct PageTextEditor: UIViewRepresentable {
     let accessibilityLabel: String
     let bottomInset: CGFloat
     let focusesOnOpen: Bool
+    /// The line an empty editor shows; nil for none.
+    var placeholder: Placeholder? = nil
 
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text)
@@ -59,6 +72,9 @@ struct PageTextEditor: UIViewRepresentable {
             bottom: bottomInset,
             right: 0
         )
+        var placeholderAttributes = look.attributes
+        placeholderAttributes[.foregroundColor] = UIColor(look.theme.textColor.opacity(Self.placeholderOpacity))
+        editor.setPlaceholder(placeholder, attributes: placeholderAttributes)
         guard editor.markedTextRange == nil else { return }
         if context.coordinator.look != look || editor.text != text {
             let selection = editor.selectedRange
@@ -69,17 +85,76 @@ struct PageTextEditor: UIViewRepresentable {
             editor.selectedRange = NSRange(location: location, length: min(selection.length, length - location))
             editor.typingAttributes = attributes
             context.coordinator.look = look
+            editor.updatePlaceholderVisibility(animated: false)
         }
     }
 
     final class TextView: UITextView {
+        private static let placeholderFadeDuration: TimeInterval = 0.2
+
         var focusesOnOpen = false
+        private let placeholderLabel = UILabel()
+        private var placeholder: Placeholder?
+
+        override init(frame: CGRect, textContainer: NSTextContainer?) {
+            super.init(frame: frame, textContainer: textContainer)
+            placeholderLabel.numberOfLines = 0
+            placeholderLabel.isAccessibilityElement = false
+            placeholderLabel.alpha = 0
+            addSubview(placeholderLabel)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        /// An empty editor reads its placeholder to VoiceOver as its value.
+        override var accessibilityValue: String? {
+            get {
+                guard text.isEmpty, let placeholder else { return super.accessibilityValue }
+                return placeholder.spokenText
+            }
+            set { super.accessibilityValue = newValue }
+        }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil, focusesOnOpen else { return }
             focusesOnOpen = false
             becomeFirstResponder()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let width = max(bounds.width - textContainerInset.left - textContainerInset.right, 0)
+            let height = placeholderLabel.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+            placeholderLabel.frame = CGRect(x: textContainerInset.left, y: textContainerInset.top, width: width, height: height)
+        }
+
+        func setPlaceholder(_ placeholder: Placeholder?, attributes: [NSAttributedString.Key: Any]) {
+            let line = placeholder.map { NSAttributedString(string: $0.text, attributes: attributes) }
+            let changed = self.placeholder != placeholder || placeholderLabel.attributedText != line
+            self.placeholder = placeholder
+            guard changed else { return }
+            if let line {
+                placeholderLabel.attributedText = line
+            }
+            setNeedsLayout()
+            updatePlaceholderVisibility(animated: true)
+        }
+
+        /// The placeholder shows while the editor has one and no text, and fades as that changes.
+        func updatePlaceholderVisibility(animated: Bool) {
+            let alpha: CGFloat = placeholder != nil && text.isEmpty ? 1 : 0
+            guard placeholderLabel.alpha != alpha else { return }
+            guard animated, window != nil else {
+                placeholderLabel.alpha = alpha
+                return
+            }
+            UIView.animate(withDuration: Self.placeholderFadeDuration, delay: 0, options: .beginFromCurrentState) {
+                self.placeholderLabel.alpha = alpha
+            }
         }
     }
 
@@ -93,6 +168,7 @@ struct PageTextEditor: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             text.wrappedValue = textView.text
+            (textView as? TextView)?.updatePlaceholderVisibility(animated: true)
         }
 
         func textPasteConfigurationSupporting(

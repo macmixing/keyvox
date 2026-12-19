@@ -119,6 +119,11 @@ final class ClipStore: ObservableObject {
         records[clipID] != nil
     }
 
+    /// Whether the clip is stored with nothing of it left unsaved, so it is kept.
+    func hasSaved(_ clipID: UUID) -> Bool {
+        contains(clipID) && !saveFailed
+    }
+
     /// A new, unsaved clip with no text, in the next shape and color.
     func draft() -> Clip {
         let look = ClipLookAssigner.nextLook(forExistingClips: clips)

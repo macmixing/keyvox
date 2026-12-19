@@ -2,7 +2,8 @@ import KeyVoxClips
 import KeyVoxKeyboardThemes
 import SwiftUI
 
-/// The Clips drawer, opened from Scratch's toolbar: New Clip pinned at the top, then every clip
+/// The Clips drawer, opened from Scratch's toolbar: New Clip pinned at the top, under it Add Clips
+/// to Your Keyboard while Clips is off the keyboard toolbar, then every clip
 /// and Scratch under it (`ClipsDrawerGrid`), drawn and laid out as the keyboard's Clips drawer
 /// draws them: the starred ones and Scratch first in the user's order, a divider, and the rest. A clip that is starred or
 /// unstarred fades out of its group and into the other while the clips around it close and open
@@ -26,6 +27,8 @@ struct ClipsDrawer: View {
     let keyboardTheme: KeyboardThemeID
     let toolbarLayout: KeyboardToolbarLayout
     let onNewClip: () -> Void
+    /// Opens the Toolbar screen to put Clips on the keyboard toolbar.
+    let onAddToKeyboard: () -> Void
     let onOpen: (Clip) -> Void
     /// Closes the drawer, back to Scratch.
     let onOpenScratch: () -> Void
@@ -53,6 +56,12 @@ struct ClipsDrawer: View {
             )
             .opacity(isReordering ? Self.reorderingOpacity : 1)
             .padding(.horizontal, Self.padding)
+
+            if toolbarLayout.contains(.clips) == false {
+                AddClipsToKeyboardButton(action: onAddToKeyboard)
+                    .opacity(isReordering ? Self.reorderingOpacity : 1)
+                    .padding(.horizontal, Self.padding)
+            }
 
             grid
         }

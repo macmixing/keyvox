@@ -1855,6 +1855,9 @@
     "Add Clips to Your Keyboard" : {
       "comment" : "Button in the Scratch and Clips introduction and in the KeyVox Clips drawer, shown while the Clips button is not on the keyboard toolbar. It opens the Toolbar screen to put the Clips button there. Clips is a KeyVox brand name and stays in English."
     },
+    "Add Clips to your keyboard toolbar to insert this clip in other apps." : {
+      "comment" : "Message on the Clip saved card on the KeyVox Scratch page while the Clips button is not on the keyboard toolbar. The first Clips is the name of the keyboard toolbar button; clip is one saved piece of text. Clip and Clips are KeyVox brand names and stay in English."
+    },
     "AI Model Setup" : {
       "comment" : "Title of the onboarding setup step that downloads the dictation model.",
       "localizations" : {
@@ -3925,6 +3928,9 @@
           }
         }
       }
+    },
+    "Clip saved" : {
+      "comment" : "Title of the small card shown on the KeyVox Scratch page after the person's first clip was saved. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
     },
     "Clip Text" : {
       "comment" : "VoiceOver name of the text editor in the KeyVox Clips clip editor. Clip and Clips are KeyVox brand names, like Scratch, and stay in English.",
@@ -15106,6 +15112,9 @@
         }
       }
     },
+    "Saving moves this page into a clip and leaves Scratch blank." : {
+      "comment" : "Line on the KeyVox Scratch page under the new clip's shape and color pickers, shown until the person has saved the page as a clip once. Scratch is a brand name and stays in English; a clip is one saved piece of text in KeyVox Clips."
+    },
     "Scratch" : {
       "comment" : "Accessibility label for the Home toolbar button that opens KeyVox Scratch. Scratch is a brand name and stays in English.",
       "localizations" : {
@@ -17709,6 +17718,9 @@
           }
         }
       }
+    },
+    "Tap Clips on your keyboard, then tap this clip to insert it." : {
+      "comment" : "Message on the Clip saved card on the KeyVox Scratch page while the Clips button is already on the keyboard toolbar. Clips is the name of the keyboard toolbar button; clip is one saved piece of text. Clip and Clips are KeyVox brand names and stay in English."
     },
     "Tap Speak from the main screen." : {
       "comment" : "Row description on the KeyVox Speak page listing the ways to start Speak. Speak is the name of the button and a brand name; it stays in English.",
@@ -20900,6 +20912,9 @@
     },
     "Write it once. Insert it from your keyboard." : {
       "comment" : "Tagline under the title of the Scratch and Clips introduction."
+    },
+    "Write or dictate here, then tap %@ to save the page as a clip." : {
+      "comment" : "Faint placeholder on the empty KeyVox Scratch page, shown until the person has a clip. The placeholder is the Add button: the plus symbol on screen, and the button's name for VoiceOver. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
     },
     "You can download up to %lld total voices in Settings." : {
       "comment" : "Note on the KeyVox Speak setup page. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab.",

@@ -6,23 +6,27 @@ import SwiftUI
 /// there is something to keep: an edit to a clip, or text in a new one. A blank new clip shows no
 /// Close, since its Delete already closes the editor. Typing is saved once it
 /// pauses and a shape or color as it is picked, and what is left unsaved is saved when the editor
-/// goes away; a blank new clip is not kept. The editor opens with the keyboard
+/// goes away; a blank new clip is not kept, and a new clip that is kept is reported as the editor
+/// goes away. The editor opens with the keyboard
 /// up. The editor owns its Delete confirmation. It wears the page's
 /// own look: its page and text colors, typeface, text size, and line spacing.
 struct ClipEditorView: View {
     private let isNew: Bool
     private let originalClip: Clip
     private let onClose: () -> Void
+    /// Called as the editor goes away with the new clip it made, when that clip is stored.
+    private let onKeepNewClip: (Clip) -> Void
 
     @EnvironmentObject private var store: ClipStore
     @EnvironmentObject private var lookStore: PageLookStore
     @State private var clip: Clip
     @State private var pendingDelete: ClipDeleteConfirmation?
 
-    init(item: ClipEditorItem, onClose: @escaping () -> Void) {
+    init(item: ClipEditorItem, onClose: @escaping () -> Void, onKeepNewClip: @escaping (Clip) -> Void = { _ in }) {
         isNew = item.isNew
         originalClip = item.clip
         self.onClose = onClose
+        self.onKeepNewClip = onKeepNewClip
         _clip = State(initialValue: item.clip)
     }
 
@@ -107,6 +111,9 @@ struct ClipEditorView: View {
                 store.delete(clip.id)
             } else {
                 store.savePendingEdits()
+                if isNew, store.hasSaved(clip.id) {
+                    onKeepNewClip(clip)
+                }
             }
         }
     }
