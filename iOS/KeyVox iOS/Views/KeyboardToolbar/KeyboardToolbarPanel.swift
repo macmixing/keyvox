@@ -45,13 +45,19 @@ struct KeyboardToolbarPanel: View {
     private var content: some View {
         if let held = editor.buttonHeldBelowTray {
             guidance(held.isRequired ? KeyboardToolbarCopy.staysOnToolbar(held.name) : KeyboardToolbarCopy.releaseToRemove)
+        } else if let replacement = editor.replacement, editor.isReplacementGuided {
+            guidance(KeyboardToolbarCopy.guidedReplacePrompt(replacement.name))
+            AppActionButton(
+                title: KeyboardToolbarCopy.cancelTitle,
+                style: .secondary,
+                fillsWidth: true,
+                height: 42,
+                fontSize: 15,
+                action: editor.cancelReplacing
+            )
         } else if let replacement = editor.replacement {
             HStack(alignment: .top, spacing: 8) {
-                guidance(
-                    editor.isReplacementGuided
-                        ? KeyboardToolbarCopy.guidedReplacePrompt(replacement.name)
-                        : KeyboardToolbarCopy.replacePrompt(replacement.name)
-                )
+                guidance(KeyboardToolbarCopy.replacePrompt(replacement.name))
                 Button(KeyboardToolbarCopy.cancelTitle) {
                     editor.cancelReplacing()
                 }
