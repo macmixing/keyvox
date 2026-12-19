@@ -107,6 +107,7 @@ iOS/
 │   │   ├── Promotions/
 │   │   ├── Purchases/
 │   │   ├── Routing/
+│   │   ├── ScratchClips/
 │   │   ├── Shortcuts/
 │   │   └── Stats/
 │   ├── Core/                      runtime services
@@ -146,6 +147,7 @@ iOS/
 │       │   └── Tour/
 │       ├── Page/
 │       ├── Scratch/
+│       ├── ScratchClipsIntro/
 │       ├── SettingsTabView/
 │       ├── SpeakAnywhereSetup/
 │       ├── SpeakReader/
@@ -238,7 +240,8 @@ Each area lists where its code lives and which types own it. File-level behavior
 - `KeyVox iOS/App/PageStorage/`: `AppDatabase` (the app's one handle on the database), `ScratchStore`, `ClipStore`, `TypingPauseSave`, which saves their typing once it pauses, and `ClipsKeyboardHandoff`, which writes the starred-clips snapshot for the keyboard.
 - The app and keyboard share `KeyVox iOS/App/Clips/` for clip colors (`ClipColor.systemColor`), measurements (`ClipRowLook`), artwork selection (`ClipShape.assetName(filled:)`), and drawing (`ClipAssetImage`). They share `App/Page/` for the page typeface (`PageFont`).
 - `KeyVox iOS/Views/Page/`: the shared full-screen page layer (presets, layout, editor, toolbar, look panel, drawer, and panel presentation).
-- `KeyVox iOS/Views/Scratch/` and `Views/Clips/`: the Scratch page, the Clips drawer, which shows its clips with the keyboard's Clips drawer view (`ClipsDrawerGrid`), and the clip editor.
+- `KeyVox iOS/Views/Scratch/` and `Views/Clips/`: the Scratch page, the Clips drawer, which shows its clips with the keyboard's Clips drawer view (`ClipsDrawerGrid`), the clip editor, the Clip saved card, and the Add Clips to Your Keyboard button.
+- `KeyVox iOS/App/ScratchClips/`: `ScratchClipsIntroController`, which decides when the Scratch and Clips introduction shows, and `ScratchClipsGuidanceStore`, the three things remembered about that guidance. `KeyVox iOS/Views/ScratchClipsIntro/`: the introduction sheet, its page, and its wording.
 
 ### Model Installation and Recovery
 
