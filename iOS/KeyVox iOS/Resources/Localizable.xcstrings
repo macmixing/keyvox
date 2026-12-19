@@ -13106,8 +13106,8 @@
     "Open Scratch" : {
       "comment" : "Main button of the Scratch and Clips introduction, which opens the KeyVox Scratch page. Scratch is a brand name and stays in English."
     },
-    "Open Scratch at the top of Home to write or dictate anything." : {
-      "comment" : "Row under the Scratch heading in the Scratch and Clips introduction. Home is the app's Home tab. Scratch is a brand name and stays in English."
+    "Open Scratch to write or dictate anything." : {
+      "comment" : "Row under the Scratch heading in the Scratch and Clips introduction. Scratch is a brand name and stays in English."
     },
     "Open Settings" : {
       "comment" : "Button in the Speak Anywhere shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.\nButton on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding microphone step that opens the app's page in Settings after permission was denied. Use Apple's official name for Settings in this language.",
@@ -13214,8 +13214,8 @@
         }
       }
     },
-    "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold the Clips button to insert the first one, even if it’s Scratch. Make or star clips in Scratch at the top of Home." : {
-      "comment" : "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Home is the app's Home tab. Scratch, Clip, and Clips are KeyVox brand names and stay in English."
+    "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold the Clips button to insert the first one, even if it’s Scratch. Make or star clips in Scratch." : {
+      "comment" : "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Scratch, Clip, and Clips are KeyVox brand names and stay in English."
     },
     "Or start by pressing the Action Button and talking. Pull up the KeyVox keyboard and tap the dictation button. Turn your speech into text." : {
       "comment" : "VoiceOver label for the dictation shortcut setup video demonstrating starting dictation with the Action Button and finishing it on the keyboard. KeyVox is a brand name and stays in English; use Apple's official name for the Action Button in this language.",

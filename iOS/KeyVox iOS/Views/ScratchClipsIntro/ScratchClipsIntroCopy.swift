@@ -13,7 +13,7 @@ enum ScratchClipsIntroCopy {
     }
 
     static var scratchRow: String {
-        String(localized: "Open Scratch at the top of Home to write or dictate anything.", comment: "Row under the Scratch heading in the Scratch and Clips introduction. Home is the app's Home tab. Scratch is a brand name and stays in English.")
+        String(localized: "Open Scratch to write or dictate anything.", comment: "Row under the Scratch heading in the Scratch and Clips introduction. Scratch is a brand name and stays in English.")
     }
 
     /// The Clips row, naming Scratch's Add button as `add`: its symbol on screen, its name to
