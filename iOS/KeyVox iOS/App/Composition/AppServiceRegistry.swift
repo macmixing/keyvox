@@ -30,6 +30,8 @@ final class AppServiceRegistry {
     let speakClipboardReader: SpeakClipboardReader
     let keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     let keyVoxVibesIntroController: KeyVoxVibesIntroController
+    let scratchClipsGuidanceStore: ScratchClipsGuidanceStore
+    let scratchClipsIntroController: ScratchClipsIntroController
     let ttsPreviewPlayer: TTSPreviewPlayer
     let whisperService: WhisperService
     let parakeetService: ParakeetService
@@ -530,6 +532,12 @@ final class AppServiceRegistry {
         self.speakClipboardReader = speakClipboardReader
         self.keyVoxVibesPurchaseController = keyVoxVibesPurchaseController
         self.keyVoxVibesIntroController = keyVoxVibesIntroController
+        let scratchClipsGuidanceStore = ScratchClipsGuidanceStore(defaults: settingsDefaults)
+        self.scratchClipsGuidanceStore = scratchClipsGuidanceStore
+        self.scratchClipsIntroController = ScratchClipsIntroController(
+            guidanceStore: scratchClipsGuidanceStore,
+            appTabRouter: appTabRouter
+        )
         self.ttsPreviewPlayer = ttsPreviewPlayer
         self.whisperService = whisperService
         self.parakeetService = parakeetService

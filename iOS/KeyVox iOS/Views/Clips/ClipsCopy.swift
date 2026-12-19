@@ -22,6 +22,14 @@ enum ClipsCopy {
         String(localized: "Add to Clips", comment: "VoiceOver label for the button on the KeyVox Scratch page that saves the page's text as a new clip in KeyVox Clips. Clip and Clips are KeyVox brand names, like Scratch, and stay in English.")
     }
 
+    /// How guidance names Scratch's Add button on screen, by the symbol the button shows. VoiceOver
+    /// hears the button's name (`addClip`) in its place.
+    static let addSymbol = "+"
+
+    static var addClipsToKeyboard: String {
+        String(localized: "Add Clips to Your Keyboard", comment: "Button in the Scratch and Clips introduction and in the KeyVox Clips drawer, shown while the Clips button is not on the keyboard toolbar. It opens the Toolbar screen to put the Clips button there. Clips is a KeyVox brand name and stays in English.")
+    }
+
     static var star: String {
         String(localized: "Star", comment: "VoiceOver label for the button in the KeyVox Clips drawer that stars a clip, which puts it with the starred clips at the top.")
     }

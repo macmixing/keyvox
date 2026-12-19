@@ -1852,6 +1852,9 @@
       "comment" : "Dictionary sort option that orders entries alphabetically.",
       "shouldTranslate" : false
     },
+    "Add Clips to Your Keyboard" : {
+      "comment" : "Button in the Scratch and Clips introduction and in the KeyVox Clips drawer, shown while the Clips button is not on the keyboard toolbar. It opens the Toolbar screen to put the Clips button there. Clips is a KeyVox brand name and stays in English."
+    },
     "AI Model Setup" : {
       "comment" : "Title of the onboarding setup step that downloads the dictation model.",
       "localizations" : {
@@ -11227,6 +11230,9 @@
         }
       }
     },
+    "Meet KeyVox Scratch and Clips" : {
+      "comment" : "Title of the one-page introduction to KeyVox Scratch and Clips. KeyVox Scratch and Clips are brand names and stay in English."
+    },
     "Microphone" : {
       "comment" : "Name of the keyboard toolbar button that starts and stops dictation, shown on the Toolbar screen.",
       "localizations" : {
@@ -12633,6 +12639,9 @@
         }
       }
     },
+    "On your keyboard" : {
+      "comment" : "Heading of the third row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it."
+    },
     "On your toolbar." : {
       "comment" : "Line in the Add a Button gallery for a button that is already on the keyboard toolbar.",
       "localizations" : {
@@ -12807,6 +12816,12 @@
           }
         }
       }
+    },
+    "Open Scratch" : {
+      "comment" : "Main button of the Scratch and Clips introduction, which opens the KeyVox Scratch page. Scratch is a brand name and stays in English."
+    },
+    "Open Scratch at the top of Home to write or dictate anything." : {
+      "comment" : "Row under the Scratch heading in the Scratch and Clips introduction. Home is the app's Home tab. Scratch is a brand name and stays in English."
     },
     "Open Settings" : {
       "comment" : "Button in the Speak Anywhere shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.\nButton on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding microphone step that opens the app's page in Settings after permission was denied. Use Apple's official name for Settings in this language.",
@@ -17657,6 +17672,9 @@
         }
       }
     },
+    "Tap %@ in Scratch to save a page as a clip you can reuse." : {
+      "comment" : "Row under the Clips heading in the Scratch and Clips introduction. The placeholder is Scratch's Add button: the plus symbol on screen, and the button's name for VoiceOver. Scratch is a brand name and stays in English; a clip is one saved piece of text in KeyVox Clips."
+    },
     "Tap & hold the Globe, \n then select KeyVox." : {
       "comment" : "Instruction in the onboarding keyboard tour for switching to the KeyVox keyboard; keep the line break. Globe is the keyboard switch key, use Apple's official name for it in this language. KeyVox is a brand name and stays in English.",
       "localizations" : {
@@ -18216,6 +18234,9 @@
           }
         }
       }
+    },
+    "The Clips button opens your clips and Scratch. Tap one to insert its text." : {
+      "comment" : "Row under the On your keyboard heading in the Scratch and Clips introduction. The Clips button is a keyboard toolbar button. Scratch, Clip, and Clips are KeyVox brand names and stay in English."
     },
     "The KeyVox dictation shortcut could not be opened." : {
       "comment" : "Error shown on the dictation shortcut setup screen when the shortcut could not be opened for installation. KeyVox is a brand name and stays in English.",
@@ -20876,6 +20897,9 @@
           }
         }
       }
+    },
+    "Write it once. Insert it from your keyboard." : {
+      "comment" : "Tagline under the title of the Scratch and Clips introduction."
     },
     "You can download up to %lld total voices in Settings." : {
       "comment" : "Note on the KeyVox Speak setup page. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab.",
