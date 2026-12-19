@@ -7,6 +7,10 @@ enum KeyboardClipsCopy {
     }
 
     static var emptyDrawer: String {
-        String(localized: "Scratch it. Clip it. Use it.", comment: "Shown in the keyboard's Clips drawer when no clip is starred yet: a short slogan for writing in KeyVox Scratch, saving the text as a clip, and using it. Scratch, Clip, and Clips are KeyVox brand names and stay in English.")
+        String(localized: "Scratch it. Clip it. Use it.", comment: "Shown in the keyboard's Clips drawer when the chosen filter leaves only Scratch: a short slogan for writing in KeyVox Scratch, saving the text as a clip, and using it. Scratch, Clip, and Clips are KeyVox brand names and stay in English.")
+    }
+
+    static var noStarredClips: String {
+        String(localized: "Make or star clips in Scratch, in the KeyVox app.", comment: "Shown in the keyboard's Clips drawer when no clip is starred: where to make clips and star them, the Scratch page of the KeyVox app. KeyVox and Scratch are brand names and stay in English; a clip is one saved piece of text in KeyVox Clips.")
     }
 }
