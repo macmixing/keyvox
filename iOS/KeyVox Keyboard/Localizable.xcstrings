@@ -981,6 +981,41 @@
         }
       }
     },
+    "done" : {
+      "comment" : "VoiceOver label for the key that ends emoji search. Use the name the system keyboard uses for this key in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "fertig"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        }
+      }
+    },
     "Done" : {
       "comment" : "VoiceOver label for the keyboard's return key when the text field uses the Done return key. Use the name the system keyboard uses in this language.",
       "localizations" : {
@@ -2490,7 +2525,7 @@
       }
     },
     "Scratch" : {
-      "comment" : "Name on the Scratch tile of the keyboard's Clips drawer, which inserts the text of the user's KeyVox Scratch page. Scratch is a KeyVox feature name and stays in English.",
+      "comment" : "Name on the Scratch tile of the keyboard's Clips drawer, which inserts the text of the user's KeyVox Scratch page. Scratch is a KeyVox feature name and stays in English.\nVoiceOver label for the Clips filter that shows only the Scratch tile. Scratch is a KeyVox feature name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3084,41 +3119,6 @@
         }
       }
     },
-    "Tap KeyVox" : {
-      "comment" : "Step in the keyboard's Full Access instructions. KeyVox is the app name in Settings and must stay exactly as written in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tippe auf „KeyVox“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toca KeyVox"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toca KeyVox"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Touchez KeyVox"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Touchez KeyVox"
-          }
-        }
-      }
-    },
     "Tap Keyboards" : {
       "comment" : "Step in the keyboard's Full Access instructions. Use Apple's official name for the Keyboards row in Settings in this language.",
       "localizations" : {
@@ -3150,6 +3150,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Touchez Claviers"
+          }
+        }
+      }
+    },
+    "Tap KeyVox" : {
+      "comment" : "Step in the keyboard's Full Access instructions. KeyVox is the app name in Settings and must stay exactly as written in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf „KeyVox“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez KeyVox"
           }
         }
       }
@@ -3325,41 +3360,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "En attente"
-          }
-        }
-      }
-    },
-    "done" : {
-      "comment" : "VoiceOver label for the key that ends emoji search. Use the name the system keyboard uses for this key in this language.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "fertig"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
           }
         }
       }
