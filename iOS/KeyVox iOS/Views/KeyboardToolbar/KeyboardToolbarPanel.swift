@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The text and actions under the Toolbar screen's preview. It always describes the current state:
 /// the resting guidance, the selected button with its Move row and Remove button or lock line, a
-/// refusal's message, what replacing on a full toolbar asks for, or what letting go of a dragged
-/// button would do. Its text always shows in full.
+/// refusal's message, what replacing on a full toolbar asks for, in a guided visit's own words
+/// when it asked, or what letting go of a dragged button would do. Its text always shows in full.
 struct KeyboardToolbarPanel: View {
     @ObservedObject var editor: KeyboardToolbarEditor
     let look: KeyboardToolbarLook
@@ -47,7 +47,11 @@ struct KeyboardToolbarPanel: View {
             guidance(held.isRequired ? KeyboardToolbarCopy.staysOnToolbar(held.name) : KeyboardToolbarCopy.releaseToRemove)
         } else if let replacement = editor.replacement {
             HStack(alignment: .top, spacing: 8) {
-                guidance(KeyboardToolbarCopy.replacePrompt(replacement.name))
+                guidance(
+                    editor.isReplacementGuided
+                        ? KeyboardToolbarCopy.guidedReplacePrompt(replacement.name)
+                        : KeyboardToolbarCopy.replacePrompt(replacement.name)
+                )
                 Button(KeyboardToolbarCopy.cancelTitle) {
                     editor.cancelReplacing()
                 }

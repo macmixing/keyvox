@@ -12983,40 +12983,8 @@
         }
       }
     },
-    "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold to insert the first one." : {
-      "comment" : "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Scratch, Clip, and Clips are KeyVox brand names and stay in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Öffnet deine mit Stern markierten Clips und Scratch anstelle der Tasten. Tippe auf einen Eintrag, um seinen Text einzufügen. Halte die Taste gedrückt, um den ersten Eintrag einzufügen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Abre tus clips con estrella y Scratch en lugar de las teclas. Toca uno para insertar su texto. Mantén pulsado para insertar el primero."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Abre tus clips con estrella y Scratch en lugar de las teclas. Toca uno para insertar su texto. Mantén presionado para insertar el primero."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ouvre vos clips marqués d’une étoile et Scratch à la place des touches. Touchez-en un pour insérer son texte. Maintenez le doigt dessus pour insérer le premier."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ouvre vos clips marqués d’une étoile et Scratch à la place des touches. Touchez-en un pour insérer son texte. Maintenez le doigt dessus pour insérer le premier."
-          }
-        }
-      }
+    "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold the Clips button to insert the first one, even if it’s Scratch. Make or star clips in Scratch at the top of Home." : {
+      "comment" : "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Home is the app's Home tab. Scratch, Clip, and Clips are KeyVox brand names and stay in English."
     },
     "Or start by pressing the Action Button and talking. Pull up the KeyVox keyboard and tap the dictation button. Turn your speech into text." : {
       "comment" : "VoiceOver label for the dictation shortcut setup video demonstrating starting dictation with the Action Button and finishing it on the keyboard. KeyVox is a brand name and stays in English; use Apple's official name for the Action Button in this language.",
@@ -21083,6 +21051,9 @@
           }
         }
       }
+    },
+    "Your toolbar is full. Tap a button to replace it with %@. You can add it back later from %@." : {
+      "comment" : "Line on the Toolbar screen after the user chose, elsewhere in the app, to add a button while the keyboard toolbar has no empty space. The first placeholder is the name of the button being added. The second is the title of the Add a Button card, where the replaced button can be added back."
     },
     "Your toolbar will go back to the buttons KeyVox comes with." : {
       "comment" : "Message in the confirmation shown before resetting the keyboard toolbar. KeyVox is a brand name and stays in English.",

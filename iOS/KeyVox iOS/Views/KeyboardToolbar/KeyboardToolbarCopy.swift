@@ -32,6 +32,9 @@ enum KeyboardToolbarCopy {
     static func replacePrompt(_ name: String) -> String {
         String(localized: "Your toolbar is full. Tap a button to replace it with \(name).", comment: "Line on the Toolbar screen after the user chose a button to add while the keyboard toolbar has no empty space. The placeholder is the name of the button being added.")
     }
+    static func guidedReplacePrompt(_ name: String) -> String {
+        String(localized: "Your toolbar is full. Tap a button to replace it with \(name). You can add it back later from \(addButtonTitle).", comment: "Line on the Toolbar screen after the user chose, elsewhere in the app, to add a button while the keyboard toolbar has no empty space. The first placeholder is the name of the button being added. The second is the title of the Add a Button card, where the replaced button can be added back.")
+    }
     static let cancelTitle = String(localized: "Cancel", comment: "Button on the Toolbar screen that stops replacing a keyboard toolbar button, leaving the toolbar unchanged.")
 
     // MARK: Messages
