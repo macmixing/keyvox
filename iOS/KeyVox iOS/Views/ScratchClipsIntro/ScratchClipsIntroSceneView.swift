@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The Scratch and Clips introduction's one page: the two features' marks over the title, the
-/// tagline, and a row for each of Scratch, Clips, and the keyboard, arriving in turn the way the
-/// first KeyVox Vibes page does. With Reduce Motion the page shows complete at once. Where the
+/// tagline, and a row for each of Scratch, Clips, the keyboard, and syncing, arriving in turn the
+/// way the first KeyVox Vibes page does. With Reduce Motion the page shows complete at once. Where the
 /// page is too short for it, the marks shrink first, and then the page scrolls.
 struct ScratchClipsIntroSceneView: View {
     private static let markSide: CGFloat = 60
@@ -33,7 +33,8 @@ struct ScratchClipsIntroSceneView: View {
                 text: ScratchClipsIntroCopy.clipsRow(add: ClipsCopy.addSymbol),
                 spokenText: ScratchClipsIntroCopy.clipsRow(add: ClipsCopy.addClip)
             ),
-            Row(id: 2, heading: ScratchClipsIntroCopy.keyboardHeading, text: ScratchClipsIntroCopy.keyboardRow)
+            Row(id: 2, heading: ScratchClipsIntroCopy.keyboardHeading, text: ScratchClipsIntroCopy.keyboardRow),
+            Row(id: 3, heading: ScratchClipsIntroCopy.devicesHeading, text: ScratchClipsIntroCopy.devicesRow)
         ]
     }
 

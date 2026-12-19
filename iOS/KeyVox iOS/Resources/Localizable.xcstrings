@@ -12855,6 +12855,9 @@
         }
       }
     },
+    "On all your devices" : {
+      "comment" : "Heading of the fourth row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it."
+    },
     "On your keyboard" : {
       "comment" : "Heading of the third row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it."
     },
@@ -13106,7 +13109,7 @@
     "Open Scratch" : {
       "comment" : "Main button of the Scratch and Clips introduction, which opens the KeyVox Scratch page. Scratch is a brand name and stays in English."
     },
-    "Open Scratch to write or dictate anything." : {
+    "Open Scratch to write or dictate anything. It saves as you type." : {
       "comment" : "Row under the Scratch heading in the Scratch and Clips introduction. Scratch is a brand name and stays in English."
     },
     "Open Settings" : {
@@ -15394,6 +15397,9 @@
           }
         }
       }
+    },
+    "Scratch and your clips stay in sync with iCloud." : {
+      "comment" : "Row under the On all your devices heading in the Scratch and Clips introduction. A clip is one saved piece of text in KeyVox Clips. Scratch is a KeyVox brand name and stays in English; use Apple's official name for iCloud in this language."
     },
     "Scratch changes aren’t saved." : {
       "comment" : "Shown when an edit to KeyVox Scratch could not be saved yet. Scratch is a brand name and stays in English.",
@@ -21333,8 +21339,8 @@
     "Write it once. Insert it from your keyboard." : {
       "comment" : "Tagline under the title of the Scratch and Clips introduction."
     },
-    "Write or dictate here, then tap %@ to save the page as a clip." : {
-      "comment" : "Faint placeholder on the empty KeyVox Scratch page, shown until the person has a clip. The placeholder is the Add button: the plus symbol on screen, and the button's name for VoiceOver. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
+    "Write or dictate here. Scratch saves as you type. Tap %@ to save the page as a clip." : {
+      "comment" : "Faint placeholder on the empty KeyVox Scratch page, shown until the person has a clip. The placeholder is the Add button: the plus symbol on screen, and the button's name for VoiceOver. Scratch is a brand name and stays in English. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
     },
     "You can download up to %lld total voices in Settings." : {
       "comment" : "Note on the KeyVox Speak setup page. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab.",

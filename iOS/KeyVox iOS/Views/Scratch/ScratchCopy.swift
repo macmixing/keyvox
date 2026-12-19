@@ -24,7 +24,7 @@ enum ScratchCopy {
     /// The empty page's placeholder, naming the Add button as `add`: its symbol on screen, its name
     /// to VoiceOver.
     static func placeholder(add: String) -> String {
-        String(localized: "Write or dictate here, then tap \(add) to save the page as a clip.", comment: "Faint placeholder on the empty KeyVox Scratch page, shown until the person has a clip. The placeholder is the Add button: the plus symbol on screen, and the button's name for VoiceOver. A clip is one saved piece of text in KeyVox Clips; clip stays in English.")
+        String(localized: "Write or dictate here. Scratch saves as you type. Tap \(add) to save the page as a clip.", comment: "Faint placeholder on the empty KeyVox Scratch page, shown until the person has a clip. The placeholder is the Add button: the plus symbol on screen, and the button's name for VoiceOver. Scratch is a brand name and stays in English. A clip is one saved piece of text in KeyVox Clips; clip stays in English.")
     }
 
     static var savingLine: String {

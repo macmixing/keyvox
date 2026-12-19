@@ -13,7 +13,7 @@ enum ScratchClipsIntroCopy {
     }
 
     static var scratchRow: String {
-        String(localized: "Open Scratch to write or dictate anything.", comment: "Row under the Scratch heading in the Scratch and Clips introduction. Scratch is a brand name and stays in English.")
+        String(localized: "Open Scratch to write or dictate anything. It saves as you type.", comment: "Row under the Scratch heading in the Scratch and Clips introduction. Scratch is a brand name and stays in English.")
     }
 
     /// The Clips row, naming Scratch's Add button as `add`: its symbol on screen, its name to
@@ -28,6 +28,14 @@ enum ScratchClipsIntroCopy {
 
     static var keyboardRow: String {
         String(localized: "The Clips button opens your clips and Scratch. Tap one to insert its text.", comment: "Row under the On your keyboard heading in the Scratch and Clips introduction. The Clips button is a keyboard toolbar button. Scratch, Clip, and Clips are KeyVox brand names and stay in English.")
+    }
+
+    static var devicesHeading: String {
+        String(localized: "On all your devices", comment: "Heading of the fourth row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it.")
+    }
+
+    static var devicesRow: String {
+        String(localized: "Scratch and your clips stay in sync with iCloud.", comment: "Row under the On all your devices heading in the Scratch and Clips introduction. A clip is one saved piece of text in KeyVox Clips. Scratch is a KeyVox brand name and stays in English; use Apple's official name for iCloud in this language.")
     }
 
     static var openScratch: String {
