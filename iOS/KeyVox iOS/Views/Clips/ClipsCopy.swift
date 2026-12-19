@@ -31,7 +31,7 @@ enum ClipsCopy {
     }
 
     static var clipSavedTitle: String {
-        String(localized: "Clip saved", comment: "Title of the small card shown on the KeyVox Scratch page after the person's first clip was saved. A clip is one saved piece of text in KeyVox Clips; clip stays in English.")
+        String(localized: "Clip saved", comment: "Title of the small card shown on the KeyVox Scratch page after a new clip was saved. A clip is one saved piece of text in KeyVox Clips; clip stays in English.")
     }
 
     static var clipSavedSetupMessage: String {

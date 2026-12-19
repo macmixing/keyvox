@@ -4105,7 +4105,7 @@
       }
     },
     "Clip saved" : {
-      "comment" : "Title of the small card shown on the KeyVox Scratch page after the person's first clip was saved. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
+      "comment" : "Title of the small card shown on the KeyVox Scratch page after a new clip was saved. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
     },
     "Clip Text" : {
       "comment" : "VoiceOver name of the text editor in the KeyVox Clips clip editor. Clip and Clips are KeyVox brand names, like Scratch, and stay in English.",

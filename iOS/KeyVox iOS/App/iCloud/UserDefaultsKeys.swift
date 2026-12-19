@@ -116,6 +116,9 @@ nonisolated enum UserDefaultsKeys {
         static let hasSavedScratchPageAsClip = "KeyVox.App.HasSavedScratchPageAsClip"
         /// Whether the clip saved card has shown on this device (`ScratchClipsGuidanceStore`).
         static let hasShownClipSavedCard = "KeyVox.App.HasShownClipSavedCard"
+        /// Whether Close was tapped on a clip saved card that offered to put Clips on the keyboard
+        /// toolbar (`ScratchClipsGuidanceStore`).
+        static let hasClosedClipSavedSetupCard = "KeyVox.App.HasClosedClipSavedSetupCard"
         /// The order the keyboard had left for the person's own clips when a debug walk-through of
         /// Scratch and Clips began, kept until a launch without one (`ScratchClipsOnboardingPreview`).
         static let scratchClipsOnboardingPreviewHeldClipOrder = "KeyVox.App.ScratchClipsOnboardingPreviewHeldClipOrder"

@@ -198,18 +198,26 @@ struct ScratchView: View {
         }
     }
 
-    /// Shows the Clip saved card for a new clip that was just kept, the one time this device
-    /// shows it.
+    /// Shows the Clip saved card for a new clip that was just kept, when the guidance calls for it.
     private func showSavedClipCard(for clip: Clip) {
-        guard guidanceStore.hasShownClipSavedCard == false else { return }
+        let offersToolbarSetup = settingsStore.keyboardToolbarLayout.contains(.clips) == false
+        guard guidanceStore.showsClipSavedCard(offeringToolbarSetup: offersToolbarSetup) else { return }
         guidanceStore.recordClipSavedCardShown()
         withAnimation {
             savedClipCard = ClipSavedCard.Model(
                 shape: clip.shape,
                 color: clip.color,
-                offersToolbarSetup: settingsStore.keyboardToolbarLayout.contains(.clips) == false
+                offersToolbarSetup: offersToolbarSetup
             )
         }
+    }
+
+    /// Close on the Clip saved card: a card that offered to add Clips is not offered again.
+    private func dismissSavedClipCard() {
+        if savedClipCard?.offersToolbarSetup == true {
+            guidanceStore.recordClipSavedSetupCardClosed()
+        }
+        closeSavedClipCard()
     }
 
     private func closeSavedClipCard() {
@@ -293,7 +301,7 @@ struct ScratchView: View {
                     closeSavedClipCard()
                     openToolbarSetup()
                 },
-                onCloseSavedClipCard: closeSavedClipCard
+                onCloseSavedClipCard: dismissSavedClipCard
             )
         } else if store.loadFailed {
             Text(ScratchCopy.loadError)
