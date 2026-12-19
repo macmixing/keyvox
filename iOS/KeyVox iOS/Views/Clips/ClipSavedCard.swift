@@ -1,10 +1,10 @@
 import KeyVoxClips
 import SwiftUI
 
-/// The card Scratch shows once, after the person's first clip is kept: the clip's shape in its
-/// color beside a title and one line on using the clip from the keyboard, with Add to Toolbar
-/// while Clips is off the keyboard toolbar, and Close. It always wears the app's dark card look,
-/// whatever the page's theme.
+/// The card Scratch shows after a new clip is kept: a title with the clip's shape in its color
+/// and one line on using the clip from the keyboard, with Add to Toolbar while Clips is off the
+/// keyboard toolbar, and Close. It always wears the app's dark card look, whatever the page's
+/// theme.
 struct ClipSavedCard: View {
     /// What the card shows, decided as it appears.
     struct Model: Equatable {
@@ -16,51 +16,58 @@ struct ClipSavedCard: View {
 
     /// The widest the card grows, so a wide page does not stretch it into a long, empty bar.
     private static var maximumWidth: CGFloat { 440 }
+    private static var leadingPadding: CGFloat { 14 }
+    /// The card's trailing padding, which Close's own room fills out.
+    private static var trailingPadding: CGFloat { 6 }
 
     let model: Model
     let onAddToToolbar: () -> Void
     let onClose: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ClipShapeIcon(shape: model.shape, color: model.color.darkColor)
-                .padding(.top, 2)
+        VStack(alignment: .trailing, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text(ClipsCopy.clipSavedTitle)
+                            .font(.appFont(16, variant: .medium))
+                            .foregroundStyle(.white)
+                            .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(ClipsCopy.clipSavedTitle)
-                    .font(.appFont(16, variant: .medium))
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
+                        ClipShapeIcon(shape: model.shape, color: model.color.darkColor)
+                    }
 
-                Text(model.offersToolbarSetup ? ClipsCopy.clipSavedSetupMessage : ClipsCopy.clipSavedKeyboardMessage)
-                    .font(.appFont(14, variant: .light))
-                    .foregroundStyle(.white.opacity(0.78))
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if model.offersToolbarSetup {
-                    AppActionButton(
-                        title: KeyboardToolbarCopy.addToToolbarTitle,
-                        style: .primary,
-                        size: .compact,
-                        action: onAddToToolbar
-                    )
-                    .padding(.top, 8)
+                    Text(model.offersToolbarSetup ? ClipsCopy.clipSavedSetupMessage : ClipsCopy.clipSavedKeyboardMessage)
+                        .font(.appFont(14, variant: .light))
+                        .foregroundStyle(.white.opacity(0.78))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.58))
-                    .frame(width: 28, height: 28)
-                    .contentShape(Rectangle())
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.58))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(PageCopy.close)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(PageCopy.close)
+
+            if model.offersToolbarSetup {
+                // Add to Toolbar keeps the room from the card's edge that the words keep on theirs.
+                AppActionButton(
+                    title: KeyboardToolbarCopy.addToToolbarTitle,
+                    style: .primary,
+                    size: .compact,
+                    action: onAddToToolbar
+                )
+                .padding(.trailing, Self.leadingPadding - Self.trailingPadding)
+            }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 6)
+        .padding(.leading, Self.leadingPadding)
+        .padding(.trailing, Self.trailingPadding)
         .padding(.vertical, 12)
         .background {
             RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius, style: .continuous)
