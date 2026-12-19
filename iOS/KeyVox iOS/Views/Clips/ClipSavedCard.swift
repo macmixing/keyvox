@@ -14,6 +14,9 @@ struct ClipSavedCard: View {
         let offersToolbarSetup: Bool
     }
 
+    /// The widest the card grows, so a wide page does not stretch it into a long, empty bar.
+    private static var maximumWidth: CGFloat { 440 }
+
     let model: Model
     let onAddToToolbar: () -> Void
     let onClose: () -> Void
@@ -71,6 +74,8 @@ struct ClipSavedCard: View {
                         .stroke(AppTheme.cardStroke, lineWidth: 1)
                 }
         }
+        .frame(maxWidth: Self.maximumWidth)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
         .padding(.bottom, 16)
     }
