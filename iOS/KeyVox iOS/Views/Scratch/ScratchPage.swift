@@ -88,8 +88,9 @@ struct ScratchPage: View {
         Text(ScratchCopy.savingLine)
             .font(look.font.font(size: Self.savingLineTextSize))
             .foregroundStyle(look.theme.textColor.opacity(0.7))
+            .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .padding(.bottom, 12)
     }
 
