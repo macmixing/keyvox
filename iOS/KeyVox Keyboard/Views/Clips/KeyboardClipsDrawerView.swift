@@ -126,7 +126,13 @@ final class KeyboardClipsDrawerView: UIView {
 
     /// The line shown under the tiles while the run that reorders is empty; nil for none.
     var emptyText: String? {
-        didSet { emptyLabel.text = emptyText }
+        didSet { updateEmptyLabelText() }
+    }
+
+    /// The line shown in the empty line's place while the run that reorders has no clips even
+    /// with no filter chosen; nil for the empty line itself.
+    var noClipsText: String? {
+        didSet { updateEmptyLabelText() }
     }
 
     let scrollView: UIScrollView = ScrollView()
@@ -491,8 +497,16 @@ final class KeyboardClipsDrawerView: UIView {
     }
 
     func updateEmptyLabel() {
+        updateEmptyLabelText()
         let reorderableHasClips = reorderableSection.map { content.sections[$0].tiles.contains { $0.clipID != nil } } ?? false
-        emptyLabel.isHidden = emptyText == nil || reorderableHasClips
+        emptyLabel.isHidden = emptyLabel.text == nil || reorderableHasClips
+    }
+
+    /// The empty line reads `noClipsText` while the run that reorders has no clips before any
+    /// filter, and `emptyText` while a filter is what leaves it without one.
+    private func updateEmptyLabelText() {
+        let sourceHasClips = source.sections.contains { $0.isReorderable && $0.tiles.contains { $0.clipID != nil } }
+        emptyLabel.text = sourceHasClips ? emptyText : noClipsText ?? emptyText
     }
 
     /// The empty line's frame in the list, for a filter flip to time its fade-in by.
@@ -606,6 +620,8 @@ final class KeyboardClipsDrawerView: UIView {
         emptyLabel.font = KeyboardTypography.font(ClipRowLook.textSize, variant: .light)
         emptyLabel.textColor = KeyboardStyle.secondaryLabelColor
         emptyLabel.textAlignment = .center
+        // A long line wraps before it shrinks.
+        emptyLabel.numberOfLines = 0
         emptyLabel.adjustsFontSizeToFitWidth = true
         emptyLabel.minimumScaleFactor = 0.7
         emptyLabel.isHidden = true

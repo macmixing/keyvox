@@ -25,6 +25,7 @@ struct AppRootView: View {
     @EnvironmentObject private var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @EnvironmentObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
+    @EnvironmentObject private var scratchClipsIntroController: ScratchClipsIntroController
     @EnvironmentObject private var appUpdateCoordinator: AppUpdateCoordinator
     @EnvironmentObject private var appReviewRequestCoordinator: AppReviewRequestCoordinator
     @Environment(\.requestReview) private var requestReview
@@ -152,6 +153,20 @@ struct AppRootView: View {
                 .environmentObject(keyVoxVibesIntroController)
                 .environmentObject(keyVoxVibesPurchaseController)
         }
+        .sheet(
+            isPresented: Binding(
+                get: { canPresentIntroSheet && scratchClipsIntroController.isPresented },
+                set: { isPresented in
+                    // A dismissal the controller started has already said what follows it.
+                    if isPresented == false, scratchClipsIntroController.isPresented {
+                        scratchClipsIntroController.closeForLaterVisit()
+                    }
+                }
+            ),
+            onDismiss: scratchClipsIntroController.sheetDidDismiss
+        ) {
+            ScratchClipsIntroSheetView()
+        }
         .appUpdatePrompt(activeUpdatePrompt, onUpdate: openUpdate, onLater: dismissOptionalUpdate)
         .onAppReviewRequestBlockingChange { isBlocked in
             isDescendantBlockingReviewRequest = isBlocked
@@ -219,6 +234,15 @@ struct AppRootView: View {
         .onChange(of: hasCompetingReviewPresentation, initial: true) { _, _ in
             evaluateReviewRequest()
         }
+        .onChange(of: scratchClipsIntroVisitContext, initial: true) { _, _ in
+            // After this activation's routes are handled and its update check has started.
+            Task { @MainActor in
+                scratchClipsIntroController.evaluate(scratchClipsIntroVisitContext)
+            }
+        }
+        .onChange(of: appTabRouter.selectedTab, initial: false) { _, _ in
+            scratchClipsIntroController.handleTabChange()
+        }
         .onChange(of: scenePhase, initial: true) { _, newPhase in
             if newPhase == .active {
                 appReviewRequestCoordinator.handleAppDidBecomeActive()
@@ -250,6 +274,15 @@ struct AppRootView: View {
         if destination == .main,
            onboardingStore.hasCompletedOnboardingThisLaunch == false,
            appUpdateCoordinator.activePrompt == nil {
+            if scratchClipsIntroController.holdsLaterIntroductions {
+                scratchClipsIntroController.holdLaterIntroductions(
+                    dictationShortcutSetup: dictationShortcutSetupIntroController,
+                    keyVoxVibes: keyVoxVibesIntroController,
+                    keyVoxSpeak: keyVoxSpeakIntroController
+                )
+                return
+            }
+
             if dictationShortcutSetupIntroController.wantsPresentationOnEligibleLaunch
                 || dictationShortcutSetupIntroController.hasPresentedThisLaunch {
                 keyVoxVibesIntroController.markDeferredUntilNextEligibleLaunch()
@@ -309,10 +342,31 @@ struct AppRootView: View {
             || keyVoxVibesIntroController.wantsPresentationOnEligibleLaunch
             || dictationShortcutSetupIntroController.isPresented
             || dictationShortcutSetupIntroController.wantsPresentationOnEligibleLaunch
+            || scratchClipsIntroController.isPresented
+            || scratchClipsIntroController.holdsLaterIntroductions
             || ttsPurchaseController.isUnlockSheetPresented
             || keyVoxVibesPurchaseController.sheetPresentation != nil
             || transcriptionManager.state != .idle
             || ttsManager.isActive
+    }
+
+    /// What the Scratch and Clips introduction goes by to take a visit or leave it alone.
+    private var scratchClipsIntroVisitContext: ScratchClipsIntroController.VisitContext {
+        ScratchClipsIntroController.VisitContext(
+            isAppActive: scenePhase == .active,
+            isLaunchDestinationResolved: destination != .launchHold,
+            isMainInterfaceShown: destination == .main && onboardingStore.hasCompletedOnboarding,
+            isUpdateCheckRunning: appUpdateCoordinator.isRefreshingPromptState,
+            hasCompetingPresentation: isDescendantBlockingReviewRequest
+                || appUpdateCoordinator.activePrompt != nil
+                || keyVoxSpeakIntroController.isPresented
+                || keyVoxSpeakIntroController.isPasteSetupDue
+                || keyVoxVibesIntroController.isPresented
+                || dictationShortcutSetupIntroController.isPresented
+                || ttsPurchaseController.isUnlockSheetPresented
+                || keyVoxVibesPurchaseController.sheetPresentation != nil,
+            hasActiveCommunication: transcriptionManager.state != .idle || ttsManager.isActive
+        )
     }
 
     private var hasCompletedOnboardingBeforeCurrentLaunch: Bool {
@@ -351,6 +405,8 @@ struct AppRootView: View {
         .environmentObject(AppServiceRegistry.shared.keyVoxSpeakIntroController)
         .environmentObject(AppServiceRegistry.shared.keyVoxVibesPurchaseController)
         .environmentObject(AppServiceRegistry.shared.keyVoxVibesIntroController)
+        .environmentObject(AppServiceRegistry.shared.scratchClipsGuidanceStore)
+        .environmentObject(AppServiceRegistry.shared.scratchClipsIntroController)
         .environmentObject(AppServiceRegistry.shared.appUpdateCoordinator)
         .environmentObject(AppServiceRegistry.shared.appReviewRequestCoordinator)
         .environmentObject(AppServiceRegistry.shared.modelManager)

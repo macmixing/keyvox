@@ -344,7 +344,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxSpeakReinvite)
     }
 
-    private var isPasteSetupDue: Bool {
+    /// Whether the paste page is waiting to show on its own.
+    var isPasteSetupDue: Bool {
         defaults.bool(forKey: UserDefaultsKeys.App.isKeyVoxSpeakPasteSetupDue) && hasSeenPasteSetup == false
     }
 

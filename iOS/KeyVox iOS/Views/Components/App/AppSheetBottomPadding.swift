@@ -1,9 +1,10 @@
 import SwiftUI
 
 extension View {
-    /// On iPad, leaves `length` of space under a sheet's bottom buttons, since a sheet there has no
-    /// home indicator space below it. Other devices keep their layout.
+    /// Leaves `length` of space under a sheet's bottom buttons where no home indicator space sits
+    /// below them: in a sheet on iPad, and on an iPhone with a Home button. Other devices keep
+    /// their layout.
     func appSheetBottomPadding(_ length: CGFloat) -> some View {
-        padding(.bottom, AppDevice.isPad ? length : 0)
+        padding(.bottom, AppDevice.isPad || AppHomeIndicatorPresence.hasHomeIndicator == false ? length : 0)
     }
 }

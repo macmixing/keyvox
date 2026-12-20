@@ -2,6 +2,8 @@ import KeyVoxClips
 import SwiftUI
 
 struct ScratchPage: View {
+    private static let savingLineTextSize: CGFloat = 15
+
     @Binding var text: String
     /// The clip Add is making from the text, whose shape and color pickers sit above the text, as
     /// in the clip editor; nil while Add is not open.
@@ -9,6 +11,16 @@ struct ScratchPage: View {
     let look: PageTextEditor.Look
     let focusesOnOpen: Bool
     let saveFailed: Bool
+    /// The line the empty page shows where writing begins; nil for none.
+    let placeholder: PageTextEditor.Placeholder?
+    /// Whether the line that says what saving does shows under the pickers.
+    let showsSavingLine: Bool
+    /// The Clip saved card, which takes the pickers' place above the text while they are closed;
+    /// nil for none.
+    let savedClipCard: ClipSavedCard.Model?
+    let onAddToToolbar: () -> Void
+    let onCloseSavedClipCard: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stripHeight = PageLayout.edgeFadeLength
     /// How tall the layer that holds the counts is. It reaches past the page to the bottom of the
     /// screen while the keyboard is up.
@@ -21,9 +33,18 @@ struct ScratchPage: View {
             VStack(spacing: 0) {
                 // The pickers slide in from the top and push the text down.
                 if let clip = newClip {
-                    // The pickers keep the last clip while they slide away after Add closes.
-                    ClipLookPickers(clip: Binding(get: { newClip ?? clip }, set: { newClip = $0 }), theme: look.theme)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                    VStack(spacing: 0) {
+                        // The pickers keep the last clip while they slide away after Add closes.
+                        ClipLookPickers(clip: Binding(get: { newClip ?? clip }, set: { newClip = $0 }), theme: look.theme)
+
+                        if showsSavingLine {
+                            savingLine
+                        }
+                    }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                } else if let savedClipCard {
+                    ClipSavedCard(model: savedClipCard, onAddToToolbar: onAddToToolbar, onClose: onCloseSavedClipCard)
+                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                 }
 
                 editor(bottomInset: isKeyboardUp ? PageLayout.edgeFadeLength / 2 : stripHeight)
@@ -62,6 +83,17 @@ struct ScratchPage: View {
         }
     }
 
+    /// What saving the page as a clip does, in the page's own typeface and text color.
+    private var savingLine: some View {
+        Text(ScratchCopy.savingLine)
+            .font(look.font.font(size: Self.savingLineTextSize))
+            .foregroundStyle(look.theme.textColor.opacity(0.7))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 12)
+    }
+
     @ViewBuilder
     private func editor(bottomInset: CGFloat) -> some View {
         let editor = PageTextEditor(
@@ -69,7 +101,8 @@ struct ScratchPage: View {
             look: look,
             accessibilityLabel: ScratchCopy.pageName,
             bottomInset: bottomInset,
-            focusesOnOpen: focusesOnOpen
+            focusesOnOpen: focusesOnOpen,
+            placeholder: placeholder
         )
         if #available(iOS 27.0, *) {
             editor.toolbarMinimizationBehavior(.never, for: .navigationBar)

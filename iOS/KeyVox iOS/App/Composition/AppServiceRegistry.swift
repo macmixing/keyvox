@@ -30,6 +30,8 @@ final class AppServiceRegistry {
     let speakClipboardReader: SpeakClipboardReader
     let keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     let keyVoxVibesIntroController: KeyVoxVibesIntroController
+    let scratchClipsGuidanceStore: ScratchClipsGuidanceStore
+    let scratchClipsIntroController: ScratchClipsIntroController
     let ttsPreviewPlayer: TTSPreviewPlayer
     let whisperService: WhisperService
     let parakeetService: ParakeetService
@@ -401,6 +403,15 @@ final class AppServiceRegistry {
                 || onboardingStore.hasCompletedOnboarding,
             forceFreshDictionaryInstall: runtimeFlags.forceFreshDictionaryInstall
         )
+        let scratchClipsOnboardingPreview = runtimeFlags.forceScratchClipsOnboarding
+            ? ScratchClipsOnboardingPreview()
+            : nil
+        if let scratchClipsOnboardingPreview {
+            scratchClipsOnboardingPreview.removeClipsFromToolbar(in: settingsStore)
+            scratchClipsOnboardingPreview.holdKeyboardOrder(in: settingsDefaults)
+        } else {
+            ScratchClipsOnboardingPreview.returnKeyboardOrder(in: settingsDefaults)
+        }
         let weeklyWordStatsCloudSync = WeeklyWordStatsCloudSync(
             weeklyWordStatsStore: weeklyWordStatsStore
         )
@@ -512,7 +523,7 @@ final class AppServiceRegistry {
         self.dictionaryStore = dictionaryStore
         self.settingsStore = settingsStore
         self.pageLookStore = pageLookStore
-        let appDatabase = AppDatabase()
+        let appDatabase = scratchClipsOnboardingPreview?.makeDatabase() ?? AppDatabase()
         let scratchStore = ScratchStore(database: appDatabase)
         let clipStore = ClipStore(database: appDatabase, scratchStore: scratchStore)
         self.scratchStore = scratchStore
@@ -530,6 +541,14 @@ final class AppServiceRegistry {
         self.speakClipboardReader = speakClipboardReader
         self.keyVoxVibesPurchaseController = keyVoxVibesPurchaseController
         self.keyVoxVibesIntroController = keyVoxVibesIntroController
+        let scratchClipsGuidanceStore = ScratchClipsGuidanceStore(
+            defaults: scratchClipsOnboardingPreview?.makeGuidanceDefaults() ?? settingsDefaults
+        )
+        self.scratchClipsGuidanceStore = scratchClipsGuidanceStore
+        self.scratchClipsIntroController = ScratchClipsIntroController(
+            guidanceStore: scratchClipsGuidanceStore,
+            appTabRouter: appTabRouter
+        )
         self.ttsPreviewPlayer = ttsPreviewPlayer
         self.whisperService = whisperService
         self.parakeetService = parakeetService

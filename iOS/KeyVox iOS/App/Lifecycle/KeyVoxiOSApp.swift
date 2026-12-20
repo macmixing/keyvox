@@ -16,6 +16,8 @@ struct KeyVoxApp: App {
     @StateObject private var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @StateObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @StateObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
+    @StateObject private var scratchClipsGuidanceStore: ScratchClipsGuidanceStore
+    @StateObject private var scratchClipsIntroController: ScratchClipsIntroController
     @StateObject private var ttsPreviewPlayer: TTSPreviewPlayer
     @StateObject private var shortcutSpeakCoordinator: ShortcutSpeakCoordinator
     @StateObject private var speakAnywhereSetupPresence: SpeakAnywhereSetupPresence
@@ -50,6 +52,8 @@ struct KeyVoxApp: App {
         _keyVoxSpeakIntroController = StateObject(wrappedValue: services.keyVoxSpeakIntroController)
         _keyVoxVibesPurchaseController = StateObject(wrappedValue: services.keyVoxVibesPurchaseController)
         _keyVoxVibesIntroController = StateObject(wrappedValue: services.keyVoxVibesIntroController)
+        _scratchClipsGuidanceStore = StateObject(wrappedValue: services.scratchClipsGuidanceStore)
+        _scratchClipsIntroController = StateObject(wrappedValue: services.scratchClipsIntroController)
         _ttsPreviewPlayer = StateObject(wrappedValue: services.ttsPreviewPlayer)
         _shortcutSpeakCoordinator = StateObject(wrappedValue: services.shortcutSpeakCoordinator)
         _speakAnywhereSetupPresence = StateObject(wrappedValue: services.speakAnywhereSetupPresence)
@@ -107,6 +111,8 @@ struct KeyVoxApp: App {
                 .environmentObject(keyVoxSpeakIntroController)
                 .environmentObject(keyVoxVibesPurchaseController)
                 .environmentObject(keyVoxVibesIntroController)
+                .environmentObject(scratchClipsGuidanceStore)
+                .environmentObject(scratchClipsIntroController)
                 .environmentObject(ttsPreviewPlayer)
                 .environmentObject(shortcutSpeakCoordinator)
                 .environmentObject(speakAnywhereSetupPresence)
@@ -156,7 +162,17 @@ struct KeyVoxApp: App {
                         keyVoxVibesPurchaseController.refreshTrialStateIfNeeded()
                         let isShowingReturnToHost = transcriptionManager.isReturnToHostViewPresented
                             || appLaunchRouteStore.initialURLRoute == .startRecording
-                        if isShowingReturnToHost == false,
+                        if scratchClipsIntroController.holdsLaterIntroductions {
+                            scratchClipsIntroController.holdLaterIntroductions(
+                                dictationShortcutSetup: dictationShortcutSetupIntroController,
+                                keyVoxVibes: keyVoxVibesIntroController,
+                                keyVoxSpeak: keyVoxSpeakIntroController
+                            )
+                            keyVoxSpeakIntroController.schedulePasteSetupPresentation(
+                                isShowingOnboarding: onboardingStore.shouldShowOnboarding,
+                                isShowingReturnToHost: isShowingReturnToHost
+                            )
+                        } else if isShowingReturnToHost == false,
                            appUpdateCoordinator.activePrompt == nil,
                            dictationShortcutSetupIntroController.wantsPresentationOnEligibleLaunch
                             || dictationShortcutSetupIntroController.hasPresentedThisLaunch {
@@ -186,6 +202,7 @@ struct KeyVoxApp: App {
                         modelManager.handleAppDidEnterBackground()
                         onboardingStore.handleAppDidEnterBackground()
                         keyVoxSpeakIntroController.handleAppDidEnterBackground()
+                        scratchClipsIntroController.handleAppDidEnterBackground()
                         speakClipboardReader.handleAppDidEnterBackground()
                     case .inactive:
                         KeyVoxIPCBridge.setAppActive(false)
@@ -228,6 +245,8 @@ struct KeyVoxApp: App {
     }
 
     private func handle(route: KeyVoxURLRoute, shouldPresentReturnToHost: Bool) {
+        scratchClipsIntroController.handleRouteArrival()
+
         if onboardingStore.shouldShowOnboarding, route.isFeatureSheetRoute {
             Self.log("ignored onboarding route=\(String(describing: route))")
             return

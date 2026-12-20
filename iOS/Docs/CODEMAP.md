@@ -107,6 +107,7 @@ iOS/
 │   │   ├── Promotions/
 │   │   ├── Purchases/
 │   │   ├── Routing/
+│   │   ├── ScratchClips/
 │   │   ├── Shortcuts/
 │   │   └── Stats/
 │   ├── Core/                      runtime services
@@ -146,6 +147,7 @@ iOS/
 │       │   └── Tour/
 │       ├── Page/
 │       ├── Scratch/
+│       ├── ScratchClipsIntro/
 │       ├── SettingsTabView/
 │       ├── SpeakAnywhereSetup/
 │       ├── SpeakReader/
@@ -213,7 +215,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 - `KeyVox iOS/App/AppReview/`: review-request policy, its persisted state, and the coordinator that schedules it.
 - `KeyVox iOS/App/KeyVoxSpeak/`, `KeyVoxVibes/`, `Purchases/`: intro controllers, purchase and trial owners (`TTSPurchaseController`, `KeyVoxVibesPurchaseController`, `KeyVoxVibesTrialPolicy`), and the shared StoreKit layer (`StoreUnlockStore`); `SpeakClipboardReader` reads the clipboard for Speak.
 - `KeyVox iOS/App/Promotions/`: maps `KeyVoxPromotions` campaigns to app screens and facts.
-- `KeyVox iOS/App/Presentation/`: pure presentation rules shared across screens (Speak and Speak Anywhere flow rules, inline warnings, download sizes) and device facts (`AppDevice`, `AppHingePresence`, `AppActionButtonPresence`, `AppForegroundWindow`).
+- `KeyVox iOS/App/Presentation/`: pure presentation rules shared across screens (Speak and Speak Anywhere flow rules, inline warnings, download sizes) and device facts (`AppDevice`, `AppHingePresence`, `AppActionButtonPresence`, `AppHomeIndicatorPresence`, `AppForegroundWindow`).
 - `KeyVox iOS/App/Stats/` and `Feedback/`: `WeeklyWordStatsStore`, app haptics, and copy feedback.
 
 ### Onboarding and Root Routing
@@ -238,7 +240,8 @@ Each area lists where its code lives and which types own it. File-level behavior
 - `KeyVox iOS/App/PageStorage/`: `AppDatabase` (the app's one handle on the database), `ScratchStore`, `ClipStore`, `TypingPauseSave`, which saves their typing once it pauses, and `ClipsKeyboardHandoff`, which writes the starred-clips snapshot for the keyboard.
 - The app and keyboard share `KeyVox iOS/App/Clips/` for clip colors (`ClipColor.systemColor`), measurements (`ClipRowLook`), artwork selection (`ClipShape.assetName(filled:)`), and drawing (`ClipAssetImage`). They share `App/Page/` for the page typeface (`PageFont`).
 - `KeyVox iOS/Views/Page/`: the shared full-screen page layer (presets, layout, editor, toolbar, look panel, drawer, and panel presentation).
-- `KeyVox iOS/Views/Scratch/` and `Views/Clips/`: the Scratch page, the Clips drawer, which shows its clips with the keyboard's Clips drawer view (`ClipsDrawerGrid`), and the clip editor.
+- `KeyVox iOS/Views/Scratch/` and `Views/Clips/`: the Scratch page, the Clips drawer, which shows its clips with the keyboard's Clips drawer view (`ClipsDrawerGrid`), the clip editor, the Clip saved card, and the Add Clips to Your Keyboard button.
+- `KeyVox iOS/App/ScratchClips/`: `ScratchClipsIntroController`, which decides when the Scratch and Clips introduction shows, `ScratchClipsGuidanceStore`, the four things remembered about that guidance, and `ScratchClipsOnboardingPreview`, the debug launch that walks through both as someone new. `KeyVox iOS/Views/ScratchClipsIntro/`: the introduction sheet, its page, and its wording.
 
 ### Model Installation and Recovery
 
