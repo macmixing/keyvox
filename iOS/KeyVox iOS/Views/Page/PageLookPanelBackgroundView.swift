@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 /// What is drawn behind a page's panel, the look panel or a drawer: its soft shadow and the thin
@@ -12,11 +13,13 @@ final class PageLookPanelBackgroundView: UIView {
         (0, 0), (0.25, 0.4375), (0.5, 0.75), (0.75, 0.9375), (1, 1),
     ]
 
+    private let corners: PagePanelCorners
     private let outline = CAGradientLayer()
     private let outlineShape = CAShapeLayer()
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(corners: PagePanelCorners) {
+        self.corners = corners
+        super.init(frame: .zero)
         outlineShape.fillColor = nil
         outlineShape.strokeColor = UIColor.black.cgColor
         outlineShape.lineWidth = Self.outlineWidth
@@ -32,10 +35,9 @@ final class PageLookPanelBackgroundView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
 
-        let cornerRadius = PageLayout.lookPanelCornerRadius
         let panelFrame = bounds
 
-        layer.shadowPath = UIBezierPath(roundedRect: panelFrame, cornerRadius: cornerRadius).cgPath
+        layer.shadowPath = corners.shape.path(in: panelFrame).cgPath
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.115
         layer.shadowRadius = 17
@@ -47,25 +49,22 @@ final class PageLookPanelBackgroundView: UIView {
         outline.frame = bounds.insetBy(dx: -width, dy: -width)
         outlineShape.frame = outline.bounds
         let panelFrameInOutline = panelFrame.offsetBy(dx: width, dy: width)
-        outlineShape.path = UIBezierPath(
-            roundedRect: panelFrameInOutline.insetBy(dx: -width / 2, dy: -width / 2),
-            cornerRadius: cornerRadius + width / 2
-        ).cgPath
-        setOutlineGradient(for: panelFrameInOutline, cornerRadius: cornerRadius)
+        outlineShape.path = corners.shape.inset(by: -width / 2).path(in: panelFrameInOutline).cgPath
+        setOutlineGradient(for: panelFrameInOutline)
     }
 
     /// The outline is lightest along the top and the bottom and darkens around the corners toward
     /// the sides.
-    private func setOutlineGradient(for panelFrame: CGRect, cornerRadius: CGFloat) {
+    private func setOutlineGradient(for panelFrame: CGRect) {
         let height = outline.bounds.height
         guard height > 0, panelFrame.height > 0 else { return }
 
         let range = Self.outlineOpacityRange
         let top = Self.outlineSteps.map { step in
-            (location: (panelFrame.minY + step.location * cornerRadius) / height, amount: step.amount)
+            (location: (panelFrame.minY + step.location * corners.topRadius) / height, amount: step.amount)
         }
         let bottom = Self.outlineSteps.reversed().map { step in
-            (location: (panelFrame.maxY - step.location * cornerRadius) / height, amount: step.amount)
+            (location: (panelFrame.maxY - step.location * corners.bottomRadius) / height, amount: step.amount)
         }
         let stops = top + bottom
 

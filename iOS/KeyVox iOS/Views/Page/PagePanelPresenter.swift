@@ -22,6 +22,8 @@ struct PagePanelPresenter<Panel: View>: UIViewControllerRepresentable {
     /// Whether the toolbar's buttons are in a row or a column.
     let buttonAxis: Axis
     let keepsKeyboardUp: Bool
+    /// Whether the panel's bottom corners follow the screen's (`PagePanelCorners`).
+    let followsScreenCorners: Bool
     let outsideDismissal: PagePanelOverlayView.OutsideDismissal
     let placement: (PagePanelOverlayView.Surroundings) -> CGRect
     let onDismissed: () -> Void
@@ -48,7 +50,11 @@ struct PagePanelPresenter<Panel: View>: UIViewControllerRepresentable {
         coordinator.buttonsRect = buttonsRect
         coordinator.buttonAxis = buttonAxis
         coordinator.placement = placement
-        let content = AnyView(panel.environment(\.self, context.environment))
+        let content = AnyView(
+            panel
+                .environment(coordinator.corners)
+                .environment(\.self, context.environment)
+        )
 
         if let hostingController = coordinator.hostingController {
             hostingController.rootView = content
@@ -61,6 +67,7 @@ struct PagePanelPresenter<Panel: View>: UIViewControllerRepresentable {
                 content,
                 from: controller,
                 keepsKeyboardUp: keepsKeyboardUp,
+                followsScreenCorners: followsScreenCorners,
                 outsideDismissal: outsideDismissal
             )
         }
@@ -79,6 +86,7 @@ struct PagePanelPresenter<Panel: View>: UIViewControllerRepresentable {
         var buttonsRect: CGRect = .zero
         var buttonAxis: Axis = .horizontal
         var placement: (PagePanelOverlayView.Surroundings) -> CGRect = { _ in .zero }
+        let corners = PagePanelCorners()
         private(set) var hostingController: PageLookPanelHostingController?
         private var overlay: PagePanelOverlayView?
         private var isClosing = false
@@ -91,6 +99,7 @@ struct PagePanelPresenter<Panel: View>: UIViewControllerRepresentable {
             _ content: AnyView,
             from controller: UIViewController,
             keepsKeyboardUp: Bool,
+            followsScreenCorners: Bool,
             outsideDismissal: PagePanelOverlayView.OutsideDismissal
         ) {
             let hostingController = PageLookPanelHostingController(rootView: content)
@@ -100,7 +109,12 @@ struct PagePanelPresenter<Panel: View>: UIViewControllerRepresentable {
             hostingController.safeAreaRegions = []
             self.hostingController = hostingController
 
-            let overlay = PagePanelOverlayView(content: hostingController, outsideDismissal: outsideDismissal)
+            let overlay = PagePanelOverlayView(
+                content: hostingController,
+                corners: corners,
+                followsScreenCorners: followsScreenCorners,
+                outsideDismissal: outsideDismissal
+            )
             overlay.onDismissRequest = { [weak self] in
                 self?.isPresented.wrappedValue = false
                 self?.close()
