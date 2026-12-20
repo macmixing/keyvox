@@ -82,7 +82,7 @@ struct ClipSavedCard: View {
                 }
         }
         .frame(maxWidth: Self.maximumWidth)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.top, 8)
         .padding(.bottom, 16)
     }
