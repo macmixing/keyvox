@@ -2063,10 +2063,74 @@
       }
     },
     "Add Clips to Your Keyboard" : {
-      "comment" : "Button in the Scratch and Clips introduction and in the KeyVox Clips drawer, shown while the Clips button is not on the keyboard toolbar. It opens the Toolbar screen to put the Clips button there. Clips is a KeyVox brand name and stays in English."
+      "comment" : "Button in the Scratch and Clips introduction and in the KeyVox Clips drawer, shown while the Clips button is not on the keyboard toolbar. It opens the Toolbar screen to put the Clips button there. Clips is a KeyVox brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clips zu deiner Tastatur hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir Clips a tu teclado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agregar Clips a tu teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter Clips à votre clavier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajouter Clips à votre clavier"
+          }
+        }
+      }
     },
     "Add Clips to your keyboard toolbar to insert this clip in other apps." : {
-      "comment" : "Message on the Clip saved card on the KeyVox Scratch page while the Clips button is not on the keyboard toolbar. The first Clips is the name of the keyboard toolbar button; clip is one saved piece of text. Clip and Clips are KeyVox brand names and stay in English."
+      "comment" : "Message on the Clip saved card on the KeyVox Scratch page while the Clips button is not on the keyboard toolbar. The first Clips is the name of the keyboard toolbar button; clip is one saved piece of text. Clip and Clips are KeyVox brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Füge Clips zur Symbolleiste deiner Tastatur hinzu, um diesen Clip in anderen Apps einzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añade Clips a la barra de herramientas de tu teclado para insertar este clip en otras apps."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agrega Clips a la barra de herramientas de tu teclado para insertar este clip en otras apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez Clips à la barre d’outils de votre clavier pour insérer ce clip dans d’autres apps."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajoutez Clips à la barre d’outils de votre clavier pour insérer ce clip dans d’autres apps."
+          }
+        }
+      }
     },
     "Add custom words, email addresses, and short phrases to improve transcription accuracy." : {
       "comment" : "Description in the sheet for adding a word to the Dictionary.",
@@ -4105,7 +4169,39 @@
       }
     },
     "Clip saved" : {
-      "comment" : "Title of the small card shown on the KeyVox Scratch page after a new clip was saved. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
+      "comment" : "Title of the small card shown on the KeyVox Scratch page after a new clip was saved. A clip is one saved piece of text in KeyVox Clips; clip stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clip gesichert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clip guardado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clip guardado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clip enregistré"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clip enregistré"
+          }
+        }
+      }
     },
     "Clip Text" : {
       "comment" : "VoiceOver name of the text editor in the KeyVox Clips clip editor. Clip and Clips are KeyVox brand names, like Scratch, and stay in English.",
@@ -11447,7 +11543,39 @@
       }
     },
     "Meet KeyVox Scratch and Clips" : {
-      "comment" : "Title of the one-page introduction to KeyVox Scratch and Clips. KeyVox Scratch and Clips are brand names and stay in English."
+      "comment" : "Title of the one-page introduction to KeyVox Scratch and Clips. KeyVox Scratch and Clips are brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lerne KeyVox Scratch und Clips kennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Descubre KeyVox Scratch y Clips"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conoce KeyVox Scratch y Clips"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Découvrez KeyVox Scratch et Clips"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Découvrez KeyVox Scratch et Clips"
+          }
+        }
+      }
     },
     "Microphone" : {
       "comment" : "Name of the keyboard toolbar button that starts and stops dictation, shown on the Toolbar screen.",
@@ -12856,10 +12984,74 @@
       }
     },
     "On all your devices" : {
-      "comment" : "Heading of the fourth row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it."
+      "comment" : "Heading of the fourth row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf all deinen Geräten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En todos los dispositivos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En todos tus dispositivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sur tous vos appareils"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sur tous vos appareils"
+          }
+        }
+      }
     },
     "On your keyboard" : {
-      "comment" : "Heading of the third row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it."
+      "comment" : "Heading of the third row in the Scratch and Clips introduction, shown like the Scratch and Clips headings above it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auf deiner Tastatur"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En tu teclado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En tu teclado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sur votre clavier"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sur votre clavier"
+          }
+        }
+      }
     },
     "On your toolbar." : {
       "comment" : "Line in the Add a Button gallery for a button that is already on the keyboard toolbar.",
@@ -13107,10 +13299,74 @@
       }
     },
     "Open Scratch" : {
-      "comment" : "Main button of the Scratch and Clips introduction, which opens the KeyVox Scratch page. Scratch is a brand name and stays in English."
+      "comment" : "Main button of the Scratch and Clips introduction, which opens the KeyVox Scratch page. Scratch is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir Scratch"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir Scratch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrir Scratch"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrir Scratch"
+          }
+        }
+      }
     },
     "Open Scratch to write or dictate anything. It saves as you type." : {
-      "comment" : "Row under the Scratch heading in the Scratch and Clips introduction. Scratch is a brand name and stays in English."
+      "comment" : "Row under the Scratch heading in the Scratch and Clips introduction. Scratch is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffne Scratch und schreibe oder diktiere, was du willst. Alles wird beim Tippen gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre Scratch para escribir o dictar lo que quieras. Se guarda mientras escribes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre Scratch para escribir o dictar lo que quieras. Se guarda mientras escribes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrez Scratch pour écrire ou dicter ce que vous voulez. Tout s’enregistre pendant la saisie."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrez Scratch pour écrire ou dicter ce que vous voulez. Tout s’enregistre pendant la saisie."
+          }
+        }
+      }
     },
     "Open Settings" : {
       "comment" : "Button in the Speak Anywhere shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton in the dictation shortcut setup that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the KeyVox Speak paste setup page that opens KeyVox's page in Settings. Use Apple's official name for Settings in this language.\nButton on the onboarding Enable Keyboard screen that opens the Settings app. Use Apple's official name for Settings in this language.\nButton on the onboarding microphone step that opens the app's page in Settings after permission was denied. Use Apple's official name for Settings in this language.",
@@ -13218,7 +13474,39 @@
       }
     },
     "Opens your starred clips and Scratch in place of the keys. Tap one to insert its text. Press and hold the Clips button to insert the first one, even if it’s Scratch. Make or star clips in Scratch." : {
-      "comment" : "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Scratch, Clip, and Clips are KeyVox brand names and stay in English."
+      "comment" : "Description of the Clips keyboard toolbar button. A clip is one saved piece of text in KeyVox Clips, and a starred clip is one the user marked with a star. Scratch, Clip, and Clips are KeyVox brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnet deine mit Stern markierten Clips und Scratch anstelle der Tasten. Tippe auf einen Eintrag, um seinen Text einzufügen. Halte die Clips-Taste gedrückt, um den ersten Eintrag einzufügen, auch wenn es Scratch ist. In Scratch kannst du Clips erstellen oder mit Stern markieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre tus clips con estrella y Scratch en lugar de las teclas. Toca uno para insertar su texto. Mantén pulsado el botón Clips para insertar el primero, aunque sea Scratch. Crea clips o márcalos con estrella en Scratch."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre tus clips con estrella y Scratch en lugar de las teclas. Toca uno para insertar su texto. Mantén presionado el botón Clips para insertar el primero, aunque sea Scratch. Crea clips o márcalos con estrella en Scratch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre vos clips marqués d’une étoile et Scratch à la place des touches. Touchez-en un pour insérer son texte. Maintenez le doigt sur le bouton Clips pour insérer le premier, même s’il s’agit de Scratch. Créez des clips ou marquez-les d’une étoile dans Scratch."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvre vos clips marqués d’une étoile et Scratch à la place des touches. Touchez-en un pour insérer son texte. Maintenez le doigt sur le bouton Clips pour insérer le premier, même s’il s’agit de Scratch. Créez des clips ou marquez-les d’une étoile dans Scratch."
+          }
+        }
+      }
     },
     "Or start by pressing the Action Button and talking. Pull up the KeyVox keyboard and tap the dictation button. Turn your speech into text." : {
       "comment" : "VoiceOver label for the dictation shortcut setup video demonstrating starting dictation with the Action Button and finishing it on the keyboard. KeyVox is a brand name and stays in English; use Apple's official name for the Action Button in this language.",
@@ -15361,7 +15649,39 @@
       }
     },
     "Saving moves this page into a clip and leaves Scratch blank." : {
-      "comment" : "Line on the KeyVox Scratch page under the new clip's shape and color pickers, shown until the person has saved the page as a clip once. Scratch is a brand name and stays in English; a clip is one saved piece of text in KeyVox Clips."
+      "comment" : "Line on the KeyVox Scratch page under the new clip's shape and color pickers, shown until the person has saved the page as a clip once. Scratch is a brand name and stays in English; a clip is one saved piece of text in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beim Sichern wird diese Seite in einen Clip verschoben und Scratch ist danach leer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Al guardar, esta página pasa a un clip y Scratch queda vacío."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Al guardar, esta página pasa a un clip y Scratch queda en blanco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’enregistrement déplace cette page dans un clip et laisse Scratch vide."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "L’enregistrement déplace cette page dans un clip et laisse Scratch vide."
+          }
+        }
+      }
     },
     "Scratch" : {
       "comment" : "Accessibility label for the Home toolbar button that opens KeyVox Scratch. Scratch is a brand name and stays in English.\nName on the Scratch tile of the KeyVox Clips drawer, which goes back to the user's KeyVox Scratch page. Scratch is a KeyVox feature name and stays in English.\nVoiceOver label for the Clips filter that shows only the Scratch tile. Scratch is a KeyVox feature name and stays in English.",
@@ -15399,7 +15719,39 @@
       }
     },
     "Scratch and your clips stay in sync with iCloud." : {
-      "comment" : "Row under the On all your devices heading in the Scratch and Clips introduction. A clip is one saved piece of text in KeyVox Clips. Scratch is a KeyVox brand name and stays in English; use Apple's official name for iCloud in this language."
+      "comment" : "Row under the On all your devices heading in the Scratch and Clips introduction. A clip is one saved piece of text in KeyVox Clips. Scratch is a KeyVox brand name and stays in English; use Apple's official name for iCloud in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch und deine Clips werden mit iCloud synchronisiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch y tus clips se mantienen sincronizados con iCloud."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch y tus clips se mantienen sincronizados con iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch et vos clips restent synchronisés avec iCloud."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch et vos clips restent synchronisés avec iCloud."
+          }
+        }
+      }
     },
     "Scratch changes aren’t saved." : {
       "comment" : "Shown when an edit to KeyVox Scratch could not be saved yet. Scratch is a brand name and stays in English.",
@@ -18178,7 +18530,39 @@
       }
     },
     "Tap %@ in Scratch to save a page as a clip you can reuse." : {
-      "comment" : "Row under the Clips heading in the Scratch and Clips introduction. The placeholder is Scratch's Add button: the plus symbol on screen, and the button's name for VoiceOver. Scratch is a brand name and stays in English; a clip is one saved piece of text in KeyVox Clips."
+      "comment" : "Row under the Clips heading in the Scratch and Clips introduction. The placeholder is Scratch's Add button: the plus symbol on screen, and the button's name for VoiceOver. Scratch is a brand name and stays in English; a clip is one saved piece of text in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe in Scratch auf %@, um eine Seite als wiederverwendbaren Clip zu sichern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca %@ en Scratch para guardar una página como un clip reutilizable."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca %@ en Scratch para guardar una página como un clip reutilizable."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez %@ dans Scratch pour enregistrer une page comme clip réutilisable."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez %@ dans Scratch pour enregistrer une page comme clip réutilisable."
+          }
+        }
+      }
     },
     "Tap a button to see what it does or remove it. Tap + to add one." : {
       "comment" : "Second line of the guidance under the picture of the keyboard toolbar on the Toolbar screen, shown while no button is selected and the toolbar has an empty space. The plus sign is the symbol drawn in each empty space.",
@@ -18356,7 +18740,39 @@
       }
     },
     "Tap Clips on your keyboard, then tap this clip to insert it." : {
-      "comment" : "Message on the Clip saved card on the KeyVox Scratch page while the Clips button is already on the keyboard toolbar. Clips is the name of the keyboard toolbar button; clip is one saved piece of text. Clip and Clips are KeyVox brand names and stay in English."
+      "comment" : "Message on the Clip saved card on the KeyVox Scratch page while the Clips button is already on the keyboard toolbar. Clips is the name of the keyboard toolbar button; clip is one saved piece of text. Clip and Clips are KeyVox brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf deiner Tastatur auf Clips und dann auf diesen Clip, um ihn einzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca Clips en tu teclado y luego toca este clip para insertarlo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca Clips en tu teclado y luego toca este clip para insertarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez Clips sur votre clavier, puis touchez ce clip pour l’insérer."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez Clips sur votre clavier, puis touchez ce clip pour l’insérer."
+          }
+        }
+      }
     },
     "Tap play to hear %@'s voice." : {
       "comment" : "Description on the demo playback card on the KeyVox Speak intro page. The placeholder is the voice name, which stays in English.",
@@ -18639,7 +19055,39 @@
       }
     },
     "The Clips button opens your clips and Scratch. Tap one to insert its text." : {
-      "comment" : "Row under the On your keyboard heading in the Scratch and Clips introduction. The Clips button is a keyboard toolbar button. Scratch, Clip, and Clips are KeyVox brand names and stay in English."
+      "comment" : "Row under the On your keyboard heading in the Scratch and Clips introduction. The Clips button is a keyboard toolbar button. Scratch, Clip, and Clips are KeyVox brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Clips-Taste öffnet deine Clips und Scratch. Tippe auf einen Eintrag, um seinen Text einzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El botón Clips abre tus clips y Scratch. Toca uno para insertar su texto."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El botón Clips abre tus clips y Scratch. Toca uno para insertar su texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le bouton Clips ouvre vos clips et Scratch. Touchez-en un pour insérer son texte."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le bouton Clips ouvre vos clips et Scratch. Touchez-en un pour insérer son texte."
+          }
+        }
+      }
     },
     "The extracted Core ML bundle was empty after installation." : {
       "comment" : "Error shown when a dictation model install produced an empty folder. Core ML is an Apple technology name and stays as written.",
@@ -21337,10 +21785,74 @@
       }
     },
     "Write it once. Insert it from your keyboard." : {
-      "comment" : "Tagline under the title of the Scratch and Clips introduction."
+      "comment" : "Tagline under the title of the Scratch and Clips introduction.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Einmal schreiben. Über deine Tastatur einfügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escríbelo una vez. Insértalo desde tu teclado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escríbelo una vez. Insértalo desde tu teclado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écrivez-le une fois. Insérez-le depuis votre clavier."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écrivez-le une fois. Insérez-le à partir de votre clavier."
+          }
+        }
+      }
     },
     "Write or dictate here. Scratch saves as you type. Tap %@ to save the page as a clip." : {
-      "comment" : "Faint placeholder on the empty KeyVox Scratch page, shown until the person has a clip. The placeholder is the Add button: the plus symbol on screen, and the button's name for VoiceOver. Scratch is a brand name and stays in English. A clip is one saved piece of text in KeyVox Clips; clip stays in English."
+      "comment" : "Faint placeholder on the empty KeyVox Scratch page, shown until the person has a clip. The placeholder is the Add button: the plus symbol on screen, and the button's name for VoiceOver. Scratch is a brand name and stays in English. A clip is one saved piece of text in KeyVox Clips; clip stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schreibe oder diktiere hier. Scratch sichert alles beim Tippen. Tippe auf %@, um die Seite als Clip zu sichern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe o dicta aquí. Scratch guarda todo mientras escribes. Toca %@ para guardar la página como clip."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escribe o dicta aquí. Scratch guarda todo mientras escribes. Toca %@ para guardar la página como clip."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écrivez ou dictez ici. Scratch enregistre tout pendant la saisie. Touchez %@ pour enregistrer la page comme clip."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écrivez ou dictez ici. Scratch enregistre tout pendant la saisie. Touchez %@ pour enregistrer la page comme clip."
+          }
+        }
+      }
     },
     "You can download up to %lld total voices in Settings." : {
       "comment" : "Note on the KeyVox Speak setup page. The placeholder is the number of voices KeyVox Speak offers. Settings is the KeyVox app's Settings tab.",
@@ -21623,7 +22135,39 @@
       }
     },
     "Your toolbar is full. Tap a button to replace it with %@. You can add it back later from %@." : {
-      "comment" : "Line on the Toolbar screen after the user chose, elsewhere in the app, to add a button while the keyboard toolbar has no empty space. The first placeholder is the name of the button being added. The second is the title of the Add a Button card, where the replaced button can be added back."
+      "comment" : "Line on the Toolbar screen after the user chose, elsewhere in the app, to add a button while the keyboard toolbar has no empty space. The first placeholder is the name of the button being added. The second is the title of the Add a Button card, where the replaced button can be added back.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Symbolleiste ist voll. Tippe auf eine Taste, um sie durch %1$@ zu ersetzen. Du kannst sie später unter „%2$@“ wieder hinzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas está llena. Toca un botón para reemplazarlo por %1$@. Puedes volver a añadirlo más tarde desde “%2$@”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu barra de herramientas está llena. Toca un botón para reemplazarlo por %1$@. Puedes volver a agregarlo más tarde desde “%2$@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils est pleine. Touchez un bouton pour le remplacer par %1$@. Vous pourrez l’ajouter à nouveau plus tard depuis « %2$@ »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre barre d’outils est pleine. Touchez un bouton pour le remplacer par %1$@. Vous pourrez l’ajouter à nouveau plus tard à partir de « %2$@ »."
+          }
+        }
+      }
     },
     "Your toolbar will go back to the buttons KeyVox comes with." : {
       "comment" : "Message in the confirmation shown before resetting the keyboard toolbar. KeyVox is a brand name and stays in English.",

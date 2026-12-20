@@ -1717,7 +1717,39 @@
       }
     },
     "Make or star clips in Scratch, in the KeyVox app." : {
-      "comment" : "Shown in the keyboard's Clips drawer when no clip is starred: where to make clips and star them, the Scratch page of the KeyVox app. KeyVox and Scratch are brand names and stay in English; a clip is one saved piece of text in KeyVox Clips."
+      "comment" : "Shown in the keyboard's Clips drawer when no clip is starred: where to make clips and star them, the Scratch page of the KeyVox app. KeyVox and Scratch are brand names and stay in English; a clip is one saved piece of text in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Scratch in der KeyVox-App kannst du Clips erstellen oder mit Stern markieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Crea clips o márcalos con estrella en Scratch, en la app KeyVox."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Crea clips o márcalos con estrella en Scratch, en la app KeyVox."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Créez des clips ou marquez-les d’une étoile dans Scratch, dans l’app KeyVox."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Créez des clips ou marquez-les d’une étoile dans Scratch, dans l’app KeyVox."
+          }
+        }
+      }
     },
     "Mint" : {
       "comment" : "VoiceOver name of the mint green color a clip can have in KeyVox Clips.",
