@@ -22,8 +22,10 @@ private struct PageLookPanelEdge: ViewModifier {
     /// The color of the light on the edge: white with the panel's own blue in it.
     private static let light = Color(red: 0.74, green: 0.73, blue: 1)
 
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: PageLayout.lookPanelCornerRadius, style: .continuous)
+    @Environment(PagePanelCorners.self) private var corners
+
+    private var shape: UnevenRoundedRectangle {
+        corners.shape
     }
 
     func body(content: Content) -> some View {
@@ -48,12 +50,12 @@ private struct PageLookPanelEdge: ViewModifier {
     private var topAndBottom: some View {
         VStack(spacing: 0) {
             LinearGradient(stops: Self.falloff, startPoint: .top, endPoint: .bottom)
-                .frame(height: PageLayout.lookPanelCornerRadius)
+                .frame(height: corners.topRadius)
 
             Spacer(minLength: 0)
 
             LinearGradient(stops: Self.falloff, startPoint: .bottom, endPoint: .top)
-                .frame(height: PageLayout.lookPanelCornerRadius)
+                .frame(height: corners.bottomRadius)
         }
     }
 }

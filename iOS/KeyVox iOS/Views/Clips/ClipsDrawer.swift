@@ -36,6 +36,7 @@ struct ClipsDrawer: View {
     @State private var isReordering = false
     @State private var pendingDelete: ClipDeleteConfirmation?
     @Environment(\.appHaptics) private var appHaptics
+    @Environment(PagePanelCorners.self) private var corners
 
     private var starredClips: [Clip] {
         clipStore.starredClips
@@ -107,6 +108,6 @@ struct ClipsDrawer: View {
             onReorderStep: { appHaptics.selection() },
             onReorderingChange: { isReordering = $0 }
         )
-        .padding(.bottom, Self.padding)
+        .padding(.bottom, Self.padding + corners.bottomContentInset)
     }
 }

@@ -41,14 +41,28 @@ final class PagePanelOverlayView: UIView {
     let panelView = PanelView()
 
     private weak var content: PageLookPanelHostingController?
+    private let corners: PagePanelCorners
+    private let backgroundView: PageLookPanelBackgroundView
+    /// Lies where the panel does and is never scaled as the panel opens and closes, so the system
+    /// can work out on it how round the panel's bottom corners are to follow the screen's.
+    private let cornerGuideView = UIView()
     private let outsideDismissal: OutsideDismissal
     private var topConstraint: NSLayoutConstraint?
     private var leftConstraint: NSLayoutConstraint?
     private var widthConstraint: NSLayoutConstraint?
     private var bottomConstraint: NSLayoutConstraint?
 
-    init(content: PageLookPanelHostingController, outsideDismissal: OutsideDismissal) {
+    /// With `followsScreenCorners`, the panel's bottom corners are as round as the screen's are
+    /// around them, and never less round than its top ones.
+    init(
+        content: PageLookPanelHostingController,
+        corners: PagePanelCorners,
+        followsScreenCorners: Bool,
+        outsideDismissal: OutsideDismissal
+    ) {
         self.content = content
+        self.corners = corners
+        backgroundView = PageLookPanelBackgroundView(corners: corners)
         self.outsideDismissal = outsideDismissal
         super.init(frame: .zero)
 
@@ -57,7 +71,7 @@ final class PagePanelOverlayView: UIView {
         outsideView.addGestureRecognizer(outsideGestureRecognizer())
         addSubview(outsideView)
 
-        for view in [PageLookPanelBackgroundView(), content.view!] {
+        for view in [backgroundView, content.view!] {
             view.frame = panelView.bounds
             view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             panelView.addSubview(view)
@@ -84,6 +98,9 @@ final class PagePanelOverlayView: UIView {
                 constant: -PageLayout.panelMargin
             ),
         ])
+        if #available(iOS 26, *), followsScreenCorners {
+            addCornerGuide()
+        }
         topConstraint = top
         leftConstraint = left
         widthConstraint = width
@@ -98,6 +115,9 @@ final class PagePanelOverlayView: UIView {
     override func layoutSubviews() {
         place()
         super.layoutSubviews()
+        if #available(iOS 26, *), cornerGuideView.superview != nil {
+            followScreenCorners()
+        }
     }
 
     /// Moves VoiceOver into the panel as it opens, once its content is in place.
@@ -127,6 +147,32 @@ final class PagePanelOverlayView: UIView {
         leftConstraint?.constant = frame.minX
         widthConstraint?.constant = frame.width
         bottomConstraint?.constant = frame.maxY
+    }
+
+    @available(iOS 26, *)
+    private func addCornerGuide() {
+        cornerGuideView.isUserInteractionEnabled = false
+        cornerGuideView.cornerConfiguration = .uniformEdges(
+            topRadius: .fixed(corners.topRadius),
+            bottomRadius: .containerConcentric(minimum: corners.topRadius)
+        )
+        cornerGuideView.translatesAutoresizingMaskIntoConstraints = false
+        insertSubview(cornerGuideView, belowSubview: panelView)
+        NSLayoutConstraint.activate([
+            cornerGuideView.topAnchor.constraint(equalTo: panelView.topAnchor),
+            cornerGuideView.leftAnchor.constraint(equalTo: panelView.leftAnchor),
+            cornerGuideView.rightAnchor.constraint(equalTo: panelView.rightAnchor),
+            cornerGuideView.bottomAnchor.constraint(equalTo: panelView.bottomAnchor),
+        ])
+    }
+
+    /// Read while this layer lays itself out, which the system repeats when the radius changes.
+    @available(iOS 26, *)
+    private func followScreenCorners() {
+        let radius = cornerGuideView.effectiveRadius(corner: [.bottomLeft, .bottomRight])
+        guard radius != corners.bottomRadius else { return }
+        corners.bottomRadius = radius
+        backgroundView.setNeedsLayout()
     }
 
     private func outsideGestureRecognizer() -> UIGestureRecognizer {
