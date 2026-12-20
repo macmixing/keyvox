@@ -128,7 +128,7 @@ private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: V
                     keepsKeyboardUp: true,
                     followsScreenCorners: false,
                     outsideDismissal: .touch,
-                    placement: PageLookPanelPlacement.frame(in:),
+                    placement: { PageLookPanelPlacement.frame(in: $0) },
                     onDismissed: {},
                     panel: lookPanel
                 )
@@ -144,7 +144,7 @@ private struct PageToolbar<LeadingItems: PageToolbarLeadingContent, LookPanel: V
                     keepsKeyboardUp: false,
                     followsScreenCorners: true,
                     outsideDismissal: .tap,
-                    placement: PageDrawerPlacement.frame(in:),
+                    placement: { PageDrawerPlacement.frame(in: $0) },
                     onDismissed: onDrawerDismissed,
                     panel: drawer
                 )
