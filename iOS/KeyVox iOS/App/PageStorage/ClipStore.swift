@@ -286,7 +286,7 @@ final class ClipStore: ObservableObject {
 
     /// Whether `first` comes before `second` among the unstarred clips: the later unstarred one
     /// first, any unstarred one before one never unstarred, and otherwise the newer one first.
-    private static func isUnstarredBefore(
+    private nonisolated static func isUnstarredBefore(
         _ first: (clip: Clip, unstarredAt: Date?),
         _ second: (clip: Clip, unstarredAt: Date?)
     ) -> Bool {

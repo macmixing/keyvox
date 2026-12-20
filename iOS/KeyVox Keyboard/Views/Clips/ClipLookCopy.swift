@@ -2,7 +2,7 @@ import Foundation
 import KeyVoxClips
 
 /// Names shared by the clip editor and both drawer filters.
-enum ClipLookCopy {
+nonisolated enum ClipLookCopy {
     static func name(of shape: ClipShape) -> String {
         switch shape {
         case .circle:
