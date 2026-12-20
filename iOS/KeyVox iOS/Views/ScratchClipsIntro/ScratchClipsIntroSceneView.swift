@@ -50,10 +50,6 @@ struct ScratchClipsIntroSceneView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 24)
         .onAppear(perform: startEntrance)
-        .onDisappear {
-            entranceTask?.cancel()
-            entranceTask = nil
-        }
     }
 
     private func page(markSide: CGFloat) -> some View {
@@ -133,6 +129,8 @@ struct ScratchClipsIntroSceneView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Runs once. Coming back from the Toolbar screen shows the page as it was left, and an entrance
+    /// still under way when that screen opened finishes behind it.
     private func startEntrance() {
         guard entranceTask == nil else { return }
         guard reduceMotion == false else {
