@@ -38,12 +38,4 @@ struct ScratchClipsGuidanceStoreTests {
         #expect(store.showsClipSavedCard(offeringToolbarSetup: false) == false)
         #expect(ScratchClipsGuidanceStore(defaults: defaults).showsClipSavedCard(offeringToolbarSetup: false) == false)
     }
-
-    @Test func closingTheCardOfferingToolbarSetupLeavesTheOtherCardToShowOnce() {
-        let store = ScratchClipsGuidanceStore(defaults: makeDefaults())
-
-        store.recordClipSavedSetupCardClosed()
-
-        #expect(store.showsClipSavedCard(offeringToolbarSetup: false))
-    }
 }

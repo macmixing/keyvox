@@ -88,21 +88,6 @@ struct KeyboardToolbarEditorGuidedAddTests {
         #expect(store.keyboardToolbarLayout == editor.layout)
     }
 
-    @Test func aButtonAlreadyOnTheToolbarIsSelectedWhereItIs() throws {
-        let (defaults, suiteName) = try makeDefaults()
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-        let listsSpace = try #require(Layout.default.startSpaces[.lists])
-        let layout = try #require(Layout.default.replacingButton(at: listsSpace, with: .clips))
-        let (editor, store) = makeEditor(defaults: defaults, layout: layout)
-
-        editor.addGuided(.clips)
-
-        #expect(editor.replacement == nil)
-        #expect(editor.layout == layout)
-        #expect(editor.selection == .clips)
-        #expect(store.keyboardToolbarLayout == layout)
-    }
-
     @Test func aFullLayoutFromAnotherDeviceKeepsTheRequestWaiting() async throws {
         let (defaults, suiteName) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }

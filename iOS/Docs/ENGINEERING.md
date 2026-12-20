@@ -2923,7 +2923,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - model manager validation and repair behavior
 - KeyVox Vibes intro scheduling, access matrix semantics, and purchase/trial behavior
 - the Scratch and Clips introduction: showing once a visit settles, waiting on the launch and the update check, visits passed over for a route, a tab change, or something else going on, closing for a later visit, retiring on Close or when Scratch opens, and holding the later introductions
-- the Toolbar screen's guided add: a full toolbar waiting through every tap that is not a replaceable button, Cancel and leaving the screen, an empty space taking the button, a button already there, and layouts arriving from another device
+- the Toolbar screen's guided add: a full toolbar waiting through every tap that is not a replaceable button, Cancel and leaving the screen, an empty space taking the button, and layouts arriving from another device
 - PocketTTS engine runtime preparation, unload, and prepared-runtime compute-mode behavior
 - TTS manager engine-unload behavior on replayable completion, explicit stop, and playback error, and for paused playback: scheduled once its audio is all generated, cancelled when playback runs again, kept by a pause that calls a waiting resume off, following a Speak Timeout change, and a resume still playing after the unload
 - TTS manager requesting background continuation before the voice and the stream of a request that starts while the app is not active, and not for one that starts in the app

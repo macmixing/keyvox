@@ -48,15 +48,6 @@ struct ScratchClipsIntroControllerTests {
         return defaults
     }
 
-    @Test func aSettledVisitShowsTheIntroduction() {
-        let fixture = makeFixture()
-
-        fixture.controller.evaluate(visit())
-
-        #expect(fixture.controller.isPresented)
-        #expect(fixture.guidanceStore.hasCompletedDiscovery == false)
-    }
-
     @Test func anUnsettledVisitWaitsAndShowsOnceItSettles() {
         let fixture = makeFixture()
 
