@@ -22,7 +22,7 @@ struct MainTabView: View {
     @EnvironmentObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
     @EnvironmentObject private var appTabRouter: AppTabRouter
-    @State private var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
+    @State private var pendingDeletionConfirmation: MainTabDeletionConfirmation?
     @State private var pendingDownloadConfirmation: PendingDownloadConfirmation?
     @State private var pendingModelUpdatePrompt: PendingModelUpdatePrompt?
     @State private var hasPresentedModelUpdatePrompt = false
@@ -43,7 +43,7 @@ struct MainTabView: View {
                     .tint(.yellow)
             }
         }
-        .settingsDeletionConfirmation($pendingDeletionConfirmation, onConfirm: performDeletionConfirmation)
+        .deletionConfirmation($pendingDeletionConfirmation, onConfirm: performDeletionConfirmation)
         .downloadConfirmation($pendingDownloadConfirmation, onConfirm: performDownloadConfirmation)
         .modelUpdatePrompt(
             $pendingModelUpdatePrompt,
@@ -240,21 +240,14 @@ struct MainTabView: View {
         }
     }
 
-    private func performDeletionConfirmation(_ confirmation: SettingsPendingDeletionConfirmation) {
+    private func performDeletionConfirmation(_ confirmation: MainTabDeletionConfirmation) {
         switch confirmation {
         case .dictationModel(let modelID):
             modelManager.deleteModel(withID: modelID)
         case .keyVoxVibesAI:
             localRewriteModelManager.deleteModel()
-        case .sharedTTSModel:
-            pocketTTSModelManager.deleteSharedModel()
-        case .ttsVoice(let voice):
-            pocketTTSModelManager.deleteVoice(voice)
         case .learnedWords(let scope):
             KeyboardTypingMemoryReset.reset(scope)
-        case .keyboardToolbar:
-            // Confirmed on the Toolbar screen, which shows its own confirmation.
-            break
         }
     }
 
@@ -327,7 +320,8 @@ struct MainTabView: View {
         .environmentObject(AppServiceRegistry.shared.localRewriteModelManager)
         .environmentObject(AppServiceRegistry.shared.appTabRouter)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
-        .environmentObject(AppServiceRegistry.shared.speakReaderLookStore)
+        .environmentObject(AppServiceRegistry.shared.pageLookStore)
+        .environmentObject(AppServiceRegistry.shared.scratchStore)
         .environmentObject(AppServiceRegistry.shared.onboardingStore)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)
         .environmentObject(AppServiceRegistry.shared.dictionaryStore)

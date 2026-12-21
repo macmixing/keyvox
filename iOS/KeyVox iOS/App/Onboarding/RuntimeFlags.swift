@@ -18,6 +18,7 @@ struct RuntimeFlags {
     static let showUsedPromotionsEnvironmentKey = "KEYVOX_PROMOTION_SHOW_USED"
     static let resetUsedPromotionsEnvironmentKey = "KEYVOX_PROMOTION_RESET_USED"
     static let forceFreshDictionaryInstallEnvironmentKey = "KEYVOX_FORCE_FRESH_DICTIONARY_INSTALL"
+    static let forceScratchClipsOnboardingEnvironmentKey = "KEYVOX_FORCE_SCRATCH_CLIPS_ONBOARDING"
 
     let forceOnboarding: Bool
     let forceDictationShortcutSetup: Bool
@@ -38,6 +39,8 @@ struct RuntimeFlags {
     /// `all`, or promotion IDs separated by commas, whose used state is forgotten at launch; debug builds only.
     let resetUsedPromotions: String?
     let forceFreshDictionaryInstall: Bool
+    /// Walks through Scratch and Clips as someone new to them; debug builds only.
+    let forceScratchClipsOnboarding: Bool
 
     init(environment: [String: String] = ProcessInfo.processInfo.environment) {
         forceOnboarding = Self.isEnabled(
@@ -99,8 +102,12 @@ struct RuntimeFlags {
         forceFreshDictionaryInstall = Self.isEnabled(
             environmentValue: environment[Self.forceFreshDictionaryInstallEnvironmentKey]
         )
+        forceScratchClipsOnboarding = Self.isEnabled(
+            environmentValue: environment[Self.forceScratchClipsOnboardingEnvironmentKey]
+        )
         #else
         forceFreshDictionaryInstall = false
+        forceScratchClipsOnboarding = false
         #endif
     }
 

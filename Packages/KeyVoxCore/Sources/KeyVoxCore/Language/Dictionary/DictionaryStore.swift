@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 import KeyVoxState
 
 public enum DictionaryStoreError: LocalizedError, Equatable {

@@ -16,6 +16,8 @@ struct KeyVoxApp: App {
     @StateObject private var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @StateObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @StateObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
+    @StateObject private var scratchClipsGuidanceStore: ScratchClipsGuidanceStore
+    @StateObject private var scratchClipsIntroController: ScratchClipsIntroController
     @StateObject private var ttsPreviewPlayer: TTSPreviewPlayer
     @StateObject private var shortcutSpeakCoordinator: ShortcutSpeakCoordinator
     @StateObject private var speakAnywhereSetupPresence: SpeakAnywhereSetupPresence
@@ -23,7 +25,7 @@ struct KeyVoxApp: App {
     @StateObject private var localRewriteModelManager: LocalRewriteModelManager
     @StateObject private var modelManager: ModelManager
     @StateObject private var settingsStore: AppSettingsStore
-    @StateObject private var speakReaderLookStore: SpeakReaderLookStore
+    @StateObject private var pageLookStore: PageLookStore
     @StateObject private var onboardingStore: OnboardingStore
     @StateObject private var dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     @StateObject private var weeklyWordStatsStore: WeeklyWordStatsStore
@@ -35,6 +37,9 @@ struct KeyVoxApp: App {
     private let appHaptics: AppHaptics
     private let urlRouter: KeyVoxURLRouter
     private let dictionaryStore: DictionaryStore
+    private let scratchStore: ScratchStore
+    private let clipStore: ClipStore
+    private let clipsKeyboardHandoff: ClipsKeyboardHandoff
     private let speakClipboardReader: SpeakClipboardReader
 
     init() {
@@ -47,6 +52,8 @@ struct KeyVoxApp: App {
         _keyVoxSpeakIntroController = StateObject(wrappedValue: services.keyVoxSpeakIntroController)
         _keyVoxVibesPurchaseController = StateObject(wrappedValue: services.keyVoxVibesPurchaseController)
         _keyVoxVibesIntroController = StateObject(wrappedValue: services.keyVoxVibesIntroController)
+        _scratchClipsGuidanceStore = StateObject(wrappedValue: services.scratchClipsGuidanceStore)
+        _scratchClipsIntroController = StateObject(wrappedValue: services.scratchClipsIntroController)
         _ttsPreviewPlayer = StateObject(wrappedValue: services.ttsPreviewPlayer)
         _shortcutSpeakCoordinator = StateObject(wrappedValue: services.shortcutSpeakCoordinator)
         _speakAnywhereSetupPresence = StateObject(wrappedValue: services.speakAnywhereSetupPresence)
@@ -54,7 +61,7 @@ struct KeyVoxApp: App {
         _localRewriteModelManager = StateObject(wrappedValue: services.localRewriteModelManager)
         _modelManager = StateObject(wrappedValue: services.modelManager)
         _settingsStore = StateObject(wrappedValue: services.settingsStore)
-        _speakReaderLookStore = StateObject(wrappedValue: services.speakReaderLookStore)
+        _pageLookStore = StateObject(wrappedValue: services.pageLookStore)
         _onboardingStore = StateObject(wrappedValue: services.onboardingStore)
         _dictationShortcutSetupIntroController = StateObject(
             wrappedValue: services.dictationShortcutSetupIntroController
@@ -68,6 +75,9 @@ struct KeyVoxApp: App {
         appHaptics = services.appHaptics
         urlRouter = services.urlRouter
         dictionaryStore = services.dictionaryStore
+        scratchStore = services.scratchStore
+        clipStore = services.clipStore
+        clipsKeyboardHandoff = services.clipsKeyboardHandoff
         speakClipboardReader = services.speakClipboardReader
         let segmentedControlAppearance = UISegmentedControl.appearance()
         segmentedControlAppearance.selectedSegmentTintColor = .systemIndigo
@@ -101,6 +111,8 @@ struct KeyVoxApp: App {
                 .environmentObject(keyVoxSpeakIntroController)
                 .environmentObject(keyVoxVibesPurchaseController)
                 .environmentObject(keyVoxVibesIntroController)
+                .environmentObject(scratchClipsGuidanceStore)
+                .environmentObject(scratchClipsIntroController)
                 .environmentObject(ttsPreviewPlayer)
                 .environmentObject(shortcutSpeakCoordinator)
                 .environmentObject(speakAnywhereSetupPresence)
@@ -108,7 +120,9 @@ struct KeyVoxApp: App {
                 .environmentObject(localRewriteModelManager)
                 .environmentObject(modelManager)
                 .environmentObject(settingsStore)
-                .environmentObject(speakReaderLookStore)
+                .environmentObject(pageLookStore)
+                .environmentObject(scratchStore)
+                .environmentObject(clipStore)
                 .environmentObject(onboardingStore)
                 .environmentObject(dictationShortcutSetupIntroController)
                 .environmentObject(weeklyWordStatsStore)
@@ -132,6 +146,7 @@ struct KeyVoxApp: App {
                             handle(route: initialRoute, shouldPresentReturnToHost: true)
                         }
                         speakClipboardReader.handleAppDidBecomeActive()
+                        clipsKeyboardHandoff.handleAppDidBecomeActive()
                         transcriptionManager.handleAppDidBecomeActive()
                         transcriptionManager.adoptSharedLastTranscription()
                         weeklyWordStatsStore.adoptPersistedSnapshot()
@@ -147,7 +162,17 @@ struct KeyVoxApp: App {
                         keyVoxVibesPurchaseController.refreshTrialStateIfNeeded()
                         let isShowingReturnToHost = transcriptionManager.isReturnToHostViewPresented
                             || appLaunchRouteStore.initialURLRoute == .startRecording
-                        if isShowingReturnToHost == false,
+                        if scratchClipsIntroController.holdsLaterIntroductions {
+                            scratchClipsIntroController.holdLaterIntroductions(
+                                dictationShortcutSetup: dictationShortcutSetupIntroController,
+                                keyVoxVibes: keyVoxVibesIntroController,
+                                keyVoxSpeak: keyVoxSpeakIntroController
+                            )
+                            keyVoxSpeakIntroController.schedulePasteSetupPresentation(
+                                isShowingOnboarding: onboardingStore.shouldShowOnboarding,
+                                isShowingReturnToHost: isShowingReturnToHost
+                            )
+                        } else if isShowingReturnToHost == false,
                            appUpdateCoordinator.activePrompt == nil,
                            dictationShortcutSetupIntroController.wantsPresentationOnEligibleLaunch
                             || dictationShortcutSetupIntroController.hasPresentedThisLaunch {
@@ -177,6 +202,7 @@ struct KeyVoxApp: App {
                         modelManager.handleAppDidEnterBackground()
                         onboardingStore.handleAppDidEnterBackground()
                         keyVoxSpeakIntroController.handleAppDidEnterBackground()
+                        scratchClipsIntroController.handleAppDidEnterBackground()
                         speakClipboardReader.handleAppDidEnterBackground()
                     case .inactive:
                         KeyVoxIPCBridge.setAppActive(false)
@@ -219,6 +245,8 @@ struct KeyVoxApp: App {
     }
 
     private func handle(route: KeyVoxURLRoute, shouldPresentReturnToHost: Bool) {
+        scratchClipsIntroController.handleRouteArrival()
+
         if onboardingStore.shouldShowOnboarding, route.isFeatureSheetRoute {
             Self.log("ignored onboarding route=\(String(describing: route))")
             return
@@ -268,7 +296,7 @@ struct KeyVoxApp: App {
 private extension KeyVoxURLRoute {
     var isFeatureSheetRoute: Bool {
         switch self {
-        case .openSpeakSetup, .openVibes, .openVibesTrialStart, .openVibesModelRecovery:
+        case .openSpeakSetup, .openScratch, .openVibes, .openVibesTrialStart, .openVibesModelRecovery:
             return true
         case .startRecording, .stopRecording, .startTTS, .startSpeakAnywhere, .openDictionary, .openSettings:
             return false

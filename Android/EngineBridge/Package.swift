@@ -17,6 +17,7 @@ let package = Package(
         .target(name: "KeyVoxAndroidEngine", dependencies: ["CAndroidEngine",
             .product(name: "KeyVoxCore", package: "KeyVoxCore"),
             .product(name: "KeyVoxLinguistics", package: "KeyVoxLinguistics"),
+            .product(name: "KeyVoxPronunciation", package: "KeyVoxLinguistics"),
             .product(name: "KeyVoxTextComposition", package: "KeyVoxTextComposition"),
             .product(name: "KeyVoxModels", package: "KeyVoxModels"),
             .product(name: "KeyVoxPromotions", package: "KeyVoxPromotions"),

@@ -8,7 +8,7 @@ struct SettingsTabView: View {
     @EnvironmentObject var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject var settingsStore: AppSettingsStore
     @EnvironmentObject private var appTabRouter: AppTabRouter
-    @Binding var pendingDeletionConfirmation: SettingsPendingDeletionConfirmation?
+    @Binding var pendingDeletionConfirmation: MainTabDeletionConfirmation?
     @Binding var pendingDownloadConfirmation: PendingDownloadConfirmation?
     @Binding var navigationPath: [SettingsDestination]
     @State var displayedVibesAIInstallState: LocalRewriteModelInstallState?

@@ -97,6 +97,11 @@ resources = assets / 'swift-resources'
 resources.mkdir()
 for source in sorted(binary.glob('*.resources')):
     shutil.copytree(source, resources / source.name)
+pronunciation = resources / 'KeyVoxLinguistics_KeyVoxPronunciation.resources' / 'Pronunciation'
+for name in ['lexicon-v1.tsv', 'common-words-v1.txt', 'sources.lock.json', 'LICENSES.md',
+             'licenses.lock.json', 'CMUDICT-LICENSE.txt', 'SCOWL-COPYRIGHT.txt']:
+    if not (pronunciation / name).is_file():
+        raise SystemExit('Missing pronunciation resource: ' + str(pronunciation / name))
 linguistic_resources = resources / 'KeyVoxAndroidLinguistics.resources'
 linguistic_resources.mkdir()
 for name in ['averaged-perceptron-tagger-eng', 'wordnet-3.0']:

@@ -19,6 +19,7 @@
 		8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */; };
 		8E4B08692FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */; };
 		8E4CE8532F6CE8FD009C7CE8 /* KeyVoxCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000012FD1000100AA0001 /* KeyVoxCore */; };
+		D23000012FF6000100AA0001 /* KeyVoxPronunciation in Frameworks */ = {isa = PBXBuildFile; productRef = D23000032FF6000100AA0001 /* KeyVoxPronunciation */; };
 		8E4CE8542F6CE8FD009C7CE8 /* KeyVoxCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000022FD1000100AA0001 /* KeyVoxCore */; };
 		8E57FB8A2F3C9B6100935A26 /* UserDefaultsKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E57FB892F3C9B6100935A26 /* UserDefaultsKeys.swift */; };
 		8E57FB9C2F3E444B00935A26 /* SettingsView+Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E57FB972F3E444B00935A26 /* SettingsView+Home.swift */; };
@@ -571,6 +572,7 @@
 				F41010012FF3000100AA0001 /* KeyVoxPromotions in Frameworks */,
 				B4C100012FF1000100AA0001 /* KeyVoxTextComposition in Frameworks */,
 				8E4CE8532F6CE8FD009C7CE8 /* KeyVoxCore in Frameworks */,
+				D23000012FF6000100AA0001 /* KeyVoxPronunciation in Frameworks */,
 				3869970148AF8C3D00000003 /* KeyVoxModels in Frameworks */,
 				E90000062FE1000100AA0001 /* KeyVoxStyleRewrite in Frameworks */,
 				E910000B2FE2000100AA0001 /* KeyVoxLocalInference in Frameworks */,
@@ -1182,6 +1184,7 @@
 				F41010032FF3000100AA0001 /* KeyVoxPromotions */,
 				B4C100022FF1000100AA0001 /* KeyVoxTextComposition */,
 				A10000012FD1000100AA0001 /* KeyVoxCore */,
+				D23000032FF6000100AA0001 /* KeyVoxPronunciation */,
 				E90000212FE1000100AA0001 /* KeyVoxStyleRewrite */,
 				E91000212FE2000100AA0001 /* KeyVoxLocalInference */,
 				E91000232FE2000100AA0001 /* KeyVoxVibesAdapters */,
@@ -1949,6 +1952,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B4C100032FF1000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxTextComposition" */;
 			productName = KeyVoxTextComposition;
+		};
+		D23000032FF6000100AA0001 /* KeyVoxPronunciation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D22000062FF6000100AA0001 /* XCLocalSwiftPackageReference "../Packages/KeyVoxLinguistics" */;
+			productName = KeyVoxPronunciation;
 		};
 		D22000072FF6000100AA0001 /* KeyVoxLinguistics */ = {
 			isa = XCSwiftPackageProductDependency;

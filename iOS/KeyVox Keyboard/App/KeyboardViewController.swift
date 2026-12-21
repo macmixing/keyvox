@@ -232,6 +232,18 @@ final class KeyboardViewController: UIInputViewController {
             updateUI()
         }
     }
+    let starredClipsStore = KeyboardStarredClipsStore()
+    /// Whether the Clips drawer shows in the keys' place (`KeyboardViewController+Clips`); the
+    /// toolbar keeps its buttons, with the Clips button on, and offers no suggestions while it
+    /// does.
+    var isClipsDrawerOpen = false {
+        didSet {
+            guard isClipsDrawerOpen != oldValue else { return }
+            // The drawer shows at the full keyboard's size, even from Compact Keys.
+            updatePrimaryViewHeight()
+            updateUI()
+        }
+    }
     /// What the emoji search searches for.
     var emojiSearchText = ""
     /// The emoji the search shows before anything is typed: the Frequently Used emoji as the page
@@ -362,6 +374,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         // The system keyboard ends its emoji search when it goes away.
         leaveEmojiSearch()
+        leaveClipsDrawer()
         guard extensionHostIsActive else { return }
         // The field is read again only once the next appearance's field state is handed over.
         predictionCoordinator.leaveField()
@@ -408,10 +421,10 @@ final class KeyboardViewController: UIInputViewController {
         view.setNeedsLayout()
     }
 
-    /// The keys mode the keyboard lays out in: full while the emoji page or its search shows,
-    /// Compact Keys staying the user's mode underneath to return to.
+    /// The keys mode the keyboard lays out in: full while the emoji page, its search, or the Clips
+    /// drawer shows, Compact Keys staying the user's mode underneath to return to.
     private var layoutKeysMode: KeyboardKeysMode {
-        emojiPanel == .closed ? keysMode : .full
+        emojiPanel == .closed && isClipsDrawerOpen == false ? keysMode : .full
     }
 
     /// The keyboard's height, taller by the search results while searching emoji, and shorter by
@@ -486,8 +499,8 @@ final class KeyboardViewController: UIInputViewController {
             split: splitState,
             splitGesture: splitGestureBeingShown,
             offersPredictions: typingTraits.showsSuggestions && fieldHasLetters && isLastDictationUntouched == false
-                && emojiPanel == .closed,
-            showsRescuedDictation: isShowingRescuedDictation && emojiPanel == .closed,
+                && emojiPanel == .closed && isClipsDrawerOpen == false,
+            showsRescuedDictation: isShowingRescuedDictation && emojiPanel == .closed && isClipsDrawerOpen == false,
             isCapsLockEnabled: isCapsLockEnabled,
             isDictationCapsApplied: dictationChangeController.displayedCapsTransformApplied,
             isDictationCapsUppercase: dictationChangeController.displayedCapsTextIsUppercase,
@@ -503,6 +516,10 @@ final class KeyboardViewController: UIInputViewController {
             toolbarLayout: appSettingsStore.toolbarLayout,
             toolbarMode: toolbarMode,
             emojiPanel: emojiPanel,
+            isClipsDrawerOpen: isClipsDrawerOpen,
+            // Compact Keys change to the full keyboard's layout under the drawer, which a flip
+            // cannot follow.
+            flipsKeysForClipsDrawer: keysMode == .full,
             showsEmojiKey: appSettingsStore.isEmojiKeyboardEnabled,
             showsNextKeyboardKey: showsNextKeyboardKey,
             fieldKeys: typingTraits.fieldKeys,

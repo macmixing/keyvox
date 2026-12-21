@@ -28,6 +28,27 @@ final class KeyboardSettingsToggleButton: UIControl {
         }
     }
 
+    /// An image from the keyboard's assets, drawn in the button's colors.
+    struct AssetIcon: Equatable {
+        let name: String
+        /// The side of the square the image is drawn in.
+        let side: CGFloat
+    }
+
+    /// The image the button shows in its symbol's place, for a button whose icon is not a symbol.
+    var assetIcon: AssetIcon? {
+        didSet {
+            guard assetIcon != oldValue else { return }
+            resetAssetIconImageCache()
+            updateVisualState(animated: false)
+        }
+    }
+
+    private lazy var assetIconWidthConstraint = imageView.widthAnchor.constraint(equalToConstant: 0)
+    private lazy var assetIconHeightConstraint = imageView.heightAnchor.constraint(equalToConstant: 0)
+    private var lastRasterizedAssetIconPixelSize = CGSize.zero
+    private var lastRasterizedAssetIconColor: UIColor?
+
     var accessibilityTitle = "" {
         didSet {
             updateAccessibility()
@@ -76,6 +97,7 @@ final class KeyboardSettingsToggleButton: UIControl {
         super.layoutSubviews()
         updateBorderPath()
         updateShadowPath()
+        updateAssetIconImageIfNeeded(for: currentForegroundColor())
     }
 
     override var isHighlighted: Bool {
@@ -134,6 +156,7 @@ final class KeyboardSettingsToggleButton: UIControl {
 
     private func observeBorderAppearanceChanges() {
         registerForTraitChanges([UITraitUserInterfaceStyle.self, KeyboardThemeTrait.self]) { (self: Self, _: UITraitCollection) in
+            self.resetAssetIconImageCache()
             self.updateVisualState(animated: false)
         }
     }
@@ -153,11 +176,13 @@ final class KeyboardSettingsToggleButton: UIControl {
             self.backgroundView.layer.shadowOffset = shadow.offset
             self.imageView.tintColor = colors.foreground
             self.imageView.alpha = self.isTrackpadModeActive ? 0 : 1
-            self.imageView.image = UIImage(
-                systemName: self.symbolName,
-                withConfiguration: self.symbolConfiguration
-            )
+            if self.assetIcon != nil {
+                self.updateAssetIconImageIfNeeded(for: colors.foreground)
+            } else {
+                self.imageView.image = UIImage(systemName: self.symbolName, withConfiguration: self.symbolConfiguration)
+            }
         }
+        updateAssetIconSize()
 
         if animated {
             UIView.animate(withDuration: 0.08, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction]) {
@@ -166,6 +191,57 @@ final class KeyboardSettingsToggleButton: UIControl {
         } else {
             applyState()
         }
+    }
+
+    /// Draws an asset image in its square, shrunk with the symbols under Display Zoom; a symbol
+    /// keeps its own size.
+    private func updateAssetIconSize() {
+        let side = (assetIcon?.side ?? 0) * symbolScale
+        assetIconWidthConstraint.constant = side
+        assetIconHeightConstraint.constant = side
+        assetIconWidthConstraint.isActive = assetIcon != nil
+        assetIconHeightConstraint.isActive = assetIcon != nil
+    }
+
+    private func currentForegroundColor() -> UIColor {
+        colorsForState(isPressed: isHighlighted, isEnabled: isEnabled).foreground
+    }
+
+    private func resetAssetIconImageCache() {
+        lastRasterizedAssetIconPixelSize = .zero
+        lastRasterizedAssetIconColor = nil
+    }
+
+    private func updateAssetIconImageIfNeeded(for tintColor: UIColor) {
+        guard let assetIcon else { return }
+        let size = imageView.bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        guard let iconBaseImage = UIImage(named: assetIcon.name) else { return }
+
+        let scale = window?.screen.scale ?? UIScreen.main.scale
+        let pixelSize = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        let resolvedTintColor = tintColor.resolvedColor(with: traitCollection)
+        guard pixelSize != lastRasterizedAssetIconPixelSize ||
+                lastRasterizedAssetIconColor?.isEqual(resolvedTintColor) != true else {
+            return
+        }
+
+        // Rasterize the vector mark before display; live template-vector tinting has crashed
+        // the keyboard extension's image pipeline on some devices.
+        let rendererFormat = UIGraphicsImageRendererFormat(for: traitCollection)
+        rendererFormat.opaque = false
+        rendererFormat.scale = scale
+
+        let rasterizedImage = UIGraphicsImageRenderer(size: size, format: rendererFormat).image { _ in
+            let rect = CGRect(origin: .zero, size: size)
+            iconBaseImage.withRenderingMode(.alwaysOriginal).draw(in: rect)
+            resolvedTintColor.setFill()
+            UIRectFillUsingBlendMode(rect, .sourceIn)
+        }
+
+        lastRasterizedAssetIconPixelSize = pixelSize
+        lastRasterizedAssetIconColor = resolvedTintColor
+        imageView.image = rasterizedImage.withRenderingMode(.alwaysOriginal)
     }
 
     /// Gives the shadow the key's rounded shape, so it is not worked out from the key's

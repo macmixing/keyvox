@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 
 struct AppRootView: View {
     private enum RootDestination: Equatable {
@@ -15,6 +16,7 @@ struct AppRootView: View {
     }
 
     @EnvironmentObject private var appLaunchRouteStore: AppLaunchRouteStore
+    @EnvironmentObject private var appTabRouter: AppTabRouter
     @EnvironmentObject private var onboardingStore: OnboardingStore
     @EnvironmentObject private var dictationShortcutSetupIntroController: DictationShortcutSetupIntroController
     @EnvironmentObject private var transcriptionManager: TranscriptionManager
@@ -23,18 +25,23 @@ struct AppRootView: View {
     @EnvironmentObject private var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @EnvironmentObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
+    @EnvironmentObject private var scratchClipsIntroController: ScratchClipsIntroController
     @EnvironmentObject private var appUpdateCoordinator: AppUpdateCoordinator
     @EnvironmentObject private var appReviewRequestCoordinator: AppReviewRequestCoordinator
     @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
     @State private var previousDestination: RootDestination?
+    @State private var canPresentLaunchDestination = false
     @State private var onboardingOverlayState: RootOverlayState = .hidden
     @State private var onboardingOverlayOpacity = 1.0
     @State private var isDescendantBlockingReviewRequest = false
 
+    private var isLaunchResolved: Bool {
+        appLaunchRouteStore.hasResolvedInitialLaunchContext && onboardingStore.hasResolvedPersistentState
+    }
+
     private var destination: RootDestination {
-        if !appLaunchRouteStore.hasResolvedInitialLaunchContext
-            || !onboardingStore.hasResolvedPersistentState {
+        if !canPresentLaunchDestination {
             return .launchHold
         }
 
@@ -47,6 +54,10 @@ struct AppRootView: View {
         }
 
         return onboardingStore.shouldShowOnboarding ? .onboarding : .main
+    }
+
+    private var canPresentIntroSheet: Bool {
+        destination == .main && !appTabRouter.isScratchPresented
     }
 
     var body: some View {
@@ -76,7 +87,7 @@ struct AppRootView: View {
         .sheet(
             isPresented: Binding(
                 get: {
-                    destination == .main
+                    canPresentIntroSheet
                         && dictationShortcutSetupIntroController.isPresented
                         && ttsPurchaseController.isUnlockSheetPresented == false
                         && keyVoxSpeakIntroController.isPresented == false
@@ -85,6 +96,7 @@ struct AppRootView: View {
                 },
                 set: { isPresented in
                     if isPresented == false,
+                       canPresentIntroSheet,
                        dictationShortcutSetupIntroController.isPresented {
                         dismissAutomaticDictationShortcutSetup()
                     }
@@ -98,7 +110,7 @@ struct AppRootView: View {
         .sheet(
             isPresented: Binding(
                 get: {
-                    destination == .main
+                    canPresentIntroSheet
                         && dictationShortcutSetupIntroController.isPresented == false
                         && keyVoxSpeakIntroController.isPresented
                         && ttsPurchaseController.isUnlockSheetPresented == false
@@ -107,7 +119,7 @@ struct AppRootView: View {
                 },
                 set: { isPresented in
                     if isPresented == false,
-                       destination == .main,
+                       canPresentIntroSheet,
                        ttsPurchaseController.isUnlockSheetPresented == false,
                        keyVoxVibesIntroController.isPresented == false,
                        keyVoxVibesPurchaseController.sheetPresentation == nil {
@@ -123,14 +135,14 @@ struct AppRootView: View {
         .sheet(
             isPresented: Binding(
                 get: {
-                    destination == .main
+                    canPresentIntroSheet
                         && dictationShortcutSetupIntroController.isPresented == false
                         && keyVoxVibesIntroController.isPresented
                         && keyVoxVibesPurchaseController.sheetPresentation == nil
                 },
                 set: { isPresented in
                     if isPresented == false,
-                       destination == .main,
+                       canPresentIntroSheet,
                        keyVoxVibesPurchaseController.sheetPresentation == nil {
                         keyVoxVibesIntroController.dismiss()
                     }
@@ -141,6 +153,20 @@ struct AppRootView: View {
                 .environmentObject(keyVoxVibesIntroController)
                 .environmentObject(keyVoxVibesPurchaseController)
         }
+        .sheet(
+            isPresented: Binding(
+                get: { canPresentIntroSheet && scratchClipsIntroController.isPresented },
+                set: { isPresented in
+                    // A dismissal the controller started has already said what follows it.
+                    if isPresented == false, scratchClipsIntroController.isPresented {
+                        scratchClipsIntroController.closeForLaterVisit()
+                    }
+                }
+            ),
+            onDismiss: scratchClipsIntroController.sheetDidDismiss
+        ) {
+            ScratchClipsIntroSheetView()
+        }
         .appUpdatePrompt(activeUpdatePrompt, onUpdate: openUpdate, onLater: dismissOptionalUpdate)
         .onAppReviewRequestBlockingChange { isBlocked in
             isDescendantBlockingReviewRequest = isBlocked
@@ -150,6 +176,18 @@ struct AppRootView: View {
             onboardingOverlayState = destination == .onboarding ? .visible : .hidden
             onboardingOverlayOpacity = 1
             updateKeyVoxSpeakIntroPresentation(for: destination)
+        }
+        .onChange(of: isLaunchResolved, initial: true) { _, resolved in
+            guard resolved else { return }
+            // During launch UIKit can animate the first tab layout from zero size even
+            // when SwiftUI's root transition is disabled. Leave that animation scope first.
+            if UIView.inheritedAnimationDuration > 0 {
+                DispatchQueue.main.async {
+                    canPresentLaunchDestination = true
+                }
+            } else {
+                canPresentLaunchDestination = true
+            }
         }
         .onChange(of: destination, initial: false) { oldValue, newValue in
             previousDestination = oldValue
@@ -196,6 +234,15 @@ struct AppRootView: View {
         .onChange(of: hasCompetingReviewPresentation, initial: true) { _, _ in
             evaluateReviewRequest()
         }
+        .onChange(of: scratchClipsIntroVisitContext, initial: true) { _, _ in
+            // After this activation's routes are handled and its update check has started.
+            Task { @MainActor in
+                scratchClipsIntroController.evaluate(scratchClipsIntroVisitContext)
+            }
+        }
+        .onChange(of: appTabRouter.selectedTab, initial: false) { _, _ in
+            scratchClipsIntroController.handleTabChange()
+        }
         .onChange(of: scenePhase, initial: true) { _, newPhase in
             if newPhase == .active {
                 appReviewRequestCoordinator.handleAppDidBecomeActive()
@@ -227,6 +274,15 @@ struct AppRootView: View {
         if destination == .main,
            onboardingStore.hasCompletedOnboardingThisLaunch == false,
            appUpdateCoordinator.activePrompt == nil {
+            if scratchClipsIntroController.holdsLaterIntroductions {
+                scratchClipsIntroController.holdLaterIntroductions(
+                    dictationShortcutSetup: dictationShortcutSetupIntroController,
+                    keyVoxVibes: keyVoxVibesIntroController,
+                    keyVoxSpeak: keyVoxSpeakIntroController
+                )
+                return
+            }
+
             if dictationShortcutSetupIntroController.wantsPresentationOnEligibleLaunch
                 || dictationShortcutSetupIntroController.hasPresentedThisLaunch {
                 keyVoxVibesIntroController.markDeferredUntilNextEligibleLaunch()
@@ -286,10 +342,31 @@ struct AppRootView: View {
             || keyVoxVibesIntroController.wantsPresentationOnEligibleLaunch
             || dictationShortcutSetupIntroController.isPresented
             || dictationShortcutSetupIntroController.wantsPresentationOnEligibleLaunch
+            || scratchClipsIntroController.isPresented
+            || scratchClipsIntroController.holdsLaterIntroductions
             || ttsPurchaseController.isUnlockSheetPresented
             || keyVoxVibesPurchaseController.sheetPresentation != nil
             || transcriptionManager.state != .idle
             || ttsManager.isActive
+    }
+
+    /// What the Scratch and Clips introduction goes by to take a visit or leave it alone.
+    private var scratchClipsIntroVisitContext: ScratchClipsIntroController.VisitContext {
+        ScratchClipsIntroController.VisitContext(
+            isAppActive: scenePhase == .active,
+            isLaunchDestinationResolved: destination != .launchHold,
+            isMainInterfaceShown: destination == .main && onboardingStore.hasCompletedOnboarding,
+            isUpdateCheckRunning: appUpdateCoordinator.isRefreshingPromptState,
+            hasCompetingPresentation: isDescendantBlockingReviewRequest
+                || appUpdateCoordinator.activePrompt != nil
+                || keyVoxSpeakIntroController.isPresented
+                || keyVoxSpeakIntroController.isPasteSetupDue
+                || keyVoxVibesIntroController.isPresented
+                || dictationShortcutSetupIntroController.isPresented
+                || ttsPurchaseController.isUnlockSheetPresented
+                || keyVoxVibesPurchaseController.sheetPresentation != nil,
+            hasActiveCommunication: transcriptionManager.state != .idle || ttsManager.isActive
+        )
     }
 
     private var hasCompletedOnboardingBeforeCurrentLaunch: Bool {
@@ -328,12 +405,15 @@ struct AppRootView: View {
         .environmentObject(AppServiceRegistry.shared.keyVoxSpeakIntroController)
         .environmentObject(AppServiceRegistry.shared.keyVoxVibesPurchaseController)
         .environmentObject(AppServiceRegistry.shared.keyVoxVibesIntroController)
+        .environmentObject(AppServiceRegistry.shared.scratchClipsGuidanceStore)
+        .environmentObject(AppServiceRegistry.shared.scratchClipsIntroController)
         .environmentObject(AppServiceRegistry.shared.appUpdateCoordinator)
         .environmentObject(AppServiceRegistry.shared.appReviewRequestCoordinator)
         .environmentObject(AppServiceRegistry.shared.modelManager)
         .environmentObject(AppServiceRegistry.shared.localRewriteModelManager)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
-        .environmentObject(AppServiceRegistry.shared.speakReaderLookStore)
+        .environmentObject(AppServiceRegistry.shared.pageLookStore)
+        .environmentObject(AppServiceRegistry.shared.scratchStore)
         .environmentObject(AppServiceRegistry.shared.onboardingStore)
         .environmentObject(AppServiceRegistry.shared.dictationShortcutSetupIntroController)
         .environmentObject(AppServiceRegistry.shared.weeklyWordStatsStore)

@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 
 private enum EvaluationSuffixConstants {
     static let minimumStemLength = 3

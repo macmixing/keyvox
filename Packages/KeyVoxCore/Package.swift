@@ -27,6 +27,7 @@ let package = Package(
             dependencies: [
                 .product(name: "KeyVoxState", package: "KeyVoxState"),
                 .product(name: "KeyVoxLinguistics", package: "KeyVoxLinguistics"),
+                .product(name: "KeyVoxPronunciation", package: "KeyVoxLinguistics"),
                 .product(name: "KeyVoxWhisper", package: "KeyVoxWhisper"),
                 .product(name: "KeyVoxParakeet", package: "KeyVoxParakeet"),
                 .product(name: "KeyVoxVoiceActivity", package: "KeyVoxVoiceActivity"),
@@ -40,6 +41,7 @@ let package = Package(
             dependencies: [
                 "KeyVoxCore",
                 .product(name: "KeyVoxLinguistics", package: "KeyVoxLinguistics"),
+                .product(name: "KeyVoxPronunciation", package: "KeyVoxLinguistics"),
                 .product(name: "KeyVoxVoiceActivity", package: "KeyVoxVoiceActivity"),
                 .product(name: "KeyVoxWhisper", package: "KeyVoxWhisper"),
             ]

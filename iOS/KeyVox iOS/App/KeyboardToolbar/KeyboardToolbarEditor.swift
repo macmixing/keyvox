@@ -2,9 +2,9 @@ import Combine
 import SwiftUI
 
 /// Owns the state of the Toolbar screen: the layout it shows, what is selected, the message in its
-/// panel, the gallery and its highlighted space, replacing on a full toolbar, and which buttons are
-/// marked New during this visit. Every change is saved to the settings store the moment it happens,
-/// with its haptic and VoiceOver announcement.
+/// panel, the gallery and its highlighted space, replacing on a full toolbar, a guided visit's
+/// request to add one button, and which buttons are marked New during this visit. Every change is
+/// saved to the settings store the moment it happens, with its haptic and VoiceOver announcement.
 @MainActor
 final class KeyboardToolbarEditor: ObservableObject {
     @Published private(set) var layout: KeyboardToolbarLayout {
@@ -13,7 +13,16 @@ final class KeyboardToolbarEditor: ObservableObject {
     @Published private(set) var selection: KeyboardToolbarButton?
     @Published private(set) var message: KeyboardToolbarMessage?
     /// The button waiting to take another's place on a full toolbar.
-    @Published private(set) var replacement: KeyboardToolbarButton?
+    @Published private(set) var replacement: KeyboardToolbarButton? {
+        didSet {
+            if replacement == nil {
+                isReplacementGuided = false
+            }
+        }
+    }
+    /// Whether the replacement under way is a guided visit's request (`addGuided(_:)`), which only
+    /// choosing the button to replace, Cancel, or leaving the screen ends.
+    private(set) var isReplacementGuided = false
     @Published var isGalleryPresented = false
     /// The empty space the gallery's next button goes to.
     @Published private(set) var highlightedSpace: Int?
@@ -90,7 +99,7 @@ final class KeyboardToolbarEditor: ObservableObject {
 
     func tapEmptySpace(_ space: Int) {
         if isReplacing {
-            cancelReplacing()
+            cancelUnguidedReplacing()
         } else if isGalleryPresented {
             guard highlightedSpace != space else { return }
             change {
@@ -108,7 +117,7 @@ final class KeyboardToolbarEditor: ObservableObject {
         if isGalleryPresented {
             closeGallery()
         } else if isReplacing {
-            cancelReplacing()
+            cancelUnguidedReplacing()
         } else {
             change {
                 selection = nil
@@ -356,20 +365,74 @@ final class KeyboardToolbarEditor: ObservableObject {
         }
     }
 
+    /// A tap that is not on a button that can be replaced ends the replacement, unless a guided
+    /// visit asked for it, which such a tap leaves as it is.
+    private func cancelUnguidedReplacing() {
+        guard isReplacementGuided == false else { return }
+        cancelReplacing()
+    }
+
+    /// Puts the waiting button in the place of the one at `space`. A guided visit's button is then
+    /// selected, which shows its details.
     private func replaceButton(at space: Int) {
         guard let replacement,
               let replaced = layout.button(at: space),
               let updated = layout.replacingButton(at: space, with: replacement) else {
-            cancelReplacing()
+            cancelUnguidedReplacing()
             return
         }
+        let isGuided = isReplacementGuided
         change(motion().move) {
             self.replacement = nil
             effects.arrivals[replacement, default: 0] += 1
             layout = updated
+            if isGuided {
+                selection = replacement
+            }
         }
         haptics.light()
         announce(KeyboardToolbarCopy.replaced(replaced.name, with: replacement.name))
+    }
+
+    // MARK: Guided visit
+
+    /// A guided visit asks for the one-space `button` on the toolbar, the person having chosen to
+    /// add it before the screen opened. Already there, it is selected. With an empty space, it
+    /// goes into the first one and is selected. On a full toolbar, the person chooses which button
+    /// it replaces.
+    func addGuided(_ button: KeyboardToolbarButton) {
+        if layout.contains(button) {
+            change {
+                replacement = nil
+                message = nil
+                selection = button
+            }
+        } else if let space = layout.emptySpaces.first {
+            guard let placed = layout.placing(button, at: space) else { return }
+            closeGallery()
+            change(motion().move) {
+                replacement = nil
+                message = nil
+                // The button pops into its space rather than sliding there.
+                effects.arrivals[button, default: 0] += 1
+                layout = placed
+                if let spaces = placed.spaces(of: button) {
+                    effects.glow(spaces)
+                }
+                selection = button
+            }
+            haptics.light()
+            announce(KeyboardToolbarCopy.added(button.name, to: spaceNumbers(of: button)))
+        } else if isReplacementGuided == false || replacement != button {
+            closeGallery()
+            change {
+                selection = nil
+                message = nil
+                replacement = button
+                isReplacementGuided = true
+            }
+            announce(KeyboardToolbarCopy.guidedReplacePrompt(button.name))
+        }
     }
 
     // MARK: Reset
@@ -488,17 +551,31 @@ final class KeyboardToolbarEditor: ObservableObject {
         showRemoteLayout(updated)
     }
 
+    /// Shows a layout from another device. It ends a replacement under way, except a guided
+    /// visit's, which carries on in the new layout: its button is selected if the layout brought
+    /// it, goes into an empty space if the layout has one, and otherwise still waits for the
+    /// person to choose the button it replaces.
     private func showRemoteLayout(_ updated: KeyboardToolbarLayout) {
         guard updated != layout else { return }
+        let guidedButton = isReplacementGuided ? replacement : nil
         withAnimation(motion().remoteChange) {
             if let selection, updated.contains(selection) == false {
                 self.selection = nil
             }
-            replacement = nil
+            if guidedButton == nil {
+                replacement = nil
+            }
             layout = updated
             effects.remoteChanges += 1
             if isGalleryPresented, highlightedSpace.map({ updated.button(at: $0) != nil }) ?? true {
                 highlightedSpace = updated.emptySpaces.first
+            }
+        }
+        if let guidedButton {
+            // The store is still taking this layout, so a button placed now would be overwritten.
+            Task { @MainActor [weak self] in
+                guard let self, isReplacementGuided, replacement == guidedButton else { return }
+                addGuided(guidedButton)
             }
         }
     }

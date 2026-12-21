@@ -48,8 +48,9 @@ and GGML CPU libraries. Apple builds use the b5130 XCFramework vendored in
 module is selected by destination platform, not the build host. Its regular C
 target also lets Xcode resolve the dependency graph when building Apple apps.
 
-Deploy the executable, `KeyVoxVoiceActivity_KeyVoxVoiceActivity.resources`, and
-`KeyVoxCore_KeyVoxCore.resources` and `KeyVoxLinguistics_KeyVoxLinguistics.resources`
+Deploy the executable, `KeyVoxVoiceActivity_KeyVoxVoiceActivity.resources`,
+`KeyVoxCore_KeyVoxCore.resources`, `KeyVoxLinguistics_KeyVoxLinguistics.resources`,
+and `KeyVoxLinguistics_KeyVoxPronunciation.resources`
 directories from the Android build output together.
 Preserve the bundled resource notices. Also deploy `libc++_shared.so`
 from the NDK's `toolchains/llvm/prebuilt/darwin-x86_64/sysroot/usr/lib/aarch64-linux-android`

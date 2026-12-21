@@ -16,7 +16,9 @@ final class KeyboardRoundedBorderRenderer {
         containerView.layer.addSublayer(shapeLayer)
     }
 
-    func updatePath(cornerRadius: CGFloat, borderWidth: CGFloat) {
+    /// Draws the border around the container's bounds. Inside a change of size that eases in and
+    /// out over `duration`, the border eases with the size instead of jumping to it.
+    func updatePath(cornerRadius: CGFloat, borderWidth: CGFloat, easingOver duration: TimeInterval? = nil) {
         let scale = containerView.window?.screen.scale ?? UIScreen.main.scale
         let safeScale = max(scale, 1)
         let lineWidth = max(
@@ -28,9 +30,18 @@ final class KeyboardRoundedBorderRenderer {
         shapeLayer.frame = containerView.bounds
         shapeLayer.contentsScale = scale
         shapeLayer.lineWidth = lineWidth
-        shapeLayer.path = UIBezierPath(
+        let path = UIBezierPath(
             roundedRect: containerView.bounds.insetBy(dx: inset, dy: inset),
             cornerRadius: max(cornerRadius - inset, 0)
         ).cgPath
+        if let duration, let current = shapeLayer.presentation()?.path ?? shapeLayer.path {
+            let ease = CABasicAnimation(keyPath: "path")
+            ease.fromValue = current
+            ease.toValue = path
+            ease.duration = duration
+            ease.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            shapeLayer.add(ease, forKey: "path")
+        }
+        shapeLayer.path = path
     }
 }

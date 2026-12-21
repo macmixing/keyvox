@@ -124,6 +124,11 @@
             isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
+            key = "KEYVOX_FORCE_SCRATCH_CLIPS_ONBOARDING"
+            value = "1"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+         <EnvironmentVariable
             key = "KEYVOX_VIBES_TRIAL_DURATION_SECONDS"
             value = "300"
             isEnabled = "NO">

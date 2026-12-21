@@ -11,6 +11,7 @@ extension KeyboardLayoutGeometry {
         private weak var dictionaryButton: UIView?
         private weak var autoCapitalizationButton: UIView?
         private weak var autoCorrectionButton: UIView?
+        private weak var clipsButton: UIView?
         private weak var vibesButton: UIView?
         private weak var logoBarView: UIView?
         private weak var keyGridView: KeyboardKeyGridView?
@@ -38,8 +39,9 @@ extension KeyboardLayoutGeometry {
         private weak var cancelLandscapeReferenceView: UIView?
         private var cancelUsesLandscapePosition = false
         private var singleKeyAccessoryStates: [KeyboardToolbarButton: SingleKeyAccessoryConstraintState] = [:]
-        private var vibesButtonLeadingConstraint: NSLayoutConstraint?
-        private var vibesButtonTrailingConstraint: NSLayoutConstraint?
+        private enum VibesAlignment { case bothEdges, leading, trailing }
+        private var vibesAlignment = VibesAlignment.bothEdges
+        private var vibesButtonHorizontalConstraints: [NSLayoutConstraint] = []
         private var vibesButtonVerticalConstraint: NSLayoutConstraint?
         private var vibesButtonHeightConstraint: NSLayoutConstraint?
         private weak var vibesLeadingReferenceView: UIView?
@@ -89,6 +91,7 @@ extension KeyboardLayoutGeometry {
             dictionaryButton: UIView,
             autoCapitalizationButton: UIView,
             autoCorrectionButton: UIView,
+            clipsButton: UIView,
             vibesButton: UIView,
             logoBarView: UIView,
             keyGridView: KeyboardKeyGridView,
@@ -114,6 +117,7 @@ extension KeyboardLayoutGeometry {
             self.dictionaryButton = dictionaryButton
             self.autoCapitalizationButton = autoCapitalizationButton
             self.autoCorrectionButton = autoCorrectionButton
+            self.clipsButton = clipsButton
             self.vibesButton = vibesButton
             self.logoBarView = logoBarView
             self.keyGridView = keyGridView
@@ -134,7 +138,7 @@ extension KeyboardLayoutGeometry {
             )
         }
 
-        /// Puts each button over the slots `slotPlan` gives it.
+        /// Positions the buttons from their slots in `slotPlan`.
         func update(
             isLandscape: Bool,
             displayZoom: KeyboardDisplayZoom,
@@ -247,6 +251,7 @@ extension KeyboardLayoutGeometry {
                 SingleKeyAccessory(id: .capsLock, button: capsLockButton),
                 SingleKeyAccessory(id: .autoCapitalization, button: autoCapitalizationButton),
                 SingleKeyAccessory(id: .autoCorrection, button: autoCorrectionButton),
+                SingleKeyAccessory(id: .clips, button: clipsButton),
             ]
         }
 
@@ -256,14 +261,11 @@ extension KeyboardLayoutGeometry {
             keyGridView: KeyboardKeyGridView
         ) {
             if slotPlan.vibesLeadingSlot == nil {
-                NSLayoutConstraint.deactivate([
-                    vibesButtonLeadingConstraint,
-                    vibesButtonTrailingConstraint,
+                NSLayoutConstraint.deactivate(vibesButtonHorizontalConstraints + [
                     vibesButtonVerticalConstraint,
                     vibesButtonHeightConstraint,
                 ].compactMap { $0 })
-                vibesButtonLeadingConstraint = nil
-                vibesButtonTrailingConstraint = nil
+                vibesButtonHorizontalConstraints = []
                 vibesButtonVerticalConstraint = nil
                 vibesButtonHeightConstraint = nil
                 vibesLeadingReferenceView = nil
@@ -279,6 +281,13 @@ extension KeyboardLayoutGeometry {
                 return
             }
 
+            let alignment: VibesAlignment
+            if keyGridView.splitState.isSplit,
+               vibesLeadingSlot <= .lastBeforeSplit, vibesTrailingSlot > .lastBeforeSplit {
+                alignment = slotPlan.microphoneLeadingSlot <= .lastBeforeSplit ? .leading : .trailing
+            } else {
+                alignment = .bothEdges
+            }
             let usesCapsLockHeight = !isLandscape && capsLockButton != nil
             let resolvedVibesButtonPortraitHeight = min(
                 currentVibesLeadingReferenceView.bounds.width,
@@ -287,6 +296,7 @@ extension KeyboardLayoutGeometry {
             let shouldRefreshVibesConstraints =
                 vibesLeadingReferenceView !== currentVibesLeadingReferenceView
                 || vibesTrailingReferenceView !== currentVibesTrailingReferenceView
+                || vibesAlignment != alignment
                 || vibesButtonUsesLandscapeHeight != isLandscape
                 || vibesButtonUsesCapsLockHeight != usesCapsLockHeight
                 || (
@@ -296,15 +306,28 @@ extension KeyboardLayoutGeometry {
                 )
 
             if shouldRefreshVibesConstraints {
-                NSLayoutConstraint.deactivate([
-                    vibesButtonLeadingConstraint,
-                    vibesButtonTrailingConstraint,
+                NSLayoutConstraint.deactivate(vibesButtonHorizontalConstraints + [
                     vibesButtonVerticalConstraint,
                     vibesButtonHeightConstraint,
                 ].compactMap { $0 })
 
-                vibesButtonLeadingConstraint = vibesButton.leadingAnchor.constraint(equalTo: currentVibesLeadingReferenceView.leadingAnchor)
-                vibesButtonTrailingConstraint = vibesButton.trailingAnchor.constraint(equalTo: currentVibesTrailingReferenceView.trailingAnchor)
+                let leading = vibesButton.leadingAnchor.constraint(equalTo: currentVibesLeadingReferenceView.leadingAnchor)
+                let trailing = vibesButton.trailingAnchor.constraint(equalTo: currentVibesTrailingReferenceView.trailingAnchor)
+                if alignment == .bothEdges {
+                    vibesButtonHorizontalConstraints = [leading, trailing]
+                } else {
+                    // Keep the edge on the mic's half and count only ordinary key gaps in the width.
+                    let slotCount = CGFloat(vibesTrailingSlot.rawValue - vibesLeadingSlot.rawValue + 1)
+                    vibesButtonHorizontalConstraints = [
+                        alignment == .leading ? leading : trailing,
+                        vibesButton.widthAnchor.constraint(
+                            equalTo: currentVibesLeadingReferenceView.widthAnchor,
+                            multiplier: slotCount,
+                            constant: KeyboardStyle.keySpacing * (slotCount - 1)
+                        ),
+                    ]
+                }
+                vibesAlignment = alignment
                 if isLandscape {
                     vibesButtonVerticalConstraint = vibesButton.bottomAnchor.constraint(
                         equalTo: currentVibesLeadingReferenceView.topAnchor,
@@ -331,9 +354,7 @@ extension KeyboardLayoutGeometry {
                 vibesButtonUsesCapsLockHeight = usesCapsLockHeight
                 vibesButtonPortraitHeight = resolvedVibesButtonPortraitHeight
 
-                NSLayoutConstraint.activate([
-                    vibesButtonLeadingConstraint!,
-                    vibesButtonTrailingConstraint!,
+                NSLayoutConstraint.activate(vibesButtonHorizontalConstraints + [
                     vibesButtonVerticalConstraint!,
                     vibesButtonHeightConstraint!,
                 ])

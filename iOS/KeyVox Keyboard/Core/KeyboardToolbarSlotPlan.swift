@@ -42,6 +42,8 @@ struct KeyboardToolbarSlotPlan: Equatable {
 }
 
 extension KeyboardTopRowAccessorySlot: Comparable {
+    static let lastBeforeSplit = Self.five
+
     static func < (lhs: KeyboardTopRowAccessorySlot, rhs: KeyboardTopRowAccessorySlot) -> Bool {
         lhs.rawValue < rhs.rawValue
     }

@@ -351,6 +351,111 @@
         }
       }
     },
+    "Blue" : {
+      "comment" : "VoiceOver name of the blue color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Blau"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Azul"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Azul"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bleu"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bleu"
+          }
+        }
+      }
+    },
+    "Bolt" : {
+      "comment" : "VoiceOver name of the lightning bolt shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Blitz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rayo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Relámpago"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éclair"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Éclair"
+          }
+        }
+      }
+    },
+    "Brown" : {
+      "comment" : "VoiceOver name of the brown color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Braun"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Marrón"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Café"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Marron"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Brun"
+          }
+        }
+      }
+    },
     "Cancel recording" : {
       "comment" : "VoiceOver label for the keyboard button that cancels dictation.",
       "localizations" : {
@@ -456,6 +561,76 @@
         }
       }
     },
+    "Circle" : {
+      "comment" : "VoiceOver name of the circle shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kreis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Círculo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cercle"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cercle"
+          }
+        }
+      }
+    },
+    "Clear and Close Filters" : {
+      "comment" : "VoiceOver label for removing both Clips filters and closing the filter bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filter löschen und schließen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar filtros y cerrar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar filtros y cerrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer les filtres et fermer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimer les filtres et fermer"
+          }
+        }
+      }
+    },
     "Clear text" : {
       "comment" : "VoiceOver label for the button that clears the emoji keyboard's search field.",
       "localizations" : {
@@ -487,6 +662,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Effacer le texte"
+          }
+        }
+      }
+    },
+    "Clips" : {
+      "comment" : "VoiceOver label for the keyboard toolbar button that opens the user's starred clips and Scratch in the keys' place. Clip and Clips are KeyVox brand names, like Scratch, and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clips"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clips"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clips"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clips"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clips"
+          }
+        }
+      }
+    },
+    "Cloud" : {
+      "comment" : "VoiceOver name of the cloud shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wolke"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nube"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nube"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuage"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nuage"
           }
         }
       }
@@ -526,6 +771,76 @@
         }
       }
     },
+    "Crown" : {
+      "comment" : "VoiceOver name of the crown shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Krone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corona"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corona"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couronne"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couronne"
+          }
+        }
+      }
+    },
+    "Cyan" : {
+      "comment" : "VoiceOver name of the cyan color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zyan"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Turquesa"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cian"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cyan"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cyan"
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "VoiceOver label for the keyboard's delete key. Use the name the system keyboard uses in this language.",
       "localizations" : {
@@ -557,6 +872,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Supprimer"
+          }
+        }
+      }
+    },
+    "Diamond" : {
+      "comment" : "VoiceOver name of the diamond shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diamant"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rombo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diamante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Losange"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Losange"
           }
         }
       }
@@ -627,6 +977,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dictionnaire"
+          }
+        }
+      }
+    },
+    "done" : {
+      "comment" : "VoiceOver label for the key that ends emoji search. Use the name the system keyboard uses for this key in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "fertig"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
           }
         }
       }
@@ -736,6 +1121,76 @@
         }
       }
     },
+    "Filter by Color" : {
+      "comment" : "VoiceOver label for switching the Clips filter bar to colors.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nach Farbe filtern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrar por color"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrar por color"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrer par couleur"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrer par couleur"
+          }
+        }
+      }
+    },
+    "Filter by Shape" : {
+      "comment" : "VoiceOver label for switching the Clips filter bar to shapes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nach Form filtern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrar por forma"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrar por forma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrer par forme"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrer par forme"
+          }
+        }
+      }
+    },
     "Flags" : {
       "comment" : "Emoji category name read by VoiceOver in the emoji keyboard. Use the name the system emoji keyboard uses in this language.",
       "localizations" : {
@@ -767,6 +1222,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Drapeaux"
+          }
+        }
+      }
+    },
+    "Flame" : {
+      "comment" : "VoiceOver name of the flame shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Flamme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Llama"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Flama"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Flamme"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Flamme"
           }
         }
       }
@@ -911,6 +1401,41 @@
         }
       }
     },
+    "Ghost" : {
+      "comment" : "VoiceOver name of the ghost shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gespenst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantasma"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantasma"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantôme"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fantôme"
+          }
+        }
+      }
+    },
     "Go" : {
       "comment" : "VoiceOver label for the keyboard's return key when the text field uses the Go return key. Use the name the system keyboard uses in this language.",
       "localizations" : {
@@ -942,6 +1467,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Aller"
+          }
+        }
+      }
+    },
+    "Green" : {
+      "comment" : "VoiceOver name of the green color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Grün"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verde"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vert"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vert"
+          }
+        }
+      }
+    },
+    "Heart" : {
+      "comment" : "VoiceOver name of the heart shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Herz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corazón"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Corazón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cœur"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cœur"
           }
         }
       }
@@ -1117,6 +1712,146 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Listes"
+          }
+        }
+      }
+    },
+    "Make or star clips in Scratch, in the KeyVox app." : {
+      "comment" : "Shown in the keyboard's Clips drawer when no clip is starred: where to make clips and star them, the Scratch page of the KeyVox app. KeyVox and Scratch are brand names and stay in English; a clip is one saved piece of text in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Scratch in der KeyVox-App kannst du Clips erstellen oder mit Stern markieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Crea clips o márcalos con estrella en Scratch, en la app KeyVox."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Crea clips o márcalos con estrella en Scratch, en la app KeyVox."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Créez des clips ou marquez-les d’une étoile dans Scratch, dans l’app KeyVox."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Créez des clips ou marquez-les d’une étoile dans Scratch, dans l’app KeyVox."
+          }
+        }
+      }
+    },
+    "Mint" : {
+      "comment" : "VoiceOver name of the mint green color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Minze"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verde menta"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Menta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Menthe"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Menthe"
+          }
+        }
+      }
+    },
+    "Moon" : {
+      "comment" : "VoiceOver name of the crescent moon shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mond"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Luna"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Luna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lune"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lune"
+          }
+        }
+      }
+    },
+    "Music Note" : {
+      "comment" : "VoiceOver name of the music note shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Musiknote"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nota musical"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nota musical"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note de musique"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Note de musique"
           }
         }
       }
@@ -1436,6 +2171,41 @@
         }
       }
     },
+    "Orange" : {
+      "comment" : "VoiceOver name of the orange color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Orange"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Naranja"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Naranja"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Orange"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Orange"
+          }
+        }
+      }
+    },
     "Paragraphs" : {
       "comment" : "VoiceOver label for the keyboard toolbar toggle that turns automatic paragraphs in dictation on or off.",
       "localizations" : {
@@ -1541,6 +2311,41 @@
         }
       }
     },
+    "Purple" : {
+      "comment" : "VoiceOver name of the purple color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Lila"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Morado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Morado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Violet"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Violet"
+          }
+        }
+      }
+    },
     "Ready" : {
       "comment" : "VoiceOver value for the keyboard's dictation button when it is ready to record.",
       "localizations" : {
@@ -1607,6 +2412,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enregistrement"
+          }
+        }
+      }
+    },
+    "Red" : {
+      "comment" : "VoiceOver name of the red color a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rot"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rojo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rojo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rouge"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rouge"
           }
         }
       }
@@ -1712,6 +2552,76 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Itinéraire"
+          }
+        }
+      }
+    },
+    "Scratch" : {
+      "comment" : "Name on the Scratch tile of the keyboard's Clips drawer, which inserts the text of the user's KeyVox Scratch page. Scratch is a KeyVox feature name and stays in English.\nVoiceOver label for the Clips filter that shows only the Scratch tile. Scratch is a KeyVox feature name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scratch"
+          }
+        }
+      }
+    },
+    "Scratch it. Clip it. Use it." : {
+      "comment" : "Shown in the keyboard's Clips drawer when the chosen filter leaves only Scratch: a short slogan for writing in KeyVox Scratch, saving the text as a clip, and using it. Scratch, Clip, and Clips are KeyVox brand names and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Scratch schreiben. Als Clip sichern. Verwenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escríbelo en Scratch. Guárdalo como clip. Úsalo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escríbelo en Scratch. Guárdalo como clip. Úsalo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écrivez dans Scratch. Enregistrez comme clip. Utilisez-le."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écrivez dans Scratch. Enregistrez comme clip. Utilisez-le."
           }
         }
       }
@@ -1891,6 +2801,41 @@
         }
       }
     },
+    "Show Filters" : {
+      "comment" : "VoiceOver action on a clip that opens the filters in the Clips drawer.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filter einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar filtros"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar filtros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher les filtres"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher les filtres"
+          }
+        }
+      }
+    },
     "Smileys & People" : {
       "comment" : "Emoji category name read by VoiceOver in the emoji keyboard. Use the name the system emoji keyboard uses in this language.",
       "localizations" : {
@@ -2027,6 +2972,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Lecture en cours"
+          }
+        }
+      }
+    },
+    "Square" : {
+      "comment" : "VoiceOver name of the square shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quadrat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuadrado"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cuadrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carré"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Carré"
           }
         }
       }
@@ -2171,41 +3151,6 @@
         }
       }
     },
-    "Tap KeyVox" : {
-      "comment" : "Step in the keyboard's Full Access instructions. KeyVox is the app name in Settings and must stay exactly as written in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tippe auf „KeyVox“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toca KeyVox"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Toca KeyVox"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Touchez KeyVox"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Touchez KeyVox"
-          }
-        }
-      }
-    },
     "Tap Keyboards" : {
       "comment" : "Step in the keyboard's Full Access instructions. Use Apple's official name for the Keyboards row in Settings in this language.",
       "localizations" : {
@@ -2237,6 +3182,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Touchez Claviers"
+          }
+        }
+      }
+    },
+    "Tap KeyVox" : {
+      "comment" : "Step in the keyboard's Full Access instructions. KeyVox is the app name in Settings and must stay exactly as written in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tippe auf „KeyVox“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Touchez KeyVox"
           }
         }
       }
@@ -2311,6 +3291,41 @@
         }
       }
     },
+    "Triangle" : {
+      "comment" : "VoiceOver name of the triangle shape a clip can have in KeyVox Clips.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dreieck"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Triángulo"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Triángulo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Triangle"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Triangle"
+          }
+        }
+      }
+    },
     "Turn on Allow Full Access" : {
       "comment" : "Step in the keyboard's Full Access instructions. Use Apple's official name for the Allow Full Access toggle in this language.",
       "localizations" : {
@@ -2377,41 +3392,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "En attente"
-          }
-        }
-      }
-    },
-    "done" : {
-      "comment" : "VoiceOver label for the key that ends emoji search. Use the name the system keyboard uses for this key in this language.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "fertig"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "OK"
           }
         }
       }

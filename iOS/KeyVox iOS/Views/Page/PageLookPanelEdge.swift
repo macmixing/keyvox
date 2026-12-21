@@ -1,0 +1,61 @@
+import SwiftUI
+
+extension View {
+    /// The edge of a page's look panel: its rounded corners, and the light a glass edge catches
+    /// along the top and the bottom.
+    func pageLookPanelEdge() -> some View {
+        modifier(PageLookPanelEdge())
+    }
+}
+
+private struct PageLookPanelEdge: ViewModifier {
+    /// How much of the light is left at each step from an edge that faces up or down to one that
+    /// faces sideways, around a corner.
+    private static let falloff: [Gradient.Stop] = [
+        .init(color: .white, location: 0),
+        .init(color: .white.opacity(0.5625), location: 0.25),
+        .init(color: .white.opacity(0.25), location: 0.5),
+        .init(color: .white.opacity(0.0625), location: 0.75),
+        .init(color: .clear, location: 1),
+    ]
+
+    /// The color of the light on the edge: white with the panel's own blue in it.
+    private static let light = Color(red: 0.74, green: 0.73, blue: 1)
+
+    @Environment(PagePanelCorners.self) private var corners
+
+    private var shape: UnevenRoundedRectangle {
+        corners.shape
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(shape)
+            .overlay {
+                ZStack {
+                    shape
+                        .strokeBorder(Self.light.opacity(0.09), lineWidth: 3)
+                        .blur(radius: 1.5)
+
+                    shape
+                        .strokeBorder(Self.light.opacity(0.24), lineWidth: 1)
+                }
+                .mask { topAndBottom }
+                .clipShape(shape)
+                .allowsHitTesting(false)
+            }
+    }
+
+    /// Full along the top and the bottom, fading out around the corners toward the sides.
+    private var topAndBottom: some View {
+        VStack(spacing: 0) {
+            LinearGradient(stops: Self.falloff, startPoint: .top, endPoint: .bottom)
+                .frame(height: corners.topRadius)
+
+            Spacer(minLength: 0)
+
+            LinearGradient(stops: Self.falloff, startPoint: .bottom, endPoint: .top)
+                .frame(height: corners.bottomRadius)
+        }
+    }
+}

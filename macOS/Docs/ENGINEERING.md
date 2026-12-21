@@ -46,7 +46,7 @@ KeyVox is organized by responsibility:
 - `Core/Overlay/`: Floating overlay lifecycle, persistence, motion, generic standalone-pill presentation, generic audio-indicator timing/state driving, and reusable fling-impact types.
 - `Views/`: Setup onboarding, first-dictation practice, settings, warnings, and presentation-only UI composition, including the proprietary logo system renderer plus separate reusable overlay-pill components.
 - `Tools/`: Maintainer scripts for pronunciation resources, diagnostics, update feed helpers, and quality gates.
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/common-words-v1.txt`: Curated safety/policy list for common-word replacement guards; maintained with pronunciation resources as tuning data.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt`: Curated safety/policy list for common-word replacement guards; maintained with pronunciation resources as tuning data.
 
 ### macOS Theme Ownership
 
@@ -469,12 +469,12 @@ These remain integration/manual-test territory by design.
 
 ## Pronunciation Pipeline
 
-- Runtime pronunciation resources:
-  `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/`
+- `KeyVoxPronunciation` in `KeyVoxLinguistics` supplies the lexicon and phonetic encoder to Core and the notices to Settings. Runtime resources:
+  `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`
 - Lexicon build script:
   `Tools/Pronunciation/build_lexicon.sh`
 - Source/checksum lock:
-  `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/sources.lock.json`
+  `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 - Source/license verification:
   `Tools/Pronunciation/verify_licenses.sh`
 - Quality gates:

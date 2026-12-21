@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxPronunciation
 
 extension DictionaryMatcher {
     func shouldRejectMismatchedSpelledUppercaseSequence(

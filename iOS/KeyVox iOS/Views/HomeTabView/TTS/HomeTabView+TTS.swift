@@ -162,11 +162,12 @@ extension HomeTabView {
                 }
 
                 ttsPreparationProgressSlot
+                    .geometryGroup()
+                    .animation(.easeOut(duration: 0.14), value: isTTSPreparationVisible)
 
                 if showsExpandedTTSTranscript {
                     ttsTranscriptPanel
-                        .transition(.scale(scale: 0.96, anchor: .top))
-
+                        .transition(.asymmetric(insertion: .scale(scale: 0.96, anchor: .top), removal: .identity))
                 }
 
                 if let ttsErrorText {
@@ -176,8 +177,6 @@ extension HomeTabView {
                 }
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: ttsManager.preparationProgress)
-        .animation(.easeOut(duration: 0.14), value: isTTSPreparationVisible)
         .onAppear {
             syncTTSPreparationPresentation()
         }

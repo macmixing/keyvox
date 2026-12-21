@@ -106,25 +106,6 @@ func waitForCondition(
     }
 }
 
-@MainActor
-final class FakeLexicon: PronunciationLexiconProviding {
-    var pronunciations: [String: String]
-    var commonWords: Set<String>
-
-    init(pronunciations: [String: String] = [:], commonWords: Set<String> = []) {
-        self.pronunciations = pronunciations
-        self.commonWords = commonWords
-    }
-
-    func pronunciation(for normalizedWord: String) -> String? {
-        pronunciations[normalizedWord]
-    }
-
-    func isCommonWord(_ normalizedWord: String) -> Bool {
-        commonWords.contains(normalizedWord)
-    }
-}
-
 final class FailingDirectoryFileManager: FileManager {
     var shouldFailCreateDirectory = false
 

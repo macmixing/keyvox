@@ -1,0 +1,28 @@
+import XCTest
+@testable import KeyVoxPronunciation
+
+final class PronunciationResourcesTests: XCTestCase {
+    func testBundledEntriesReachTheSharedLexicon() throws {
+        let lexicon = PronunciationLexicon.shared
+        let entry = try firstEntry(named: "lexicon-v1", extension: "tsv")
+        let fields = entry.split(separator: "\t", maxSplits: 1)
+        let word = DictionaryTextNormalization.normalizedToken(String(try XCTUnwrap(fields.first)))
+        let signature = String(try XCTUnwrap(fields.dropFirst().first))
+        XCTAssertEqual(lexicon.pronunciation(for: word), signature)
+        XCTAssertEqual(lexicon.pronunciationLookup.pronunciation(for: word), signature)
+
+        let common = try firstEntry(named: "common-words-v1", extension: "txt")
+        XCTAssertTrue(lexicon.isCommonWord(DictionaryTextNormalization.normalizedToken(common)))
+    }
+
+    func testBundledNoticesAndProvenanceAreReadable() throws {
+        XCTAssertFalse(try XCTUnwrap(KeyVoxPronunciationResources.licensesText).isEmpty)
+        XCTAssertFalse(try XCTUnwrap(KeyVoxPronunciationResources.sourcesLockText).isEmpty)
+    }
+
+    private func firstEntry(named name: String, extension ext: String) throws -> String {
+        let url = try XCTUnwrap(KeyVoxPronunciationResources.url(named: name, extension: ext))
+        let data = try String(contentsOf: url, encoding: .utf8)
+        return String(try XCTUnwrap(data.split(maxSplits: 1, whereSeparator: \.isNewline).first))
+    }
+}

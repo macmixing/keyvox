@@ -164,6 +164,12 @@ struct KeyboardToolbarPreviewRow: View {
                     .accessibilityElement()
                     .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                     .accessibilityLabel(accessibilityLabel(for: button))
+                    // In a guided visit's replacement, a button that always stays says so.
+                    .accessibilityHint(
+                        editor.isReplacementGuided && button.isRequired
+                            ? KeyboardToolbarCopy.staysOnToolbar(button.name)
+                            : ""
+                    )
                     .accessibilityAction {
                         editor.tapButton(button, atSpace: editor.layout.startSpaces[button] ?? 0)
                     }

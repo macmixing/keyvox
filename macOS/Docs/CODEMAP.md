@@ -9,8 +9,8 @@ KeyVox is a macOS menu bar dictation app that records speech while a trigger key
 
 - **App**: app entry point, window lifecycle, shared settings/defaults ownership, and macOS-side iCloud sync wiring
 - **Core**: state machine, audio pipeline, keyboard monitoring, overlay orchestration, model management, provider-aware host integration, paste/update host integration
-- **Packages/KeyVoxCore**: shared dictation engine (transcription pipeline, provider-specific voice-activity use, deterministic paragraph/list state and variant handling, dictionary matching, normalization, lists, shared audio-file loading, and packaged pronunciation/file-type resources)
-- **Packages/KeyVoxLinguistics**: shared linguistic provider contracts, native and portable analyzers, health evaluation, normalized language matching, and lazy fallback routing
+- **Packages/KeyVoxCore**: shared dictation engine (transcription pipeline, provider-specific voice-activity use, deterministic paragraph/list state and variant handling, dictionary matching, normalization, lists, shared audio-file loading, and packaged file-type resources)
+- **Packages/KeyVoxLinguistics**: `KeyVoxPronunciation` for the English lexicon and phonetic encoding, shared linguistic provider contracts, native and portable analyzers, health evaluation, normalized language matching, and lazy fallback routing
 - **Packages/KeyVoxModels**: shared model artifact identity and streaming SHA-256 verification used by host-owned installers
 - **Packages/KeyVoxState**: shared observable-state boundary; Apple builds preserve Combine's `Published` and `ObservableObject` behavior
 - **Packages/KeyVoxPromotions**: campaign manifest loading, eligibility, selection, persistence, and published campaign state
@@ -18,7 +18,7 @@ KeyVox is a macOS menu bar dictation app that records speech while a trigger key
 - **Packages/KeyVoxTextComposition**: platform-neutral policy for joining finalized dictation to existing editor text, including leading capitalization, leading spacing, quotation-mark context, sentence boundaries, adjacent terminal punctuation, and trailing separators
 - **Core/Services**: reusable host integration services (paste/injection, update checking)
 - **Views**: SwiftUI UI layer (menu, onboarding, settings, overlays, warnings, branded visuals)
-- **Resources**: assets, entitlements, bundled fonts/icons, pronunciation resources, and the app's string catalogs (`Localizable.xcstrings`, `InfoPlist.xcstrings`)
+- **Resources**: assets, entitlements, bundled fonts/icons, and the app's string catalogs (`Localizable.xcstrings`, `InfoPlist.xcstrings`)
 - **Tools**: maintainer-only scripts (resource generation, dev helpers)
 - **KeyVoxTests**: app unit tests for deterministic/runtime-safe logic
 - **Packages**: local Swift packages for the shared engine, state publication, model metadata, promotions, linguistic analysis, voice activity, the `whisper.cpp` wrapper, Parakeet Core ML runtime, local rewrite inference, shared style rewrite contracts, text composition, and bundled Vibes LoRA adapters
@@ -175,7 +175,6 @@ KeyVox/
 │   │       ├── Support/
 │   │       ├── Audio/
 │   │       └── Resources/
-│   │           ├── Pronunciation/
 │   │           ├── FileTypes/
 │   │           └── Localizable.xcstrings
 │   ├── KeyVoxTextComposition/
@@ -190,7 +189,16 @@ KeyVox/
 │   │   │   ├── LinguisticAnalyzerFactory.swift
 │   │   │   ├── PerceptronLinguisticAnalyzer.swift
 │   │   │   └── WordNetLexicalDatabase.swift
-│   │   └── Tests/KeyVoxLinguisticsTests/
+│   │   ├── Sources/KeyVoxPronunciation/
+│   │   │   ├── DictionaryNumericTokens.swift
+│   │   │   ├── DictionaryTextNormalization.swift
+│   │   │   ├── KeyVoxPronunciationResources.swift
+│   │   │   ├── PhoneticEncoder.swift
+│   │   │   ├── PronunciationLexicon.swift
+│   │   │   ├── PronunciationLookup.swift
+│   │   │   └── Resources/Pronunciation/
+│   │   ├── Tests/KeyVoxLinguisticsTests/
+│   │   └── Tests/KeyVoxPronunciationTests/
 │   ├── KeyVoxModels/
 │   │   └── Sources/KeyVoxModels/
 │   │       ├── ModelFileIntegrity.swift
@@ -808,7 +816,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Audio/SpeechAudioFileLoading.swift`
   - Routes Mac audio-file loading through the AVFoundation implementation and returns mono 16 kHz inference samples.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Support/KeyVoxCoreResources.swift`
-  - Centralizes access to packaged pronunciation and file-type data through the default SwiftPM bundle, with a one-time host configuration seam.
+  - Centralizes access to packaged file-type data through the default SwiftPM bundle, with a one-time host configuration seam.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/DateNormalizer.swift`
   - Late cleanup pass for spoken date forms after time normalization and before final email/website/numeric finishing.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/TerminalPunctuationNormalizer.swift`
@@ -842,7 +850,9 @@ KeyVox/
   - Checks numeric alignment between observed forms and standard candidates.
   - For entries without numeric tokens, rejects an observed number aligned to a different entry number, and lets a number stand in for an entry word only as a cardinal that does not count what follows (no ordinal, no plurality-only difference in the window, no plural noun right after it); an ordinal matches only an entry word naming the same ordinal.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryNumericMatching.swift`
-  - Owns digit, ordinal-digit, spelled-out cardinal, and compact spelled-cardinal recognition plus the numeric token and phrase variants used for dictionary matching.
+  - Builds phrase variants and tracks the source of each numeric token for dictionary matching.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/DictionaryNumericTokens.swift`
+  - Shares digit, ordinal and cardinal recognition and spelling variants between the matcher and encoder.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/StandardEvaluationPolicy.swift`
   - Owns the shared constants used across standard candidate scoring and safety evaluation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+MergedTokenEvaluation.swift`
@@ -885,7 +895,7 @@ KeyVox/
   - Requires a spoken letter's lexicon pronunciation to equal the entry part before the spoken word when both exist.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryTextNormalization.swift`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/DictionaryTextNormalization.swift`
   - Shared phrase/token normalization used by dictionary matching and pronunciation lexicon loading.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryStore.swift`
   - Persistent custom dictionary storage, validation, and backup recovery.
@@ -893,11 +903,11 @@ KeyVox/
   - Exposes warning-clear helper for settings lifecycle cleanup.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntry.swift`
   - Canonical dictionary entry model.
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/PronunciationLexicon.swift`
-  - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/`.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
+  - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/PhoneticEncoder.swift`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ReplacementScorer.swift`
@@ -930,7 +940,7 @@ KeyVox/
   - Shared types for list render mode and detected list segments/items.
 - `Tools/Pronunciation/build_lexicon.sh`
   - Maintainer pipeline for pinned-source regeneration of lexicon/common-word resources.
-  - Enforces row targets and writes package-owned outputs under `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/`, including `sources.lock.json`.
+  - Enforces row targets and writes package-owned outputs under `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`, including `sources.lock.json`.
 
 ### Update UI (`Views/UpdatePromptOverlay.swift` + `Views/Updates` + `Views/Components`)
 
@@ -1196,7 +1206,7 @@ KeyVox/
 - Local Vibes AI artifact name: `qwen2.5-0.5b-instruct-q4_k_m.gguf`
 - Local packages:
   - `Packages/KeyVoxCore`: extracted shared engine, packaged resources, and reusable tests
-  - `Packages/KeyVoxLinguistics`: native and portable linguistic analysis with health-based routing
+  - `Packages/KeyVoxLinguistics`: native and portable linguistic analysis with health-based routing and the separate `KeyVoxPronunciation` product
   - `Packages/KeyVoxModels`: shared model artifact metadata and file-integrity verification
   - `Packages/KeyVoxState`: shared observable-state boundary
   - `Packages/KeyVoxPromotions`: campaign manifests, eligibility, selection, and state

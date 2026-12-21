@@ -30,7 +30,6 @@ from pathlib import Path
 import hatecheck_slurs
 from paths import DataPaths
 from sources import hatecheck_file, profanity_list_path
-from typing_languages import add_language_arguments, language_from
 
 LEFT_OUT_TAGS = {"racial", "lgbtq"}
 # HateCheck's target groups of the slurs the tags above and the religious tag cover.
@@ -100,6 +99,8 @@ def read_matcher(path: Path) -> re.Pattern | None:
 
 
 def main() -> None:
+    from typing_languages import add_language_arguments, language_from
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("data_dir", type=Path)
     add_language_arguments(parser)

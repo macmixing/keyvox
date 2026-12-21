@@ -67,11 +67,13 @@ Tools/ExplorePasteSignal.sh --app "Slack" --mode menu --delays "0.05 0.10 0.20 0
 
 Regenerates pinned pronunciation resources:
 
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/lexicon-v1.tsv`
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/common-words-v1.txt`
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/sources.lock.json`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 
-Runs source pinning checks and benchmark quality gates as part of the workflow.
+The tools read the resource location from `Pronunciation/resource-path.txt`.
+After sampling, `Pronunciation/filter_words.py` applies the typing models’ pinned
+English exclusion list to both outputs before hashing and running quality gates.
 
 ### `Pronunciation/train_g2p.sh`
 
@@ -85,8 +87,8 @@ Tools/Pronunciation/train_g2p.sh --cmudict /path/to/cmudict.dict --word-list /pa
 
 Verifies pronunciation source/license policy against:
 
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/sources.lock.json`
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Resources/Pronunciation/LICENSES.md`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md`
 - `THIRD_PARTY_NOTICES.md`
 
 ### `Pronunciation/benchmarks/run_quality_gates.sh`

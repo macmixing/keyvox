@@ -199,7 +199,11 @@ struct WhisperSpeechRangePlanner: Sendable {
         for offset in 0..<fadeCount {
             // Raised-cosine fade from 1.0 down to 0.0 at the splice midpoint.
             let progress = Float(offset + 1) / Float(fadeCount)
+            #if os(Android)
+            let gain = Float(0.5 * (1.0 + cos(Double.pi * Double(progress))))
+            #else
             let gain = 0.5 * (1.0 + cos(Float.pi * progress))
+            #endif
             destination.append(slice[baseIndex + unchangedCount + offset] * gain)
         }
     }
@@ -216,7 +220,11 @@ struct WhisperSpeechRangePlanner: Sendable {
         for offset in 0..<fadeCount {
             // Raised-cosine fade from 0.0 up to 1.0 away from the splice midpoint.
             let progress = Float(offset) / Float(fadeCount)
+            #if os(Android)
+            let gain = Float(0.5 * (1.0 - cos(Double.pi * Double(progress))))
+            #else
             let gain = 0.5 * (1.0 - cos(Float.pi * progress))
+            #endif
             destination.append(slice[baseIndex + offset] * gain)
         }
         if count > fadeCount {

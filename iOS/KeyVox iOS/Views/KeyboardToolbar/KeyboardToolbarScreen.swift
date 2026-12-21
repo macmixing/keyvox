@@ -3,12 +3,20 @@ import SwiftUI
 /// The Toolbar screen, opened from the Toolbar card of Keyboard settings: one page that scrolls as a
 /// whole, with the picture of the user's keyboard toolbar, which is the editor, then the note, the
 /// card that opens the button gallery, and Reset to Default. Every change saves as it happens.
+/// A guided visit, opened where the person chose to add one button, asks the editor for that
+/// button as the screen opens (`KeyboardToolbarEditor.addGuided(_:)`).
 struct KeyboardToolbarScreen: View {
     @EnvironmentObject private var settingsStore: AppSettingsStore
     @Environment(\.appHaptics) private var appHaptics
+    /// The button a guided visit adds; nil for an ordinary visit.
+    private let guidedButton: KeyboardToolbarButton?
+
+    init(guiding guidedButton: KeyboardToolbarButton? = nil) {
+        self.guidedButton = guidedButton
+    }
 
     var body: some View {
-        KeyboardToolbarScreenContent(settingsStore: settingsStore, haptics: appHaptics)
+        KeyboardToolbarScreenContent(settingsStore: settingsStore, haptics: appHaptics, guidedButton: guidedButton)
     }
 }
 
@@ -24,16 +32,23 @@ private struct KeyboardToolbarScreenContent: View {
     @AppStorage(UserDefaultsKeys.keyboardActiveTypingLanguage, store: SharedPaths.appGroupUserDefaults())
     private var lastTypingLanguage: String?
     @State private var isPhoneDark = true
-    @State private var pendingReset: SettingsPendingDeletionConfirmation?
+    @State private var pendingReset: KeyboardToolbarResetConfirmation?
     @State private var hasShownMoveHint = false
+    @State private var hasStartedGuidedAdd = false
     /// Where the preview sits on screen (left uncovered by the dismissal overlay) and where its
     /// tray and the screen's safe area end in the window, which set the gallery's resting height.
     @State private var previewFrame: CGRect = .zero
+    /// Where the whole toolbar card sits on screen, which a guided visit's replacement leaves
+    /// uncovered so that its Cancel button takes its own tap.
+    @State private var cardFrame: CGRect = .zero
     @State private var trayBottom: CGFloat = 0
     @State private var screenBottom: CGFloat = 0
 
-    init(settingsStore: AppSettingsStore, haptics: AppHaptics) {
+    private let guidedButton: KeyboardToolbarButton?
+
+    init(settingsStore: AppSettingsStore, haptics: AppHaptics, guidedButton: KeyboardToolbarButton?) {
         self.settingsStore = settingsStore
+        self.guidedButton = guidedButton
         _editor = StateObject(wrappedValue: KeyboardToolbarEditor(
             settingsStore: settingsStore,
             defaults: SharedPaths.appGroupUserDefaults() ?? .standard,
@@ -59,7 +74,9 @@ private struct KeyboardToolbarScreenContent: View {
             if editor.isGalleryPresented || editor.isReplacing {
                 Color.clear
                     .contentShape(
-                        KeyboardToolbarDismissalCutout(excludedRect: previewFrame),
+                        KeyboardToolbarDismissalCutout(
+                            excludedRect: editor.isReplacementGuided ? cardFrame : previewFrame
+                        ),
                         eoFill: true
                     )
                     .onTapGesture { editor.tapBackground() }
@@ -79,9 +96,12 @@ private struct KeyboardToolbarScreenContent: View {
                 restingHeight: max(screenBottom - trayBottom - Self.galleryGapBelowTray, 240)
             )
         }
-        .settingsDeletionConfirmation($pendingReset) { _ in editor.reset() }
-        .task { await showMoveHint() }
-        .onAppear { editor.screenDidAppear() }
+        .deletionConfirmation($pendingReset) { _ in editor.reset() }
+        .task { await showOpeningMotion() }
+        .onAppear {
+            editor.screenDidAppear()
+            startGuidedAddIfNothingArrives()
+        }
         .onDisappear { editor.screenDidDisappear() }
     }
 
@@ -123,6 +143,7 @@ private struct KeyboardToolbarScreenContent: View {
                 editor.tapBackground()
             }
         }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.coordinateSpace)) } action: { cardFrame = $0 }
     }
 
     @ViewBuilder
@@ -148,8 +169,33 @@ private struct KeyboardToolbarScreenContent: View {
             size: .regular,
             fontSize: 16,
             isEnabled: editor.isDefaultLayout == false,
-            action: { pendingReset = .keyboardToolbar }
+            action: { pendingReset = KeyboardToolbarResetConfirmation() }
         )
+    }
+
+    /// A guided visit whose button does not arrive with a motion of its own, because it is
+    /// already on the toolbar or the toolbar is full, starts as the screen appears.
+    private func startGuidedAddIfNothingArrives() {
+        guard let guidedButton, hasStartedGuidedAdd == false,
+              editor.layout.contains(guidedButton) || editor.layout.isFull else {
+            return
+        }
+        hasStartedGuidedAdd = true
+        editor.addGuided(guidedButton)
+    }
+
+    /// Half a second after the screen appears, once it has slid in, a guided visit's button
+    /// arrives in the toolbar's first empty space; an ordinary visit shows the move hint.
+    private func showOpeningMotion() async {
+        guard let guidedButton else {
+            await showMoveHint()
+            return
+        }
+        guard hasStartedGuidedAdd == false else { return }
+        try? await Task.sleep(for: .milliseconds(500))
+        guard Task.isCancelled == false, hasStartedGuidedAdd == false else { return }
+        hasStartedGuidedAdd = true
+        editor.addGuided(guidedButton)
     }
 
     /// Half a second after the screen appears, each time it is entered, the leftmost button slides
