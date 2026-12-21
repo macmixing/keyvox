@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.18] - 2026-12-20
+
+English pronunciation moved out to KeyVoxLinguistics, and the Whisper speech range fades compile on Android.
+
+### Includes
+
+- Moved the pronunciation lexicon, phonetic encoder, numeric spellings, token normalization, and their bundled resources to the `KeyVoxPronunciation` product in `KeyVoxLinguistics`. Dictionary matching and Whisper continuation casing read them from there.
+- Removed `pronunciationLicensesText` and `pronunciationSourcesLockText` from `KeyVoxCoreResourceText`; `KeyVoxPronunciationResources` provides both.
+- Fixed two compile errors in the Whisper speech range fades when building for Android. Apple platforms keep the same calculations.
+
+### Notes
+
+- `1.3.18` tracks the pronunciation move to `KeyVoxLinguistics` and the Android compile fix. Hosts that used the pronunciation types from `KeyVoxCore` import `KeyVoxPronunciation` instead.
+
+---
+
 ## [1.3.17] - 2026-12-04
 
 Spoken lists now format when an item runs several sentences, everything said after the last number stays in the last item, and French and German items no longer end with a leftover joining word. Quiet speech is now lifted before transcription, and Whisper hears more of the audio around each stretch of speech.
