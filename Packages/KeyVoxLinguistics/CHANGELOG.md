@@ -6,6 +6,23 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.0] - 2026-12-20
+
+English pronunciation now lives here as its own library product, `KeyVoxPronunciation`, instead of inside KeyVoxCore.
+
+### Includes
+
+- Added the `KeyVoxPronunciation` product, with the pronunciation lexicon, phonetic encoder, numeric spellings, and token normalization that were part of KeyVoxCore. Hosts that use only the `KeyVoxLinguistics` product do not bundle the pronunciation data.
+- Added `KeyVoxPronunciationResources`, which exposes the pronunciation attributions and source record and lets hosts without SwiftPM bundles set the resource bundle.
+- Filtered both pronunciation word lists with the typing models' pinned English exclusion list, which removes 98 lexicon rows and 6 common-word rows. A word missing from the lexicon still gets a pronunciation computed from its spelling.
+- Moved the phonetic encoder tests here and added coverage for the bundled pronunciation entries, notices, and source record.
+
+### Notes
+
+- `1.2.0` adds public API (`KeyVoxPronunciation`); existing `KeyVoxLinguistics` callers work unchanged.
+
+---
+
 ## [1.1.0] - 2026-11-24
 
 The words spelled only with capitals are bundled per language, so the keyboard reads the list of the language it types in.
