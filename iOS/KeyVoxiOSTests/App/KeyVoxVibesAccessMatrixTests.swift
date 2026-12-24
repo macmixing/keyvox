@@ -104,9 +104,7 @@ struct KeyVoxVibesAccessMatrixTests {
             store: UnlockedVibesStore(),
             setSelectedVibe: { _ in }
         )
-        for _ in 0..<5 {
-            await Task.yield()
-        }
+        await controller.initialStoreRefreshTask?.value
 
         controller.presentKeyboardModelRecoverySheet()
 

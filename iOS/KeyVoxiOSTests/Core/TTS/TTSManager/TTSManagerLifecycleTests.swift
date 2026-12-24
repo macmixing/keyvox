@@ -8,21 +8,21 @@ import UIKit
 
 @MainActor
 struct TTSManagerLifecycleTests {
-    @Test func appDidBecomeActiveRequestsImmediateForegroundSynthesis() async {
+    @Test func appDidBecomeActiveRequestsImmediateForegroundSynthesis() async throws {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
         harness.manager.playbackCoordinator.isBackgroundTransitionArmed = true
 
         harness.manager.handleAppDidBecomeActive()
-        await settleLifecycleTasks()
+        try await waitUntil { harness.engine.prepareForegroundCallCount > 0 }
 
         #expect(harness.engine.immediateForegroundRequestCount == 1)
         #expect(harness.engine.prepareForegroundCallCount == 1)
         #expect(harness.manager.playbackCoordinator.isBackgroundTransitionArmed == false)
     }
 
-    @Test func appWillResignActivePausesUnsafePlayback() async {
+    @Test func appWillResignActivePausesUnsafePlayback() async throws {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
@@ -32,7 +32,7 @@ struct TTSManagerLifecycleTests {
         await armPlaybackCoordinatorForPause(harness.manager.playbackCoordinator)
 
         harness.manager.handleAppWillResignActive()
-        await settleLifecycleTasks()
+        try await waitUntil { harness.engine.prepareBackgroundCallCount > 0 }
 
         #expect(harness.engine.immediateBackgroundRequestCount == 1)
         #expect(harness.engine.prepareBackgroundCallCount == 1)
@@ -41,7 +41,7 @@ struct TTSManagerLifecycleTests {
         #expect(harness.manager.playbackCoordinator.isBackgroundTransitionArmed)
     }
 
-    @Test func protectedDataLockContinuesSafePlaybackWithoutPausing() async {
+    @Test func protectedDataLockContinuesSafePlaybackWithoutPausing() async throws {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
@@ -56,14 +56,14 @@ struct TTSManagerLifecycleTests {
         harness.manager.handleProtectedDataWillBecomeUnavailableNotification(
             Notification(name: UIApplication.protectedDataWillBecomeUnavailableNotification)
         )
-        await settleLifecycleTasks()
+        try await waitUntil { harness.engine.prepareBackgroundCallCount > 0 }
 
         #expect(harness.engine.immediateBackgroundRequestCount == 1)
         #expect(harness.engine.prepareBackgroundCallCount == 1)
         #expect(harness.manager.isPlaybackPaused == false)
     }
 
-    @Test func appDidBecomeActiveDuringProtectedDataLockDoesNotRestoreForegroundSynthesis() async {
+    @Test func appDidBecomeActiveDuringProtectedDataLockDoesNotRestoreForegroundSynthesis() async throws {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
@@ -78,7 +78,7 @@ struct TTSManagerLifecycleTests {
         harness.manager.handleProtectedDataWillBecomeUnavailableNotification(
             Notification(name: UIApplication.protectedDataWillBecomeUnavailableNotification)
         )
-        await settleLifecycleTasks()
+        try await waitUntil { harness.engine.prepareBackgroundCallCount > 0 }
 
         harness.manager.handleAppDidBecomeActive()
         await settleLifecycleTasks()
@@ -89,7 +89,7 @@ struct TTSManagerLifecycleTests {
         #expect(harness.engine.prepareForegroundCallCount == 0)
     }
 
-    @Test func protectedDataLockPausesUnsafePlayback() async {
+    @Test func protectedDataLockPausesUnsafePlayback() async throws {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
@@ -101,7 +101,7 @@ struct TTSManagerLifecycleTests {
         harness.manager.handleProtectedDataWillBecomeUnavailableNotification(
             Notification(name: UIApplication.protectedDataWillBecomeUnavailableNotification)
         )
-        await settleLifecycleTasks()
+        try await waitUntil { harness.engine.prepareBackgroundCallCount > 0 }
 
         #expect(harness.engine.immediateBackgroundRequestCount == 1)
         #expect(harness.engine.prepareBackgroundCallCount == 1)
@@ -215,7 +215,7 @@ struct TTSManagerLifecycleTests {
         #expect(harness.engine.isPreparedForSynthesis)
     }
 
-    @Test func playbackErrorSchedulesTTSEngineUnloadWhenSpeakTimeoutIsTimed() async {
+    @Test func playbackErrorSchedulesTTSEngineUnloadWhenSpeakTimeoutIsTimed() async throws {
         let harness = makeHarness()
         defer { harness.cleanup() }
 
@@ -223,7 +223,7 @@ struct TTSManagerLifecycleTests {
         harness.manager.activeRequest = makeRequest(createdAt: 11)
 
         harness.manager.handleError("synthetic failure")
-        await settleLifecycleTasks()
+        try await waitUntil { harness.manager.runtimeUnloadTask != nil }
 
         #expect(harness.engine.unloadCallCount == 0)
         #expect(harness.manager.runtimeUnloadTask != nil)
