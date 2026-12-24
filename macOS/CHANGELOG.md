@@ -6,6 +6,33 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.4.3] - 2026-12-24
+
+Fixes a crash during setup on macOS 26.
+
+### Fixed
+
+- Fixed KeyVox crashing on macOS 26 when the setup screen opened after choosing a language.
+- Fixed the "Search languages" placeholder in setup being hard to read in light mode.
+
+### Package versions
+
+KeyVox macOS 1.4.3:
+- KeyVoxCore            1.3.18
+- KeyVoxLinguistics     1.2.0
+- KeyVoxLocalInference  1.0.5
+- KeyVoxModels          1.0.0
+- KeyVoxParakeet        1.1.1
+- KeyVoxPromotions      2.0.0
+- KeyVoxState           1.0.0
+- KeyVoxStyleRewrite    1.2.0
+- KeyVoxTextComposition 1.1.0
+- KeyVoxVibesAdapters   1.0.5
+- KeyVoxVoiceActivity   1.2.1
+- KeyVoxWhisper         1.2.1
+
+---
+
 ## [1.4.2] - 2026-12-16
 
 Makes it easy to turn on Accessibility access for KeyVox on macOS 27.3.
