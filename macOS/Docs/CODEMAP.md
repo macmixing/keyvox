@@ -65,6 +65,7 @@ KeyVox/
 │   │   │   └── MacSoundCuePlayer.swift
 │   │   ├── ModelDownloader/
 │   │   ├── Transcription/
+│   │   │   ├── SpeechModelReadinessBinding.swift
 │   │   │   └── TranscriptionManager*.swift
 │   │   ├── DictationTriggerController.swift
 │   │   ├── Vibes/
@@ -377,7 +378,7 @@ KeyVox/
   - Creates one health-routed linguistic analyzer from app-bundle resources and shares it across Whisper continuation analysis, transcription post-processing, and Mac Vibes output repair.
   - Normalizes active-provider selection changes back into the runtime only when transcription is idle.
   - Applies the persisted Whisper language during composition and keeps later local selection changes synchronized with `WhisperService`.
-  - Hooks downloader post-install preparation so Whisper preloads after a Whisper Base install and Parakeet preloads after a Parakeet install, instead of on the first trigger path.
+  - Hooks downloader post-install preparation so Whisper preloads after a Whisper Base install and Parakeet preloads after a Parakeet install, instead of on the first trigger path; a model whose provider is not active unloads again afterwards.
   - Creates the Mac `PromotionCenter` with the current app version, Mac audience, shared defaults, and runtime-selected bundled or remote manifest source.
   - Owns the Mac Vibes local rewrite model manager, inference service, and coordinator without startup Vibes model prewarming.
   - Owns the dedicated weekly stats store/sync subsystem separately from the general iCloud settings coordinator.
@@ -488,6 +489,8 @@ KeyVox/
   - Hides the recording overlay from the paste-completion callback while still transcribing and supplies `DictationPipeline` with the Vibes coordinator's deterministic-variant requirement.
 - `Core/Transcription/TranscriptionManager+Bindings.swift`
   - Binds keyboard/caps-lock/model readiness publishers into runtime availability, trigger orchestration, formatting-shortcut monitor eligibility, and overlay hands-free state.
+- `Core/Transcription/SpeechModelReadinessBinding.swift`
+  - Loads the active provider's model when installed model files become ready and unloads a provider whose files are gone.
 - `Core/Transcription/TranscriptionManager+RecordingSession.swift`
   - Starts/stops recordings, routes transcribe -> post-process -> paste through internal `DictationPipeline`, and records spoken-word totals through `WeeklyWordStatsStore`.
   - Chooses list render mode (`multiline` vs `singleLineInline`) from focused target context before post-processing.
