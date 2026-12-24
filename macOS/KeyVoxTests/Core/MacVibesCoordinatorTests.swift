@@ -87,6 +87,76 @@ final class MacVibesCoordinatorTests: XCTestCase {
         )
     }
 
+    func testDictationEndingWithoutTransformReleasesModel() async {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let released = expectation(description: "model released")
+        let coordinator = makeCoordinator(defaults: defaults) { released.fulfill() }
+
+        coordinator.prewarmForUpcomingDictationIfNeeded()
+        coordinator.endDictation(releasesModel: true)
+
+        await fulfillment(of: [released])
+    }
+
+    func testPendingReleaseLeavesModelForNewDictation() async {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        var releaseCount = 0
+        let released = expectation(description: "model released")
+        let coordinator = makeCoordinator(defaults: defaults) {
+            releaseCount += 1
+            released.fulfill()
+        }
+
+        coordinator.prewarmForUpcomingDictationIfNeeded()
+        coordinator.endDictation(releasesModel: true)
+        coordinator.prewarmForUpcomingDictationIfNeeded()
+        await Task { @MainActor in }.value
+        _ = await coordinator.processOutputText("hello")
+        XCTAssertEqual(releaseCount, 0)
+
+        coordinator.endDictation(releasesModel: true)
+        await fulfillment(of: [released])
+        XCTAssertEqual(releaseCount, 1)
+    }
+
+    func testDictationEndingLeavesModelForTransformInFlight() async {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let transformer = FakeDictationTextTransformer()
+        var releaseCount = 0
+        let coordinator = makeCoordinator(defaults: defaults, textTransformer: transformer) {
+            releaseCount += 1
+        }
+        transformer.duringTransform = {
+            coordinator.prewarmForUpcomingDictationIfNeeded()
+            coordinator.endDictation(releasesModel: true)
+            await coordinator.releasePrewarmSession(reason: "test")
+            XCTAssertEqual(releaseCount, 0)
+        }
+
+        _ = await coordinator.transform("hello", style: .casual)
+        await coordinator.releasePrewarmSession(reason: "test")
+
+        XCTAssertGreaterThan(releaseCount, 0)
+    }
+
+    func testDictationHandedToFormattingKeepsModelUntilFormattingReleasesIt() async {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        var releaseCount = 0
+        let coordinator = makeCoordinator(defaults: defaults) { releaseCount += 1 }
+
+        coordinator.prewarmForUpcomingDictationIfNeeded()
+        coordinator.endDictation(releasesModel: false)
+        _ = await coordinator.transform("hello", style: .casual)
+        XCTAssertEqual(releaseCount, 0)
+
+        await coordinator.releasePrewarmSession(reason: "test")
+        XCTAssertEqual(releaseCount, 1)
+    }
+
     func testAdvanceSelectedVibeIsBlockedWhenModelIsMissing() {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -102,6 +172,21 @@ final class MacVibesCoordinatorTests: XCTestCase {
         XCTAssertEqual(settings.selectedVibe, .chill)
     }
 
+    private func makeCoordinator(
+        defaults: UserDefaults,
+        textTransformer: (any DictationTextTransforming)? = nil,
+        onRelease: @escaping @MainActor () -> Void
+    ) -> MacVibesCoordinator {
+        let settings = AppSettingsStore(defaults: defaults)
+        settings.selectedVibe = .casual
+        return MacVibesCoordinator(
+            appSettings: settings,
+            textTransformer: textTransformer ?? FakeDictationTextTransformer(),
+            isModelReady: { true },
+            releaseResources: { _ in onRelease() }
+        )
+    }
+
     private func makeIsolatedDefaults() -> (UserDefaults, String) {
         let suiteName = "MacVibesCoordinatorTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -113,6 +198,7 @@ final class MacVibesCoordinatorTests: XCTestCase {
 @MainActor
 private final class FakeDictationTextTransformer: DictationTextTransforming {
     var resultText = "rewritten"
+    var duringTransform: (@MainActor () async -> Void)?
     private(set) var prewarmRequests: [TextTransformRequest] = []
     private(set) var transformRequests: [TextTransformRequest] = []
 
@@ -122,6 +208,7 @@ private final class FakeDictationTextTransformer: DictationTextTransforming {
 
     func transform(_ request: TextTransformRequest) async -> TextTransformResult {
         transformRequests.append(request)
+        await duringTransform?()
         return TextTransformResult(
             originalText: request.baseText,
             finalText: resultText,

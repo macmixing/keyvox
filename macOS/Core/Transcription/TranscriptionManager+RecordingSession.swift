@@ -22,9 +22,6 @@ extension TranscriptionManager {
         audioRecorder.stopRecording { [weak self] _ in
             guard let self else { return }
             guard self.activeStopRequestID == stopRequestID else { return }
-            Task { @MainActor [weak self] in
-                await self?.vibesCoordinator.releasePrewarmSession(reason: "mac-quick-tap-cancel")
-            }
             self.isLocked = false
             self.stopRequestedAt = nil
             self.activeStopRequestID = nil
@@ -50,8 +47,9 @@ extension TranscriptionManager {
             self.isLocked = false
             self.stopRequestedAt = nil
             self.activeStopRequestID = nil
-            self.activeStopRequestPurpose = nil
+            // The purpose outlives the state change so the loaded Vibes model is kept for the formatting change.
             self.state = .idle
+            self.activeStopRequestPurpose = nil
             self.updateOverlayHandsFreeVisualState()
             completion()
         }

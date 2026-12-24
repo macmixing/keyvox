@@ -8,6 +8,8 @@ final class MacVibesCoordinator {
     private let textTransformer: any DictationTextTransforming
     private let isModelReady: () -> Bool
     private let releaseResources: @MainActor (String) async -> Void
+    private var isDictationActive = false
+    private var activeTransformCount = 0
 
     init(
         appSettings: AppSettingsStore,
@@ -43,7 +45,16 @@ final class MacVibesCoordinator {
     }
 
     func prewarmForUpcomingDictationIfNeeded() {
+        isDictationActive = true
         prewarm(style: selectedVibe)
+    }
+
+    func endDictation(releasesModel: Bool) {
+        isDictationActive = false
+        guard releasesModel else { return }
+        Task {
+            await releasePrewarmSession(reason: "mac-dictation-end")
+        }
     }
 
     func prewarm(style: StyleRewriteStyle) {
@@ -131,10 +142,14 @@ final class MacVibesCoordinator {
             )
         }
 
+        activeTransformCount += 1
+        defer { activeTransformCount -= 1 }
         return await textTransformer.transform(request)
     }
 
     func releasePrewarmSession(reason: String) async {
+        // A dictation or transform that still needs the model releases it when it finishes.
+        guard !isDictationActive, activeTransformCount == 0 else { return }
         await releaseResources(reason)
     }
 

@@ -58,6 +58,17 @@ final class DictationTriggerControllerFormattingTests: XCTestCase {
         XCTAssertEqual(delegate.cancelFormattingRecordingCount, 0)
         XCTAssertTrue(delegate.performedFormattingKinds.isEmpty)
     }
+
+    func testAbortDuringFormattingCancellationEndsSessionWithoutFormattingPurpose() {
+        let delegate = TriggerFormattingFakeDelegate()
+        delegate.triggerState = .stopping
+        delegate.triggerActiveStopRequestPurpose = .formattingShortcutCancellation
+        let controller = DictationTriggerController(delegate: delegate)
+
+        controller.abortRecording()
+
+        XCTAssertEqual(delegate.idlePurposes, [nil])
+    }
 }
 
 @MainActor
@@ -68,12 +79,17 @@ private final class TriggerFormattingFakeDelegate: DictationTriggerControllerDel
     let triggerProvider: any DictationProvider
     let triggerVibeActionController: MacVibesTriggerActionController
 
-    var triggerState: TranscriptionManager.AppState = .idle
+    var triggerState: TranscriptionManager.AppState = .idle {
+        didSet {
+            if triggerState == .idle { idlePurposes.append(triggerActiveStopRequestPurpose) }
+        }
+    }
     var triggerIsLocked = false
     var triggerActiveStopRequestID: UUID?
     var triggerStopRequestedAt: Date?
     var triggerActiveStopRequestPurpose: TranscriptionManager.StopRequestPurpose?
 
+    private(set) var idlePurposes: [TranscriptionManager.StopRequestPurpose?] = []
     private(set) var startRecordingCount = 0
     private(set) var stopAndTranscribeCount = 0
     private(set) var quickTapCancellationCount = 0
