@@ -8,7 +8,7 @@ enum AccessibilityAccessRequester {
     /// Starting in macOS 27.3, people can allow only specific apps, and `AXIsProcessTrusted` is true for
     /// that too. KeyVox works in every app, so setup is finished only once all apps are allowed.
     static var hasAccessToAllApps: Bool {
-        AXIsProcessTrustedWithOptions(allAppsOptions as CFDictionary)
+        AXIsProcessTrustedWithOptions(allAppsOptions as CFDictionary?)
     }
 
     /// Starting in macOS 27.3, the system prompt is shown only to apps with an assistive-technology
@@ -19,7 +19,7 @@ enum AccessibilityAccessRequester {
     }
 
     static func requestAccess() {
-        var options = allAppsOptions
+        var options = allAppsOptions ?? [:]
         options[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String] = true
         AXIsProcessTrustedWithOptions(options as CFDictionary)
     }
@@ -29,13 +29,15 @@ enum AccessibilityAccessRequester {
         NSWorkspace.shared.open(systemSettingsURL)
     }
 
-    private static var allAppsOptions: [String: Any] {
+    /// `nil` when the all-apps option is unavailable: macOS 26 crashes on a dictionary without the prompt option,
+    /// even an empty one.
+    private static var allAppsOptions: [String: Any]? {
         // The all-apps option first ships in the macOS 27.3 SDK, whose compiler is Swift 6.4.4.
         #if compiler(>=6.4.4)
         if #available(macOS 27.3, *) {
             return [kAXTrustedCheckOptionTargetBundleIdentifier as String: kAXTrustedCheckTargetAllApplications as String]
         }
         #endif
-        return [:]
+        return nil
     }
 }
