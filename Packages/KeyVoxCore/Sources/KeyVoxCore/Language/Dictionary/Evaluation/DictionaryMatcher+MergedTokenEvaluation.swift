@@ -27,8 +27,8 @@ extension DictionaryMatcher {
         var secondBestScore = 0.0
 
         for tokenCount in 2...4 {
-            guard let candidates = entriesByTokenCount[tokenCount], !candidates.isEmpty else { continue }
-            for candidate in candidates {
+            guard let entryIndex = entryIndexesByTokenCount[tokenCount] else { continue }
+            for candidate in entryIndex.entries(withLastTokenEnding: observed.normalized) {
                 guard let tail = candidate.tokens.last else { continue }
                 guard observed.normalized.count > tail.count, observed.normalized.hasSuffix(tail) else { continue }
 

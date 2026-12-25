@@ -6,7 +6,7 @@ extension DictionaryMatcher {
         tokenCount: Int,
         tokens: [Token],
         text: String,
-        candidates: [CompiledEntry],
+        entryIndex: DictionaryEntryIndex,
         stats: inout DebugStats
     ) -> ProposedReplacement? {
         stats.attempted += 1
@@ -15,15 +15,21 @@ extension DictionaryMatcher {
         let window = Array(tokens[start..<end])
         let observedNormalized = window.map(\.normalized).joined(separator: " ")
         let observedPhonetic = window.map(\.phonetic).joined(separator: " ")
+        let observedForms = observedFormsForWindow(
+            tokenCount: tokenCount,
+            window: window,
+            observedNormalized: observedNormalized,
+            observedPhonetic: observedPhonetic
+        )
         guard let selection = selectBestStandardCandidate(
             start: start,
             tokenCount: tokenCount,
             tokens: tokens,
             text: text,
-            candidates: candidates,
+            candidates: standardCandidates(in: entryIndex, observedForms: observedForms),
             window: window,
             observedNormalized: observedNormalized,
-            observedPhonetic: observedPhonetic
+            observedForms: observedForms
         ) else {
             return nil
         }

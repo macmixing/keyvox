@@ -41,7 +41,7 @@ extension DictionaryMatcher {
     ) -> ProposedReplacement? {
         let end = start + 3
         guard end <= tokens.count else { return nil }
-        guard let twoTokenCandidates = entriesByTokenCount[2], !twoTokenCandidates.isEmpty else { return nil }
+        guard let twoTokenEntryIndex = entryIndexesByTokenCount[2] else { return nil }
 
         let window = Array(tokens[start..<end])
         let observedFirst = window[0].normalized
@@ -61,7 +61,7 @@ extension DictionaryMatcher {
         var best: Candidate?
         var secondBestScore = 0.0
 
-        for candidate in twoTokenCandidates {
+        for candidate in twoTokenEntryIndex.entries(withAnyFirstToken: [observedFirst]) {
             guard candidate.tokens.count == 2 else { continue }
             let candidateFirst = candidate.tokens[0]
             let candidateLast = candidate.tokens[1]
@@ -166,7 +166,7 @@ extension DictionaryMatcher {
     ) -> ProposedReplacement? {
         let end = start + 3
         guard end <= tokens.count else { return nil }
-        guard let twoTokenCandidates = entriesByTokenCount[2], !twoTokenCandidates.isEmpty else { return nil }
+        guard let twoTokenEntryIndex = entryIndexesByTokenCount[2] else { return nil }
 
         let window = Array(tokens[start..<end])
         let observedFirst = window[0].normalized
@@ -183,7 +183,14 @@ extension DictionaryMatcher {
         var best: Candidate?
         var secondBestScore = 0.0
 
-        for candidate in twoTokenCandidates {
+        let allowsShortObservedFirst =
+            observedFirst.count <= ThreeTokenEvaluationConstants.shortObservedFirstMaximumLength
+            && !lexicon.isCommonWord(baseTokenForCommonWordGuard(observedFirst))
+        let candidates = allowsShortObservedFirst
+            ? twoTokenEntryIndex.entries
+            : twoTokenEntryIndex.entries(withAnyFirstToken: [observedFirst])
+
+        for candidate in candidates {
             guard candidate.tokens.count == 2 else { continue }
             let candidateFirst = candidate.tokens[0]
             let candidateSecond = candidate.tokens[1]
@@ -194,8 +201,7 @@ extension DictionaryMatcher {
                 && observedFirst.first == candidateFirst.first
                 && observedFirst.last == candidateFirst.last
             let allowsShortObservedFirstFallback =
-                observedFirst.count <= ThreeTokenEvaluationConstants.shortObservedFirstMaximumLength
-                && !lexicon.isCommonWord(baseTokenForCommonWordGuard(observedFirst))
+                allowsShortObservedFirst
                 && (candidateFirst.hasPrefix(observedFirst)
                     || hasShortAnchorMatch)
             guard observedFirst == candidateFirst || allowsShortObservedFirstFallback else { continue }

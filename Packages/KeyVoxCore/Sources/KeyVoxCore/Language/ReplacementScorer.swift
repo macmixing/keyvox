@@ -101,8 +101,14 @@ public struct ReplacementScorer {
         guard !lhs.isEmpty && !rhs.isEmpty else { return 0 }
         if lhs == rhs { return 1 }
 
-        let distance = levenshtein(lhs, rhs)
-        let maxLength = max(lhs.count, rhs.count)
+        if let measured = ShortASCIIEditDistance.measure(lhs, rhs) {
+            return similarity(distance: measured.distance, maxLength: measured.longerLength)
+        }
+
+        return similarity(distance: levenshtein(lhs, rhs), maxLength: max(lhs.count, rhs.count))
+    }
+
+    private func similarity(distance: Int, maxLength: Int) -> Double {
         guard maxLength > 0 else { return 0 }
 
         return max(0, 1 - (Double(distance) / Double(maxLength)))

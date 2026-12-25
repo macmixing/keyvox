@@ -773,6 +773,10 @@ KeyVox/
   - Orchestrates dictionary matching flow and delegates tokenizer/candidate/split-join/overlap helpers.
   - Compiles only the supplied dictionary entries into the deterministic matching index.
   - Maintains a domain-indexed email dictionary for spoken/literal email recovery.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryIndex.swift`
+  - Holds the compiled entries of one token count and finds them by phrase, sound, stylized fallback sound, first token, or last token, always in dictionary order.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryPositions.swift`
+  - Compact storage for the entry positions that share a lookup key.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryInitialEntries.swift`
   - Defines `KeyVox` as the single ordinary entry available for platform-owned fresh-install seeding.
   - Does not participate automatically in matching or prompts; the entry must exist in the supplied user dictionary.
@@ -825,6 +829,8 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardEvaluation.swift`
   - Orchestrates standard 1-4 token evaluation, final ambiguity checks, suffix resolution, and replacement construction.
   - Rejects non-exact single-token replacements for tokens tagged as pronouns.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateShortlist.swift`
+  - Picks the entries standard scoring can accept for a window, using the same `ReplacementScorer` similarity and `minimumPhoneticSimilarity` that scoring requires, so entries that could never be scored are skipped without changing the result.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateScoring.swift`
   - Selects and scores standard dictionary candidates, including candidate-relative trailing forms and direct-exact preference.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardSingleTokenEvaluation.swift`
@@ -869,6 +875,7 @@ KeyVox/
   - Defers dotted-domain protection to the shared split-join domain guard before proposing a replacement.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/SplitJoin/DictionaryMatcher+SplitJoinScoring.swift`
   - Split-token to single-entry scoring and acceptance path with plural/possessive handling.
+  - Scores every one-token entry, because no minimum similarity limits a joined score and the runner-up decides ambiguity.
   - Promotes plural-tail split joins to possessive output when guarded possessive context is present.
   - Rejects fuzzy joins across sentence or clause punctuation unless an exact joined dictionary form exists, skips candidates already matched exactly by either token, requires minimum phonetic length before anchored stylized tails pass on phonetic similarity alone, and exempts exact joined forms from fuzzy stylized plural rejection.
   - Requires the spoken letter's pronunciation evidence before a letter-and-word pair may join into an entry.
@@ -899,6 +906,8 @@ KeyVox/
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ReplacementScorer.swift`
   - Centralizes score weights, thresholds, ambiguity margin, and similarity math, including a transposition-aware spelling similarity.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ShortASCIIEditDistance.swift`
+  - Bit-parallel Levenshtein distance for short ASCII texts, used by `ReplacementScorer`; any other text uses the scorer's general calculation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListFormattingEngine.swift`
   - Applies conservative numeric list formatting only when reliable list patterns are detected.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternDetector.swift`

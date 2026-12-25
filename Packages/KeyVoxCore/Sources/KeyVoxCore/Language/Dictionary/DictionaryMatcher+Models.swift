@@ -31,7 +31,16 @@ extension DictionaryMatcher {
         let tokens: [String]
         let numericSourceTokens: [String?]
         let phoneticPhrase: String
+        /// Set only when the entry is a stylized single token.
+        let stylizedFallbackPhonetic: String?
     }
+
+    typealias ObservedForm = (
+        normalized: String,
+        phonetic: String,
+        replacementSuffix: String,
+        numericSourceTokens: [String?]
+    )
 
     struct Candidate {
         let entry: CompiledEntry
