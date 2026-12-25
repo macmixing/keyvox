@@ -42,7 +42,25 @@ extension ModelManager {
     }
 
     func persistedBackgroundDownloadJob() -> ModelBackgroundDownloadJob? {
-        backgroundJobStore().load()
+        if let backgroundDownloadCoordinator {
+            return backgroundDownloadCoordinator.loadJob()
+        }
+        return backgroundJobStore().load()
+    }
+
+    /// Moves a download already on show. Everything else about it changes only through the saved job.
+    func showLiveDownloadProgress() {
+        guard let liveProgress = backgroundDownloadCoordinator?.currentLiveProgress(),
+              case .downloading = state(for: liveProgress.modelID) else {
+            return
+        }
+
+        let state = ModelInstallState.downloading(
+            progress: mappedProgress(for: .downloadingAssets, fraction: liveProgress.fraction),
+            phase: .downloadingAssets
+        )
+        guard state != self.state(for: liveProgress.modelID) else { return }
+        setState(state, for: liveProgress.modelID)
     }
 
     func applyBackgroundJobStatus(

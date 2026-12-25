@@ -91,51 +91,82 @@ struct ModelBackgroundDownloadCoordinatorTests {
         #expect(task.state == .canceling || task.state == .completed)
     }
 
-    @Test func progressIsSavedAndPublishedOnlyWhenAFileMovesAWholeStep() throws {
+    @Test func progressBetweenStepsIsShownButNotSaved() throws {
         let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
         defer { harness.cleanup() }
         let job = ModelBackgroundDownloadJob(modelID: .parakeetTdtV3)
         let artifact = try largestArtifact(for: job.modelID)
         let stepBytes = progressStepBytes(for: job)
-        let recorder = PublishedJobRecorder()
-        harness.coordinator.stateDidChange = recorder.record
+        let savedChanges = EventCounter()
+        let liveChanges = EventCounter()
+        harness.coordinator.stateDidChange = { _ in savedChanges.increment() }
+        harness.coordinator.liveProgressDidChange = { liveChanges.increment() }
         try harness.store.save(job)
 
         reportProgress(1, of: artifact, jobID: job.id, to: harness.coordinator)
-        #expect(recorder.jobs.count == 1)
+        #expect(savedChanges.count == 1)
         #expect(harness.savedState(of: artifact)?.phase == .downloading)
 
         reportProgress(stepBytes / 2, of: artifact, jobID: job.id, to: harness.coordinator)
-        #expect(recorder.jobs.count == 1)
+        #expect(savedChanges.count == 1)
+        #expect(liveChanges.count == 1)
         #expect(harness.savedState(of: artifact)?.completedBytes == 1)
+        #expect(harness.coordinator.loadJob()?.artifactState(for: artifact.relativePath).completedBytes == stepBytes / 2)
 
         reportProgress(stepBytes * 2, of: artifact, jobID: job.id, to: harness.coordinator)
-        #expect(recorder.jobs.count == 2)
+        #expect(savedChanges.count == 2)
         #expect(harness.savedState(of: artifact)?.completedBytes == stepBytes * 2)
-        #expect(recorder.jobs.last??.downloadProgressFraction == harness.store.load()?.downloadProgressFraction)
     }
 
-    @Test func progressOfATaskAlreadySavedAsRunningWaitsForAWholeStep() throws {
+    @Test func liveProgressIsExactlyTheProgressOfAJobSavedOnEveryReport() throws {
         let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
         defer { harness.cleanup() }
-        var job = ModelBackgroundDownloadJob(modelID: .parakeetTdtV3)
+        var expectedJob = ModelBackgroundDownloadJob(modelID: .parakeetTdtV3)
+        let artifacts = DictationModelCatalog.descriptor(for: expectedJob.modelID).artifacts
+        try harness.store.save(expectedJob)
+
+        for round in Int64(1) ... 40 {
+            for artifact in artifacts {
+                let totalBytes = artifact.progressTotalBytes * 2
+                let writtenBytes = totalBytes * round / 40
+                reportProgress(
+                    writtenBytes,
+                    of: artifact,
+                    expecting: totalBytes,
+                    jobID: expectedJob.id,
+                    to: harness.coordinator
+                )
+                expectedJob.setArtifactState(
+                    .init(phase: .downloading, completedBytes: writtenBytes, expectedBytes: totalBytes),
+                    for: artifact.relativePath
+                )
+                #expect(harness.coordinator.currentLiveProgress()?.fraction == expectedJob.downloadProgressFraction)
+            }
+        }
+    }
+
+    @Test func managerShowsProgressBetweenStepsAndKeepsItWhenRefreshed() throws {
+        let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
+        defer { harness.cleanup() }
+        let job = ModelBackgroundDownloadJob(modelID: .whisperBase)
         let artifact = try largestArtifact(for: job.modelID)
-        let stepBytes = progressStepBytes(for: job)
-        job.setArtifactState(
-            .init(phase: .downloading, taskIdentifier: 1, expectedBytes: artifact.progressTotalBytes),
-            for: artifact.relativePath
-        )
-        let recorder = PublishedJobRecorder()
-        harness.coordinator.stateDidChange = recorder.record
         try harness.store.save(job)
+        reportProgress(1, of: artifact, jobID: job.id, to: harness.coordinator)
+        let manager = ModelManager(
+            modelLocator: harness.coordinator.modelLocator,
+            backgroundJobStore: harness.store,
+            lifecycleProvider: { _ in nil },
+            backgroundDownloadCoordinator: harness.coordinator
+        )
+        let stateAtLastSave = manager.state(for: job.modelID)
 
-        reportProgress(stepBytes / 2, of: artifact, jobID: job.id, to: harness.coordinator)
-        #expect(recorder.jobs.isEmpty)
-        #expect(harness.savedState(of: artifact)?.completedBytes == 0)
+        reportProgress(progressStepBytes(for: job) / 2, of: artifact, jobID: job.id, to: harness.coordinator)
+        manager.showLiveDownloadProgress()
+        let shownState = manager.state(for: job.modelID)
+        manager.refreshStatus()
 
-        reportProgress(stepBytes, of: artifact, jobID: job.id, to: harness.coordinator)
-        #expect(recorder.jobs.count == 1)
-        #expect(harness.savedState(of: artifact)?.completedBytes == stepBytes)
+        #expect(shownState != stateAtLastSave)
+        #expect(manager.state(for: job.modelID) == shownState)
     }
 
     @Test func progressOfANewTaskIsSavedAtOnce() throws {
@@ -184,6 +215,7 @@ struct ModelBackgroundDownloadCoordinatorTests {
         )
 
         #expect(harness.savedState(of: artifact)?.phase == .failed)
+        #expect(harness.savedState(of: artifact)?.completedBytes == 2)
         #expect(harness.store.load()?.finalizationState == .failed)
     }
 
@@ -191,8 +223,6 @@ struct ModelBackgroundDownloadCoordinatorTests {
         let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
         defer { harness.cleanup() }
         let job = ModelBackgroundDownloadJob(modelID: .parakeetTdtV3)
-        let recorder = PublishedJobRecorder()
-        harness.coordinator.stateDidChange = recorder.record
         try harness.store.save(job)
 
         for artifact in DictationModelCatalog.descriptor(for: job.modelID).artifacts {
@@ -214,7 +244,6 @@ struct ModelBackgroundDownloadCoordinatorTests {
             )
 
             #expect(harness.savedState(of: artifact)?.phase == .downloaded)
-            #expect(recorder.jobs.last??.artifactState(for: artifact.relativePath).phase == .downloaded)
         }
 
         let finishedJob = try #require(harness.store.load())
@@ -229,12 +258,16 @@ struct ModelBackgroundDownloadCoordinatorTests {
     }
 
     private func progressStepBytes(for job: ModelBackgroundDownloadJob) -> Int64 {
-        Int64((Double(job.expectedDownloadBytes) * ResumableDownloadProgressStep.minimumFraction).rounded(.up))
+        let expectedBytes = DictationModelCatalog.descriptor(for: job.modelID).artifacts.reduce(Int64(0)) {
+            $0 + $1.progressTotalBytes
+        }
+        return Int64((Double(expectedBytes) * ResumableDownloadProgressStep.minimumFraction).rounded(.up))
     }
 
     private func reportProgress(
         _ totalBytesWritten: Int64,
         of artifact: DictationModelArtifact,
+        expecting expectedBytes: Int64? = nil,
         jobID: UUID,
         taskIdentifier: Int = 1,
         to coordinator: ModelBackgroundDownloadCoordinator
@@ -244,7 +277,7 @@ struct ModelBackgroundDownloadCoordinatorTests {
             didWriteDataFor: ResumableDownloadTaskDescriptor(jobID: jobID, artifactID: artifact.relativePath),
             taskIdentifier: taskIdentifier,
             totalBytesWritten: totalBytesWritten,
-            totalBytesExpectedToWrite: artifact.progressTotalBytes
+            totalBytesExpectedToWrite: expectedBytes ?? artifact.progressTotalBytes
         )
     }
 
@@ -321,16 +354,16 @@ private struct CoordinatorHarness {
     }
 }
 
-private final class PublishedJobRecorder: @unchecked Sendable {
+private final class EventCounter: @unchecked Sendable {
     private let lock = NSLock()
-    private var recordedJobs: [ModelBackgroundDownloadJob?] = []
+    private var recordedCount = 0
 
-    var jobs: [ModelBackgroundDownloadJob?] {
-        lock.withLock { recordedJobs }
+    nonisolated var count: Int {
+        lock.withLock { recordedCount }
     }
 
-    @Sendable func record(_ job: ModelBackgroundDownloadJob?) {
-        lock.withLock { recordedJobs.append(job) }
+    nonisolated func increment() {
+        lock.withLock { recordedCount += 1 }
     }
 }
 
