@@ -55,6 +55,8 @@ final class ResumableDownloadTransport: NSObject {
     var isTransitioning = false
     var lifecycleStabilityWaiters: [CheckedContinuation<Void, Never>] = []
     var latestTasksByKey: [String: URLSessionDownloadTask] = [:]
+    /// Whether a job may have tasks and resume data. Any may, until this launch starts or cancels one.
+    var isLiveJob: (UUID) -> Bool = { _ in true }
     private var backgroundSessionCompletionHandler: (() -> Void)?
 
     private var storedBackgroundSession: URLSession?
@@ -160,22 +162,6 @@ final class ResumableDownloadTransport: NSObject {
         withLifecycleLock {
             appIsActive && !isTransitioning
         }
-    }
-
-    func cancelAllTasks() async {
-        let backgroundTasks = await downloadTasks(in: .background)
-        let foregroundTasks = await downloadTasks(in: .foreground)
-        (backgroundTasks + foregroundTasks).forEach(cancelDiscardingPartialFile)
-        discardResumeData { _ in true }
-    }
-
-    func cancelAllTasksWithoutWaiting() {
-        for kind in [ResumableDownloadSessionKind.background, .foreground] {
-            session(for: kind).getAllTasks { [self] tasks in
-                tasks.compactMap { $0 as? URLSessionDownloadTask }.forEach(cancelDiscardingPartialFile)
-            }
-        }
-        discardResumeData { _ in true }
     }
 
     func finishBackgroundSessionEventsIfNeeded() {

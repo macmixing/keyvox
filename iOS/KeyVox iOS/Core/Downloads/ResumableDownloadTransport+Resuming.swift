@@ -2,12 +2,14 @@ import Foundation
 
 extension ResumableDownloadTransport {
     /// Continues the interrupted download of an artifact when there is one, or starts it from the beginning.
+    /// Returns nothing for a job that has been cancelled or replaced.
     func makeDownloadTask(
         for descriptor: ResumableDownloadTaskDescriptor,
         from remoteURL: URL,
         in session: URLSession
-    ) -> URLSessionDownloadTask {
+    ) -> URLSessionDownloadTask? {
         withLifecycleLock {
+            guard isLiveJob(descriptor.jobID) else { return nil }
             // The artifact may have started over since its owner looked for a task.
             if let latestTask = latestTasksByKey[descriptor.key],
                latestTask.state == .running || latestTask.state == .suspended {
@@ -42,6 +44,10 @@ extension ResumableDownloadTransport {
 
     func storeResumeData(_ resumeData: Data, for descriptor: ResumableDownloadTaskDescriptor) {
         withLifecycleLock {
+            guard isLiveJob(descriptor.jobID) else {
+                resumeDataStore.removePartialFile(of: resumeData)
+                return
+            }
             resumeDataStore.store(resumeData, for: descriptor)
         }
     }
@@ -49,13 +55,6 @@ extension ResumableDownloadTransport {
     func discardResumeData(where shouldDiscard: (ResumableDownloadTaskDescriptor) -> Bool) {
         withLifecycleLock {
             resumeDataStore.discard(where: shouldDiscard)
-        }
-    }
-
-    func cancelDiscardingPartialFile(_ task: URLSessionDownloadTask) {
-        let resumeDataStore = resumeDataStore
-        task.cancel { resumeData in
-            resumeData.map(resumeDataStore.removePartialFile(of:))
         }
     }
 
@@ -100,7 +99,9 @@ extension ResumableDownloadTransport {
             // A handoff away from this session schedules the artifact in the other one.
             let isBeingHandedOff = isTransitioning && appIsActive != (sessionKind == .foreground)
             let latestTask = latestTasksByKey[descriptor.key]
-            guard !isBeingHandedOff, latestTask == nil || latestTask === task else { return }
+            guard isLiveJob(descriptor.jobID),
+                  !isBeingHandedOff,
+                  latestTask == nil || latestTask === task else { return }
             let freshTask = session(for: sessionKind).downloadTask(with: remoteURL)
             freshTask.taskDescription = descriptor.resuming(false).encoded
             latestTasksByKey[descriptor.key] = freshTask

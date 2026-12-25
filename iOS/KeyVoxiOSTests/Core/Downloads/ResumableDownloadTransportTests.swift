@@ -50,6 +50,113 @@ struct ResumableDownloadTransportTests {
         #expect(transport.makeDownloadTask(for: descriptor, from: url, in: session) === ownersTask)
     }
 
+    enum Cancellation: CaseIterable {
+        case waiting
+        case withoutWaiting
+        case startingAnotherJob
+    }
+
+    @Test(arguments: Cancellation.allCases)
+    func cancelledJobStartsAndKeepsNothingMore(cancellation: Cancellation) async throws {
+        let rootURL = makeRootURL()
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+        let transport = makeTransport(delegate: nil, rootURL: rootURL)
+        let session = transport.session(for: .foreground)
+        defer { session.invalidateAndCancel() }
+        let descriptor = ResumableDownloadTaskDescriptor(
+            jobID: UUID(),
+            artifactID: "artifact.bin",
+            isResuming: true
+        )
+        let url = ScriptedDownloadURLProtocol.url
+        transport.startJob(descriptor.jobID)
+        let lateTask = session.downloadTask(with: url)
+        lateTask.taskDescription = descriptor.encoded
+
+        switch cancellation {
+        case .waiting:
+            await transport.cancelAllTasks()
+        case .withoutWaiting:
+            transport.cancelAllTasksWithoutWaiting()
+        case .startingAnotherJob:
+            transport.startJob(UUID())
+        }
+        transport.urlSession(
+            session,
+            task: lateTask,
+            didCompleteWithError: URLError(
+                .cannotConnectToHost,
+                userInfo: [NSURLSessionDownloadTaskResumeData: Data([1])]
+            )
+        )
+
+        #expect(transport.latestTasksByKey.isEmpty)
+        #expect(transport.resumeDataStore.take(for: descriptor) == nil)
+        #expect(transport.makeDownloadTask(for: descriptor, from: url, in: session) == nil)
+    }
+
+    @Test func downloadStartedRightAfterCancellingCompletes() async throws {
+        ScriptedDownloadURLProtocol.script.set([200])
+        let owner = TransportOwner()
+        let transport = makeTransport(delegate: owner)
+        let descriptor = ResumableDownloadTaskDescriptor(jobID: UUID(), artifactID: "artifact.bin")
+
+        transport.cancelAllTasksWithoutWaiting()
+        transport.startJob(descriptor.jobID)
+        let events = try await download(
+            descriptor,
+            from: ScriptedDownloadURLProtocol.url,
+            with: transport,
+            owner: owner
+        )
+
+        #expect(events == [.finished(statusCode: 200), .completed])
+    }
+
+    @Test(arguments: [false, true])
+    func retryContinuesTheReceivedBytes(afterRelaunch: Bool) async throws {
+        let rootURL = makeRootURL()
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+        let content = Data((0 ..< 2_000_000).map { UInt8(truncatingIfNeeded: $0 / 1_000 + $0) })
+        let server = try RangeDownloadServer(content: content)
+        defer { server.stop() }
+        let url = try await server.start()
+        let descriptor = ResumableDownloadTaskDescriptor(jobID: UUID(), artifactID: "artifact.bin")
+        let owner = TransportOwner()
+        var transport = makeTransport(delegate: owner, rootURL: rootURL)
+
+        let firstEvents = try await download(descriptor, from: url, with: transport, owner: owner)
+        #expect(firstEvents == [.failed])
+
+        if afterRelaunch {
+            transport.session(for: .foreground).invalidateAndCancel()
+            transport = makeTransport(delegate: owner, rootURL: rootURL)
+        }
+        let retryEvents = try await download(descriptor, from: url, with: transport, owner: owner)
+
+        #expect(retryEvents == [.finished(statusCode: 206), .completed])
+        #expect(owner.finishedContent == content)
+        let requestedOffsets = server.requestedOffsets
+        #expect(requestedOffsets.count == 2)
+        #expect(requestedOffsets.first == 0)
+        #expect(try #require(requestedOffsets.last) > 0)
+    }
+
+    private func download(
+        _ descriptor: ResumableDownloadTaskDescriptor,
+        from url: URL,
+        with transport: ResumableDownloadTransport,
+        owner: TransportOwner
+    ) async throws -> [TransportOwner.Event] {
+        let task = try #require(
+            transport.makeDownloadTask(for: descriptor, from: url, in: transport.session(for: .foreground))
+        )
+        return await withCheckedContinuation { continuation in
+            owner.didComplete = { continuation.resume(returning: $0) }
+            task.resume()
+        }
+    }
+
     /// What the owner hears about one download whose requests are answered with these status codes in turn.
     private func events(isResuming: Bool, statusCodes: [Int]) async -> [TransportOwner.Event] {
         ScriptedDownloadURLProtocol.script.set(statusCodes)
@@ -69,14 +176,24 @@ struct ResumableDownloadTransportTests {
         }
     }
 
-    private func makeTransport(delegate: ResumableDownloadTransportDelegate?) -> ResumableDownloadTransport {
+    private func makeRootURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    }
+
+    private func makeTransport(
+        delegate: ResumableDownloadTransportDelegate?,
+        rootURL: URL? = nil
+    ) -> ResumableDownloadTransport {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ScriptedDownloadURLProtocol.self]
         return ResumableDownloadTransport(
             sessionIdentifier: UUID().uuidString,
             sharedContainerIdentifier: SharedPaths.appGroupID,
             foregroundConfiguration: configuration,
-            resumeDataStore: ResumableDownloadResumeDataStore(fileManager: .default, jobURLProvider: { nil }),
+            resumeDataStore: ResumableDownloadResumeDataStore(
+                fileManager: .default,
+                jobURLProvider: { rootURL?.appendingPathComponent("job.json") }
+            ),
             delegate: delegate
         )
     }
@@ -90,6 +207,7 @@ private final class TransportOwner: ResumableDownloadTransportDelegate {
     }
 
     var didComplete: (([Event]) -> Void)?
+    private(set) var finishedContent: Data?
     private var events: [Event] = []
 
     func resumableDownloadTransport(
@@ -118,6 +236,7 @@ private final class TransportOwner: ResumableDownloadTransportDelegate {
         response: URLResponse?
     ) {
         events.append(.finished(statusCode: (response as? HTTPURLResponse)?.statusCode))
+        finishedContent = try? Data(contentsOf: location)
     }
 
     func resumableDownloadTransport(
@@ -127,7 +246,9 @@ private final class TransportOwner: ResumableDownloadTransportDelegate {
         error: Error?
     ) {
         events.append(error == nil ? .completed : .failed)
-        didComplete?(events)
+        let completedEvents = events
+        events = []
+        didComplete?(completedEvents)
         didComplete = nil
     }
 }

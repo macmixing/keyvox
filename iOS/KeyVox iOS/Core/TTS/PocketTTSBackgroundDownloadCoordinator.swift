@@ -57,14 +57,11 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
             return job
         }
         stateDidChange?(initialJob)
+        transport.startJob(requestedJob.id)
 
         let backgroundTasks = await transport.downloadTasks(in: .background)
         let foregroundTasks = await transport.downloadTasks(in: .foreground)
-        let allTasks = backgroundTasks + foregroundTasks
-        allTasks
-            .filter { transport.taskDescriptor(for: $0)?.jobID != requestedJob.id }
-            .forEach(transport.cancelDiscardingPartialFile)
-        transport.discardResumeData { $0.jobID != requestedJob.id }
+        transport.cancelAbandonedTasks(among: backgroundTasks + foregroundTasks)
 
         let useBackgroundSession = transport.shouldUseBackgroundSession(
             jobID: requestedJob.id,
@@ -213,14 +210,16 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
                 state.expectedBytes = existingTask.countOfBytesExpectedToReceive > 0
                     ? existingTask.countOfBytesExpectedToReceive
                     : artifact.expectedByteCount
-            } else {
-                task = transport.makeDownloadTask(
-                    for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
-                    from: artifact.remoteURL,
-                    in: session
-                )
+            } else if let newTask = transport.makeDownloadTask(
+                for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
+                from: artifact.remoteURL,
+                in: session
+            ) {
+                task = newTask
                 task.earliestBeginDate = state.retryNotBefore
                 state.expectedBytes = artifact.expectedByteCount
+            } else {
+                return
             }
 
             state.phase = .downloading

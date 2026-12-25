@@ -334,7 +334,11 @@ extension ModelManager {
     private func removeModelInstallFiles(withID modelID: DictationModelID) {
         lifecycleProvider(modelID)?.unloadModel()
         if let backgroundJob = persistedBackgroundDownloadJob(), backgroundJob.modelID == modelID {
-            try? backgroundJobStore().clear()
+            if let backgroundDownloadCoordinator {
+                backgroundDownloadCoordinator.clearStoredJob()
+            } else {
+                try? backgroundJobStore().clear()
+            }
         }
         if let installRootURL = modelLocator.installRootURL(for: modelID) {
             try? removeItemIfExists(at: installRootURL)

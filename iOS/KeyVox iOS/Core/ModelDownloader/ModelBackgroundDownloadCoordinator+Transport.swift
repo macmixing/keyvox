@@ -60,12 +60,14 @@ extension ModelBackgroundDownloadCoordinator {
                         existingTask.countOfBytesExpectedToReceive
                     )
                 }
+            } else if let newTask = transport.makeDownloadTask(
+                for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
+                from: artifact.remoteURL,
+                in: session
+            ) {
+                task = newTask
             } else {
-                task = transport.makeDownloadTask(
-                    for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
-                    from: artifact.remoteURL,
-                    in: session
-                )
+                return
             }
 
             artifactState.phase = .downloading

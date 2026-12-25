@@ -63,14 +63,11 @@ final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTranspor
             return job
         }
         stateDidChange?(initialJob)
+        transport.startJob(requestedJob.id)
 
         let backgroundTasks = await transport.downloadTasks(in: .background)
         let foregroundTasks = await transport.downloadTasks(in: .foreground)
-        let allTasks = backgroundTasks + foregroundTasks
-        allTasks
-            .filter { transport.taskDescriptor(for: $0)?.jobID != requestedJob.id }
-            .forEach(transport.cancelDiscardingPartialFile)
-        transport.discardResumeData { $0.jobID != requestedJob.id }
+        transport.cancelAbandonedTasks(among: backgroundTasks + foregroundTasks)
 
         let useBackgroundSession = transport.shouldUseBackgroundSession(
             jobID: requestedJob.id,
@@ -188,12 +185,14 @@ final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTranspor
                     existingTask.countOfBytesExpectedToReceive
                 )
             }
+        } else if let newTask = transport.makeDownloadTask(
+            for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: job.artifactFilename),
+            from: job.remoteURL,
+            in: session
+        ) {
+            task = newTask
         } else {
-            task = transport.makeDownloadTask(
-                for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: job.artifactFilename),
-                from: job.remoteURL,
-                in: session
-            )
+            return
         }
 
         job.phase = .downloading

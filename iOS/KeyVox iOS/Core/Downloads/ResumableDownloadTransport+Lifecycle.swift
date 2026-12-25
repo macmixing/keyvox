@@ -65,7 +65,7 @@ extension ResumableDownloadTransport {
         }
     }
 
-    private func cancelProducingResumeData(_ task: URLSessionDownloadTask) async -> Data? {
+    func cancelProducingResumeData(_ task: URLSessionDownloadTask) async -> Data? {
         await withCheckedContinuation { continuation in
             task.cancel { resumeData in
                 continuation.resume(returning: resumeData)
