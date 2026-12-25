@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.0.6] - 2026-12-25
+
+iOS runtime startup without unused Metal work.
+
+### Includes
+
+- Started the iOS runtime without a Metal device, so it no longer compiles and keeps Metal kernels that CPU-only inference never runs.
+
+### Notes
+
+- `1.0.6` changes no public API.
+
+---
+
 ## [1.0.5] - 2026-11-06
 
 Live validation coverage for the Polished alpha-028 adapter refresh.
