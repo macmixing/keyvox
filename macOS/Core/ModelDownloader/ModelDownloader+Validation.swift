@@ -83,7 +83,7 @@ extension ModelDownloader {
         try data.write(to: url, options: .atomic)
     }
 
-    private func fileSizeBytes(at url: URL) -> Int64? {
+    func fileSizeBytes(at url: URL) -> Int64? {
         (try? fileManager.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? nil
     }
 

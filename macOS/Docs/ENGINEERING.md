@@ -280,8 +280,8 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
 ## Model Management
 
 - macOS model installation is model-aware rather than provider-hard-coded.
-- `KeyVoxModels.WhisperBaseModelArtifact` is the shared source of truth for the Whisper Base revision, filename, download URL, and SHA-256 value. The Mac catalog adds its Core ML encoder artifact and host-owned install layout.
-- `KeyVoxModels` also exposes streaming SHA-256 verification without owning download or installation state; the current Mac installer keeps its existing host-side verification path.
+- `KeyVoxModels.WhisperBaseModelArtifact` is the shared source of truth for the Whisper Base revision, filename, download URL, and SHA-256 value. The Mac catalog adds its Core ML encoder artifact, pinned to the same revision and SHA-256 value as iOS, and host-owned install layout.
+- `KeyVoxModels` also exposes streaming SHA-256 verification without owning download or installation state; `ResumableFileDownload` uses it to check every downloaded file, while installed-model validation keeps its host-side path.
 - `Core/ModelDownloader/DictationModelCatalog.swift` is the source of truth for:
   - model IDs
   - install layouts
@@ -297,9 +297,14 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
   - fast readiness checks for hot paths
   - strict manifest-backed validation for staged/promoted installs
 - `Core/ModelDownloader/ModelDownloader.swift` publishes per-model install state and enforces a single active download at a time.
-- Download completion is intentionally split:
-  - transport/delegate completion stays immediate so temporary download files can be moved before they expire
-  - heavy validation and post-install work run off the hot path
+- `Core/Downloads/ResumableFileDownload.swift` downloads every dictation model file:
+  - bytes are written straight to a `.partial` file in the model's staging folder, and the next attempt asks the original address for the bytes after them, so an expired signed link never blocks it
+  - when the server refuses to continue, sends the whole file instead, or the joined bytes fail their checksum, the same attempt downloads that file from the start
+  - any HTTP error reply fails the download, and only a file that matches its SHA-256 value reaches its staged destination
+- A failed dictation download stops the remaining files and keeps staged and partial ones. The next attempt skips finished files, continues partial ones, starts its progress from what is already there, and subtracts it from the free-space requirement.
+- Partial and staged files last until the app quits: launch clears them, so an abandoned download frees its space and a changed catalog never meets older bytes. Deleting a model and failing to install a complete download also clear them.
+- Whisper Base is staged like the other models and only moves into `Models/whisper` when both of its files are complete; the weights move last because their presence marks it as installed.
+- Dictation checksums, archive extraction, and install validation run off the main thread.
 - `App/AppServiceRegistry.swift` supplies downloader `postInstallPreparation` so `WhisperService.preloadIfNeeded()` runs after a Whisper Base install and `ParakeetService.preloadIfNeeded()` runs after a Parakeet install, instead of loading on the first trigger press.
 - Speech-model warmup must not block the main actor or app launch. `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/SpeechModelLoadQueue.swift` runs blocking VAD-detector and Whisper model loads one at a time on a dedicated serial queue.
 - `WhisperService.warmup()` schedules one warmup task that loads the detector before the model, because the detector initializes the shared Whisper runtime first. Only the current warmup handle may install its result, and it never replaces an already loaded detector or model. `unloadModel()` cancels pending warmup.

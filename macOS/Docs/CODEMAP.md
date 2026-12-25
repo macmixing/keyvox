@@ -63,6 +63,8 @@ KeyVox/
 │   │   │   ├── AudioEngineInputCapture.swift
 │   │   │   ├── AudioRecorder*.swift
 │   │   │   └── MacSoundCuePlayer.swift
+│   │   ├── Downloads/
+│   │   │   └── ResumableFileDownload.swift
 │   │   ├── ModelDownloader/
 │   │   ├── Transcription/
 │   │   │   └── TranscriptionManager*.swift
@@ -644,12 +646,17 @@ KeyVox/
   - Source of truth for model IDs, install layouts, remote artifact metadata, and progress byte accounting.
 - `Core/ModelDownloader/DictationModelInstallManifest.swift`
   - Decodable manifest model used by strict staged-install validation for manifest-backed providers.
+- `Core/Downloads/ResumableFileDownload.swift`
+  - Downloads one model file into a partial file, continues it on the next attempt, and hands over only a file that matches its checksum.
 - `Core/ModelDownloader/ModelDownloadTransport.swift`
   - Small transport/progress abstractions used to keep downloader execution and tests isolated from direct `URLSession` coupling.
+  - Runs one `ResumableFileDownload` per model file in a shared session and stops them together.
+- `Core/ModelDownloader/ModelDownloader+StagedFiles.swift`
+  - Resolves what an interrupted download left in staging, counts it against the free-space requirement, and clears it at launch.
 - `Core/ModelDownloader/InstalledDictationModelLocator.swift`
   - Resolves rooted install locations, performs legacy Whisper migration, and separates fast readiness checks from strict manifest-backed validation.
 - `Core/ModelDownloader/ModelDownloader+DownloadLifecycle.swift`
-  - Owns URLSession delegate callbacks, staged promotion, strict post-install validation, and per-download completion sequencing.
+  - Owns download completion and failure handling, progress totals, staged promotion, strict post-install validation, and per-download completion sequencing.
 - `Core/ModelDownloader/ModelDownloader+Validation.swift`
   - Validates legacy Whisper installs and strict manifest-backed subdirectory installs before marking models available.
 - `Core/Audio/AudioRecorder.swift`

@@ -53,13 +53,13 @@ enum DictationModelCatalog {
                     DictationModelArtifact(
                         relativePath: WhisperBaseModelArtifact.filename,
                         remoteURL: WhisperBaseModelArtifact.downloadURL,
-                        expectedSHA256: "",
+                        expectedSHA256: WhisperBaseModelArtifact.sha256,
                         progressTotalBytes: 140_000_000
                     ),
                     DictationModelArtifact(
                         relativePath: "ggml-base-encoder.mlmodelc.zip",
                         remoteURL: URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/\(WhisperBaseModelArtifact.revision)/ggml-base-encoder.mlmodelc.zip")!,
-                        expectedSHA256: "",
+                        expectedSHA256: "7e6ab77041942572f239b5b602f8aaa1c3ed29d73e3d8f20abea03a773541089",
                         progressTotalBytes: 50_000_000
                     )
                 ],

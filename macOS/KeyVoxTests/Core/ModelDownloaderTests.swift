@@ -277,7 +277,7 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertEqual(downloader.progress, 0, accuracy: 0.0001)
         XCTAssertNil(downloader.errorMessage)
         XCTAssertEqual(sessionFactory.makeCount, 1)
-        XCTAssertEqual(sessionFactory.createdSession.downloadURLs.count, 2)
+        XCTAssertEqual(sessionFactory.createdSession.files.count, 2)
         XCTAssertEqual(sessionFactory.createdSession.tasks[0].resumeCalls, 1)
         XCTAssertEqual(sessionFactory.createdSession.tasks[1].resumeCalls, 1)
 
@@ -303,7 +303,7 @@ final class ModelDownloaderTests: XCTestCase {
         downloader.downloadBaseModel()
 
         XCTAssertEqual(sessionFactory.makeCount, 1)
-        XCTAssertEqual(sessionFactory.createdSession.downloadURLs.count, 2)
+        XCTAssertEqual(sessionFactory.createdSession.files.count, 2)
     }
 
     func testDownloadBaseModelStopsBeforeStartingWhenDiskSpaceIsInsufficient() {
@@ -345,10 +345,8 @@ final class ModelDownloaderTests: XCTestCase {
         downloader.updateTaskProgress(id: 502, written: 20, total: 100)
         try await waitForCondition { downloader.progress >= 0.30 }
 
-        let task = URLSession(configuration: .ephemeral).dataTask(with: URL(string: "https://example.com")!)
         let error = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
-        downloader.taskTokensByID[task.taskIdentifier] = downloader.activeDownload?.token
-        downloader.handleDownloadFailure(task: task, error: error)
+        downloader.handleDownloadFailure(taskIdentifier: 501, error: error)
 
         try await waitForCondition {
             !downloader.isDownloading &&
@@ -358,6 +356,105 @@ final class ModelDownloaderTests: XCTestCase {
         }
 
         XCTAssertTrue(downloader.errorMessage?.contains("low disk space") == true)
+        XCTAssertEqual(sessionFactory.createdSession.cancelCalls, 1)
+    }
+
+    func testRetryAfterFailureOnlyDownloadsFilesThatAreMissing() async throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sessionFactory = RecordingSessionFactory(taskIDs: [901, 902])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+
+        downloader.downloadBaseModel()
+        let finishedFile = sessionFactory.createdSession.files[0]
+        let interruptedFile = sessionFactory.createdSession.files[1]
+        try writeBytes(count: 12, to: finishedFile.destinationURL)
+        downloader.handleDownloadCompletion(taskIdentifier: 901)
+        downloader.handleDownloadFailure(taskIdentifier: 902, error: URLError(.networkConnectionLost))
+        try await waitForCondition { !downloader.isDownloading }
+
+        XCTAssertFalse(downloader.modelReady)
+        downloader.downloadBaseModel()
+
+        XCTAssertEqual(sessionFactory.makeCount, 2)
+        XCTAssertEqual(sessionFactory.createdSession.files, [interruptedFile])
+        XCTAssertGreaterThan(downloader.progress, 0)
+        XCTAssertTrue(downloader.isDownloading)
+    }
+
+    func testDiskSpaceCheckOnlyCountsWhatIsStillNeeded() throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let required = DictationModelCatalog.descriptor(for: .whisperBase).requiredDownloadBytes
+        let sessionFactory = RecordingSessionFactory(taskIDs: [1, 2])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            freeSpaceProvider: { _ in required - 10 },
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+
+        downloader.downloadBaseModel()
+        XCTAssertEqual(sessionFactory.makeCount, 0)
+
+        let artifact = try XCTUnwrap(DictationModelCatalog.descriptor(for: .whisperBase).artifacts.first)
+        try writeBytes(count: 10, to: downloader.resumableFile(for: artifact, modelID: .whisperBase).partialURL)
+        downloader.downloadBaseModel()
+
+        XCTAssertEqual(sessionFactory.makeCount, 1)
+        XCTAssertTrue(downloader.isDownloading)
+    }
+
+    func testDeleteModelStopsItsDownloadAndRemovesPartialData() throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sessionFactory = RecordingSessionFactory(taskIDs: [1, 2])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+        downloader.downloadBaseModel()
+        let partialURL = sessionFactory.createdSession.files[0].partialURL
+        try writeBytes(count: 12, to: partialURL)
+
+        downloader.deleteModel()
+
+        XCTAssertEqual(sessionFactory.createdSession.cancelCalls, 1)
+        XCTAssertNil(downloader.activeDownload)
+        XCTAssertFalse(downloader.isDownloading)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: partialURL.path))
+    }
+
+    func testLaunchDiscardsInterruptedDownloads() throws {
+        try withTemporaryDirectory { dir in
+            let locator = InstalledDictationModelLocator(fileManager: .default, appSupportRootURL: dir)
+            let stagingRootURLs = DictationModelID.allCases.map(locator.stagingRootURL(for:))
+            for url in stagingRootURLs {
+                try writeBytes(count: 1, to: url.appendingPathComponent("file.partial"))
+            }
+
+            _ = makeDownloader(in: dir, minBytes: 10)
+
+            for url in stagingRootURLs {
+                XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+            }
+        }
+    }
+
+    func testEveryModelFileHasAChecksum() {
+        for modelID in DictationModelID.allCases {
+            for artifact in DictationModelCatalog.descriptor(for: modelID).artifacts {
+                XCTAssertEqual(artifact.expectedSHA256.count, 64, artifact.relativePath)
+            }
+        }
     }
 
     func testDownloadBaseModelPreviewLowDiskErrorFromEnvironmentSkipsNetwork() {
@@ -425,7 +522,7 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertTrue(downloader.isDownloading(for: .parakeetTdtV3))
         XCTAssertEqual(sessionFactory.makeCount, 1)
         XCTAssertEqual(
-            sessionFactory.createdSession.downloadURLs.count,
+            sessionFactory.createdSession.files.count,
             DictationModelCatalog.descriptor(for: .parakeetTdtV3).artifacts.count
         )
     }
@@ -709,7 +806,7 @@ private final class RecordingSessionFactory {
         self.taskIDs = taskIDs
     }
 
-    func makeSession(delegate: URLSessionDownloadDelegate) -> ModelDownloadSessioning {
+    func makeSession(delegate: DownloadDelegate) -> ModelDownloadSessioning {
         _ = delegate
         makeCount += 1
         createdSession = RecordingDownloadSession(taskIDs: taskIDs)
@@ -720,15 +817,20 @@ private final class RecordingSessionFactory {
 private final class RecordingDownloadSession: ModelDownloadSessioning {
     private let taskIDs: [Int]
     private var nextIndex = 0
-    private(set) var downloadURLs: [URL] = []
+    private(set) var files: [ResumableFile] = []
+    private(set) var cancelCalls = 0
     private(set) var tasks: [RecordingDownloadTask] = []
 
     init(taskIDs: [Int]) {
         self.taskIDs = taskIDs
     }
 
-    func downloadTask(with url: URL) -> ModelDownloadTasking {
-        downloadURLs.append(url)
+    func cancel() {
+        cancelCalls += 1
+    }
+
+    func downloadTask(for file: ResumableFile) -> ModelDownloadTasking {
+        files.append(file)
         let task = RecordingDownloadTask(taskIdentifier: taskIDs[nextIndex])
         nextIndex += 1
         tasks.append(task)
