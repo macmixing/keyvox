@@ -173,7 +173,8 @@ final class TranscriptionManager: ObservableObject {
         refreshModelAvailability()
         isSessionActive = recorder.isMonitoring
         lastTranscriptionText = KeyVoxIPCBridge.latestTranscription()
-        hasPendingInterruptedCaptureRecovery = interruptedCaptureRecoveryStore.load() != nil
+        hasPendingInterruptedCaptureRecovery = interruptedCaptureRecoveryStore.recovery() != nil
+        interruptedCaptureRecoveryStore.removeLeftoverAudio()
 
         if isSessionActive {
             armIdleTimeout()

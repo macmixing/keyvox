@@ -768,6 +768,23 @@ struct TranscriptionManagerTests {
         #expect(harness.interruptedCaptureRecoveryStore.load()?.recovery.status == .pending)
     }
 
+    @Test func failedInterruptedCaptureRecoveryIsKeptAndNotRetriedOnActivation() async throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        harness.transcriptionService.nextResult = TranscriptionProviderResult(text: "", languageCode: "en", paragraphsText: nil, inlineText: nil)
+
+        _ = await harness.manager.performStartRecordingCommand()
+        harness.recorder.isMonitoring = false
+        await harness.manager.deliverRecorderInterruptedCapture(acceptedCapture())
+        await harness.manager.handleAppDidBecomeActive().value
+
+        #expect(harness.transcriptionService.transcribeCallCount == 1)
+        #expect(harness.manager.state == .idle)
+        #expect(harness.manager.hasPendingInterruptedCaptureRecovery == true)
+        #expect(harness.interruptedCaptureRecoveryStore.recovery()?.status == .failed)
+        #expect(harness.interruptedCaptureRecoveryStore.recovery()?.failureReason != nil)
+    }
+
     @Test func dictionaryPromptRefreshesWhenPipelineRuns() async throws {
         let harness = try makeHarness()
         defer { harness.cleanup() }

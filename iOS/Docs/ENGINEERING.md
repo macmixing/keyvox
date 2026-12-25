@@ -1067,6 +1067,7 @@ The App Group container is the stable cross-process boundary:
 - `Models/.staging/parakeet-tdt-v3/` during staged Parakeet download only
 - `Models/model-download-job.json`
 - `InterruptedCapture/pending-interrupted-capture.plist`
+- `InterruptedCapture/pending-interrupted-capture.audio/<id>.pcm`
 - `KeyVoxCore/` for dictionary persistence
 - `TTS/request.json`
 - `TTS/last-replay.json`
@@ -1339,6 +1340,14 @@ Interrupted capture recovery is now a first-class iOS runtime feature.
 - delivering the partial transcript to the keyboard right after an audio interruption
 - resuming recovery on app activation
 - marking failed recovery attempts
+
+`InterruptedCaptureRecoveryStore` owns the files:
+
+- a small record holds the status and names its audio file; `InterruptedCaptureAudioFiles` keeps the audio as raw samples, written once under a new ID
+- the audio is written before the record, each atomically, and the record is removed before the audio, so a record on disk never names another recording's audio
+- a recovery counts as present only when its audio file has the length the record states; presence and status are read without reading the audio
+- audio no record names is removed at launch and after the next save; a record that exists but cannot be read keeps its audio
+- `InterruptedCaptureLegacyFile` reads the earlier single-file format, and the store rewrites it in the current one on first read
 
 Rules:
 
