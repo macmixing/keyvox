@@ -6,6 +6,23 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.0.6] - 2026-12-24
+
+Smaller memory footprint while a rewrite model is loaded.
+
+### Includes
+
+- Sized the llama context for each request instead of the full context limit. Loading creates a small context, and a request whose prompt plus maximum output needs more recreates only the context, up to the same limit.
+- Kept the loaded model and re-attached its adapter when the context grows.
+- Fell back to the CPU when a larger context cannot be created on the GPU, and released the model when it cannot be created at all so the next request loads it again.
+
+### Notes
+
+- `contextTokenLimit` keeps its meaning for chunking and for `promptTooLong`.
+- `1.0.6` bumps the tracked local inference package version for the context sizing change.
+
+---
+
 ## [1.0.5] - 2026-11-06
 
 Live validation coverage for the Polished alpha-028 adapter refresh.
