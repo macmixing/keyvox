@@ -95,13 +95,11 @@ extension ModelDownloader {
         guard let resourceValues = try? url.resourceValues(forKeys: keys) else {
             return nil
         }
-        if let capacity = resourceValues.volumeAvailableCapacityForImportantUsage {
-            return Int64(capacity)
-        }
-        if let capacity = resourceValues.volumeAvailableCapacity {
-            return Int64(capacity)
-        }
-        return nil
+        // The important-usage capacity reads zero on volumes other than the startup data volume.
+        return [
+            resourceValues.volumeAvailableCapacityForImportantUsage,
+            resourceValues.volumeAvailableCapacity.map(Int64.init)
+        ].compactMap { $0 }.max()
     }
 
     nonisolated static func insufficientDiskSpaceMessage(requiredBytes: Int64, availableBytes: Int64) -> String {
