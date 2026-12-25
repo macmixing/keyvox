@@ -25,6 +25,10 @@ The upstream release zip includes additional Apple platforms. KeyVox trims the v
 
 The `ggml-metal.h` header is expected in each retained slice, and the macOS binary is expected to expose Metal backend symbols.
 
+## Patched Mac Binary
+
+The Apple silicon code in `macos-arm64_x86_64` is rebuilt from the same release source with one small patch that lets the GPU read several tokens with exactly the numbers one token at a time gives. The Intel Mac code and the headers are the official release's. `llama-patches/mac/README.md` describes the patch and how to rebuild. Run `build-llama-mac.sh` again whenever the framework is replaced with a release artifact. Without the patch, Mac rewrites are written one token at a time and the text stays the same.
+
 ## Rebuild Steps
 
 ```sh

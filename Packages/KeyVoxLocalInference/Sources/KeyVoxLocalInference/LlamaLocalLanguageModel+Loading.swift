@@ -98,6 +98,7 @@ extension LlamaLocalLanguageModel {
             context: context,
             vocab: llama_model_get_vocab(model),
             adapter: adapter,
+            canDraft: Self.canDraft(configuration: configuration, gpuLayerCount: gpuLayerCount),
             lastLoadDuration: Date().timeIntervalSince(start)
         )
     }
