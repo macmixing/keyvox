@@ -69,14 +69,16 @@ final class LogoRippleBarsView: UIView {
         static let glowRadius: CGFloat = 2.2
         static let glowOpacity: Float = 0.75
         static let phaseOffsetPerBar: Double = 0.8
-        static let phasePerSecond: Double = 0.1 / 0.016
-        static let ripplePeriod: Double = 2 * .pi / phasePerSecond
-        /// Enough steps that each one is shorter than a frame.
-        static let rippleSteps = 240
+        static let phasePerStep: Double = 0.1
+        static let stepsPerSecond: Double = 1 / 0.016
+        static let ripplePeriod: Double = 2 * .pi / (phasePerStep * stepsPerSecond)
+        /// Whole steps in a period, so the ripple keeps its pace of steps on every screen refresh rate.
+        static let rippleSteps = Int((2 * .pi / phasePerStep).rounded())
     }
 
     private static let rippleKey = "ripple"
 
+    private let now: () -> CFTimeInterval
     private let bars = (0..<5).map { _ in CAGradientLayer() }
     private var laidOutBounds: CGRect = .null
     private var laidOutDisplayScale: CGFloat = 0
@@ -95,7 +97,8 @@ final class LogoRippleBarsView: UIView {
         bars.allSatisfy { $0.animation(forKey: Self.rippleKey) != nil }
     }
 
-    init() {
+    init(now: @escaping () -> CFTimeInterval = CACurrentMediaTime) {
+        self.now = now
         super.init(frame: .zero)
         isUserInteractionEnabled = false
 
@@ -189,13 +192,11 @@ final class LogoRippleBarsView: UIView {
 
     private func startRipple() {
         guard !isRippling else { return }
-        rippleStart = CACurrentMediaTime() - elapsedRipple
+        rippleStart = now() - elapsedRipple
 
         for (index, bar) in bars.enumerated() {
             let ripple = CAKeyframeAnimation(keyPath: "bounds.size.height")
-            ripple.values = (0..<Metrics.rippleSteps).map { step in
-                barHeight(at: index, phase: Double(step) / Double(Metrics.rippleSteps) * 2 * .pi)
-            }
+            ripple.values = (0..<Metrics.rippleSteps).map { barHeight(at: index, step: $0) }
             ripple.calculationMode = .discrete
             ripple.duration = Metrics.ripplePeriod
             ripple.timeOffset = elapsedRipple
@@ -207,15 +208,16 @@ final class LogoRippleBarsView: UIView {
 
     private func stopRipple() {
         guard isRippling else { return }
-        elapsedRipple = (CACurrentMediaTime() - rippleStart).truncatingRemainder(dividingBy: Metrics.ripplePeriod)
+        elapsedRipple = (now() - rippleStart).truncatingRemainder(dividingBy: Metrics.ripplePeriod)
         holdBars()
         bars.forEach { $0.removeAnimation(forKey: Self.rippleKey) }
     }
 
     private func holdBars() {
+        let step = Int(elapsedRipple / Metrics.ripplePeriod * Double(Metrics.rippleSteps))
         withoutImplicitAnimations {
             for (index, bar) in bars.enumerated() {
-                bar.bounds.size.height = barHeight(at: index, phase: elapsedRipple * Metrics.phasePerSecond)
+                bar.bounds.size.height = barHeight(at: index, step: step)
             }
         }
     }
@@ -245,7 +247,8 @@ final class LogoRippleBarsView: UIView {
     }
 
     /// Both ends of a bar sit on whole pixels, as SwiftUI places its shapes, so the bars stay crisp.
-    private func barHeight(at index: Int, phase: Double) -> CGFloat {
+    private func barHeight(at index: Int, step: Int) -> CGFloat {
+        let phase = Double(step) / Double(Metrics.rippleSteps) * 2 * .pi
         let wave = CGFloat(sin(phase + Double(index) * Metrics.phaseOffsetPerBar) * 0.5 + 0.5)
         let height = (Metrics.minimumBarHeight + wave * Metrics.rippleHeight) * scale
         return roundedToPixel(height / 2) * 2
