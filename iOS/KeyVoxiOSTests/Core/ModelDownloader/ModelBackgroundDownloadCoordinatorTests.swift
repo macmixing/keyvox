@@ -91,6 +91,163 @@ struct ModelBackgroundDownloadCoordinatorTests {
         #expect(task.state == .canceling || task.state == .completed)
     }
 
+    @Test func progressIsSavedAndPublishedOnlyWhenAFileMovesAWholeStep() throws {
+        let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
+        defer { harness.cleanup() }
+        let job = ModelBackgroundDownloadJob(modelID: .parakeetTdtV3)
+        let artifact = try largestArtifact(for: job.modelID)
+        let stepBytes = progressStepBytes(for: job)
+        let recorder = PublishedJobRecorder()
+        harness.coordinator.stateDidChange = recorder.record
+        try harness.store.save(job)
+
+        reportProgress(1, of: artifact, jobID: job.id, to: harness.coordinator)
+        #expect(recorder.jobs.count == 1)
+        #expect(harness.savedState(of: artifact)?.phase == .downloading)
+
+        reportProgress(stepBytes / 2, of: artifact, jobID: job.id, to: harness.coordinator)
+        #expect(recorder.jobs.count == 1)
+        #expect(harness.savedState(of: artifact)?.completedBytes == 1)
+
+        reportProgress(stepBytes * 2, of: artifact, jobID: job.id, to: harness.coordinator)
+        #expect(recorder.jobs.count == 2)
+        #expect(harness.savedState(of: artifact)?.completedBytes == stepBytes * 2)
+        #expect(recorder.jobs.last??.downloadProgressFraction == harness.store.load()?.downloadProgressFraction)
+    }
+
+    @Test func progressOfATaskAlreadySavedAsRunningWaitsForAWholeStep() throws {
+        let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
+        defer { harness.cleanup() }
+        var job = ModelBackgroundDownloadJob(modelID: .parakeetTdtV3)
+        let artifact = try largestArtifact(for: job.modelID)
+        let stepBytes = progressStepBytes(for: job)
+        job.setArtifactState(
+            .init(phase: .downloading, taskIdentifier: 1, expectedBytes: artifact.progressTotalBytes),
+            for: artifact.relativePath
+        )
+        let recorder = PublishedJobRecorder()
+        harness.coordinator.stateDidChange = recorder.record
+        try harness.store.save(job)
+
+        reportProgress(stepBytes / 2, of: artifact, jobID: job.id, to: harness.coordinator)
+        #expect(recorder.jobs.isEmpty)
+        #expect(harness.savedState(of: artifact)?.completedBytes == 0)
+
+        reportProgress(stepBytes, of: artifact, jobID: job.id, to: harness.coordinator)
+        #expect(recorder.jobs.count == 1)
+        #expect(harness.savedState(of: artifact)?.completedBytes == stepBytes)
+    }
+
+    @Test func progressOfANewTaskIsSavedAtOnce() throws {
+        let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
+        defer { harness.cleanup() }
+        let job = ModelBackgroundDownloadJob(modelID: .whisperBase)
+        let artifact = try largestArtifact(for: job.modelID)
+        try harness.store.save(job)
+
+        reportProgress(2, of: artifact, jobID: job.id, taskIdentifier: 1, to: harness.coordinator)
+        reportProgress(1, of: artifact, jobID: job.id, taskIdentifier: 2, to: harness.coordinator)
+
+        #expect(harness.savedState(of: artifact)?.taskIdentifier == 2)
+        #expect(harness.savedState(of: artifact)?.completedBytes == 2)
+    }
+
+    @Test func progressAfterSynchronizationRestoresTheDownloadingState() async throws {
+        let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
+        defer { harness.cleanup() }
+        let job = ModelBackgroundDownloadJob(modelID: .whisperBase)
+        let artifact = try largestArtifact(for: job.modelID)
+        try harness.store.save(job)
+        reportProgress(1, of: artifact, jobID: job.id, to: harness.coordinator)
+
+        _ = await harness.coordinator.synchronizeWithSystemTasks()
+        #expect(harness.savedState(of: artifact)?.phase == .pending)
+
+        reportProgress(2, of: artifact, jobID: job.id, to: harness.coordinator)
+        #expect(harness.savedState(of: artifact)?.phase == .downloading)
+    }
+
+    @Test func failureIsSavedAtOnceBetweenProgressSteps() throws {
+        let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
+        defer { harness.cleanup() }
+        let job = ModelBackgroundDownloadJob(modelID: .whisperBase)
+        let artifact = try largestArtifact(for: job.modelID)
+        try harness.store.save(job)
+        reportProgress(1, of: artifact, jobID: job.id, to: harness.coordinator)
+        reportProgress(2, of: artifact, jobID: job.id, to: harness.coordinator)
+
+        harness.coordinator.resumableDownloadTransport(
+            harness.coordinator.transport,
+            didComplete: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
+            in: .foreground,
+            error: URLError(.networkConnectionLost)
+        )
+
+        #expect(harness.savedState(of: artifact)?.phase == .failed)
+        #expect(harness.store.load()?.finalizationState == .failed)
+    }
+
+    @Test func everyFinishedFileIsSavedAtOnceAndProgressReachesTheEnd() throws {
+        let harness = makeHarness(taskSnapshotProvider: { _ in [:] })
+        defer { harness.cleanup() }
+        let job = ModelBackgroundDownloadJob(modelID: .parakeetTdtV3)
+        let recorder = PublishedJobRecorder()
+        harness.coordinator.stateDidChange = recorder.record
+        try harness.store.save(job)
+
+        for artifact in DictationModelCatalog.descriptor(for: job.modelID).artifacts {
+            reportProgress(1, of: artifact, jobID: job.id, to: harness.coordinator)
+            let downloadedURL = harness.rootURL.appendingPathComponent(UUID().uuidString)
+            #expect(FileManager.default.createFile(atPath: downloadedURL.path, contents: nil))
+            let handle = try FileHandle(forWritingTo: downloadedURL)
+            try handle.truncate(atOffset: UInt64(artifact.progressTotalBytes))
+            try handle.close()
+
+            harness.coordinator.resumableDownloadTransport(
+                harness.coordinator.transport,
+                didFinishDownloading: ResumableDownloadTaskDescriptor(
+                    jobID: job.id,
+                    artifactID: artifact.relativePath
+                ),
+                to: downloadedURL,
+                response: nil
+            )
+
+            #expect(harness.savedState(of: artifact)?.phase == .downloaded)
+            #expect(recorder.jobs.last??.artifactState(for: artifact.relativePath).phase == .downloaded)
+        }
+
+        let finishedJob = try #require(harness.store.load())
+        #expect(finishedJob.isReadyForFinalization)
+        #expect(finishedJob.downloadProgressFraction == 1)
+    }
+
+    private func largestArtifact(for modelID: DictationModelID) throws -> DictationModelArtifact {
+        try #require(
+            DictationModelCatalog.descriptor(for: modelID).artifacts.max { $0.progressTotalBytes < $1.progressTotalBytes }
+        )
+    }
+
+    private func progressStepBytes(for job: ModelBackgroundDownloadJob) -> Int64 {
+        Int64((Double(job.expectedDownloadBytes) * ResumableDownloadProgressStep.minimumFraction).rounded(.up))
+    }
+
+    private func reportProgress(
+        _ totalBytesWritten: Int64,
+        of artifact: DictationModelArtifact,
+        jobID: UUID,
+        taskIdentifier: Int = 1,
+        to coordinator: ModelBackgroundDownloadCoordinator
+    ) {
+        coordinator.resumableDownloadTransport(
+            coordinator.transport,
+            didWriteDataFor: ResumableDownloadTaskDescriptor(jobID: jobID, artifactID: artifact.relativePath),
+            taskIdentifier: taskIdentifier,
+            totalBytesWritten: totalBytesWritten,
+            totalBytesExpectedToWrite: artifact.progressTotalBytes
+        )
+    }
+
     private func makeHarness(
         taskSnapshotProvider: ModelBackgroundDownloadCoordinator.TaskSnapshotProvider? = nil
     ) -> CoordinatorHarness {
@@ -152,11 +309,28 @@ private struct CoordinatorHarness {
     let coordinator: ModelBackgroundDownloadCoordinator
     let cancelsTransportTasksOnCleanup: Bool
 
+    func savedState(of artifact: DictationModelArtifact) -> ModelBackgroundArtifactState? {
+        store.load()?.artifactState(for: artifact.relativePath)
+    }
+
     func cleanup() {
         if cancelsTransportTasksOnCleanup {
             coordinator.transport.cancelAllTasksWithoutWaiting()
         }
         try? FileManager.default.removeItem(at: rootURL)
+    }
+}
+
+private final class PublishedJobRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recordedJobs: [ModelBackgroundDownloadJob?] = []
+
+    var jobs: [ModelBackgroundDownloadJob?] {
+        lock.withLock { recordedJobs }
+    }
+
+    @Sendable func record(_ job: ModelBackgroundDownloadJob?) {
+        lock.withLock { recordedJobs.append(job) }
     }
 }
 

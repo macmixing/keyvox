@@ -107,12 +107,16 @@ struct ModelBackgroundDownloadJob: Codable, Sendable {
         max(highestObservedDownloadProgressFraction, calculatedDownloadProgressFraction)
     }
 
-    private var calculatedDownloadProgressFraction: Double {
-        let descriptor = DictationModelCatalog.descriptor(for: modelID)
-        let expectedBytes = descriptor.artifacts.reduce(into: Int64(0)) { total, artifact in
+    var expectedDownloadBytes: Int64 {
+        DictationModelCatalog.descriptor(for: modelID).artifacts.reduce(into: Int64(0)) { total, artifact in
             let state = artifactState(for: artifact.relativePath)
             total += max(state.expectedBytes ?? artifact.progressTotalBytes, artifact.progressTotalBytes)
         }
+    }
+
+    private var calculatedDownloadProgressFraction: Double {
+        let descriptor = DictationModelCatalog.descriptor(for: modelID)
+        let expectedBytes = expectedDownloadBytes
 
         guard expectedBytes > 0 else { return 0 }
 

@@ -18,6 +18,8 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
     let jobStore: ModelBackgroundDownloadJobStore
     let modelLocator: InstalledDictationModelLocator
     let jobStoreLock = NSLock()
+    /// The progress saved last, by artifact. Read and written under `jobStoreLock`.
+    var progressCheckpoints: [String: ModelBackgroundDownloadProgressCheckpoint] = [:]
     let transport: ResumableDownloadTransport
     private let taskSnapshotProvider: TaskSnapshotProvider?
 
@@ -112,6 +114,7 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
         let taskSnapshotsByRelativePath = await taskSnapshots(for: existingJob.id)
         let job = withJobStoreLock { () -> ModelBackgroundDownloadJob? in
             guard var job = jobStore.load(), job.id == existingJob.id else { return nil }
+            progressCheckpoints.removeAll()
             let descriptor = DictationModelCatalog.descriptor(for: job.modelID)
 
             for artifact in descriptor.artifacts {
