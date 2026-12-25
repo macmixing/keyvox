@@ -19,7 +19,7 @@ This build compiles the kernels ahead of time into `default.metallib`, plus `ggm
 
 The script applies this patch from `Tools/Patches` to the release source. The portable build in `Tools/build-portable-whisper.sh` uses a different release and does not apply it.
 
-- `whisper-metal-idle-residency.patch`: ggml starts a thread with its Metal device that keeps GPU memory resident for three minutes after the last GPU computation. Upstream, the thread keeps polling every few milliseconds after that, until the process exits, even when the process only ran the CPU-only voice activity detector. The patch makes it wait until the next GPU computation or shutdown wakes it. Inside the three minutes nothing changes.
+- `whisper-metal-idle-residency.patch`: ggml starts a thread with its Metal device that keeps GPU memory resident for three minutes after the last GPU computation by requesting it again every 5 ms. Upstream, the thread keeps polling at that rate after the three minutes, until the process exits, even when the process only ran the CPU-only voice activity detector. The patch requests residency every 500 ms instead, and makes the thread wait once the three minutes have run out, until the next GPU computation wakes it. Shutdown wakes it from both waits, so it does not take up to an interval longer.
 
 ## Retained Slices
 
