@@ -241,28 +241,3 @@ private struct CoordinatorHarness {
         try? FileManager.default.removeItem(at: rootURL)
     }
 }
-
-private final class BlockingDownloadURLProtocol: URLProtocol {
-    override class func canInit(with request: URLRequest) -> Bool {
-        true
-    }
-
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
-        request
-    }
-
-    override func startLoading() {
-        guard let url = request.url,
-              let response = HTTPURLResponse(
-                  url: url,
-                  statusCode: 200,
-                  httpVersion: nil,
-                  headerFields: nil
-              ) else {
-            return
-        }
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-    }
-
-    override func stopLoading() {}
-}

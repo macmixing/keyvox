@@ -5,6 +5,13 @@ struct PocketTTSBackgroundArtifact: Codable, Equatable, Sendable {
     let remoteURL: URL
     let expectedSHA256: String
     let expectedByteCount: Int64
+
+    init(_ artifact: PocketTTSArtifact) {
+        relativePath = artifact.relativePath
+        remoteURL = artifact.remoteURL
+        expectedSHA256 = artifact.expectedSHA256
+        expectedByteCount = artifact.expectedByteCount
+    }
 }
 
 enum PocketTTSBackgroundArtifactPhase: String, Codable, Sendable {
@@ -39,24 +46,21 @@ struct PocketTTSBackgroundDownloadJob: Codable, Equatable, Sendable {
     var queuedVoiceAfterSharedModel: AppSettingsStore.TTSVoice?
     var finalizationState: PocketTTSBackgroundFinalizationState
     var lastErrorMessage: String?
+    /// Whether an install that fails its integrity check downloads everything again on its own. Set once a file
+    /// was continued, as its parts may not belong together, and never for the download that replaces a damaged one.
+    var redownloadsWhenDamaged: Bool?
     var updatedAt: Date
 
     init(
         id: UUID = UUID(),
         target: PocketTTSInstallTarget,
         descriptor: PocketTTSDescriptor,
-        queuedVoiceAfterSharedModel: AppSettingsStore.TTSVoice? = nil
+        queuedVoiceAfterSharedModel: AppSettingsStore.TTSVoice? = nil,
+        redownloadsWhenDamaged: Bool? = nil
     ) {
         self.id = id
         self.target = target
-        self.artifacts = descriptor.artifacts.map {
-            PocketTTSBackgroundArtifact(
-                relativePath: $0.relativePath,
-                remoteURL: $0.remoteURL,
-                expectedSHA256: $0.expectedSHA256,
-                expectedByteCount: $0.expectedByteCount
-            )
-        }
+        self.artifacts = descriptor.artifacts.map(PocketTTSBackgroundArtifact.init)
         self.artifactStatesByRelativePath = Dictionary(
             uniqueKeysWithValues: descriptor.artifacts.map {
                 ($0.relativePath, PocketTTSBackgroundArtifactState(expectedBytes: $0.expectedByteCount))
@@ -65,6 +69,7 @@ struct PocketTTSBackgroundDownloadJob: Codable, Equatable, Sendable {
         self.queuedVoiceAfterSharedModel = queuedVoiceAfterSharedModel
         self.finalizationState = .awaitingDownloads
         self.lastErrorMessage = nil
+        self.redownloadsWhenDamaged = redownloadsWhenDamaged
         self.updatedAt = .now
     }
 
@@ -97,6 +102,11 @@ struct PocketTTSBackgroundDownloadJob: Codable, Equatable, Sendable {
 
     var isReadyForFinalization: Bool {
         artifacts.allSatisfy { artifactState(for: $0.relativePath).phase == .downloaded }
+    }
+
+    /// Whether a retry can go on with this job: files are still missing, and they are the ones the catalog offers.
+    func canContinue(for descriptor: PocketTTSDescriptor) -> Bool {
+        !isReadyForFinalization && artifacts == descriptor.artifacts.map(PocketTTSBackgroundArtifact.init)
     }
 }
 
