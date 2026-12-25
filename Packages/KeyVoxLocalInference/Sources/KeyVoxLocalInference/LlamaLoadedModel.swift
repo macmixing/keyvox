@@ -3,9 +3,11 @@ import Foundation
 
 final class LlamaLoadedModel {
     let model: OpaquePointer
-    let context: OpaquePointer
+    /// Missing only after a failed replacement.
+    private(set) var context: OpaquePointer?
     let vocab: OpaquePointer
     let adapter: OpaquePointer?
+    let gpuLayerCount: Int32
     var lastLoadDuration: TimeInterval?
 
     init(
@@ -13,21 +15,39 @@ final class LlamaLoadedModel {
         context: OpaquePointer,
         vocab: OpaquePointer,
         adapter: OpaquePointer?,
+        gpuLayerCount: Int32,
         lastLoadDuration: TimeInterval?
     ) {
         self.model = model
         self.context = context
         self.vocab = vocab
         self.adapter = adapter
+        self.gpuLayerCount = gpuLayerCount
         self.lastLoadDuration = lastLoadDuration
     }
 
-    deinit {
-        if let adapter {
+    /// Frees the current context first, so two contexts never take up memory together.
+    func replaceContext(
+        _ makeContext: (_ model: OpaquePointer, _ adapter: OpaquePointer?) throws -> OpaquePointer
+    ) rethrows {
+        freeContext()
+        context = try makeContext(model, adapter)
+    }
+
+    private func freeContext() {
+        guard let context else { return }
+        if adapter != nil {
             llama_set_adapters_lora(context, nil, 0, nil)
-            llama_adapter_lora_free(adapter)
         }
         llama_free(context)
+        self.context = nil
+    }
+
+    deinit {
+        freeContext()
+        if let adapter {
+            llama_adapter_lora_free(adapter)
+        }
         llama_model_free(model)
     }
 }

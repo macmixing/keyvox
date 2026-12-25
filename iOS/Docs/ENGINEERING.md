@@ -1847,6 +1847,8 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `LlamaLocalLanguageModel` wraps llama.cpp local inference for GGUF chat models and optional LoRA adapters.
 - generation requests can use either a raw prompt or a system/user chat prompt.
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
+- `LlamaContextSize` owns the context size: a load creates a small context that fits an ordinary dictation, and a generation whose prompt plus maximum output needs more recreates only the context, up to `contextTokenLimit`, and re-attaches the adapter. The limit still decides chunking and the prompt-too-long check.
+- a failed growth releases the model, so the next request loads it again; on the GPU it first reloads on the CPU, as a failed load does.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
