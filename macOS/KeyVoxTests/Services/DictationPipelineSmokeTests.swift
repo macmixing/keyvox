@@ -525,7 +525,7 @@ private final class StubMenuFallbackCoordinator: PasteMenuFallbackCoordinating {
 }
 
 private final class NoopFallbackExecutor: PasteMenuFallbackExecuting {
-    func pasteViaMenuBarOnMainThread() -> PasteMenuFallbackAttemptResult { .unavailable }
+    func pasteViaMenuBar() -> PasteMenuFallbackAttemptResult { .unavailable }
     func liveVerificationProcessIDsOnMainThread(targetProcessID: pid_t?) -> [pid_t] {
         _ = targetProcessID
         return []
@@ -543,8 +543,8 @@ private final class NoopFallbackExecutor: PasteMenuFallbackExecuting {
         _ = expectedText
         return .none
     }
-    func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState? { nil }
-    func verifyInsertionWithoutAXContextOnMainThread(initialUndoState: PasteMenuFallbackUndoState?) -> Bool {
+    func captureUndoState() -> PasteMenuFallbackUndoState? { nil }
+    func verifyInsertionWithoutAXContext(initialUndoState: PasteMenuFallbackUndoState?) -> Bool {
         _ = initialUndoState
         return false
     }

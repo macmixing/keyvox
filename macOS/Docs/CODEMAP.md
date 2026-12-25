@@ -706,9 +706,9 @@ KeyVox/
 - `Core/Services/Paste/Accessibility/*`
   - Focused AX inspection/live-session/injection helpers plus exact-target authorization for direct insertion and latest-insertion replacement.
 - `Core/Services/Paste/MenuFallback/*`
-  - Menu-driven paste execution, scanning, verification, and warmup/fallback coordination.
+  - Menu-driven paste execution, scanning, verification, delivery checks, and warmup/fallback coordination.
 - `Core/Services/Paste/Clipboard/*`
-  - Clipboard snapshot and failure-recovery helpers that preserve clipboard fidelity during paste attempts.
+  - Clipboard snapshot, read-tracking, and failure-recovery helpers that preserve clipboard fidelity during paste attempts.
 - `Core/Services/Paste/Heuristics/*`
   - Leading-capitalization, spacing, and dictionary-casing helpers that keep insertion behavior deterministic across targets.
 - `Core/Services/Paste/Pipeline/*`
@@ -1023,10 +1023,16 @@ KeyVox/
   - Invalidates replacement eligibility when the current app, focus target, replacement range, or selection no longer matches.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackExecutor.swift`
   - Orchestrates menu fallback execution and verification decisions.
-  - Coordinates AX snapshot verification, undo-state fallback checks, and live AX session verification.
+  - Coordinates AX snapshot verification, undo-state fallback checks, live AX session verification, and the delivery check.
+- `Core/Services/Paste/MenuFallback/PasteDeliveryCheck.swift`
+  - Decides from clipboard reads and keyboard focus whether a paste arrived in content that shows no readable text, and rules out insertions that cannot have happened.
+- `Core/Services/Paste/MenuFallback/PasteInsertionComparator.swift`
+  - Compares a text element before and after a paste for the expected payload or a structural change.
+- `Core/Services/Paste/MenuFallback/PasteTerminalSessionDetector.swift`
+  - Detects a terminal app that has no running session left to receive a paste.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackCoordinator.swift`
   - Coordinates menu-fallback decision flow from `PasteService` and computes fallback result flags.
-  - Owns first-success warmup suppression bookkeeping and menu fallback transport normalization.
+  - Owns first-success warmup suppression bookkeeping, which applies only when no delivery check could run, and menu fallback transport normalization.
   - Separates leading and trailing spaces from the clipboard payload; leading spaces share the ordered keyboard-event paste sequence, while trailing spaces are typed only after verified paste completion, retried once on delivery failure, and withheld for unverified trusted results.
   - Binds live AX value-change verification to runtime frontmost PID with captured target fallback.
 - `Core/Services/Paste/MenuFallback/PasteMenuScanner.swift`
@@ -1034,6 +1040,12 @@ KeyVox/
   - Keeps AX identifier/shortcut/title matching and menu-item attribute readers.
 - `Core/Services/Paste/Accessibility/PasteAXLiveSession.swift`
   - Encapsulates AXObserver lifecycle used for live mutation verification during menu fallback.
+- `Core/Services/Paste/Accessibility/PasteAXTreeWalk.swift`
+  - Bounded breadth-first walk over an accessibility tree that visits each element once, shared by the text element search and the focus reader.
+- `Core/Services/Paste/Accessibility/PasteTargetFocusReader.swift`
+  - Classifies the focused target as readable text, a page with text fields, or a drawn surface, and knows how many clipboard reads its paste takes.
+- `Core/Services/Paste/Clipboard/PasteClipboardReadSession.swift`
+  - Offers the text already on the clipboard as a promise to count reads by the target app and by others, then puts the plain text back.
 - `Core/Services/Paste/Clipboard/PasteClipboardSnapshot.swift`
   - Full-fidelity clipboard snapshot capture/restore utilities.
 - `Core/Services/Paste/Composition/PasteCapitalizationCoordinator.swift`

@@ -1,0 +1,240 @@
+import ApplicationServices
+import XCTest
+@testable import KeyVox
+
+@MainActor
+final class PasteDeliveryCheckTests: XCTestCase {
+    private let payload = "payload"
+
+    func testDrawnContentTakesTextOnlyOnceTargetReadsItAsOftenAsNeeded() {
+        let surface = PasteTargetFocus(kind: .surface, clipboardReadsPerPaste: 2)
+
+        XCTAssertFalse(makeCheck(initial: surface, reads: .init(byTarget: 1, byOthers: 5)).didUnreadableContentTakeText())
+        XCTAssertTrue(makeCheck(initial: surface, reads: .init(byTarget: 2)).didUnreadableContentTakeText())
+    }
+
+    func testFocusThatMovedFromDrawnContentToOtherTextTookNothing() {
+        let check = makeCheck(
+            initial: PasteTargetFocus(kind: .surface, clipboardReadsPerPaste: 1),
+            current: textFocus(value: "file content", caret: 0),
+            reads: .init(byTarget: 1)
+        )
+
+        XCTAssertFalse(check.didUnreadableContentTakeText())
+        XCTAssertTrue(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
+        XCTAssertFalse(check.didTextArriveAtFocus())
+    }
+
+    func testReadsByOtherAppsNeverCountAsDelivery() {
+        let surface = PasteTargetFocus(kind: .surface, clipboardReadsPerPaste: 1)
+        let check = makeCheck(initial: surface, reads: .init(byOthers: 3))
+
+        XCTAssertFalse(check.didUnreadableContentTakeText())
+        XCTAssertFalse(check.didTextArriveAtFocus())
+        XCTAssertTrue(check.rulesOutInsertion(observedAs: .none))
+        XCTAssertTrue(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
+    }
+
+    func testTerminalWithoutSessionDoesNotTakeText() {
+        let surface = PasteTargetFocus(kind: .surface, clipboardReadsPerPaste: 1)
+        let check = makeCheck(initial: surface, reads: .init(byTarget: 1), isTerminalWithoutSession: true)
+
+        XCTAssertFalse(check.didUnreadableContentTakeText())
+        XCTAssertFalse(check.didTextArriveAtFocus())
+    }
+
+    func testReadableTextIsNotTreatedAsUnreadableContent() {
+        let check = makeCheck(initial: textFocus(value: "", caret: 0), reads: .init(byTarget: 1))
+
+        XCTAssertFalse(check.didUnreadableContentTakeText())
+    }
+
+    func testUnchangedTextIsNoArrivalEvenWhenItAlreadyEndsWithTheSameWords() {
+        let focus = textFocus(value: payload, caret: 7)
+        let check = makeCheck(initial: focus, reads: .init(byTarget: 1))
+
+        XCTAssertFalse(check.didTextArriveAtFocus())
+        XCTAssertTrue(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
+    }
+
+    func testTextThatShowsUpLateArrivesWithoutAnyCaretInformation() {
+        let check = makeCheck(
+            initial: textFocus(value: "line ", caret: nil),
+            current: textFocus(value: "line " + payload, caret: nil),
+            reads: .init(byTarget: 1)
+        )
+
+        XCTAssertTrue(check.didTextArriveAtFocus())
+        XCTAssertFalse(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
+    }
+
+    func testChangedTextWithoutAnyReadByTheTargetIsNoArrival() {
+        let check = makeCheck(
+            initial: textFocus(value: "line ", caret: nil),
+            current: textFocus(value: "line typed", caret: nil),
+            reads: .init()
+        )
+
+        XCTAssertFalse(check.didTextArriveAtFocus())
+        XCTAssertTrue(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
+    }
+
+    func testFieldThatTakesTextAndStaysEmptyPassesItOn() {
+        let emptyField = PasteTargetFocus(
+            kind: .emptyField(field(value: "", caret: 0)),
+            clipboardReadsPerPaste: 2
+        )
+
+        XCTAssertFalse(makeCheck(initial: emptyField, reads: .init(byTarget: 1)).didTextArriveAtFocus())
+        XCTAssertTrue(makeCheck(initial: emptyField, reads: .init(byTarget: 2)).didTextArriveAtFocus())
+    }
+
+    func testReadableEditorThatStaysEmptyTookNothing() {
+        let check = makeCheck(initial: textFocus(value: "", caret: 0), reads: .init(byTarget: 1))
+
+        XCTAssertFalse(check.didTextArriveAtFocus())
+        XCTAssertTrue(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
+    }
+
+    func testReadableEditorThatFillsInOtherTextTookNothing() {
+        let check = makeCheck(
+            initial: textFocus(value: "", caret: 0),
+            current: textFocus(value: "file content", caret: 0),
+            reads: .init(byTarget: 1)
+        )
+
+        XCTAssertFalse(check.didTextArriveAtFocus())
+        XCTAssertTrue(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
+    }
+
+    func testPageWithFieldsNeedsOneOfThemToGainTheText() {
+        let field = field(value: "", caret: 0)
+        let initial = PasteTargetFocus(kind: .page(fields: [field]), clipboardReadsPerPaste: 1)
+        let filled = PasteTargetFocus(
+            kind: .page(fields: [self.field(value: payload, caret: 7)]),
+            clipboardReadsPerPaste: 1
+        )
+
+        XCTAssertFalse(makeCheck(initial: initial, reads: .init(byTarget: 1)).didTextArriveAtFocus())
+        XCTAssertTrue(makeCheck(initial: initial, current: filled, reads: .init(byTarget: 1)).didTextArriveAtFocus())
+    }
+
+    func testObservedPayloadStandsAsLongAsAnyoneReadTheText() {
+        let initial = textFocus(value: "", caret: 0)
+        let current = textFocus(value: payload, caret: 7)
+
+        XCTAssertFalse(
+            makeCheck(initial: initial, current: current, reads: .init(byOthers: 1))
+                .rulesOutInsertion(observedAs: .expectedPayloadObserved)
+        )
+        XCTAssertTrue(
+            makeCheck(initial: initial, current: current, reads: .init())
+                .rulesOutInsertion(observedAs: .expectedPayloadObserved)
+        )
+    }
+
+    func testFocusThatIsReportedLateIsAwaitedOnceTheTargetReadTheText() {
+        let surface = PasteTargetFocus(kind: .surface, clipboardReadsPerPaste: 1)
+
+        func arrives(reads: PasteClipboardReads) -> Bool {
+            var focusRequests = 0
+            return makeCheck(
+                initial: nil,
+                currentFocus: {
+                    focusRequests += 1
+                    return focusRequests > 3 ? surface : nil
+                },
+                session: StubReadSession(reads: reads),
+                focusTimeout: 60
+            ).didTextArriveAtFocus()
+        }
+
+        XCTAssertTrue(arrives(reads: .init(byTarget: 1)))
+        XCTAssertFalse(arrives(reads: .init(byOthers: 1)))
+    }
+
+    func testFinishEndsTheReadSession() {
+        let session = StubReadSession(reads: .init())
+        makeCheck(initial: nil, session: session).finish()
+
+        XCTAssertTrue(session.isFinished)
+    }
+
+    private func makeCheck(
+        initial: PasteTargetFocus?,
+        current: PasteTargetFocus? = nil,
+        reads: PasteClipboardReads,
+        isTerminalWithoutSession: Bool = false
+    ) -> PasteDeliveryCheck {
+        makeCheck(
+            initial: initial,
+            current: current,
+            session: StubReadSession(reads: reads),
+            isTerminalWithoutSession: isTerminalWithoutSession
+        )
+    }
+
+    private func makeCheck(
+        initial: PasteTargetFocus?,
+        current: PasteTargetFocus? = nil,
+        currentFocus: (() -> PasteTargetFocus?)? = nil,
+        session: StubReadSession,
+        isTerminalWithoutSession: Bool = false,
+        focusTimeout: TimeInterval = 0
+    ) -> PasteDeliveryCheck {
+        PasteDeliveryCheck(
+            expectedText: payload,
+            insertionComparator: PasteInsertionComparator(axInspector: StubPasteAXInspector()),
+            initialFocus: initial,
+            currentFocus: currentFocus ?? { current ?? initial },
+            readSession: session,
+            isTerminalWithoutSession: { isTerminalWithoutSession },
+            timeout: 0,
+            focusTimeout: focusTimeout,
+            pollInterval: 0
+        )
+    }
+
+    private func textFocus(value: String, caret: Int?) -> PasteTargetFocus {
+        PasteTargetFocus(kind: .text(field(value: value, caret: caret)), clipboardReadsPerPaste: 1)
+    }
+
+    private func field(value: String, caret: Int?) -> PasteMenuFallbackVerificationSnapshot {
+        PasteMenuFallbackVerificationSnapshot(
+            element: AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier),
+            selectedRange: caret.map { CFRange(location: $0, length: 0) },
+            valueLength: (value as NSString).length,
+            valueText: value
+        )
+    }
+}
+
+private final class StubReadSession: PasteClipboardReadSessioning {
+    let reads: PasteClipboardReads
+    private(set) var isFinished = false
+
+    init(reads: PasteClipboardReads) {
+        self.reads = reads
+    }
+
+    func finish() {
+        isFinished = true
+    }
+}
+
+private struct StubPasteAXInspector: PasteAXInspecting {
+    func focusedInsertionContext() -> PasteInsertionContext? { nil }
+    func focusedUIElement() -> AXUIElement? { nil }
+    func roleString(for element: AXUIElement) -> String? { nil }
+    func selectedRange(for element: AXUIElement) -> CFRange? { nil }
+    func stringForRange(_ range: CFRange, element: AXUIElement) -> String? { nil }
+    func previousCharacterFromValueAttribute(element: AXUIElement, caretLocation: Int) -> Character? { nil }
+    func valueLengthForMenuVerification(element: AXUIElement) -> Int? { nil }
+    func valueStringForMenuVerification(element: AXUIElement) -> String? { nil }
+    func candidateVerificationElements(
+        for pid: pid_t,
+        maxDepth: Int,
+        maxNodes: Int,
+        maxCandidates: Int
+    ) -> [AXUIElement] { [] }
+}
