@@ -21,9 +21,29 @@ protocol PasteAXInspecting {
         maxNodes: Int,
         maxCandidates: Int
     ) -> [AXUIElement]
+    func availableCandidateVerificationElements(
+        for pid: pid_t,
+        maxDepth: Int,
+        maxNodes: Int,
+        maxCandidates: Int
+    ) -> [AXUIElement]
 }
 
 extension PasteAXInspecting {
+    func availableCandidateVerificationElements(
+        for pid: pid_t,
+        maxDepth: Int,
+        maxNodes: Int,
+        maxCandidates: Int
+    ) -> [AXUIElement] {
+        candidateVerificationElements(
+            for: pid,
+            maxDepth: maxDepth,
+            maxNodes: maxNodes,
+            maxCandidates: maxCandidates
+        )
+    }
+
     func prepareApplicationAccessibility(for pid: pid_t) {
         _ = pid
     }
@@ -653,6 +673,21 @@ final class PasteAXInspector: PasteAXInspecting {
         }
 
         return []
+    }
+
+    /// Looks once, without waiting for elements that may appear late.
+    func availableCandidateVerificationElements(
+        for pid: pid_t,
+        maxDepth: Int,
+        maxNodes: Int,
+        maxCandidates: Int
+    ) -> [AXUIElement] {
+        scanCandidateVerificationElements(
+            app: AXUIElementCreateApplication(pid),
+            maxDepth: maxDepth,
+            maxNodes: maxNodes,
+            maxCandidates: maxCandidates
+        )
     }
 
     private func scanCandidateVerificationElements(

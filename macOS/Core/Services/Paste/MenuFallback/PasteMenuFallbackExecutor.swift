@@ -33,10 +33,18 @@ extension PasteMenuFallbackExecuting {
 }
 
 final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
+    /// What was in front when a full wait for late text elements found none. The same focus
+    /// and processes will not gain any from another wait.
+    private struct FruitlessWait: Equatable {
+        let focusedElement: AXUIElement
+        let processIDs: [pid_t]
+    }
+
     private let axInspector: PasteAXInspecting
     private let menuScanner: PasteMenuScanner
     private let verificationTimeout: TimeInterval
     private let verificationPollInterval: TimeInterval
+    private var fruitlessWait: FruitlessWait?
 
     init(
         axInspector: PasteAXInspecting,
@@ -80,7 +88,8 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         var snapshots: [PasteMenuFallbackVerificationSnapshot] = []
         var seen = Set<UInt>()
 
-        if let focused = axInspector.focusedUIElement() {
+        let focusedElement = axInspector.focusedUIElement()
+        if let focused = focusedElement {
             let focusedSnapshot = snapshot(for: focused)
             let key = elementHash(focused)
             if !seen.contains(key),
@@ -90,17 +99,27 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
             }
         }
 
+        let previousFruitlessWait = fruitlessWait
+        fruitlessWait = nil
+
         if !snapshots.isEmpty {
             return PasteMenuFallbackVerificationContext(snapshots: snapshots)
         }
 
-        for processID in verificationProcessIDs(for: frontApp) {
-            let discovered = axInspector.candidateVerificationElements(
-                for: processID,
-                maxDepth: 14,
-                maxNodes: 8_000,
-                maxCandidates: 16
-            )
+        let processIDs = verificationProcessIDs(for: frontApp)
+        // An app that reports no focus may still be loading, so its wait is never remembered.
+        let currentWait = focusedElement.map {
+            FruitlessWait(focusedElement: $0, processIDs: processIDs)
+        }
+        let canSkipWait = currentWait != nil && currentWait == previousFruitlessWait
+        let findCandidates = canSkipWait
+            ? axInspector.availableCandidateVerificationElements
+            : axInspector.candidateVerificationElements
+        var foundCandidates = false
+
+        for processID in processIDs {
+            let discovered = findCandidates(processID, 14, 8_000, 16)
+            foundCandidates = foundCandidates || !discovered.isEmpty
 
             for element in discovered {
                 let candidateSnapshot = snapshot(for: element)
@@ -116,8 +135,10 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
             }
         }
 
-        guard !snapshots.isEmpty else { return nil }
-        return PasteMenuFallbackVerificationContext(snapshots: snapshots)
+        if !foundCandidates {
+            fruitlessWait = currentWait
+        }
+        return nil
     }
 
     func verifyInsertion(using context: PasteMenuFallbackVerificationContext?) -> Bool {
