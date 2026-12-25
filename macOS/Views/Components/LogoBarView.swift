@@ -34,8 +34,7 @@ struct LogoBarView: View {
 
     private let presentation: Presentation
 
-    @State private var ripplePhase: Double = 0
-    @State private var rippleTimer: Timer?
+    @State private var isWindowVisible = false
 
     init(size: CGFloat = Metrics.staticBaseSize) {
         self.presentation = .logo(size: size)
@@ -66,9 +65,8 @@ struct LogoBarView: View {
     var body: some View {
         switch presentation {
         case .logo(let size):
-            StaticLogoView(size: size, ripplePhase: ripplePhase)
-                .onAppear(perform: startRippleAnimation)
-                .onDisappear(perform: stopRippleAnimation)
+            RipplingLogoView(size: size, isAnimating: isWindowVisible)
+                .background(WindowVisibilityReader { isWindowVisible = $0 })
         case .indicator(let phase, let timelineState, let ringColor):
             IndicatorLogoView(
                 phase: phase,
@@ -77,14 +75,31 @@ struct LogoBarView: View {
             )
         }
     }
+}
+
+private struct RipplingLogoView: View {
+    let size: CGFloat
+    let isAnimating: Bool
+
+    @State private var ripplePhase: Double = 0
+    @State private var rippleTimer: Timer?
+
+    var body: some View {
+        StaticLogoView(size: size, ripplePhase: ripplePhase)
+            .onAppear { if isAnimating { startRippleAnimation() } }
+            .onDisappear(perform: stopRippleAnimation)
+            .onChange(of: isAnimating) { isAnimating in
+                isAnimating ? startRippleAnimation() : stopRippleAnimation()
+            }
+    }
 
     private func startRippleAnimation() {
         guard rippleTimer == nil else { return }
 
         rippleTimer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { _ in
-            ripplePhase += Metrics.staticPhaseStep
-            if ripplePhase >= Metrics.staticPhaseWrapPeriod {
-                ripplePhase -= Metrics.staticPhaseWrapPeriod
+            ripplePhase += LogoBarView.Metrics.staticPhaseStep
+            if ripplePhase >= LogoBarView.Metrics.staticPhaseWrapPeriod {
+                ripplePhase -= LogoBarView.Metrics.staticPhaseWrapPeriod
             }
         }
     }
