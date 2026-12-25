@@ -3,11 +3,9 @@ import Foundation
 extension ModelBackgroundDownloadCoordinator {
     func resumableDownloadTransport(
         _ transport: ResumableDownloadTransport,
-        prepareDownloadsFor sessionKind: ResumableDownloadSessionKind,
-        resumeDataByArtifactID: [String: Data]
-    ) async -> [String: Data] {
-        var remainingResumeData = resumeDataByArtifactID
-        guard let existingJob = loadJob() else { return [:] }
+        prepareDownloadsFor sessionKind: ResumableDownloadSessionKind
+    ) async {
+        guard let existingJob = loadJob() else { return }
 
         let sessionTasks = await transport.downloadTasks(in: sessionKind)
         let existingTasks = transport.deduplicatedTasksByArtifactID(
@@ -22,33 +20,28 @@ extension ModelBackgroundDownloadCoordinator {
                 prepareDownloads(
                     in: &job,
                     existingTasks: existingTasks,
-                    session: transport.session(for: sessionKind),
-                    resumeDataByArtifactID: &remainingResumeData
+                    session: transport.session(for: sessionKind)
                 )
                 try jobStore.save(job)
                 return job
             }
-            guard let job else { return remainingResumeData }
+            guard let job else { return }
             stateDidChange?(job)
         } catch {
             markJobFailed(jobID: existingJob.id, error: error)
         }
-
-        return remainingResumeData
     }
 
     func prepareDownloads(
         in job: inout ModelBackgroundDownloadJob,
         existingTasks: [String: URLSessionDownloadTask],
-        session: URLSession,
-        resumeDataByArtifactID: inout [String: Data]
+        session: URLSession
     ) {
         let descriptor = DictationModelCatalog.descriptor(for: job.modelID)
 
         for artifact in descriptor.artifacts {
             var artifactState = job.artifactState(for: artifact.relativePath)
             if artifactState.phase == .downloaded {
-                resumeDataByArtifactID.removeValue(forKey: artifact.relativePath)
                 artifactState.taskIdentifier = nil
                 job.setArtifactState(artifactState, for: artifact.relativePath)
                 continue
@@ -56,7 +49,6 @@ extension ModelBackgroundDownloadCoordinator {
 
             let task: URLSessionDownloadTask
             if let existingTask = existingTasks[artifact.relativePath] {
-                resumeDataByArtifactID.removeValue(forKey: artifact.relativePath)
                 task = existingTask
                 artifactState.completedBytes = max(
                     artifactState.completedBytes,
@@ -68,16 +60,14 @@ extension ModelBackgroundDownloadCoordinator {
                         existingTask.countOfBytesExpectedToReceive
                     )
                 }
-            } else if let resumeData = resumeDataByArtifactID.removeValue(forKey: artifact.relativePath) {
-                task = session.downloadTask(withResumeData: resumeData)
             } else {
-                task = session.downloadTask(with: artifact.remoteURL)
+                task = transport.makeDownloadTask(
+                    for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
+                    from: artifact.remoteURL,
+                    in: session
+                )
             }
 
-            task.taskDescription = ResumableDownloadTaskDescriptor(
-                jobID: job.id,
-                artifactID: artifact.relativePath
-            ).encoded
             artifactState.phase = .downloading
             artifactState.taskIdentifier = task.taskIdentifier
             artifactState.expectedBytes = max(

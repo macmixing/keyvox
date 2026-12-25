@@ -3,11 +3,9 @@ import Foundation
 extension PocketTTSBackgroundDownloadCoordinator {
     func resumableDownloadTransport(
         _ transport: ResumableDownloadTransport,
-        prepareDownloadsFor sessionKind: ResumableDownloadSessionKind,
-        resumeDataByArtifactID: [String: Data]
-    ) async -> [String: Data] {
-        var remainingResumeData = resumeDataByArtifactID
-        guard let existingJob = loadJob() else { return [:] }
+        prepareDownloadsFor sessionKind: ResumableDownloadSessionKind
+    ) async {
+        guard let existingJob = loadJob() else { return }
 
         let sessionTasks = await transport.downloadTasks(in: sessionKind)
         let existingTasks = transport.deduplicatedTasksByArtifactID(
@@ -25,18 +23,15 @@ extension PocketTTSBackgroundDownloadCoordinator {
                     stagingRootURL: stagingRootURL,
                     existingTasks: existingTasks,
                     session: transport.session(for: sessionKind),
-                    schedulesEntireJob: sessionKind == .background,
-                    resumeDataByRelativePath: &remainingResumeData
+                    schedulesEntireJob: sessionKind == .background
                 )
                 try jobStore.save(job)
                 return job
             }
-            guard let job else { return remainingResumeData }
+            guard let job else { return }
             stateDidChange?(job)
         } catch {
             markJobFailed(jobID: existingJob.id, error: error)
         }
-
-        return remainingResumeData
     }
 }

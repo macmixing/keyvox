@@ -125,7 +125,7 @@ extension LocalRewriteModelManager {
         do {
             if let existingJob = backgroundDownloadCoordinator.loadJob(),
                existingJob.matches(descriptor),
-               existingJob.finalizationState != .failed {
+               existingJob.finalizationState != .failed || existingJob.phase == .failed {
                 try await backgroundDownloadCoordinator.startOrResumeJob(existingJob)
                 refreshStatus()
                 return

@@ -13,6 +13,10 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
     lazy var transport = ResumableDownloadTransport(
         sessionIdentifier: Self.sessionIdentifier,
         sharedContainerIdentifier: SharedPaths.appGroupID,
+        resumeDataStore: ResumableDownloadResumeDataStore(
+            fileManager: fileManager,
+            jobURLProvider: jobStore.jobURLProvider
+        ),
         delegate: self
     )
 
@@ -57,7 +61,10 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
         let backgroundTasks = await transport.downloadTasks(in: .background)
         let foregroundTasks = await transport.downloadTasks(in: .foreground)
         let allTasks = backgroundTasks + foregroundTasks
-        allTasks.filter { transport.taskDescriptor(for: $0)?.jobID != requestedJob.id }.forEach { $0.cancel() }
+        allTasks
+            .filter { transport.taskDescriptor(for: $0)?.jobID != requestedJob.id }
+            .forEach(transport.cancelDiscardingPartialFile)
+        transport.discardResumeData { $0.jobID != requestedJob.id }
 
         let useBackgroundSession = transport.shouldUseBackgroundSession(
             jobID: requestedJob.id,
@@ -74,7 +81,6 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
         )
         let sessionKind: ResumableDownloadSessionKind = useBackgroundSession ? .background : .foreground
         let transferSession = transport.session(for: sessionKind)
-        var resumeDataByRelativePath = useBackgroundSession ? [:] : transport.takePendingResumeData()
 
         let job = try withJobStoreLock { () -> PocketTTSBackgroundDownloadJob? in
             guard var job = jobStore.load(), job.id == requestedJob.id else { return nil }
@@ -83,16 +89,12 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
                 stagingRootURL: stagingRootURL,
                 existingTasks: existingTasks,
                 session: transferSession,
-                schedulesEntireJob: useBackgroundSession,
-                resumeDataByRelativePath: &resumeDataByRelativePath
+                schedulesEntireJob: useBackgroundSession
             )
             try jobStore.save(job)
             return job
         }
 
-        if !useBackgroundSession {
-            transport.storePendingResumeData(resumeDataByRelativePath)
-        }
         guard let job else { return }
         stateDidChange?(job)
     }
@@ -174,15 +176,11 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
         stagingRootURL: URL,
         existingTasks: [String: URLSessionDownloadTask],
         session: URLSession,
-        schedulesEntireJob: Bool,
-        resumeDataByRelativePath: inout [String: Data]
+        schedulesEntireJob: Bool
     ) throws {
         for artifact in job.artifacts {
             var state = job.artifactState(for: artifact.relativePath)
-            if state.phase == .downloaded {
-                resumeDataByRelativePath.removeValue(forKey: artifact.relativePath)
-                continue
-            }
+            if state.phase == .downloaded { continue }
 
             if artifact.expectedByteCount == 0 {
                 let destinationURL = try stagedArtifactURL(
@@ -207,7 +205,6 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
 
             let task: URLSessionDownloadTask
             if let existingTask = existingTasks[artifact.relativePath] {
-                resumeDataByRelativePath.removeValue(forKey: artifact.relativePath)
                 task = existingTask
                 state.completedBytes = max(
                     state.completedBytes,
@@ -216,13 +213,12 @@ final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDe
                 state.expectedBytes = existingTask.countOfBytesExpectedToReceive > 0
                     ? existingTask.countOfBytesExpectedToReceive
                     : artifact.expectedByteCount
-            } else if let resumeData = resumeDataByRelativePath.removeValue(forKey: artifact.relativePath) {
-                task = session.downloadTask(withResumeData: resumeData)
-                task.taskDescription = ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath).encoded
-                state.expectedBytes = artifact.expectedByteCount
             } else {
-                task = session.downloadTask(with: artifact.remoteURL)
-                task.taskDescription = ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath).encoded
+                task = transport.makeDownloadTask(
+                    for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
+                    from: artifact.remoteURL,
+                    in: session
+                )
                 task.earliestBeginDate = state.retryNotBefore
                 state.expectedBytes = artifact.expectedByteCount
             }

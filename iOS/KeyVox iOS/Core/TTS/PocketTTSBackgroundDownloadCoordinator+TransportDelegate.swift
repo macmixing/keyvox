@@ -3,6 +3,20 @@ import Foundation
 extension PocketTTSBackgroundDownloadCoordinator {
     func resumableDownloadTransport(
         _ transport: ResumableDownloadTransport,
+        didStartFromBeginning descriptor: ResumableDownloadTaskDescriptor,
+        totalBytesWritten: Int64
+    ) {
+        guard let job = loadJob(), job.id == descriptor.jobID,
+              job.artifactState(for: descriptor.artifactID).completedBytes > totalBytesWritten else {
+            return
+        }
+        updateArtifact(for: descriptor) { state, _ in
+            state.completedBytes = totalBytesWritten
+        }
+    }
+
+    func resumableDownloadTransport(
+        _ transport: ResumableDownloadTransport,
         didWriteDataFor descriptor: ResumableDownloadTaskDescriptor,
         taskIdentifier: Int,
         totalBytesWritten: Int64,

@@ -103,6 +103,13 @@ struct ModelBackgroundDownloadJob: Codable, Sendable {
         touch()
     }
 
+    /// Bytes recorded for an artifact that starts from its beginning again are gone, and so is the progress they made.
+    mutating func restartProgress(for relativePath: String, completedBytes: Int64) {
+        artifactStatesByRelativePath[relativePath, default: .init()].completedBytes = completedBytes
+        highestObservedDownloadProgressFraction = calculatedDownloadProgressFraction
+        touch()
+    }
+
     var downloadProgressFraction: Double {
         max(highestObservedDownloadProgressFraction, calculatedDownloadProgressFraction)
     }

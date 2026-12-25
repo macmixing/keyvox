@@ -31,7 +31,6 @@ extension ResumableDownloadTransport {
 
         let source: ResumableDownloadSessionKind = destination == .foreground ? .background : .foreground
         let sourceTasks = await downloadTasks(in: source)
-        var resumeDataByArtifactID = takePendingResumeData()
 
         for task in sourceTasks {
             guard let descriptor = taskDescriptor(for: task) else {
@@ -39,20 +38,11 @@ extension ResumableDownloadTransport {
                 continue
             }
             if let resumeData = await cancelProducingResumeData(task) {
-                resumeDataByArtifactID[descriptor.artifactID] = resumeData
+                storeResumeData(resumeData, for: descriptor)
             }
         }
 
-        guard let delegate else {
-            storePendingResumeData(resumeDataByArtifactID)
-            return
-        }
-        let remainingResumeData = await delegate.resumableDownloadTransport(
-            self,
-            prepareDownloadsFor: destination,
-            resumeDataByArtifactID: resumeDataByArtifactID
-        )
-        storePendingResumeData(remainingResumeData)
+        await delegate?.resumableDownloadTransport(self, prepareDownloadsFor: destination)
     }
 
     private func completeTransition(currentSession: ResumableDownloadSessionKind) {

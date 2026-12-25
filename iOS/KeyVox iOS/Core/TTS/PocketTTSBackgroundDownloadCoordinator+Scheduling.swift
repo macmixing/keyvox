@@ -4,8 +4,6 @@ extension PocketTTSBackgroundDownloadCoordinator {
     func resumeForegroundDownloadIfNeeded(for jobID: UUID) {
         guard transport.isReadyForForegroundScheduling() else { return }
 
-        var resumeDataByRelativePath = transport.takePendingResumeData()
-        defer { transport.storePendingResumeData(resumeDataByRelativePath) }
         do {
             guard let existingJob = loadJob(),
                   existingJob.id == jobID,
@@ -21,8 +19,7 @@ extension PocketTTSBackgroundDownloadCoordinator {
                     stagingRootURL: stagingRootURL,
                     existingTasks: [:],
                     session: transport.session(for: .foreground),
-                    schedulesEntireJob: false,
-                    resumeDataByRelativePath: &resumeDataByRelativePath
+                    schedulesEntireJob: false
                 )
                 try jobStore.save(job)
                 return job

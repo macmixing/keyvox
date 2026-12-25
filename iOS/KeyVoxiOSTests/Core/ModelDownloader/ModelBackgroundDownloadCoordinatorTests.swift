@@ -70,6 +70,36 @@ struct ModelBackgroundDownloadCoordinatorTests {
         )
     }
 
+    @Test func progressFollowsOnlyAnArtifactThatStartsFromItsBeginning() throws {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        let artifact = try #require(
+            DictationModelCatalog.descriptor(for: .whisperBase).artifacts.first
+        )
+        var job = ModelBackgroundDownloadJob(modelID: .whisperBase)
+        job.setArtifactState(
+            .init(phase: .failed, completedBytes: artifact.progressTotalBytes / 2),
+            for: artifact.relativePath
+        )
+        try harness.store.save(job)
+        let descriptor = ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath)
+        let recordedProgress = job.downloadProgressFraction
+
+        harness.coordinator.resumableDownloadTransport(
+            harness.coordinator.transport,
+            didStartFromBeginning: descriptor,
+            totalBytesWritten: artifact.progressTotalBytes
+        )
+        #expect(harness.store.load()?.downloadProgressFraction == recordedProgress)
+
+        harness.coordinator.resumableDownloadTransport(
+            harness.coordinator.transport,
+            didStartFromBeginning: descriptor,
+            totalBytesWritten: 0
+        )
+        #expect(harness.store.load()?.downloadProgressFraction == 0)
+    }
+
     @Test func cancelJobCancelsEveryArtifactTaskInDictationNamespace() async throws {
         URLProtocol.registerClass(BlockingDownloadURLProtocol.self)
         defer { URLProtocol.unregisterClass(BlockingDownloadURLProtocol.self) }

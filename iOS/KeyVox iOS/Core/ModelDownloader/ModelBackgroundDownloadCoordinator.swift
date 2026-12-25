@@ -34,6 +34,10 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
         self.transport = ResumableDownloadTransport(
             sessionIdentifier: Self.sessionIdentifier,
             sharedContainerIdentifier: SharedPaths.appGroupID,
+            resumeDataStore: ResumableDownloadResumeDataStore(
+                fileManager: fileManager,
+                jobURLProvider: jobStore.jobURLProvider
+            ),
             delegate: nil
         )
         self.transport.delegate = self
@@ -68,7 +72,8 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
         let allTasks = backgroundTasks + foregroundTasks
         allTasks
             .filter { transport.taskDescriptor(for: $0)?.jobID != initialJob.id }
-            .forEach { $0.cancel() }
+            .forEach(transport.cancelDiscardingPartialFile)
+        transport.discardResumeData { $0.jobID != initialJob.id }
 
         let useBackgroundSession = transport.shouldUseBackgroundSession(
             jobID: initialJob.id,
@@ -86,22 +91,17 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
             jobID: initialJob.id
         )
         let sessionKind: ResumableDownloadSessionKind = useBackgroundSession ? .background : .foreground
-        var resumeDataByArtifactID = useBackgroundSession ? [:] : transport.takePendingResumeData()
         let job = try withJobStoreLock { () -> ModelBackgroundDownloadJob in
             var job = jobStore.load().flatMap { $0.id == initialJob.id ? $0 : nil } ?? initialJob
             prepareDownloads(
                 in: &job,
                 existingTasks: existingTasks,
-                session: transport.session(for: sessionKind),
-                resumeDataByArtifactID: &resumeDataByArtifactID
+                session: transport.session(for: sessionKind)
             )
             try jobStore.save(job)
             return job
         }
 
-        if !useBackgroundSession {
-            transport.storePendingResumeData(resumeDataByArtifactID)
-        }
         stateDidChange?(job)
         return job
     }

@@ -3,6 +3,20 @@ import Foundation
 extension LocalRewriteBackgroundDownloadCoordinator {
     func resumableDownloadTransport(
         _ transport: ResumableDownloadTransport,
+        didStartFromBeginning descriptor: ResumableDownloadTaskDescriptor,
+        totalBytesWritten: Int64
+    ) {
+        guard let job = loadJob(), job.id == descriptor.jobID,
+              job.completedBytes > totalBytesWritten else {
+            return
+        }
+        updateLoadedJob {
+            $0.completedBytes = totalBytesWritten
+        }
+    }
+
+    func resumableDownloadTransport(
+        _ transport: ResumableDownloadTransport,
         didWriteDataFor descriptor: ResumableDownloadTaskDescriptor,
         taskIdentifier: Int,
         totalBytesWritten: Int64,

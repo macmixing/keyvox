@@ -351,7 +351,7 @@ Rules:
 
 `KeyVox iOS/Core/` owns app runtime services that are not view or composition concerns:
 
-- `Downloads/` owns the reusable foreground/background transfer mechanism: paired sessions, task identity, resume-data handoffs, lifecycle transition serialization, and raw transport callbacks. It must remain independent of any model family’s catalog, persisted job schema, install paths, retry policy, scheduling policy, or finalization.
+- `Downloads/` owns the reusable foreground/background transfer mechanism: paired sessions, task identity, resume data and its storage, lifecycle transition serialization, and raw transport callbacks. It must remain independent of any model family’s catalog, persisted job schema, install paths, retry policy, scheduling policy, or finalization.
 - `ModelDownloader/` owns dictation model install, validation, recovery, and background download behavior.
 - `LocalRewriteModel/` owns the Vibes rewrite base model catalog, foreground install state, manifest validation, SHA-256 checks, bundled adapter lookup, and installed-model invalidation. `InstalledLocalRewriteModelLocator` is the one place that finds the installed model and adapters; the manager and the Transcription AU extension both use it.
 - `StyleRewrite/` owns the app adapter from dictation output and keyboard IPC requests into the reusable style rewrite and local inference packages.
@@ -1654,16 +1654,22 @@ Rules:
 
 - each model family receives its own transport instance and unique background-session identifier; tasks from one family must never cancel, replace, or reconcile against another family
 - transport and underlying URL session creation must be serialized so one app process cannot create duplicate sessions for a family identifier
-- task identity is the universal `jobID` plus `artifactID` descriptor stored in `URLSessionTask.taskDescription`
+- task identity is the universal `jobID` plus `artifactID` descriptor stored in `URLSessionTask.taskDescription`, which also marks a task that continues an earlier one
 - the foreground session uses the default URLSession configuration so an active-app download follows the normal foreground network path
 - the background session enables launch events, waits for connectivity, uses the App Group container, and remains non-discretionary when started while the app still has foreground execution time
 - foreground-to-background handoff begins on `.inactive`, not after `.background`; waiting until `.background` can cause iOS to treat newly created background transfers as discretionary and leave them parked
 - background-to-foreground handoff begins on `.active`
-- handoff cancels source tasks with `cancel(byProducingResumeData:)`, gives those resume tokens to the owning family, and recreates work in the destination session without resetting persisted aggregate progress
+- handoff cancels source tasks with `cancel(byProducingResumeData:)`, stores their resume data, and has the owning family recreate the work in the destination session without resetting persisted aggregate progress
+- `ResumableDownloadResumeDataStore` keeps the resume data of handed-off, failed, and system-cancelled tasks in a file next to the family's job, so a retry continues where the last attempt stopped, also after a relaunch; families create tasks only through `makeDownloadTask(for:from:in:)`, which claims it
+- resume data is removed as it is handed out: used a second time, the system would append to a partial file that has changed since and complete a corrupt download
+- resume data that leads to another address than the artifact's current one is discarded, so a changed catalog never continues old bytes
+- a resumed request goes straight to the address the first one was redirected to, which can expire: when the server refuses it, or its host cannot be reached, the transport requests that artifact from its beginning once, within the same attempt and without reporting a failure; a failure of that fresh request is the family's to handle
+- a server without byte-range support answers a resumed request with the whole file, and the transport reports `didStartFromBeginning` whenever an artifact's bytes arrive from its start, so the family's recorded progress matches what is being downloaded
+- the system keeps the partial file of an unfinished download in the app's temporary directory and never deletes it: cancelling a family's work, or starting another job, removes the partial files along with the resume data
 - lifecycle changes that occur during a handoff are serialized; after the current transition finishes, the transport immediately follows the newest requested phase
 - the owning family must synchronously move a completed URLSession temporary file into its own staging location during the completion callback
 - the transport must not select install paths, define artifact order, interpret HTTP retry policy, mutate a family’s persisted job, or finalize an installation
-- any configured download server used with resumable handoff must honor byte-range requests
+- a configured download server should honor byte-range requests, or every handoff and retry starts its file again
 - the abstraction supports simultaneous downloads across model families because each family has an independent instance and session namespace; it intentionally does not add multi-job support within one family
 - the transport is reusable across independent download families without owning or coupling their model-specific behavior
 
@@ -1673,7 +1679,7 @@ Rules:
 - the active job is stored as `Models/tts/pockettts/background-download-job.json`; final engine and voice locations remain `Models/tts/pockettts/Model/` and `Models/tts/pockettts/Voices/<voice>/`
 - foreground Speak transfer schedules one artifact at a time, matching the original foreground behavior and avoiding a burst of resolver requests
 - background Speak transfer schedules the remaining persisted artifact set into the Speak background session so iOS can continue it while the app is suspended
-- moving between sessions preserves the previously recorded byte count when URLSession briefly reports a smaller task-local value, preventing visible progress from dropping during handoff
+- moving between sessions preserves the previously recorded byte count when URLSession briefly reports a smaller task-local value, preventing visible progress from dropping during handoff; an artifact that starts from its beginning again counts from there
 - HTTP 429 responses persist their retry date from `Retry-After` or `RateLimit`; the coordinator recreates the retry task in the background session instead of failing the entire install immediately
 - download completion is not installation completion: staged artifacts are finalized only while the app is active
 - shared-engine finalization writes and validates the existing manifest at the existing model root; voice finalization writes and validates the selected voice root
@@ -1687,7 +1693,8 @@ Rules:
 - the installed model remains `Models/rewrite/qwen2-5-0-5b-instruct/`, and incomplete work remains under `Models/rewrite/.staging/qwen2-5-0-5b-instruct/`
 - Vibes owns a dedicated transport instance and background session named `com.cueit.keyvox.vibes-download.background-session`; it does not reuse or cancel Speak or Dictation tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Vibes background session, and `.active` hands an unfinished transfer back to the foreground session
-- persisted completed bytes never decrease when a recreated URLSession task initially reports a smaller task-local byte count
+- persisted completed bytes never decrease when a recreated URLSession task initially reports a smaller task-local byte count, except when the transport reports that the artifact started from its beginning
+- a retry continues the failed job when its transfer failed, and starts a new job after a failed checksum or a changed catalog
 - app activation serializes job reconciliation and restart so repeated active events cannot schedule duplicate tasks for the same persisted job
 - a completed URLSession temporary file is moved into Vibes staging during the delegate callback; non-2xx HTTP responses become download failures instead of staged integrity failures
 - download completion is not installation completion: SHA-256 validation, manifest creation, and installation remain foreground-owned
@@ -1711,7 +1718,7 @@ Rules:
 - every URLSession task uses the shared `jobID` plus artifact-relative-path descriptor so multi-artifact Dictation jobs can be reconciled independently
 - Dictation retains the existing `com.cueit.keyvox.model-download.background-session` namespace and never reuses or cancels Speak or Vibes tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Dictation background session, and `.active` hands unfinished artifacts back to the foreground session before recovery continues
-- persisted per-artifact bytes and aggregate progress never decrease when recreated URLSession tasks initially report smaller task-local values
+- persisted per-artifact bytes and aggregate progress never decrease when recreated URLSession tasks initially report smaller task-local values, except when the transport reports that the artifact started from its beginning
 - rediscovered foreground or background tasks are resumed on relaunch, not just relabeled
 - missing tasks are demoted back to `.pending` so the manager can restart them
 - completed temporary files are moved into Dictation staging during the delegate callback; non-2xx HTTP responses become download failures
