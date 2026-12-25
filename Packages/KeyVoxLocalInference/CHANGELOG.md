@@ -15,6 +15,7 @@ Smaller memory footprint while a rewrite model is loaded.
 - Sized the llama context for each request instead of the full context limit. Loading creates a small context, and a request whose prompt plus maximum output needs more recreates only the context, up to the same limit.
 - Kept the loaded model and re-attached its adapter when the context grows.
 - Fell back to the CPU when a larger context cannot be created on the GPU, and released the model when it cannot be created at all so the next request loads it again.
+- Waited for unfinished GPU work before freeing a context, so a request that ended early cannot affect the next one.
 
 ### Notes
 
