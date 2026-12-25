@@ -13,7 +13,8 @@ Faster rewrites on Apple silicon Macs that run the model on the GPU.
 ### Includes
 
 - Added drafting from the user prompt, so a reply that mostly repeats its input checks up to three tokens in one pass.
-- Kept the text the same as token-by-token decoding by making close choices again from memory that was read one token at a time.
+- Kept the text the same as token-by-token decoding by making close choices again from memory that holds exactly what reading one token at a time leaves.
+- Rebuilt the Apple silicon Mac part of `llama.xcframework` from the same `b9093` source with a small patch that lets that memory be read again up to eight tokens at a time, with one token at a time as the fallback for an unpatched library.
 - Kept token-by-token decoding on iPhone, on Intel Macs, and wherever a layer runs on the CPU.
 
 ### Notes
