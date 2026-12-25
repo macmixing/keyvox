@@ -228,6 +228,7 @@
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
 				"App/Integration/KeyVoxIPCBridge+Clips.swift",
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
@@ -260,6 +261,7 @@
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
 				"App/Integration/KeyVoxIPCBridge+Clips.swift",
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
@@ -282,6 +284,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				App/Integration/KeyVoxIPCBridge.swift,
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityAttributes.swift,
 				"Resources/Kanit-Light.ttf",
@@ -343,6 +346,7 @@
 				App/iCloud/KeyVoxPlaybackVoice.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardToolbar/KeyboardToolbarButton.swift,
