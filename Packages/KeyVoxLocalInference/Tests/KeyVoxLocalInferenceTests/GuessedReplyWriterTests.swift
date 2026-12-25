@@ -37,6 +37,22 @@ final class GuessedReplyWriterTests: XCTestCase {
         XCTAssertEqual(model.passCount, (Self.source.count - 1) / GuessedReplyWriter.maximumPassTokenCount + 1)
     }
 
+    func testGuessingGoesOnAfterTheReplyDepartsFromTheSource() throws {
+        let model = SyntheticReplyModel(source: Self.source, seed: nil)
+        // The reply leaves out a few tokens, replaces one, and skips a long stretch.
+        let spoken = Self.source.flatMap { token -> [Int32] in
+            switch token {
+            case 10, 25, 70: [token, 500, 501]
+            case 40: [502]
+            case 55: [token] + (510..<530)
+            default: [token]
+            }
+        }
+
+        XCTAssertEqual(try model.guessedReply(from: spoken), Self.source)
+        XCTAssertLessThanOrEqual(model.passCount, 10)
+    }
+
     func testPassesShrinkWhileGuessesFail() throws {
         let model = SyntheticReplyModel(source: Self.source, seed: nil)
         // Every other token is wrong, so a guess never holds.

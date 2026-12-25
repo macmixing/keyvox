@@ -48,10 +48,12 @@ extension LlamaLocalLanguageModel {
             },
             forget: { llama_memory_seq_rm(llama_get_memory(context), 0, $0, -1) }
         )
-        return try writer.write(
+        let reply = try writer.write(
             firstToken: try bestToken(row: -1, loadedModel: loadedModel),
             source: try tokenize(sourceText, loadedModel: loadedModel, addSpecial: false, parseSpecial: false)
         )
+        try cancellation.checkCancellation()
+        return reply
     }
 
     private func bestToken(row: Int32, loadedModel: LlamaLoadedModel) throws -> llama_token {
