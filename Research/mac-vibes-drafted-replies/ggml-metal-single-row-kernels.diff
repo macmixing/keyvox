@@ -1,0 +1,40 @@
+--- a/ggml/src/ggml-metal/ggml-metal-ops.cpp
++++ b/ggml/src/ggml-metal/ggml-metal-ops.cpp
+@@ -2022,6 +2022,10 @@
+     return 1;
+ }
+ 
++// When set, every row of a multi-token pass goes through the kernels a single token uses, so the numbers are the same.
++static bool g_single_row_kernels = false;
++extern "C" __attribute__((visibility("default"))) void ggml_metal_set_single_row_kernels(bool value) { g_single_row_kernels = value; }
++
+ int ggml_metal_op_mul_mat(ggml_metal_op_t ctx, int idx) {
+     ggml_tensor * op = ctx->node(idx);
+ 
+@@ -2051,7 +2055,7 @@
+ 
+     // first try to use small-batch mat-mv kernels
+     // these should be efficient for BS [2, ~8]
+-    if (op->src[1]->type == GGML_TYPE_F32 && (ne00%128 == 0) &&
++    if (!g_single_row_kernels && op->src[1]->type == GGML_TYPE_F32 && (ne00%128 == 0) &&
+         (
+          (
+           (
+@@ -2155,7 +2159,7 @@
+         !ggml_is_transposed(op->src[1]) &&
+         // for now the matrix-matrix multiplication kernel only works on A14+/M1+ SoCs
+         // AMD GPU and older A-chips will reuse matrix-vector multiplication kernel
+-        props_dev->has_simdgroup_mm && ne00 >= 64 && ne11 > ne11_mm_min) {
++        !g_single_row_kernels && props_dev->has_simdgroup_mm && ne00 >= 64 && ne11 > ne11_mm_min) {
+         //GGML_LOG_INFO("matrix: ne00 = %6d, ne01 = %6d, ne02 = %6d, ne11 = %6d, ne12 = %6d\n", ne00, ne01, ne02, ne11, ne12);
+ 
+         // some Metal matrix data types require aligned pointers
+@@ -2511,7 +2515,7 @@
+     const int64_t ne01 = op->src[0]->ne[1]; // batch size
+ 
+     // use vec kernel if the batch size is small and if the head size is supported
+-    return (ne01 < 20) && (ne00 % 32 == 0);
++    return (g_single_row_kernels || ne01 < 20) && (ne00 % 32 == 0);
+ }
+ 
+ size_t ggml_metal_op_flash_attn_ext_extra_pad(const ggml_tensor * op) {
