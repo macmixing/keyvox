@@ -252,7 +252,9 @@ class ModelDownloader: ObservableObject {
 
     func deleteModel(withID modelID: DictationModelID) {
         let descriptor = modelLocator.descriptor(for: modelID)
-        if activeDownload?.modelID == modelID {
+        // An install that already began cannot be stopped. It stays active until it notices
+        // the missing files, so a new download never shares the staging folder with it.
+        if activeDownload?.modelID == modelID, !hasStagedAllArtifacts {
             finishActiveDownload()
         }
         try? fileManager.removeItem(at: modelLocator.stagingRootURL(for: modelID))

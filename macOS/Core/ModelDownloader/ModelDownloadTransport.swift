@@ -33,13 +33,16 @@ final class ResumableModelDownloadSession: ModelDownloadSessioning {
     private let session = ResumableFileDownload.makeSession()
     private let delegate: DownloadDelegate
     private var downloads: [ResumableFileDownload] = []
+    /// Never reused, so a late callback from an earlier attempt cannot count for a newer one.
+    private static var lastTaskIdentifier = 0
 
     init(delegate: DownloadDelegate) {
         self.delegate = delegate
     }
 
     func downloadTask(for file: ResumableFile) -> ModelDownloadTasking {
-        let taskIdentifier = downloads.count + 1
+        Self.lastTaskIdentifier += 1
+        let taskIdentifier = Self.lastTaskIdentifier
         let download = ResumableFileDownload(file: file, session: session) { [delegate] written, total in
             delegate.downloadTask(taskIdentifier, didWrite: written, of: total)
         }

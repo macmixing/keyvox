@@ -97,6 +97,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
         onDidInvalidateInstalledModel?()
         installTask?.cancel()
         installTask = nil
+        resetDownloadProgressPublishing()
         try? fileManager.removeItem(at: finalRootURL())
         try? fileManager.removeItem(at: stagingRootURL())
         refreshStatus()
@@ -110,11 +111,14 @@ final class MacLocalRewriteModelManager: ObservableObject {
 
     private func performDownloadModel() async {
         defer {
-            resetDownloadProgressPublishing()
-            installTask = nil
+            if !Task.isCancelled {
+                resetDownloadProgressPublishing()
+                installTask = nil
+            }
         }
 
         do {
+            try Task.checkCancellation()
             resetDownloadProgressPublishing()
             setState(.downloading(progress: 0))
             try fileManager.createDirectory(at: stagingRootURL(), withIntermediateDirectories: true)
@@ -129,6 +133,8 @@ final class MacLocalRewriteModelManager: ObservableObject {
                     self.publishDownloadProgress(progress)
                 }
             }
+
+            try Task.checkCancellation()
 
             flushDownloadProgress()
             setState(.installing(progress: 0.93))
@@ -160,6 +166,9 @@ final class MacLocalRewriteModelManager: ObservableObject {
             try writeManifest(manifest, to: manifestURL())
             try? fileManager.removeItem(at: stagingRootURL())
             setState(.ready)
+        } catch where Task.isCancelled {
+            // Deleting the model cancelled this attempt and cleared its files.
+            // The staging folder and the state may already belong to a newer one.
         } catch is CancellationError {
             try? fileManager.removeItem(at: stagingRootURL())
             setFailure(MacLocalRewriteModelManagerCopy.downloadCancelled)

@@ -433,6 +433,49 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: partialURL.path))
     }
 
+    func testDeleteDuringInstallKeepsANewDownloadOutUntilTheInstallEnds() async throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sessionFactory = RecordingSessionFactory(taskIDs: [1, 2])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+        for artifact in DictationModelCatalog.descriptor(for: .whisperBase).artifacts {
+            let file = downloader.resumableFile(for: artifact, modelID: .whisperBase)
+            try writeBytes(count: 12, to: file.destinationURL)
+        }
+        downloader.downloadBaseModel()
+        XCTAssertTrue(sessionFactory.createdSession.files.isEmpty)
+
+        downloader.deleteModel()
+        downloader.downloadBaseModel()
+
+        XCTAssertEqual(sessionFactory.makeCount, 1)
+        try await waitForCondition { downloader.activeDownload == nil }
+        XCTAssertFalse(downloader.isModelReady(for: .whisperBase))
+    }
+
+    func testTaskIdentifiersAreNotReusedByALaterAttempt() throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let delegate = DownloadDelegate(downloader: makeDownloader(in: dir, minBytes: 10))
+        let file = ResumableFile(
+            remoteURL: URL(string: "https://example.com/model.bin")!,
+            destinationURL: dir.appendingPathComponent("model.bin"),
+            expectedSHA256: ""
+        )
+
+        let identifiers = (0..<2).map { _ in
+            ResumableModelDownloadSession(delegate: delegate).downloadTask(for: file).taskIdentifier
+        }
+
+        XCTAssertNotEqual(identifiers[0], identifiers[1])
+    }
+
     func testLaunchDiscardsInterruptedDownloads() throws {
         try withTemporaryDirectory { dir in
             let locator = InstalledDictationModelLocator(fileManager: .default, appSupportRootURL: dir)

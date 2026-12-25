@@ -74,6 +74,40 @@ final class MacLocalRewriteModelManagerTests: XCTestCase {
         XCTAssertNil(manager.installedModelURL())
     }
 
+    func testDeletedDownloadLeavesANewerOneAlone() async throws {
+        let directory = makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let payload = Data("local model".utf8)
+        let downloadedURL = directory.appendingPathComponent("download", isDirectory: false)
+        try payload.write(to: downloadedURL)
+        let (firstReply, firstServer) = AsyncStream.makeStream(of: URL.self)
+        defer { firstServer.finish() }
+        let (secondReply, secondServer) = AsyncStream.makeStream(of: URL.self)
+        let replies = ReplyQueue([firstReply, secondReply])
+        let manager = MacLocalRewriteModelManager(
+            appSupportRootURL: directory,
+            descriptor: descriptor(expectedSHA256: sha256Hex(payload)),
+            download: { _, _ in
+                for await url in replies.next() { return url }
+                throw CancellationError()
+            }
+        )
+        manager.downloadModel()
+        let deletedTask = try XCTUnwrap(manager.installTask)
+        try await waitForCondition { replies.count == 1 }
+
+        manager.deleteModel()
+        XCTAssertEqual(manager.installState, .notInstalled)
+        manager.downloadModel()
+        let newerTask = try XCTUnwrap(manager.installTask)
+        await deletedTask.value
+
+        XCTAssertEqual(manager.installTask, newerTask)
+        secondServer.yield(downloadedURL)
+        await newerTask.value
+        XCTAssertEqual(manager.installState, .ready)
+    }
+
     func testLaunchDiscardsInterruptedDownload() throws {
         let directory = makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -124,5 +158,20 @@ final class MacLocalRewriteModelManagerTests: XCTestCase {
             .appendingPathComponent("MacLocalRewriteModelManagerTests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
+    }
+}
+
+private nonisolated final class ReplyQueue: @unchecked Sendable {
+    private let lock = NSLock()
+    private var replies: [AsyncStream<URL>]
+
+    var count: Int { lock.withLock { replies.count } }
+
+    init(_ replies: [AsyncStream<URL>]) {
+        self.replies = replies
+    }
+
+    func next() -> AsyncStream<URL> {
+        lock.withLock { replies.removeFirst() }
     }
 }

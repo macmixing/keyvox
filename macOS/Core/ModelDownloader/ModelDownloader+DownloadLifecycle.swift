@@ -22,11 +22,12 @@ extension ModelDownloader {
         }
     }
 
+    var hasStagedAllArtifacts: Bool {
+        completedTaskIDs.count == artifactsByTaskID.count
+    }
+
     func finalizeInstallIfAllArtifactsAreStaged() {
-        guard let completedDownload = activeDownload,
-              completedTaskIDs.count == artifactsByTaskID.count else {
-            return
-        }
+        guard let completedDownload = activeDownload, hasStagedAllArtifacts else { return }
 
         let appSupportRootURL = modelLocator.appSupportRootURL
         let modelURL = modelURL
