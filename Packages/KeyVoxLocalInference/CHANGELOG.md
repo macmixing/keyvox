@@ -15,7 +15,7 @@ Faster CPU rewrites on iPhone and iPad with unchanged output.
 - Rebuilt the iPhone and iPad binary in `llama.xcframework` from the llama.cpp `b9093` release source with new CPU kernels for quantized weights and prompt reading.
 - Added `ggml_backend_cpu_set_exact_small_batches` to that binary. It is off by default. While on, batches of up to 31 tokens score exactly as the same tokens decoded one at a time.
 - Added `Artifacts/build-llama-ios.sh` and `Artifacts/llama-patches`, which rebuild the binary from the pinned source commit.
-- Added rounding tests that compare the engine's matrix products with the released iPhone binary, and `Artifacts/check-llama-ios-rounding.sh` to run them on a Mac.
+- Added rounding tests that compare the engine's matrix products with the released iPhone binary and small batches with single tokens, and `Artifacts/check-llama-ios-rounding.sh` to run them on a Mac.
 
 ### Notes
 
