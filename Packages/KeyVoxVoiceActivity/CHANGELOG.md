@@ -6,7 +6,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.2.3] - 2026-12-24
+## [1.2.2] - 2026-12-24
 
 The Apple speech runtime now goes quiet when it is not in use.
 
@@ -18,7 +18,7 @@ The Apple speech runtime now goes quiet when it is not in use.
 
 ### Notes
 
-- `1.2.3` is a patch-level runtime update and does not change the public `KeyVoxVoiceActivity` API. Transcripts and speech probabilities are unchanged.
+- `1.2.2` is a patch-level runtime update and does not change the public `KeyVoxVoiceActivity` API. Transcripts and speech probabilities are unchanged.
 
 ---
 
