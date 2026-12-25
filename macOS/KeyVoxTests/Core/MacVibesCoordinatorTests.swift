@@ -94,7 +94,7 @@ final class MacVibesCoordinatorTests: XCTestCase {
         let coordinator = makeCoordinator(defaults: defaults) { released.fulfill() }
 
         coordinator.prewarmForUpcomingDictationIfNeeded()
-        coordinator.endDictation(releasesModel: true)
+        coordinator.endDictation()
 
         await fulfillment(of: [released])
     }
@@ -110,13 +110,13 @@ final class MacVibesCoordinatorTests: XCTestCase {
         }
 
         coordinator.prewarmForUpcomingDictationIfNeeded()
-        coordinator.endDictation(releasesModel: true)
+        coordinator.endDictation()
         coordinator.prewarmForUpcomingDictationIfNeeded()
         await Task { @MainActor in }.value
         _ = await coordinator.processOutputText("hello")
         XCTAssertEqual(releaseCount, 0)
 
-        coordinator.endDictation(releasesModel: true)
+        coordinator.endDictation()
         await fulfillment(of: [released])
         XCTAssertEqual(releaseCount, 1)
     }
@@ -131,7 +131,7 @@ final class MacVibesCoordinatorTests: XCTestCase {
         }
         transformer.duringTransform = {
             coordinator.prewarmForUpcomingDictationIfNeeded()
-            coordinator.endDictation(releasesModel: true)
+            coordinator.endDictation()
             await coordinator.releasePrewarmSession(reason: "test")
             XCTAssertEqual(releaseCount, 0)
         }
@@ -149,7 +149,9 @@ final class MacVibesCoordinatorTests: XCTestCase {
         let coordinator = makeCoordinator(defaults: defaults) { releaseCount += 1 }
 
         coordinator.prewarmForUpcomingDictationIfNeeded()
-        coordinator.endDictation(releasesModel: false)
+        coordinator.handDictationModelToFormatting()
+        coordinator.endDictation()
+        await Task { @MainActor in }.value
         _ = await coordinator.transform("hello", style: .casual)
         XCTAssertEqual(releaseCount, 0)
 

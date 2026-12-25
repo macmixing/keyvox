@@ -49,12 +49,17 @@ final class MacVibesCoordinator {
         prewarm(style: selectedVibe)
     }
 
-    func endDictation(releasesModel: Bool) {
+    func endDictation() {
+        guard isDictationActive else { return }
         isDictationActive = false
-        guard releasesModel else { return }
         Task {
             await releasePrewarmSession(reason: "mac-dictation-end")
         }
+    }
+
+    /// Ends the dictation with the model still loaded for the formatting change, which releases it.
+    func handDictationModelToFormatting() {
+        isDictationActive = false
     }
 
     func prewarm(style: StyleRewriteStyle) {

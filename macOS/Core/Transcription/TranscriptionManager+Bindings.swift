@@ -51,10 +51,7 @@ extension TranscriptionManager {
             .dropFirst()
             .filter { $0 == .idle }
             .sink { [weak self] _ in
-                guard let self else { return }
-                self.vibesCoordinator.endDictation(
-                    releasesModel: self.activeStopRequestPurpose != .formattingShortcutCancellation
-                )
+                self?.vibesCoordinator.endDictation()
             }
             .store(in: &cancellables)
 

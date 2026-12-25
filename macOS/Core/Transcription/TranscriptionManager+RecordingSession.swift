@@ -47,9 +47,9 @@ extension TranscriptionManager {
             self.isLocked = false
             self.stopRequestedAt = nil
             self.activeStopRequestID = nil
-            // The purpose outlives the state change so the loaded Vibes model is kept for the formatting change.
-            self.state = .idle
             self.activeStopRequestPurpose = nil
+            self.vibesCoordinator.handDictationModelToFormatting()
+            self.state = .idle
             self.updateOverlayHandsFreeVisualState()
             completion()
         }
