@@ -152,44 +152,33 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
         }
 
         let prefillStart = Date()
-        var currentPosition = try decodePrefill(tokens: promptTokens, context: loaded.context)
-        let prefillDuration = Date().timeIntervalSince(prefillStart)
-
-        let sampler = llama_sampler_init_greedy()
-        defer {
-            if let sampler {
-                llama_sampler_free(sampler)
-            }
-        }
-
-        guard let sampler else {
-            throw LocalLanguageModelError.contextCreateFailed
-        }
-
+        var prefillDuration: TimeInterval = 0
+        var decodeStart = prefillStart
         var generatedText = ""
         var outputTokenCount = 0
-        let decodeStart = Date()
 
         if loaded.supportsDrafting, let sourceText = request.userPrompt {
             let reply = try draftedReply(
+                promptTokens: promptTokens,
                 sourceText: sourceText,
                 maximumTokenCount: max(request.maximumTokenCount, 1),
-                startingAt: currentPosition,
-                sampler: sampler,
                 loadedModel: loaded,
                 cancellation: cancellation
             )
             generatedText = reply.map { tokenText($0, vocab: loaded.vocab) }.joined()
             outputTokenCount = reply.count
         } else {
+            // unchanged token-by-token path
+            var currentPosition = try decodePrefill(tokens: promptTokens, context: loaded.context)
+            prefillDuration = Date().timeIntervalSince(prefillStart)
+            let sampler = llama_sampler_init_greedy()
+            defer { if let sampler { llama_sampler_free(sampler) } }
+            guard let sampler else { throw LocalLanguageModelError.contextCreateFailed }
+            decodeStart = Date()
             for _ in 0..<max(request.maximumTokenCount, 1) {
                 try cancellation.checkCancellation()
-
                 let token = llama_sampler_sample(sampler, loaded.context, -1)
-                if llama_vocab_is_eog(loaded.vocab, token) {
-                    break
-                }
-
+                if llama_vocab_is_eog(loaded.vocab, token) { break }
                 llama_sampler_accept(sampler, token)
                 generatedText += tokenText(token, vocab: loaded.vocab)
                 outputTokenCount += 1
