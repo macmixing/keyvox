@@ -8,18 +8,19 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.0.6] - 2026-12-25
 
-Faster CPU rewrites with unchanged iPhone and iPad output.
+Faster CPU rewrites on iPhone and iPad with unchanged output.
 
 ### Includes
 
-- Rebuilt the iPhone, iPad, and Apple silicon Mac binaries in `llama.xcframework` from the llama.cpp `b9093` release source with new CPU kernels for quantized weights and prompt reading.
-- Added `Artifacts/build-llama-arm64.sh` and `Artifacts/llama-patches`, which rebuild those binaries from the pinned source commit.
-- Added rounding tests that compare the engine's matrix products with the released iPhone binary.
+- Rebuilt the iPhone and iPad binary in `llama.xcframework` from the llama.cpp `b9093` release source with new CPU kernels for quantized weights and prompt reading.
+- Added `ggml_backend_cpu_set_exact_small_batches` to that binary. It is off by default. While on, batches of up to 31 tokens score exactly as the same tokens decoded one at a time.
+- Added `Artifacts/build-llama-ios.sh` and `Artifacts/llama-patches`, which rebuild the binary from the pinned source commit.
+- Added rounding tests that compare the engine's matrix products with the released iPhone binary, and `Artifacts/check-llama-ios-rounding.sh` to run them on a Mac.
 
 ### Notes
 
-- iPhone and iPad output is unchanged. Apple silicon Mac rewrites that run on the CPU now follow it.
-- The simulator and Intel binaries, the Swift API, the public headers, and the Metal backend are unchanged.
+- The iPhone and iPad binary is smaller, because private symbol names moved to its dSYM.
+- The simulator and Mac binaries, the Swift API, the public headers, and the Metal backend are unchanged.
 - `1.0.6` bumps the tracked local inference package version for the rebuilt runtime.
 
 ---
