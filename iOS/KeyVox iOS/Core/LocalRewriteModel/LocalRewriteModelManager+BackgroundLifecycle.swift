@@ -97,7 +97,8 @@ extension LocalRewriteModelManager {
         guard appIsActive,
               !isFinalizationInFlight,
               let job = backgroundDownloadCoordinator.loadJob(),
-              job.isReadyForFinalization else {
+              job.isReadyForFinalization,
+              job.finalizationState != .failed else {
             return
         }
 

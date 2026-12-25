@@ -106,7 +106,8 @@ extension ModelManager {
               !isFinalizationInFlight,
               let backgroundDownloadCoordinator,
               let job = persistedBackgroundDownloadJob(),
-              job.isReadyForFinalization else {
+              job.isReadyForFinalization,
+              job.finalizationState != .failed else {
             return
         }
 

@@ -220,7 +220,9 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
     }
 
     private func synchronizedJob(for modelID: DictationModelID) -> ModelBackgroundDownloadJob {
-        if let existingJob = loadJob(), existingJob.modelID == modelID {
+        // A failed install has already taken its files out of staging, so only a new download can replace them.
+        if let existingJob = loadJob(), existingJob.modelID == modelID,
+           !(existingJob.isReadyForFinalization && existingJob.finalizationState == .failed) {
             return existingJob
         }
 

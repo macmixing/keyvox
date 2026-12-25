@@ -100,6 +100,29 @@ struct ModelBackgroundDownloadCoordinatorTests {
         #expect(harness.store.load()?.downloadProgressFraction == 0)
     }
 
+    @Test(arguments: [true, false])
+    func retryKeepsAFailedDownloadAndReplacesAFailedInstall(installFailed: Bool) async throws {
+        URLProtocol.registerClass(BlockingDownloadURLProtocol.self)
+        defer { URLProtocol.unregisterClass(BlockingDownloadURLProtocol.self) }
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        var failedJob = ModelBackgroundDownloadJob(modelID: .whisperBase, finalizationState: .failed)
+        for artifact in DictationModelCatalog.descriptor(for: failedJob.modelID).artifacts {
+            failedJob.setArtifactState(
+                .init(phase: installFailed ? .downloaded : .failed),
+                for: artifact.relativePath
+            )
+        }
+        try harness.store.save(failedJob)
+        await harness.coordinator.handleAppDidBecomeActive()
+        try harness.store.save(failedJob)
+
+        let retriedJob = try await harness.coordinator.startOrResumeJob(for: failedJob.modelID)
+
+        #expect((retriedJob.id == failedJob.id) != installFailed)
+        #expect(retriedJob.hasActiveDownload)
+    }
+
     @Test func cancelJobCancelsEveryArtifactTaskInDictationNamespace() async throws {
         URLProtocol.registerClass(BlockingDownloadURLProtocol.self)
         defer { URLProtocol.unregisterClass(BlockingDownloadURLProtocol.self) }
