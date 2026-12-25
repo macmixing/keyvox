@@ -34,6 +34,13 @@ struct ListPatternMarkerParser {
         return try! NSRegularExpression(pattern: pattern)
     }()
 
+    /// Longest text, whitespace and hyphens aside, still checked as one spelled-out number. A match
+    /// has to equal the spelling of an `Int`, and the system's spelling rules never use more than 539
+    /// UTF-16 units for one in any locale, even with every accent stored as its own unit.
+    static let maximumSpelledIntegerLength = 640
+
+    private static let hyphen = unichar(UInt8(ascii: "-"))
+
     private static let formattersLock = NSLock()
     private static var formatters: [String: NumberFormatter] = [:]
     private static let maximumLocalizedNumberCacheEntries = 4_096
@@ -301,6 +308,22 @@ struct ListPatternMarkerParser {
         return removingLocalizedCompoundContinuations(from: deduped, in: nsText, languageCode: languageCode)
     }
 
+    /// Whether the text in `range` is short enough to be a spelled-out integer. Leaves out at least
+    /// the characters `normalizedSpokenToken` ignores, so spacing never counts against the limit.
+    static func canSpellInteger(in range: NSRange, of nsText: NSString) -> Bool {
+        guard range.length > maximumSpelledIntegerLength else { return true }
+
+        var length = 0
+        for index in range.location..<(range.location + range.length) {
+            let unit = nsText.character(at: index)
+            if unit == hyphen { continue }
+            if let scalar = Unicode.Scalar(unit), CharacterSet.whitespacesAndNewlines.contains(scalar) { continue }
+            length += 1
+            if length > maximumSpelledIntegerLength { return false }
+        }
+        return true
+    }
+
     private static func normalizedSpokenToken(_ token: String) -> String {
         token
             .lowercased()
@@ -329,7 +352,16 @@ struct ListPatternMarkerParser {
         // Handle attached compact-domain cases like "threekeyvox.app":
         // recover a valid marker prefix and leave the domain token as content.
         let tokenNSString = token as NSString
-        let trailingText = nsText.substring(from: tokenRange.location + tokenRange.length)
+        let trailingText = unbrokenText(from: tokenRange.location + tokenRange.length, in: nsText)
+
+        // Every suffix ends with the token's last character, so when that one cannot lead
+        // into a domain, no split can.
+        guard !trailingText.isEmpty,
+              WebsiteNormalizer.hasLeadingCompactDomainToken(
+                in: tokenNSString.substring(from: tokenNSString.length - 1) + trailingText
+              ) else {
+            return nil
+        }
 
         for splitOffset in stride(from: tokenNSString.length - 1, through: 1, by: -1) {
             let prefix = tokenNSString.substring(to: splitOffset)
@@ -352,6 +384,14 @@ struct ListPatternMarkerParser {
         }
 
         return nil
+    }
+
+    /// The text from `index` up to the next whitespace, which is as far as a domain can reach.
+    private func unbrokenText(from index: Int, in nsText: NSString) -> String {
+        let remaining = NSRange(location: index, length: nsText.length - index)
+        let whitespace = nsText.rangeOfCharacter(from: .whitespacesAndNewlines, options: [], range: remaining)
+        let end = whitespace.location == NSNotFound ? nsText.length : whitespace.location
+        return nsText.substring(with: NSRange(location: index, length: end - index))
     }
 
     private func removingLocalizedCompoundContinuations(
@@ -387,9 +427,13 @@ struct ListPatternMarkerParser {
 
         for startIndex in stride(from: markers.count - 2, through: 0, by: -1) {
             let startMarker = markers[startIndex]
-            let span = nsText.substring(
-                with: NSRange(location: startMarker.markerTokenStart, length: spanEnd - startMarker.markerTokenStart)
+            let spanRange = NSRange(
+                location: startMarker.markerTokenStart,
+                length: spanEnd - startMarker.markerTokenStart
             )
+            // Earlier start markers only make the span longer.
+            guard Self.canSpellInteger(in: spanRange, of: nsText) else { return nil }
+            let span = nsText.substring(with: spanRange)
             let markerValueSum = markers[startIndex...].reduce(0) { $0 + $1.number }
             if Self.matchesLocalizedIntegerValue(span, value: markerValueSum, languageCode: languageCode) {
                 return startIndex..<markers.count
