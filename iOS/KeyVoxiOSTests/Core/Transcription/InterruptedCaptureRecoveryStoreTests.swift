@@ -99,6 +99,22 @@ struct InterruptedCaptureRecoveryStoreTests {
         #expect(files.store.load() == nil)
     }
 
+    @Test func anotherRecordingsAudioIsNeverUsed() throws {
+        let files = try RecoveryFiles()
+        defer { files.cleanup() }
+        let saved = makePayload([0.1, 0.2])
+        try files.store.save(saved)
+        let ownAudio = try files.audioFileURL()
+
+        try FileManager.default.moveItem(
+            at: ownAudio,
+            to: files.audioDirectoryURL.appendingPathComponent("\(UUID().uuidString).\(ownAudio.pathExtension)")
+        )
+
+        #expect(files.store.recovery() == nil)
+        #expect(files.store.load() == nil)
+    }
+
     @Test func corruptRecordIsNotARecoveryAndCanBeReplaced() throws {
         let files = try RecoveryFiles()
         defer { files.cleanup() }
@@ -144,6 +160,19 @@ struct InterruptedCaptureRecoveryStoreTests {
         #expect(try files.audioFileNames().count == 1)
     }
 
+    @Test func failedClearKeepsTheRecovery() throws {
+        let files = try RecoveryFiles()
+        defer { files.cleanup() }
+        let saved = makePayload([0.1, 0.2])
+        try files.store.save(saved)
+
+        try files.withReadOnly(files.rootURL) {
+            #expect(throws: (any Error).self) { try files.store.clear() }
+        }
+
+        #expect(files.store.load() == saved)
+    }
+
     @Test func mismatchedPayloadDoesNotReplaceTheOldRecovery() throws {
         let files = try RecoveryFiles()
         defer { files.cleanup() }
@@ -186,6 +215,48 @@ struct InterruptedCaptureRecoveryStoreTests {
         }
 
         #expect(files.store.load() == saved)
+    }
+
+    @Test func unreadableAudioIsKeptUntilItCanBeRead() throws {
+        let files = try RecoveryFiles()
+        defer { files.cleanup() }
+        let saved = makePayload([0.1, 0.2])
+        try files.store.save(saved)
+
+        try files.withPermissions(0o000, at: try files.audioFileURL()) {
+            #expect(files.store.load() == nil)
+            files.store.removeLeftoverAudio()
+        }
+
+        #expect(files.store.load() == saved)
+    }
+
+    @Test func unreachableFolderKeepsItsRecovery() throws {
+        let files = try RecoveryFiles()
+        defer { files.cleanup() }
+        let saved = makePayload([0.1, 0.2])
+        try files.store.save(saved)
+
+        try files.withPermissions(0o000, at: files.rootURL) {
+            #expect(files.store.recovery() == nil)
+            files.store.removeLeftoverAudio()
+        }
+
+        #expect(files.store.load() == saved)
+    }
+
+    /// The state left by a save stopped before its record, and by an earlier version saving over a current recovery.
+    @Test func legacyFileWinsOverAudioItDoesNotName() throws {
+        let files = try RecoveryFiles()
+        defer { files.cleanup() }
+        try files.store.save(makePayload(Array(repeating: 0.9, count: LegacyFixture.audioFrames.count)))
+        try LegacyFixture.data.write(to: files.recordURL, options: .atomic)
+
+        #expect(files.store.recovery() == LegacyFixture.recovery)
+        files.store.removeLeftoverAudio()
+
+        #expect(files.store.load()?.audioFrames == LegacyFixture.audioFrames)
+        #expect(try files.audioFileNames().count == 1)
     }
 
     @Test func legacyFileIsRecoveredAndStoredInTheCurrentFormat() throws {
