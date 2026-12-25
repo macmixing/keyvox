@@ -1012,6 +1012,7 @@ KeyVox/
   - Orchestrates menu fallback execution and verification decisions.
   - Coordinates AX snapshot verification, undo-state fallback checks, and live AX session verification.
   - Remembers the focused element and processes whose wait for late text elements found none, so repeated pastes there search once without waiting.
+  - Makes up for a skipped wait after a paste that nothing else confirmed, before it counts as unverified.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackCoordinator.swift`
   - Coordinates menu-fallback decision flow from `PasteService` and computes fallback result flags.
   - Owns first-success warmup suppression bookkeeping and menu fallback transport normalization.

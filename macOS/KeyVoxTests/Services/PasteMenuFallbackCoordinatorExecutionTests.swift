@@ -481,6 +481,54 @@ final class PasteMenuFallbackCoordinatorExecutionTests: XCTestCase {
         )
     }
 
+    func testUnconfirmedPasteIsVerifiedInTextElementsThatAppearAfterASkippedWait() {
+        for attempt in [PasteMenuFallbackAttemptResult.actionSucceeded, .actionErrored] {
+            for outcome in [PasteMenuFallbackVerificationOutcome.expectedPayloadObserved, .none] {
+                let executor = MockPasteMenuFallbackExecutor()
+                executor.pasteResult = attempt
+                executor.contextAfterSkippedWait = sampleVerificationContext()
+                executor.verifyInsertionOutcomeResult = outcome
+
+                let result = pasteWithoutTrust(using: executor)
+
+                XCTAssertEqual(result.didMenuFallbackInsert, outcome.didObserveInsertion)
+                XCTAssertEqual(result.completionEvidence, outcome.completionEvidence)
+                XCTAssertEqual(executor.contextAfterSkippedWaitCalls, 1)
+            }
+        }
+    }
+
+    func testSkippedWaitIsNotMadeUpForWhenThePasteIsAlreadyDecided() {
+        let unavailable = MockPasteMenuFallbackExecutor()
+        let compared = MockPasteMenuFallbackExecutor()
+        compared.pasteResult = .actionSucceeded
+        compared.verificationContext = sampleVerificationContext()
+        let confirmed = MockPasteMenuFallbackExecutor()
+        confirmed.pasteResult = .actionSucceeded
+        confirmed.verifyInsertionWithoutAXResult = true
+
+        for executor in [unavailable, compared, confirmed] {
+            executor.contextAfterSkippedWait = sampleVerificationContext()
+            _ = pasteWithoutTrust(using: executor)
+            XCTAssertEqual(executor.contextAfterSkippedWaitCalls, 0)
+        }
+    }
+
+    private func pasteWithoutTrust(
+        using executor: MockPasteMenuFallbackExecutor
+    ) -> PasteMenuFallbackExecutionResult {
+        PasteMenuFallbackCoordinator().executeMenuFallback(
+            insertionText: "hello",
+            didAccessibilityInsertText: false,
+            targetAppIdentity: identity("com.example.app", 1),
+            menuFallbackExecutor: executor,
+            shouldTrustMenuSuccessWithoutAXVerification: { false },
+            setClipboardStringOnMainThread: { _ in },
+            executeLeadingSpacePasteOnMainThread: { _ in true },
+            typeTrailingSpacesOnMainThread: { _ in true }
+        )
+    }
+
     private func assertAttempt(
         _ actual: PasteMenuFallbackAttemptResult?,
         equals expected: PasteMenuFallbackAttemptResult
@@ -504,6 +552,7 @@ private final class MockPasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
     var verifyInsertionOutcomeResult: PasteMenuFallbackVerificationOutcome?
     var verifyInsertionWithoutAXResult = false
     var verifyLiveResult = false
+    var contextAfterSkippedWait: PasteMenuFallbackVerificationContext?
     var liveSessions: [PasteAXLiveSessioning] = []
     var liveVerificationProcessIDs: [pid_t] = []
     var onPaste: (() -> Void)?
@@ -514,6 +563,7 @@ private final class MockPasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
     private(set) var verifyInsertionCalls = 0
     private(set) var verifyInsertionWithoutAXCalls = 0
     private(set) var verifyLiveSessionCalls = 0
+    private(set) var contextAfterSkippedWaitCalls = 0
 
     func pasteViaMenuBarOnMainThread() -> PasteMenuFallbackAttemptResult {
         pasteViaMenuBarCalls += 1
@@ -548,6 +598,11 @@ private final class MockPasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
             return verifyInsertionOutcomeResult
         }
         return verifyInsertionResult ? .structuralInsertionObserved : .none
+    }
+
+    func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext? {
+        contextAfterSkippedWaitCalls += 1
+        return contextAfterSkippedWait
     }
 
     func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState? {

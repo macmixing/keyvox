@@ -10,6 +10,7 @@ protocol PasteMenuFallbackExecuting {
         using context: PasteMenuFallbackVerificationContext?,
         expectedText: String
     ) -> PasteMenuFallbackVerificationOutcome
+    func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext?
     func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState?
     func verifyInsertionWithoutAXContextOnMainThread(
         initialUndoState: PasteMenuFallbackUndoState?
@@ -27,6 +28,8 @@ protocol PasteMenuFallbackExecuting {
 }
 
 extension PasteMenuFallbackExecuting {
+    func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext? { nil }
+
     func hasLiveValueChangeSignal(_ sessions: [PasteAXLiveSessioning]) -> Bool {
         sessions.contains(where: { $0.hasSignal() })
     }
@@ -45,6 +48,7 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
     private let verificationTimeout: TimeInterval
     private let verificationPollInterval: TimeInterval
     private var fruitlessWait: FruitlessWait?
+    private var didSkipWait = false
 
     init(
         axInspector: PasteAXInspecting,
@@ -85,25 +89,13 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
     func captureVerificationContext() -> PasteMenuFallbackVerificationContext? {
         guard let frontApp = NSWorkspace.shared.frontmostApplication else { return nil }
 
-        var snapshots: [PasteMenuFallbackVerificationSnapshot] = []
-        var seen = Set<UInt>()
-
-        let focusedElement = axInspector.focusedUIElement()
-        if let focused = focusedElement {
-            let focusedSnapshot = snapshot(for: focused)
-            let key = elementHash(focused)
-            if !seen.contains(key),
-               focusedSnapshot.hasVerificationSignal {
-                seen.insert(key)
-                snapshots.append(focusedSnapshot)
-            }
-        }
-
         let previousFruitlessWait = fruitlessWait
         fruitlessWait = nil
+        didSkipWait = false
 
-        if !snapshots.isEmpty {
-            return PasteMenuFallbackVerificationContext(snapshots: snapshots)
+        let focusedElement = axInspector.focusedUIElement()
+        if let focusedContext = focusedElement.flatMap(focusedVerificationContext) {
+            return focusedContext
         }
 
         let processIDs = verificationProcessIDs(for: frontApp)
@@ -111,34 +103,32 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         let currentWait = focusedElement.map {
             FruitlessWait(focusedElement: $0, processIDs: processIDs)
         }
-        let canSkipWait = currentWait != nil && currentWait == previousFruitlessWait
-        let findCandidates = canSkipWait
-            ? axInspector.availableCandidateVerificationElements
-            : axInspector.candidateVerificationElements
-        var foundCandidates = false
-
-        for processID in processIDs {
-            let discovered = findCandidates(processID, 14, 8_000, 16)
-            foundCandidates = foundCandidates || !discovered.isEmpty
-
-            for element in discovered {
-                let candidateSnapshot = snapshot(for: element)
-                guard candidateSnapshot.hasVerificationSignal else { continue }
-                let key = elementHash(element)
-                if seen.contains(key) { continue }
-                seen.insert(key)
-                snapshots.append(candidateSnapshot)
-            }
-
-            if !snapshots.isEmpty {
-                return PasteMenuFallbackVerificationContext(snapshots: snapshots)
-            }
-        }
-
-        if !foundCandidates {
+        didSkipWait = currentWait != nil && currentWait == previousFruitlessWait
+        let search = searchCandidates(
+            in: processIDs,
+            using: didSkipWait
+                ? axInspector.availableCandidateVerificationElements
+                : axInspector.candidateVerificationElements
+        )
+        if !search.foundCandidates {
             fruitlessWait = currentWait
         }
-        return nil
+        return search.context
+    }
+
+    /// Makes up for a wait that `captureVerificationContext` skipped. Text elements that appear
+    /// now did not exist before the paste, so only what they hold by then can confirm it.
+    func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext? {
+        guard didSkipWait, let frontApp = NSWorkspace.shared.frontmostApplication else { return nil }
+        didSkipWait = false
+
+        if let focusedContext = axInspector.focusedUIElement().flatMap(focusedVerificationContext) {
+            return focusedContext
+        }
+        return searchCandidates(
+            in: verificationProcessIDs(for: frontApp),
+            using: axInspector.candidateVerificationElements
+        ).context
     }
 
     func verifyInsertion(using context: PasteMenuFallbackVerificationContext?) -> Bool {
@@ -348,6 +338,41 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         }
 
         return false
+    }
+
+    private func focusedVerificationContext(
+        _ focusedElement: AXUIElement
+    ) -> PasteMenuFallbackVerificationContext? {
+        let focusedSnapshot = snapshot(for: focusedElement)
+        guard focusedSnapshot.hasVerificationSignal else { return nil }
+        return PasteMenuFallbackVerificationContext(snapshots: [focusedSnapshot])
+    }
+
+    private func searchCandidates(
+        in processIDs: [pid_t],
+        using findCandidates: (pid_t, Int, Int, Int) -> [AXUIElement]
+    ) -> (context: PasteMenuFallbackVerificationContext?, foundCandidates: Bool) {
+        var foundCandidates = false
+
+        for processID in processIDs {
+            let discovered = findCandidates(processID, 14, 8_000, 16)
+            foundCandidates = foundCandidates || !discovered.isEmpty
+
+            var snapshots: [PasteMenuFallbackVerificationSnapshot] = []
+            var seen = Set<UInt>()
+            for element in discovered {
+                let candidateSnapshot = snapshot(for: element)
+                guard candidateSnapshot.hasVerificationSignal,
+                      seen.insert(elementHash(element)).inserted else { continue }
+                snapshots.append(candidateSnapshot)
+            }
+
+            if !snapshots.isEmpty {
+                return (PasteMenuFallbackVerificationContext(snapshots: snapshots), true)
+            }
+        }
+
+        return (nil, foundCandidates)
     }
 
     private func snapshot(for element: AXUIElement) -> PasteMenuFallbackVerificationSnapshot {

@@ -187,6 +187,17 @@ final class PasteMenuFallbackCoordinator {
                 }
             }
 
+            if verificationContext == nil,
+               menuAttemptResult != .unavailable,
+               !trustWithoutAXVerification,
+               !verificationOutcome.didObserveInsertion,
+               let lateContext = menuFallbackExecutor.captureVerificationContextAfterSkippedWait() {
+                verificationOutcome = menuFallbackExecutor.verifyInsertionOutcome(
+                    using: lateContext,
+                    expectedText: textForMenuPaste
+                )
+            }
+
             let didObservePostMenuLiveValueChange = usedMenuBarAttempt
                 && menuFallbackExecutor.hasLiveValueChangeSignal(liveValueChangeSessions)
 

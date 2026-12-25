@@ -249,6 +249,40 @@ final class PasteMenuFallbackExecutorTests: XCTestCase {
         XCTAssertTrue(inspector.availableCandidateProcessIDs.isEmpty)
     }
 
+    func testSkippedWaitIsMadeUpForOnceAfterThePaste() {
+        let inspector = MockPasteAXInspector()
+        let lateElement = makeRetainedElement()
+        inspector.focusedElement = makeRetainedElement()
+        let executor = makeExecutor(inspector: inspector)
+
+        XCTAssertNil(executor.captureVerificationContext())
+        XCTAssertNil(executor.captureVerificationContextAfterSkippedWait())
+        XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 1)
+
+        XCTAssertNil(executor.captureVerificationContext())
+        inspector.candidateElements = [lateElement]
+        inspector.setOptionalRanges([nil, CFRange(location: 7, length: 0)])
+        let context = executor.captureVerificationContextAfterSkippedWait()
+
+        XCTAssertTrue(context?.snapshots.first?.element === lateElement)
+        XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 2)
+        XCTAssertNil(executor.captureVerificationContextAfterSkippedWait())
+        XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 2)
+    }
+
+    func testFocusThatExposesTextAfterASkippedWaitIsUsedWithoutAnotherSearch() {
+        let inspector = MockPasteAXInspector()
+        inspector.focusedElement = makeRetainedElement()
+        let executor = makeExecutor(inspector: inspector)
+        XCTAssertNil(executor.captureVerificationContext())
+        XCTAssertNil(executor.captureVerificationContext())
+
+        inspector.setOptionalRanges([CFRange(location: 3, length: 0)])
+
+        XCTAssertNotNil(executor.captureVerificationContextAfterSkippedWait())
+        XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 1)
+    }
+
     private func makeRetainedElement() -> AXUIElement {
         AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
     }
