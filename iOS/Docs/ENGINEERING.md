@@ -1848,6 +1848,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - generation requests can use either a raw prompt or a system/user chat prompt.
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
+- on Apple silicon Macs with every layer on the GPU, `DraftedReplyWriter` guesses upcoming tokens from the user prompt and checks several in one pass. Close choices are made again after rebuilding the reply's memory token by token, so the text matches token-by-token decoding. Every other path decodes one token at a time.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
 

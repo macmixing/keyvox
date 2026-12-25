@@ -174,6 +174,7 @@ For the full file-level map, see [`CODEMAP.md`](CODEMAP.md).
   - macOS Sequoia (15)+: automatic mode may report Metal/GPU backend when available, with CPU fallback on load/context failure
   - macOS Ventura/Sonoma (13.5-14.x): automatic mode resolves to CPU-only because platform GPU support is disabled before device enumeration
   - non-macOS platforms: CPU-only
+- With every layer on an Apple silicon GPU, `KeyVoxLocalInference` drafts rewrites from the dictated text and checks several tokens per pass; `DraftedReplyWriter` owns the loop and the rule that keeps the text the same as token-by-token decoding. The CPU path and Intel Macs decode one token at a time.
 
 ## Mac Runtime Flags
 

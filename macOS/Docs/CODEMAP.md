@@ -238,11 +238,13 @@ KeyVox/
 │   ├── KeyVoxParakeet/
 │   ├── KeyVoxLocalInference/
 │   │   └── Sources/KeyVoxLocalInference/
+│   │       ├── DraftedReplyWriter.swift
 │   │       ├── LocalLanguageModel.swift
 │   │       ├── LocalLanguageModelGPUOffloadMode+Logging.swift
 │   │       ├── ProcessInfo+XCTest.swift
 │   │       ├── LlamaLocalLanguageModel*.swift
 │   │       ├── LlamaLoadedModel.swift
+│   │       ├── SourceTextDraft.swift
 │   │       └── LocalInferenceCancellationToken.swift
 │   ├── KeyVoxStyleRewrite/
 │   │   └── Sources/KeyVoxStyleRewrite/
