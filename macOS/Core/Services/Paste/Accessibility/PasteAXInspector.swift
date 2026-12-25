@@ -673,32 +673,13 @@ final class PasteAXInspector: PasteAXInspecting {
             roots.append(contentsOf: windows)
         }
 
-        var queue: [(element: AXUIElement, depth: Int)] = roots.map { ($0, 0) }
-        var visited = Set<UInt>()
-        var scanned = 0
         var out: [AXUIElement] = []
-
-        while !queue.isEmpty && scanned < maxNodes && out.count < maxCandidates {
-            let item = queue.removeFirst()
-            let element = item.element
-            let depth = item.depth
-
-            let key = elementHash(element)
-            if visited.contains(key) { continue }
-            visited.insert(key)
-            scanned += 1
-
+        PasteAXTreeWalk(maxDepth: maxDepth, maxNodes: maxNodes).visit(from: roots, children: children(of:)) { element in
             if isVerifiableTextTarget(element) {
                 out.append(element)
-                if out.count >= maxCandidates { break }
             }
-
-            guard depth < maxDepth else { continue }
-            for child in children(of: element) {
-                queue.append((child, depth + 1))
-            }
+            return out.count >= maxCandidates ? .stop : .descend
         }
-
         return out
     }
 
@@ -779,9 +760,5 @@ final class PasteAXInspector: PasteAXInspecting {
             return nil
         }
         return settable.boolValue
-    }
-
-    private func elementHash(_ element: AXUIElement) -> UInt {
-        return UInt(bitPattern: Unmanaged.passUnretained(element).toOpaque())
     }
 }
