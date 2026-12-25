@@ -512,7 +512,7 @@ KeyVox/
 - `Core/Vibes/MacLocalRewriteModelCatalog.swift`
   - Mac-local source of truth for the Vibes GGUF model descriptor, artifact metadata, install manifest filename, and LoRA adapter filenames.
 - `Core/Vibes/MacLocalRewriteModelManager.swift`
-  - Downloads, stages, validates, promotes, deletes, and publishes install state for the Mac Vibes AI model under Application Support.
+  - Checks free space, then downloads, stages, validates, promotes, deletes, and publishes install state for the Mac Vibes AI model under Application Support.
   - Resolves bundled LoRA adapters through `KeyVoxVibesAdapters` before falling back to installed adapter paths.
 - `Core/Vibes/MacLocalRewriteInferenceService.swift`
   - Caches the loaded local rewrite model per model URL and adapter URL.

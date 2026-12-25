@@ -18,6 +18,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
     let fileManager: FileManager
     let appSupportRootURL: URL
     let descriptor: MacLocalRewriteModelDescriptor
+    let freeSpaceProvider: ModelDownloader.FreeSpaceProvider
     let download: DownloadClosure
     var installTask: Task<Void, Never>?
     var onDidInvalidateInstalledModel: (() -> Void)?
@@ -28,12 +29,14 @@ final class MacLocalRewriteModelManager: ObservableObject {
         fileManager: FileManager = .default,
         appSupportRootURL: URL? = nil,
         descriptor: MacLocalRewriteModelDescriptor? = nil,
+        freeSpaceProvider: @escaping ModelDownloader.FreeSpaceProvider = ModelDownloader.defaultFreeSpaceProvider(at:),
         download: DownloadClosure? = nil,
         refreshOnInit: Bool = true
     ) {
         self.fileManager = fileManager
         self.appSupportRootURL = appSupportRootURL ?? Self.defaultAppSupportRootURL(fileManager: fileManager)
         self.descriptor = descriptor ?? MacLocalRewriteModelCatalog.descriptor
+        self.freeSpaceProvider = freeSpaceProvider
         self.download = download ?? Self.defaultDownload(from:progress:)
 
         if refreshOnInit {
@@ -113,6 +116,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
             resetDownloadProgressPublishing()
             setState(.downloading(progress: 0))
             try prepareCleanDirectory(stagingRootURL())
+            try ensureEnoughDiskSpace()
 
             let temporaryURL = try await download(descriptor.artifact.remoteURL) { [weak self] snapshot in
                 Task { @MainActor [weak self] in
@@ -160,6 +164,18 @@ final class MacLocalRewriteModelManager: ObservableObject {
         } catch {
             setFailure(Self.userFacingErrorMessage(for: error))
         }
+    }
+
+    private func ensureEnoughDiskSpace() throws {
+        let requiredBytes = descriptor.artifact.progressTotalBytes
+        guard let availableBytes = freeSpaceProvider(stagingRootURL()),
+              availableBytes < requiredBytes else {
+            return
+        }
+        throw MacLocalRewriteModelInstallError.insufficientDiskSpace(
+            requiredBytes: requiredBytes,
+            availableBytes: availableBytes
+        )
     }
 
     private func finalRootURL() -> URL {
@@ -365,10 +381,16 @@ private actor MacLocalRewriteModelDownloadTaskBox {
 }
 
 enum MacLocalRewriteModelInstallError: LocalizedError {
+    case insufficientDiskSpace(requiredBytes: Int64, availableBytes: Int64)
     case integrityCheckFailed
 
     var errorDescription: String? {
         switch self {
+        case let .insufficientDiskSpace(requiredBytes, availableBytes):
+            return ModelDownloader.insufficientDiskSpaceMessage(
+                requiredBytes: requiredBytes,
+                availableBytes: availableBytes
+            )
         case .integrityCheckFailed:
             return MacLocalRewriteModelManagerCopy.integrityCheckFailed
         }

@@ -74,6 +74,92 @@ final class MacLocalRewriteModelManagerTests: XCTestCase {
         XCTAssertNil(manager.installedModelURL())
     }
 
+    func testInsufficientDiskSpaceFailsWithoutDownloading() async throws {
+        let directory = makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let payload = Data("local model".utf8)
+        let descriptor = descriptor(expectedSHA256: sha256Hex(payload))
+        let requiredBytes = descriptor.artifact.progressTotalBytes
+        let download = downloadReturning(payload, in: directory)
+        let downloadStarted = expectation(description: "Download started")
+        downloadStarted.isInverted = true
+        let manager = MacLocalRewriteModelManager(
+            appSupportRootURL: directory,
+            descriptor: descriptor,
+            freeSpaceProvider: { _ in requiredBytes - 1 },
+            download: { url, progress in
+                downloadStarted.fulfill()
+                return try await download(url, progress)
+            }
+        )
+
+        manager.downloadModel()
+        let installTask = try XCTUnwrap(manager.installTask)
+        await installTask.value
+
+        await fulfillment(of: [downloadStarted], timeout: 0)
+        XCTAssertFalse(manager.isModelReady())
+        XCTAssertEqual(
+            manager.errorMessage,
+            ModelDownloader.insufficientDiskSpaceMessage(
+                requiredBytes: requiredBytes,
+                availableBytes: requiredBytes - 1
+            )
+        )
+    }
+
+    func testExactOrUnknownDiskSpaceDoesNotBlockDownload() async throws {
+        let payload = Data("local model".utf8)
+        let descriptor = descriptor(expectedSHA256: sha256Hex(payload))
+
+        for availableBytes in [descriptor.artifact.progressTotalBytes, nil] {
+            let directory = makeTemporaryDirectory()
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let manager = MacLocalRewriteModelManager(
+                appSupportRootURL: directory,
+                descriptor: descriptor,
+                freeSpaceProvider: { _ in availableBytes },
+                download: downloadReturning(payload, in: directory)
+            )
+
+            manager.downloadModel()
+            let installTask = try XCTUnwrap(manager.installTask)
+            await installTask.value
+
+            XCTAssertEqual(manager.installState, .ready)
+        }
+    }
+
+    func testDiskSpaceIsReadAfterPreviousStagedFilesAreRemoved() async throws {
+        let directory = makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let payload = Data("local model".utf8)
+        let descriptor = descriptor(expectedSHA256: sha256Hex(payload))
+        let requiredBytes = descriptor.artifact.progressTotalBytes
+        let stagedArtifactURL = directory
+            .appendingPathComponent("Models/rewrite/.staging/\(descriptor.id)", isDirectory: true)
+            .appendingPathComponent(descriptor.artifact.filename, isDirectory: false)
+        try FileManager.default.createDirectory(
+            at: stagedArtifactURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try payload.write(to: stagedArtifactURL)
+        let manager = MacLocalRewriteModelManager(
+            appSupportRootURL: directory,
+            descriptor: descriptor,
+            freeSpaceProvider: { _ in
+                FileManager.default.fileExists(atPath: stagedArtifactURL.path) ? 0 : requiredBytes
+            },
+            download: downloadReturning(payload, in: directory)
+        )
+
+        manager.downloadModel()
+        let installTask = try XCTUnwrap(manager.installTask)
+        await installTask.value
+
+        XCTAssertEqual(manager.installState, .ready)
+    }
+
     private func descriptor(expectedSHA256: String) -> MacLocalRewriteModelDescriptor {
         MacLocalRewriteModelDescriptor(
             id: "test-vibes-model",
