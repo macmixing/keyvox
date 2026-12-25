@@ -151,53 +151,67 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
             )
         }
 
-        let prefillStart = Date()
-        var currentPosition = try decodePrefill(tokens: promptTokens, context: loaded.context)
-        let prefillDuration = Date().timeIntervalSince(prefillStart)
-
-        let sampler = llama_sampler_init_greedy()
-        defer {
-            if let sampler {
-                llama_sampler_free(sampler)
-            }
-        }
-
-        guard let sampler else {
-            throw LocalLanguageModelError.contextCreateFailed
-        }
-
+        let generationStart = Date()
+        let prefillDuration: TimeInterval
         var generatedText = ""
         var outputTokenCount = 0
-        let decodeStart = Date()
 
-        if loaded.supportsDrafting, let sourceText = request.userPrompt {
-            let reply = try draftedReply(
+        if loaded.drafting == .longPasses, let sourceText = request.userPrompt {
+            let reply = try longDraftedReply(
+                promptTokens: promptTokens,
                 sourceText: sourceText,
                 maximumTokenCount: max(request.maximumTokenCount, 1),
-                startingAt: currentPosition,
-                sampler: sampler,
                 loadedModel: loaded,
                 cancellation: cancellation
             )
-            generatedText = reply.map { tokenText($0, vocab: loaded.vocab) }.joined()
-            outputTokenCount = reply.count
+            prefillDuration = reply.promptDuration
+            generatedText = reply.tokens.map { tokenText($0, vocab: loaded.vocab) }.joined()
+            outputTokenCount = reply.tokens.count
         } else {
-            for _ in 0..<max(request.maximumTokenCount, 1) {
-                try cancellation.checkCancellation()
+            var currentPosition = try decodePrefill(tokens: promptTokens, context: loaded.context)
+            prefillDuration = Date().timeIntervalSince(generationStart)
 
-                let token = llama_sampler_sample(sampler, loaded.context, -1)
-                if llama_vocab_is_eog(loaded.vocab, token) {
-                    break
+            guard let sampler = llama_sampler_init_greedy() else {
+                throw LocalLanguageModelError.contextCreateFailed
+            }
+            defer {
+                llama_sampler_free(sampler)
+            }
+
+            if loaded.drafting == .shortPasses, let sourceText = request.userPrompt {
+                let reply = try draftedReply(
+                    sourceText: sourceText,
+                    maximumTokenCount: max(request.maximumTokenCount, 1),
+                    startingAt: currentPosition,
+                    sampler: sampler,
+                    loadedModel: loaded,
+                    cancellation: cancellation
+                )
+                generatedText = reply.map { tokenText($0, vocab: loaded.vocab) }.joined()
+                outputTokenCount = reply.count
+            } else {
+                for _ in 0..<max(request.maximumTokenCount, 1) {
+                    try cancellation.checkCancellation()
+
+                    let token = llama_sampler_sample(sampler, loaded.context, -1)
+                    if llama_vocab_is_eog(loaded.vocab, token) {
+                        break
+                    }
+
+                    llama_sampler_accept(sampler, token)
+                    generatedText += tokenText(token, vocab: loaded.vocab)
+                    outputTokenCount += 1
+                    currentPosition = try decode(
+                        tokens: [token],
+                        startingAt: currentPosition,
+                        context: loaded.context,
+                        scoredTokenCount: 1
+                    )
                 }
-
-                llama_sampler_accept(sampler, token)
-                generatedText += tokenText(token, vocab: loaded.vocab)
-                outputTokenCount += 1
-                currentPosition = try decode(tokens: [token], startingAt: currentPosition, context: loaded.context, needsLogits: true)
             }
         }
 
-        let decodeDuration = Date().timeIntervalSince(decodeStart)
+        let decodeDuration = Date().timeIntervalSince(generationStart) - prefillDuration
         let totalDuration = Date().timeIntervalSince(totalStart)
         let trimmedText = generatedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty else {

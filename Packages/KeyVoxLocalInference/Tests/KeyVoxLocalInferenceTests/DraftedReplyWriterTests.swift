@@ -64,17 +64,27 @@ final class DraftedReplyWriterTests: XCTestCase {
 }
 
 final class DraftingSupportTests: XCTestCase {
-    func testDraftingNeedsEveryLayerOnTheGPUAndRoomForAPass() {
-        let passTokenCount = DraftedReplyWriter.maximumPassTokenCount
-        let roomy = LocalLanguageModelConfiguration(contextTokenLimit: 512, batchTokenCount: passTokenCount)
-        let tight = LocalLanguageModelConfiguration(contextTokenLimit: 512, batchTokenCount: passTokenCount - 1)
+    func testDraftingNeedsAllLayersInOnePlaceAndRoomForAPass() {
+        let shortPass = DraftedReplyWriter.maximumPassTokenCount
+        let longPass = LongDraftReplyWriter.minimumPassTokenCount
 
-        XCTAssertFalse(LlamaLocalLanguageModel.supportsDrafting(configuration: roomy, gpuLayerCount: 0))
-        XCTAssertFalse(LlamaLocalLanguageModel.supportsDrafting(configuration: roomy, gpuLayerCount: 12))
-        XCTAssertFalse(LlamaLocalLanguageModel.supportsDrafting(configuration: tight, gpuLayerCount: -1))
-        #if os(macOS) && arch(arm64)
-        XCTAssertTrue(LlamaLocalLanguageModel.supportsDrafting(configuration: roomy, gpuLayerCount: -1))
+        XCTAssertEqual(drafting(gpuLayerCount: 12, batchTokenCount: longPass), .none)
+        XCTAssertEqual(drafting(gpuLayerCount: -1, batchTokenCount: shortPass - 1), .none)
+        XCTAssertEqual(drafting(gpuLayerCount: 0, batchTokenCount: longPass - 1), .none)
+        #if arch(arm64)
+        XCTAssertEqual(drafting(gpuLayerCount: -1, batchTokenCount: shortPass), .shortPasses)
+        XCTAssertEqual(drafting(gpuLayerCount: 0, batchTokenCount: longPass), .longPasses)
+        #else
+        XCTAssertEqual(drafting(gpuLayerCount: -1, batchTokenCount: shortPass), .none)
+        XCTAssertEqual(drafting(gpuLayerCount: 0, batchTokenCount: longPass), .none)
         #endif
+    }
+
+    private func drafting(gpuLayerCount: Int32, batchTokenCount: Int) -> ReplyDrafting {
+        LlamaLocalLanguageModel.drafting(
+            configuration: LocalLanguageModelConfiguration(contextTokenLimit: 512, batchTokenCount: batchTokenCount),
+            gpuLayerCount: gpuLayerCount
+        )
     }
 }
 
@@ -216,14 +226,5 @@ private final class SyntheticReplyModel: DraftedReplyRuntime {
         let drift = memory.isEmpty ? 0 : memory.map(\.drift).max()!
         let nudge = drift * (generator.next(2) == 0 ? 1 : -1)
         return [(following, lead + nudge), (other, 0)]
-    }
-}
-
-private struct SyntheticRandom {
-    var state: UInt64
-
-    mutating func next(_ bound: Int) -> Int {
-        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-        return Int((state >> 33) % UInt64(bound))
     }
 }

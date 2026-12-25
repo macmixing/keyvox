@@ -1,4 +1,3 @@
-import Accelerate
 import Foundation
 @preconcurrency import llama
 
@@ -31,12 +30,16 @@ private struct LlamaDraftedReplyRuntime: DraftedReplyRuntime {
     let sampler: UnsafeMutablePointer<llama_sampler>
 
     func read(_ tokens: [llama_token], startingAt position: Int32, scores: DraftedReplyScores) throws {
+        let scoredTokenCount = switch scores {
+        case .none: 0
+        case .lastToken: 1
+        case .everyToken: tokens.count
+        }
         _ = try languageModel.decode(
             tokens: tokens,
             startingAt: position,
             context: loadedModel.context,
-            needsLogits: scores != .none,
-            everyToken: scores == .everyToken
+            scoredTokenCount: scoredTokenCount
         )
     }
 
@@ -49,19 +52,8 @@ private struct LlamaDraftedReplyRuntime: DraftedReplyRuntime {
     }
 
     func clearChoice(row: Int) -> llama_token? {
-        guard let scores = llama_get_logits_ith(loadedModel.context, Int32(row)) else { return nil }
-        let count = Int(llama_vocab_n_tokens(loadedModel.vocab))
-        var best: Float = 0
-        var bestIndex: vDSP_Length = 0
-        vDSP_maxvi(scores, 1, &best, &bestIndex, vDSP_Length(count))
-        let index = Int(bestIndex)
-        var runnerUp = -Float.infinity
-        for others in [0..<index, (index + 1)..<count] where !others.isEmpty {
-            var highest: Float = 0
-            vDSP_maxv(scores + others.lowerBound, 1, &highest, vDSP_Length(others.count))
-            runnerUp = max(runnerUp, highest)
-        }
-        return best - runnerUp >= Self.clearLead ? llama_token(index) : nil
+        guard let best = loadedModel.bestToken(row: row) else { return nil }
+        return best.lead >= Self.clearLead ? best.token : nil
     }
 
     func endsReply(_ token: llama_token) -> Bool {

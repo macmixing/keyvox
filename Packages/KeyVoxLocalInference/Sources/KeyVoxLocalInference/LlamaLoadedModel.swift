@@ -6,7 +6,7 @@ final class LlamaLoadedModel {
     let context: OpaquePointer
     let vocab: OpaquePointer
     let adapter: OpaquePointer?
-    let supportsDrafting: Bool
+    let drafting: ReplyDrafting
     var lastLoadDuration: TimeInterval?
 
     init(
@@ -14,14 +14,14 @@ final class LlamaLoadedModel {
         context: OpaquePointer,
         vocab: OpaquePointer,
         adapter: OpaquePointer?,
-        supportsDrafting: Bool,
+        drafting: ReplyDrafting,
         lastLoadDuration: TimeInterval?
     ) {
         self.model = model
         self.context = context
         self.vocab = vocab
         self.adapter = adapter
-        self.supportsDrafting = supportsDrafting
+        self.drafting = drafting
         self.lastLoadDuration = lastLoadDuration
     }
 

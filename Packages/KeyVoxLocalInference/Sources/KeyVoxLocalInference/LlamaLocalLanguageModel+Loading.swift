@@ -98,7 +98,7 @@ extension LlamaLocalLanguageModel {
             context: context,
             vocab: llama_model_get_vocab(model),
             adapter: adapter,
-            supportsDrafting: Self.supportsDrafting(configuration: configuration, gpuLayerCount: gpuLayerCount),
+            drafting: Self.drafting(configuration: configuration, gpuLayerCount: gpuLayerCount),
             lastLoadDuration: Date().timeIntervalSince(start)
         )
     }
@@ -120,13 +120,17 @@ extension LlamaLocalLanguageModel {
         #endif
     }
 
-    /// Drafting relies on how closely an Apple GPU repeats its own numbers, so every layer has to run there.
-    static func supportsDrafting(configuration: LocalLanguageModelConfiguration, gpuLayerCount: Int32) -> Bool {
-        #if os(macOS) && arch(arm64)
-        return gpuLayerCount < 0 && configuration.batchTokenCount >= DraftedReplyWriter.maximumPassTokenCount
-        #else
-        return false
+    /// Drafting relies on how closely Apple silicon repeats its own numbers, so all layers have to run in one place.
+    static func drafting(configuration: LocalLanguageModelConfiguration, gpuLayerCount: Int32) -> ReplyDrafting {
+        #if arch(arm64)
+        if gpuLayerCount < 0, configuration.batchTokenCount >= DraftedReplyWriter.maximumPassTokenCount {
+            return .shortPasses
+        }
+        if gpuLayerCount == 0, configuration.batchTokenCount >= LongDraftReplyWriter.minimumPassTokenCount {
+            return .longPasses
+        }
         #endif
+        return .none
     }
 
     static func supportsGPUOffloadForCurrentPlatform() -> Bool {

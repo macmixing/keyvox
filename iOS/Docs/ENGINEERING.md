@@ -1848,7 +1848,10 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - generation requests can use either a raw prompt or a system/user chat prompt.
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
-- on Apple silicon Macs with every layer on the GPU, `DraftedReplyWriter` guesses upcoming tokens from the user prompt and checks several in one pass. Close choices are made again after rebuilding the reply's memory token by token, so the text matches token-by-token decoding. Every other path decodes one token at a time.
+- on Apple silicon Macs with every layer on the GPU, `DraftedReplyWriter` guesses upcoming tokens from the user prompt and checks several in one pass. Close choices are made again after rebuilding the reply's memory token by token, so the text matches token-by-token decoding.
+- on the CPU of Apple silicon, which includes every iPhone and iPad, `LongDraftReplyWriter` guesses the whole reply instead and checks up to 64 tokens in one pass, the first ones together with the prompt. From 32 tokens on Accelerate takes over the matrices and a pass costs about as much as nine single tokens. `RefinedSourceDraft` turns the model's picks from one pass into the guesses for the next.
+- a long pass rounds differently from single tokens, so it only settles choices with a clear lead. Close choices are made from memory that was rebuilt token by token, which keeps the text the same. A limit on wasted passes falls back to single tokens when a reply keeps departing from what was dictated.
+- `LlamaLocalLanguageModel.drafting(configuration:gpuLayerCount:)` picks between the two ways and plain token-by-token decoding, which remains for Intel Macs and for a model split between CPU and GPU.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
 

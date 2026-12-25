@@ -243,7 +243,10 @@ KeyVox/
 │   │       ├── LocalLanguageModelGPUOffloadMode+Logging.swift
 │   │       ├── ProcessInfo+XCTest.swift
 │   │       ├── LlamaLocalLanguageModel*.swift
-│   │       ├── LlamaLoadedModel.swift
+│   │       ├── LlamaLoadedModel*.swift
+│   │       ├── LongDraftReplyWriter.swift
+│   │       ├── RefinedSourceDraft.swift
+│   │       ├── ReplyDrafting.swift
 │   │       ├── SourceTextDraft.swift
 │   │       └── LocalInferenceCancellationToken.swift
 │   ├── KeyVoxStyleRewrite/
