@@ -27,6 +27,11 @@ extension ModelDownloader {
             return false
         }
 
+        let installRootComponents = installRootURL
+            .standardizedFileURL
+            .resolvingSymlinksInPath()
+            .pathComponents
+
         for artifact in modelLocator.installedArtifacts(for: modelID) {
             let artifactURL = modelLocator.installedArtifactURL(for: modelID, relativePath: artifact.relativePath)
             guard fileManager.fileExists(atPath: artifactURL.path) else {
@@ -37,11 +42,6 @@ extension ModelDownloader {
                 .deletingLastPathComponent()
                 .standardizedFileURL
                 .resolvingSymlinksInPath()
-            let standardizedInstallRootURL = installRootURL
-                .standardizedFileURL
-                .resolvingSymlinksInPath()
-
-            let installRootComponents = standardizedInstallRootURL.pathComponents
             let artifactDirectoryComponents = artifactDirectoryURL.pathComponents
             guard installRootComponents.count <= artifactDirectoryComponents.count else {
                 return false
