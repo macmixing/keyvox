@@ -21,10 +21,11 @@ enum KeyboardSwipeTestPath {
         }
     }()
 
-    /// A finger's path from key center to key center through `word`'s letters, sampled every 16 ms.
-    static func through(_ word: String) throws -> [SwipeTouchSample] {
+    /// A finger's path from key center to key center through `word`'s letters on `keys`, sampled every
+    /// 16 ms.
+    static func through(_ word: String, on keys: [KeyboardCharacterKeyGeometry] = letterKeys) throws -> [SwipeTouchSample] {
         let centers = try word.map { letter in
-            let frame = try #require(letterKeys.first { $0.character == letter }).frame
+            let frame = try #require(keys.first { $0.character == letter }).frame
             return CGPoint(x: frame.midX, y: frame.midY)
         }
         var samples = [SwipeTouchSample(location: centers[0], timestamp: 0)]

@@ -119,7 +119,7 @@ extension KeyboardViewController {
             self?.handleInputModeList(from: touchView, with: event)
         }
         rootContainerView.keyGridView.onCharacterGeometryChange = { [weak self] geometry, spaceBars, size in
-            self?.predictionCoordinator.updateGeometry(geometry, spaceBars: spaceBars, keyboardSize: size)
+            self?.predictionCoordinator?.updateGeometry(geometry, spaceBars: spaceBars, keyboardSize: size)
         }
         rootContainerView.keyGridView.onSwipeEnded = { [weak self] path, heldPlace in
             self?.handleSwipe(path, heldSince: heldPlace)
@@ -136,9 +136,6 @@ extension KeyboardViewController {
         }
         rootContainerView.suggestionBarView.onRescuedDictationSelected = { [weak self] in
             self?.handleRescuedDictationSelected()
-        }
-        predictionCoordinator.onBarChange = { [weak self] bar in
-            self?.rootContainerView?.suggestionBarView.apply(bar)
         }
         rootContainerView.keyGridView.onCompactKeysRequested = { [weak self] in
             self?.handleCompactKeysRequest() ?? false
@@ -178,8 +175,6 @@ extension KeyboardViewController {
         stopPresentationUpdates()
         indicatorDriver.sampleProvider = nil
         indicatorDriver.onUpdate = nil
-        predictionCoordinator.onBarChange = nil
-        predictionCoordinator.clearBar()
         rootContainerView?.logoBarView.applyPlaybackProgress(0)
 
         if let rootContainerView {

@@ -1,33 +1,21 @@
-import CoreGraphics
 import Foundation
 import KeyVoxPredictiveKeyboard
 import Testing
 @testable import KeyVox_iOS
 
-/// The engines every keyboard of the process shares: what they were handed stays until something it is
-/// made from changes, and they work with the keys of whichever keyboard is typed on.
+/// The user's vocabulary is handed to a keyboard's engines only when something it is made from changes.
 @MainActor
 struct KeyboardPredictionEnginesTests {
     private typealias LexiconEntry = KeyboardVocabularySources.LexiconEntry
 
-    private static let entries = ["Aba", "Beb", "Cic", "Dod"].map { LexiconEntry(userInput: $0, documentText: $0) }
+    private nonisolated static let entries = ["Aba", "Beb", "Cic", "Dod"].map { LexiconEntry(userInput: $0, documentText: $0) }
 
     @Test func theSameSourcesInAnyOrderAreHandedOverOnce() {
-        let engines = KeyboardPredictionEngines(language: KeyboardTypingLanguage.current)
-        let first = makeCoordinator(engines: engines)
-        first.updateVocabulary {
-            $0.dictionaryPhrases = ["Zorblat"]
-            $0.lexiconEntries = Set(Self.entries)
-        }
-        let number = engines.vocabularyNumber
+        let engines = makeEngines()
 
-        // The next appearance of the keyboard reads the same dictionary and names again.
-        let second = makeCoordinator(engines: engines)
-        second.updateVocabulary { $0.dictionaryPhrases = ["Zorblat"] }
-        second.updateVocabulary { $0.lexiconEntries = Set(Self.entries.reversed()) }
-
-        #expect(engines.vocabularyNumber == number)
-        #expect(second.userVocabulary.contains("zorblat"))
+        #expect(engines.updateVocabulary { $0.lexiconEntries = Set(Self.entries.reversed()) } == false)
+        #expect(engines.updateVocabulary { $0.dictionaryPhrases = ["Zorblat"] } == false)
+        #expect(engines.vocabulary.contains("zorblat"))
     }
 
     @Test(arguments: [
@@ -41,16 +29,9 @@ struct KeyboardPredictionEnginesTests {
         { $0.typingLanguages = ["xx"] },
     ] as [@Sendable (inout KeyboardVocabularySources) -> Void])
     func anyChangedSourceIsHandedOver(change: @Sendable (inout KeyboardVocabularySources) -> Void) {
-        let engines = KeyboardPredictionEngines(language: KeyboardTypingLanguage.current)
-        engines.updateVocabulary {
-            $0.dictionaryPhrases = ["Zorblat"]
-            $0.lexiconEntries = Set(Self.entries)
-        }
-        let number = engines.vocabularyNumber
+        let handedOver = makeEngines().updateVocabulary(change)
 
-        engines.updateVocabulary(change)
-
-        #expect(engines.vocabularyNumber == number + 1)
+        #expect(handedOver)
     }
 
     @Test func spellingsThatOnlyLookTheSameAreAChange() {
@@ -67,55 +48,12 @@ struct KeyboardPredictionEnginesTests {
         #expect(composed != decomposed)
     }
 
-    @Test func theNextKeyboardTypesWithTheEngineAlreadyLoaded() throws {
+    private func makeEngines() -> KeyboardPredictionEngines {
         let engines = KeyboardPredictionEngines(language: KeyboardTypingLanguage.current)
-        makeCoordinator(engines: engines).prepare()
-        let loaded = try #require(engines.suggestions.queue.sync { engines.suggestions.resolvedComputer() })
-
-        makeCoordinator(engines: engines).prepare()
-
-        #expect(engines.suggestions.queue.sync { engines.suggestions.resolvedComputer() } === loaded)
-    }
-
-    /// Keyboards in two apps are open at once, with their keys in different places.
-    @Test func eachKeyboardSwipesOnItsOwnKeys() throws {
-        let engines = KeyboardPredictionEngines(language: KeyboardTypingLanguage.current)
-        let word = "the"
-        let path = try KeyboardSwipeTestPath.through(word)
-        let mirroredKeys = KeyboardSwipeTestPath.letterKeys.map { key in
-            KeyboardCharacterKeyGeometry(
-                character: key.character,
-                frame: key.frame.offsetBy(dx: KeyboardSwipeTestPath.keyboardSize.width - 2 * key.frame.midX, dy: 0)
-            )
+        _ = engines.updateVocabulary {
+            $0.dictionaryPhrases = ["Zorblat"]
+            $0.lexiconEntries = Set(Self.entries)
         }
-        let first = makeCoordinator(engines: engines)
-        first.updateGeometry(KeyboardSwipeTestPath.letterKeys, keyboardSize: KeyboardSwipeTestPath.keyboardSize)
-        let second = makeCoordinator(engines: engines)
-        second.updateGeometry(mirroredKeys, keyboardSize: KeyboardSwipeTestPath.keyboardSize)
-
-        let swiped = [first, second, first].map { swipedText(path, on: $0) }
-
-        #expect(swiped[0]?.contains(word) == true)
-        #expect(swiped[1] != swiped[0])
-        #expect(swiped[2] == swiped[0])
-    }
-
-    private func makeCoordinator(engines: KeyboardPredictionEngines) -> KeyboardPredictionCoordinator {
-        KeyboardPredictionCoordinator(
-            memory: TypingMemory(),
-            engines: engines,
-            textBeforeCursor: { "I am " },
-            selectedText: { nil },
-            textAfterCursor: { nil },
-            documentIdentifier: { nil }
-        )
-    }
-
-    private func swipedText(_ path: [SwipeTouchSample], on coordinator: KeyboardPredictionCoordinator) -> String? {
-        var text: String?
-        coordinator.reset()
-        coordinator.decodeSwipe(path, wordCase: .asSpelled) { text = $0.insertText }
-        coordinator.finishPendingSwipe()
-        return text
+        return engines
     }
 }
