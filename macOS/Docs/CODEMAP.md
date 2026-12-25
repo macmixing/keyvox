@@ -1027,7 +1027,7 @@ KeyVox/
 - `Core/Services/Paste/MenuFallback/PasteDeliveryCheck.swift`
   - Decides from clipboard reads and keyboard focus whether a paste arrived in content that shows no readable text, and rules out insertions that cannot have happened.
 - `Core/Services/Paste/MenuFallback/PasteInsertionComparator.swift`
-  - Compares a text element before and after a paste for the expected payload or a structural change.
+  - Compares a text element before and after a paste for the expected payload or a structural change, and recognizes a field that dropped most of the text.
 - `Core/Services/Paste/MenuFallback/PasteTerminalInputMonitor.swift`
   - Watches during a paste whether a terminal app passes the text on to one of its sessions.
 - `Core/Services/Paste/MenuFallback/PasteTerminalSessionReader.swift`
@@ -1047,7 +1047,9 @@ KeyVox/
 - `Core/Services/Paste/Accessibility/PasteAXTreeWalk.swift`
   - Bounded breadth-first walk over an accessibility tree that visits each element once, shared by the text element search and the focus reader.
 - `Core/Services/Paste/Accessibility/PasteTargetFocusReader.swift`
-  - Classifies the focused target as readable text, a page with text fields, or a drawn surface, and knows how many clipboard reads its paste takes.
+  - Classifies the focused target as readable text, a hidden input field, a page with visible text fields, or a drawn surface, and knows how many clipboard reads its paste takes.
+- `Core/Services/Paste/Accessibility/PasteFieldVisibility.swift`
+  - Tells a field that shows its own text from the hidden one an editor uses to collect keyboard input.
 - `Core/Services/Paste/Clipboard/PasteClipboardReadSession.swift`
   - Offers the text already on the clipboard as a promise to count reads by the target app and by others, then puts the plain text back.
 - `Core/Services/Paste/Clipboard/PasteClipboardSnapshot.swift`

@@ -2,6 +2,8 @@ import Cocoa
 
 /// Tells from the state of a text element before and after a paste whether the text arrived in it.
 struct PasteInsertionComparator {
+    private static let singleLineRoles: Set<String> = ["AXTextField", "AXSearchField", "AXIncrementor"]
+
     let axInspector: PasteAXInspecting
 
     func outcome(
@@ -72,5 +74,33 @@ struct PasteInsertionComparator {
         return currentValue != originalValue
             && !originalValue.contains(expectedText)
             && currentValue.contains(expectedText)
+    }
+
+    /// A field can change the letter case, spacing, or punctuation of the text it takes.
+    func doesFieldHoldWords(
+        of expectedText: String,
+        in current: PasteMenuFallbackVerificationSnapshot
+    ) -> Bool {
+        let expectedWords = Self.lettersAndDigits(of: expectedText)
+        guard !expectedWords.isEmpty, let value = current.valueText else { return false }
+        return Self.lettersAndDigits(of: value).contains(expectedWords)
+    }
+
+    /// A single-line field can keep only the characters it allows, such as the digits of a sentence.
+    func didFieldDropMostOfText(
+        _ expectedText: String,
+        from initial: PasteMenuFallbackVerificationSnapshot,
+        to current: PasteMenuFallbackVerificationSnapshot
+    ) -> Bool {
+        guard axInspector.roleString(for: current.element).map(Self.singleLineRoles.contains) == true,
+              let initialLength = initial.valueLength, let currentLength = current.valueLength,
+              initial.valueText != current.valueText,
+              !doesFieldHoldWords(of: expectedText, in: current) else { return false }
+        let keptLength = currentLength - (initialLength - (initial.selectedRange?.length ?? 0))
+        return keptLength * 2 < (expectedText as NSString).length
+    }
+
+    private static func lettersAndDigits(of text: String) -> String {
+        String(text.lowercased().filter { $0.isLetter || $0.isNumber })
     }
 }

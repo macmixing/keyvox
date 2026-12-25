@@ -5,10 +5,9 @@ struct PasteTargetFocus {
     enum Kind {
         /// A text element whose own content shows whether text arrived.
         case text(PasteMenuFallbackVerificationSnapshot)
-        /// A field without any text. It may be about to receive some, or only pass it on to content
-        /// the app draws itself.
+        /// A hidden field without any text. It only passes text on to content the app draws itself.
         case emptyField(PasteMenuFallbackVerificationSnapshot)
-        /// A page that has text fields but reports only itself as focused.
+        /// A page that has visible text fields but reports only itself as focused.
         case page(fields: [PasteMenuFallbackVerificationSnapshot])
         /// Something without readable text, such as an editor that draws its own.
         case surface
@@ -19,11 +18,12 @@ struct PasteTargetFocus {
     let clipboardReadsPerPaste: Int
 
     /// Text that can be read back already shows whether a paste arrived.
-    var needsEveryRead: Bool {
-        guard clipboardReadsPerPaste > 1 else { return false }
-        if case .text = kind { return false }
-        return true
+    var clipboardReadsNeeded: Int {
+        if case .text = kind { return 1 }
+        return clipboardReadsPerPaste
     }
+
+    var needsEveryRead: Bool { clipboardReadsNeeded > 1 }
 }
 
 protocol PasteTargetFocusReading {
@@ -32,8 +32,9 @@ protocol PasteTargetFocusReading {
 
 final class PasteTargetFocusReader: PasteTargetFocusReading {
     private static let textRoles: Set<String> = [
-        "AXTextField", "AXSearchField", "AXTextArea", "AXTextView", "AXComboBox"
+        "AXTextField", "AXSearchField", "AXTextArea", "AXTextView", "AXComboBox", numberFieldRole
     ]
+    private static let numberFieldRole = "AXIncrementor"
     private static let maxPageDepth = 40
     private static let maxPageElements = 2_000
     private static let maxCodeEditorDistance = 6
@@ -64,12 +65,13 @@ final class PasteTargetFocusReader: PasteTargetFocusReading {
         let role = axInspector.roleString(for: element)
         if role.map(Self.textRoles.contains) == true {
             let current = snapshot(of: element)
-            return current.isEmpty && !isReadOnlyCodeEditor(element) ? .emptyField(current) : .text(current)
+            let passesTextOn = current.isEmpty && !canShowText(element) && !isReadOnlyCodeEditor(element)
+            return passesTextOn ? .emptyField(current) : .text(current)
         }
         // Firefox reports the page while one of its fields has the keyboard if the field was
         // focused before accessibility started.
         if role == "AXWebArea", !isChromium {
-            let fields = textFields(in: element)
+            let fields = textFields(in: element).filter(canShowText)
             if !fields.isEmpty { return .page(fields: fields.map(snapshot)) }
         }
         return .surface
@@ -101,13 +103,37 @@ final class PasteTargetFocusReader: PasteTargetFocusReading {
         return fields
     }
 
+    private func canShowText(_ field: AXUIElement) -> Bool {
+        guard let fieldFrame = frame(of: field) else { return true }
+        let window = attribute(kAXWindowAttribute, of: field)
+            .flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? unsafeBitCast($0, to: AXUIElement.self) : nil }
+        return PasteFieldVisibility.canShowText(fieldFrame: fieldFrame, windowFrame: window.flatMap(frame))
+    }
+
+    private func frame(of element: AXUIElement) -> CGRect? {
+        var origin = CGPoint.zero
+        var size = CGSize.zero
+        guard let position = attribute(kAXPositionAttribute, of: element), CFGetTypeID(position) == AXValueGetTypeID(),
+              let extent = attribute(kAXSizeAttribute, of: element), CFGetTypeID(extent) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+              AXValueGetValue(unsafeBitCast(extent, to: AXValue.self), .cgSize, &size) else { return nil }
+        return CGRect(origin: origin, size: size)
+    }
+
     private func snapshot(of element: AXUIElement) -> PasteMenuFallbackVerificationSnapshot {
-        PasteMenuFallbackVerificationSnapshot(
+        let value = axInspector.valueStringForMenuVerification(element: element) ?? numberFieldText(of: element)
+        return PasteMenuFallbackVerificationSnapshot(
             element: element,
             selectedRange: axInspector.selectedRange(for: element),
-            valueLength: axInspector.valueLengthForMenuVerification(element: element),
-            valueText: axInspector.valueStringForMenuVerification(element: element)
+            valueLength: value.map { ($0 as NSString).length },
+            valueText: value
         )
+    }
+
+    /// A number field can report only its number and show what was really entered as a text inside it.
+    private func numberFieldText(of element: AXUIElement) -> String? {
+        guard axInspector.roleString(for: element) == Self.numberFieldRole else { return nil }
+        return children(of: element).compactMap { axInspector.valueStringForMenuVerification(element: $0) }.joined()
     }
 
     private func attributeNames(of element: AXUIElement) -> [String] {

@@ -77,7 +77,7 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
             default:
                 break
             }
-            return !poll(didTargetReadAsNeeded) || isFocusedTextUnchanged()
+            return !poll(didTargetReadAsNeeded) || isFocusedTextUnchanged() || didFocusedFieldDropMostOfText()
         }
     }
 
@@ -104,13 +104,18 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
             let outcome = insertionComparator.outcome(from: initial, to: current, expectedText: expectedText)
             return isStructuralChangeProof(from: initial)
                 ? outcome.didObserveInsertion
+                    && !insertionComparator.didFieldDropMostOfText(expectedText, from: initial, to: current)
                 : outcome == .expectedPayloadObserved
+                    || insertionComparator.doesFieldHoldWords(of: expectedText, in: current)
         case .emptyField:
             // The field took the text without keeping it, so it went on to content the app draws itself.
             return true
         case .page(let fields):
             return fields.contains { field in
-                guard let initial = initialSnapshot(of: field.element) else { return false }
+                // Accessibility that started during the paste shows the fields only afterwards.
+                guard let initial = initialSnapshot(of: field.element) else {
+                    return insertionComparator.doesFieldHoldWords(of: expectedText, in: field)
+                }
                 return insertionComparator.outcome(
                     from: initial,
                     to: field,
@@ -144,8 +149,16 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
         return initial.hasSameState(as: current)
     }
 
+    private func didFocusedFieldDropMostOfText() -> Bool {
+        guard case .text(let initial) = initialFocus?.kind,
+              case .text(let current) = currentFocus()?.kind, CFEqual(initial.element, current.element) else {
+            return false
+        }
+        return insertionComparator.didFieldDropMostOfText(expectedText, from: initial, to: current)
+    }
+
     private func didTargetRead(_ focus: PasteTargetFocus) -> Bool {
-        readSession.reads.byTarget >= focus.clipboardReadsPerPaste
+        readSession.reads.byTarget >= focus.clipboardReadsNeeded
     }
 
     private func initialSnapshot(of element: AXUIElement) -> PasteMenuFallbackVerificationSnapshot? {
