@@ -6,34 +6,20 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.2.4] - 2026-12-24
+## [1.2.2] - 2026-12-24
 
-Whisper no longer encodes the first window twice when it detects the language.
-
-### Includes
-
-- Rebuilt `Artifacts/whisper.xcframework` from the same b5130 release source with a second patch kept in `Tools/Patches`.
-- Made Whisper transcribe the first window from the encoder output that automatic language detection already produced, instead of encoding it again.
-
-### Notes
-
-- `1.2.4` is a patch-level runtime update and does not change the public `KeyVoxVoiceActivity` API. Transcripts, timestamps, and detected languages are unchanged.
-
----
-
-## [1.2.3] - 2026-12-24
-
-The Apple speech runtime now goes quiet when it is not in use.
+The Apple speech runtime now goes quiet when it is not in use, and Whisper no longer encodes the first window twice when it detects the language.
 
 ### Includes
 
-- Rebuilt `Artifacts/whisper.xcframework` from the same b5130 release source with a patch kept in `Tools/Patches`.
+- Rebuilt `Artifacts/whisper.xcframework` from the same b5130 release source with two patches kept in `Tools/Patches`.
 - Made ggml's GPU memory keep-alive thread wait once its three-minute window has run out, until the next GPU computation wakes it. It used to poll until the process exited, even after only a voice activity detection.
+- Made Whisper transcribe the first window from the encoder output that automatic language detection already produced, instead of encoding it again.
 - Kept the build machine's paths out of the framework binaries and their debug symbols.
 
 ### Notes
 
-- `1.2.3` is a patch-level runtime update and does not change the public `KeyVoxVoiceActivity` API. Transcripts and speech probabilities are unchanged.
+- `1.2.2` is a patch-level runtime update and does not change the public `KeyVoxVoiceActivity` API. Transcripts, timestamps, detected languages, and speech probabilities are unchanged.
 
 ---
 
