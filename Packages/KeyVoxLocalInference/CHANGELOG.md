@@ -6,6 +6,25 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.0.6] - 2026-12-25
+
+Faster rewrites on Apple silicon Macs that run the model on the GPU, with unchanged text.
+
+### Includes
+
+- Added whole-reply drafting. The reply is guessed from the user prompt and checked in a few wide passes, and close choices are made again with exactly the numbers one token at a time gives.
+- Added a check that compares both ways of reading on the Mac's own GPU, once per launch while a model is prepared. Replies are written token by token until it has passed.
+- Rebuilt the Apple silicon Mac code in `llama.xcframework` from the llama.cpp `b9093` release source with a switch for the single-token GPU kernels. It is off by default.
+- Added `Artifacts/build-llama-mac.sh` and `Artifacts/llama-patches/mac`, which rebuild the binary from the pinned source commit.
+
+### Notes
+
+- iPhone, iPad, the simulator, Intel Macs, and Macs that run the model on the processor write token by token as before.
+- The Mac binary is smaller, because private symbol names of the Apple silicon code moved to its dSYM.
+- `1.0.6` bumps the tracked local inference package version for drafted GPU rewrites.
+
+---
+
 ## [1.0.5] - 2026-11-06
 
 Live validation coverage for the Polished alpha-028 adapter refresh.
