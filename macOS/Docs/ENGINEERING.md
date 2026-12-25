@@ -297,7 +297,7 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
   - fast readiness checks for hot paths
   - strict manifest-backed validation for staged/promoted installs
 - `Core/ModelDownloader/ModelDownloader.swift` publishes per-model install state and enforces a single active download at a time.
-- `Core/Downloads/ResumableFileDownload.swift` downloads every dictation model file:
+- `Core/Downloads/ResumableFileDownload.swift` downloads every dictation and Vibes model file:
   - bytes are written straight to a `.partial` file in the model's staging folder, and the next attempt asks the original address for the bytes after them, so an expired signed link never blocks it
   - when the server refuses to continue, sends the whole file instead, or the joined bytes fail their checksum, the same attempt downloads that file from the start
   - any HTTP error reply fails the download, and only a file that matches its SHA-256 value reaches its staged destination

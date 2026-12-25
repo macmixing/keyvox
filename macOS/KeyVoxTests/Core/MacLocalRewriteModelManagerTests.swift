@@ -74,6 +74,20 @@ final class MacLocalRewriteModelManagerTests: XCTestCase {
         XCTAssertNil(manager.installedModelURL())
     }
 
+    func testLaunchDiscardsInterruptedDownload() throws {
+        let directory = makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let descriptor = descriptor(expectedSHA256: sha256Hex(Data()))
+        let stagingRootURL = directory
+            .appendingPathComponent("Models/rewrite/.staging", isDirectory: true)
+            .appendingPathComponent(descriptor.id, isDirectory: true)
+        try FileManager.default.createDirectory(at: stagingRootURL, withIntermediateDirectories: true)
+
+        _ = MacLocalRewriteModelManager(appSupportRootURL: directory, descriptor: descriptor)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stagingRootURL.path))
+    }
+
     private func descriptor(expectedSHA256: String) -> MacLocalRewriteModelDescriptor {
         MacLocalRewriteModelDescriptor(
             id: "test-vibes-model",

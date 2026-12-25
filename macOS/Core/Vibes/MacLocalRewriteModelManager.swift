@@ -34,7 +34,12 @@ final class MacLocalRewriteModelManager: ObservableObject {
         self.fileManager = fileManager
         self.appSupportRootURL = appSupportRootURL ?? Self.defaultAppSupportRootURL(fileManager: fileManager)
         self.descriptor = descriptor ?? MacLocalRewriteModelCatalog.descriptor
-        self.download = download ?? Self.defaultDownload(from:progress:)
+        self.download = download ?? Self.resumableDownload(
+            of: Self.resumableFile(appSupportRootURL: self.appSupportRootURL, descriptor: self.descriptor)
+        )
+        // An interrupted download only serves the launch that started it, so an abandoned one
+        // frees its space and a changed model never meets bytes from an older one.
+        try? fileManager.removeItem(at: stagingRootURL())
 
         if refreshOnInit {
             refreshStatus()
@@ -112,7 +117,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
         do {
             resetDownloadProgressPublishing()
             setState(.downloading(progress: 0))
-            try prepareCleanDirectory(stagingRootURL())
+            try fileManager.createDirectory(at: stagingRootURL(), withIntermediateDirectories: true)
 
             let temporaryURL = try await download(descriptor.artifact.remoteURL) { [weak self] snapshot in
                 Task { @MainActor [weak self] in
@@ -156,8 +161,13 @@ final class MacLocalRewriteModelManager: ObservableObject {
             try? fileManager.removeItem(at: stagingRootURL())
             setState(.ready)
         } catch is CancellationError {
+            try? fileManager.removeItem(at: stagingRootURL())
             setFailure(MacLocalRewriteModelManagerCopy.downloadCancelled)
         } catch {
+            // Only an interrupted download leaves something the next attempt can continue.
+            if case .installing = installState {
+                try? fileManager.removeItem(at: stagingRootURL())
+            }
             setFailure(Self.userFacingErrorMessage(for: error))
         }
     }
@@ -170,11 +180,30 @@ final class MacLocalRewriteModelManager: ObservableObject {
     }
 
     private func stagingRootURL() -> URL {
+        Self.stagingRootURL(appSupportRootURL: appSupportRootURL, descriptor: descriptor)
+    }
+
+    nonisolated private static func stagingRootURL(
+        appSupportRootURL: URL,
+        descriptor: MacLocalRewriteModelDescriptor
+    ) -> URL {
         appSupportRootURL
             .appendingPathComponent("Models", isDirectory: true)
             .appendingPathComponent("rewrite", isDirectory: true)
             .appendingPathComponent(".staging", isDirectory: true)
             .appendingPathComponent(descriptor.id, isDirectory: true)
+    }
+
+    nonisolated private static func resumableFile(
+        appSupportRootURL: URL,
+        descriptor: MacLocalRewriteModelDescriptor
+    ) -> ResumableFile {
+        ResumableFile(
+            remoteURL: descriptor.artifact.remoteURL,
+            destinationURL: stagingRootURL(appSupportRootURL: appSupportRootURL, descriptor: descriptor)
+                .appendingPathComponent("\(descriptor.artifact.filename).download", isDirectory: false),
+            expectedSHA256: descriptor.artifact.expectedSHA256
+        )
     }
 
     private func finalArtifactURL() -> URL {
@@ -310,57 +339,33 @@ final class MacLocalRewriteModelManager: ObservableObject {
         return MacLocalRewriteModelManagerCopy.downloadFailed
     }
 
-    nonisolated static func defaultDownload(
-        from url: URL,
-        progress: @escaping @Sendable (MacLocalRewriteModelDownloadProgressSnapshot) -> Void
-    ) async throws -> URL {
-        progress(.zero)
-        let downloadTaskBox = MacLocalRewriteModelDownloadTaskBox()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                let delegate = MacLocalRewriteModelDownloadDelegate(
-                    sourceURL: url,
-                    progress: progress
-                ) { result in
-                    continuation.resume(with: result)
-                }
-                let session = URLSession(
-                    configuration: .default,
-                    delegate: delegate,
-                    delegateQueue: nil
+    nonisolated private static func resumableDownload(of file: ResumableFile) -> DownloadClosure {
+        { _, progress in
+            let session = ResumableFileDownload.makeSession()
+            defer { session.finishTasksAndInvalidate() }
+
+            let download = ResumableFileDownload(file: file, session: session) { writtenBytes, totalBytes in
+                progress(
+                    MacLocalRewriteModelDownloadProgressSnapshot(
+                        fractionCompleted: totalBytes > 0 ? Double(writtenBytes) / Double(totalBytes) : 0,
+                        completedBytes: writtenBytes,
+                        expectedBytes: totalBytes > 0 ? totalBytes : nil
+                    )
                 )
-                delegate.session = session
-                let task = session.downloadTask(with: url)
-                Task {
-                    await downloadTaskBox.set(task)
-                    task.resume()
+            }
+
+            do {
+                return try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { continuation in
+                        download.start { continuation.resume(with: $0) }
+                    }
+                } onCancel: {
+                    download.cancel()
                 }
-            }
-        } onCancel: {
-            Task {
-                await downloadTaskBox.cancel()
+            } catch ResumableFileDownloadError.checksumMismatch {
+                throw MacLocalRewriteModelInstallError.integrityCheckFailed
             }
         }
-    }
-}
-
-private actor MacLocalRewriteModelDownloadTaskBox {
-    private var task: URLSessionDownloadTask?
-    private var isCancelled = false
-
-    func set(_ task: URLSessionDownloadTask) {
-        self.task = task
-        let shouldCancel = isCancelled
-
-        if shouldCancel {
-            task.cancel()
-        }
-    }
-
-    func cancel() {
-        isCancelled = true
-        let currentTask = task
-        currentTask?.cancel()
     }
 }
 
@@ -396,90 +401,9 @@ struct MacLocalRewriteModelDownloadProgressSnapshot: Sendable {
         self.expectedBytes = expectedBytes
     }
 
-    nonisolated static let zero = MacLocalRewriteModelDownloadProgressSnapshot(
-        fractionCompleted: 0,
-        completedBytes: 0,
-        expectedBytes: nil
-    )
-
     nonisolated static let complete = MacLocalRewriteModelDownloadProgressSnapshot(
         fractionCompleted: 1,
         completedBytes: 1,
         expectedBytes: 1
     )
-}
-
-final class MacLocalRewriteModelDownloadDelegate: NSObject, URLSessionDownloadDelegate {
-    private let sourceURL: URL
-    private let progressHandler: @Sendable (MacLocalRewriteModelDownloadProgressSnapshot) -> Void
-    private let completion: @Sendable (Result<URL, Error>) -> Void
-    private let lock = NSLock()
-    private var hasCompleted = false
-    weak var session: URLSession?
-
-    init(
-        sourceURL: URL,
-        progress: @escaping @Sendable (MacLocalRewriteModelDownloadProgressSnapshot) -> Void,
-        completion: @escaping @Sendable (Result<URL, Error>) -> Void
-    ) {
-        self.sourceURL = sourceURL
-        self.progressHandler = progress
-        self.completion = completion
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didWriteData bytesWritten: Int64,
-        totalBytesWritten: Int64,
-        totalBytesExpectedToWrite: Int64
-    ) {
-        let expectedBytes = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : nil
-        let fractionCompleted = expectedBytes.map { Double(totalBytesWritten) / Double($0) } ?? 0
-        progressHandler(
-            MacLocalRewriteModelDownloadProgressSnapshot(
-                fractionCompleted: min(max(fractionCompleted, 0), 1),
-                completedBytes: max(totalBytesWritten, 0),
-                expectedBytes: expectedBytes
-            )
-        )
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didFinishDownloadingTo location: URL
-    ) {
-        do {
-            let stableURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString, isDirectory: true)
-                .appendingPathComponent(sourceURL.lastPathComponent, isDirectory: false)
-            try FileManager.default.createDirectory(
-                at: stableURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try FileManager.default.moveItem(at: location, to: stableURL)
-            progressHandler(.complete)
-            finish(.success(stableURL))
-        } catch {
-            finish(.failure(error))
-        }
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        if let error {
-            finish(.failure(error))
-        }
-    }
-
-    private func finish(_ result: Result<URL, Error>) {
-        lock.lock()
-        let shouldComplete = !hasCompleted
-        hasCompleted = true
-        lock.unlock()
-
-        guard shouldComplete else { return }
-        session?.finishTasksAndInvalidate()
-        completion(result)
-    }
 }
