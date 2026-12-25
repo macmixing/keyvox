@@ -3,6 +3,26 @@ import KeyVoxCore
 import KeyVoxStyleRewrite
 
 extension KeyboardDictationChangeController {
+    /// Has the model loaded for the change a completed long press would make, when that change
+    /// needs one. Leaves the text and everything shown as they are.
+    func prepareLongPressChange() {
+        guard appSettingsStore.canUseVibes, isApplyingChange == false,
+              let session = activeSession,
+              session.artifactID == nil || session.hasLoadedArtifact,
+              activeInsertionMatchesCurrentText(session),
+              let targetStyle = targetStyle(for: session),
+              cachedText(for: targetStyle, session: session) == nil,
+              let request = StyleRewriteDictationConfiguration.request(
+                  for: targetStyle,
+                  baseText: session.sourceText,
+                  languageCode: session.languageCode
+              ) else {
+            return
+        }
+
+        textTransformer.prewarm(request: request)
+    }
+
     func applyLongPressChange(
         onProcessingStart: @escaping () -> Void,
         onProcessingEnd: @escaping () -> Void

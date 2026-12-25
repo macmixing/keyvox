@@ -108,6 +108,39 @@ struct StyleRewritePipelineCoordinatorTests {
         _ = await harness.coordinator.processOutputText("dictation")
     }
 
+    @Test func restyleTakesOverTheModelPreparedForIt() async {
+        let harness = StyleRewriteCoordinatorHarness()
+        harness.prepareRestyle()
+        #expect(harness.transformer.prewarmCount == 1)
+
+        await harness.restyle()
+
+        #expect(harness.events == [.delivered, .released])
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func preparedModelIsReleasedWhenNoRestyleComes() async {
+        let harness = StyleRewriteCoordinatorHarness(expectedRestyleTimeLimit: .zero)
+        harness.prepareRestyle()
+
+        while harness.releaseCount == 0, !Task.isCancelled {
+            await Task.yield()
+        }
+
+        #expect(harness.events == [.released])
+    }
+
+    @Test func preparingARestyleLeavesADictationsModelAlone() async {
+        let harness = StyleRewriteCoordinatorHarness()
+        harness.coordinator.prewarmForUpcomingDictationIfNeeded()
+
+        harness.prepareRestyle()
+        #expect(harness.transformer.prewarmCount == 1)
+
+        await harness.coordinator.releasePrewarmSession(reason: "test")
+        #expect(harness.releaseCount == 1)
+    }
+
     @Test func restyleFinishingDuringADictationRewriteLeavesTheModelToTheDictation() async {
         let harness = StyleRewriteCoordinatorHarness()
         harness.transformer.duringTransform = {
@@ -130,17 +163,27 @@ private final class StyleRewriteCoordinatorHarness {
     }
 
     let transformer = StubDictationTextTransformer()
+    private let expectedRestyleTimeLimit: Duration
     private(set) var events: [Event] = []
     private(set) var responses: [KeyVox_iOS.KeyVoxStyleRewriteIPCResponse] = []
     private(set) lazy var coordinator = StyleRewritePipelineCoordinator(
         selectedStyleProvider: { .casual },
         artifactStore: StyleRewriteLatestArtifactStore(defaults: nil),
         textTransformer: transformer,
-        releaseResources: { [unowned self] _ in events.append(.released) }
+        releaseResources: { [unowned self] _ in events.append(.released) },
+        expectedRestyleTimeLimit: expectedRestyleTimeLimit
     )
+
+    init(expectedRestyleTimeLimit: Duration = .seconds(60)) {
+        self.expectedRestyleTimeLimit = expectedRestyleTimeLimit
+    }
 
     var releaseCount: Int {
         events.count { $0 == .released }
+    }
+
+    func prepareRestyle() {
+        coordinator.prepareForKeyboardStyleRewrite(styleIdentifier: StyleRewriteStyle.casual.styleIdentifier)
     }
 
     func restyle(onDelivery: @MainActor () -> Void = {}) async {
@@ -162,10 +205,13 @@ private final class StyleRewriteCoordinatorHarness {
 private final class StubDictationTextTransformer: DictationTextTransforming {
     let resultText = "rewritten"
     var errors: [TextTransformErrorSummary] = []
+    private(set) var prewarmCount = 0
     /// Runs once, inside the next transform.
     var duringTransform: (@MainActor () async -> Void)?
 
-    func prewarm(request: TextTransformRequest) {}
+    func prewarm(request: TextTransformRequest) {
+        prewarmCount += 1
+    }
 
     func transform(_ request: TextTransformRequest) async -> TextTransformResult {
         let duringTransform = duringTransform

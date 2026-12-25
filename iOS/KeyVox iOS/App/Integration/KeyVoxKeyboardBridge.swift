@@ -8,6 +8,7 @@ final class KeyVoxKeyboardBridge {
     var onStopRecordingCommand: (() -> Void)?
     var onCancelRecordingCommand: (() -> Void)?
     var onDisableSessionCommand: (() -> Void)?
+    var onStyleRewritePreparationCommand: (() -> Void)?
     var onStyleRewriteRequestCommand: (() -> Void)?
     var onStartTTSCommand: (() -> Void)?
     var onStopTTSCommand: (() -> Void)?
@@ -27,6 +28,7 @@ final class KeyVoxKeyboardBridge {
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.stopRecording)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.cancelRecording)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.disableSession)
+        registerDarwinObserver(named: KeyVoxIPCBridge.Notification.styleRewritePreparationRequested)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.styleRewriteRequested)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.startTTS)
         registerDarwinObserver(named: KeyVoxIPCBridge.Notification.stopTTS)
@@ -227,6 +229,8 @@ final class KeyVoxKeyboardBridge {
                 self.onCancelRecordingCommand?()
             case KeyVoxIPCBridge.Notification.disableSession:
                 self.onDisableSessionCommand?()
+            case KeyVoxIPCBridge.Notification.styleRewritePreparationRequested:
+                self.onStyleRewritePreparationCommand?()
             case KeyVoxIPCBridge.Notification.styleRewriteRequested:
                 self.onStyleRewriteRequestCommand?()
             case KeyVoxIPCBridge.Notification.startTTS:

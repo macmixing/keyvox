@@ -491,6 +491,9 @@ final class AppServiceRegistry {
         keyboardBridge.onDisableSessionCommand = {
             transcriptionManager.handleDisableSessionCommand()
         }
+        keyboardBridge.onStyleRewritePreparationCommand = {
+            styleRewritePipelineCoordinator.handleKeyboardStyleRewritePreparation()
+        }
         keyboardBridge.onStyleRewriteRequestCommand = {
             Task { @MainActor in
                 await styleRewritePipelineCoordinator.handleKeyboardStyleRewriteRequest()

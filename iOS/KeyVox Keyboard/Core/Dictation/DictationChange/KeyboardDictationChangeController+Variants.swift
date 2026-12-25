@@ -63,12 +63,10 @@ extension KeyboardDictationChangeController {
         )
     }
 
-    func replacementText(
+    func cachedText(
         for targetStyle: StyleRewriteStyle,
-        session: inout KeyboardDictationChangeSession,
-        onProcessingStart: @escaping () -> Void,
-        onProcessingEnd: @escaping () -> Void
-    ) async -> String? {
+        session: KeyboardDictationChangeSession
+    ) -> String? {
         if let currentDeterministicState = session.currentDeterministicState,
            let cachedText = session.renderedDeterministicVariants[KeyboardDictationRenderedVariantKey(
             deterministicState: currentDeterministicState,
@@ -77,7 +75,16 @@ extension KeyboardDictationChangeController {
             return cachedText
         }
 
-        if let cachedText = session.variants[targetStyle] {
+        return session.variants[targetStyle]
+    }
+
+    func replacementText(
+        for targetStyle: StyleRewriteStyle,
+        session: inout KeyboardDictationChangeSession,
+        onProcessingStart: @escaping () -> Void,
+        onProcessingEnd: @escaping () -> Void
+    ) async -> String? {
+        if let cachedText = cachedText(for: targetStyle, session: session) {
             return cachedText
         }
 

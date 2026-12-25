@@ -81,6 +81,7 @@ enum KeyVoxIPCBridge {
         static let pendingURLRoute = "pendingURLRoute"
         static let latestDictationArtifactData = "KeyVox.StyleRewrite.LatestDictationArtifactData"
         static let pendingStyleRewriteRequestData = "KeyVox.StyleRewrite.PendingRequestData"
+        static let pendingStyleRewritePreparationStyle = "KeyVox.StyleRewrite.PendingPreparationStyle"
         static let pendingStyleRewriteResponseData = "KeyVox.StyleRewrite.PendingResponseData"
         static let pendingStarredClipOrder = "KeyVox.Clips.PendingStarredClipOrder"
     }
@@ -119,6 +120,7 @@ enum KeyVoxIPCBridge {
         static let autoParagraphsChanged = "com.cueit.keyvox.autoParagraphsChanged"
         static let autoCapitalizationChanged = "com.cueit.keyvox.autoCapitalizationChanged"
         static let autoCorrectionChanged = "com.cueit.keyvox.autoCorrectionChanged"
+        static let styleRewritePreparationRequested = "com.cueit.keyvox.styleRewritePreparationRequested"
         static let styleRewriteRequested = "com.cueit.keyvox.styleRewriteRequested"
         static let starredClipOrderChanged = "com.cueit.keyvox.starredClipOrderChanged"
     }
@@ -283,6 +285,21 @@ enum KeyVoxIPCBridge {
     static func clearTTSRequest(fileManager: FileManager = .default) {
         guard let requestURL = ttsRequestURL(fileManager: fileManager) else { return }
         try? fileManager.removeItem(at: requestURL)
+    }
+
+    /// Asks for the model of a style rewrite that is likely to be requested in a moment.
+    static func writeStyleRewritePreparation(styleIdentifier: String) {
+        defaults?.set(styleIdentifier, forKey: Key.pendingStyleRewritePreparationStyle)
+        postDarwinNotification(named: Notification.styleRewritePreparationRequested)
+    }
+
+    static func consumeStyleRewritePreparation() -> String? {
+        guard let styleIdentifier = defaults?.string(forKey: Key.pendingStyleRewritePreparationStyle) else {
+            return nil
+        }
+
+        defaults?.removeObject(forKey: Key.pendingStyleRewritePreparationStyle)
+        return styleIdentifier
     }
 
     static func writeStyleRewriteRequest(_ request: KeyVoxStyleRewriteIPCRequest) {

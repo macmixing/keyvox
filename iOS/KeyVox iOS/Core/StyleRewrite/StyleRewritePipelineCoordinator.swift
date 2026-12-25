@@ -8,19 +8,25 @@ final class StyleRewritePipelineCoordinator {
     private let artifactStore: StyleRewriteLatestArtifactStore
     private let textTransformer: any DictationTextTransforming
     private let releaseResources: @MainActor (String) async -> Void
+    private let expectedRestyleTimeLimit: Duration
     private var isModelHeldForDictation = false
     private var activeRestyleCount = 0
+    /// Set while the model is loaded for a restyle the keyboard has yet to ask for; releases the
+    /// model when none comes.
+    private var expectedRestyleTimeout: Task<Void, Never>?
 
     init(
         selectedStyleProvider: @escaping () -> StyleRewriteStyle,
         artifactStore: StyleRewriteLatestArtifactStore,
         textTransformer: any DictationTextTransforming,
-        releaseResources: @escaping @MainActor (String) async -> Void = { _ in }
+        releaseResources: @escaping @MainActor (String) async -> Void = { _ in },
+        expectedRestyleTimeLimit: Duration = .seconds(1)
     ) {
         self.selectedStyleProvider = selectedStyleProvider
         self.artifactStore = artifactStore
         self.textTransformer = textTransformer
         self.releaseResources = releaseResources
+        self.expectedRestyleTimeLimit = expectedRestyleTimeLimit
     }
 
     func prewarmForUpcomingDictationIfNeeded() {
@@ -96,7 +102,41 @@ final class StyleRewritePipelineCoordinator {
     /// Lets go of the model whatever still uses it, for when nothing is left to answer.
     func releaseModel(reason: String) async {
         isModelHeldForDictation = false
+        endExpectingRestyle()
         await releaseResources(reason)
+    }
+
+    func handleKeyboardStyleRewritePreparation() {
+        guard let styleIdentifier = KeyVoxIPCBridge.consumeStyleRewritePreparation() else {
+            return
+        }
+
+        prepareForKeyboardStyleRewrite(styleIdentifier: styleIdentifier)
+    }
+
+    /// Loads the model for a restyle the keyboard is likely to ask for in a moment. The keyboard
+    /// says nothing when it does not come to that, so the model is released again once the time
+    /// limit has passed. A model already in use is left alone.
+    func prepareForKeyboardStyleRewrite(styleIdentifier: String) {
+        guard !isModelHeldForDictation, activeRestyleCount == 0,
+              let style = StyleRewriteStyle(rawValue: styleIdentifier),
+              let request = StyleRewriteDictationConfiguration.request(
+                  for: style,
+                  baseText: "",
+                  languageCode: nil,
+                  deterministicVariants: []
+              ) else {
+            return
+        }
+
+        endExpectingRestyle()
+        expectedRestyleTimeout = Task {
+            try? await Task.sleep(for: expectedRestyleTimeLimit)
+            guard !Task.isCancelled else { return }
+            expectedRestyleTimeout = nil
+            await releaseModelIfUnused(reason: "keyboard-restyle-not-requested")
+        }
+        textTransformer.prewarm(request: request)
     }
 
     func handleKeyboardStyleRewriteRequest() async {
@@ -117,6 +157,7 @@ final class StyleRewritePipelineCoordinator {
         deliver: @MainActor (KeyVoxStyleRewriteIPCResponse) -> Void
     ) async {
         activeRestyleCount += 1
+        endExpectingRestyle()
         let response = await keyboardStyleRewriteResponse(for: request)
         activeRestyleCount -= 1
         deliver(response)
@@ -221,8 +262,13 @@ final class StyleRewritePipelineCoordinator {
 
     /// A dictation or restyle that still needs the model releases it when it ends.
     private func releaseModelIfUnused(reason: String) async {
-        guard !isModelHeldForDictation, activeRestyleCount == 0 else { return }
+        guard !isModelHeldForDictation, activeRestyleCount == 0, expectedRestyleTimeout == nil else { return }
         await releaseResources(reason)
+    }
+
+    private func endExpectingRestyle() {
+        expectedRestyleTimeout?.cancel()
+        expectedRestyleTimeout = nil
     }
 
     private func transformRequest(

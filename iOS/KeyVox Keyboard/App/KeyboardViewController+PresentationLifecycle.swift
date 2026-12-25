@@ -73,6 +73,12 @@ extension KeyboardViewController {
         clipsLongPressRecognizer.cancelsTouchesInView = true
         rootContainerView.clipsButton.addGestureRecognizer(clipsLongPressRecognizer)
         rootContainerView.vibesButton.addTarget(self, action: #selector(handleVibesTap), for: .touchUpInside)
+        rootContainerView.vibesButton.addTarget(self, action: #selector(handleVibesTouchBegan), for: .touchDown)
+        rootContainerView.vibesButton.addTarget(
+            self,
+            action: #selector(handleVibesTouchEnded),
+            for: [.touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel]
+        )
         let paragraphsLongPressRecognizer = UILongPressGestureRecognizer(
             target: self,
             action: #selector(handleParagraphsLongPress(_:))
@@ -205,6 +211,13 @@ extension KeyboardViewController {
                 rootContainerView.clipsButton.removeGestureRecognizer($0)
             }
             rootContainerView.vibesButton.removeTarget(self, action: #selector(handleVibesTap), for: .touchUpInside)
+            rootContainerView.vibesButton.removeTarget(self, action: #selector(handleVibesTouchBegan), for: .touchDown)
+            rootContainerView.vibesButton.removeTarget(
+                self,
+                action: #selector(handleVibesTouchEnded),
+                for: [.touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel]
+            )
+            vibesHoldPreparation.touchEnded()
             rootContainerView.vibesButton.gestureRecognizers?.forEach {
                 rootContainerView.vibesButton.removeGestureRecognizer($0)
             }

@@ -642,6 +642,58 @@ struct KeyboardDictationChangeControllerTests {
         #expect(processingEndCount == 0)
     }
 
+    @Test func preparingAVibeChangeLoadsTheModelOnlyForAChangeThatNeedsIt() async throws {
+        setenv("KEYVOX_BYPASS_VIBES_TRIAL", "1", 1)
+        defer {
+            unsetenv("KEYVOX_BYPASS_VIBES_TRIAL")
+        }
+        let suiteName = "KeyboardDictationChangeControllerTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+        defaults.set(StyleRewriteStyle.casual.rawValue, forKey: UserDefaultsKeys.selectedVibe)
+
+        let transformer = KeyboardDictationChangeTextTransformerSpy(transformedText: "plain dictation")
+        let documentProxy = KeyboardDictationChangeDocumentProxySpy()
+        let textInputController = KeyboardTextInputController(
+            documentProxy: documentProxy,
+            emitKeypress: {}
+        )
+        let controller = KeyboardDictationChangeController(
+            textInputController: textInputController,
+            appSettingsStore: KeyboardAppSettingsStore(
+                defaults: defaults,
+                isVibesAIInstalledProvider: { true }
+            ),
+            artifactStore: KeyboardDictationChangeArtifactStore(defaults: defaults),
+            textTransformer: transformer
+        )
+
+        controller.prepareLongPressChange()
+        #expect(transformer.prewarmedStyleIdentifiers.isEmpty)
+
+        let insertion = try #require(textInputController.insertTranscriptionWithResult("Plain dictation."))
+        controller.recordInsertedDictation(insertion, artifactID: nil)
+        let insertedText = documentProxy.documentContextBeforeInput
+
+        controller.prepareLongPressChange()
+        #expect(transformer.prewarmedStyleIdentifiers == [StyleRewriteStyle.casual.styleIdentifier])
+        #expect(transformer.transformCallCount == 0)
+        #expect(documentProxy.documentContextBeforeInput == insertedText)
+
+        let didApply = await controller.applyLongPressChange(onProcessingStart: {}, onProcessingEnd: {})
+        #expect(didApply)
+        controller.prepareLongPressChange()
+        #expect(transformer.prewarmedStyleIdentifiers.count == 1)
+
+        let editedInsertion = try #require(textInputController.insertTranscriptionWithResult("Another dictation."))
+        controller.recordInsertedDictation(editedInsertion, artifactID: nil)
+        documentProxy.insertText("x")
+        controller.prepareLongPressChange()
+        #expect(transformer.prewarmedStyleIdentifiers.count == 1)
+    }
+
     @Test func dictationChangesNeverUseArtifactFromPreviousDictation() async throws {
         let suiteName = "KeyboardDictationChangeControllerTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
@@ -831,12 +883,15 @@ private final class KeyboardDictationChangeDocumentProxySpy: KeyboardTextDocumen
 private final class KeyboardDictationChangeTextTransformerSpy: DictationTextTransforming {
     private let transformedText: String
     var transformCallCount = 0
+    private(set) var prewarmedStyleIdentifiers: [String] = []
 
     init(transformedText: String) {
         self.transformedText = transformedText
     }
 
-    func prewarm(request: TextTransformRequest) {}
+    func prewarm(request: TextTransformRequest) {
+        prewarmedStyleIdentifiers.append(request.styleIdentifier)
+    }
 
     func transform(_ request: TextTransformRequest) async -> TextTransformResult {
         transformCallCount += 1

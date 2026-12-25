@@ -809,6 +809,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `keyboardOnboardingHasFullAccess`
 - `pendingURLRoute`
 - `KeyVox.StyleRewrite.LatestDictationArtifactData`
+- `KeyVox.StyleRewrite.PendingPreparationStyle`
 - `KeyVox.StyleRewrite.PendingRequestData`
 - `KeyVox.StyleRewrite.PendingResponseData`
 - `KeyVox.Clips.PendingStarredClipOrder`
@@ -960,6 +961,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
 - `cancel` abandons the dictation; `releaseModels` also unloads the dictation and Vibes models and drops a running restyle
+- `prepareRestyle` loads the Vibes model for the Vibe it names, for a restyle that is likely to follow in a moment
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
 - an empty answer means the extension's process is gone, which the keyboard treats as a failure
 
@@ -1027,6 +1029,7 @@ Current rules:
 - `com.cueit.keyvox.autoParagraphsChanged`
 - `com.cueit.keyvox.autoCapitalizationChanged`
 - `com.cueit.keyvox.autoCorrectionChanged`
+- `com.cueit.keyvox.styleRewritePreparationRequested`
 - `com.cueit.keyvox.styleRewriteRequested`
 - `com.cueit.keyvox.starredClipOrderChanged`
 
@@ -2065,6 +2068,7 @@ Long-press rules:
 - if the selected Vibe matches the current inserted style, long press reverts to `None`
 - if the selected Vibe differs, long press restyles from the original base text
 - cached variants replace instantly
+- when the Vibes long press would need the model, a touch on the button that has lasted 0.2 seconds (`KeyboardVibesHoldPreparation`) has it loaded during the rest of the hold; nothing is rewritten, shown, or changed before the hold completes, and a shorter touch loads nothing
 - generated variants may temporarily drive the logo indicator into processing state
 - if the user edits, deletes, moves away from, or otherwise invalidates the active insertion, long press no-ops
 - the mic ignores taps while a change is being applied, so a new dictation waits until the changed text lands
@@ -2077,6 +2081,7 @@ For Vibes AI it only checks the App Group rooted install manifest and GGUF artif
 - while the containing app's session is running (`KeyVoxIPCBridge.isSessionWarm()`), it writes `KeyVoxStyleRewriteIPCRequest` through `KeyVoxIPCBridge`, waits for the matching `KeyVoxStyleRewriteIPCResponse`, and reports processing mode `app-ipc`
 - otherwise it sends the same request to the Transcription AU extension through the keyboard's one `KeyboardTranscriptionAUClient`, starting the extension if it is not running, and reports processing mode `transcription-au`
 - both paths give up 30 seconds after the request, and the extension answers with the same `StyleRewritePipelineCoordinator.answerKeyboardStyleRewriteRequest(_:deliver:)` the app uses
+- `prewarm(request:)` takes the same two paths to load the model ahead of the request: `KeyVoxIPCBridge.writeStyleRewritePreparation(styleIdentifier:)` to the containing app, `prepareRestyle` to the extension
 - it falls back to the request base text on timeout, cancellation, empty response, or error
 - it does not load the local rewrite model or adapters inside the keyboard extension
 
@@ -2115,7 +2120,8 @@ Prewarm is best-effort and utterance-scoped at the transformer contract level:
 - model invalidation still explicitly unloads the local model cache
 - repeated prewarm/release calls must remain harmless because `TranscriptionManager` owns the lifecycle hooks
 - the Transcription AU extension follows the same utterance-scoped lifecycle through `TranscriptionAUSession`: prewarm when a dictation begins, release when it is published, cancelled, or abandoned
-- a keyboard restyle loads the model on demand and releases it once its response is delivered, whether the rewrite succeeded, failed, or was cancelled, in the containing app and in the Transcription AU extension alike
+- a keyboard restyle uses the model prepared during its long press, or loads it on demand, and releases it once its response is delivered, whether the rewrite succeeded, failed, or was cancelled, in the containing app and in the Transcription AU extension alike
+- `StyleRewritePipelineCoordinator.prepareForKeyboardStyleRewrite(styleIdentifier:)` loads the model for a restyle the keyboard may be about to ask for and releases it after one second when none comes, so the keyboard sends nothing when the button is let go early; it leaves a model already in use by a dictation or restyle alone
 - the end of a dictation or restyle leaves the model loaded while other such work still needs it; that work releases the model when it ends
 - when the keyboard goes away, the Transcription AU extension releases the model at once through `StyleRewritePipelineCoordinator.releaseModel(reason:)`, without waiting for a cancelled restyle to finish
 
@@ -2309,6 +2315,7 @@ Implementation split:
 - `DictationChange/` groups the latest untouched insertion long-press feature files
 - `DictationChange/KeyboardDictationChangeController.swift` owns the artifact-scoped latest-insertion change facade, display-facing state, collaborators, and current session reference
 - `DictationChange/KeyboardDictationChangeController+Actions.swift` owns long-press action entry points for Vibes, Paragraphs, Lists, and Caps Lock
+- `DictationChange/KeyboardVibesHoldPreparation.swift` decides when a touch on the Vibes button has lasted long enough to prepare its long-press change
 - `DictationChange/KeyboardDictationChangeController+Session.swift` owns latest untouched insertion session construction from keyboard insertion results and app-published artifacts
 - `DictationChange/KeyboardDictationChangeController+Variants.swift` owns deterministic state resolution, Vibes replacement lookup/generation, rendered variant caching, Caps display text handling, and shared preparation/debug helpers
 - `DictationChange/KeyboardDictationChangeSession.swift` owns the latest-insertion session and rendered-variant value types

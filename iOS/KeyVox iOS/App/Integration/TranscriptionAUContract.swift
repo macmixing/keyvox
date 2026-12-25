@@ -30,6 +30,8 @@ nonisolated enum TranscriptionAUContract {
         /// Abandons the dictation.
         case cancel
         case releaseModels
+        /// Loads the Vibes model for a restyle that is likely to follow in a moment.
+        case prepareRestyle
         /// Rewrites an inserted dictation in another Vibe, for a keyboard restyle while the
         /// containing app's session is not running; answers whether the rewrite started.
         case restyle

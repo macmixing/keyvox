@@ -57,6 +57,12 @@ final class KeyboardViewController: UIInputViewController {
         appSettingsStore: appSettingsStore,
         audioUnitClient: transcriptionAUClient
     )
+    lazy var vibesHoldPreparation = KeyboardVibesHoldPreparation(
+        scheduleAction: keyboardMainQueueScheduler,
+        prepare: { [weak self] in
+            self?.dictationChangeController.prepareLongPressChange()
+        }
+    )
     lazy var standaloneDictation = KeyboardStandaloneDictation(
         capture: KeyboardMicrophoneCapture(mount: { [weak self] captureView in
             guard let self else { return }
@@ -722,6 +728,16 @@ final class KeyboardViewController: UIInputViewController {
     func handleSettingsTap() {
         interactionHaptics.emitMediumIfEnabled()
         containingAppLauncher.open(openSettingsURL)
+    }
+
+    @objc
+    func handleVibesTouchBegan() {
+        vibesHoldPreparation.touchBegan()
+    }
+
+    @objc
+    func handleVibesTouchEnded() {
+        vibesHoldPreparation.touchEnded()
     }
 
     @objc

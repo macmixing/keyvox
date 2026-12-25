@@ -107,6 +107,15 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         }
     }
 
+    /// Starts the extension if it is not running and has it load the Vibes model for a restyle
+    /// that is likely to follow in a moment.
+    func prepareRestyle(styleIdentifier: String) {
+        enqueue { [self] in
+            guard connect() else { return }
+            _ = send(.prepareRestyle, [Key.styleIdentifier: styleIdentifier])
+        }
+    }
+
     /// Starts the extension if it is not running and has it restyle an inserted dictation.
     /// Reports its response, or nil when the extension did not answer within `timeout` of this
     /// call or was let go of.
