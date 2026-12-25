@@ -1,7 +1,7 @@
-import AVFoundation
-import AudioToolbox
+import Foundation
 
-/// Hosts the Transcription AU extension out of process and exchanges messages with it.
+/// Exchanges messages with the Transcription AU extension for one keyboard, over a connection it
+/// has to itself from `prepare` or its first command until `disconnect`.
 /// Every exchange waits for the extension's answer, so the client works on its own queue and
 /// reports back on the main queue.
 final class KeyboardTranscriptionAUClient: @unchecked Sendable {
@@ -15,15 +15,16 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
 
     private typealias Key = TranscriptionAUContract.Key
 
-    private static let componentDiscoveryTimeout: TimeInterval = 2
-    private static let componentDiscoveryPollInterval: TimeInterval = 0.02
-    private static let instantiationTimeout: TimeInterval = 10
     private static let outcomePollInterval: TimeInterval = 0.05
 
     private let queue = DispatchQueue(label: "com.cueit.keyvox.keyboard.dictation-audio-unit")
+    private let connectionPool: KeyboardTranscriptionAUConnectionPool
     // Both are used only on `queue`.
-    private var audioUnit: AVAudioUnit?
-    private var messageChannel: (any AUMessageChannel)?
+    private var connection: (any KeyboardTranscriptionAUConnecting)?
+    /// Whether the extension behind `connection` took the current dictation. One started again
+    /// knows nothing of a dictation its predecessor had, so that dictation's audio and finish are
+    /// not sent to it.
+    private var hasDictation = false
     /// Set as soon as a cancel or disconnect is asked for, so a wait for an outcome already on
     /// `queue` stops and lets it through instead of holding it until the transcript is done.
     private let abandonLock = NSLock()
@@ -34,6 +35,18 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// and commands in order.
     private let batchLock = NSLock()
     private var openAudioBatch: AudioBatch?
+
+    init(connectionPool: KeyboardTranscriptionAUConnectionPool = .shared) {
+        self.connectionPool = connectionPool
+    }
+
+    /// A keyboard can go away without disconnecting.
+    deinit {
+        guard let connection else { return }
+        queue.async { [connectionPool] in
+            Self.release(connection, to: connectionPool)
+        }
+    }
 
     /// Starts the extension if it is not running, without beginning a dictation.
     func prepare() {
@@ -46,8 +59,9 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// the extension took the dictation.
     func begin(styleIdentifier: String, completion: @escaping @MainActor (Bool) -> Void) {
         enqueue { [self] in
-            let accepted = connect()
-                && send(.begin, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
+            let reply = sendStarting(.begin, [Key.styleIdentifier: styleIdentifier])
+            let accepted = reply?[Key.accepted] as? Bool == true
+            hasDictation = accepted
             DispatchQueue.main.async {
                 completion(accepted)
             }
@@ -79,7 +93,10 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
             let completion = batch.completion
             batchLock.unlock()
 
-            let meter = liveMeter(from: send(.appendAudio, [Key.audio: chunks, Key.sampleRate: batch.sampleRate]))
+            let reply = hasDictation
+                ? send(.appendAudio, [Key.audio: chunks, Key.sampleRate: batch.sampleRate])
+                : nil
+            let meter = liveMeter(from: reply)
             DispatchQueue.main.async {
                 completion(meter)
             }
@@ -90,7 +107,8 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// of it.
     func finish(styleIdentifier: String, completion: @escaping @MainActor (Outcome) -> Void) {
         enqueue { [self] in
-            let accepted = send(.finish, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
+            let accepted = hasDictation
+                && send(.finish, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
             let outcome = accepted ? awaitOutcome() : .failed
             DispatchQueue.main.async {
                 completion(outcome)
@@ -103,6 +121,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         setAbandonRequested(true)
         enqueue { [self] in
             _ = send(.cancel)
+            hasDictation = false
             setAbandonRequested(false)
         }
     }
@@ -124,23 +143,17 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         }
     }
 
-    /// Abandons the dictation, has the extension free its models, and lets go of it.
+    /// Abandons the dictation, has the extension free its models, and lets the next keyboard use
+    /// the connection.
     func disconnect() {
         setAbandonRequested(true)
         enqueue { [self] in
-            _ = send(.releaseModels)
-            messageChannel = nil
-            audioUnit = nil
+            if let connection {
+                Self.release(connection, to: connectionPool)
+            }
+            connection = nil
+            hasDictation = false
             setAbandonRequested(false)
-        }
-    }
-
-    /// Lets go of the extension without having it free its models, which another keyboard's
-    /// dictation is using.
-    func releaseConnection() {
-        enqueue { [self] in
-            messageChannel = nil
-            audioUnit = nil
         }
     }
 
@@ -166,14 +179,22 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     }
 
     private func connect() -> Bool {
-        if messageChannel != nil { return true }
-        guard let audioUnit = instantiateAudioUnit() else { return false }
+        if connection == nil {
+            connection = connectionPool.take()
+        }
+        return connection != nil
+    }
 
-        self.audioUnit = audioUnit
-        messageChannel = audioUnit.auAudioUnit.messageChannel(
-            for: TranscriptionAUContract.messageChannelName
-        )
-        return true
+    /// Frees the models behind a connection and keeps it for the next keyboard, unless its
+    /// extension is gone.
+    private static func release(
+        _ connection: any KeyboardTranscriptionAUConnecting,
+        to connectionPool: KeyboardTranscriptionAUConnectionPool
+    ) {
+        guard connection.call([Key.command: TranscriptionAUContract.Command.releaseModels.rawValue]) != nil else {
+            return
+        }
+        connectionPool.giveBack(connection)
     }
 
     private func liveMeter(from reply: [AnyHashable: Any]?) -> LiveMeter? {
@@ -213,9 +234,8 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         _ request: KeyVoxStyleRewriteIPCRequest,
         deadline: Date
     ) -> KeyVoxStyleRewriteIPCResponse? {
-        guard connect(),
-              let data = try? JSONEncoder().encode(request),
-              send(.restyle, [Key.restyleRequest: data])?[Key.accepted] as? Bool == true else {
+        guard let data = try? JSONEncoder().encode(request),
+              sendStarting(.restyle, [Key.restyleRequest: data])?[Key.accepted] as? Bool == true else {
             return nil
         }
 
@@ -231,38 +251,33 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         return nil
     }
 
-    /// Returns nil when the extension is not connected or its process is gone.
+    /// Sends a command that starts something new. The extension can stop while nothing is asked
+    /// of it, which only shows when it does not answer, so the command then goes once more to an
+    /// extension started again.
+    private func sendStarting(
+        _ command: TranscriptionAUContract.Command,
+        _ payload: [AnyHashable: Any]
+    ) -> [AnyHashable: Any]? {
+        guard connect() else { return nil }
+        if let reply = send(command, payload) { return reply }
+        guard connect() else { return nil }
+        return send(command, payload)
+    }
+
+    /// Returns nil when the extension is not connected or its process is gone, and lets go of a
+    /// connection that is.
     private func send(
         _ command: TranscriptionAUContract.Command,
         _ payload: [AnyHashable: Any] = [:]
     ) -> [AnyHashable: Any]? {
         var message = payload
         message[Key.command] = command.rawValue
-        guard let reply = messageChannel?.callAudioUnit?(message), !reply.isEmpty else {
+        guard let reply = connection?.call(message) else {
+            connection = nil
+            hasDictation = false
             return nil
         }
         return reply
-    }
-
-    private func instantiateAudioUnit() -> AVAudioUnit? {
-        let description = TranscriptionAUContract.componentDescription
-        // Extension components are reported shortly after the first lookup.
-        let discoveryDeadline = Date().addingTimeInterval(Self.componentDiscoveryTimeout)
-        while AVAudioUnitComponentManager.shared().components(matching: description).isEmpty {
-            guard Date() < discoveryDeadline else { return nil }
-            Thread.sleep(forTimeInterval: Self.componentDiscoveryPollInterval)
-        }
-
-        let instantiated = DispatchSemaphore(value: 0)
-        nonisolated(unsafe) var audioUnit: AVAudioUnit?
-        AVAudioUnit.instantiate(with: description, options: [.loadOutOfProcess]) { unit, _ in
-            audioUnit = unit
-            instantiated.signal()
-        }
-        guard instantiated.wait(timeout: .now() + Self.instantiationTimeout) == .success else {
-            return nil
-        }
-        return audioUnit
     }
 }
 
