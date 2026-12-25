@@ -11,11 +11,38 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  app-tests:
-    runs-on: macos-latest
+  # Each suite runs only when a changed file can affect it. A skipped suite counts as passed, so the
+  # suites run unless this job says they need not, also when it fails.
+  changed-areas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.areas.outputs.ios }}
+      mac: ${{ steps.areas.outputs.mac }}
+      packages: ${{ steps.areas.outputs.packages }}
+      pronunciation: ${{ steps.areas.outputs.pronunciation }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: Tools/Quality
+
+      - name: Find the suites the change can affect
+        id: areas
+        run: |
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
+          Tools/Quality/changed_areas.sh < "$RUNNER_TEMP/changed-files.txt" | tee -a "$GITHUB_OUTPUT"
+
+  app-tests:
+    needs: changed-areas
+    if: ${{ !cancelled() && needs.changed-areas.outputs.mac != 'false' }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
 
       - name: Run app unit tests with coverage
         run: |
@@ -27,6 +54,7 @@ jobs:
             -enableCodeCoverage YES \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             -resultBundlePath /tmp/keyvox-tests.xcresult \
             test
 
@@ -38,88 +66,93 @@ jobs:
         run: Tools/Quality/check_core_coverage.sh /tmp/keyvox-tests.xcresult
 
   ios-app-tests:
+    needs: changed-areas
+    if: ${{ !cancelled() && needs.changed-areas.outputs.ios != 'false' }}
     runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      BUILD_PATH: /tmp/keyvox-ios-build
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Clean iOS build caches
-        run: |
-          rm -rf ~/Library/Developer/Xcode/DerivedData/*
-          rm -rf /tmp/keyvox-ios-tests.xcresult
+      # Pull requests reuse what main compiled. Main compiles everything itself, so its cache holds
+      # only what the current code needs.
+      - name: Restore compiled code
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/compile-cache
+          key: ios-compile-cache-${{ github.sha }}
+          restore-keys: ios-compile-cache-
 
-      - name: Run iOS unit tests
+      - name: Build iOS unit tests
         run: |
           xcodebuild \
             -project "iOS/KeyVox iOS.xcodeproj" \
             -scheme "KeyVox iOS DEBUG" \
             -configuration Debug \
-            -destination 'platform=iOS Simulator,OS=latest,name=iPhone 17' \
-            -parallel-testing-enabled NO \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$BUILD_PATH" \
+            ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_CAS_PATH="$HOME/compile-cache" \
+            build-for-testing
+
+      - name: Save compiled code
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/compile-cache
+          key: ios-compile-cache-${{ github.sha }}
+
+      # After the build: a starting simulator slows a build beside it by more than it saves.
+      - name: Start the simulator
+        run: |
+          simulator_id="$(Tools/Quality/start_test_simulator.sh)"
+          echo "SIMULATOR_ID=$simulator_id" >> "$GITHUB_ENV"
+
+      - name: Run iOS unit tests
+        run: |
+          xcodebuild \
+            -xctestrun "$BUILD_PATH"/Build/Products/*.xctestrun \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO \
             -resultBundlePath /tmp/keyvox-ios-tests.xcresult \
-            test
+            test-without-building
 
   pronunciation-quality:
+    needs: changed-areas
+    if: ${{ !cancelled() && needs.changed-areas.outputs.pronunciation != 'false' }}
     runs-on: macos-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run pronunciation quality gates
         run: Tools/Pronunciation/benchmarks/run_quality_gates.sh --repo-root "$GITHUB_WORKSPACE"
 
   package-tests:
-    runs-on: macos-latest
+    needs: changed-areas
+    if: ${{ !cancelled() && needs.changed-areas.outputs.packages != 'false' }}
+    # KeyVoxSync's data model needs Xcode 27 to compile in a package.
+    runs-on: xcode-27
+    timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Run KeyVoxWhisper package tests
-        run: swift test --package-path Packages/KeyVoxWhisper
-
-      - name: Run KeyVoxParakeet package tests
-        run: swift test --package-path Packages/KeyVoxParakeet
-
-      - name: Run KeyVoxTTS package tests
-        run: swift test --package-path Packages/KeyVoxTTS
-
-      - name: Run KeyVoxCore package tests with coverage
-        id: keyvoxcore-tests
-        run: |
-          swift test --package-path Packages/KeyVoxCore --enable-code-coverage
-          coverage_path="$(find Packages/KeyVoxCore/.build -path '*/codecov/KeyVoxCore.json' -print -quit)"
-          if [[ -z "$coverage_path" ]]; then
-            echo "error: unable to locate KeyVoxCore coverage json" >&2
-            exit 1
-          fi
-          echo "coverage_path=$coverage_path" >> "$GITHUB_OUTPUT"
+      - name: Run package tests
+        id: package-tests
+        run: Tools/Quality/run_package_tests.sh
 
       - name: Publish KeyVoxCore coverage summary
         run: |
-          Tools/Quality/keyvoxcore_coverage_summary.sh "${{ steps.keyvoxcore-tests.outputs.coverage_path }}" >> "$GITHUB_STEP_SUMMARY"
+          Tools/Quality/keyvoxcore_coverage_summary.sh "${{ steps.package-tests.outputs.coverage_path }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Enforce KeyVoxCore coverage
-        run: Tools/Quality/check_keyvoxcore_coverage.sh "${{ steps.keyvoxcore-tests.outputs.coverage_path }}"
-
-      - name: Run KeyVoxTextComposition package tests
-        run: swift test --package-path Packages/KeyVoxTextComposition --scratch-path /tmp/keyvox-text-composition-ci
-
-      - name: Run KeyVoxStyleRewrite package tests
-        run: swift test --package-path Packages/KeyVoxStyleRewrite --scratch-path /tmp/keyvox-style-rewrite-ci
-
-      - name: Run KeyVoxLocalInference package tests
-        run: swift test --package-path Packages/KeyVoxLocalInference --scratch-path /tmp/keyvox-local-inference-ci
-
-      - name: Run KeyVoxVibesAdapters package tests
-        run: swift test --package-path Packages/KeyVoxVibesAdapters --scratch-path /tmp/keyvox-vibes-adapters-ci
-
-      - name: Run KeyVoxPredictiveKeyboard package tests
-        run: swift test --package-path Packages/KeyVoxPredictiveKeyboard --scratch-path /tmp/keyvox-predictive-keyboard-ci
-
-      - name: Run KeyVoxEmoji package tests
-        run: swift test --package-path Packages/KeyVoxEmoji --scratch-path /tmp/keyvox-emoji-ci
-
-      - name: Run KeyVoxKeyboardThemes package tests
-        run: swift test --package-path Packages/KeyVoxKeyboardThemes --scratch-path /tmp/keyvox-keyboard-themes-ci
+        run: Tools/Quality/check_keyvoxcore_coverage.sh "${{ steps.package-tests.outputs.coverage_path }}"
