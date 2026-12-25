@@ -1081,6 +1081,12 @@ KeyVox/
   - Enforces allowlisted core-file coverage threshold from `.xcresult` using `xccov`.
 - `Tools/Quality/coverage_summary.sh`
   - Emits markdown coverage summaries for CI job step output.
+- `Tools/Quality/run_package_tests.sh`
+  - Runs the tests of every package under `Packages/` that has any.
+- `Tools/Quality/start_test_simulator.sh`
+  - Starts the iOS test simulator without the system services the tests never use.
+- `Tools/Quality/changed_areas.sh`
+  - Maps changed file paths to the CI test suites they can affect.
 
 ### UI Layer
 

@@ -276,15 +276,4 @@ struct ClipStoreTests {
 
         #expect(Set(store.clips.map(\.shape)) == Set(ClipShape.allCases))
     }
-
-    private func waitUntil(timeout: TimeInterval = 5.0, condition: @escaping @MainActor () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while !condition() {
-            if Date() >= deadline {
-                Issue.record("Timed out waiting for condition.")
-                return
-            }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-    }
 }

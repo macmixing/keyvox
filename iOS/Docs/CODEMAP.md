@@ -316,7 +316,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 ### Tests
 
-- `KeyVoxiOSTests/App/`, `Core/`, `Views/`: app tests, mirroring the source folders.
+- `KeyVoxiOSTests/App/`, `Core/`, `Views/`: app tests, mirroring the source folders. `Support/` holds what they share, such as `waitUntil`, which waits for scheduled work by the state it leaves.
 - Each package's `Tests/` folder holds its own tests.
 
 ## Change Tracking

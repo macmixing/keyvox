@@ -38,14 +38,15 @@ struct TTSPlaybackCoordinatorFadeOutTests {
         coordinator.hasObservedBackgroundSafeCompute = true
         _ = try #require(Self.deliver(deliveries, to: coordinator, untilAfterStart: 5))
         let sessionID = coordinator.playbackSessionID
-        let queuedSampleCount = coordinator.queuedSampleCount
+        let scheduledSampleCount = coordinator.totalScheduledSampleCount
 
+        // Lasts the whole fade when halting it did not cancel it.
         await fadeOutTask.value
-        try await Task.sleep(for: .milliseconds(Self.fadeOutMilliseconds * 2))
 
         #expect(coordinator.playbackSessionID == sessionID)
         #expect(coordinator.didStartPlayback)
-        #expect(coordinator.queuedSampleCount == queuedSampleCount)
+        // Audio leaves the queue as it plays, so what was scheduled shows that nothing was halted.
+        #expect(coordinator.totalScheduledSampleCount == scheduledSampleCount)
         coordinator.stop(emitCallback: false)
     }
 
@@ -175,16 +176,6 @@ struct TTSPlaybackCoordinatorFadeOutTests {
     // MARK: - Helpers
 
     private static let renderPeriodSeconds = 0.02
-    private static var fadeOutMilliseconds: Int {
-        let sampleRate = SimulatedSynthesisTimeline.sampleRate
-        let lead = TTSSeekTransition.handoverLeadSampleCount(sampleRate: sampleRate, renderPeriodSeconds: renderPeriodSeconds)
-        let seconds = TTSSeekTransition.fadeOutPlayedSeconds(
-            sampleCountUntilSilence: lead + TTSSeekTransition.sampleCount(sampleRate: sampleRate),
-            sampleRate: sampleRate,
-            renderPeriodSeconds: renderPeriodSeconds
-        )
-        return Int((seconds * 1_000).rounded(.up))
-    }
 
     /// A coordinator whose playback has started and counts as running, so it fades out.
     private func makeRunningCoordinator(

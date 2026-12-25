@@ -119,48 +119,49 @@ struct KeyVoxSpeakIntroControllerTests {
         }
     }
 
-    @Test func thePasteSetupShowsOnceTheNextTimeKeyVoxOpensAfterSpeakReadsTextFromAnotherApp() async {
+    @Test func thePasteSetupShowsOnceTheNextTimeKeyVoxOpensAfterSpeakReadsTextFromAnotherApp() async throws {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         let controller = harness.makeController(isSharedModelInstalled: true)
 
         controller.markPasteSetupDue()
-        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
-        await settlePresentationTask()
+        #expect(controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false) == nil)
         #expect(controller.isPresented == false)
 
         controller.handleAppDidEnterBackground()
-        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
-        await settlePresentationTask()
+        let waitForCompletion = try #require(
+            controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        )
+        await waitForCompletion()
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes)
 
         controller.dismiss()
         controller.markPasteSetupDue()
         controller.handleAppDidEnterBackground()
-        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
-        await settlePresentationTask()
+        #expect(controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false) == nil)
         #expect(controller.isPresented == false)
     }
 
-    @Test func thePasteSetupWaitsWhileOnboardingOrTheReturnToHostScreenShows() async {
+    @Test func thePasteSetupWaitsWhileOnboardingOrTheReturnToHostScreenShows() async throws {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         let controller = harness.makeController(isSharedModelInstalled: true)
         controller.markPasteSetupDue()
         controller.handleAppDidEnterBackground()
 
-        controller.schedulePasteSetupPresentation(isShowingOnboarding: true, isShowingReturnToHost: false)
-        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: true)
-        await settlePresentationTask()
+        #expect(controller.schedulePasteSetupPresentation(isShowingOnboarding: true, isShowingReturnToHost: false) == nil)
+        #expect(controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: true) == nil)
         #expect(controller.isPresented == false)
 
-        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
-        await settlePresentationTask()
+        let waitForCompletion = try #require(
+            controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        )
+        await waitForCompletion()
         #expect(controller.isPresented)
     }
 
-    @Test func thePasteSetupWaitsForSpeaksCheckmark() async {
+    @Test func thePasteSetupWaitsForSpeaksCheckmark() async throws {
         let harness = KeyVoxSpeakIntroHarness()
         defer { harness.cleanup() }
         var isSpeakWaitingForCheckmark = true
@@ -172,12 +173,14 @@ struct KeyVoxSpeakIntroControllerTests {
         controller.markPasteSetupDue()
         controller.handleAppDidEnterBackground()
 
-        controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        let waitForCompletion = try #require(
+            controller.schedulePasteSetupPresentation(isShowingOnboarding: false, isShowingReturnToHost: false)
+        )
         await settlePresentationTask()
         #expect(controller.isPresented == false)
 
         isSpeakWaitingForCheckmark = false
-        await settlePresentationTask()
+        await waitForCompletion()
         #expect(controller.isPresented)
         #expect(controller.introPresentation.displayedScenes == KeyVoxSpeakSheetView.IntroPresentation.pasteSetup.displayedScenes)
     }

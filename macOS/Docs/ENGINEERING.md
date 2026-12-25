@@ -417,20 +417,12 @@ KeyVox for Mac ships in English (the development language), German (`de`), Spain
 
 - App tests:
   `xcodebuild -project macOS/KeyVox.xcodeproj -scheme "KeyVox DEBUG" -configuration Debug -destination 'platform=macOS' -enableCodeCoverage YES CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -resultBundlePath /tmp/keyvox-tests.xcresult test`
-- Package tests:
-  `cd Packages/KeyVoxCore && swift test --scratch-path /tmp/KeyVoxCore-test-clean`
-- Text composition package tests:
-  `cd Packages/KeyVoxTextComposition && swift test --scratch-path /tmp/KeyVoxTextComposition-test-clean`
-- Whisper package tests:
-  `cd Packages/KeyVoxWhisper && swift test --scratch-path /tmp/KeyVoxWhisper-test-clean`
-- Parakeet package tests:
-  `cd Packages/KeyVoxParakeet && swift test --scratch-path /tmp/KeyVoxParakeet-test-clean`
-- Local inference package tests:
-  `cd Packages/KeyVoxLocalInference && swift test --scratch-path /tmp/KeyVoxLocalInference-test-clean`
-- Style rewrite package tests:
-  `cd Packages/KeyVoxStyleRewrite && swift test --scratch-path /tmp/KeyVoxStyleRewrite-test-clean`
-- Vibes adapter package tests:
-  `cd Packages/KeyVoxVibesAdapters && swift test --scratch-path /tmp/KeyVoxVibesAdapters-test-clean`
+- All package tests, as CI runs them, `KeyVoxLinguistics` and `KeyVoxPredictiveKeyboard` optimized:
+  `Tools/Quality/run_package_tests.sh`
+- One package's tests:
+  `cd Packages/<package> && swift test --scratch-path /tmp/<package>-test-clean`
+- Suites a set of changed files can affect, which decides the suites CI runs for a pull request:
+  `git diff --name-only --no-renames origin/main | Tools/Quality/changed_areas.sh`
 - Core coverage gate:
   `Tools/Quality/check_core_coverage.sh /tmp/keyvox-tests.xcresult`
 - Coverage markdown summary:
