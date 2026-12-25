@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.2] - 2026-12-24
+
+Speech detection takes less time and energy, with the same results.
+
+### Includes
+
+- Changed the default `threadCount` of `VoiceActivityDetector` from `4` to `1`. The model is small enough that extra threads spent more time coordinating than detecting; probabilities and speech segments are identical.
+
+### Notes
+
+- `1.2.2` is a patch release because only a default value changes; the public `KeyVoxVoiceActivity` API is unchanged. The Android engine passes its existing thread count explicitly and keeps its current behavior.
+
+---
+
 ## [1.2.1] - 2026-12-04
 
 Speech detection now picks up softer speech.
