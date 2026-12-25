@@ -233,25 +233,25 @@ extension KeyboardViewController {
     func handleSuggestionLongPressed(_ item: SuggestionBar.Item) {
         let memory = KeyboardTypingMemory.current.memory
         let forgotLearned = memory.forget(item.text)
-        let forgotEntryRejection = userVocabulary.entryForm(of: item.text)
+        let forgotEntryRejection = predictionCoordinator.userVocabulary.entryForm(of: item.text)
             .map { memory.forgetRejection(of: $0, typed: item.text) } ?? false
         guard forgotLearned || forgotEntryRejection else { return }
         interactionHaptics.emitMediumIfEnabled()
         refreshPredictions()
     }
 
-    /// Hands the suggestions the user's vocabulary: their KeyVox Dictionary at once, with the
+    /// Brings the user's vocabulary up to date: their KeyVox Dictionary at once, with the
     /// system's names and text replacements as last sent, and again whenever the system sends
-    /// them, since it may take long to or never answer.
+    /// them, since it may take long to or never answer. Only what changed since any field before
+    /// reaches the suggestions (`KeyboardPredictionEngines`).
     func loadPersonalVocabulary() {
         guard typingTraits.allowsPredictions else { return }
         let dictionaryPhrases = dictionaryCasingStore.dictionaryPhrases()
-        applyPersonalVocabulary(dictionaryPhrases: dictionaryPhrases, lexicon: supplementaryLexicon)
+        updatePersonalVocabulary { $0.dictionaryPhrases = dictionaryPhrases }
         requestSupplementaryLexicon { [weak self] lexicon in
+            let entries = KeyboardVocabularySources.entries(of: lexicon)
             DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                self.supplementaryLexicon = lexicon
-                self.applyPersonalVocabulary(dictionaryPhrases: dictionaryPhrases, lexicon: lexicon)
+                self?.updatePersonalVocabulary { $0.lexiconEntries = entries }
             }
         }
     }
@@ -279,16 +279,12 @@ extension KeyboardViewController {
         predictionCoordinator.updateLearnedWords(KeyboardTypingMemory.current.memory.learnedVocabulary)
     }
 
-    private func applyPersonalVocabulary(dictionaryPhrases: [String], lexicon: UILexicon?) {
-        userVocabulary = KeyboardPersonalVocabularyBuilder.vocabulary(dictionaryPhrases: dictionaryPhrases, lexicon: lexicon)
-        applyUserVocabulary()
+    private func updatePersonalVocabulary(_ change: (inout KeyboardVocabularySources) -> Void) {
+        predictionCoordinator.updateVocabulary {
+            change(&$0)
+            $0.typingLanguages = KeyboardTypingLanguage.selection.identifiers
+        }
         refreshPredictions()
-    }
-
-    /// Hands the suggestions the user's vocabulary as last built, its known names judged against
-    /// every typing language the user selected.
-    func applyUserVocabulary() {
-        predictionCoordinator.updateVocabulary(userVocabulary, typingLanguages: KeyboardTypingLanguage.selection.identifiers)
     }
 
     /// Starts the check `resolveContestedTap` makes when the finger lands rather than when it

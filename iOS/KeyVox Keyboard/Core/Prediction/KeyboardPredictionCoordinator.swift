@@ -28,8 +28,16 @@ final class KeyboardPredictionCoordinator {
 
     private var session: PredictiveTypingSession
     private var memory: TypingMemory
+    private let engines: KeyboardPredictionEngines
     private let engine: KeyboardPredictionEngine
     private let tapCheckEngine: KeyboardPredictionEngine
+    /// The language, key frames, and learned words this coordinator types with, handed to the
+    /// engines when it takes them from another (`takeEngines()`).
+    private var language: TypingLanguage
+    private var keyFrames: (keys: [PredictionKeyGeometry], spaceBars: [CGRect], keyboardSize: CGSize)?
+    private var learnedWords: LearnedVocabulary?
+    /// The vocabulary (`KeyboardPredictionEngines.vocabularyNumber`) the results kept here come from.
+    private var vocabularyNumber: Int
     private let textBeforeCursor: () -> String?
     private let selectedText: () -> String?
     private let textAfterCursor: () -> String?
@@ -57,8 +65,6 @@ final class KeyboardPredictionCoordinator {
     private var pendingSwipe: (number: Int, place: KeyboardSwipePlace, deliver: (TextEdit) -> Void)?
     private var swipeNumber = 0
     // Owned by `engine.queue`.
-    private let everydayKnownNames = KeyboardEverydayKnownNames()
-    // Owned by `engine.queue`.
     /// Decoded swipes not yet handed over, by number.
     private var decodedSwipes: [Int: String?] = [:]
 
@@ -81,8 +87,10 @@ final class KeyboardPredictionCoordinator {
 
     /// - Parameter memory: What the keyboard learned from the user's typing, shared with every
     ///   field's session while the keyboard runs.
+    /// - Parameter engines: The engines to type with; a pair of its own when nil.
     init(
         memory: TypingMemory,
+        engines: KeyboardPredictionEngines? = nil,
         textBeforeCursor: @escaping () -> String?,
         selectedText: @escaping () -> String?,
         textAfterCursor: @escaping () -> String?,
@@ -91,12 +99,12 @@ final class KeyboardPredictionCoordinator {
         let language = KeyboardTypingLanguage.current
         session = PredictiveTypingSession(language: language, memory: memory)
         self.memory = memory
-        engine = KeyboardPredictionEngine(language: language, label: "org.keyvox.keyboard.prediction", qos: .userInitiated)
-        tapCheckEngine = KeyboardPredictionEngine(
-            language: language,
-            label: "org.keyvox.keyboard.prediction.tap-check",
-            qos: .userInteractive
-        )
+        self.language = language
+        let engines = engines ?? KeyboardPredictionEngines(language: language)
+        self.engines = engines
+        engine = engines.suggestions
+        tapCheckEngine = engines.tapCheck
+        vocabularyNumber = engines.vocabularyNumber
         self.textBeforeCursor = textBeforeCursor
         self.selectedText = selectedText
         self.textAfterCursor = textAfterCursor
@@ -116,24 +124,61 @@ final class KeyboardPredictionCoordinator {
         letterKeys = nil
         latestResult = nil
         clearBar()
+        self.language = language
+        keyFrames = nil
         engine.queue.async { [weak self] in
-            guard let self else { return }
-            self.latestRevision = nil
-            self.decodedSwipes.removeAll()
-            self.engine.setLanguage(language)
+            self?.latestRevision = nil
+            self?.decodedSwipes.removeAll()
         }
         tapCheckEngine.queue.async { [weak self] in
-            guard let self else { return }
-            self.latestIntendedLetter = nil
-            self.tapCheckEngine.setLanguage(language)
+            self?.latestIntendedLetter = nil
+        }
+        if engines.isUsed(by: self) {
+            handOverLanguage()
+        }
+    }
+
+    /// Has the engines work for this coordinator before it uses them, with its own language, key
+    /// frames, and learned words when they worked for another.
+    private func takeEngines() {
+        guard engines.take(for: self) else { return }
+        handOverLanguage()
+        handOverKeyFrames()
+        handOverLearnedWords()
+    }
+
+    private func handOverLanguage() {
+        engine.queue.async { [engine, language] in
+            engine.setLanguage(language)
+        }
+        tapCheckEngine.queue.async { [tapCheckEngine, language] in
+            tapCheckEngine.setLanguage(language)
+        }
+    }
+
+    private func handOverKeyFrames() {
+        guard let keyFrames else { return }
+        engine.queue.async { [engine] in
+            engine.updateKeyboardGeometry(keyFrames.keys, spaceBars: keyFrames.spaceBars, keyboardSize: keyFrames.keyboardSize)
+        }
+        tapCheckEngine.queue.async { [tapCheckEngine] in
+            tapCheckEngine.updateKeyboardGeometry(keyFrames.keys, spaceBars: keyFrames.spaceBars, keyboardSize: keyFrames.keyboardSize)
+        }
+    }
+
+    private func handOverLearnedWords() {
+        guard let learnedWords else { return }
+        engine.queue.async { [engine] in
+            engine.updateLearnedWords(learnedWords)
         }
     }
 
     /// Starts loading the engines so the first word does not wait for them.
     func prepare() {
+        takeEngines()
         for engine in [engine, tapCheckEngine] {
             engine.queue.async {
-                _ = engine.resolvedComputer()
+                engine.prepare()
             }
         }
     }
@@ -146,33 +191,33 @@ final class KeyboardPredictionCoordinator {
     ) {
         let keys = geometry.map { PredictionKeyGeometry(character: $0.character, frame: $0.frame) }
         letterKeys = KeyCenterMap(geometry: keys)
-        engine.queue.async { [engine] in
-            engine.updateKeyboardGeometry(keys, spaceBars: spaceBars, keyboardSize: keyboardSize)
-        }
+        keyFrames = (keys, spaceBars, keyboardSize)
         tapCheckEngine.queue.async { [weak self] in
-            guard let self else { return }
-            self.latestIntendedLetter = nil
-            self.tapCheckEngine.updateKeyboardGeometry(keys, spaceBars: spaceBars, keyboardSize: keyboardSize)
+            self?.latestIntendedLetter = nil
+        }
+        if engines.isUsed(by: self) {
+            handOverKeyFrames()
         }
     }
 
-    /// Hands both engines the user's vocabulary, with which of its known names are everyday words
-    /// of any of `typingLanguages`, the identifiers of the languages the user selected, worked out
-    /// on the suggestion engine's queue and handed to the tap-check engine from there.
-    func updateVocabulary(_ vocabulary: PersonalVocabulary, typingLanguages: [String]) {
+    /// The user's vocabulary, as the engines were last handed it.
+    var userVocabulary: PersonalVocabulary { engines.vocabulary }
+
+    /// Changes what the user's vocabulary is made from, which the engines are handed when that makes
+    /// another vocabulary (`KeyboardPredictionEngines.updateVocabulary(_:)`); results worked out with
+    /// an earlier one are then dropped.
+    func updateVocabulary(_ change: (inout KeyboardVocabularySources) -> Void) {
+        engines.updateVocabulary(change)
+        guard vocabularyNumber != engines.vocabularyNumber else { return }
+        vocabularyNumber = engines.vocabularyNumber
         latestResult = nil
+        // The tap-check engine takes the vocabulary from the suggestion engine's queue, so what it
+        // worked out before is dropped from there too.
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
-            let everydayKnownNames = self.everydayKnownNames.resolved(
-                knownNames: vocabulary.knownNames,
-                typingLanguages: typingLanguages
-            )
-            self.engine.updateVocabulary(vocabulary, everydayKnownNames: everydayKnownNames)
             self.tapCheckEngine.queue.async { [weak self] in
-                guard let self else { return }
-                self.latestIntendedLetter = nil
-                self.tapCheckEngine.updateVocabulary(vocabulary, everydayKnownNames: everydayKnownNames)
+                self?.latestIntendedLetter = nil
             }
         }
     }
@@ -181,10 +226,12 @@ final class KeyboardPredictionCoordinator {
     /// use it; a tap close to a letter key is judged by dictionary and personal words alone.
     func updateLearnedWords(_ learned: LearnedVocabulary) {
         latestResult = nil
+        learnedWords = learned
         engine.queue.async { [weak self] in
-            guard let self else { return }
-            self.latestRevision = nil
-            self.engine.updateLearnedWords(learned)
+            self?.latestRevision = nil
+        }
+        if engines.isUsed(by: self) {
+            handOverLearnedWords()
         }
     }
 
@@ -254,6 +301,7 @@ final class KeyboardPredictionCoordinator {
         }
         guard request != pendingRequest else { return }
         pendingRequest = request
+        takeEngines()
         engine.queue.async { [weak self] in
             guard let self, let result = self.compute(request) else { return }
             DispatchQueue.main.async { [weak self] in
@@ -275,6 +323,7 @@ final class KeyboardPredictionCoordinator {
     /// choosing by the dictionary's words, and hands it to `deliver` on the main thread; the caller
     /// checks that its text is still that.
     func accentKeyMark(after text: String?, deliver: @escaping (String) -> Void) {
+        takeEngines()
         engine.queue.async { [weak self] in
             guard let self, let mark = self.engine.resolvedComputer()?.accentKeyMark(after: text) else { return }
             DispatchQueue.main.async {
@@ -286,7 +335,7 @@ final class KeyboardPredictionCoordinator {
     /// Works out the typo check of the word before the current one in the background, so
     /// the word boundary that needs it does not wait for it.
     private func prepareRevision(_ request: RevisionRequest?) {
-        guard let request else { return }
+        guard let request, engines.isUsed(by: self) else { return }
         engine.queue.async { [weak self] in
             guard let self, self.latestRevision?.request != request else { return }
             _ = self.resolvedRevision(for: request)
@@ -335,6 +384,7 @@ final class KeyboardPredictionCoordinator {
     /// it was a typo. A separator that takes the place of a suggestion tap's space, right after
     /// the tap, replaces that space. A word just swiped in ends as it was swiped, waiting for nothing.
     func wordBoundaryEdit(separator: String, allowsAutocorrection: Bool) -> TextEdit {
+        takeEngines()
         let text = textBeforeCursor()
         let request = session.request(textBeforeCursor: text)
         guard request.currentWord.isEmpty == false,
@@ -383,6 +433,7 @@ final class KeyboardPredictionCoordinator {
         guard let check = contestedTapCheck(at: location, onKeyWithFrame: keyFrame, otherKey: otherKey) else {
             return nil
         }
+        takeEngines()
         return tapCheckEngine.queue.sync { resolvedIntendedLetter(for: check) }
     }
 
@@ -396,6 +447,7 @@ final class KeyboardPredictionCoordinator {
         guard let check = contestedTapCheck(at: location, onKeyWithFrame: keyFrame, otherKey: otherKey) else {
             return
         }
+        takeEngines()
         tapCheckEngine.queue.async { [weak self] in
             _ = self?.resolvedIntendedLetter(for: check)
         }
@@ -511,6 +563,7 @@ final class KeyboardPredictionCoordinator {
         let number = swipeNumber
         let previousWords = session.previousWords(beforeSwipeAfter: place.textBeforeCursor, selectedText: place.selectedText)
         pendingSwipe = (number, place, deliver)
+        takeEngines()
         engine.queue.async { [weak self] in
             guard let self else { return }
             let word = (try? self.engine.resolvedComputer()?.swipeWords(

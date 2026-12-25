@@ -24,7 +24,7 @@ final class KeyboardViewController: UIInputViewController {
     let openVibesModelRecoveryURL = URL(string: "keyvoxios://vibes/model-recovery")
     let openSpeakSetupURL = URL(string: "keyvoxios://tts/setup")
     let delayedTranscriptionLandingHapticThreshold: TimeInterval = 1
-    let dictionaryCasingStore = KeyboardDictionaryCasingStore()
+    let dictionaryCasingStore = KeyboardDictionaryCasingStore.shared
     lazy var containingAppLauncher = KeyboardContainingAppLauncher(responderProvider: { [weak self] in
         self
     })
@@ -116,6 +116,7 @@ final class KeyboardViewController: UIInputViewController {
     var installedModels = KeyboardInstalledModels.check()
     lazy var predictionCoordinator = KeyboardPredictionCoordinator(
         memory: KeyboardTypingMemory.current.memory,
+        engines: .shared,
         textBeforeCursor: { [weak self] in self?.textDocumentProxy.documentContextBeforeInput },
         selectedText: { [weak self] in self?.textDocumentProxy.selectedText },
         textAfterCursor: { [weak self] in self?.textDocumentProxy.documentContextAfterInput },
@@ -127,11 +128,6 @@ final class KeyboardViewController: UIInputViewController {
     /// Whether the keyboard appeared and has yet to read the field, which waits for the system to
     /// hand over the field's document state.
     var awaitsFieldState = false
-    /// The user's KeyVox Dictionary, contact names, and text replacements, without what the
-    /// keyboard learned from their typing.
-    var userVocabulary = PersonalVocabulary.empty
-    /// The system's names and text replacements, as last sent (`loadPersonalVocabulary`).
-    var supplementaryLexicon: UILexicon?
     var primaryHeightConstraint: NSLayoutConstraint?
     var keyboardState: KeyboardState = .idle {
         didSet {

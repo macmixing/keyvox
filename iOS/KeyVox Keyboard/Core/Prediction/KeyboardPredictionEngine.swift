@@ -8,77 +8,100 @@ import KeyVoxPredictiveKeyboard
 /// languages, and what the keyboard learned from the user's typing in the language from the
 /// start. Changing the language lets go of the engine, so only one language's files stay loaded,
 /// and the next one is created for the new language with the same vocabulary and the learned words
-/// handed over last, which the host replaces with the new language's. Everything other than `queue`
-/// is owned by `queue`.
+/// handed over last, which the host replaces with the new language's. What it was handed is kept, so
+/// the same learned words again cost nothing and an engine that failed to take something in can be
+/// created over (`prepare()`). Everything other than `queue` is owned by `queue`.
 final class KeyboardPredictionEngine {
     let queue: DispatchQueue
     private var language: TypingLanguage
     private var computer: PredictionComputer?
-    private var pendingGeometry: (keys: [PredictionKeyGeometry], spaceBars: [CGRect], size: CGSize)?
+    private var geometry: (keys: [PredictionKeyGeometry], spaceBars: [CGRect], size: CGSize)?
     private var vocabulary: (words: PersonalVocabulary, everydayKnownNames: EverydayKnownNames)?
     private var learnedWords: LearnedVocabulary?
-    private var isUnavailable = false
+    /// Whether the engine could not be created, or could not take in what it was handed.
+    private var isIncomplete = false
 
     init(language: TypingLanguage, label: String, qos: DispatchQoS) {
         self.language = language
         queue = DispatchQueue(label: label, qos: qos)
     }
 
-    /// Types in `language` from now on: the engine for the previous one is let go, and the letter
-    /// keys' frames are waited for again, the new language's default layout standing in until they
-    /// come. Call on `queue`.
+    /// Types in `language` from now on: the engine for another language or layout is let go, and the
+    /// letter keys' frames are waited for again, the new language's default layout standing in until
+    /// they come. Call on `queue`.
     func setLanguage(_ language: TypingLanguage) {
+        guard KeyboardTypingLanguage.isSame(language, self.language) == false else { return }
         self.language = language
         computer = nil
-        pendingGeometry = nil
-        isUnavailable = false
+        geometry = nil
+        isIncomplete = false
+    }
+
+    /// Creates the engine ahead of the first word that needs it, trying again where it could not be
+    /// created, or could not take in what it was handed, before. Call on `queue`.
+    func prepare() {
+        if isIncomplete {
+            isIncomplete = false
+            computer = nil
+        }
+        _ = resolvedComputer()
     }
 
     /// The engine, created the first time it is needed. Call on `queue`.
     func resolvedComputer() -> PredictionComputer? {
         if let computer { return computer }
-        guard isUnavailable == false else { return nil }
+        guard isIncomplete == false else { return nil }
         guard let engine = try? PredictiveEngine(language: language) else {
-            isUnavailable = true
+            isIncomplete = true
             return nil
         }
         let computer = PredictionComputer(engine: engine)
-        if let pendingGeometry {
-            computer.updateKeyboardGeometry(
-                pendingGeometry.keys,
-                spaceBars: pendingGeometry.spaceBars,
-                keyboardSize: pendingGeometry.size
-            )
-            self.pendingGeometry = nil
-        }
-        if let vocabulary {
-            try? computer.updateVocabulary(vocabulary.words, everydayKnownNames: vocabulary.everydayKnownNames)
-        }
-        if let learnedWords {
-            try? computer.updateLearnedWords(learnedWords)
-        }
         self.computer = computer
+        applyGeometry()
+        applyVocabulary()
+        applyLearnedWords()
         return computer
     }
 
     /// Call on `queue`.
     func updateKeyboardGeometry(_ keys: [PredictionKeyGeometry], spaceBars: [CGRect], keyboardSize: CGSize) {
-        if let computer {
-            computer.updateKeyboardGeometry(keys, spaceBars: spaceBars, keyboardSize: keyboardSize)
-        } else {
-            pendingGeometry = (keys, spaceBars, keyboardSize)
-        }
+        geometry = (keys, spaceBars, keyboardSize)
+        applyGeometry()
     }
 
     /// Call on `queue`.
     func updateVocabulary(_ vocabulary: PersonalVocabulary, everydayKnownNames: EverydayKnownNames) {
         self.vocabulary = (vocabulary, everydayKnownNames)
-        try? computer?.updateVocabulary(vocabulary, everydayKnownNames: everydayKnownNames)
+        applyVocabulary()
     }
 
     /// Call on `queue`.
     func updateLearnedWords(_ learned: LearnedVocabulary) {
+        guard learned != learnedWords else { return }
         learnedWords = learned
-        try? computer?.updateLearnedWords(learned)
+        applyLearnedWords()
+    }
+
+    private func applyGeometry() {
+        guard let geometry else { return }
+        computer?.updateKeyboardGeometry(geometry.keys, spaceBars: geometry.spaceBars, keyboardSize: geometry.size)
+    }
+
+    private func applyVocabulary() {
+        guard let computer, let vocabulary else { return }
+        do {
+            try computer.updateVocabulary(vocabulary.words, everydayKnownNames: vocabulary.everydayKnownNames)
+        } catch {
+            isIncomplete = true
+        }
+    }
+
+    private func applyLearnedWords() {
+        guard let computer, let learnedWords else { return }
+        do {
+            try computer.updateLearnedWords(learnedWords)
+        } catch {
+            isIncomplete = true
+        }
     }
 }
