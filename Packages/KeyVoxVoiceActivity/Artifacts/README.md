@@ -2,7 +2,7 @@
 
 ## whisper.xcframework
 
-`whisper.xcframework` is built from the official `ggml-org/whisper.cpp` release source by `build-whisper-xcframework.sh`, with the patch described below.
+`whisper.xcframework` is built from the official `ggml-org/whisper.cpp` release source by `build-whisper-xcframework.sh`, with the patches described below.
 
 - Upstream repository: <https://github.com/ggml-org/whisper.cpp>
 - Release tag: `b5130`
@@ -17,9 +17,10 @@ This build compiles the kernels ahead of time into `default.metallib`, plus `ggm
 
 ## Patches
 
-The script applies this patch from `Tools/Patches` to the release source. The portable build in `Tools/build-portable-whisper.sh` uses a different release and does not apply it.
+The script applies these patches from `Tools/Patches` to the release source. The portable build in `Tools/build-portable-whisper.sh` uses a different release and does not apply them.
 
 - `whisper-metal-idle-residency.patch`: ggml starts a thread with its Metal device that keeps GPU memory resident for three minutes after the last GPU computation. Upstream, the thread keeps polling every few milliseconds after that, until the process exits, even when the process only ran the CPU-only voice activity detector. The patch makes it wait until the next GPU computation or shutdown wakes it. Inside the three minutes nothing changes.
+- `whisper-reuse-language-encode.patch`: with automatic language detection, `whisper_full_with_state` encodes the first window to detect the language and then encodes the same window again to transcribe it. The patch transcribes from the first result when the offset and audio context are the same.
 
 ## Retained Slices
 
@@ -33,4 +34,4 @@ The script applies this patch from `Tools/Patches` to the release source. The po
 Packages/KeyVoxVoiceActivity/Artifacts/build-whisper-xcframework.sh /tmp/keyvox-whisper-build
 ```
 
-The script clones the release tag, checks that it still points at the source commit above, applies the patch, builds the three slices, and replaces `whisper.xcframework` next to it. The patch does not touch the Metal kernels, so `default.metallib` and `ggml-tensor.metallib` were kept as they were built for the first version of this framework.
+The script clones the release tag, checks that it still points at the source commit above, applies the patches, builds the three slices, and replaces `whisper.xcframework` next to it. The patches do not touch the Metal kernels, so `default.metallib` and `ggml-tensor.metallib` were kept as they were built for the first version of this framework.
