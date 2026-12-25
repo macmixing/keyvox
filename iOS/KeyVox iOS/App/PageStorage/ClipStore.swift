@@ -102,7 +102,7 @@ final class ClipStore: ObservableObject {
         do {
             if openDatabase == nil {
                 let openDatabase = try database.open()
-                merges = openDatabase.changesMerged.sink { [weak self] in self?.reloadAfterMerge() }
+                merges = openDatabase.otherWritersChangesMerged.sink { [weak self] in self?.reloadAfterMerge() }
                 self.openDatabase = openDatabase
             }
             try readClips()
