@@ -620,6 +620,7 @@ KeyVox/
 - `Core/Overlay/OverlayManager.swift`
   - Floating overlay lifecycle orchestration and visibility.
   - Owns recording overlay windows, generic standalone Vibe/formatting pills, recording-time selected-Vibe labels, and cycle-pill window reuse/handoff.
+  - Releases the main panel's SwiftUI content once the hide animation ends, so no indicator or pill animation runs behind a hidden panel; every show installs fresh content.
 - `Core/Overlay/AudioIndicatorDriver.swift`
   - Generic audio-indicator driver for overlay/logo timing.
   - Owns smoothing, stale-sample handling, phase progression, and published timeline state.
