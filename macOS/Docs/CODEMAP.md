@@ -999,9 +999,8 @@ KeyVox/
 - `Core/Services/Paste/Accessibility/PasteAXInspector.swift`
   - Shared AX inspection helpers used by composition, injection, and fallback verification, including the character following the selected span and guarded selection expansion for punctuation replacement.
   - Treats a newline reported immediately after the caret as authoritative range evidence; the trailing-value newline fallback applies only when the range after the caret is not a newline.
-  - Reads the target's full text once per insertion context and shares it across the empty-editor, preceding-text, and following-text checks; a target that returns no text is asked again.
 - `Core/Services/Paste/Accessibility/PasteCaretText.swift`
-  - Narrows an editor's full text to the words around the caret that composition can depend on, keeping links whole and later character boundaries unchanged, and answers the newline checks without copying the document.
+  - Passes on an editor's complete text around the caret when it is short and only the nearby part of a large document, except where a link could start at the caret, and answers the newline checks without copying the document.
 - `Core/Services/Paste/Accessibility/PasteAccessibilityInjector.swift`
   - Direct AX selected-text insertion path with outcome classification.
   - Routes self-targeted AX writes through a bounded main-thread hop so local AppKit text fields can be updated without an unbounded cross-thread `main.sync`.
@@ -1031,8 +1030,6 @@ KeyVox/
   - Supplies the Mac-specific dictionary casing preservation decision without owning shared capitalization rules.
 - `Core/Services/Paste/Heuristics/PasteDictionaryCasingStore.swift`
   - Reads the persisted macOS dictionary snapshot to preserve exact leading phrase casing during paste-time normalization.
-- `Core/Services/Paste/Composition/PasteCompositionContextReader.swift`
-  - Shares one complete focused context between the capitalization and spacing steps of a paste, reads missing or incomplete contexts again, and keeps nothing after those steps finish.
 - `Core/Services/Paste/Composition/PasteSpacingCoordinator.swift`
   - Resolves selection, caret, Accessibility, and recent-insertion fallback context before delegating leading-separator policy to `KeyVoxTextComposition`.
 - `Core/Services/Paste/Composition/PasteTerminalPunctuationCoordinator.swift`

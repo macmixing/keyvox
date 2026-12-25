@@ -1,11 +1,8 @@
 import Cocoa
 
-protocol PasteFocusedContextReading {
-    func focusedInsertionContext() -> PasteInsertionContext?
-}
-
-protocol PasteAXInspecting: PasteFocusedContextReading {
+protocol PasteAXInspecting {
     func prepareApplicationAccessibility(for pid: pid_t)
+    func focusedInsertionContext() -> PasteInsertionContext?
     func insertionContext(for element: AXUIElement) -> PasteInsertionContext?
     func focusedUIElement() -> AXUIElement?
     func roleString(for element: AXUIElement) -> String?
@@ -79,14 +76,6 @@ final class PasteAXInspector: PasteAXInspecting {
     func insertionContext(for focusedElement: AXUIElement) -> PasteInsertionContext? {
         // Best-effort context: selection/caret may be unavailable in some editors.
         let selectedRange = selectedRange(for: focusedElement)
-        // Every part of one context shares a single copy of the full text, which can be very large.
-        var sharedValue: String?
-        func readValue() -> String? {
-            if sharedValue == nil {
-                sharedValue = valueString(for: focusedElement)
-            }
-            return sharedValue
-        }
         if isQuillBlankEditor(focusedElement) {
             #if DEBUG
             print("[PasteAXInspector] empty_editor_context source=AXDOMClassList class=ql-blank")
@@ -98,11 +87,7 @@ final class PasteAXInspector: PasteAXInspecting {
                 previousNonWhitespaceCharacter: nil
             )
         }
-        if isPlaceholderBackedEmptyEditor(
-            focusedElement,
-            selectedRange: selectedRange,
-            readValue: readValue
-        ) {
+        if isPlaceholderBackedEmptyEditor(focusedElement, selectedRange: selectedRange) {
             #if DEBUG
             print("[PasteAXInspector] empty_editor_context source=AXDOMClassList class=placeholder")
             #endif
@@ -137,8 +122,7 @@ final class PasteAXInspector: PasteAXInspecting {
         if let caretLocation, caretLocation > 0 {
             if let inspectedPrecedingText = textBeforeCaret(
                 element: focusedElement,
-                caretLocation: caretLocation,
-                readValue: readValue
+                caretLocation: caretLocation
             ) {
                 precedingText = inspectedPrecedingText
                 let precedingCharacters = Array(inspectedPrecedingText)
@@ -169,8 +153,7 @@ final class PasteAXInspector: PasteAXInspecting {
             let followingLocation = caretLocation + selectionLength
             followingText = textFollowingSelection(
                 from: followingLocation,
-                element: focusedElement,
-                readValue: readValue
+                element: focusedElement
             )
             followingCharacter = stringForRange(
                 CFRange(location: followingLocation, length: 1),
@@ -249,11 +232,10 @@ final class PasteAXInspector: PasteAXInspecting {
 
     private func textFollowingSelection(
         from location: Int,
-        element: AXUIElement,
-        readValue: () -> String?
+        element: AXUIElement
     ) -> String? {
-        if let value = readValue() {
-            return PasteCaretText.followingWord(in: value, after: location)
+        if let value = valueString(for: element) {
+            return PasteCaretText.followingText(in: value, after: location)
         }
 
         var longestText: String?
@@ -373,17 +355,13 @@ final class PasteAXInspector: PasteAXInspecting {
     }
 
     func previousCharacterFromValueAttribute(element: AXUIElement, caretLocation: Int) -> Character? {
-        textBeforeCaret(
-            in: valueString(for: element),
+        textBeforeCaretFromValueAttribute(
+            element: element,
             caretLocation: caretLocation
         )?.last
     }
 
-    private func textBeforeCaret(
-        element: AXUIElement,
-        caretLocation: Int,
-        readValue: () -> String?
-    ) -> String? {
+    private func textBeforeCaret(element: AXUIElement, caretLocation: Int) -> String? {
         guard caretLocation > 0 else { return nil }
         let startLocation = max(0, caretLocation - maxPreviousNonWhitespaceScanLength)
         if let rangeText = stringForRange(
@@ -394,7 +372,7 @@ final class PasteAXInspector: PasteAXInspecting {
                 CFRange(location: caretLocation, length: 1),
                 element: element
             )
-            let value = readValue()
+            let value = valueString(for: element)
             let insertionLine = integerAttribute(
                 kAXInsertionPointLineNumberAttribute as String,
                 element: element
@@ -414,7 +392,10 @@ final class PasteAXInspector: PasteAXInspecting {
             return rangeText
         }
 
-        return textBeforeCaret(in: readValue(), caretLocation: caretLocation)
+        return textBeforeCaretFromValueAttribute(
+            element: element,
+            caretLocation: caretLocation
+        )
     }
 
     private func integerAttribute(_ attribute: String, element: AXUIElement) -> Int? {
@@ -515,9 +496,16 @@ final class PasteAXInspector: PasteAXInspecting {
         return PasteCaretText.hasLength(caretLocation, withoutNewlinesIn: value)
     }
 
-    private func textBeforeCaret(in value: String?, caretLocation: Int) -> String? {
-        guard caretLocation > 0, let value else { return nil }
-        return PasteCaretText.precedingWords(in: value, before: caretLocation)
+    private func textBeforeCaretFromValueAttribute(
+        element: AXUIElement,
+        caretLocation: Int
+    ) -> String? {
+        guard caretLocation > 0,
+              let value = valueString(for: element) else {
+            return nil
+        }
+
+        return PasteCaretText.precedingText(in: value, before: caretLocation)
     }
 
     private func valueString(for element: AXUIElement) -> String? {
@@ -550,12 +538,11 @@ final class PasteAXInspector: PasteAXInspecting {
 
     private func isPlaceholderBackedEmptyEditor(
         _ element: AXUIElement,
-        selectedRange: CFRange?,
-        readValue: () -> String?
+        selectedRange: CFRange?
     ) -> Bool {
         guard roleString(for: element) == "AXTextArea",
               selectedRange?.length == 0,
-              let value = readValue(),
+              let value = valueString(for: element),
               !value.isEmpty else {
             return false
         }

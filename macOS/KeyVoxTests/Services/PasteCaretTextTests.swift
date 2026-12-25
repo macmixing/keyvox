@@ -5,45 +5,63 @@ import XCTest
 final class PasteCaretTextTests: XCTestCase {
     private let fragments = [
         "word", "Then", "7", " ", "  ", "\n", "\r\n", "\t", ".", "-", "- ", "“", "\u{200B}", "\u{2028}",
-        "é", "e\u{301}", "\u{301}", "👩‍👩‍👧", "🇪🇸", "漢字", "example.com", "https://example.com/path?q=1",
+        "é", "e\u{301}", "\u{301}", "👩‍👩‍👧", "🇪🇸", "漢字", "e\u{301}\u{200D}", "سلام", "שלום", "\u{200F}", "\u{A0}", "example.com",
+        "https://example.com/path?q=1",
     ]
 
-    func testTextAroundEveryCaretKeepsCompositionDecisions() {
+    func testShortenedTextAroundEveryCaretKeepsCompositionDecisions() {
         for value in documents() {
-            for location in 0...value.utf16.count {
-                let fullPrecedingText = String(decoding: value.utf16.prefix(location), as: UTF16.self)
-                let fullFollowingText = String(decoding: value.utf16.dropFirst(location), as: UTF16.self)
-                let precedingText = PasteCaretText.precedingWords(in: value, before: location)
-                let followingText = PasteCaretText.followingWord(in: value, after: location)
-
-                XCTAssertTrue(fullPrecedingText.utf16.reversed().starts(with: precedingText.utf16.reversed()))
-                XCTAssertTrue(fullFollowingText.utf16.starts(with: followingText.utf16))
-                XCTAssertEqual(
-                    TextCompositionContext(precedingText: precedingText),
-                    TextCompositionContext(precedingText: fullPrecedingText)
-                )
-                XCTAssertEqual(
-                    resolution(before: followingText),
-                    resolution(before: fullFollowingText)
-                )
+            // Accessibility can report a caret outside the text, or in the middle of a character.
+            for location in -1...value.utf16.count + 1 {
+                assertSameDecisions(in: value, at: location, completeTextLength: 0)
             }
         }
     }
 
-    func testTextAroundCaretStopsAtNearbyWords() {
-        let filler = String(repeating: "word ", count: 1_000)
-        let value = filler + "last two," + " \n" + "next one " + filler
-        let location = filler.utf16.count + "last two, \n".utf16.count
-
-        XCTAssertEqual(PasteCaretText.precedingWords(in: value, before: location), "last two, \n")
-        XCTAssertEqual(PasteCaretText.followingWord(in: value, after: location), "next ")
+    func testLargeDocumentKeepsCompositionDecisions() {
+        let filler = String(repeating: "Words fill the page 👍🏽 ", count: 200)
+        for value in fragments.map({ filler + $0 + filler }) {
+            let edge = filler.utf16.count
+            for location in [-1, 0, 1, edge, edge + 1, value.utf16.count - 1, value.utf16.count, .max] {
+                assertSameDecisions(in: value, at: location, completeTextLength: PasteCaretText.completeTextLength)
+            }
+        }
     }
 
-    func testLinkAtCaretIsNeverCutShort() {
-        let link = "https://example.com/" + String(repeating: "path/", count: 2_000)
+    func testShortTextIsPassedOnComplete() {
+        let half = String(repeating: "a b ", count: PasteCaretText.completeTextLength / 4)
+        let value = half + half
 
-        XCTAssertEqual(PasteCaretText.followingWord(in: " " + link, after: 0), " " + link)
-        XCTAssertEqual(PasteCaretText.followingWord(in: " " + link + " end", after: 0), " " + link + " ")
+        XCTAssertEqual(PasteCaretText.precedingText(in: value, before: half.utf16.count), half)
+        XCTAssertEqual(PasteCaretText.followingText(in: value, after: half.utf16.count), half)
+        XCTAssertEqual(PasteCaretText.precedingText(in: "", before: 5), "")
+        XCTAssertEqual(PasteCaretText.followingText(in: "", after: 5), "")
+    }
+
+    func testLargeDocumentIsShortened() {
+        let filler = String(repeating: "word ", count: 10_000)
+        let location = filler.utf16.count
+        let precedingText = PasteCaretText.precedingText(in: filler + filler, before: location)
+        let followingText = PasteCaretText.followingText(in: filler + filler, after: location)
+
+        for text in [precedingText, followingText] {
+            XCTAssertGreaterThanOrEqual(text.utf16.count, PasteCaretText.completeTextLength)
+            XCTAssertLessThan(text.utf16.count, 2 * PasteCaretText.completeTextLength)
+        }
+    }
+
+    func testTextIsOnlyShortenedBeforeAPlainWord() {
+        let filler = String(repeating: " word", count: 1_000)
+        let longLink = "https://example.com/" + String(repeating: "path/", count: 2_000)
+
+        for word in ["word", "Word.", "42,", ",", "naïve", "漢字"] {
+            let value = " " + word + filler
+            XCTAssertNotEqual(PasteCaretText.followingText(in: value, after: 0), value, word)
+        }
+        for word in ["example.com", "mail@example.com", "\\\\server\\share", "word…)", "\u{200F}word", "👍🏽", longLink] {
+            let value = " " + word + filler
+            XCTAssertEqual(PasteCaretText.followingText(in: value, after: 0), value, word)
+        }
     }
 
     func testNewlineChecksMatchCharacterByCharacterReading() {
@@ -82,9 +100,33 @@ final class PasteCaretTextTests: XCTestCase {
         }
     }
 
+    private func assertSameDecisions(in value: String, at location: Int, completeTextLength: Int) {
+        let offset = min(max(0, location), value.utf16.count)
+        let fullPrecedingText = String(decoding: value.utf16.prefix(offset), as: UTF16.self)
+        let fullFollowingText = String(decoding: value.utf16.dropFirst(offset), as: UTF16.self)
+        let precedingText = PasteCaretText.precedingText(
+            in: value,
+            before: location,
+            completeTextLength: completeTextLength
+        )
+        let followingText = PasteCaretText.followingText(
+            in: value,
+            after: location,
+            completeTextLength: completeTextLength
+        )
+
+        XCTAssertTrue(fullPrecedingText.utf16.reversed().starts(with: precedingText.utf16.reversed()))
+        XCTAssertTrue(fullFollowingText.utf16.starts(with: followingText.utf16))
+        XCTAssertEqual(
+            TextCompositionContext(precedingText: precedingText),
+            TextCompositionContext(precedingText: fullPrecedingText)
+        )
+        XCTAssertEqual(resolution(before: followingText), resolution(before: fullFollowingText))
+    }
+
     /// Every ordered pair of fragments, both in the middle of ordinary words and alone.
     private func documents() -> [String] {
-        fragments.flatMap { first in
+        [""] + fragments.flatMap { first in
             fragments.flatMap { second in
                 [first + second, "some words " + first + second + first + " more words\n"]
             }

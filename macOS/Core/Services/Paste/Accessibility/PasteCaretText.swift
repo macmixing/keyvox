@@ -1,18 +1,26 @@
 import Foundation
 
-/// Finds the stretch of an editor's full text around the caret that insertion composition can depend on.
+/// Answers what insertion composition asks of an editor's full text without copying or walking a large document.
 /// Offsets are UTF-16 offsets, as Accessibility reports them.
 enum PasteCaretText {
+    /// Text up to this length is always passed on complete, so only large documents are shortened.
+    static let completeTextLength = 1_000
+
     private static let precedingWordCount = 2
     private static let unitChunkLength = 4_096
 
-    /// The text before the caret, reaching back through the start of its last two words.
+    /// The text before the caret. In a large document it starts at an earlier word instead of the beginning.
     ///
     /// Composition looks back past whitespace, punctuation, and invisible characters, but never past two words.
     /// Starting at a word that follows whitespace also keeps every later character boundary where it was.
-    static func precedingWords(in value: String, before location: Int) -> String {
+    static func precedingText(
+        in value: String,
+        before location: Int,
+        completeTextLength: Int = completeTextLength
+    ) -> String {
         let offset = min(max(0, location), value.utf16.count)
-        guard let caret = characterSafeIndex(in: value, at: offset) else {
+        guard offset > completeTextLength,
+              let caret = characterSafeIndex(in: value, at: offset) else {
             return String(decoding: value.utf16.prefix(offset), as: UTF16.self)
         }
 
@@ -20,6 +28,7 @@ enum PasteCaretText {
         var start = text.endIndex
         var followingCharacter: Character?
         var wordCount = 0
+        var length = 0
         while start > text.startIndex {
             let previous = text.index(before: start)
             let character = text[previous]
@@ -27,27 +36,39 @@ enum PasteCaretText {
                let followingCharacter,
                followingCharacter.isLetter || followingCharacter.isNumber {
                 wordCount += 1
-                if wordCount == precedingWordCount { break }
+                if wordCount >= precedingWordCount, length >= completeTextLength { break }
             }
             followingCharacter = character
+            length += character.utf16.count
             start = previous
         }
         return String(text[start...])
     }
 
-    /// The text after the caret, reaching through the whitespace that ends its first word.
-    static func followingWord(in value: String, after location: Int) -> String {
+    /// The text after the caret. In a large document it ends at a later whitespace instead of the end.
+    ///
+    /// Composition asks whether a link starts here, and link detection weighs text far beyond the link itself.
+    /// The text is therefore only shortened before a plain word, which is never a link.
+    static func followingText(
+        in value: String,
+        after location: Int,
+        completeTextLength: Int = completeTextLength
+    ) -> String {
         let offset = min(max(0, location), value.utf16.count)
-        guard let caret = characterSafeIndex(in: value, at: offset) else {
+        guard value.utf16.count - offset > completeTextLength,
+              let caret = characterSafeIndex(in: value, at: offset) else {
             return String(decoding: value.utf16.dropFirst(offset), as: UTF16.self)
         }
 
         let text = value[caret...]
+        let minimumEnd = value.utf16.index(caret, offsetBy: completeTextLength)
         guard let wordStart = text.firstIndex(where: { $0.isWhitespace == false }),
-              let wordEnd = text[wordStart...].firstIndex(where: \.isWhitespace) else {
+              let wordEnd = text[wordStart...].firstIndex(where: \.isWhitespace),
+              isPlainWord(text[wordStart..<wordEnd]),
+              let end = text[max(wordEnd, minimumEnd)...].firstIndex(where: \.isWhitespace) else {
             return String(text)
         }
-        return String(text[...wordEnd])
+        return String(text[...end])
     }
 
     /// Whether `text` ends at the caret and a newline starts there.
@@ -90,6 +111,12 @@ enum PasteCaretText {
             }
         }
         return newlineCount == expectedNewlineCount
+    }
+
+    /// Letters and numbers, with at most one punctuation mark at the end.
+    private static func isPlainWord(_ word: Substring) -> Bool {
+        let remainder = word.drop { $0.isLetter || $0.isNumber }
+        return remainder.isEmpty || (remainder.count == 1 && remainder.allSatisfy(\.isPunctuation))
     }
 
     private static let lineFeed: unichar = 0x0A
