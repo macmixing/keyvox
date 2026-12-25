@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Runs LlamaMatrixRoundingTests against the vendored iPhone binary on an Apple silicon Mac. The tests
+# Runs the rounding tests against the vendored iPhone binary on an Apple silicon Mac. The tests
 # run in a copy of the package whose Mac binary is the iPhone one, marked as built for macOS.
 #
 # Usage: check-llama-ios-rounding.sh <work-directory>
@@ -35,4 +35,4 @@ xcrun install_name_tool -id @rpath/llama.framework/Versions/Current/llama "${fra
 codesign --force --sign - "${framework}/Versions/A/llama"
 
 cd "${copy}"
-xcrun swift test --scratch-path "${check_dir}/build" --filter LlamaMatrixRoundingTests
+xcrun swift test --scratch-path "${check_dir}/build" --filter RoundingTests

@@ -52,9 +52,12 @@ final class LlamaMatrixRoundingTests: XCTestCase {
     }
 
     func testExactSmallBatchesMatchSingleTokensForEveryKindOfWeights() {
-        setExactSmallBatches?(true)
-        for (weights, tokens, _) in Self.releasedChecksums where tokens == 1 {
-            assertBatchesMatchSingleTokens(weights)
+        // The narrow ones are what adapters of another rank use.
+        let otherAdapters = [8, 24].flatMap { rank in
+            [Weights(type: GGML_TYPE_F32, rows: rank, width: 896), Weights(type: GGML_TYPE_F32, rows: 896, width: rank)]
+        }
+        for weights in Self.releasedChecksums.filter({ $0.tokens == 1 }).map(\.weights) + otherAdapters {
+            assertBatchesMatchSingleTokens(weights, exactSmallBatches: true)
         }
     }
 
@@ -62,23 +65,32 @@ final class LlamaMatrixRoundingTests: XCTestCase {
         for weights in Self.quantizedWeights {
             for tokens in [32, 33, 114, 512] {
                 let input = Self.input(tokens: tokens, width: weights.width)
+                let product = weights.product(with: input)
+                XCTAssertEqual(product.count, tokens * weights.rows)
                 XCTAssertTrue(
-                    Self.haveSameBits(weights.product(with: input), weights.wholeMatrixProduct(with: input)[...]),
+                    Self.haveSameBits(product, weights.wholeMatrixProduct(with: input)[...]),
                     "\(weights.description), \(tokens) tokens"
                 )
             }
         }
     }
 
-    private func assertBatchesMatchSingleTokens(_ weights: Weights, line: UInt = #line) {
+    private func assertBatchesMatchSingleTokens(
+        _ weights: Weights,
+        exactSmallBatches: Bool = false,
+        line: UInt = #line
+    ) {
         let input = Self.input(tokens: 31, width: weights.width)
+        setExactSmallBatches?(false)
         let oneByOne = (0..<31).flatMap { token in
             weights.product(with: Array(input[(token * weights.width)..<((token + 1) * weights.width)]))
         }
+        XCTAssertEqual(oneByOne.count, 31 * weights.rows, line: line)
+        setExactSmallBatches?(exactSmallBatches)
         for tokens in 2...31 {
             let together = weights.product(with: Array(input.prefix(tokens * weights.width)))
             XCTAssertTrue(
-                Self.haveSameBits(together, oneByOne.prefix(together.count)),
+                Self.haveSameBits(together, oneByOne.prefix(tokens * weights.rows)),
                 "\(weights.description), \(tokens) tokens",
                 line: line
             )
