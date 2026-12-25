@@ -70,6 +70,7 @@
 		8F7702022F49010000117701 /* PasteFailureRecoveryOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7701022F49010000117701 /* PasteFailureRecoveryOverlayView.swift */; };
 		9A1000122F4B000100AA0001 /* PasteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000022F4B000100AA0001 /* PasteModels.swift */; };
 		9A1000132F4B000100AA0001 /* PasteAXInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000032F4B000100AA0001 /* PasteAXInspector.swift */; };
+		9A1000602F4B000100AA0001 /* PasteCaretText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000502F4B000100AA0001 /* PasteCaretText.swift */; };
 		9A1000142F4B000100AA0001 /* PasteAccessibilityInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000042F4B000100AA0001 /* PasteAccessibilityInjector.swift */; };
 		9A1000152F4B000100AA0001 /* PasteMenuFallbackExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000052F4B000100AA0001 /* PasteMenuFallbackExecutor.swift */; };
 		9A1000162F4B000100AA0001 /* PasteClipboardSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000062F4B000100AA0001 /* PasteClipboardSnapshot.swift */; };
@@ -79,6 +80,7 @@
 		9A1000202F4B000100AA0001 /* PasteAXLiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000102F4B000100AA0001 /* PasteAXLiveSession.swift */; };
 		9A1000212F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000112F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift */; };
 		9A1000222F4B000100AA0001 /* PasteCapitalizationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000232F4B000100AA0001 /* PasteCapitalizationCoordinator.swift */; };
+		9A1000612F4B000100AA0001 /* PasteCompositionContextReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000512F4B000100AA0001 /* PasteCompositionContextReader.swift */; };
 		9A1000242F4B000100AA0001 /* PasteDictionaryCasingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000252F4B000100AA0001 /* PasteDictionaryCasingStore.swift */; };
 		9A1000902F4B000100AA0001 /* PasteUntouchedInsertionReplacer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000912F4B000100AA0001 /* PasteUntouchedInsertionReplacer.swift */; };
 		9B2000122F4C000100AA0001 /* OverlayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B2000022F4C000100AA0001 /* OverlayPanel.swift */; };
@@ -132,6 +134,8 @@
 		AB3000372F60000100AA0001 /* KeyboardMonitorStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000372F60000100AA0001 /* KeyboardMonitorStateTests.swift */; };
 		AB3000392F60000100AA0001 /* DictationPipelineSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000392F60000100AA0001 /* DictationPipelineSmokeTests.swift */; };
 		AB3000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift */; };
+		AB3000502F60000100AA0001 /* PasteCaretTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000502F60000100AA0001 /* PasteCaretTextTests.swift */; };
+		AB3000512F60000100AA0001 /* PasteCompositionContextReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000512F60000100AA0001 /* PasteCompositionContextReaderTests.swift */; };
 		AB3000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift */; };
 		B12000012FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B12000022FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift */; };
 		B4C100012FF1000100AA0001 /* KeyVoxTextComposition in Frameworks */ = {isa = PBXBuildFile; productRef = B4C100022FF1000100AA0001 /* KeyVoxTextComposition */; };
@@ -346,6 +350,7 @@
 		8F7701022F49010000117701 /* PasteFailureRecoveryOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteFailureRecoveryOverlayView.swift; sourceTree = "<group>"; };
 		9A1000022F4B000100AA0001 /* PasteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteModels.swift; sourceTree = "<group>"; };
 		9A1000032F4B000100AA0001 /* PasteAXInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAXInspector.swift; sourceTree = "<group>"; };
+		9A1000502F4B000100AA0001 /* PasteCaretText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCaretText.swift; sourceTree = "<group>"; };
 		9A1000042F4B000100AA0001 /* PasteAccessibilityInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAccessibilityInjector.swift; sourceTree = "<group>"; };
 		9A1000052F4B000100AA0001 /* PasteMenuFallbackExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteMenuFallbackExecutor.swift; sourceTree = "<group>"; };
 		9A1000062F4B000100AA0001 /* PasteClipboardSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteClipboardSnapshot.swift; sourceTree = "<group>"; };
@@ -355,6 +360,7 @@
 		9A1000102F4B000100AA0001 /* PasteAXLiveSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAXLiveSession.swift; sourceTree = "<group>"; };
 		9A1000112F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteMenuFallbackCoordinator.swift; sourceTree = "<group>"; };
 		9A1000232F4B000100AA0001 /* PasteCapitalizationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCapitalizationCoordinator.swift; sourceTree = "<group>"; };
+		9A1000512F4B000100AA0001 /* PasteCompositionContextReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCompositionContextReader.swift; sourceTree = "<group>"; };
 		9A1000252F4B000100AA0001 /* PasteDictionaryCasingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteDictionaryCasingStore.swift; sourceTree = "<group>"; };
 		9A1000912F4B000100AA0001 /* PasteUntouchedInsertionReplacer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteUntouchedInsertionReplacer.swift; sourceTree = "<group>"; };
 		9B2000022F4C000100AA0001 /* OverlayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayPanel.swift; sourceTree = "<group>"; };
@@ -408,6 +414,8 @@
 		AB2000372F60000100AA0001 /* KeyboardMonitorStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardMonitorStateTests.swift; sourceTree = "<group>"; };
 		AB2000392F60000100AA0001 /* DictationPipelineSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationPipelineSmokeTests.swift; sourceTree = "<group>"; };
 		AB2000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCapitalizationCoordinatorTests.swift; sourceTree = "<group>"; };
+		AB2000502F60000100AA0001 /* PasteCaretTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCaretTextTests.swift; sourceTree = "<group>"; };
+		AB2000512F60000100AA0001 /* PasteCompositionContextReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCompositionContextReaderTests.swift; sourceTree = "<group>"; };
 		AB2000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteUntouchedInsertionReplacerTests.swift; sourceTree = "<group>"; };
 		B12000022FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledDictationModelLocatorTests.swift; sourceTree = "<group>"; };
 		BF2000012F70000100AA0001 /* OnboardingMicrophoneStepController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingMicrophoneStepController.swift; sourceTree = "<group>"; };
@@ -864,6 +872,8 @@
 				AB2000322F60000100AA0001 /* PasteMenuFallbackCoordinatorExecutionTests.swift */,
 				AB2000272F60000100AA0001 /* PasteMenuFallbackExecutorTests.swift */,
 				AB2000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift */,
+				AB2000502F60000100AA0001 /* PasteCaretTextTests.swift */,
+				AB2000512F60000100AA0001 /* PasteCompositionContextReaderTests.swift */,
 				AB2000252F60000100AA0001 /* PastePoliciesStabilityTests.swift */,
 				AB2000352F60000100AA0001 /* PasteServiceExecutionTests.swift */,
 				AB2000162F60000100AA0001 /* PasteServiceListRenderModeTests.swift */,
@@ -941,6 +951,7 @@
 			children = (
 				9A1000102F4B000100AA0001 /* PasteAXLiveSession.swift */,
 				9A1000032F4B000100AA0001 /* PasteAXInspector.swift */,
+				9A1000502F4B000100AA0001 /* PasteCaretText.swift */,
 				9A1000042F4B000100AA0001 /* PasteAccessibilityInjector.swift */,
 				9A1000912F4B000100AA0001 /* PasteUntouchedInsertionReplacer.swift */,
 				C20001162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift */,
@@ -980,6 +991,7 @@
 			isa = PBXGroup;
 			children = (
 				9A1000232F4B000100AA0001 /* PasteCapitalizationCoordinator.swift */,
+				9A1000512F4B000100AA0001 /* PasteCompositionContextReader.swift */,
 				9A1000072F4B000100AA0001 /* PasteSpacingCoordinator.swift */,
 				A7E100022FFD000100AA0001 /* PasteTerminalPunctuationCoordinator.swift */,
 			);
@@ -1427,6 +1439,7 @@
 				8F7702022F49010000117701 /* PasteFailureRecoveryOverlayView.swift in Sources */,
 				9A1000122F4B000100AA0001 /* PasteModels.swift in Sources */,
 				9A1000132F4B000100AA0001 /* PasteAXInspector.swift in Sources */,
+				9A1000602F4B000100AA0001 /* PasteCaretText.swift in Sources */,
 				9A1000142F4B000100AA0001 /* PasteAccessibilityInjector.swift in Sources */,
 				9A1000902F4B000100AA0001 /* PasteUntouchedInsertionReplacer.swift in Sources */,
 				C20002162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift in Sources */,
@@ -1437,6 +1450,7 @@
 				9A1000192F4B000100AA0001 /* PasteMenuScanner.swift in Sources */,
 				9A1000162F4B000100AA0001 /* PasteClipboardSnapshot.swift in Sources */,
 				9A1000222F4B000100AA0001 /* PasteCapitalizationCoordinator.swift in Sources */,
+				9A1000612F4B000100AA0001 /* PasteCompositionContextReader.swift in Sources */,
 				9A1000242F4B000100AA0001 /* PasteDictionaryCasingStore.swift in Sources */,
 				9A1000172F4B000100AA0001 /* PasteSpacingCoordinator.swift in Sources */,
 				A7E100012FFD000100AA0001 /* PasteTerminalPunctuationCoordinator.swift in Sources */,
@@ -1481,6 +1495,8 @@
 				AB3000272F60000100AA0001 /* PasteMenuFallbackExecutorTests.swift in Sources */,
 				AB3000352F60000100AA0001 /* PasteServiceExecutionTests.swift in Sources */,
 				AB3000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift in Sources */,
+				AB3000502F60000100AA0001 /* PasteCaretTextTests.swift in Sources */,
+				AB3000512F60000100AA0001 /* PasteCompositionContextReaderTests.swift in Sources */,
 				AB3000312F60000100AA0001 /* PasteSpacingCoordinatorTests.swift in Sources */,
 				A7E100032FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift in Sources */,
 				AB3000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift in Sources */,

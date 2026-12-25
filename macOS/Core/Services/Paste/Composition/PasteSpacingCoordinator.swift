@@ -13,10 +13,10 @@ protocol PasteSpacingCoordinating {
 }
 
 final class PasteSpacingCoordinator: PasteSpacingCoordinating {
-    private let axInspector: PasteAXInspecting
+    private let axInspector: PasteFocusedContextReading
     private let heuristicTTL: TimeInterval
 
-    init(axInspector: PasteAXInspecting, heuristicTTL: TimeInterval) {
+    init(axInspector: PasteFocusedContextReading, heuristicTTL: TimeInterval) {
         self.axInspector = axInspector
         self.heuristicTTL = heuristicTTL
     }

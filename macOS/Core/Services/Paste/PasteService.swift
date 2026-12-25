@@ -20,6 +20,7 @@ class PasteService {
     private let menuFallbackExecutor: PasteMenuFallbackExecuting
     private let menuFallbackCoordinator: PasteMenuFallbackCoordinating
     private let dictionaryCasingStore: PasteDictionaryCasingStore
+    private let compositionContextReader: PasteCompositionContextReader
     private let capitalizationCoordinator: PasteCapitalizationCoordinating
     private let spacingCoordinator: PasteSpacingCoordinating
     private let terminalPunctuationCoordinator: PasteTerminalPunctuationCoordinating
@@ -52,6 +53,7 @@ class PasteService {
             ?? { PasteService.defaultFrontmostAppIdentity() }
         let resolvedUntouchedInsertionReplacer = untouchedInsertionReplacer
             ?? PasteUntouchedInsertionReplacer(axInspector: axInspector)
+        let compositionContextReader = PasteCompositionContextReader(axInspector: axInspector)
 
         self.pasteQueue = pasteQueue
         self.restoreDelayAfterMenuFallback = restoreDelayAfterMenuFallback
@@ -78,15 +80,16 @@ class PasteService {
             )
         self.menuFallbackCoordinator = menuFallbackCoordinator
         self.dictionaryCasingStore = dictionaryCasingStore
+        self.compositionContextReader = compositionContextReader
         self.capitalizationCoordinator = capitalizationCoordinator
             ?? PasteCapitalizationCoordinator(
-                axInspector: axInspector,
+                axInspector: compositionContextReader,
                 heuristicTTL: heuristicTTL,
                 clockNow: clockNow
             )
         self.spacingCoordinator = spacingCoordinator
             ?? PasteSpacingCoordinator(
-                axInspector: axInspector,
+                axInspector: compositionContextReader,
                 heuristicTTL: heuristicTTL
             )
         self.terminalPunctuationCoordinator = terminalPunctuationCoordinator
@@ -108,6 +111,7 @@ class PasteService {
         if let targetAppIdentity {
             axInspector.prepareApplicationAccessibility(for: targetAppIdentity.pid)
         }
+        compositionContextReader.beginComposition()
         let capitalizationNormalizedText = capitalizationCoordinator.normalizeLeadingCapitalizationIfNeeded(
             in: text,
             currentIdentity: targetAppIdentity,
@@ -135,6 +139,7 @@ class PasteService {
             lastInsertedTrailingCharacter: lastInsertedTrailingCharacter,
             identityMatcher: appIdentityMatches
         )
+        compositionContextReader.endComposition()
         #if DEBUG
         logNormalizationStage(
             "spacingNormalized",

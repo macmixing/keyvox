@@ -15,12 +15,12 @@ protocol PasteCapitalizationCoordinating {
 }
 
 final class PasteCapitalizationCoordinator: PasteCapitalizationCoordinating {
-    private let axInspector: PasteAXInspecting
+    private let axInspector: PasteFocusedContextReading
     private let heuristicTTL: TimeInterval
     private let clockNow: () -> Date
 
     init(
-        axInspector: PasteAXInspecting,
+        axInspector: PasteFocusedContextReading,
         heuristicTTL: TimeInterval,
         clockNow: @escaping () -> Date = Date.init
     ) {

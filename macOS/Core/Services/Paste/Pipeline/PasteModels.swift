@@ -50,6 +50,13 @@ struct PasteInsertionContext {
         self.isPreviousNonWhitespaceCharacterAtLineStart = isPreviousNonWhitespaceCharacterAtLineStart
         self.isAfterNewline = isAfterNewline
     }
+
+    /// Whether the target answered everything that composition before the insertion point needs.
+    var hasCompletePrecedingContext: Bool {
+        guard let caretLocation else { return false }
+        guard caretLocation > 0 else { return true }
+        return precedingText != nil && (selectionLength == 0 || selectedText != nil)
+    }
 }
 
 enum PasteAccessibilityInjectionOutcome {
