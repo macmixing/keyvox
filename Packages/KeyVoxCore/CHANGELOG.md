@@ -6,7 +6,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.3.20] - 2026-12-24
+## [1.3.19] - 2026-12-24
 
 Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged.
 
@@ -18,7 +18,7 @@ Long dictations take far less time and memory to check for spoken lists. Detecte
 
 ### Notes
 
-- `1.3.20` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
+- `1.3.19` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
 
 ---
 
