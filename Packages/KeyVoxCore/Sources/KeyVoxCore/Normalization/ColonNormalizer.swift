@@ -21,6 +21,7 @@ public struct ColonNormalizer {
     private static let greetingPhrases = try? GreetingPhrases()
     private static let examplePhrases = try? ExamplePhrases()
     private static let writtenName = "colon"
+    private static let entryMatchingOptions: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
     private static let collapsedWhitespaceRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"[^\S\r\n]{2,}"#,
         options: []
@@ -32,8 +33,14 @@ public struct ColonNormalizer {
         guard !text.isEmpty else { return text }
 
         let words = wordTokens(in: text)
-        let replacements = words.indices.reversed().compactMap { index -> (word: Range<String.Index>, span: Range<String.Index>)? in
-            spokenColonRange(at: index, words: words, text: text, dictionaryEntries: dictionaryEntries)
+        let candidates = words.indices.filter {
+            isColonHomophone(words[$0].text) && !isHyphenated(words[$0].range, in: text)
+        }
+        guard !candidates.isEmpty else { return text }
+
+        let entries = entriesContaining(candidates.map { words[$0].range }, of: text, in: dictionaryEntries)
+        let replacements = candidates.reversed().compactMap { index -> (word: Range<String.Index>, span: Range<String.Index>)? in
+            spokenColonRange(at: index, words: words, text: text, dictionaryEntries: entries)
                 .map { (words[index].range, $0) }
         }
         guard !replacements.isEmpty else { return text }
@@ -66,7 +73,8 @@ public struct ColonNormalizer {
         return stripTerminalPunctuationForShortStandaloneAssociation(in: collapsed)
     }
 
-    /// The span a written colon replaces when the word at `index` is a spoken colon.
+    /// The span a written colon replaces when the word at `index`, which sounds like one and stands
+    /// apart from any hyphen, is a spoken colon.
     private func spokenColonRange(
         at index: Int,
         words: [WordToken],
@@ -103,9 +111,7 @@ public struct ColonNormalizer {
         dictionaryEntries: [DictionaryEntry]
     ) -> Bool {
         let word = words[index]
-        guard isColonHomophone(word.text),
-              !isHyphenated(word.range, in: text),
-              !isInsideDictionaryEntry(word.range, in: text, dictionaryEntries: dictionaryEntries),
+        guard !isInsideDictionaryEntry(word.range, in: text, dictionaryEntries: dictionaryEntries),
               Self.namePhrases?.phraseRange(around: word.range, named: Self.writtenName, in: text) == nil else {
             return false
         }
@@ -204,6 +210,23 @@ public struct ColonNormalizer {
             || (range.upperBound < text.endIndex && text[range.upperBound] == "-")
     }
 
+    /// The dictionary entries with one of the words at `ranges` anywhere in them. Only these can be
+    /// written around one of the words, so the text is not searched for the rest of the dictionary.
+    private func entriesContaining(
+        _ ranges: [Range<String.Index>],
+        of text: String,
+        in dictionaryEntries: [DictionaryEntry]
+    ) -> [DictionaryEntry] {
+        // The search only finds whole composed characters, and an invisible joiner or mark can make a
+        // word start or end inside one. Searching the phrase as an NSString keeps to those same
+        // characters, where a String also drops matches that split one of its own.
+        let words = Set(ranges.map { String(text[text.rangeOfComposedCharacterSequences(for: $0)]) })
+        return dictionaryEntries.filter { entry in
+            let phrase = entry.phrase as NSString
+            return words.contains { phrase.range(of: $0, options: Self.entryMatchingOptions).location != NSNotFound }
+        }
+    }
+
     /// Whether the word is part of one of the user's dictionary entries as written in `text`,
     /// wherever it falls in the entry, as in "Kristen Colon".
     private func isInsideDictionaryEntry(
@@ -218,7 +241,7 @@ public struct ColonNormalizer {
             var searchStart = text.startIndex
             while let match = text.range(
                 of: phrase,
-                options: [.caseInsensitive, .diacriticInsensitive],
+                options: Self.entryMatchingOptions,
                 range: searchStart..<text.endIndex
             ) {
                 if match.lowerBound <= range.lowerBound,
