@@ -30,14 +30,29 @@ private struct LlamaDraftedReplyRuntime: DraftedReplyRuntime {
     let loadedModel: LlamaLoadedModel
     let sampler: UnsafeMutablePointer<llama_sampler>
 
+    var exactPassTokenCount: Int {
+        ExactSmallBatches.maximumTokenCount
+    }
+
     func read(_ tokens: [llama_token], startingAt position: Int32, scores: DraftedReplyScores) throws {
         _ = try languageModel.decode(
             tokens: tokens,
             startingAt: position,
             context: loadedModel.context,
-            needsLogits: scores != .none,
+            needsLogits: true,
             everyToken: scores == .everyToken
         )
+    }
+
+    func readExactly(_ tokens: [llama_token], startingAt position: Int32) throws {
+        _ = try ExactSmallBatches.perform {
+            try languageModel.decode(
+                tokens: tokens,
+                startingAt: position,
+                context: loadedModel.context,
+                needsLogits: false
+            )
+        }
     }
 
     func forget(from position: Int32) {

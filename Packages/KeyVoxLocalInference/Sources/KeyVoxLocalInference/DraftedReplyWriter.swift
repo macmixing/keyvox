@@ -1,7 +1,11 @@
 /// The model calls the drafting loop needs.
 protocol DraftedReplyRuntime {
+    /// How many tokens `readExactly` accepts at once.
+    var exactPassTokenCount: Int { get }
     /// Reads `tokens` into the model's memory. Choices are only available for the tokens that ask for scores.
     func read(_ tokens: [Int32], startingAt position: Int32, scores: DraftedReplyScores) throws
+    /// Leaves the memory exactly as reading `tokens` one at a time would, without scores.
+    func readExactly(_ tokens: [Int32], startingAt position: Int32) throws
     func forget(from position: Int32)
     /// The model's choice after the last token read.
     func choice() -> Int32
@@ -11,7 +15,6 @@ protocol DraftedReplyRuntime {
 }
 
 enum DraftedReplyScores {
-    case none
     case lastToken
     case everyToken
 }
@@ -20,7 +23,7 @@ enum DraftedReplyScores {
 ///
 /// The reply has to be the one the model writes token by token. A pass over several tokens rounds differently, and
 /// what it leaves in the model's memory carries that rounding on, so it only settles choices with a clear winner.
-/// Before a close choice the affected memory is rebuilt token by token, which gives exactly the usual numbers.
+/// Before a close choice the affected memory is rebuilt with exact reads, which give the usual numbers.
 struct DraftedReplyWriter {
     /// From four tokens on the GPU library unpacks some of the model's weights with a half-precision step that one
     /// token at a time does not use, which moves the scores several times further.
@@ -36,21 +39,20 @@ struct DraftedReplyWriter {
     func write(source: [Int32]) throws -> [Int32] {
         var draft = SourceTextDraft(source: source)
         var reply: [Int32] = []
-        // Length of the leading part of the reply that was read token by token.
+        // Length of the leading part of the reply whose memory is exactly what token by token reading leaves.
         var exactCount = 0
 
         func choiceFromExactMemory() throws -> Int32 {
             runtime.forget(from: startPosition + Int32(exactCount))
-            while exactCount < reply.count {
+            while exactCount < reply.count - 1 {
                 try checkCancellation()
-                let isLast = exactCount == reply.count - 1
-                try runtime.read(
-                    [reply[exactCount]],
-                    startingAt: startPosition + Int32(exactCount),
-                    scores: isLast ? .lastToken : .none
-                )
-                exactCount += 1
+                let tokens = Array(reply[exactCount..<(reply.count - 1)].prefix(runtime.exactPassTokenCount))
+                try runtime.readExactly(tokens, startingAt: startPosition + Int32(exactCount))
+                exactCount += tokens.count
             }
+            try checkCancellation()
+            try runtime.read([reply[exactCount]], startingAt: startPosition + Int32(exactCount), scores: .lastToken)
+            exactCount += 1
             return runtime.choice()
         }
 

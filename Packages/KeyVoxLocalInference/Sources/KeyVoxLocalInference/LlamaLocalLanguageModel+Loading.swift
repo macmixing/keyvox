@@ -123,7 +123,8 @@ extension LlamaLocalLanguageModel {
     /// Drafting relies on how closely an Apple GPU repeats its own numbers, so every layer has to run there.
     static func supportsDrafting(configuration: LocalLanguageModelConfiguration, gpuLayerCount: Int32) -> Bool {
         #if os(macOS) && arch(arm64)
-        return gpuLayerCount < 0 && configuration.batchTokenCount >= DraftedReplyWriter.maximumPassTokenCount
+        let largestPass = max(DraftedReplyWriter.maximumPassTokenCount, ExactSmallBatches.largestTokenCount)
+        return gpuLayerCount < 0 && configuration.batchTokenCount >= largestPass
         #else
         return false
         #endif

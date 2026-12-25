@@ -6,7 +6,8 @@ final class DraftedReplyWriterTests: XCTestCase {
 
     func testReplyMatchesTokenByTokenWritingWhenPassesRoundDifferently() throws {
         for seed in 0..<400 {
-            let model = SyntheticReplyModel(seed: seed, source: Self.source)
+            // An official library reads one token at a time exactly, the patched one several.
+            let model = SyntheticReplyModel(seed: seed, source: Self.source, exactPassTokenCount: 1 + seed % 8)
             XCTAssertEqual(
                 try model.writer().write(source: Self.source),
                 try model.tokenByTokenReply(maximumTokenCount: SyntheticReplyModel.maximumTokenCount),
@@ -65,7 +66,7 @@ final class DraftedReplyWriterTests: XCTestCase {
 
 final class DraftingSupportTests: XCTestCase {
     func testDraftingNeedsEveryLayerOnTheGPUAndRoomForAPass() {
-        let passTokenCount = DraftedReplyWriter.maximumPassTokenCount
+        let passTokenCount = max(DraftedReplyWriter.maximumPassTokenCount, ExactSmallBatches.largestTokenCount)
         let roomy = LocalLanguageModelConfiguration(contextTokenLimit: 512, batchTokenCount: passTokenCount)
         let tight = LocalLanguageModelConfiguration(contextTokenLimit: 512, batchTokenCount: passTokenCount - 1)
 
@@ -129,15 +130,17 @@ private final class SyntheticReplyModel: DraftedReplyRuntime {
     private let seed: Int?
     private let source: [Int32]
     private let positionLimit: Int32
+    let exactPassTokenCount: Int
     private var memory: [(token: Int32, drift: Double)] = []
     private var rows: [[(token: Int32, score: Double)]] = []
     private(set) var passCount = 0
     private(set) var highestPosition: Int32 = 0
 
-    init(seed: Int?, source: [Int32], positionLimit: Int32 = 1_000) {
+    init(seed: Int?, source: [Int32], positionLimit: Int32 = 1_000, exactPassTokenCount: Int = 8) {
         self.seed = seed
         self.source = source
         self.positionLimit = positionLimit
+        self.exactPassTokenCount = exactPassTokenCount
     }
 
     func writer(
@@ -176,7 +179,14 @@ private final class SyntheticReplyModel: DraftedReplyRuntime {
             memory.append((token, tokens.count > 1 ? Self.passDrift : 0))
             rows.append(scoreRow())
         }
-        if scores == .none { rows = [] }
+    }
+
+    func readExactly(_ tokens: [Int32], startingAt position: Int32) throws {
+        XCTAssertLessThanOrEqual(tokens.count, exactPassTokenCount)
+        for (offset, token) in tokens.enumerated() {
+            try read([token], startingAt: position + Int32(offset), scores: .lastToken)
+        }
+        rows = []
     }
 
     func forget(from position: Int32) {
