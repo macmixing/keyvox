@@ -675,6 +675,8 @@ final class PasteAXInspector: PasteAXInspecting {
 
         var out: [AXUIElement] = []
         PasteAXTreeWalk(maxDepth: maxDepth, maxNodes: maxNodes).visit(from: roots, children: children(of:)) { element in
+            // Menus hold no text to paste into, and an app can have thousands of menu items.
+            guard roleString(for: element) != kAXMenuBarRole as String else { return .skipChildren }
             if isVerifiableTextTarget(element) {
                 out.append(element)
             }
