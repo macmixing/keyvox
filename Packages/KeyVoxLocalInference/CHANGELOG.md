@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.0.6] - 2026-12-25
+
+Runtime start ahead of the first model load on macOS.
+
+### Includes
+
+- Added a way for the Mac app to start the runtime in the background without loading a model, so the one-time Metal kernel compile no longer delays the first rewrite after an install.
+
+### Notes
+
+- `1.0.6` changes no public API.
+
+---
+
 ## [1.0.5] - 2026-11-06
 
 Live validation coverage for the Polished alpha-028 adapter refresh.
