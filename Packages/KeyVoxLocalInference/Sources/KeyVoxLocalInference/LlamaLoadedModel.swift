@@ -36,6 +36,8 @@ final class LlamaLoadedModel {
 
     private func freeContext() {
         guard let context else { return }
+        // Freeing does not wait for the GPU, which may still be on the last token of a request that ended early.
+        llama_synchronize(context)
         if adapter != nil {
             llama_set_adapters_lora(context, nil, 0, nil)
         }
