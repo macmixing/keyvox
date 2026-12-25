@@ -6,7 +6,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.3.21] - 2026-12-24
+## [1.3.19] - 2026-12-24
 
 A spoken colon no longer slows a dictation down when the dictionary is large.
 
@@ -17,7 +17,7 @@ A spoken colon no longer slows a dictation down when the dictionary is large.
 
 ### Notes
 
-- `1.3.21` tracks the faster spoken colon lookup in large dictionaries.
+- `1.3.19` tracks the faster spoken colon lookup in large dictionaries.
 
 ---
 
