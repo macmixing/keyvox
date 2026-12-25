@@ -287,8 +287,8 @@ KeyVox/
 9. `Core/Vibes/MacVibesCoordinator.swift` optionally runs local KeyVox Vibes rewrites through `MacLocalStyleRewriteTextTransformer`, `MacLocalRewriteInferenceService`, `Packages/KeyVoxLocalInference`, and bundled LoRA adapters from `Packages/KeyVoxVibesAdapters` when Vibes AI is installed, carrying the provider-reported language into shared output repair.
 10. `Core/Services/Paste/PasteService.swift` resolves macOS editor context through its composition coordinators, delegates leading capitalization, leading spacing, adjacent terminal-punctuation, and trailing-separator policy to `Packages/KeyVoxTextComposition`, then inserts text via Accessibility first and menu-bar Paste fallback second.
 11. `Core/Overlay/OverlayManager.swift` owns overlay lifecycle orchestration and delegates motion/persistence helpers.
-12. `Core/Overlay/AudioIndicatorDriver.swift` owns generic indicator timing, smoothing, stale-sample handling, and published timeline state.
-13. `Views/RecordingOverlay.swift` hosts overlay visibility behavior and feeds generic indicator state into the branded renderer.
+12. `Core/Overlay/AudioIndicatorDriver.swift` owns generic indicator timing, smoothing, stale-sample handling, and the current timeline state.
+13. `Views/RecordingOverlay.swift` hosts overlay visibility behavior and hands the indicator driver to the branded renderer, which reads its state on each display frame.
 14. `Views/Components/LogoBarView.swift` renders standalone and recording-reactive KeyVox logo presentations; reusable temporary pill rendering lives in the dedicated overlay pill components.
 
 ## Key Components
@@ -431,7 +431,7 @@ KeyVox/
   - Shared floating circular add action used by the dictionary settings surface.
 - `Views/Components/LogoBarView.swift`
   - Single branded Mac logo file.
-  - Provides standalone logo presentation (`LogoBarView(size:)`) and recording-indicator presentation (`LogoBarView(phase:timelineState:ringColor:)`).
+  - Provides standalone logo presentation (`LogoBarView(size:)`) and recording-indicator presentation (`LogoBarView(phase:driver:ringColor:)`).
   - Contains the proprietary ring/glow/bar/ripple visual language and visual tuning.
 - `Views/Components/OverlayPillView.swift`
   - Neutral shared temporary-pill renderer for normal, processing, and completed presentation with injected icon content.
@@ -622,7 +622,8 @@ KeyVox/
   - Owns recording overlay windows, generic standalone Vibe/formatting pills, recording-time selected-Vibe labels, and cycle-pill window reuse/handoff.
 - `Core/Overlay/AudioIndicatorDriver.swift`
   - Generic audio-indicator driver for overlay/logo timing.
-  - Owns smoothing, stale-sample handling, phase progression, and published timeline state.
+  - Owns smoothing, stale-sample handling, phase progression, and the current timeline state.
+  - Does not publish timeline state; the renderer's display-synced timeline is the only thing that redraws the indicator.
   - Keeps reusable indicator types neutral (`AudioIndicatorPhase`, `AudioIndicatorSignalState`, `AudioIndicatorSample`, `AudioIndicatorTimelineState`) and non-branded.
 - `Core/Overlay/OverlayMotionController.swift`
   - Fling/reset motion sequencing, timers/work items, and programmatic motion guards.

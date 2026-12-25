@@ -1,3 +1,4 @@
+import Combine
 import CoreGraphics
 import XCTest
 @testable import KeyVox
@@ -61,6 +62,25 @@ final class AudioIndicatorDriverTests: XCTestCase {
         driver.advance(to: 0.05, sample: makeSample(level: 0.9, signalState: .active, timestamp: 0.05))
 
         XCTAssertGreaterThan(driver.timelineState.lowActivityPhase, initialPhase)
+    }
+
+    func testAdvancingDoesNotNotifyObservers() {
+        let driver = AudioIndicatorDriver()
+        driver.setPhase(.listening)
+        var notifications = 0
+        let observation = driver.objectWillChange.sink { notifications += 1 }
+
+        driver.advance(to: 0, sample: makeSample(level: 1.0, signalState: .active, timestamp: 0))
+        driver.advance(to: 0.05, sample: makeSample(level: 1.0, signalState: .active, timestamp: 0.05))
+
+        XCTAssertEqual(notifications, 0)
+        observation.cancel()
+    }
+
+    func testStateBeforeFirstUpdateIsNeverInThePast() {
+        let driver = AudioIndicatorDriver()
+
+        XCTAssertGreaterThan(driver.timelineState.timestamp, Date().timeIntervalSince1970)
     }
 
     func testDeadInputUsesQuietIndicatorState() {
