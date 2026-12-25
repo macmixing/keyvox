@@ -245,7 +245,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 ### Model Installation and Recovery
 
-- `KeyVox iOS/Core/Downloads/`: `ResumableDownloadTransport`, the shared foreground/background `URLSession` transport, and `ResumableDownloadResumeDataStore`, which keeps interrupted downloads continuable across retries and launches.
+- `KeyVox iOS/Core/Downloads/`: `ResumableDownloadTransport`, the shared foreground/background `URLSession` transport; `ResumableDownloadResumeDataStore`, which keeps interrupted downloads continuable across retries and launches; and `ResumableDownloadLeftovers`, which removes abandoned partial files at launch.
 - `KeyVox iOS/Core/ModelDownloader/`: `ModelManager` owns dictation model install state and recovery; `DictationModelCatalog`, `InstalledDictationModelLocator`, the background download coordinator, its persisted job, and background repair tasks.
 - `KeyVox iOS/Core/LocalRewriteModel/`: `LocalRewriteModelManager` owns the Vibes base model's install, with its catalog, locator, manifest, and background download coordinator and job.
 - `../Packages/KeyVoxModels/`: Whisper Base artifact identity and checksum verification.

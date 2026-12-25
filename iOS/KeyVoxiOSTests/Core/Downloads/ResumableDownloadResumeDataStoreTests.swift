@@ -61,6 +61,18 @@ struct ResumableDownloadResumeDataStoreTests {
         #expect(FileManager.default.fileExists(atPath: continuedFileURL.path))
     }
 
+    @Test func resumeDataThatCannotBeSavedLeavesNoPartialFile() throws {
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+        // A file in place of the folder makes saving impossible.
+        try Data([1]).write(to: rootURL)
+        let partialFileURL = try makePartialFile()
+
+        makeStore().store(try makeResumeData(partialFileName: partialFileURL.lastPathComponent), for: descriptor)
+
+        #expect(!FileManager.default.fileExists(atPath: partialFileURL.path))
+        #expect(makeStore().take(for: descriptor) == nil)
+    }
+
     @Test func unreadableStorageStartsFromTheBeginning() throws {
         defer { try? FileManager.default.removeItem(at: rootURL) }
         let store = makeStore()

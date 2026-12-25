@@ -15,6 +15,11 @@ struct ResumableDownloadResumeDataStore {
         }
     }
 
+    /// The received bytes of every download that can be continued.
+    var partialFileURLs: [URL] {
+        load().values.flatMap(partialFileURLs(in:))
+    }
+
     /// Resume data describes one state of the partial file and corrupts the download if used again, so it is
     /// removed as it is handed out.
     func take(for descriptor: ResumableDownloadTaskDescriptor) -> Data? {
@@ -26,7 +31,10 @@ struct ResumableDownloadResumeDataStore {
     func store(_ resumeData: Data, for descriptor: ResumableDownloadTaskDescriptor) {
         var entries = load()
         let replacedData = entries.updateValue(resumeData, forKey: descriptor.key)
-        save(entries)
+        guard save(entries) else {
+            removePartialFile(of: resumeData)
+            return
+        }
         if let replacedData, partialFileURLs(in: replacedData) != partialFileURLs(in: resumeData) {
             removePartialFile(of: replacedData)
         }
