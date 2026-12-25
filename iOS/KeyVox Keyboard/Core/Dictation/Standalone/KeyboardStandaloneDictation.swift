@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 /// Runs one dictation without the containing app: the microphone capture feeds the dictation
@@ -24,6 +25,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
 
     private let capture: KeyboardMicrophoneCapture
     private let audioUnitClient: KeyboardTranscriptionAUClient
+    private let captureConverter = CaptureAudioConverter()
     private let rescuedDictationStore: KeyboardRescuedDictationStore
     private let isAvailableProvider: () -> Bool
     private let selectedVibeIdentifierProvider: () -> String
@@ -169,8 +171,16 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     private func forward(_ samples: Data, sampleRate: Double) {
         // Audio captured before the extension took the dictation waits in the client's queue.
         guard phase != .idle else { return }
+        // The extension resamples the same way, so doing it here leaves its audio as it was and
+        // keeps the audio waiting for it small.
+        let format = AudioCaptureTuning.outputFormat
+        guard let captured = AVAudioPCMBuffer(monoSamples: samples, sampleRate: sampleRate),
+              let converted = captureConverter.convert(captured, to: format) else {
+            if isAudioUnitReady { fail() }
+            return
+        }
         let dictationID = dictationID
-        audioUnitClient.append(audio: samples, sampleRate: sampleRate) { [weak self] meter in
+        audioUnitClient.append(audio: converted.monoSamples, sampleRate: format.sampleRate) { [weak self] meter in
             guard let self, self.dictationID == dictationID, self.isAudioUnitReady else { return }
             guard let meter else {
                 self.fail()
@@ -253,6 +263,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         isCapturing = false
         isAudioUnitReady = false
         latestMeterSample = nil
+        captureConverter.reset()
         return dictationID
     }
 

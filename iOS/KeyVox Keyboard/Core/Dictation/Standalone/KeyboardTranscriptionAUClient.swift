@@ -16,8 +16,14 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     private typealias Key = TranscriptionAUContract.Key
 
     private static let outcomePollInterval: TimeInterval = 0.05
+    /// A batch takes no more chunks once it holds this much audio.
+    private static let fullBatchDuration: TimeInterval = 1
 
-    private let queue = DispatchQueue(label: "com.cueit.keyvox.keyboard.dictation-audio-unit")
+    /// Each message is freed before the next one is sent.
+    private let queue = DispatchQueue(
+        label: "com.cueit.keyvox.keyboard.dictation-audio-unit",
+        autoreleaseFrequency: .workItem
+    )
     private let connectionPool: KeyboardTranscriptionAUConnectionPool
     // Both are used only on `queue`.
     private var connection: (any KeyboardTranscriptionAUConnecting)?
@@ -31,8 +37,9 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     private var isAbandonRequested = false
     /// Audio given while the queue is still busy with earlier audio or a command, such as one
     /// waiting for the extension's answer, joins the batch not yet sent, so a slow answer leaves
-    /// one growing message waiting instead of a queued message for every capture chunk. Any other command closes the batch, keeping audio
-    /// and commands in order.
+    /// a few messages waiting instead of a queued message for every capture chunk. A full batch
+    /// takes no more, since a message exists several times over while it is sent. Any other
+    /// command closes the batch, keeping audio and commands in order.
     private let batchLock = NSLock()
     private var openAudioBatch: AudioBatch?
 
@@ -74,7 +81,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// latest one's completion runs.
     func append(audio: Data, sampleRate: Double, completion: @escaping @MainActor (LiveMeter?) -> Void) {
         batchLock.lock()
-        if let batch = openAudioBatch, batch.sampleRate == sampleRate {
+        if let batch = openAudioBatch, batch.sampleRate == sampleRate, batch.duration < Self.fullBatchDuration {
             batch.chunks.append(audio)
             batch.completion = completion
             batchLock.unlock()
@@ -93,7 +100,8 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
             let completion = batch.completion
             batchLock.unlock()
 
-            let reply = hasDictation
+            // Audio still waiting when its dictation is abandoned has no one to go to.
+            let reply = hasDictation && !abandonRequested
                 ? send(.appendAudio, [Key.audio: chunks, Key.sampleRate: batch.sampleRate])
                 : nil
             let meter = liveMeter(from: reply)
@@ -286,6 +294,11 @@ private final class AudioBatch: @unchecked Sendable {
     let sampleRate: Double
     var chunks: [Data]
     var completion: @MainActor (KeyboardTranscriptionAUClient.LiveMeter?) -> Void
+
+    var duration: TimeInterval {
+        let sampleCount = chunks.reduce(0) { $0 + $1.count } / MemoryLayout<Float>.size
+        return Double(sampleCount) / sampleRate
+    }
 
     init(
         audio: Data,

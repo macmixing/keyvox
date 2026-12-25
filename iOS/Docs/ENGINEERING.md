@@ -285,7 +285,7 @@ Service ownership rules:
 Rules:
 
 - The app and the extension run one implementation. The extension target compiles the app's own source files for capture accumulation, stop-time processing, model lookup, settings resolution, style rewrite, latest-artifact storage, weekly word stats, and review-request state; nothing is copied.
-- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder` and the extension.
+- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder`, the keyboard, and the extension.
 - Saved dictation settings are read through `AppSettingsStore`'s static resolvers. The extension never creates an `AppSettingsStore`, whose initializer normalizes and writes settings.
 - The Vibe for a dictation is the style the keyboard sends with it, which `KeyboardAppSettingsStore` already resolved against the purchase, the trial, and the installed model. The extension holds no copy of that gate. The keyboard sends it at `begin`, where it warms up the Vibes model, and again at `finish`, where it replaces the first one for the rewrite, so a Vibe changed during the dictation applies as it does in the containing app, which reads the Vibe when it processes the text.
 - Building `TranscriptionPostProcessor` loads its language data, which is slow, so the registry builds it off the main thread while the user speaks and the pipeline waits for it.
@@ -958,7 +958,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 
 - `ping` answers that the extension is running and starts nothing
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
+- `appendAudio` adds mono Float32 audio at the sample rate sent with it, one or more capture chunks in order, and answers with the live meter after the last
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
 - `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
@@ -1260,7 +1260,8 @@ Recorder file split:
 - `AudioRecorder+Streaming.swift` owns buffer conversion, accumulation, and live metering
 - `AudioRecorder+StopPipeline.swift` owns stop-time and interruption-time capture finalization
 - `StoppedCaptureProcessor.swift` owns the stop-time processing itself, including silence rejection, for the recorder and the Transcription AU extension
-- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder and the Transcription AU extension
+- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder, the keyboard, and the Transcription AU extension
+- `CaptureAudioConverter.swift` owns converting capture chunks to that format, for the recorder, the keyboard, and the Transcription AU extension
 
 Bluetooth routing rule:
 
@@ -1312,7 +1313,8 @@ A keyboard extension cannot open the microphone itself, but a web view in its vi
 - the page is served from the keyboard's bundle through `KeyboardMicrophoneCaptureSchemeHandler`'s custom scheme
 - the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted for the keyboard's view controller, registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
 - capture needs Full Access, the keyboard's `NSMicrophoneUsageDescription`, and the containing app's microphone permission; the web view's permission request is granted for the microphone only
-- the page sends mono Float32 audio at the microphone's sample rate, and the Transcription AU extension converts it to the recorder's output format with the same accumulator the recorder uses
+- the page sends mono Float32 audio at the microphone's sample rate, and `KeyboardStandaloneDictation` converts each chunk to the recorder's output format with `CaptureAudioConverter`, the converter the recorder's accumulator uses, so audio waiting for the extension is small and the extension's accumulator passes it through unchanged
+- audio waiting while the extension is slow to answer goes in messages of about a second, in order, since a message exists several times over while it is sent; a cancel drops audio still waiting, and `finish` follows all of it
 - the page asks for the microphone the containing app's Prefer Built-In Microphone setting picks: with it on, `KeyboardMicrophoneSelection` passes the built-in microphone's WebKit ID, and the page requires that device; with it off, or before the keyboard has that ID, WebKit picks the microphone
 - a page sees its microphones' names and IDs only once it has recorded, and the keyboard builds a fresh page each time it appears, so after each capture the page lists its microphones and `KeyboardMicrophoneSelection` keeps the ID of the one named like the built-in microphone, in the keyboard's own defaults
 - the ID is required rather than preferred because WebKit does not always honor it as a preference
