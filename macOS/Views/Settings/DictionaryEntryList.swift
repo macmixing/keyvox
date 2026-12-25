@@ -9,29 +9,47 @@ struct DictionaryEntryList: View, Equatable {
     let onEdit: (DictionaryEntry) -> Void
     let onDelete: (DictionaryEntry) -> Void
 
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var isSwitchControlEnabled
+
     /// The callbacks are left out because they are new on every settings update and would defeat the comparison.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.sortMode == rhs.sortMode && lhs.entries == rhs.entries
     }
 
     var body: some View {
-        // Each row carries its own gap because the lazy stack misjudges its height after a jump when it adds the spacing.
-        LazyVStack(spacing: 0) {
-            ForEach(sortedEntries) { entry in
-                DictionaryEntryRow(
-                    entry: entry,
-                    onEdit: { onEdit(entry) },
-                    onDelete: { onDelete(entry) }
-                )
-                .padding(.bottom, Self.rowSpacing)
+        if Self.buildsEveryRow(voiceOver: isVoiceOverEnabled, switchControl: isSwitchControlEnabled) {
+            VStack(spacing: Self.rowSpacing) {
+                rows
+            }
+        } else {
+            // Each row carries its own gap because the lazy stack misjudges its height after a jump when it adds the spacing.
+            LazyVStack(spacing: 0) {
+                rows.padding(.bottom, Self.rowSpacing)
+            }
+            .padding(.bottom, -Self.rowSpacing)
+            .transaction { transaction in
+                // Lazy rows otherwise move the scroll position when words are added or removed above the visible ones.
+                if #available(macOS 15, *) {
+                    transaction.scrollContentOffsetAdjustmentBehavior = .disabled
+                }
             }
         }
-        .padding(.bottom, -Self.rowSpacing)
-        .transaction { transaction in
-            // Lazy rows otherwise move the scroll position when words are added or removed above the visible ones.
-            if #available(macOS 15, *) {
-                transaction.scrollContentOffsetAdjustmentBehavior = .disabled
-            }
+    }
+
+    /// Assistive technologies can only read rows that exist, and keeping the scroll position with lazy rows needs macOS 15.
+    static func buildsEveryRow(voiceOver: Bool, switchControl: Bool) -> Bool {
+        guard #available(macOS 15, *) else { return true }
+        return voiceOver || switchControl
+    }
+
+    private var rows: some View {
+        ForEach(sortedEntries) { entry in
+            DictionaryEntryRow(
+                entry: entry,
+                onEdit: { onEdit(entry) },
+                onDelete: { onDelete(entry) }
+            )
         }
     }
 

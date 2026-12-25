@@ -34,6 +34,11 @@ final class DictionaryEntryListTests: XCTestCase {
         )
     }
 
+    func testAssistiveTechnologiesGetEveryRow() {
+        XCTAssertTrue(DictionaryEntryList.buildsEveryRow(voiceOver: true, switchControl: false))
+        XCTAssertTrue(DictionaryEntryList.buildsEveryRow(voiceOver: false, switchControl: true))
+    }
+
     private func makeList(
         entries: [DictionaryEntry],
         sortMode: DictionarySortMode = .alphabetical,
