@@ -82,6 +82,7 @@ File-level ownership and locations are intentionally maintained in one place: [`
 - On macOS versions where KeyVox normally has a Dock icon, `DockIconVisibilityController` may switch to accessory policy after all managed KeyVox windows are closed when `KeyVox.HideDockIconWhenAllWindowsClosed` is enabled. The Settings UI hides this option on legacy accessory-only systems.
 - Parakeet provider availability is additionally runtime-gated by OS support (`macOS 14+`), and unsupported persisted selections normalize back to Whisper.
 - Mac Vibes local rewrite inference requests GPU offload through `KeyVoxLocalInference`, but the package runtime only allows GPU offload on macOS Sequoia (15) and newer. macOS Ventura/Sonoma (13.5-14.x) always runs Vibes local rewrite on CPU.
+- On Apple silicon the CPU path uses the same kernels as iPhone and gives the same output. On Intel it uses llama.cpp's portable C kernels.
 - iOS also consumes `KeyVoxLocalInference`, but GPU offload remains unavailable there; the package reports CPU-only support outside macOS.
 
 For the full file-level map, see [`CODEMAP.md`](CODEMAP.md).

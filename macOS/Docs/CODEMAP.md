@@ -347,6 +347,8 @@ KeyVox/
   - Owns the single `whisper.cpp` XCFramework binary target, vendored under `Artifacts/`; `KeyVoxWhisper` consumes it only through the `KeyVoxSpeechRuntime` product.
 - `Packages/KeyVoxVoiceActivity/Artifacts/`
   - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels by `build-whisper-xcframework.sh`, and its provenance README.
+- `Packages/KeyVoxLocalInference/Artifacts/`
+  - Holds the vendored `llama.xcframework` from the llama.cpp release, `build-llama-arm64.sh`, which rebuilds its arm64 device binaries, the CPU kernel patch in `llama-patches/`, and its provenance README.
 
 ### App Layer
 
