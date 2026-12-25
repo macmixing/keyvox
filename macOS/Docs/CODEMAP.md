@@ -67,6 +67,7 @@ KeyVox/
 │   │   │   └── MacSoundCuePlayer.swift
 │   │   ├── ModelDownloader/
 │   │   ├── Transcription/
+│   │   │   ├── SpeechModelIdleRelease.swift
 │   │   │   └── TranscriptionManager*.swift
 │   │   ├── DictationTriggerController.swift
 │   │   ├── Vibes/
@@ -505,6 +506,8 @@ KeyVox/
   - Stops and discards an in-progress ordinary recording when a consumed formatting chord takes ownership, then runs the latest-insertion change after recorder shutdown.
 - `Core/Transcription/TranscriptionManager+OverlayAndDebug.swift`
   - Keeps overlay hands-free visual updates, playback sound effects, and debug-only transformation-speed logging out of recording-session flow.
+- `Core/Transcription/SpeechModelIdleRelease.swift`
+  - Unloads the speech models once dictation has been idle for its delay, and waits another delay while the app is busy. `TranscriptionManager` supplies the busy check and the activity that restarts the delay.
 - `Core/DictationTriggerController.swift`
   - Owns trigger press/release orchestration, pending-stop handling, deferred recording start, hands-free lock mode, and escape cancellation.
   - Delegates recording/transcription actions back to `TranscriptionManager` through a narrow runtime protocol and delegates Vibes quick-tap apply/undo/cycling behavior to `MacVibesTriggerActionController`.

@@ -94,6 +94,8 @@ extension TranscriptionManager {
             updateOverlayHandsFreeVisualState()
             return
         }
+        // Loads the speech model again when an idle release let it go. Transcription waits for it if needed.
+        provider.warmup()
         vibesCoordinator.prewarmForUpcomingDictationIfNeeded()
     }
 

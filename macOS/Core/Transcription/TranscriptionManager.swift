@@ -55,6 +55,15 @@ class TranscriptionManager: ObservableObject {
         self?.triggerController.handleFormattingShortcut(kind)
     }
     lazy var triggerController = DictationTriggerController(delegate: self)
+    lazy var speechModelIdleRelease = SpeechModelIdleRelease(
+        isBusy: { [weak self] in
+            self?.needsLoadedSpeechModel ?? false
+        },
+        release: { [weak self] in
+            self?.whisperService.unloadModel()
+            self?.parakeetService.unloadModel()
+        }
+    )
     lazy var dictationPipeline = DictationPipeline(
         transcriptionProvider: provider,
         postProcessor: postProcessor,
@@ -135,6 +144,15 @@ class TranscriptionManager: ObservableObject {
         cachedCapsLockIsOn = keyboardMonitor.isCapsLockOn
         setupBindings()
         provider.warmup()
+    }
+
+    /// Unloading cancels a load or transcription in flight, so only a fully idle app may let a model go.
+    private var needsLoadedSpeechModel: Bool {
+        state != .idle
+            || dictationChangeController.isApplyingChange
+            || whisperService.isModelLoading
+            || parakeetService.isModelLoading
+            || modelDownloader.modelStates.values.contains(where: \.isDownloading)
     }
 
     // Keep teardown explicit to avoid synthesized deinit runtime issues in test host.
