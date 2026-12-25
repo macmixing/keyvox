@@ -249,6 +249,45 @@ struct ClipStoreTests {
         #expect((stored.value(forKey: "starredPosition") as? NSNumber)?.intValue == 5)
     }
 
+    @Test func changesAfterAnotherWritersDeletesArriveWithoutASaveHere() async throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let store = file.openStore()
+        let kept = try storeClip("Kept", in: store)
+        let deletedIDs = [try storeClip("First", in: store).id, try storeClip("Second", in: store).id]
+
+        let other = try file.database().open().viewContext
+        for id in deletedIDs {
+            other.delete(try record(id, in: other))
+            try other.save()
+            try await waitUntil { !store.contains(id) }
+        }
+        let edited = UUID().uuidString
+        try record(kept.id, in: other).text = edited
+        try other.save()
+
+        try await waitUntil { store.clips.map(\.text) == [edited] }
+        #expect(store.starredClips.map(\.id) == [kept.id])
+    }
+
+    @Test func typingOnInAClipAnotherWriterDeletedKeepsTheClip() async throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let store = file.openStore()
+        var clip = try storeClip("Clip", in: store)
+
+        let other = try file.database().open().viewContext
+        other.delete(try record(clip.id, in: other))
+        try other.save()
+        try await waitUntil { !store.contains(clip.id) }
+
+        clip.text = UUID().uuidString
+        store.edit(clip)
+        store.savePendingEdits()
+        #expect(store.hasSaved(clip.id))
+        #expect(file.openStore().clips.map(\.text) == [clip.text])
+    }
+
     @Test func newClipsAreStarredAtTheEndOfTheStarredOrder() throws {
         let file = try StoreFile()
         defer { file.remove() }
@@ -275,6 +314,10 @@ struct ClipStoreTests {
         }
 
         #expect(Set(store.clips.map(\.shape)) == Set(ClipShape.allCases))
+    }
+
+    private func record(_ id: UUID, in context: NSManagedObjectContext) throws -> ClipRecord {
+        try #require(try context.fetch(ClipRecord.fetchRequest()).first { $0.id == id })
     }
 
     private func waitUntil(timeout: TimeInterval = 5.0, condition: @escaping @MainActor () -> Bool) async throws {
