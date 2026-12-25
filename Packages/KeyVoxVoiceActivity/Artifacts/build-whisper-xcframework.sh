@@ -2,7 +2,7 @@
 #
 # Builds the vendored whisper.xcframework from the pinned whisper.cpp release source with its
 # Metal kernels compiled ahead of time into default.metallib, instead of embedded as source that
-# every process compiles on its first load.
+# every process compiles on its first load, and with the patch from Tools/Patches applied below.
 #
 # Usage: build-whisper-xcframework.sh <work-directory>
 # The finished framework replaces Artifacts/whisper.xcframework next to this script.
@@ -16,6 +16,7 @@ IOS_MIN_OS_VERSION=16.4
 MACOS_MIN_OS_VERSION=13.3
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
+patches_dir="$(cd "${script_dir}/../../../Tools/Patches" && pwd)"
 work_dir="${1:?usage: $0 <work-directory>}"
 source_dir="${work_dir}/whisper.cpp"
 
@@ -25,6 +26,8 @@ if [[ "$(git -C "${source_dir}" rev-parse HEAD)" != "${WHISPER_COMMIT}" ]]; then
     echo "error: ${WHISPER_TAG} no longer points at ${WHISPER_COMMIT}" >&2
     exit 1
 fi
+patch --batch --forward -p1 -d "${source_dir}" \
+    < "${patches_dir}/whisper-metal-idle-residency.patch"
 cd "${source_dir}"
 
 XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -n1 | awk '{ print $2 }')
@@ -37,7 +40,8 @@ BUILD_STATIC_XCFRAMEWORK=OFF
 eval "$(sed -n '/^setup_framework_structure() {/,/^# Create dynamic libraries from static libraries/{/^# Create dynamic/!p;}' build-xcframework.sh)"
 eval "$(sed -n '/^combine_static_libraries() {/,/^echo "Building for iOS simulator/{/^echo "Building/!p;}' build-xcframework.sh)"
 
-COMMON_C_FLAGS="-Wno-macro-redefined -Wno-shorten-64-to-32 -Wno-unused-command-line-argument -g"
+# The prefix map keeps the work directory's path out of the binaries and their debug symbols.
+COMMON_C_FLAGS="-Wno-macro-redefined -Wno-shorten-64-to-32 -Wno-unused-command-line-argument -g -ffile-prefix-map=$(pwd -P)=whisper.cpp"
 COMMON_CXX_FLAGS="${COMMON_C_FLAGS}"
 
 # Matches the release script's options except GGML_METAL_EMBED_LIBRARY.
@@ -125,6 +129,10 @@ copy_metal_libraries() {
 copy_metal_libraries "build-ios-sim" "build-ios-sim/framework/whisper.framework"
 copy_metal_libraries "build-ios-device" "build-ios-device/framework/whisper.framework"
 copy_metal_libraries "build-macos" "build-macos/framework/whisper.framework/Versions/A/Resources"
+
+# dsymutil also records where the binary was built.
+find build-*/dSYMs -path '*/Relocations/*' -name '*.yml' -exec \
+    sed -i '' -E "s#^(binary-path: *')[^']*/(build-)#\1\2#" {} +
 
 rm -rf "${work_dir}/whisper.xcframework"
 xcodebuild -create-xcframework \
