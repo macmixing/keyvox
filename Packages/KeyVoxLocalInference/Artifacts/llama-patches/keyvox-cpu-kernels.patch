@@ -1,0 +1,1017 @@
+diff --git a/ggml/src/ggml-blas/ggml-blas.cpp b/ggml/src/ggml-blas/ggml-blas.cpp
+index b4c7352..941d6a9 100644
+--- a/ggml/src/ggml-blas/ggml-blas.cpp
++++ b/ggml/src/ggml-blas/ggml-blas.cpp
+@@ -418,6 +418,8 @@ static bool ggml_backend_blas_device_supports_op(ggml_backend_dev_t dev, const s
+             return ggml_is_contiguous(src0) &&
+                    ggml_is_contiguous(src1) &&
+                    src1->type == GGML_TYPE_F32 &&
++                   // keyvox_mul_mat_accelerate in the CPU backend takes these
++                   !(ggml_is_quantized(src0->type) && ne0 % 32 == 0 && ggml_is_matrix(op)) &&
+                    (ne0 >= min_batch && ne1 >= min_batch && ne10 >= min_batch) &&
+                    (src0->type == GGML_TYPE_F32 || ggml_get_type_traits(src0->type)->to_float != NULL);
+         }
+diff --git a/ggml/src/ggml-cpu/CMakeLists.txt b/ggml/src/ggml-cpu/CMakeLists.txt
+index 869c7b2..3d8fc42 100644
+--- a/ggml/src/ggml-cpu/CMakeLists.txt
++++ b/ggml/src/ggml-cpu/CMakeLists.txt
+@@ -34,6 +34,9 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
+         ggml-cpu/hbm.cpp
+         ggml-cpu/hbm.h
+         ggml-cpu/quants.c
++        ggml-cpu/keyvox-accelerate.cpp
++        ggml-cpu/keyvox-mul-mat.h
++        ggml-cpu/keyvox-quantized.cpp
+         ggml-cpu/quants.h
+         ggml-cpu/traits.cpp
+         ggml-cpu/traits.h
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 8b7acaf..455dd9b 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -5,6 +5,7 @@
+ #include "ggml-backend.h"
+ #include "traits.h"
+ #include "ggml-cpu-impl.h"
++#include "keyvox-mul-mat.h"
+ #include "ggml-impl.h"
+ #include "quants.h"
+ #include "ggml-threading.h"
+@@ -487,9 +488,21 @@ struct ggml_threadpool {
+     int32_t      prio;        // Scheduling priority
+     uint32_t     poll;        // Polling level (0 - no polling)
+ 
++    bool exact_small_batches; // see keyvox-mul-mat.h
++
+     enum ggml_status ec;
+ };
+ 
++static _Thread_local bool g_exact_small_batches = false;
++
++void ggml_backend_cpu_set_exact_small_batches(bool exact) {
++    g_exact_small_batches = exact;
++}
++
++bool keyvox_exact_small_batches(const struct ggml_compute_params * params) {
++    return params->threadpool->exact_small_batches;
++}
++
+ // Per-thread state
+ struct ggml_compute_state {
+ #ifndef GGML_USE_OPENMP
+@@ -1278,6 +1291,9 @@ void ggml_compute_forward_mul_mat(
+     // nb01 >= nb00 - src0 is not transposed
+     //   compute by src0 rows
+ 
++    // llamafile adds in another order than the loops a token decoded alone goes through
++    const bool use_llamafile = !(keyvox_exact_small_batches(params) && ne11 < 32);
++
+     // TODO: extract to "extra_op"
+ #if GGML_USE_LLAMAFILE
+     // broadcast factors
+@@ -1286,7 +1302,7 @@ void ggml_compute_forward_mul_mat(
+ 
+     const bool src1_cont = ggml_is_contiguous(src1);
+ 
+-    if (src1_cont) {
++    if (src1_cont && use_llamafile) {
+         for (int64_t i13 = 0; i13 < ne13; i13++)
+             for (int64_t i12 = 0; i12 < ne12; i12++)
+                 if (!llamafile_sgemm(params,
+@@ -1306,6 +1322,12 @@ void ggml_compute_forward_mul_mat(
+ UseGgmlGemm1:;
+ #endif
+ 
++    if (src1->type == GGML_TYPE_F32 && ne2 == 1 && ne3 == 1 && !params->use_ref &&
++        keyvox_mul_mat_accelerate(params, src0->type, ne01, ne11, ne00, src0->data, nb01, (const float *) src1->data, nb11,
++                                  (float *) dst->data, nb1)) {
++        return;
++    }
++
+     if (src1->type != vec_dot_type) {
+         char * wdata = params->wdata;
+ 
+@@ -1350,8 +1372,14 @@ UseGgmlGemm1:;
+ 
+     ggml_barrier(params->threadpool);
+ 
++    if (src1->type != vec_dot_type && ne2 == 1 && ne3 == 1 && !params->use_ref &&
++        keyvox_mul_mat_quantized(params, src0->type, ne01, ne11, ne00, src0->data, nb01, params->wdata,
++                                 ggml_row_size(vec_dot_type, ne10), (float *) dst->data, nb1)) {
++        return;
++    }
++
+ #if GGML_USE_LLAMAFILE
+-    if (src1->type != vec_dot_type) {
++    if (src1->type != vec_dot_type && use_llamafile) {
+         const void* wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
+         const size_t row_size = ggml_row_size(vec_dot_type, ne10);
+ 
+@@ -3313,6 +3341,7 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         threadpool->abort            = -1;
+         threadpool->ec               = GGML_STATUS_SUCCESS;
+     }
++    threadpool->exact_small_batches = g_exact_small_batches;
+ 
+ #ifdef GGML_USE_OPENMP
+     if (n_threads > 1) {
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.cpp b/ggml/src/ggml-cpu/ggml-cpu.cpp
+index 128883b..24ca586 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ b/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -1,6 +1,7 @@
+ #include "ggml-backend.h"
+ #include "ggml-backend-impl.h"
+ #include "ggml-cpu.h"
++#include "keyvox-mul-mat.h"
+ #include "repack.h"
+ #include "traits.h"
+ #include "ggml-impl.h"
+@@ -663,6 +664,9 @@ static void * ggml_backend_cpu_get_proc_address(ggml_backend_reg_t reg, const ch
+     if (strcmp(name, "ggml_backend_cpu_set_use_ref") == 0) {
+         return (void *)ggml_backend_cpu_set_use_ref;
+     }
++    if (strcmp(name, "ggml_backend_cpu_set_exact_small_batches") == 0) {
++        return (void *)ggml_backend_cpu_set_exact_small_batches;
++    }
+ 
+     // threadpool - TODO:  move to ggml-base
+     if (strcmp(name, "ggml_threadpool_new") == 0) {
+diff --git a/ggml/src/ggml-cpu/keyvox-accelerate.cpp b/ggml/src/ggml-cpu/keyvox-accelerate.cpp
+new file mode 100644
+index 0000000..9769490
+--- /dev/null
++++ b/ggml/src/ggml-cpu/keyvox-accelerate.cpp
+@@ -0,0 +1,102 @@
++// Quantized weights for 32 tokens or more.
++//
++// Makes the same Accelerate call as ggml-blas, but expands a cache-sized tile of rows at a time instead of the whole
++// matrix, which gives the same result with far less memory traffic. Accelerate rounds some row counts that are not a
++// multiple of 32 differently when they are split, so those stay with ggml-blas.
++
++#include "keyvox-mul-mat.h"
++
++#include "ggml-impl.h"
++
++#if defined(__APPLE__) && defined(__aarch64__)
++#include "ggml-quants.h"
++
++#include <Accelerate/Accelerate.h>
++#include <arm_neon.h>
++
++#include <cstring>
++#include <vector>
++
++#pragma clang diagnostic ignored "-Wdeprecated-declarations"
++
++// Gives the values of dequantize_row_q5_0: each integer times the block's scale, rounded once.
++static void expand_q5_0(const void * source, float * output, int64_t width) {
++    static const uint8_t tables[48] = {
++        0, 0, 0, 0, 0,  0,  0,  0,   1, 1, 1, 1, 1,  1,  1,  1,    // byte of the high bits for values 0-15
++        2, 2, 2, 2, 2,  2,  2,  2,   3, 3, 3, 3, 3,  3,  3,  3,    // byte of the high bits for values 16-31
++        1, 2, 4, 8, 16, 32, 64, 128, 1, 2, 4, 8, 16, 32, 64, 128,  // bit within that byte
++    };
++    const uint8x16_t   low_bytes  = vld1q_u8(tables);
++    const uint8x16_t   high_bytes = vld1q_u8(tables + 16);
++    const uint8x16_t   bits       = vld1q_u8(tables + 32);
++    const block_q5_0 * blocks     = (const block_q5_0 *) source;
++
++    for (int64_t b = 0; b < width / QK5_0; b++) {
++        uint32_t high_bits;
++        memcpy(&high_bits, blocks[b].qh, sizeof(high_bits));
++        __fp16 half;
++        memcpy(&half, &blocks[b].d, sizeof(half));
++        const float scale = half;
++
++        // A clear fifth bit means the value is its low four bits minus 16, so fill the upper half with ones.
++        const uint8x16_t clear     = vreinterpretq_u8_u32(vdupq_n_u32(~high_bits));
++        const uint8x16_t nibbles   = vld1q_u8(blocks[b].qs);
++        const uint8x16_t low_sign  = vtstq_u8(vqtbl1q_u8(clear, low_bytes), bits);
++        const uint8x16_t high_sign = vtstq_u8(vqtbl1q_u8(clear, high_bytes), bits);
++        const int8x16_t  values[2] = {
++            vreinterpretq_s8_u8(vsliq_n_u8(nibbles, low_sign, 4)),
++            vreinterpretq_s8_u8(vsriq_n_u8(high_sign, nibbles, 4)),
++        };
++        for (int half_block = 0; half_block < 2; half_block++, output += 16) {
++            const int16x8_t a = vmovl_s8(vget_low_s8(values[half_block]));
++            const int16x8_t c = vmovl_high_s8(values[half_block]);
++            vst1q_f32(output, vmulq_n_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(a))), scale));
++            vst1q_f32(output + 4, vmulq_n_f32(vcvtq_f32_s32(vmovl_high_s16(a)), scale));
++            vst1q_f32(output + 8, vmulq_n_f32(vcvtq_f32_s32(vmovl_s16(vget_low_s16(c))), scale));
++            vst1q_f32(output + 12, vmulq_n_f32(vcvtq_f32_s32(vmovl_high_s16(c)), scale));
++        }
++    }
++}
++
++bool keyvox_mul_mat_accelerate(const ggml_compute_params * params, ggml_type type, int64_t rows, int64_t columns,
++                               int64_t width, const void * weights, size_t weights_stride, const float * input,
++                               size_t input_stride, float * output, size_t output_stride) {
++    // The sizes ggml-blas leaves to this.
++    constexpr int64_t min_batch = 32;
++    if (columns < min_batch || rows < min_batch || rows % 32 || width < min_batch || !ggml_is_quantized(type) ||
++        input_stride != width * sizeof(float)) {
++        return false;
++    }
++
++    constexpr int64_t tile_bytes      = 2000000;
++    const int64_t     rows_in_cache   = MAX(32, tile_bytes / (int64_t) (width * sizeof(float)) / 32 * 32);
++    const int64_t     rows_per_thread = MAX(32, (rows / params->nth + 31) / 32 * 32);
++    const int64_t     tile_rows       = MIN(rows_in_cache, rows_per_thread);
++    const auto        expand = type == GGML_TYPE_Q5_0 ? expand_q5_0 : ggml_get_type_traits(type)->to_float;
++
++    static thread_local std::vector<float> tile;
++    tile.resize(tile_rows * width);
++
++    if (params->ith == 0) {
++        ggml_threadpool_chunk_set(params->threadpool, params->nth);
++    }
++    ggml_barrier(params->threadpool);
++
++    for (int64_t chunk = params->ith; chunk * tile_rows < rows;
++         chunk         = ggml_threadpool_chunk_add(params->threadpool, 1)) {
++        const int64_t first_row = chunk * tile_rows;
++        const int64_t count     = MIN(tile_rows, rows - first_row);
++        for (int64_t row = 0; row < count; row++) {
++            expand((const char *) weights + (first_row + row) * weights_stride, tile.data() + row * width, width);
++        }
++        cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, columns, count, width, 1.0f, input, width, tile.data(),
++                    width, 0.0f, output + first_row, output_stride / sizeof(float));
++    }
++    return true;
++}
++#else
++bool keyvox_mul_mat_accelerate(const ggml_compute_params *, ggml_type, int64_t, int64_t, int64_t, const void *, size_t,
++                               const float *, size_t, float *, size_t) {
++    return false;
++}
++#endif
+diff --git a/ggml/src/ggml-cpu/keyvox-mul-mat.h b/ggml/src/ggml-cpu/keyvox-mul-mat.h
+new file mode 100644
+index 0000000..7d482e5
+--- /dev/null
++++ b/ggml/src/ggml-cpu/keyvox-mul-mat.h
+@@ -0,0 +1,51 @@
++#pragma once
++
++#include "ggml-backend.h"
++#include "ggml-cpu-impl.h"
++
++// Matrix products for the CPU backend that keep the released engine's results bit for bit.
++//
++// Each one multiplies `rows` weight rows of `width` values by `columns` input vectors, one vector per token. It returns
++// false without touching the output when it does not cover the case, and the caller carries on with ggml's own code.
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++// Q5_0, Q8_0, Q4_K and Q6_K weights by input already quantized to the matching type, with dotprod instructions.
++bool keyvox_mul_mat_quantized(const struct ggml_compute_params * params,
++                              enum ggml_type                     type,
++                              int64_t                            rows,
++                              int64_t                            columns,
++                              int64_t                            width,
++                              const void *                       weights,
++                              size_t                             weights_stride,
++                              const void *                       input,
++                              size_t                             input_stride,
++                              float *                            output,
++                              size_t                             output_stride);
++
++// Makes batches of up to 31 tokens give exactly what the same tokens give one at a time. Off by default, which keeps the
++// released engine's results for every batch size. Applies to graphs computed from the calling thread. The number of
++// threads has to be the same for batches and single tokens, because it takes part in the rounding of attention.
++GGML_BACKEND_API void ggml_backend_cpu_set_exact_small_batches(bool exact);
++
++// The setting for the graph being computed.
++bool keyvox_exact_small_batches(const struct ggml_compute_params * params);
++
++// Quantized weights by F32 input through Accelerate, for 32 columns or more and rows in multiples of 32.
++bool keyvox_mul_mat_accelerate(const struct ggml_compute_params * params,
++                               enum ggml_type                     type,
++                               int64_t                            rows,
++                               int64_t                            columns,
++                               int64_t                            width,
++                               const void *                       weights,
++                               size_t                             weights_stride,
++                               const float *                      input,
++                               size_t                             input_stride,
++                               float *                            output,
++                               size_t                             output_stride);
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/ggml/src/ggml-cpu/keyvox-quantized.cpp b/ggml/src/ggml-cpu/keyvox-quantized.cpp
+new file mode 100644
+index 0000000..e90f5f0
+--- /dev/null
++++ b/ggml/src/ggml-cpu/keyvox-quantized.cpp
+@@ -0,0 +1,596 @@
++// Quantized weights with dotprod instructions, four weight rows by up to four tokens at a time.
++//
++// Results are bit-identical to ggml's NEON loops as they compile without dotprod. The integer sums are exact, the bytes
++// are ordered so that each dot product fills the same lanes as those loops, and the floats are added in the same order.
++// So neither the processor nor the number of tokens decoded together changes a result.
++
++#include "keyvox-mul-mat.h"
++
++#include "ggml-impl.h"
++#include "ggml-quants.h"
++
++#if defined(__APPLE__) && defined(__aarch64__)
++#include <arm_neon.h>
++#include <sys/sysctl.h>
++
++#include <cstring>
++#include <type_traits>
++#include <vector>
++
++static bool has_dotprod() {
++    static const bool supported = [] {
++        int    value = 0;
++        size_t size  = sizeof(value);
++        return sysctlbyname("hw.optional.arm.FEAT_DotProd", &value, &size, nullptr, 0) == 0 && value != 0;
++    }();
++    return supported;
++}
++
++#define ALWAYS_INLINE static inline __attribute__((always_inline))
++
++// Only the functions in this region use dotprod, and they only run after the check above.
++#pragma clang attribute push(__attribute__((target("dotprod"))), apply_to = function)
++
++namespace {
++
++ALWAYS_INLINE int32x4_t zero() {
++    return vdupq_n_s32(0);
++}
++
++ALWAYS_INLINE float to_float(ggml_half bits) {
++    __fp16 value;
++    memcpy(&value, &bits, sizeof(value));
++    return value;
++}
++
++ALWAYS_INLINE float32x4_t to_float(ggml_half a, ggml_half b, ggml_half c, ggml_half d) {
++    const uint64_t bits = (uint64_t) a | (uint64_t) b << 16 | (uint64_t) c << 32 | (uint64_t) d << 48;
++    return vcvt_f32_f16(vreinterpret_f16_u64(vdup_n_u64(bits)));
++}
++
++// One value per row: the sum of that row's four lanes.
++ALWAYS_INLINE float32x4_t sum_lanes(const float32x4_t rows[4]) {
++    return vpaddq_f32(vpaddq_f32(rows[0], rows[1]), vpaddq_f32(rows[2], rows[3]));
++}
++
++ALWAYS_INLINE int32x4_t sum_lanes(const int32x4_t rows[4]) {
++    return vpaddq_s32(vpaddq_s32(rows[0], rows[1]), vpaddq_s32(rows[2], rows[3]));
++}
++
++// Calls body(count, first) for groups of up to four columns, with the count as a compile-time constant.
++template <class Body> void for_column_groups(int64_t columns, Body body) {
++    int64_t first = 0;
++    for (; columns - first >= 4; first += 4) {
++        body(std::integral_constant<int, 4>{}, first);
++    }
++    switch (columns - first) {
++        case 1: body(std::integral_constant<int, 1>{}, first); break;
++        case 2: body(std::integral_constant<int, 2>{}, first); break;
++        case 3: body(std::integral_constant<int, 3>{}, first); break;
++    }
++}
++
++// Buffers each thread reuses from one product to the next.
++struct RowScales {
++    int32_t scales[16][4];
++    int16_t mins[16][4];
++    float   scale[4];
++    float   min_scale[4];
++};
++
++struct Scratch {
++    std::vector<int8_t>    weights;
++    std::vector<int8_t>    input;
++    std::vector<float>     weight_scales;
++    std::vector<float>     input_scales;
++    std::vector<RowScales> row_scales;
++    std::vector<int16_t>   input_sums;
++};
++
++Scratch & scratch() {
++    static thread_local Scratch buffers;
++    return buffers;
++}
++
++// MARK: Q5_0 and Q8_0, blocks of 32 values
++
++alignas(16) const uint8_t block_tables[64] = {
++    0, 0, 1, 1, 0,  0,  1,  1,  0,  0,  1,  1,  0,  0,  1,   1,    // byte of the high bits for values 0-15
++    2, 2, 3, 3, 2,  2,  3,  3,  2,  2,  3,  3,  2,  2,  3,   3,    // byte of the high bits for values 16-31
++    1, 2, 1, 2, 4,  8,  4,  8,  16, 32, 16, 32, 64, 128, 64, 128,  // bit within that byte
++    0, 1, 8, 9, 2,  3,  10, 11, 4,  5,  12, 13, 6,  7,  14,  15,   // order that puts ggml's lanes together
++};
++
++struct BlockTables {
++    uint8x16_t low_bytes;
++    uint8x16_t high_bytes;
++    uint8x16_t bits;
++    uint8x16_t order;
++
++    BlockTables() :
++        low_bytes(vld1q_u8(block_tables)),
++        high_bytes(vld1q_u8(block_tables + 16)),
++        bits(vld1q_u8(block_tables + 32)),
++        order(vld1q_u8(block_tables + 48)) {}
++};
++
++struct BlockValues {
++    int8x16_t low;
++    int8x16_t high;
++};
++
++ALWAYS_INLINE BlockValues unpack(const block_q8_0 & block, const BlockTables & tables) {
++    return { vqtbl1q_s8(vld1q_s8(block.qs), tables.order), vqtbl1q_s8(vld1q_s8(block.qs + 16), tables.order) };
++}
++
++ALWAYS_INLINE BlockValues unpack(const block_q5_0 & block, const BlockTables & tables) {
++    uint32_t high_bits;
++    memcpy(&high_bits, block.qh, sizeof(high_bits));
++    // A clear fifth bit means the value is its low four bits minus 16, so fill the upper half with ones.
++    const uint8x16_t clear     = vreinterpretq_u8_u32(vdupq_n_u32(~high_bits));
++    const uint8x16_t nibbles   = vqtbl1q_u8(vld1q_u8(block.qs), tables.order);
++    const uint8x16_t low_sign  = vtstq_u8(vqtbl1q_u8(clear, tables.low_bytes), tables.bits);
++    const uint8x16_t high_sign = vtstq_u8(vqtbl1q_u8(clear, tables.high_bytes), tables.bits);
++    return { vreinterpretq_s8_u8(vsliq_n_u8(nibbles, low_sign, 4)),
++             vreinterpretq_s8_u8(vsriq_n_u8(high_sign, nibbles, 4)) };
++}
++
++ALWAYS_INLINE int32x4_t dot(const BlockValues & a, const BlockValues & b) {
++    return vdotq_s32(vdotq_s32(zero(), a.low, b.low), a.high, b.high);
++}
++
++ALWAYS_INLINE BlockValues load(const int8_t * values) {
++    return { vld1q_s8(values), vld1q_s8(values + 16) };
++}
++
++ALWAYS_INLINE void store(int8_t * values, const BlockValues & block) {
++    vst1q_s8(values, block.low);
++    vst1q_s8(values + 16, block.high);
++}
++
++// sums[row] += products[row] * scales[row]
++ALWAYS_INLINE void add_scaled(float32x4_t sums[4], const int32x4_t products[4], float32x4_t scales) {
++    sums[0] = vfmaq_laneq_f32(sums[0], vcvtq_f32_s32(products[0]), scales, 0);
++    sums[1] = vfmaq_laneq_f32(sums[1], vcvtq_f32_s32(products[1]), scales, 1);
++    sums[2] = vfmaq_laneq_f32(sums[2], vcvtq_f32_s32(products[2]), scales, 2);
++    sums[3] = vfmaq_laneq_f32(sums[3], vcvtq_f32_s32(products[3]), scales, 3);
++}
++
++// One token. ggml keeps separate sums for even and odd blocks, so this does too.
++template <class Block>
++void multiply_one_column(const Block * weights, int64_t row_blocks, const int8_t * input, const float * input_scales,
++                         int64_t blocks, float * output) {
++    const BlockTables tables;
++    float32x4_t       sums[2][4] = {};
++    for (int64_t b = 0; b < blocks; b += 2) {
++        for (int odd = 0; odd < 2; odd++) {
++            const Block *     w = weights + b + odd;
++            const BlockValues x = load(input + 32 * (b + odd));
++            const float32x4_t scales =
++                vmulq_n_f32(to_float(w[0].d, w[row_blocks].d, w[2 * row_blocks].d, w[3 * row_blocks].d),
++                            input_scales[b + odd]);
++            int32x4_t products[4];
++            for (int row = 0; row < 4; row++) {
++                products[row] = dot(unpack(w[row * row_blocks], tables), x);
++            }
++            add_scaled(sums[odd], products, scales);
++        }
++    }
++    vst1q_f32(output, vaddq_f32(sum_lanes(sums[0]), sum_lanes(sums[1])));
++}
++
++// Several tokens, with the four weight rows already unpacked.
++template <int COLUMNS>
++void multiply_columns(const int8_t * weights, const float * weight_scales, const int8_t * input,
++                      const float * input_scales, int64_t blocks, float * output, int64_t output_width) {
++    float32x4_t totals[2][COLUMNS];
++    for (int odd = 0; odd < 2; odd++) {
++        float32x4_t sums[COLUMNS][4] = {};
++        for (int64_t b = odd; b < blocks; b += 2) {
++            const int8_t *    w        = weights + 128 * b;
++            const float32x4_t w_scales = vld1q_f32(weight_scales + 4 * b);
++            for (int column = 0; column < COLUMNS; column++) {
++                const int64_t     x_block = column * blocks + b;
++                const BlockValues x       = load(input + 32 * x_block);
++                int32x4_t         products[4];
++                for (int row = 0; row < 4; row++) {
++                    products[row] = dot(load(w + 32 * row), x);
++                }
++                add_scaled(sums[column], products, vmulq_n_f32(w_scales, input_scales[x_block]));
++            }
++        }
++        for (int column = 0; column < COLUMNS; column++) {
++            totals[odd][column] = sum_lanes(sums[column]);
++        }
++    }
++    for (int column = 0; column < COLUMNS; column++) {
++        vst1q_f32(output + column * output_width, vaddq_f32(totals[0][column], totals[1][column]));
++    }
++}
++
++template <class Block, class NextRows>
++void multiply(const Block * weights, int64_t row_blocks, const block_q8_0 * input, int64_t columns, int64_t blocks,
++              float * output, int64_t output_width, NextRows next_rows) {
++    const BlockTables tables;
++    Scratch &         buffers = scratch();
++    buffers.weights.resize(blocks * 128);
++    buffers.weight_scales.resize(blocks * 4);
++    buffers.input.resize(columns * blocks * 32);
++    buffers.input_scales.resize(columns * blocks);
++    for (int64_t b = 0; b < columns * blocks; b++) {
++        buffers.input_scales[b] = to_float(input[b].d);
++        store(&buffers.input[32 * b], unpack(input[b], tables));
++    }
++
++    int64_t first_row, end_row;
++    while (next_rows(first_row, end_row)) {
++        for (int64_t row = first_row; row < end_row; row += 4) {
++            const Block * w = weights + row * row_blocks;
++            if (columns == 1) {
++                multiply_one_column(w, row_blocks, buffers.input.data(), buffers.input_scales.data(), blocks,
++                                    output + row);
++                continue;
++            }
++            for (int64_t b = 0; b < blocks; b++) {
++                for (int r = 0; r < 4; r++) {
++                    store(&buffers.weights[128 * b + 32 * r], unpack(w[r * row_blocks + b], tables));
++                }
++                vst1q_f32(&buffers.weight_scales[4 * b],
++                          to_float(w[b].d, w[row_blocks + b].d, w[2 * row_blocks + b].d, w[3 * row_blocks + b].d));
++            }
++            for_column_groups(columns, [&](auto count, int64_t column) {
++                multiply_columns<decltype(count)::value>(
++                    buffers.weights.data(), buffers.weight_scales.data(), buffers.input.data() + column * blocks * 32,
++                    buffers.input_scales.data() + column * blocks, blocks, output + column * output_width + row,
++                    output_width);
++            });
++        }
++    }
++}
++
++// MARK: Q4_K and Q6_K, blocks of 256 values
++
++template <class Block> struct SubBlocks;
++
++// Unsigned values with a separate minimum for each sub-block of 32.
++template <> struct SubBlocks<block_q4_K> {
++    static constexpr int count = 8;
++};
++
++// Values stored 32 too high, in sub-blocks of 16. The input's sums take the offset out again.
++template <> struct SubBlocks<block_q6_K> {
++    static constexpr int count = 16;
++};
++
++struct BlockScales {
++    int32x4_t scales[4];
++    int16x8_t mins[2];
++    float     scale;
++    float     min_scale;
++};
++
++ALWAYS_INLINE BlockScales read_scales(const block_q4_K & block) {
++    // Eight 6-bit scales, then eight 6-bit minimums, packed the way ggml's own loop reads them.
++    uint32_t packed[4];
++    memcpy(packed, block.scales, 12);
++    const uint32_t scales_low  = packed[0] & 0x3f3f3f3f;
++    const uint32_t scales_high = (packed[2] & 0x0f0f0f0f) | (((packed[0] >> 6) & 0x03030303) << 4);
++    const uint32_t mins_low    = packed[1] & 0x3f3f3f3f;
++    const uint32_t mins_high   = ((packed[2] >> 4) & 0x0f0f0f0f) | (((packed[1] >> 6) & 0x03030303) << 4);
++    const auto     widen       = [](uint32_t low, uint32_t high) __attribute__((always_inline)) {
++        return vreinterpretq_s16_u16(vmovl_u8(vcreate_u8((uint64_t) high << 32 | low)));
++    };
++    const int16x8_t scales = widen(scales_low, scales_high);
++
++    BlockScales result;
++    result.scales[0] = vmovl_s16(vget_low_s16(scales));
++    result.scales[1] = vmovl_high_s16(scales);
++    result.mins[0]   = widen(mins_low, mins_high);
++    result.scale     = to_float(block.d);
++    result.min_scale = to_float(block.dmin);
++    return result;
++}
++
++ALWAYS_INLINE BlockScales read_scales(const block_q6_K & block) {
++    const int8x16_t scales = vld1q_s8(block.scales);
++    BlockScales     result;
++    result.mins[0] = vmovl_s8(vget_low_s8(scales));
++    result.mins[1] = vmovl_high_s8(scales);
++    for (int i = 0; i < 2; i++) {
++        result.scales[2 * i]     = vmovl_s16(vget_low_s16(result.mins[i]));
++        result.scales[2 * i + 1] = vmovl_high_s16(result.mins[i]);
++    }
++    result.scale     = to_float(block.d);
++    result.min_scale = 0;
++    return result;
++}
++
++// Unpacks 64 of a block's 256 values.
++ALWAYS_INLINE void unpack_quarter(const block_q4_K & block, int quarter, int8x16_t values[4]) {
++    const uint8x16_t mask = vdupq_n_u8(15);
++    for (int i = 0; i < 2; i++) {
++        const uint8x16_t packed = vld1q_u8(block.qs + 32 * quarter + 16 * i);
++        values[i]               = vreinterpretq_s8_u8(vandq_u8(packed, mask));
++        values[2 + i]           = vreinterpretq_s8_u8(vshrq_n_u8(packed, 4));
++    }
++}
++
++ALWAYS_INLINE void unpack_quarter(const block_q6_K & block, int quarter, int8x16_t values[4]) {
++    // Low four bits come from ql. The top two sit in one of four fields of each qh byte.
++    const uint8x16_t mask = vdupq_n_u8(63);
++    for (int group = 0; group < 2; group++) {
++        for (int i = 0; i < 2; i++) {
++            const uint8x16_t low  = vld1q_u8(block.ql + 64 * (quarter / 2) + 32 * group + 16 * i);
++            uint8x16_t       high = vld1q_u8(block.qh + 32 * (quarter / 2) + 16 * i);
++            if (group == 1) {
++                high = vshrq_n_u8(high, 2);
++            }
++            const uint8x16_t joined = quarter % 2 == 1 ? vsriq_n_u8(high, low, 4) : vsliq_n_u8(low, high, 4);
++            values[2 * group + i]   = vreinterpretq_s8_u8(vandq_u8(joined, mask));
++        }
++    }
++}
++
++ALWAYS_INLINE int16x8_t pair_sums(const block_q8_K & block) {
++    return vpaddq_s16(vld1q_s16(block.bsums), vld1q_s16(block.bsums + 8));
++}
++
++ALWAYS_INLINE int32x4_t add_products(int32x4_t sum, int16x8_t a, int16x8_t b) {
++    return vmlal_high_s16(vmlal_s16(sum, vget_low_s16(a), vget_low_s16(b)), a, b);
++}
++
++// Adds one block's result for four rows, in the order ggml's own loops do.
++template <int SUB_BLOCKS>
++ALWAYS_INLINE float32x4_t add_block(float32x4_t sum, int32x4_t products, int32x4_t min_products, float32x4_t scales,
++                                    float32x4_t min_scales, float input_scale) {
++    if (SUB_BLOCKS == 8) {
++        sum = vfmsq_f32(sum, vmulq_n_f32(min_scales, input_scale), vcvtq_f32_s32(min_products));
++        return vfmaq_f32(sum, vmulq_n_f32(scales, input_scale), vcvtq_f32_s32(products));
++    }
++    return vfmaq_f32(sum, vmulq_n_f32(scales, input_scale), vcvtq_f32_s32(vmlsq_n_s32(products, min_products, 32)));
++}
++
++// Adds a quarter's dot products, each times its sub-block's scale.
++template <int SUB_BLOCKS, int QUARTER>
++ALWAYS_INLINE int32x4_t add_quarter(int32x4_t sum, const int8x16_t w[4], const int8_t * input,
++                                    const int32x4_t scales[4]) {
++    const int8x16x4_t x = vld1q_s8_x4(input + 64 * QUARTER);
++    if constexpr (SUB_BLOCKS == 8) {
++        const int32x4_t first  = vdotq_s32(vdotq_s32(zero(), w[0], x.val[0]), w[1], x.val[1]);
++        const int32x4_t second = vdotq_s32(vdotq_s32(zero(), w[2], x.val[2]), w[3], x.val[3]);
++        sum                    = vmlaq_laneq_s32(sum, first, scales[QUARTER / 2], QUARTER % 2 * 2);
++        return vmlaq_laneq_s32(sum, second, scales[QUARTER / 2], QUARTER % 2 * 2 + 1);
++    } else {
++        sum = vmlaq_laneq_s32(sum, vdotq_s32(zero(), w[0], x.val[0]), scales[QUARTER], 0);
++        sum = vmlaq_laneq_s32(sum, vdotq_s32(zero(), w[1], x.val[1]), scales[QUARTER], 1);
++        sum = vmlaq_laneq_s32(sum, vdotq_s32(zero(), w[2], x.val[2]), scales[QUARTER], 2);
++        return vmlaq_laneq_s32(sum, vdotq_s32(zero(), w[3], x.val[3]), scales[QUARTER], 3);
++    }
++}
++
++template <class Block>
++void multiply_one_column_k(const Block * weights, int64_t row_blocks, const block_q8_K * input, int64_t blocks,
++                           float * output) {
++    constexpr int sub_blocks = SubBlocks<Block>::count;
++    float32x4_t   sum        = vdupq_n_f32(0);
++    for (int64_t b = 0; b < blocks; b++) {
++        const block_q8_K & x           = input[b];
++        const int16x8_t    x_sums[2]   = { sub_blocks == 8 ? pair_sums(x) : vld1q_s16(x.bsums), vld1q_s16(x.bsums + 8) };
++        int32x4_t          products[4], min_products[4];
++        float              scales[4], min_scales[4];
++        for (int row = 0; row < 4; row++) {
++            const Block &     w     = weights[row * row_blocks + b];
++            const BlockScales s     = read_scales(w);
++            int32x4_t         total = zero();
++            int8x16_t         values[4];
++            unpack_quarter(w, 0, values);
++            total = add_quarter<sub_blocks, 0>(total, values, x.qs, s.scales);
++            unpack_quarter(w, 1, values);
++            total = add_quarter<sub_blocks, 1>(total, values, x.qs, s.scales);
++            unpack_quarter(w, 2, values);
++            total = add_quarter<sub_blocks, 2>(total, values, x.qs, s.scales);
++            unpack_quarter(w, 3, values);
++            total = add_quarter<sub_blocks, 3>(total, values, x.qs, s.scales);
++
++            products[row]     = total;
++            min_products[row] = add_products(zero(), s.mins[0], x_sums[0]);
++            if (sub_blocks == 16) {
++                min_products[row] = add_products(min_products[row], s.mins[1], x_sums[1]);
++            }
++            scales[row]     = s.scale;
++            min_scales[row] = s.min_scale;
++        }
++        sum = add_block<sub_blocks>(sum, sum_lanes(products), sum_lanes(min_products), vld1q_f32(scales),
++                                    vld1q_f32(min_scales), x.d);
++    }
++    vst1q_f32(output, sum);
++}
++
++// Interleaves four rows, four bytes at a time, so one instruction multiplies all of them by the same input bytes.
++ALWAYS_INLINE void store_interleaved(int8_t * output, int8x16_t a, int8x16_t b, int8x16_t c, int8x16_t d) {
++    const int32x4_t ab_low  = vzip1q_s32(vreinterpretq_s32_s8(a), vreinterpretq_s32_s8(b));
++    const int32x4_t ab_high = vzip2q_s32(vreinterpretq_s32_s8(a), vreinterpretq_s32_s8(b));
++    const int32x4_t cd_low  = vzip1q_s32(vreinterpretq_s32_s8(c), vreinterpretq_s32_s8(d));
++    const int32x4_t cd_high = vzip2q_s32(vreinterpretq_s32_s8(c), vreinterpretq_s32_s8(d));
++    vst1q_s8(output, vreinterpretq_s8_s64(vzip1q_s64(vreinterpretq_s64_s32(ab_low), vreinterpretq_s64_s32(cd_low))));
++    vst1q_s8(output + 16,
++             vreinterpretq_s8_s64(vzip2q_s64(vreinterpretq_s64_s32(ab_low), vreinterpretq_s64_s32(cd_low))));
++    vst1q_s8(output + 32,
++             vreinterpretq_s8_s64(vzip1q_s64(vreinterpretq_s64_s32(ab_high), vreinterpretq_s64_s32(cd_high))));
++    vst1q_s8(output + 48,
++             vreinterpretq_s8_s64(vzip2q_s64(vreinterpretq_s64_s32(ab_high), vreinterpretq_s64_s32(cd_high))));
++}
++
++ALWAYS_INLINE int32x4_t dot_interleaved(int32x4_t sum, const int8_t * weights, int8x16_t input) {
++    sum = vdotq_laneq_s32(sum, vld1q_s8(weights), input, 0);
++    sum = vdotq_laneq_s32(sum, vld1q_s8(weights + 16), input, 1);
++    sum = vdotq_laneq_s32(sum, vld1q_s8(weights + 32), input, 2);
++    return vdotq_laneq_s32(sum, vld1q_s8(weights + 48), input, 3);
++}
++
++template <int SUB_BLOCKS>
++ALWAYS_INLINE int32x4_t min_products(const RowScales & scales, const int16_t * input_sums) {
++    int32x4_t sum = zero();
++    for (int j = 0; j < SUB_BLOCKS; j += 8) {
++        const int16x8_t x = vld1q_s16(input_sums + j);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j]), x, 0);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j + 1]), x, 1);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j + 2]), x, 2);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j + 3]), x, 3);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j + 4]), x, 4);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j + 5]), x, 5);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j + 6]), x, 6);
++        sum               = vmlal_laneq_s16(sum, vld1_s16(scales.mins[j + 7]), x, 7);
++    }
++    return sum;
++}
++
++template <int COLUMNS, int SUB_BLOCKS>
++void multiply_columns_k(const int8_t * weights, const RowScales * row_scales, const block_q8_K * input,
++                        const int16_t * input_sums, int64_t blocks, float * output, int64_t output_width) {
++    float32x4_t sums[COLUMNS] = {};
++    for (int64_t b = 0; b < blocks; b++) {
++        const RowScales & s                 = row_scales[b];
++        int32x4_t         products[COLUMNS] = {};
++        for (int sub_block = 0; sub_block < SUB_BLOCKS; sub_block++, weights += 1024 / SUB_BLOCKS) {
++            const int32x4_t scales = vld1q_s32(s.scales[sub_block]);
++            for (int column = 0; column < COLUMNS; column++) {
++                const int8_t * x   = input[column * blocks + b].qs + 256 / SUB_BLOCKS * sub_block;
++                int32x4_t      sum = dot_interleaved(zero(), weights, vld1q_s8(x));
++                if (SUB_BLOCKS == 8) {
++                    sum = dot_interleaved(sum, weights + 64, vld1q_s8(x + 16));
++                }
++                products[column] = vmlaq_s32(products[column], sum, scales);
++            }
++        }
++        const float32x4_t scales     = vld1q_f32(s.scale);
++        const float32x4_t min_scales = vld1q_f32(s.min_scale);
++        for (int column = 0; column < COLUMNS; column++) {
++            const int64_t x_block = column * blocks + b;
++            sums[column]          = add_block<SUB_BLOCKS>(sums[column], products[column],
++                                                          min_products<SUB_BLOCKS>(s, input_sums + 16 * x_block), scales,
++                                                          min_scales, input[x_block].d);
++        }
++    }
++    for (int column = 0; column < COLUMNS; column++) {
++        vst1q_f32(output + column * output_width, sums[column]);
++    }
++}
++
++// Unpacks one block of four rows for multiply_columns_k.
++template <class Block>
++void pack_rows_k(const Block * weights, int64_t row_blocks, int8_t * packed, RowScales & row_scales) {
++    constexpr int sub_blocks = SubBlocks<Block>::count;
++    for (int row = 0; row < 4; row++) {
++        const BlockScales s = read_scales(weights[row * row_blocks]);
++        int32_t           scales[16];
++        int16_t           mins[16];
++        for (int i = 0; i < sub_blocks / 4; i++) {
++            vst1q_s32(scales + 4 * i, s.scales[i]);
++        }
++        for (int i = 0; i < sub_blocks / 8; i++) {
++            vst1q_s16(mins + 8 * i, s.mins[i]);
++        }
++        for (int i = 0; i < sub_blocks; i++) {
++            row_scales.scales[i][row] = scales[i];
++            row_scales.mins[i][row]   = mins[i];
++        }
++        row_scales.scale[row]     = s.scale;
++        row_scales.min_scale[row] = s.min_scale;
++    }
++    for (int quarter = 0; quarter < 4; quarter++) {
++        int8x16_t values[4][4];
++        for (int row = 0; row < 4; row++) {
++            unpack_quarter(weights[row * row_blocks], quarter, values[row]);
++        }
++        for (int i = 0; i < 4; i++) {
++            store_interleaved(packed + 256 * quarter + 64 * i, values[0][i], values[1][i], values[2][i], values[3][i]);
++        }
++    }
++}
++
++template <class Block, class NextRows>
++void multiply_k(const Block * weights, int64_t row_blocks, const block_q8_K * input, int64_t columns, int64_t blocks,
++                float * output, int64_t output_width, NextRows next_rows) {
++    constexpr int sub_blocks = SubBlocks<Block>::count;
++    Scratch &     buffers    = scratch();
++    if (columns > 1) {
++        buffers.weights.resize(blocks * 1024);
++        buffers.row_scales.resize(blocks);
++        buffers.input_sums.resize(columns * blocks * 16);
++        for (int64_t b = 0; b < columns * blocks; b++) {
++            if (sub_blocks == 8) {
++                vst1q_s16(&buffers.input_sums[16 * b], pair_sums(input[b]));
++            } else {
++                memcpy(&buffers.input_sums[16 * b], input[b].bsums, sizeof(input[b].bsums));
++            }
++        }
++    }
++
++    int64_t first_row, end_row;
++    while (next_rows(first_row, end_row)) {
++        for (int64_t row = first_row; row < end_row; row += 4) {
++            const Block * w = weights + row * row_blocks;
++            if (columns == 1) {
++                multiply_one_column_k(w, row_blocks, input, blocks, output + row);
++                continue;
++            }
++            for (int64_t b = 0; b < blocks; b++) {
++                pack_rows_k(w + b, row_blocks, &buffers.weights[1024 * b], buffers.row_scales[b]);
++            }
++            for_column_groups(columns, [&](auto count, int64_t column) {
++                multiply_columns_k<decltype(count)::value, sub_blocks>(
++                    buffers.weights.data(), buffers.row_scales.data(), input + column * blocks,
++                    buffers.input_sums.data() + column * blocks * 16, blocks, output + column * output_width + row,
++                    output_width);
++            });
++        }
++    }
++}
++
++}  // namespace
++
++#pragma clang attribute pop
++
++bool keyvox_mul_mat_quantized(const ggml_compute_params * params, ggml_type type, int64_t rows, int64_t columns,
++                              int64_t width, const void * weights, size_t weights_stride, const void * input,
++                              size_t input_stride, float * output, size_t output_stride) {
++    if (rows % 4 || width % 64 || !has_dotprod()) {
++        return false;
++    }
++
++    // Threads take groups of rows until none are left. The caller has set the counter past each thread's first group.
++    const int64_t group     = MAX(32, (rows / (params->nth * 16) + 3) / 4 * 4);
++    int64_t       current   = params->ith;
++    const auto    next_rows = [&](int64_t & first_row, int64_t & end_row) {
++        first_row = current * group;
++        if (first_row >= rows) {
++            return false;
++        }
++        end_row = MIN(rows, first_row + group);
++        current = ggml_threadpool_chunk_add(params->threadpool, 1);
++        return true;
++    };
++
++    const auto run = [&](const auto * w, const auto * x, auto multiply_rows) {
++        const int64_t block_size = ggml_blck_size(type);
++        GGML_ASSERT(input_stride == width / block_size * sizeof(*x));
++        multiply_rows(w, weights_stride / sizeof(*w), x, columns, width / block_size, output,
++                      output_stride / sizeof(float), next_rows);
++    };
++    const auto blocks_of_32  = [](auto... arguments) { multiply(arguments...); };
++    const auto blocks_of_256 = [](auto... arguments) { multiply_k(arguments...); };
++    switch (type) {
++        case GGML_TYPE_Q5_0: run((const block_q5_0 *) weights, (const block_q8_0 *) input, blocks_of_32); return true;
++        case GGML_TYPE_Q8_0: run((const block_q8_0 *) weights, (const block_q8_0 *) input, blocks_of_32); return true;
++        case GGML_TYPE_Q4_K: run((const block_q4_K *) weights, (const block_q8_K *) input, blocks_of_256); return true;
++        case GGML_TYPE_Q6_K: run((const block_q6_K *) weights, (const block_q8_K *) input, blocks_of_256); return true;
++        default:             return false;
++    }
++}
++#else
++bool keyvox_mul_mat_quantized(const ggml_compute_params *, ggml_type, int64_t, int64_t, int64_t, const void *, size_t,
++                              const void *, size_t, float *, size_t) {
++    return false;
++}
++#endif
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 6bc8dc1..6fa0fda 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -3,6 +3,7 @@
+ #include "ggml-cpu.h"
+ #include "ggml-impl.h"
+ #include "binary-ops.h"
++#include "keyvox-mul-mat.h"
+ #include "simd-gemm.h"
+ #include "ggml.h"
+ #include "unary-ops.h"
+@@ -8809,6 +8810,80 @@ static void ggml_flash_attn_ext_reduce_partials(
+     }
+ }
+ 
++// A token decoded alone splits a history of 512 cells or more into one part per thread and merges the parts. This gives
++// each token of a small batch the same parts and the same merge as ggml_flash_attn_ext_reduce_partials.
++static void ggml_compute_forward_flash_attn_ext_exact_small_batch(
++        const ggml_compute_params * params,
++        ggml_tensor * dst,
++        const int64_t ir0,
++        const int64_t ir1) {
++    const ggml_tensor * q    = dst->src[0];
++    const ggml_tensor * k    = dst->src[1];
++    const ggml_tensor * v    = dst->src[2];
++    const ggml_tensor * mask = dst->src[3];
++
++    const int64_t DK   = k->ne[0];
++    const int64_t DV   = v->ne[0];
++    const int64_t nek1 = k->ne[1];
++    const int64_t neq1 = q->ne[1];
++    const int     nth  = params->nth;
++
++    const int64_t partial_size = 2 + DV;
++    float * partial = (float *) params->wdata + nth * (DK + 2*DV + CACHE_LINE_SIZE_F32) + params->ith * partial_size;
++
++    for (int64_t ir = ir0; ir < ir1; ++ir) {
++        const int64_t iq1 = ir % neq1;
++        const int64_t iq2 = ir / neq1;
++
++        // the history this token sees when it is decoded alone, padded like llama_kv_cache::get_n_kv
++        int64_t n_kv = nek1;
++        if (mask) {
++            const ggml_fp16_t * mp = (const ggml_fp16_t *) ((const char *) mask->data + iq1*mask->nb[1] + (iq2%mask->ne[2])*mask->nb[2]);
++            while (n_kv > 0 && GGML_CPU_FP16_TO_FP32(mp[n_kv - 1]) == -INFINITY) {
++                n_kv--;
++            }
++            n_kv = std::min(nek1, (int64_t) GGML_PAD(n_kv, 256));
++        }
++        if (n_kv < 512) {
++            ggml_compute_forward_flash_attn_ext_f16_one_chunk(params, dst, ir, ir + 1, 0, n_kv, nullptr, 0);
++            continue;
++        }
++
++        const int64_t chunk_size = (n_kv + nth - 1) / nth;
++
++        float   M_final   = -INFINITY;
++        float   S_final   = 0.0f;
++        float * VKQ_final = (float *) ((char *) dst->data + (iq2 + iq1*dst->ne[1])*dst->nb[1]);
++        memset(VKQ_final, 0, DV * sizeof(float));
++
++        for (int64_t ic_start = 0; ic_start < n_kv; ic_start += chunk_size) {
++            ggml_compute_forward_flash_attn_ext_f16_one_chunk(
++                params, dst, ir, ir + 1, ic_start, std::min(ic_start + chunk_size, n_kv), partial, 0);
++
++            const float   M_chunk   = partial[0];
++            const float   S_chunk   = partial[1];
++            const float * VKQ_chunk = partial + 2;
++
++            if (S_chunk == 0.0f) continue;
++
++            const float M_new     = fmaxf(M_final, M_chunk);
++            const float scale_old = expf(M_final - M_new);
++            const float scale_new = expf(M_chunk - M_new);
++
++            for (int64_t d = 0; d < DV; ++d) {
++                VKQ_final[d] = VKQ_final[d] * scale_old + VKQ_chunk[d] * scale_new;
++            }
++            S_final = S_final * scale_old + S_chunk * scale_new;
++            M_final = M_new;
++        }
++
++        if (S_final != 0.0f) {
++            const float S_inv = 1.0f / S_final;
++            ggml_vec_scale_f32(DV, VKQ_final, S_inv);
++        }
++    }
++}
++
+ static void ggml_compute_forward_flash_attn_ext_f16(
+         const ggml_compute_params * params,
+         ggml_tensor * dst) {
+@@ -8923,6 +8998,8 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+ #ifdef GGML_SIMD
+         use_tiled &= (DV % GGML_F32_EPR == 0);
+ #endif
++        const bool use_exact_small_batch = !use_ref && keyvox_exact_small_batches(params) && neq1 < 32 && neq3 == 1 &&
++                                           kv_is_f32_or_f16 && k->type == v->type && q->type == GGML_TYPE_F32 && nek1 >= 512;
+         int current_chunk = ith;
+ 
+         while (current_chunk < nchunk) {
+@@ -8931,6 +9008,8 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+ 
+             if (use_tiled) {
+                 ggml_compute_forward_flash_attn_ext_tiled(params, dst, ir0, ir1);
++            } else if (use_exact_small_batch) {
++                ggml_compute_forward_flash_attn_ext_exact_small_batch(params, dst, ir0, ir1);
+             } else {
+                 ggml_compute_forward_flash_attn_ext_f16_one_chunk(params, dst, ir0, ir1, 0, nek1, nullptr, 0);
+             }
