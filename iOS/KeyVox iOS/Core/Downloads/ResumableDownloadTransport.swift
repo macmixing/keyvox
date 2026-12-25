@@ -54,6 +54,7 @@ final class ResumableDownloadTransport: NSObject {
     var appIsActive = false
     var isTransitioning = false
     var lifecycleStabilityWaiters: [CheckedContinuation<Void, Never>] = []
+    var latestTasksByKey: [String: URLSessionDownloadTask] = [:]
     private var backgroundSessionCompletionHandler: (() -> Void)?
 
     private var storedBackgroundSession: URLSession?

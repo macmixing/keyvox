@@ -1664,6 +1664,7 @@ Rules:
 - resume data is removed as it is handed out: used a second time, the system would append to a partial file that has changed since and complete a corrupt download
 - resume data that leads to another address than the artifact's current one is discarded, so a changed catalog never continues old bytes
 - a resumed request goes straight to the address the first one was redirected to, which can expire: when the server refuses it, or its host cannot be reached, the transport requests that artifact from its beginning once, within the same attempt and without reporting a failure; a failure of that fresh request is the family's to handle
+- that restart and the family's own scheduling can overlap: the transport remembers each artifact's latest task, so an artifact never downloads twice at once
 - a server without byte-range support answers a resumed request with the whole file, and the transport reports `didStartFromBeginning` whenever an artifact's bytes arrive from its start, so the family's recorded progress matches what is being downloaded
 - the system keeps the partial file of an unfinished download in the app's temporary directory and never deletes it: cancelling a family's work, or starting another job, removes the partial files along with the resume data
 - lifecycle changes that occur during a handoff are serialized; after the current transition finishes, the transport immediately follows the newest requested phase

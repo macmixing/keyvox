@@ -7,7 +7,24 @@ extension ResumableDownloadTransport {
         from remoteURL: URL,
         in session: URLSession
     ) -> URLSessionDownloadTask {
-        if let resumeData = withLifecycleLock({ resumeDataStore.take(for: descriptor) }) {
+        withLifecycleLock {
+            // The artifact may have started over since its owner looked for a task.
+            if let latestTask = latestTasksByKey[descriptor.key],
+               latestTask.state == .running || latestTask.state == .suspended {
+                return latestTask
+            }
+            let task = newDownloadTask(for: descriptor, from: remoteURL, in: session)
+            latestTasksByKey[descriptor.key] = task
+            return task
+        }
+    }
+
+    private func newDownloadTask(
+        for descriptor: ResumableDownloadTaskDescriptor,
+        from remoteURL: URL,
+        in session: URLSession
+    ) -> URLSessionDownloadTask {
+        if let resumeData = resumeDataStore.take(for: descriptor) {
             let task = session.downloadTask(withResumeData: resumeData)
             // Another address means other bytes, or a partial file that no longer exists.
             if task.originalRequest?.url == remoteURL {
@@ -78,14 +95,17 @@ extension ResumableDownloadTransport {
         for descriptor: ResumableDownloadTaskDescriptor,
         in sessionKind: ResumableDownloadSessionKind
     ) {
-        // A handoff away from this session schedules the artifact in the other one.
-        let isBeingHandedOff = withLifecycleLock {
-            isTransitioning && appIsActive != (sessionKind == .foreground)
+        guard let remoteURL = task.originalRequest?.url else { return }
+        withLifecycleLock {
+            // A handoff away from this session schedules the artifact in the other one.
+            let isBeingHandedOff = isTransitioning && appIsActive != (sessionKind == .foreground)
+            let latestTask = latestTasksByKey[descriptor.key]
+            guard !isBeingHandedOff, latestTask == nil || latestTask === task else { return }
+            let freshTask = session(for: sessionKind).downloadTask(with: remoteURL)
+            freshTask.taskDescription = descriptor.resuming(false).encoded
+            latestTasksByKey[descriptor.key] = freshTask
+            freshTask.resume()
         }
-        guard !isBeingHandedOff, let remoteURL = task.originalRequest?.url else { return }
-        let freshTask = session(for: sessionKind).downloadTask(with: remoteURL)
-        freshTask.taskDescription = descriptor.resuming(false).encoded
-        freshTask.resume()
     }
 
     static func isSuccessful(_ response: URLResponse?) -> Bool {

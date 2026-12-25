@@ -36,26 +36,25 @@ struct ResumableDownloadTransportTests {
         #expect(events == [.finished(statusCode: 403), .completed])
     }
 
+    @Test func artifactHasOneTaskHoweverItsRestartAndItsOwnerOverlap() {
+        let transport = makeTransport(delegate: nil)
+        let session = transport.session(for: .foreground)
+        defer { session.invalidateAndCancel() }
+        let descriptor = ResumableDownloadTaskDescriptor(jobID: UUID(), artifactID: "artifact.bin")
+        let url = ScriptedDownloadURLProtocol.url
+        let refusedTask = session.downloadTask(with: url)
+
+        let ownersTask = transport.makeDownloadTask(for: descriptor, from: url, in: session)
+        transport.startOver(refusedTask, for: descriptor.resuming(true), in: .foreground)
+
+        #expect(transport.makeDownloadTask(for: descriptor, from: url, in: session) === ownersTask)
+    }
+
     /// What the owner hears about one download whose requests are answered with these status codes in turn.
     private func events(isResuming: Bool, statusCodes: [Int]) async -> [TransportOwner.Event] {
         ScriptedDownloadURLProtocol.script.set(statusCodes)
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [ScriptedDownloadURLProtocol.self]
-
-        let rootURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: rootURL) }
         let owner = TransportOwner()
-        let transport = ResumableDownloadTransport(
-            sessionIdentifier: UUID().uuidString,
-            sharedContainerIdentifier: SharedPaths.appGroupID,
-            foregroundConfiguration: configuration,
-            resumeDataStore: ResumableDownloadResumeDataStore(
-                fileManager: .default,
-                jobURLProvider: { rootURL.appendingPathComponent("job.json") }
-            ),
-            delegate: owner
-        )
+        let transport = makeTransport(delegate: owner)
 
         return await withCheckedContinuation { continuation in
             owner.didComplete = { continuation.resume(returning: $0) }
@@ -68,6 +67,18 @@ struct ResumableDownloadTransportTests {
             ).encoded
             task.resume()
         }
+    }
+
+    private func makeTransport(delegate: ResumableDownloadTransportDelegate?) -> ResumableDownloadTransport {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [ScriptedDownloadURLProtocol.self]
+        return ResumableDownloadTransport(
+            sessionIdentifier: UUID().uuidString,
+            sharedContainerIdentifier: SharedPaths.appGroupID,
+            foregroundConfiguration: configuration,
+            resumeDataStore: ResumableDownloadResumeDataStore(fileManager: .default, jobURLProvider: { nil }),
+            delegate: delegate
+        )
     }
 }
 
