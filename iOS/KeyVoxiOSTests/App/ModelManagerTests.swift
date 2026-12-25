@@ -132,7 +132,43 @@ struct ModelManagerTests {
         #expect(harness.parakeetLifecycle.unloadCallCount == 0)
     }
 
-    private func makeHarness(freeSpace: Int64 = 1_000_000_000) -> ModelManagerHarness {
+    @Test(arguments: [true, false])
+    func damagedDownloadIsReplacedOnlyWhenItsJobAsksForIt(redownloadsWhenDamaged: Bool) async throws {
+        // Without free space the replacement stops before it reaches the network.
+        let harness = makeHarness(freeSpace: 0, downloadsInBackground: true)
+        defer { harness.cleanup() }
+        var job = ModelBackgroundDownloadJob(
+            modelID: .whisperBase,
+            redownloadsWhenDamaged: redownloadsWhenDamaged
+        )
+        for artifact in harness.descriptorProvider(job.modelID).artifacts {
+            let stagedURL = try #require(
+                harness.locator.stagedArtifactURL(for: job.modelID, relativePath: artifact.relativePath)
+            )
+            try harness.fileManager.createDirectory(
+                at: stagedURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data([0]).write(to: stagedURL)
+            job.setArtifactState(.init(phase: .downloaded), for: artifact.relativePath)
+        }
+        try harness.writeBackgroundJob(job)
+        harness.manager.appIsActive = true
+
+        await harness.manager.resumeForegroundFinalizationIfNeeded()
+        await harness.manager.currentDownloadTask?.value
+
+        let storedJob = try #require(harness.manager.persistedBackgroundDownloadJob())
+        #expect((storedJob.id != job.id) == redownloadsWhenDamaged)
+        #expect(storedJob.redownloadsWhenDamaged == false)
+        #expect(storedJob.isReadyForFinalization != redownloadsWhenDamaged)
+        #expect(harness.fileManager.fileExists(atPath: harness.whisperRootURL.path) != redownloadsWhenDamaged)
+    }
+
+    private func makeHarness(
+        freeSpace: Int64 = 1_000_000_000,
+        downloadsInBackground: Bool = false
+    ) -> ModelManagerHarness {
         let rootURL = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let fileManager = FileManager.default
@@ -163,6 +199,13 @@ struct ModelManagerTests {
             },
             descriptorProvider: descriptorProvider,
             freeSpaceProvider: { _ in freeSpace },
+            backgroundDownloadCoordinator: downloadsInBackground
+                ? ModelBackgroundDownloadCoordinator(
+                    fileManager: fileManager,
+                    jobStore: backgroundJobStore,
+                    modelLocator: locator
+                )
+                : nil,
             download: { url, progress in
                 progress(.complete)
                 return try Self.fixtureURL(for: url, rootURL: rootURL)

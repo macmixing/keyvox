@@ -109,6 +109,11 @@ extension ResumableDownloadTransport {
         }
     }
 
+    /// Whether the server sent only the part that was still missing.
+    static func isContinuation(_ response: URLResponse?) -> Bool {
+        (response as? HTTPURLResponse)?.statusCode == 206
+    }
+
     static func isSuccessful(_ response: URLResponse?) -> Bool {
         guard let response = response as? HTTPURLResponse else { return true }
         return (200 ... 299).contains(response.statusCode)

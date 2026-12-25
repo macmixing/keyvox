@@ -69,6 +69,9 @@ extension ModelBackgroundDownloadCoordinator {
                 artifactState.expectedBytes = max(artifactState.expectedBytes ?? 0, fileSize)
                 artifactState.errorMessage = nil
                 artifactState.updatedAt = .now
+                if ResumableDownloadTransport.isContinuation(response) {
+                    job.redownloadsWhenDamaged = job.redownloadsWhenDamaged ?? true
+                }
                 if job.isReadyForFinalization {
                     job.finalizationState = .pending
                     job.lastErrorMessage = nil

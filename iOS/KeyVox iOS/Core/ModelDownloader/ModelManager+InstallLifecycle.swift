@@ -120,12 +120,27 @@ extension ModelManager {
             try await finalizeDownloadedModel(withID: job.modelID)
             await backgroundDownloadCoordinator.clearJob()
             refreshStatus()
+        } catch ModelInstallError.integrityCheckFailed
+            where job.redownloadsWhenDamaged == true && persistedBackgroundDownloadJob()?.id == job.id {
+            replaceDamagedDownload(of: job.modelID, using: backgroundDownloadCoordinator)
         } catch {
             let message = Self.userFacingErrorMessage(for: error)
             setState(.failed(message: message), for: job.modelID)
             backgroundDownloadCoordinator.markFinalizationFailed(message: message)
             ModelDownloadBackgroundTasks.scheduleRepairIfNeeded()
         }
+    }
+
+    private func replaceDamagedDownload(
+        of modelID: DictationModelID,
+        using backgroundDownloadCoordinator: ModelBackgroundDownloadCoordinator
+    ) {
+        removeModelInstallFiles(withID: modelID)
+        try? backgroundDownloadCoordinator.persist(
+            ModelBackgroundDownloadJob(modelID: modelID, redownloadsWhenDamaged: false)
+        )
+        currentDownloadTask = nil
+        downloadModel(withID: modelID)
     }
 
     func performDownloadModel(withID modelID: DictationModelID) async {

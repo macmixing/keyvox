@@ -1668,6 +1668,7 @@ Rules:
 - a server without byte-range support answers a resumed request with the whole file, and the transport reports `didStartFromBeginning` whenever an artifact's bytes arrive from its start, so the family's recorded progress matches what is being downloaded
 - `startJob(_:)` makes a job the only one that may have tasks and resume data, and cancelling a family's work leaves none: a task that fails or is refused afterwards starts nothing and stores nothing, and `makeDownloadTask(for:from:in:)` returns nothing for that job, while a job started right after the cancellation is left alone; families call `startJob(_:)` before they first suspend
 - the system keeps the partial file of an unfinished download in the app's temporary directory and never deletes it: cancelling a family's work, or starting another job, removes the partial files along with the resume data
+- a server can mishandle a byte range, which only an integrity check notices: Dictation and Vibes jobs that continued a file (`redownloadsWhenDamaged`) then download everything again once, on their own; a second failure, and one of a file that arrived in one piece, is reported
 - lifecycle changes that occur during a handoff are serialized; after the current transition finishes, the transport immediately follows the newest requested phase
 - the owning family must synchronously move a completed URLSession temporary file into its own staging location during the completion callback
 - the transport must not select install paths, define artifact order, interpret HTTP retry policy, mutate a family’s persisted job, or finalize an installation
@@ -1699,7 +1700,7 @@ Rules:
 - a retry continues the failed job when its transfer failed, and starts a new job after a failed checksum or a changed catalog
 - app activation serializes job reconciliation and restart so repeated active events cannot schedule duplicate tasks for the same persisted job
 - a completed URLSession temporary file is moved into Vibes staging during the delegate callback; non-2xx HTTP responses become download failures instead of staged integrity failures
-- download completion is not installation completion: SHA-256 validation, manifest creation, and installation remain foreground-owned, and a failed one runs again only after a retry or the next activation
+- download completion is not installation completion: SHA-256 validation, manifest creation, and installation remain foreground-owned, and a failed one runs again only after a retry or the next activation, except that a damaged continued download is replaced at once
 - finalization builds the complete artifact and manifest in staging before atomically replacing an existing installed model, preserving the current valid installation if replacement fails
 - delete and repair cancel only Vibes-owned URLSession tasks, clear the Vibes job, and retain the existing user-facing install-state flow
 - there is no legacy foreground downloader: both foreground and background transfers use the reusable transport
@@ -1724,7 +1725,7 @@ Rules:
 - rediscovered foreground or background tasks are resumed on relaunch, not just relabeled
 - missing tasks are demoted back to `.pending` so the manager can restart them
 - completed temporary files are moved into Dictation staging during the delegate callback; non-2xx HTTP responses become download failures
-- finalization remains foreground-owned even when downloads finished in the background, and a failed one runs again only after a retry or the next activation
+- finalization remains foreground-owned even when downloads finished in the background, and a failed one runs again only after a retry or the next activation, except that a damaged continued download is replaced at once
 - a retry continues the persisted job when its download failed, and starts a new job when the install failed, since the downloaded files have left staging by then
 - app activation must attempt interrupted-download recovery on the first relaunch after a kill
 - only one model download/install may be active at a time on iOS

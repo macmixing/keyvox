@@ -100,6 +100,35 @@ struct ModelBackgroundDownloadCoordinatorTests {
         #expect(harness.store.load()?.downloadProgressFraction == 0)
     }
 
+    @Test(arguments: [
+        (200, nil, nil), (206, nil, true), (206, false, false),
+    ] as [(Int, Bool?, Bool?)])
+    func onlyAContinuedFileAsksForAReplacement(statusCode: Int, before: Bool?, after: Bool?) throws {
+        let harness = makeHarness()
+        defer { harness.cleanup() }
+        let job = ModelBackgroundDownloadJob(modelID: .whisperBase, redownloadsWhenDamaged: before)
+        let artifact = try #require(DictationModelCatalog.descriptor(for: job.modelID).artifacts.first)
+        try harness.store.save(job)
+        let downloadedFileURL = harness.rootURL.appendingPathComponent("download.tmp")
+        try Data([1]).write(to: downloadedFileURL)
+
+        harness.coordinator.resumableDownloadTransport(
+            harness.coordinator.transport,
+            didFinishDownloading: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: artifact.relativePath),
+            to: downloadedFileURL,
+            response: HTTPURLResponse(
+                url: artifact.remoteURL,
+                statusCode: statusCode,
+                httpVersion: nil,
+                headerFields: nil
+            )
+        )
+
+        let storedJob = try #require(harness.store.load())
+        #expect(storedJob.artifactState(for: artifact.relativePath).isDownloaded)
+        #expect(storedJob.redownloadsWhenDamaged == after)
+    }
+
     @Test(arguments: [true, false])
     func retryKeepsAFailedDownloadAndReplacesAFailedInstall(installFailed: Bool) async throws {
         URLProtocol.registerClass(BlockingDownloadURLProtocol.self)

@@ -113,11 +113,23 @@ extension LocalRewriteModelManager {
             }
             await backgroundDownloadCoordinator.clearJob()
             refreshStatus()
+        } catch LocalRewriteModelInstallError.integrityCheckFailed where job.redownloadsWhenDamaged == true {
+            replaceDamagedDownload()
         } catch {
             let message = Self.userFacingErrorMessage(for: error)
             backgroundDownloadCoordinator.markFinalizationFailed(message: message)
             setFailure(message)
         }
+    }
+
+    private func replaceDamagedDownload() {
+        if let stagingRootURL = stagingRootURL() {
+            try? fileManager.removeItem(at: stagingRootURL)
+        }
+        let job = LocalRewriteBackgroundDownloadJob(descriptor: descriptor, redownloadsWhenDamaged: false)
+        backgroundDownloadCoordinator.updateLoadedJob { $0 = job }
+        installTask = nil
+        downloadModel()
     }
 
     private func startOrRepairDownload() async {

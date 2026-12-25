@@ -67,6 +67,9 @@ extension LocalRewriteBackgroundDownloadCoordinator {
                 job.expectedBytes = max(job.expectedBytes ?? job.expectedByteCount, fileSize)
                 job.finalizationState = .pending
                 job.lastErrorMessage = nil
+                if ResumableDownloadTransport.isContinuation(response) {
+                    job.redownloadsWhenDamaged = job.redownloadsWhenDamaged ?? true
+                }
                 job.updatedAt = .now
                 try jobStore.save(job)
                 return job
