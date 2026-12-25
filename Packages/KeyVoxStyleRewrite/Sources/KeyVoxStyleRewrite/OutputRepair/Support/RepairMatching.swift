@@ -5,37 +5,31 @@ enum RepairMatching {
         _ originalTokens: [RepairWordToken],
         to rewrittenTokens: [RepairWordToken]
     ) -> [Int: Int] {
-        let originalCount = originalTokens.count
-        let rewrittenCount = rewrittenTokens.count
-        var lengths = Array(
-            repeating: Array(repeating: 0, count: rewrittenCount + 1),
-            count: originalCount + 1
-        )
-
-        if originalCount > 0, rewrittenCount > 0 {
-            for originalIndex in stride(from: originalCount - 1, through: 0, by: -1) {
-                for rewrittenIndex in stride(from: rewrittenCount - 1, through: 0, by: -1) {
-                    if originalTokens[originalIndex].normalized == rewrittenTokens[rewrittenIndex].normalized {
-                        lengths[originalIndex][rewrittenIndex] = lengths[originalIndex + 1][rewrittenIndex + 1] + 1
-                    } else {
-                        lengths[originalIndex][rewrittenIndex] = max(
-                            lengths[originalIndex + 1][rewrittenIndex],
-                            lengths[originalIndex][rewrittenIndex + 1]
-                        )
-                    }
-                }
-            }
+        // Comparing small numbers instead of words keeps every step of the table cheap.
+        var identifiers: [String: Int32] = [:]
+        func identifier(for token: RepairWordToken) -> Int32 {
+            if let identifier = identifiers[token.normalized] { return identifier }
+            let identifier = Int32(identifiers.count)
+            identifiers[token.normalized] = identifier
+            return identifier
         }
+        let original = originalTokens.map(identifier)
+        let rewritten = rewrittenTokens.map(identifier)
 
-        var matches: [Int: Int] = [:]
-        var originalIndex = 0
-        var rewrittenIndex = 0
-        while originalIndex < originalCount, rewrittenIndex < rewrittenCount {
-            if originalTokens[originalIndex].normalized == rewrittenTokens[rewrittenIndex].normalized {
+        // A shared opening always pairs up one to one, so only the words after it need the table.
+        let openingCount = zip(original, rewritten).prefix { $0 == $1 }.count
+        var matches = Dictionary(uniqueKeysWithValues: (0..<openingCount).map { ($0, $0) })
+        let skipsOriginal = originalSkips(original[openingCount...], rewritten[openingCount...])
+
+        let width = rewritten.count - openingCount
+        var originalIndex = openingCount
+        var rewrittenIndex = openingCount
+        while originalIndex < original.count, rewrittenIndex < rewritten.count {
+            if original[originalIndex] == rewritten[rewrittenIndex] {
                 matches[originalIndex] = rewrittenIndex
                 originalIndex += 1
                 rewrittenIndex += 1
-            } else if lengths[originalIndex + 1][rewrittenIndex] >= lengths[originalIndex][rewrittenIndex + 1] {
+            } else if skipsOriginal[(originalIndex - openingCount) * width + rewrittenIndex - openingCount] {
                 originalIndex += 1
             } else {
                 rewrittenIndex += 1
@@ -43,6 +37,33 @@ enum RepairMatching {
         }
 
         return matches
+    }
+
+    /// For each pair of differing words, row by original word, whether the longest shared sequence
+    /// goes on by skipping the original word rather than the rewritten one.
+    private static func originalSkips(_ original: ArraySlice<Int32>, _ rewritten: ArraySlice<Int32>) -> [Bool] {
+        let width = rewritten.count
+        guard !original.isEmpty, width > 0 else { return [] }
+
+        var skips = Array(repeating: false, count: original.count * width)
+        var lengths = Array(repeating: Int32(0), count: width + 1)
+        let rewritten = Array(rewritten)
+        for (row, originalWord) in original.enumerated().reversed() {
+            // Holds the row below until each cell is overwritten with its value for this row.
+            var diagonal: Int32 = 0
+            for column in stride(from: width - 1, through: 0, by: -1) {
+                let below = lengths[column]
+                if originalWord == rewritten[column] {
+                    lengths[column] = diagonal + 1
+                } else if below >= lengths[column + 1] {
+                    skips[row * width + column] = true
+                } else {
+                    lengths[column] = lengths[column + 1]
+                }
+                diagonal = below
+            }
+        }
+        return skips
     }
 
     static func containsWord(_ word: String, in normalizedText: String) -> Bool {

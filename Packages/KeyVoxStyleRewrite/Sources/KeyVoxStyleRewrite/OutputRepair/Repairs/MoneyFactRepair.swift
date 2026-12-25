@@ -366,15 +366,15 @@ struct MoneyFactRepair {
     }
 
     private func mixedGroupedMagnitudeValue(in tokens: [RepairWordToken]) -> Int? {
-        let connectorIndices = tokens.indices.filter { index in
-            RepairNumberParsing.numericValue(for: tokens[index]) == nil
-                && RepairNumberParsing.parsedSpellOutNumberPhraseWithImpliedUnit(tokens[index].text) == nil
-                && !RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index])
+        func isConnector(_ token: RepairWordToken) -> Bool {
+            RepairNumberParsing.numericValue(for: token) == nil
+                && RepairNumberParsing.parsedSpellOutNumberPhraseWithImpliedUnit(token.text) == nil
+                && !RepairNumberParsing.isSpellOutDecimalSeparator(token)
         }
-        guard connectorIndices.count == 1,
-              let connectorIndex = connectorIndices.first,
+        guard let connectorIndex = tokens.firstIndex(where: isConnector),
               connectorIndex > tokens.startIndex,
-              connectorIndex < tokens.index(before: tokens.endIndex) else {
+              connectorIndex < tokens.index(before: tokens.endIndex),
+              !tokens[(connectorIndex + 1)...].contains(where: isConnector) else {
             return nil
         }
 
@@ -496,8 +496,13 @@ struct MoneyFactRepair {
     }
 
     private func sourceMoneySpans(in text: String) -> [SourceMoneySpan] {
-        let tokens = RepairTokenization.taggedTokens(in: text)
-        guard !tokens.isEmpty else { return [] }
+        let taggedTokens = RepairTokenization.taggedTokens(in: text)
+        guard let lastUnitIndex = taggedTokens.lastIndex(where: { CurrencyUnits.unit(for: $0) != nil }) else {
+            return []
+        }
+
+        // Every span ends at a currency unit, so nothing after the last one can belong to a span.
+        let tokens = Array(taggedTokens[...lastUnitIndex])
 
         var spans: [SourceMoneySpan] = []
         var index = tokens.startIndex
@@ -692,7 +697,10 @@ struct MoneyFactRepair {
     }
 
     private func numberPhraseCanContinue(range: ClosedRange<Int>, in tokens: [RepairTaggedToken]) -> Bool {
-        NumberEvidence.parsedValue(in: Array(tokens[range].map(\.token))) != nil
+        // The last token is not a number by itself, so only a phrase or a pair of phrases can give the run a value.
+        let run = tokens[range].lazy.map(\.token)
+        return RepairNumberParsing.parsedSpellOutNumberPhrase(run) != nil
+            || RepairNumberParsing.spellOutNumberPhraseValues(in: run, limit: 2).count == 2
     }
 
     private func isMoneyNumberRunSeparator(
