@@ -18,7 +18,7 @@ final class KeyboardTranscriptionAUConnectionPool: @unchecked Sendable {
     /// - Parameter answerTimeout: How long a kept connection has to answer before a new one
     ///   replaces it.
     init(
-        answerTimeout: TimeInterval = 2,
+        answerTimeout: TimeInterval = 0.5,
         makeConnection: @escaping @Sendable () -> (any KeyboardTranscriptionAUConnecting)?
     ) {
         self.answerTimeout = answerTimeout
@@ -26,11 +26,10 @@ final class KeyboardTranscriptionAUConnectionPool: @unchecked Sendable {
     }
 
     /// Hands out a connection for the caller's use alone, starting the extension if it is not
-    /// running. Kept connections whose extension stopped meanwhile are dropped.
+    /// running. At most one kept connection is asked whether it still answers, so a stopped
+    /// extension delays a new connection by no more than one check.
     func take() -> (any KeyboardTranscriptionAUConnecting)? {
-        while let connection = takeIdleConnection() {
-            if isAnswering(connection) { return connection }
-        }
+        if let connection = takeIdleConnection(), isAnswering(connection) { return connection }
         return makeConnection()
     }
 
@@ -51,7 +50,8 @@ final class KeyboardTranscriptionAUConnectionPool: @unchecked Sendable {
         let answered = DispatchSemaphore(value: 0)
         nonisolated(unsafe) var isAnswering = false
         DispatchQueue.global(qos: .userInitiated).async {
-            let command = TranscriptionAUContract.Command.ping.rawValue
+            // Reads state without starting anything.
+            let command = TranscriptionAUContract.Command.poll.rawValue
             isAnswering = connection.call([TranscriptionAUContract.Key.command: command]) != nil
             answered.signal()
         }

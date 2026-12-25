@@ -25,12 +25,8 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         autoreleaseFrequency: .workItem
     )
     private let connectionPool: KeyboardTranscriptionAUConnectionPool
-    // Both are used only on `queue`.
+    /// Used only on `queue`.
     private var connection: (any KeyboardTranscriptionAUConnecting)?
-    /// Whether the extension behind `connection` took the current dictation. One started again
-    /// knows nothing of a dictation its predecessor had, so that dictation's audio and finish are
-    /// not sent to it.
-    private var hasDictation = false
     /// Set as soon as a cancel or disconnect is asked for, so a wait for an outcome already on
     /// `queue` stops and lets it through instead of holding it until the transcript is done.
     private let abandonLock = NSLock()
@@ -66,9 +62,8 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// the extension took the dictation.
     func begin(styleIdentifier: String, completion: @escaping @MainActor (Bool) -> Void) {
         enqueue { [self] in
-            let reply = sendStarting(.begin, [Key.styleIdentifier: styleIdentifier])
-            let accepted = reply?[Key.accepted] as? Bool == true
-            hasDictation = accepted
+            let accepted = connect()
+                && send(.begin, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
             DispatchQueue.main.async {
                 completion(accepted)
             }
@@ -101,9 +96,9 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
             batchLock.unlock()
 
             // Audio still waiting when its dictation is abandoned has no one to go to.
-            let reply = hasDictation && !abandonRequested
-                ? send(.appendAudio, [Key.audio: chunks, Key.sampleRate: batch.sampleRate])
-                : nil
+            let reply = abandonRequested
+                ? nil
+                : send(.appendAudio, [Key.audio: chunks, Key.sampleRate: batch.sampleRate])
             let meter = liveMeter(from: reply)
             DispatchQueue.main.async {
                 completion(meter)
@@ -115,8 +110,7 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
     /// of it.
     func finish(styleIdentifier: String, completion: @escaping @MainActor (Outcome) -> Void) {
         enqueue { [self] in
-            let accepted = hasDictation
-                && send(.finish, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
+            let accepted = send(.finish, [Key.styleIdentifier: styleIdentifier])?[Key.accepted] as? Bool == true
             let outcome = accepted ? awaitOutcome() : .failed
             DispatchQueue.main.async {
                 completion(outcome)
@@ -129,7 +123,6 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         setAbandonRequested(true)
         enqueue { [self] in
             _ = send(.cancel)
-            hasDictation = false
             setAbandonRequested(false)
         }
     }
@@ -160,7 +153,6 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
                 Self.release(connection, to: connectionPool)
             }
             connection = nil
-            hasDictation = false
             setAbandonRequested(false)
         }
     }
@@ -242,8 +234,9 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         _ request: KeyVoxStyleRewriteIPCRequest,
         deadline: Date
     ) -> KeyVoxStyleRewriteIPCResponse? {
-        guard let data = try? JSONEncoder().encode(request),
-              sendStarting(.restyle, [Key.restyleRequest: data])?[Key.accepted] as? Bool == true else {
+        guard connect(),
+              let data = try? JSONEncoder().encode(request),
+              send(.restyle, [Key.restyleRequest: data])?[Key.accepted] as? Bool == true else {
             return nil
         }
 
@@ -259,33 +252,14 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
         return nil
     }
 
-    /// Sends a command that starts something new. The extension can stop while nothing is asked
-    /// of it, which only shows when it does not answer, so the command then goes once more to an
-    /// extension started again.
-    private func sendStarting(
-        _ command: TranscriptionAUContract.Command,
-        _ payload: [AnyHashable: Any]
-    ) -> [AnyHashable: Any]? {
-        guard connect() else { return nil }
-        if let reply = send(command, payload) { return reply }
-        guard connect() else { return nil }
-        return send(command, payload)
-    }
-
-    /// Returns nil when the extension is not connected or its process is gone, and lets go of a
-    /// connection that is.
+    /// Returns nil when the extension is not connected or its process is gone.
     private func send(
         _ command: TranscriptionAUContract.Command,
         _ payload: [AnyHashable: Any] = [:]
     ) -> [AnyHashable: Any]? {
         var message = payload
         message[Key.command] = command.rawValue
-        guard let reply = connection?.call(message) else {
-            connection = nil
-            hasDictation = false
-            return nil
-        }
-        return reply
+        return connection?.call(message)
     }
 }
 

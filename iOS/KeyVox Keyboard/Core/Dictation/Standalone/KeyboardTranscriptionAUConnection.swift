@@ -13,8 +13,6 @@ final class KeyboardTranscriptionAUConnection: KeyboardTranscriptionAUConnecting
     private static let componentDiscoveryTimeout: TimeInterval = 2
     private static let componentDiscoveryPollInterval: TimeInterval = 0.02
     private static let instantiationTimeout: TimeInterval = 10
-    private static let refusalTimeout: TimeInterval = 2
-    private static let refusalRetryInterval: TimeInterval = 0.05
 
     private let audioUnit: AVAudioUnit
     private let messageChannel: any AUMessageChannel
@@ -22,14 +20,7 @@ final class KeyboardTranscriptionAUConnection: KeyboardTranscriptionAUConnecting
     /// Starts the extension if it is not running. Blocks until it is hosted, and returns nil when
     /// it cannot be.
     init?() {
-        // The system refuses to host the extension for a moment after its process has ended.
-        let refusalDeadline = Date().addingTimeInterval(Self.refusalTimeout)
-        var hosted = Self.instantiateAudioUnit()
-        while hosted == nil, Date() < refusalDeadline {
-            Thread.sleep(forTimeInterval: Self.refusalRetryInterval)
-            hosted = Self.instantiateAudioUnit()
-        }
-        guard let audioUnit = hosted else { return nil }
+        guard let audioUnit = Self.instantiateAudioUnit() else { return nil }
         self.audioUnit = audioUnit
         messageChannel = audioUnit.auAudioUnit.messageChannel(for: TranscriptionAUContract.messageChannelName)
     }

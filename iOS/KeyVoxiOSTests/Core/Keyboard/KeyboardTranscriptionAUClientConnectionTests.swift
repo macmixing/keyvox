@@ -22,7 +22,7 @@ struct KeyboardTranscriptionAUClientConnectionTests {
         #expect(host.connections.count == 1)
     }
 
-    @Test func aDictationBeginsInAnExtensionStartedAgainWhenItStoppedWhileTheKeyboardWasIdle() async throws {
+    @Test func aDictationIsRefusedAtOnceWhenTheExtensionStoppedWhileTheKeyboardWasIdleAndTheNextOneWorks() async {
         let host = KeyboardTranscriptionAUExtensionStandIn()
         let client = KeyboardTranscriptionAUClient(connectionPool: host.makePool())
         client.prepare()
@@ -30,13 +30,13 @@ struct KeyboardTranscriptionAUClientConnectionTests {
         client.cancel()
         host.stop()
 
-        // The microphone is already on while the extension starts again.
-        #expect(await client.begin(appending: audio))
+        #expect(await client.begin(appending: audio) == false)
+        // The refusal waited for no new extension.
+        #expect(host.connections.count == 1)
 
-        try #require(host.connections.count == 2)
-        host.connections[1].finishTranscribing(with: transcript)
-        #expect(await client.finish() == transcript)
-        #expect(host.connections[1].audio.flatMap(\.self) == [audio])
+        await disconnect(client)
+        #expect(await client.begin(appending: audio))
+        #expect(host.connections.count == 2)
     }
 
     @Test func theNextKeyboardStartsAnExtensionThatStoppedWhileNoneWasShown() async {
@@ -55,19 +55,39 @@ struct KeyboardTranscriptionAUClientConnectionTests {
         #expect(host.connections.last?.count(of: .begin) == 1)
     }
 
-    @Test func aKeptConnectionThatDoesNotAnswerInTimeIsReplaced() async throws {
+    @Test func onlyOneKeptConnectionIsWaitedForWhenTheExtensionDoesNotAnswer() async throws {
         let host = KeyboardTranscriptionAUExtensionStandIn()
         let pool = host.makePool(answerTimeout: 0.01)
-        let hidden = KeyboardTranscriptionAUClient(connectionPool: pool)
-        #expect(await hidden.begin())
-        await disconnect(hidden)
-        let stalled = try #require(host.connections.first)
-        stalled.stall(at: .ping)
+        let hidden = [KeyboardTranscriptionAUClient(connectionPool: pool), KeyboardTranscriptionAUClient(connectionPool: pool)]
+        for client in hidden { #expect(await client.begin()) }
+        for client in hidden { await disconnect(client) }
+        let kept = host.connections
+        try #require(kept.count == 2)
+        kept.forEach { $0.stall(at: .poll) }
 
         #expect(await KeyboardTranscriptionAUClient(connectionPool: pool).begin())
 
+        #expect(host.connections.count == 3)
+        await waitForMessage(.poll, on: kept[1])
+        #expect(kept[0].count(of: .poll) == 0)
+        kept.forEach { $0.resume() }
+    }
+
+    @Test func keyboardsShownBeforeTheLastOneIsDoneNeverNeedMoreThanTwoConnections() async {
+        let host = KeyboardTranscriptionAUExtensionStandIn()
+        let pool = host.makePool()
+        var last = KeyboardTranscriptionAUClient(connectionPool: pool)
+        #expect(await last.begin())
+
+        for _ in 0..<20 {
+            let shown = KeyboardTranscriptionAUClient(connectionPool: pool)
+            #expect(await shown.begin())
+            await disconnect(last)
+            last = shown
+        }
+
         #expect(host.connections.count == 2)
-        stalled.resume()
+        #expect(host.connections.filter(\.hasModels).count == 1)
     }
 
     @Test func anExtensionStartedAgainIsNotSentTheRestOfADictationItNeverHad() async {
@@ -81,11 +101,10 @@ struct KeyboardTranscriptionAUClientConnectionTests {
         client.prepare()
         #expect(await client.append(audio) == false)
         #expect(await client.finish() == nil)
-        #expect(host.connections.last?.count(of: .appendAudio) == 0)
-        #expect(host.connections.last?.count(of: .finish) == 0)
+        #expect(host.connections.count == 1)
 
-        #expect(await client.begin())
-        #expect(await client.append(audio))
+        await disconnect(client)
+        #expect(await client.begin(appending: audio))
     }
 
     @Test func aDictationFailsWhenTheExtensionStopsTranscribingAndTheNextOneWorks() async throws {
@@ -98,27 +117,28 @@ struct KeyboardTranscriptionAUClientConnectionTests {
         host.stop()
         #expect(await outcome == nil)
 
+        // A failed dictation disconnects.
+        await disconnect(client)
         #expect(await client.begin())
         host.connections.last?.finishTranscribing(with: transcript)
         #expect(await client.finish() == transcript)
     }
 
-    @Test func aRestyleStartsAnExtensionThatStoppedAndFailsWhenItStopsMeanwhile() async throws {
+    @Test func aRestyleEndsAtOnceWhenTheExtensionStopsAndTheNextKeyboardWorks() async throws {
         let host = KeyboardTranscriptionAUExtensionStandIn()
-        let client = KeyboardTranscriptionAUClient(connectionPool: host.makePool())
-        #expect(await client.begin())
-        client.cancel()
-        host.stop()
-
+        let pool = host.makePool()
+        let client = KeyboardTranscriptionAUClient(connectionPool: pool)
         async let response = client.restyle(timeout: 60)
-        while host.connections.count < 2 { await Task.yield() }
-        await waitForMessage(.pollRestyle, on: host.connections[1])
-        #expect(host.connections[1].count(of: .restyle) == 1)
+        while host.connections.isEmpty { await Task.yield() }
+        await waitForMessage(.pollRestyle, on: host.connections[0])
         host.stop()
         #expect(await response == nil)
+        #expect(await client.restyle(timeout: 60) == nil)
+        #expect(host.connections.count == 1)
 
-        #expect(await client.begin())
-        #expect(host.connections.count == 3)
+        await disconnect(client)
+        #expect(await KeyboardTranscriptionAUClient(connectionPool: pool).begin(appending: audio))
+        #expect(host.connections.count == 2)
     }
 
     @Test func aDictationFinishingInTheBackgroundAndANewKeyboardKeepToTheirOwn() async throws {

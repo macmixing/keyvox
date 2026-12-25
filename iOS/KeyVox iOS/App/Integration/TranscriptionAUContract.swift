@@ -17,8 +17,6 @@ nonisolated enum TranscriptionAUContract {
     }
 
     enum Command: String {
-        /// Answers that the extension is running and starts nothing.
-        case ping
         /// Starts a dictation with the keyboard's selected Vibe; answers whether dictation can run.
         case begin
         /// Adds captured microphone audio, one or more capture chunks in the order captured;

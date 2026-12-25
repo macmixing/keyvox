@@ -7,7 +7,6 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
     private typealias Key = TranscriptionAUContract.Key
 
     private enum Request: Sendable {
-        case ping
         case begin(styleIdentifier: String?)
         case appendAudio([Data], sampleRate: Double)
         case finish(styleIdentifier: String?)
@@ -45,8 +44,6 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
         }
 
         switch command {
-        case .ping:
-            return .ping
         case .begin:
             return .begin(styleIdentifier: message[Key.styleIdentifier] as? String)
         case .appendAudio:
@@ -87,8 +84,6 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
     @MainActor
     private func handle(_ request: Request) -> Reply {
         switch request {
-        case .ping:
-            return .accepted(true)
         case .begin(let styleIdentifier):
             return .accepted(session.begin(styleIdentifier: styleIdentifier))
         case .appendAudio(let chunks, let sampleRate):

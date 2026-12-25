@@ -99,7 +99,7 @@ final class KeyboardTranscriptionAUExtensionStandIn: @unchecked Sendable {
                 isTakingModels = false
             case .pollRestyle:
                 return [Key.accepted: false]
-            case .ping, .finish, .restyle:
+            case .finish, .restyle:
                 break
             }
             return [Key.accepted: true]

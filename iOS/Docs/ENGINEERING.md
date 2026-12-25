@@ -956,20 +956,19 @@ Keyboard onboarding detection is deliberately split across three signals:
 
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
-- `ping` answers that the extension is running and starts nothing
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
 - `appendAudio` adds mono Float32 audio at the sample rate sent with it, one or more capture chunks in order, and answers with the live meter after the last
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
 - `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
 - each connection the keyboard makes is its own Audio Unit in the extension, with its own dictation session and models, and every answer comes back from the call that asked, so one connection's audio, outcomes, cancels, and model release never reach another's
-- an empty answer means the extension's process is gone. The keyboard then lets go of that connection; it sends `begin` and `restyle` once more to an extension started again, and treats an empty answer to anything else as a failure, since a new process knows nothing of the dictation
+- an empty answer means the extension's process is gone. The keyboard treats it as a failure at once and does not keep that connection when it disconnects, so its next dictation starts the extension again
 
 The system can keep a hosted Audio Unit alive in both processes after its host lets go of it, so `KeyboardTranscriptionAUConnectionPool` keeps the keyboard process's connections between keyboard appearances:
 
 - a keyboard has a connection to itself from preparing until it goes away, or until its dictation finishing in the background is done; its models are then freed and the next keyboard takes the connection over
 - a keyboard shown while an earlier dictation is still finishing gets another connection, which is kept the same way
-- a kept connection is sent `ping` before it is handed out, and one that does not answer in time is replaced by a new one, which starts the extension again
+- a kept connection is asked for its outcome with `poll`, which starts nothing, before it is handed out; when it does not answer in time a new one replaces it, which starts the extension again. Only one kept connection is asked each time, so a stopped extension holds up a new connection for one check at most
 
 The extension publishes a finished dictation with `KeyVoxIPCBridge.setTranscription`, with its utterance ID and style identifier, so the keyboard inserts it and records its latest-insertion session exactly as it does for an app transcript. The extension does not write the shared recording state or the heartbeat and posts no Darwin notifications; those describe the containing app's session.
 
@@ -1121,7 +1120,7 @@ Warm path:
 Cold path in the keyboard, taken when the app is not warm, is not in front, and the keyboard has Full Access:
 
 1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is connected, on the connection kept from an earlier appearance when there is one, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
-2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, connected if preparing has not already done so and started again if its process has ended since, is sent `begin`
+2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, connected if preparing has not already done so, is sent `begin`
 3. while `startingDictation` shows, the mic button shows a spinner in place of the microphone and is disabled, further mic taps are ignored, Speak is disabled, and no cancel button shows
 4. once both are ready the spinner fades into the recording indicator
 5. captured audio goes to the extension as it arrives, and each answer carries the live meter for the indicator
@@ -1141,7 +1140,7 @@ Rescued dictation, for a keyboard dictation cut off while recording or being tra
 
 A recording that cannot start because the audio is busy shows the start-failure state, the same as one the containing app could not start, with no app switch: the microphone being handed over muted because a call holds it, a call or another app's audio cutting the capture off before it started, or the dictation not starting within the waiting timeout.
 
-Any other failure on that path falls back to the cold path through the app, never silently, so the app's own recording start decides the outcome and shows the start-failure state itself when it cannot record: the microphone capture being refused or failing to start, the capture page failing to load, the microphone capture failing or its web content process ending, the extension not being found, not instantiating, or its process ending during the dictation, `begin` refused because the selected model is missing, or the pipeline failing. Without Full Access, and when the mic is tapped while copied text is being spoken, the keyboard takes the cold path through the app directly.
+Any other failure on that path falls back to the cold path through the app, never silently, so the app's own recording start decides the outcome and shows the start-failure state itself when it cannot record: the microphone capture being refused or failing to start, the capture page failing to load, the microphone capture failing or its web content process ending, the extension not being found, not instantiating, or its process ending, `begin` refused because the selected model is missing, or the pipeline failing. Without Full Access, and when the mic is tapped while copied text is being spoken, the keyboard takes the cold path through the app directly.
 
 Cold path through the app:
 
