@@ -106,17 +106,19 @@ final class KeyVoxSpeakIntroController: ObservableObject {
         defaults.set(true, forKey: UserDefaultsKeys.App.isKeyVoxSpeakPasteSetupDue)
     }
 
+    /// Returns a function that waits for the scheduled presentation task to finish.
+    @discardableResult
     func schedulePasteSetupPresentation(
         isShowingOnboarding: Bool,
         isShowingReturnToHost: Bool
-    ) {
-        guard isPasteSetupDue else { return }
-        guard isShowingReturnToHost == false else { return }
-        guard isShowingOnboarding == false else { return }
-        guard isPresented == false else { return }
-        guard pendingPresentationTask == nil else { return }
+    ) -> (@Sendable () async -> Void)? {
+        guard isPasteSetupDue else { return nil }
+        guard isShowingReturnToHost == false else { return nil }
+        guard isShowingOnboarding == false else { return nil }
+        guard isPresented == false else { return nil }
+        guard pendingPresentationTask == nil else { return nil }
 
-        pendingPresentationTask = Task { @MainActor [weak self] in
+        let presentationTask = Task { @MainActor [weak self] in
             guard let self else { return }
             try? await Task.sleep(nanoseconds: self.presentationDelayNanoseconds)
             // The paste page sends people to Settings, so it waits for Speak's check mark.
@@ -131,6 +133,8 @@ final class KeyVoxSpeakIntroController: ObservableObject {
             isPresented = true
             pendingPresentationTask = nil
         }
+        pendingPresentationTask = presentationTask
+        return { await presentationTask.value }
     }
 
     /// Returns a function that waits for the scheduled presentation task to finish.

@@ -30,6 +30,8 @@ final class KeyVoxVibesPurchaseController: ObservableObject {
     private let setSelectedVibe: (StyleRewriteStyle) -> Void
     private var storeRefreshGeneration: UInt64 = 0
     private var transactionUpdatesTask: Task<Void, Never>?
+    /// Reads the store once, as the controller is created.
+    private(set) var initialStoreRefreshTask: Task<Void, Never>?
     private var trialCountdownTask: Task<Void, Never>?
 
     init(
@@ -56,7 +58,7 @@ final class KeyVoxVibesPurchaseController: ObservableObject {
         startTrialCountdownIfNeeded()
         startListeningForTransactionUpdatesIfNeeded()
 
-        Task { @MainActor [weak self] in
+        initialStoreRefreshTask = Task { @MainActor [weak self] in
             await self?.refreshStoreState()
         }
     }

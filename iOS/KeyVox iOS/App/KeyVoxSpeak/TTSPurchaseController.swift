@@ -37,6 +37,8 @@ final class TTSPurchaseController: ObservableObject, TTSPurchaseGating {
     private let bypassFreeSpeakLimitInAllDebugBuilds: Bool
     private var storeRefreshGeneration: UInt64 = 0
     private var transactionUpdatesTask: Task<Void, Never>?
+    /// Reads the store once, as the controller is created.
+    private(set) var initialStoreRefreshTask: Task<Void, Never>?
 
     init(
         defaults: UserDefaults,
@@ -56,7 +58,7 @@ final class TTSPurchaseController: ObservableObject, TTSPurchaseGating {
         refreshUsageState()
         startListeningForTransactionUpdatesIfNeeded()
 
-        Task { @MainActor [weak self] in
+        initialStoreRefreshTask = Task { @MainActor [weak self] in
             await self?.refreshStoreState()
         }
     }
