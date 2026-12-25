@@ -56,7 +56,7 @@ final class EngineSession {
         AndroidDictionaryCasingStore.shared.update(entries: dictionary.entries)
         let linguisticAnalyzer = try AndroidLinguisticCapabilities.makeAnalyzer(resources: resources)
         service = WhisperService(modelPathResolver: { installer.modelURL.path },
-            voiceActivityDetectorFactory: { VoiceActivityDetector(modelURL: vadURL) },
+            voiceActivityDetectorFactory: { VoiceActivityDetector(modelURL: vadURL, threadCount: 4) },
             whisperFactory: { acceleration.makeWhisper(model: $0, params: $1) },
             linguisticAnalyzer: linguisticAnalyzer)
         postProcessorPreparation = Task.detached(priority: .userInitiated) {
