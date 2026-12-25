@@ -6,7 +6,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.3.22] - 2026-12-25
+## [1.3.19] - 2026-12-25
 
 Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged.
 
@@ -18,7 +18,7 @@ Cleaning up a dictation in every combination of paragraph and list formatting no
 
 ### Notes
 
-- `1.3.22` tracks the shared cleanup of one dictation's paragraph and list versions.
+- `1.3.19` tracks the shared cleanup of one dictation's paragraph and list versions.
 
 ---
 
