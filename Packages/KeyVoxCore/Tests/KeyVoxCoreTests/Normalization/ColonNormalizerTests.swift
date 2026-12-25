@@ -18,6 +18,7 @@ final class ColonNormalizerTests: LinguisticAnalyzerTestCase {
             ("Then we met Colin & Sons downtown", "Colin & Sons"),
             ("Then we met Colin\u{200D} Farrow downtown", "Colin\u{200D} Farrow"),
             ("Then we met \u{601}Colin Farrow downtown", "\u{601}Colin Farrow"),
+            ("Then we met Col\u{10406}n Farrow downtown", "Col\u{1042E}n Farrow"),
         ]
 
         for (text, phrase) in cases {

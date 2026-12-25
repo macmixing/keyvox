@@ -217,14 +217,18 @@ public struct ColonNormalizer {
         of text: String,
         in dictionaryEntries: [DictionaryEntry]
     ) -> [DictionaryEntry] {
-        // The search only finds whole composed characters, and an invisible joiner or mark can make a
-        // word start or end inside one. Searching the phrase as an NSString keeps to those same
-        // characters, where a String also drops matches that split one of its own.
-        let words = Set(ranges.map { String(text[text.rangeOfComposedCharacterSequences(for: $0)]) })
+        let words = Set(ranges.map { String(text[wholeCharacters(around: $0, in: text)]) })
         return dictionaryEntries.filter { entry in
-            let phrase = entry.phrase as NSString
-            return words.contains { phrase.range(of: $0, options: Self.entryMatchingOptions).location != NSNotFound }
+            words.contains { entry.phrase.range(of: $0, options: Self.entryMatchingOptions) != nil }
         }
+    }
+
+    /// The range widened to the whole characters it touches. A search only finds whole characters, and
+    /// an invisible joiner or mark beside a word can make the word start or end inside one.
+    private func wholeCharacters(around range: Range<String.Index>, in text: String) -> Range<String.Index> {
+        let start = text.index(before: text.index(after: range.lowerBound))
+        let end = text.index(after: text.unicodeScalars.index(before: range.upperBound))
+        return start..<end
     }
 
     /// Whether the word is part of one of the user's dictionary entries as written in `text`,
