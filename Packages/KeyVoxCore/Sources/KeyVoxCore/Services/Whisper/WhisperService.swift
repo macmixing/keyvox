@@ -66,6 +66,10 @@ public class WhisperService: StatePublishing, DictationProvider {
         return FileManager.default.fileExists(atPath: modelPath)
     }
 
+    public var isModelLoading: Bool {
+        warmupHandle != nil
+    }
+
     public func cancelTranscription() {
         transcriptionTask?.cancel()
         transcriptionTask = nil
