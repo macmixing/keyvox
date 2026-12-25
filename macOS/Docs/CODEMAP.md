@@ -133,6 +133,7 @@ KeyVox/
 │   │   │   ├── SelectedVibeLabel.swift
 │   │   │   ├── UIComponents.swift
 │   │   │   ├── VibePillView.swift
+│   │   │   ├── WaveBarsView.swift
 │   │   │   ├── WindowDragGestureModifier.swift
 │   │   │   └── SettingsLastTranscriptionCard.swift
 │   │   ├── StatusMenuView.swift
@@ -442,6 +443,10 @@ KeyVox/
   - Single branded Mac logo file.
   - Provides standalone logo presentation (`LogoBarView(size:)`) and recording-indicator presentation (`LogoBarView(phase:timelineState:ringColor:)`).
   - Contains the proprietary ring/glow/bar/ripple visual language and visual tuning.
+  - Gives the standalone logo's bar shape, colors, and ripple values to `WaveBarsView`.
+- `Views/Components/WaveBarsView.swift`
+  - Neutral row of glowing bars whose heights follow a moving wave, stepped by its own timer while it is in a window.
+  - Moves existing layers on each step instead of updating SwiftUI views, and rounds bar edges to window pixels like SwiftUI, including while an animation carries the view.
 - `Views/Components/OverlayPillView.swift`
   - Neutral shared temporary-pill renderer for normal, processing, and completed presentation with injected icon content.
   - Owns the capsule, title, completion stroke, common sizing, and shared animation surface without owning Vibe or formatting copy.

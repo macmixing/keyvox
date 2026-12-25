@@ -14,6 +14,8 @@
 		8E4B085D2F453E1700C5DB85 /* PasteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B085C2F453E1700C5DB85 /* PasteService.swift */; };
 		8E4B085F2F45407E00C5DB85 /* TranscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */; };
 		8E4B08612FD0000100C5DB85 /* MacAppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */; };
+		C7B1A0012FFF000200AA0001 /* WaveBarsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B1A0022FFF000200AA0001 /* WaveBarsView.swift */; };
+		C7B1A0032FFF000200AA0001 /* WaveBarsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B1A0042FFF000200AA0001 /* WaveBarsViewTests.swift */; };
 		8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */; };
 		8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */; };
 		8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */; };
@@ -301,6 +303,8 @@
 		8E4B085C2F453E1700C5DB85 /* PasteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteService.swift; sourceTree = "<group>"; };
 		8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionManager.swift; sourceTree = "<group>"; };
 		8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAppTheme.swift; sourceTree = "<group>"; };
+		C7B1A0022FFF000200AA0001 /* WaveBarsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveBarsView.swift; sourceTree = "<group>"; };
+		C7B1A0042FFF000200AA0001 /* WaveBarsViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveBarsViewTests.swift; sourceTree = "<group>"; };
 		8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+Bindings.swift"; sourceTree = "<group>"; };
 		8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationTriggerController.swift; sourceTree = "<group>"; };
 		8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+RecordingSession.swift"; sourceTree = "<group>"; };
@@ -719,6 +723,7 @@
 				8F2201072F44010000BB2201 /* ConfirmDeletePromptView.swift */,
 				F20000032FB0000100AA0001 /* LogoBarView.swift */,
 				8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */,
+				C7B1A0022FFF000200AA0001 /* WaveBarsView.swift */,
 				E90000162FE1000100AA0001 /* SelectedVibeLabel.swift */,
 				8E6D05D52F3C51D6003BD458 /* UIComponents.swift */,
 				A7D9F0022FFF000100AA0001 /* WindowDragGestureModifier.swift */,
@@ -939,6 +944,7 @@
 			isa = PBXGroup;
 			children = (
 				F1D100B42FEA000100AA0001 /* FirstDictationPracticeStateTests.swift */,
+				C7B1A0042FFF000200AA0001 /* WaveBarsViewTests.swift */,
 				AB2000142F60000100AA0001 /* WarningKindTests.swift */,
 				2CF5FDA58DD34D348B8B34FA /* UpdatePromptOverlayTests.swift */,
 				6F0E57E02D344C98BB838DAE /* UpdatePromptPanelQueueTests.swift */,
@@ -1469,6 +1475,7 @@
 				BF1000022F70000100AA0001 /* OnboardingMicrophonePickerView.swift in Sources */,
 				F20000042FB0000100AA0001 /* LogoBarView.swift in Sources */,
 				8E4B08612FD0000100C5DB85 /* MacAppTheme.swift in Sources */,
+				C7B1A0012FFF000200AA0001 /* WaveBarsView.swift in Sources */,
 				F1D100112FEA000100AA0001 /* MacRuntimeFlags.swift in Sources */,
 				F1D100192FEA000100AA0001 /* WindowManager+FirstDictationOnboarding.swift in Sources */,
 				F1D100122FEA000100AA0001 /* FirstDictationOnboardingFlowView.swift in Sources */,
@@ -1559,6 +1566,7 @@
 				E91000102FE2000100AA0001 /* MacVibesReadinessPrewarmerTests.swift in Sources */,
 				E90000052FE1000100AA0001 /* MacTriggerTapClassifierTests.swift in Sources */,
 				E92000012FE3000100AA0001 /* VibePillPresentationControllerTests.swift in Sources */,
+				C7B1A0032FFF000200AA0001 /* WaveBarsViewTests.swift in Sources */,
 				C20002102FF2000100AA0001 /* MacDictationChangeControllerFormattingTests.swift in Sources */,
 				C20002122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift in Sources */,
 				C20002132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift in Sources */,
