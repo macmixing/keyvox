@@ -170,6 +170,7 @@ extension TranscriptionManager {
             }
 
             self.state = .transcribing
+            self.transcribingRequestID = stopRequestID
 
             // Transition overlay to transcription ripples only when we have frames to process.
             OverlayManager.shared.show(
@@ -199,7 +200,7 @@ extension TranscriptionManager {
 
                 DispatchQueue.main.async {
                     if pipelineResult.wasLikelyNoSpeech {
-                        OverlayManager.shared.hide()
+                        self.finishTranscription(requestID: stopRequestID)
                         if self.audioRecorder.lastCaptureDuration >= self.noSpeechWarningMinimumCaptureDuration {
                             let warning = WarningKind.microphoneSilence(
                                 reason: .noSpeechDetected,
@@ -209,7 +210,6 @@ extension TranscriptionManager {
                                 WarningManager.shared.show(warning)
                             }
                         }
-                        self.state = .idle
                         return
                     }
                     let hadCompletedFirstDictation = self.appSettings.hasCompletedFirstDictation
@@ -238,10 +238,16 @@ extension TranscriptionManager {
                     #endif
 
                     // Hide overlay only after transcription completes
-                    OverlayManager.shared.hide()
-                    self.state = .idle
+                    self.finishTranscription(requestID: stopRequestID)
                 }
             }
         }
+    }
+
+    private func finishTranscription(requestID: UUID) {
+        // An aborted dictation can still finish its rewrite after a newer dictation has started.
+        guard state == .transcribing, transcribingRequestID == requestID else { return }
+        OverlayManager.shared.hide()
+        state = .idle
     }
 }
