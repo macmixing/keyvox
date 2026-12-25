@@ -3,6 +3,9 @@ import llama
 
 /// Rewrites pick the highest-scoring token, so a change in the last bit of a matrix product can change a word. These
 /// tests fail when an engine update rounds differently from the engine the Vibes adapters were validated on.
+///
+/// They cover the iPhone and iPad binary and are skipped on the others. `Artifacts/check-llama-ios-rounding.sh` runs
+/// them on a Mac.
 #if arch(arm64)
 final class LlamaMatrixRoundingTests: XCTestCase {
     /// Checksums of products from the official llama.cpp `b9093` iPhone binary.
@@ -19,6 +22,22 @@ final class LlamaMatrixRoundingTests: XCTestCase {
 
     private static let quantizedWeights = releasedChecksums.map(\.weights).filter { ggml_is_quantized($0.type) }
 
+    private let setExactSmallBatches: (@convention(c) (Bool) -> Void)? = {
+        let function = ggml_backend_reg_get_proc_address(
+            ggml_backend_cpu_reg(),
+            "ggml_backend_cpu_set_exact_small_batches"
+        )
+        return function.map { unsafeBitCast($0, to: (@convention(c) (Bool) -> Void).self) }
+    }()
+
+    override func setUpWithError() throws {
+        try XCTSkipIf(setExactSmallBatches == nil, "This binary does not have the patched CPU kernels.")
+    }
+
+    override func tearDown() {
+        setExactSmallBatches?(false)
+    }
+
     func testProductsMatchTheReleasedEngine() {
         for (weights, tokens, checksum) in Self.releasedChecksums {
             let product = weights.product(with: Self.input(tokens: tokens, width: weights.width))
@@ -28,17 +47,14 @@ final class LlamaMatrixRoundingTests: XCTestCase {
 
     func testQuantizedProductsDoNotDependOnHowManyTokensAreDecodedTogether() {
         for weights in Self.quantizedWeights {
-            let input = Self.input(tokens: 31, width: weights.width)
-            let oneByOne = (0..<31).flatMap { token in
-                weights.product(with: Array(input[(token * weights.width)..<((token + 1) * weights.width)]))
-            }
-            for tokens in 2...31 {
-                let together = weights.product(with: Array(input.prefix(tokens * weights.width)))
-                XCTAssertTrue(
-                    Self.haveSameBits(together, oneByOne.prefix(together.count)),
-                    "\(weights.description), \(tokens) tokens"
-                )
-            }
+            assertBatchesMatchSingleTokens(weights)
+        }
+    }
+
+    func testExactSmallBatchesMatchSingleTokensForEveryKindOfWeights() {
+        setExactSmallBatches?(true)
+        for (weights, tokens, _) in Self.releasedChecksums where tokens == 1 {
+            assertBatchesMatchSingleTokens(weights)
         }
     }
 
@@ -51,6 +67,21 @@ final class LlamaMatrixRoundingTests: XCTestCase {
                     "\(weights.description), \(tokens) tokens"
                 )
             }
+        }
+    }
+
+    private func assertBatchesMatchSingleTokens(_ weights: Weights, line: UInt = #line) {
+        let input = Self.input(tokens: 31, width: weights.width)
+        let oneByOne = (0..<31).flatMap { token in
+            weights.product(with: Array(input[(token * weights.width)..<((token + 1) * weights.width)]))
+        }
+        for tokens in 2...31 {
+            let together = weights.product(with: Array(input.prefix(tokens * weights.width)))
+            XCTAssertTrue(
+                Self.haveSameBits(together, oneByOne.prefix(together.count)),
+                "\(weights.description), \(tokens) tokens",
+                line: line
+            )
         }
     }
 

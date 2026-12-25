@@ -172,7 +172,7 @@ Recording from Voice-Zero, a selection of LibriVox readings (<https://github.com
 ### llama.cpp / ggml (binary XCFramework)
 - Upstream: <https://github.com/ggml-org/llama.cpp>
 - License: MIT
-- Note: bundled through `Packages/KeyVoxLocalInference` for local Vibes rewrite inference. The vendored XCFramework is sourced from the official llama.cpp `b9093` Apple release artifact, with its arm64 device binaries rebuilt from the same release source plus the CPU kernel patch in `Packages/KeyVoxLocalInference/Artifacts/llama-patches`, and includes the Metal backend used by Mac Vibes GPU offload.
+- Note: bundled through `Packages/KeyVoxLocalInference` for local Vibes rewrite inference. The vendored XCFramework is sourced from the official llama.cpp `b9093` Apple release artifact and includes the Metal backend used by Mac Vibes GPU offload. Its iPhone and iPad binary is rebuilt from the same release source with the CPU kernel patch in `Packages/KeyVoxLocalInference/Artifacts/llama-patches`.
 
 Copyright (c) Georgi Gerganov and the llama.cpp contributors
 

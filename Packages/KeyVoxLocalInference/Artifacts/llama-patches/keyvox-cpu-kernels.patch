@@ -11,21 +11,22 @@ index b4c7352..821b3bf 100644
                     (src0->type == GGML_TYPE_F32 || ggml_get_type_traits(src0->type)->to_float != NULL);
          }
 diff --git a/ggml/src/ggml-cpu/CMakeLists.txt b/ggml/src/ggml-cpu/CMakeLists.txt
-index 869c7b2..3d8fc42 100644
+index 869c7b2..a91314d 100644
 --- a/ggml/src/ggml-cpu/CMakeLists.txt
 +++ b/ggml/src/ggml-cpu/CMakeLists.txt
-@@ -34,6 +34,9 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
+@@ -34,6 +34,10 @@ function(ggml_add_cpu_backend_variant_impl tag_name)
          ggml-cpu/hbm.cpp
          ggml-cpu/hbm.h
          ggml-cpu/quants.c
 +        ggml-cpu/keyvox-accelerate.cpp
++        ggml-cpu/keyvox-float.cpp
 +        ggml-cpu/keyvox-mul-mat.h
 +        ggml-cpu/keyvox-quantized.cpp
          ggml-cpu/quants.h
          ggml-cpu/traits.cpp
          ggml-cpu/traits.h
 diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
-index 8b7acaf..69768d0 100644
+index 8b7acaf..41da4d1 100644
 --- a/ggml/src/ggml-cpu/ggml-cpu.c
 +++ b/ggml/src/ggml-cpu/ggml-cpu.c
 @@ -5,6 +5,7 @@
@@ -36,7 +37,38 @@ index 8b7acaf..69768d0 100644
  #include "ggml-impl.h"
  #include "quants.h"
  #include "ggml-threading.h"
-@@ -1306,6 +1307,12 @@ void ggml_compute_forward_mul_mat(
+@@ -487,9 +488,17 @@ struct ggml_threadpool {
+     int32_t      prio;        // Scheduling priority
+     uint32_t     poll;        // Polling level (0 - no polling)
+ 
++    bool exact_small_batches; // see keyvox-mul-mat.h
++
+     enum ggml_status ec;
+ };
+ 
++static _Thread_local bool g_exact_small_batches = false;
++
++void ggml_backend_cpu_set_exact_small_batches(bool exact) {
++    g_exact_small_batches = exact;
++}
++
+ // Per-thread state
+ struct ggml_compute_state {
+ #ifndef GGML_USE_OPENMP
+@@ -1278,6 +1287,12 @@ void ggml_compute_forward_mul_mat(
+     // nb01 >= nb00 - src0 is not transposed
+     //   compute by src0 rows
+ 
++    if (params->threadpool->exact_small_batches &&
++        src0->type == GGML_TYPE_F32 && src1->type == GGML_TYPE_F32 && ne2 == 1 && ne3 == 1 && !params->use_ref &&
++        keyvox_mul_mat_float(params, ne01, ne11, ne00, src0->data, nb01, src1->data, nb11, (float *) dst->data, nb1)) {
++        return;
++    }
++
+     // TODO: extract to "extra_op"
+ #if GGML_USE_LLAMAFILE
+     // broadcast factors
+@@ -1306,6 +1321,12 @@ void ggml_compute_forward_mul_mat(
  UseGgmlGemm1:;
  #endif
  
@@ -49,7 +81,7 @@ index 8b7acaf..69768d0 100644
      if (src1->type != vec_dot_type) {
          char * wdata = params->wdata;
  
-@@ -1350,6 +1357,12 @@ UseGgmlGemm1:;
+@@ -1350,6 +1371,12 @@ UseGgmlGemm1:;
  
      ggml_barrier(params->threadpool);
  
@@ -62,6 +94,36 @@ index 8b7acaf..69768d0 100644
  #if GGML_USE_LLAMAFILE
      if (src1->type != vec_dot_type) {
          const void* wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
+@@ -3313,6 +3340,7 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         threadpool->abort            = -1;
+         threadpool->ec               = GGML_STATUS_SUCCESS;
+     }
++    threadpool->exact_small_batches = g_exact_small_batches;
+ 
+ #ifdef GGML_USE_OPENMP
+     if (n_threads > 1) {
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.cpp b/ggml/src/ggml-cpu/ggml-cpu.cpp
+index 128883b..24ca586 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ b/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -1,6 +1,7 @@
+ #include "ggml-backend.h"
+ #include "ggml-backend-impl.h"
+ #include "ggml-cpu.h"
++#include "keyvox-mul-mat.h"
+ #include "repack.h"
+ #include "traits.h"
+ #include "ggml-impl.h"
+@@ -663,6 +664,9 @@ static void * ggml_backend_cpu_get_proc_address(ggml_backend_reg_t reg, const ch
+     if (strcmp(name, "ggml_backend_cpu_set_use_ref") == 0) {
+         return (void *)ggml_backend_cpu_set_use_ref;
+     }
++    if (strcmp(name, "ggml_backend_cpu_set_exact_small_batches") == 0) {
++        return (void *)ggml_backend_cpu_set_exact_small_batches;
++    }
+ 
+     // threadpool - TODO:  move to ggml-base
+     if (strcmp(name, "ggml_threadpool_new") == 0) {
 diff --git a/ggml/src/ggml-cpu/keyvox-accelerate.cpp b/ggml/src/ggml-cpu/keyvox-accelerate.cpp
 new file mode 100644
 index 0000000..d6e6bc3
@@ -169,17 +231,79 @@ index 0000000..d6e6bc3
 +    return false;
 +}
 +#endif
+diff --git a/ggml/src/ggml-cpu/keyvox-float.cpp b/ggml/src/ggml-cpu/keyvox-float.cpp
+new file mode 100644
+index 0000000..c610244
+--- /dev/null
++++ b/ggml/src/ggml-cpu/keyvox-float.cpp
+@@ -0,0 +1,55 @@
++// Float weights, such as adapters, for fewer than 32 tokens.
++//
++// Adds the products in the order ggml_vec_dot_f32 does, four rows at a time. ggml itself switches to another order from
++// four tokens on, so there the result depends on how many tokens are decoded together.
++
++#include "keyvox-mul-mat.h"
++
++#include "ggml-impl.h"
++
++#if defined(__aarch64__)
++#include <arm_neon.h>
++
++bool keyvox_mul_mat_float(const ggml_compute_params * params, int64_t rows, int64_t columns, int64_t width,
++                          const void * weights, size_t weights_stride, const void * input, size_t input_stride,
++                          float * output, size_t output_stride) {
++    if (columns >= 32 || rows % 4 || width % 16) {
++        return false;
++    }
++
++    const int64_t rows_per_thread = (rows / 4 + params->nth - 1) / params->nth * 4;
++    const int64_t first_row       = MIN(rows, params->ith * rows_per_thread);
++    const int64_t end_row         = MIN(rows, first_row + rows_per_thread);
++
++    for (int64_t row = first_row; row < end_row; row += 4) {
++        const float * w[4];
++        for (int r = 0; r < 4; r++) {
++            w[r] = (const float *) ((const char *) weights + (row + r) * weights_stride);
++        }
++        for (int64_t column = 0; column < columns; column++) {
++            const float * x         = (const float *) ((const char *) input + column * input_stride);
++            float32x4_t   sum[4][4] = {};
++            for (int64_t i = 0; i < width; i += 16) {
++                for (int lane = 0; lane < 4; lane++) {
++                    const float32x4_t values = vld1q_f32(x + i + 4 * lane);
++                    for (int r = 0; r < 4; r++) {
++                        sum[r][lane] = vfmaq_f32(sum[r][lane], vld1q_f32(w[r] + i + 4 * lane), values);
++                    }
++                }
++            }
++            float32x4_t total[4];
++            for (int r = 0; r < 4; r++) {
++                total[r] = vaddq_f32(vaddq_f32(sum[r][0], sum[r][2]), vaddq_f32(sum[r][1], sum[r][3]));
++            }
++            vst1q_f32((float *) ((char *) output + column * output_stride) + row,
++                      vpaddq_f32(vpaddq_f32(total[0], total[1]), vpaddq_f32(total[2], total[3])));
++        }
++    }
++    return true;
++}
++#else
++bool keyvox_mul_mat_float(const ggml_compute_params *, int64_t, int64_t, int64_t, const void *, size_t, const void *,
++                          size_t, float *, size_t) {
++    return false;
++}
++#endif
 diff --git a/ggml/src/ggml-cpu/keyvox-mul-mat.h b/ggml/src/ggml-cpu/keyvox-mul-mat.h
 new file mode 100644
-index 0000000..a961c8f
+index 0000000..51eb21e
 --- /dev/null
 +++ b/ggml/src/ggml-cpu/keyvox-mul-mat.h
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,59 @@
 +#pragma once
 +
++#include "ggml-backend.h"
 +#include "ggml-cpu-impl.h"
 +
-+// Matrix products for the CPU backend that give the same bits as the paths they replace.
++// Matrix products for the CPU backend that keep the released engine's results bit for bit.
 +//
 +// Each one multiplies `rows` weight rows of `width` values by `columns` input vectors, one vector per token. It returns
 +// false without touching the output when it does not cover the case, and the caller carries on with ggml's own code.
@@ -200,6 +324,22 @@ index 0000000..a961c8f
 +                              size_t                             input_stride,
 +                              float *                            output,
 +                              size_t                             output_stride);
++
++// Makes batches of up to 31 tokens give exactly what the same tokens give one at a time. Off by default, which keeps the
++// released engine's results for every batch size. Applies to graphs computed from the calling thread.
++GGML_BACKEND_API void ggml_backend_cpu_set_exact_small_batches(bool exact);
++
++// F32 weights by F32 input, for fewer than 32 columns. Only used while exact small batches are on.
++bool keyvox_mul_mat_float(const struct ggml_compute_params * params,
++                          int64_t                            rows,
++                          int64_t                            columns,
++                          int64_t                            width,
++                          const void *                       weights,
++                          size_t                             weights_stride,
++                          const void *                       input,
++                          size_t                             input_stride,
++                          float *                            output,
++                          size_t                             output_stride);
 +
 +// Quantized weights by F32 input through Accelerate, for 32 columns or more.
 +bool keyvox_mul_mat_accelerate(const struct ggml_compute_params * params,
