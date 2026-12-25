@@ -57,11 +57,11 @@ class TranscriptionManager: ObservableObject {
     lazy var triggerController = DictationTriggerController(delegate: self)
     lazy var speechModelIdleRelease = SpeechModelIdleRelease(
         isBusy: { [weak self] in
-            self?.needsLoadedSpeechModel ?? false
+            self?.needsLoadedWhisperModel ?? false
         },
         release: { [weak self] in
+            // Parakeet stays loaded: letting it go frees little memory and slows down the next dictation.
             self?.whisperService.unloadModel()
-            self?.parakeetService.unloadModel()
         }
     )
     lazy var dictationPipeline = DictationPipeline(
@@ -146,12 +146,11 @@ class TranscriptionManager: ObservableObject {
         provider.warmup()
     }
 
-    /// Unloading cancels a load or transcription in flight, so only a fully idle app may let a model go.
-    private var needsLoadedSpeechModel: Bool {
+    /// Unloading cancels a load or transcription in flight, so only a fully idle app may let the model go.
+    private var needsLoadedWhisperModel: Bool {
         state != .idle
             || dictationChangeController.isApplyingChange
             || whisperService.isModelLoading
-            || parakeetService.isModelLoading
             || modelDownloader.modelStates.values.contains(where: \.isDownloading)
     }
 

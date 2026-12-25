@@ -119,35 +119,6 @@ final class ParakeetServiceTests: LinguisticAnalyzerTestCase {
         XCTAssertFalse(service.isModelLoaded)
     }
 
-    func testModelLoadingLastsUntilEveryLoadIsInstalled() async throws {
-        let modelURL = try makeModelDirectory()
-        let service = ParakeetService(
-            modelURLResolver: { modelURL },
-            parakeetLoader: { _ in nil },
-            voiceActivityAnalyzerFactory: { nil }
-        )
-        XCTAssertFalse(service.isModelLoading)
-
-        service.warmup()
-        let voiceActivityWarmup = try XCTUnwrap(service.voiceActivityWarmupHandle)
-        await service.preloadIfNeeded()
-        await service.installVoiceActivityWarmupResultIfCurrent(voiceActivityWarmup)
-
-        XCTAssertFalse(service.isModelLoading)
-    }
-
-    func testVoiceActivityLoadAloneCountsAsLoading() {
-        let service = ParakeetService(
-            parakeetLoader: { _ in nil },
-            voiceActivityAnalyzerFactory: { nil }
-        )
-
-        service.warmup()
-
-        XCTAssertNil(service.warmupHandle)
-        XCTAssertTrue(service.isModelLoading)
-    }
-
     func testWarmupLoadsVoiceActivityAnalyzerOffMainThread() async {
         let expectation = expectation(description: "voice activity analyzer factory invoked")
         let service = ParakeetService(

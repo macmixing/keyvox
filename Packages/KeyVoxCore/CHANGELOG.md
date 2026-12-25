@@ -8,15 +8,16 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.3.19] - 2026-12-25
 
-Hosts can tell when a speech model is still loading.
+Hosts can unload the Whisper model while dictation is idle and have it ready again by the end of the next recording.
 
 ### Includes
 
-- Added `isModelLoading` to `WhisperService` and `ParakeetService`. It is true from the moment a load is scheduled until its result is installed or the load is cancelled, and includes the voice activity detector.
+- Added `prepareForDictation()` to `DictationModelLifecycleProviding` for hosts to call as recording starts. It does the same as `warmup()` unless a provider needs more. `WhisperService` loads a model that is not in memory and runs it once on silence, so the dictation is not the slower first run after a load. A recording that ends during the load skips the silent run.
+- Added `isModelLoading` to `WhisperService`. It is true from the moment a load is scheduled until its result is installed or the load is cancelled, and includes the voice activity detector.
 
 ### Notes
 
-- `1.3.19` tracks the new loading state. Loading, unloading, and transcription are unchanged.
+- `1.3.19` tracks the new preparation and loading state. `warmup()`, unloading, and transcription are unchanged.
 
 ---
 

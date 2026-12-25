@@ -59,10 +59,6 @@ public final class ParakeetService: StatePublishing, DictationProvider {
         parakeet != nil
     }
 
-    public var isModelLoading: Bool {
-        warmupHandle != nil || voiceActivityWarmupHandle != nil
-    }
-
     public func cancelTranscription() {
         transcriptionTask?.cancel()
         transcriptionTask = nil

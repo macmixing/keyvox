@@ -62,7 +62,7 @@ final class WhisperServiceWarmupTests: LinguisticAnalyzerTestCase {
         await fulfillment(of: [detectorLoaded, modelLoaded], timeout: 1.0)
     }
 
-    func testDictationAfterUnloadWaitsForOneReload() async throws {
+    func testDictationThatEndsDuringTheReloadSkipsTheSilentRun() async throws {
         let modelURL = try makeModelFile()
         let modelLoaded = expectation(description: "whisper factory invoked for the first load and one reload")
         modelLoaded.expectedFulfillmentCount = 2
@@ -79,15 +79,34 @@ final class WhisperServiceWarmupTests: LinguisticAnalyzerTestCase {
         XCTAssertNil(service.whisper)
         XCTAssertTrue(service.isModelReady)
 
-        service.warmup()
+        let preparation = try XCTUnwrap(service.scheduleDictationPreparationIfNeeded())
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             service.transcribe(audioFrames: Array(repeating: 0, count: 16_000)) { _ in
                 continuation.resume()
             }
         }
 
+        let ranOnSilence = await preparation.value
+        XCTAssertFalse(ranOnSilence)
         XCTAssertNotNil(service.whisper)
         await fulfillment(of: [modelLoaded], timeout: 1.0)
+    }
+
+    func testPreparationReloadsAnUnloadedModelAndRunsItOnSilence() async throws {
+        let modelURL = try makeModelFile()
+        let service = WhisperService(
+            modelPathResolver: { modelURL.path },
+            voiceActivityDetectorFactory: { nil },
+            whisperFactory: { _, params in Self.whisperWithoutModel(params) }
+        )
+        await service.preloadIfNeeded()
+        XCTAssertNil(service.scheduleDictationPreparationIfNeeded())
+        service.unloadModel()
+
+        let ranOnSilence = await service.scheduleDictationPreparationIfNeeded()?.value
+
+        XCTAssertEqual(ranOnSilence, true)
+        XCTAssertNotNil(service.whisper)
     }
 
     func testCancelledRecordingLeavesReloadForTheNextDictation() async throws {
@@ -102,9 +121,10 @@ final class WhisperServiceWarmupTests: LinguisticAnalyzerTestCase {
             }
         )
 
-        service.warmup()
+        service.prepareForDictation()
         service.cancelTranscription()
         XCTAssertTrue(service.isModelLoading)
+        service.prepareForDictation()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             service.transcribe(audioFrames: Array(repeating: 0, count: 16_000)) { _ in
                 continuation.resume()

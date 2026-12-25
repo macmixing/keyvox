@@ -1,7 +1,7 @@
 import Foundation
 
-/// Lets the loaded speech models go once dictation has been idle for a while.
-/// The next recording loads the active model again while the user speaks.
+/// Lets a loaded speech model go once dictation has been idle for a while.
+/// The next recording gets it ready again while the user speaks.
 @MainActor
 final class SpeechModelIdleRelease {
     private let isBusy: () -> Bool
