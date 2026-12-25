@@ -109,10 +109,10 @@ final class KeyboardTranscriptionAUClient: @unchecked Sendable {
 
     /// Starts the extension if it is not running and has it load the Vibes model for a restyle
     /// that is likely to follow in a moment.
-    func prepareRestyle(styleIdentifier: String) {
+    func prepareRestyle(_ preparation: KeyVoxStyleRewriteIPCPreparation) {
         enqueue { [self] in
-            guard connect() else { return }
-            _ = send(.prepareRestyle, [Key.styleIdentifier: styleIdentifier])
+            guard connect(), let data = try? JSONEncoder().encode(preparation) else { return }
+            _ = send(.prepareRestyle, [Key.restylePreparation: data])
         }
     }
 

@@ -58,6 +58,8 @@ nonisolated enum TranscriptionAUContract {
         static let meterSignalState = "meterSignalState"
         static let outcome = "outcome"
         static let text = "text"
+        /// An encoded `KeyVoxStyleRewriteIPCPreparation`.
+        static let restylePreparation = "restylePreparation"
         /// An encoded `KeyVoxStyleRewriteIPCRequest`.
         static let restyleRequest = "restyleRequest"
         /// An encoded `KeyVoxStyleRewriteIPCResponse`.

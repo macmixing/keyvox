@@ -120,7 +120,7 @@ struct StyleRewritePipelineCoordinatorTests {
 
     @Test(.timeLimit(.minutes(1)))
     func preparedModelIsReleasedWhenNoRestyleComes() async {
-        let harness = StyleRewriteCoordinatorHarness(expectedRestyleTimeLimit: .zero)
+        let harness = StyleRewriteCoordinatorHarness(expectedRestyleTimeLimit: .milliseconds(100))
         harness.prepareRestyle()
 
         while harness.releaseCount == 0, !Task.isCancelled {
@@ -128,6 +128,14 @@ struct StyleRewritePipelineCoordinatorTests {
         }
 
         #expect(harness.events == [.released])
+    }
+
+    @Test func preparationDeliveredTooLateLoadsNothing() {
+        let harness = StyleRewriteCoordinatorHarness()
+
+        harness.prepareRestyle(createdAt: Date(timeIntervalSinceNow: -3600))
+
+        #expect(harness.transformer.prewarmCount == 0)
     }
 
     @Test func preparingARestyleLeavesADictationsModelAlone() async {
@@ -182,8 +190,13 @@ private final class StyleRewriteCoordinatorHarness {
         events.count { $0 == .released }
     }
 
-    func prepareRestyle() {
-        coordinator.prepareForKeyboardStyleRewrite(styleIdentifier: StyleRewriteStyle.casual.styleIdentifier)
+    func prepareRestyle(createdAt: Date = Date()) {
+        coordinator.prepareForKeyboardStyleRewrite(
+            KeyVox_iOS.KeyVoxStyleRewriteIPCPreparation(
+                styleIdentifier: StyleRewriteStyle.casual.styleIdentifier,
+                createdAt: createdAt
+            )
+        )
     }
 
     func restyle(onDelivery: @MainActor () -> Void = {}) async {

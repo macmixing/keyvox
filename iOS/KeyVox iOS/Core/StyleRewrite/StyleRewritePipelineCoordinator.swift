@@ -107,19 +107,21 @@ final class StyleRewritePipelineCoordinator {
     }
 
     func handleKeyboardStyleRewritePreparation() {
-        guard let styleIdentifier = KeyVoxIPCBridge.consumeStyleRewritePreparation() else {
+        guard let preparation = KeyVoxIPCBridge.consumeStyleRewritePreparation() else {
             return
         }
 
-        prepareForKeyboardStyleRewrite(styleIdentifier: styleIdentifier)
+        prepareForKeyboardStyleRewrite(preparation)
     }
 
     /// Loads the model for a restyle the keyboard is likely to ask for in a moment. The keyboard
     /// says nothing when it does not come to that, so the model is released again once the time
-    /// limit has passed. A model already in use is left alone.
-    func prepareForKeyboardStyleRewrite(styleIdentifier: String) {
-        guard !isModelHeldForDictation, activeRestyleCount == 0,
-              let style = StyleRewriteStyle(rawValue: styleIdentifier),
+    /// limit has passed. A model already in use is left alone, and so is a request older than the
+    /// limit, which reaches a process that was suspended when it was sent long after the hold.
+    func prepareForKeyboardStyleRewrite(_ preparation: KeyVoxStyleRewriteIPCPreparation) {
+        guard .seconds(Date().timeIntervalSince(preparation.createdAt)) < expectedRestyleTimeLimit,
+              !isModelHeldForDictation, activeRestyleCount == 0,
+              let style = StyleRewriteStyle(rawValue: preparation.styleIdentifier),
               let request = StyleRewriteDictationConfiguration.request(
                   for: style,
                   baseText: "",

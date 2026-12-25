@@ -45,6 +45,12 @@ struct KeyVoxStyleRewriteIPCRequest: Codable, Equatable {
     }
 }
 
+/// Asks for the model of a restyle that is likely to be requested in a moment.
+struct KeyVoxStyleRewriteIPCPreparation: Codable, Equatable {
+    let styleIdentifier: String
+    let createdAt: Date
+}
+
 struct KeyVoxStyleRewriteIPCResponse: Codable, Equatable {
     let id: UUID
     let text: String?
@@ -81,7 +87,7 @@ enum KeyVoxIPCBridge {
         static let pendingURLRoute = "pendingURLRoute"
         static let latestDictationArtifactData = "KeyVox.StyleRewrite.LatestDictationArtifactData"
         static let pendingStyleRewriteRequestData = "KeyVox.StyleRewrite.PendingRequestData"
-        static let pendingStyleRewritePreparationStyle = "KeyVox.StyleRewrite.PendingPreparationStyle"
+        static let pendingStyleRewritePreparationData = "KeyVox.StyleRewrite.PendingPreparationData"
         static let pendingStyleRewriteResponseData = "KeyVox.StyleRewrite.PendingResponseData"
         static let pendingStarredClipOrder = "KeyVox.Clips.PendingStarredClipOrder"
     }
@@ -287,19 +293,20 @@ enum KeyVoxIPCBridge {
         try? fileManager.removeItem(at: requestURL)
     }
 
-    /// Asks for the model of a style rewrite that is likely to be requested in a moment.
-    static func writeStyleRewritePreparation(styleIdentifier: String) {
-        defaults?.set(styleIdentifier, forKey: Key.pendingStyleRewritePreparationStyle)
+    static func writeStyleRewritePreparation(_ preparation: KeyVoxStyleRewriteIPCPreparation) {
+        guard let data = try? JSONEncoder().encode(preparation) else { return }
+        defaults?.set(data, forKey: Key.pendingStyleRewritePreparationData)
         postDarwinNotification(named: Notification.styleRewritePreparationRequested)
     }
 
-    static func consumeStyleRewritePreparation() -> String? {
-        guard let styleIdentifier = defaults?.string(forKey: Key.pendingStyleRewritePreparationStyle) else {
+    static func consumeStyleRewritePreparation() -> KeyVoxStyleRewriteIPCPreparation? {
+        guard let data = defaults?.data(forKey: Key.pendingStyleRewritePreparationData),
+              let preparation = try? JSONDecoder().decode(KeyVoxStyleRewriteIPCPreparation.self, from: data) else {
             return nil
         }
 
-        defaults?.removeObject(forKey: Key.pendingStyleRewritePreparationStyle)
-        return styleIdentifier
+        defaults?.removeObject(forKey: Key.pendingStyleRewritePreparationData)
+        return preparation
     }
 
     static func writeStyleRewriteRequest(_ request: KeyVoxStyleRewriteIPCRequest) {

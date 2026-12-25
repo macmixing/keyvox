@@ -13,7 +13,7 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
         case poll
         case cancel
         case releaseModels
-        case prepareRestyle(styleIdentifier: String)
+        case prepareRestyle(KeyVoxStyleRewriteIPCPreparation)
         case restyle(KeyVoxStyleRewriteIPCRequest)
         case pollRestyle
     }
@@ -62,8 +62,11 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
         case .releaseModels:
             return .releaseModels
         case .prepareRestyle:
-            guard let styleIdentifier = message[Key.styleIdentifier] as? String else { return nil }
-            return .prepareRestyle(styleIdentifier: styleIdentifier)
+            guard let data = message[Key.restylePreparation] as? Data,
+                  let preparation = try? JSONDecoder().decode(KeyVoxStyleRewriteIPCPreparation.self, from: data) else {
+                return nil
+            }
+            return .prepareRestyle(preparation)
         case .restyle:
             guard let data = message[Key.restyleRequest] as? Data,
                   let request = try? JSONDecoder().decode(KeyVoxStyleRewriteIPCRequest.self, from: data) else {
@@ -122,8 +125,8 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
             restyle.cancel()
             session.releaseModels()
             return .accepted(true)
-        case .prepareRestyle(let styleIdentifier):
-            services.styleRewritePipelineCoordinator.prepareForKeyboardStyleRewrite(styleIdentifier: styleIdentifier)
+        case .prepareRestyle(let preparation):
+            services.styleRewritePipelineCoordinator.prepareForKeyboardStyleRewrite(preparation)
             return .accepted(true)
         case .restyle(let request):
             restyle.begin(request)

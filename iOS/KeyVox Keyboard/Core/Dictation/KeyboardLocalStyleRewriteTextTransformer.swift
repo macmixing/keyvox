@@ -21,10 +21,14 @@ final class KeyboardLocalStyleRewriteTextTransformer: DictationTextTransforming 
 
     /// Has whichever process will answer the restyle load its model now.
     func prewarm(request: TextTransformRequest) {
+        let preparation = KeyVoxStyleRewriteIPCPreparation(
+            styleIdentifier: request.styleIdentifier,
+            createdAt: Date()
+        )
         if isAppSessionWarm() {
-            KeyVoxIPCBridge.writeStyleRewritePreparation(styleIdentifier: request.styleIdentifier)
+            KeyVoxIPCBridge.writeStyleRewritePreparation(preparation)
         } else {
-            audioUnitClient.prepareRestyle(styleIdentifier: request.styleIdentifier)
+            audioUnitClient.prepareRestyle(preparation)
         }
     }
 
