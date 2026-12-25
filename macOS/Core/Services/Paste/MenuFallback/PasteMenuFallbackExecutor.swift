@@ -203,15 +203,18 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
             return nil
         }
 
+        let terminalInput = PasteTerminalSessionReader(processID: targetProcessID).map {
+            PasteTerminalInputMonitor(text: expectedText, reader: $0)
+        }
+        terminalInput?.start()
+
         return PasteDeliveryCheck(
             expectedText: expectedText,
             insertionComparator: insertionComparator,
             initialFocus: focus,
             currentFocus: { [focusReader] in focusReader.currentFocus(processID: targetProcessID) },
             readSession: readSession,
-            isTerminalWithoutSession: {
-                PasteTerminalSessionDetector.isTerminalWithoutSession(processID: targetProcessID)
-            },
+            terminalInput: terminalInput,
             timeout: verificationTimeout / 2,
             focusTimeout: Self.focusTimeout,
             pollInterval: min(0.01, verificationPollInterval)

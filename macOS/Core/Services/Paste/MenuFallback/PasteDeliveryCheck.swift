@@ -17,7 +17,7 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
     private let initialFocus: PasteTargetFocus?
     private let currentFocus: () -> PasteTargetFocus?
     private let readSession: PasteClipboardReadSessioning
-    private let isTerminalWithoutSession: () -> Bool
+    private let terminalInput: PasteTerminalInputMonitor?
     private let timeout: TimeInterval
     private let focusTimeout: TimeInterval
     private let pollInterval: TimeInterval
@@ -28,7 +28,7 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
         initialFocus: PasteTargetFocus?,
         currentFocus: @escaping () -> PasteTargetFocus?,
         readSession: PasteClipboardReadSessioning,
-        isTerminalWithoutSession: @escaping () -> Bool,
+        terminalInput: PasteTerminalInputMonitor?,
         timeout: TimeInterval,
         focusTimeout: TimeInterval,
         pollInterval: TimeInterval
@@ -38,7 +38,7 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
         self.initialFocus = initialFocus
         self.currentFocus = currentFocus
         self.readSession = readSession
-        self.isTerminalWithoutSession = isTerminalWithoutSession
+        self.terminalInput = terminalInput
         self.timeout = timeout
         self.focusTimeout = focusTimeout
         self.pollInterval = pollInterval
@@ -49,7 +49,7 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
               poll({ self.didTargetRead(initialFocus) }),
               // The keyboard may have moved to readable text just before the paste reached the app.
               case .surface = currentFocus()?.kind else { return false }
-        return !isTerminalWithoutSession()
+        return poll(didTerminalPassTextOn)
     }
 
     func didTextArriveAtFocus() -> Bool {
@@ -82,6 +82,7 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
     }
 
     func finish() {
+        terminalInput?.finish()
         readSession.finish()
     }
 
@@ -95,7 +96,7 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
     private func didTextArrive(at focus: PasteTargetFocus) -> Bool {
         switch focus.kind {
         case .surface:
-            return !isTerminalWithoutSession()
+            return didTerminalPassTextOn()
         case .text(let current):
             guard let initial = initialSnapshot(of: current.element) else {
                 return insertionComparator.isTextBeforeCaret(expectedText, in: current)
@@ -117,6 +118,10 @@ final class PasteDeliveryCheck: PasteDeliveryChecking {
                 ) == .expectedPayloadObserved
             }
         }
+    }
+
+    private func didTerminalPassTextOn() -> Bool {
+        terminalInput?.didSessionReceiveText() ?? true
     }
 
     private func didTargetReadAsNeeded() -> Bool {

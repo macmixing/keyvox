@@ -35,12 +35,20 @@ final class PasteDeliveryCheckTests: XCTestCase {
         XCTAssertTrue(check.rulesOutInsertion(observedAs: .structuralInsertionObserved))
     }
 
-    func testTerminalWithoutSessionDoesNotTakeText() {
+    func testTerminalTakesTextOnlyWhenOneOfItsSessionsReceivesIt() {
         let surface = PasteTargetFocus(kind: .surface, clipboardReadsPerPaste: 1)
-        let check = makeCheck(initial: surface, reads: .init(byTarget: 1), isTerminalWithoutSession: true)
 
-        XCTAssertFalse(check.didUnreadableContentTakeText())
-        XCTAssertFalse(check.didTextArriveAtFocus())
+        func makeTerminalCheck(sentByteCount: Int64) -> PasteDeliveryCheck {
+            let reader = StubTerminalSessionReader()
+            let monitor = PasteTerminalInputMonitor(text: payload, reader: reader)
+            reader.sentByteCount = sentByteCount
+            return makeCheck(initial: surface, reads: .init(byTarget: 1), terminalInput: monitor)
+        }
+
+        XCTAssertFalse(makeTerminalCheck(sentByteCount: 0).didUnreadableContentTakeText())
+        XCTAssertFalse(makeTerminalCheck(sentByteCount: 0).didTextArriveAtFocus())
+        XCTAssertTrue(makeTerminalCheck(sentByteCount: 7).didUnreadableContentTakeText())
+        XCTAssertTrue(makeTerminalCheck(sentByteCount: 7).didTextArriveAtFocus())
     }
 
     func testReadableTextIsNotTreatedAsUnreadableContent() {
@@ -164,13 +172,13 @@ final class PasteDeliveryCheckTests: XCTestCase {
         initial: PasteTargetFocus?,
         current: PasteTargetFocus? = nil,
         reads: PasteClipboardReads,
-        isTerminalWithoutSession: Bool = false
+        terminalInput: PasteTerminalInputMonitor? = nil
     ) -> PasteDeliveryCheck {
         makeCheck(
             initial: initial,
             current: current,
             session: StubReadSession(reads: reads),
-            isTerminalWithoutSession: isTerminalWithoutSession
+            terminalInput: terminalInput
         )
     }
 
@@ -179,7 +187,7 @@ final class PasteDeliveryCheckTests: XCTestCase {
         current: PasteTargetFocus? = nil,
         currentFocus: (() -> PasteTargetFocus?)? = nil,
         session: StubReadSession,
-        isTerminalWithoutSession: Bool = false,
+        terminalInput: PasteTerminalInputMonitor? = nil,
         focusTimeout: TimeInterval = 0
     ) -> PasteDeliveryCheck {
         PasteDeliveryCheck(
@@ -188,7 +196,7 @@ final class PasteDeliveryCheckTests: XCTestCase {
             initialFocus: initial,
             currentFocus: currentFocus ?? { current ?? initial },
             readSession: session,
-            isTerminalWithoutSession: { isTerminalWithoutSession },
+            terminalInput: terminalInput,
             timeout: 0,
             focusTimeout: focusTimeout,
             pollInterval: 0
@@ -220,6 +228,13 @@ private final class StubReadSession: PasteClipboardReadSessioning {
     func finish() {
         isFinished = true
     }
+}
+
+private final class StubTerminalSessionReader: PasteTerminalSessionReading {
+    var sentByteCount: Int64 = 0
+
+    func sessionStates() -> [UInt32: PasteTerminalSessionState] { [1: .init(bytesHandledByApp: sentByteCount)] }
+    func bytesHandledByApp() -> [UInt32: Int64] { [1: sentByteCount] }
 }
 
 private struct StubPasteAXInspector: PasteAXInspecting {

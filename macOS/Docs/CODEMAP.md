@@ -1028,8 +1028,12 @@ KeyVox/
   - Decides from clipboard reads and keyboard focus whether a paste arrived in content that shows no readable text, and rules out insertions that cannot have happened.
 - `Core/Services/Paste/MenuFallback/PasteInsertionComparator.swift`
   - Compares a text element before and after a paste for the expected payload or a structural change.
-- `Core/Services/Paste/MenuFallback/PasteTerminalSessionDetector.swift`
-  - Detects a terminal app that has no running session left to receive a paste.
+- `Core/Services/Paste/MenuFallback/PasteTerminalInputMonitor.swift`
+  - Watches during a paste whether a terminal app passes the text on to one of its sessions.
+- `Core/Services/Paste/MenuFallback/PasteTerminalSessionReader.swift`
+  - Finds the pseudoterminals a terminal app or its helpers hold and reads how much passes through them.
+- `Core/Services/Paste/MenuFallback/PasteTerminalSessionState.swift`
+  - One look at a terminal session: bytes handled by the app and when a program last read or wrote.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackCoordinator.swift`
   - Coordinates menu-fallback decision flow from `PasteService` and computes fallback result flags.
   - Owns first-success warmup suppression bookkeeping, which applies only when no delivery check could run, and menu fallback transport normalization.
