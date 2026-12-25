@@ -11,9 +11,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Each suite runs only when a changed file can affect it. A skipped suite counts as passed, so the
-  # suites run unless this job says they need not, also when it fails.
+  # In a pull request, each suite runs only when a changed file can affect it. A skipped suite counts
+  # as passed, so the suites run unless this job says they need not: also when it fails, and on main,
+  # where it does not run.
   changed-areas:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
