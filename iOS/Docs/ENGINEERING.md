@@ -1689,6 +1689,7 @@ Rules:
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Vibes background session, and `.active` hands an unfinished transfer back to the foreground session
 - persisted completed bytes never decrease when a recreated URLSession task initially reports a smaller task-local byte count
 - app activation serializes job reconciliation and restart so repeated active events cannot schedule duplicate tasks for the same persisted job
+- a fresh download first compares the model's size with the free space reported by `ModelManager.defaultFreeSpaceProvider`, counting a leftover staged artifact as free because staging is cleared before the transfer; with too little space nothing is requested, the shared low-space message is shown, and an earlier failed job records it. Unknown free space does not block the download, and resuming an unfinished job is not checked
 - a completed URLSession temporary file is moved into Vibes staging during the delegate callback; non-2xx HTTP responses become download failures instead of staged integrity failures
 - download completion is not installation completion: SHA-256 validation, manifest creation, and installation remain foreground-owned
 - finalization builds the complete artifact and manifest in staging before atomically replacing an existing installed model, preserving the current valid installation if replacement fails

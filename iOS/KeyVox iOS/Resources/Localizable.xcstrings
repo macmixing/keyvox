@@ -12838,7 +12838,7 @@
       }
     },
     "Not enough free disk space to install the model (%@ available, %@ required)." : {
-      "comment" : "Error shown when the device lacks storage for a dictation model. The first placeholder is the free space and the second is the space needed, both as file sizes.",
+      "comment" : "Error shown when the device lacks storage for a dictation or Vibes model. Vibes is a brand name and stays in English. The first placeholder is the free space and the second is the space needed, both as file sizes.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

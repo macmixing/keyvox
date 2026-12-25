@@ -131,16 +131,22 @@ extension LocalRewriteModelManager {
                 return
             }
 
-            await backgroundDownloadCoordinator.clearJob()
             guard let stagingRootURL = stagingRootURL() else {
                 throw LocalRewriteModelInstallError.appGroupUnavailable
             }
+            // Clearing the job refreshes the install state, which would replace the low-space message.
+            try ensureEnoughDiskSpace(forDownloadInto: stagingRootURL)
+            await backgroundDownloadCoordinator.clearJob()
             try prepareCleanDirectory(stagingRootURL)
             let job = LocalRewriteBackgroundDownloadJob(descriptor: descriptor)
             try await backgroundDownloadCoordinator.startOrResumeJob(job)
             refreshStatus()
         } catch is CancellationError {
             setFailure(String(localized: "Vibes model download was cancelled.", comment: "Error shown when the Vibes AI model download was cancelled. Vibes is a brand name and stays in English."))
+        } catch let error as ModelInstallError {
+            let message = error.localizedDescription
+            backgroundDownloadCoordinator.markDownloadFailed(message: message)
+            setFailure(message)
         } catch {
             setFailure(Self.userFacingErrorMessage(for: error))
         }
