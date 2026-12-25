@@ -46,6 +46,9 @@ final class ClipStore: ObservableObject {
     private var merges: AnyCancellable?
     private var scratchPositions: AnyCancellable?
     private let typingPauseSave = TypingPauseSave()
+    /// Whether a record changed since the clips were last published, or still can: saving an edit
+    /// can also bring in what another writer stored for the same clip.
+    private var hasUnpublishedChanges = false
 
     /// - Parameter consumeKeyboardOrder: Takes the order the keyboard's Clips drawer left for the
     ///   starred clips, or gives nil when it left none.
@@ -163,6 +166,7 @@ final class ClipStore: ObservableObject {
             }
             record.color = clip.color.rawValue
             record.modifiedAt = .now
+            hasUnpublishedChanges = true
         } else {
             guard !clip.text.isEmpty else { return false }
             let record = ClipRecord(context: context)
@@ -173,6 +177,7 @@ final class ClipStore: ObservableObject {
             record.createdAt = clip.createdAt
             record.modifiedAt = clip.modifiedAt
             records[clip.id] = record
+            hasUnpublishedChanges = true
             writeStarredOrder(starredOrder.starring(clip.id))
         }
         return true
@@ -181,6 +186,7 @@ final class ClipStore: ObservableObject {
     func delete(_ clipID: UUID) {
         guard let record = records.removeValue(forKey: clipID) else { return }
         record.managedObjectContext?.delete(record)
+        hasUnpublishedChanges = true
         writeStarredOrder(starredOrder.removing(clipID))
         savePendingEdits()
     }
@@ -195,6 +201,7 @@ final class ClipStore: ObservableObject {
         guard let record = records[clipID] else { return }
         if starredOrder.isStarred(clipID) {
             record.unstarredAt = Date()
+            hasUnpublishedChanges = true
         }
         writeStarredOrder(starredOrder.unstarring(clipID))
         savePendingEdits()
@@ -216,10 +223,12 @@ final class ClipStore: ObservableObject {
         savePendingEdits()
     }
 
-    /// Publishes the clips and saves any edit not yet saved, right away.
+    /// Publishes the clips when a record may have changed and saves any edit not yet saved, right away.
     func savePendingEdits() {
         typingPauseSave.cancel()
-        publishRecords()
+        if hasUnpublishedChanges {
+            publishRecords()
+        }
         guard let openDatabase else { return }
 
         do {
@@ -235,17 +244,24 @@ final class ClipStore: ObservableObject {
     /// other clip this build shows, and Scratch's place on Scratch. A clip it cannot show is never
     /// in `order`, so its starred position is left as stored.
     private func writeStarredOrder(_ order: StarredClipOrder) {
+        let positions = Dictionary(
+            order.clipIDs.enumerated().map { ($0.element, $0.offset) },
+            uniquingKeysWith: { first, _ in first }
+        )
         for (clipID, record) in records where Self.clip(from: record, id: clipID) != nil {
-            let position = order.index(of: clipID).map { NSNumber(value: $0) }
+            let position = positions[clipID].map { NSNumber(value: $0) }
             if record.starredPosition != position {
                 record.starredPosition = position
+                hasUnpublishedChanges = true
             }
         }
-        scratchStore.setStarredPosition(order.index(of: StarredClipOrder.scratchID))
+        scratchStore.setStarredPosition(positions[StarredClipOrder.scratchID])
     }
 
     private func readClips() throws {
         guard let context = openDatabase?.viewContext else { return }
+        // A merge has already changed the records, so they are still to be published if this fails.
+        hasUnpublishedChanges = true
         let request = ClipRecord.fetchRequest()
         request.shouldRefreshRefetchedObjects = true
         var records: [UUID: ClipRecord] = [:]
@@ -258,6 +274,7 @@ final class ClipStore: ObservableObject {
     }
 
     private func publishRecords() {
+        hasUnpublishedChanges = openDatabase?.viewContext.hasChanges ?? false
         let stored = records.compactMap { id, record in
             Self.clip(from: record, id: id).map { (clip: $0, starredPosition: record.starredPosition?.intValue) }
         }
@@ -274,8 +291,9 @@ final class ClipStore: ObservableObject {
         if starredOrder != newOrder {
             starredOrder = newOrder
         }
+        let starredIDs = Set(newOrder.clipIDs)
         let newUnstarred = newClips
-            .filter { !newOrder.isStarred($0.id) }
+            .filter { !starredIDs.contains($0.id) }
             .map { (clip: $0, unstarredAt: records[$0.id]?.unstarredAt) }
             .sorted(by: Self.isUnstarredBefore)
             .map(\.clip)
