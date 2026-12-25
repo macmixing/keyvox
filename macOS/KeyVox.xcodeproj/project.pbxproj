@@ -102,6 +102,7 @@
 		A7E100032FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */; };
 		AA1000112F50000100AA0001 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AA1000012F50000100AA0001 /* OFL.txt */; };
 		AB3000012F60000100AA0001 /* TestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000012F60000100AA0001 /* TestHelpers.swift */; };
+		F2F286B095EB4CDE8ADADA5C /* InterruptingFileServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */; };
 		155B736EB6234CB090A4F3CD /* ParakeetInstallFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */; };
 		AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */; };
 		AB3000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */; };
@@ -381,6 +382,7 @@
 		A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalPunctuationCoordinatorTests.swift; sourceTree = "<group>"; };
 		AA1000012F50000100AA0001 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		AB2000012F60000100AA0001 /* TestHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHelpers.swift; sourceTree = "<group>"; };
+		1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterruptingFileServer.swift; sourceTree = "<group>"; };
 		DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetInstallFixture.swift; sourceTree = "<group>"; };
 		AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayScreenPersistenceTests.swift; sourceTree = "<group>"; };
 		AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayFlingPhysicsTests.swift; sourceTree = "<group>"; };
@@ -889,6 +891,7 @@
 			isa = PBXGroup;
 			children = (
 				AB2000012F60000100AA0001 /* TestHelpers.swift */,
+				1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */,
 				DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */,
 			);
 			path = TestSupport;
@@ -1476,6 +1479,7 @@
 				F30000342FC2000100AA0001 /* AppUpdateLaunchNoticeServiceTests.swift in Sources */,
 				AB3000232F60000100AA0001 /* KeyVoxAppActivationPolicyTests.swift in Sources */,
 				AB3000012F60000100AA0001 /* TestHelpers.swift in Sources */,
+				F2F286B095EB4CDE8ADADA5C /* InterruptingFileServer.swift in Sources */,
 				155B736EB6234CB090A4F3CD /* ParakeetInstallFixture.swift in Sources */,
 				AB3000242F60000100AA0001 /* AudioDeviceManagerCompatibilityTests.swift in Sources */,
 				AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */,

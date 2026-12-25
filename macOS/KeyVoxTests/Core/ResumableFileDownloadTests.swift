@@ -82,6 +82,80 @@ final class ResumableFileDownloadTests: XCTestCase {
         XCTAssertEqual(requestedRanges.offsets.count, 1)
     }
 
+    func testKeepsWhatADroppedConnectionDeliveredAndContinuesFromThere() async throws {
+        try await assertContinuesARunningTransfer(
+            interruptedBy: { _, server in server.disconnect() },
+            failingWith: { $0 is URLError }
+        )
+    }
+
+    func testCancellingARunningTransferKeepsItsBytesForTheNextAttempt() async throws {
+        try await assertContinuesARunningTransfer(
+            interruptedBy: { download, _ in download.cancel() },
+            failingWith: { $0 is CancellationError }
+        )
+    }
+
+    func testStartsOverWhenEarlierBytesAreLongerThanTheFile() async throws {
+        let file = makeFile()
+        try (payload + Data([0x01])).write(to: file.partialURL)
+        respond { [payload] offset in offset == nil ? (200, payload) : (416, Data()) }
+
+        let url = try await download(file)
+
+        XCTAssertEqual(try Data(contentsOf: url), payload)
+        XCTAssertEqual(requestedRanges.offsets, [payload.count + 1, nil])
+    }
+
+    func testStartsOverWhenServerContinuesFromTheWrongPlace() async throws {
+        let file = makeFile()
+        try payload.prefix(1_000).write(to: file.partialURL)
+        respond { [payload] offset in (offset == nil ? 200 : 206, payload) }
+
+        let url = try await download(file)
+
+        XCTAssertEqual(try Data(contentsOf: url), payload)
+        XCTAssertEqual(requestedRanges.offsets, [1_000, nil])
+    }
+
+    func testFailsAfterOneRestartWhenTheFileOnTheServerChanged() async throws {
+        let file = makeFile()
+        try payload.prefix(1_000).write(to: file.partialURL)
+        let changedPayload = Data(payload.reversed())
+        respond { offset in (offset == nil ? 200 : 206, changedPayload.dropFirst(offset ?? 0)) }
+
+        await assertDownloadFails(file) { $0 is ResumableFileDownloadError }
+
+        XCTAssertEqual(requestedRanges.offsets, [1_000, nil])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.partialURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.destinationURL.path))
+    }
+
+    func testMissingNetworkFailsAndKeepsEarlierBytes() async throws {
+        let file = makeFile()
+        let earlierBytes = payload.prefix(1_000)
+        try earlierBytes.write(to: file.partialURL)
+        MockURLProtocol.handler = { _ in throw URLError(.notConnectedToInternet) }
+
+        await assertDownloadFails(file) { ($0 as? URLError)?.code == .notConnectedToInternet }
+
+        XCTAssertEqual(try Data(contentsOf: file.partialURL), earlierBytes)
+    }
+
+    func testUnusablePartialFileIsRemovedSoTheNextAttemptWorks() async throws {
+        let file = makeFile()
+        try payload.prefix(1_000).write(to: file.partialURL)
+        try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: file.partialURL.path)
+        respond { [payload] offset in (offset == nil ? 200 : 206, payload.dropFirst(offset ?? 0)) }
+
+        await assertDownloadFails(file) { _ in true }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.partialURL.path))
+
+        let url = try await download(file)
+
+        XCTAssertEqual(try Data(contentsOf: url), payload)
+    }
+
     func testServerErrorFailsAndKeepsEarlierBytes() async throws {
         let file = makeFile()
         let earlierBytes = payload.prefix(1_000)
@@ -126,8 +200,12 @@ final class ResumableFileDownloadTests: XCTestCase {
     }
 
     private func makeFile() -> ResumableFile {
+        makeFile(at: URL(string: "https://example.com/model.bin")!, containing: payload)
+    }
+
+    private func makeFile(at remoteURL: URL, containing payload: Data) -> ResumableFile {
         ResumableFile(
-            remoteURL: URL(string: "https://example.com/model.bin")!,
+            remoteURL: remoteURL,
             destinationURL: directory.appendingPathComponent("model.bin"),
             expectedSHA256: SHA256.hash(data: payload).map { String(format: "%02x", $0) }.joined()
         )
@@ -149,9 +227,11 @@ final class ResumableFileDownloadTests: XCTestCase {
         }
     }
 
-    private func download(_ file: ResumableFile, progress: ProgressRecorder = ProgressRecorder()) async throws -> URL {
-        let session = makeMockSession()
-        defer { session.finishTasksAndInvalidate() }
+    private func download(
+        _ file: ResumableFile,
+        session: URLSession = makeMockSession(),
+        progress: ProgressRecorder = ProgressRecorder()
+    ) async throws -> URL {
         let download = ResumableFileDownload(file: file, session: session) { written, _ in
             progress.append(written)
         }
@@ -160,9 +240,54 @@ final class ResumableFileDownloadTests: XCTestCase {
         }
     }
 
-    private func assertDownloadFails(_ file: ResumableFile, with isExpected: (Error) -> Bool) async {
+    private func assertContinuesARunningTransfer(
+        interruptedBy interrupt: (ResumableFileDownload, InterruptingFileServer) -> Void,
+        failingWith isExpected: (Error) -> Bool
+    ) async throws {
+        let payload = Data((0..<1_000_000).map { UInt8(truncatingIfNeeded: $0 / 7) })
+        let server = try InterruptingFileServer(payload: payload, firstReplyByteCount: 400_000)
+        defer { server.stop() }
+        let file = makeFile(at: try await server.start(), containing: payload)
+        let session = ResumableFileDownload.makeSession()
+        defer { session.invalidateAndCancel() }
+        // The system may drop bytes it has not handed over yet, so wait until some have arrived.
+        let (arrivals, arrival) = AsyncStream.makeStream(of: Int64.self)
+        let interrupted = ResumableFileDownload(file: file, session: session) { written, _ in
+            if written > 0 { arrival.yield(written) }
+        }
+        let (results, result) = AsyncStream.makeStream(of: Result<URL, Error>.self)
+        interrupted.start {
+            result.yield($0)
+            arrival.finish()
+        }
+        var arrivedBytes = arrivals.makeAsyncIterator()
+        _ = await arrivedBytes.next()
+
+        interrupt(interrupted, server)
+
+        var outcome = results.makeAsyncIterator()
+        guard case .failure(let error)? = await outcome.next() else {
+            return XCTFail("The interrupted transfer must fail")
+        }
+        XCTAssertTrue(isExpected(error), "Unexpected error: \(error)")
+        let keptBytes = try Data(contentsOf: file.partialURL)
+        XCTAssertFalse(keptBytes.isEmpty)
+        XCTAssertEqual(keptBytes, payload.prefix(keptBytes.count))
+
+        let url = try await download(file, session: session)
+
+        XCTAssertEqual(try Data(contentsOf: url), payload)
+        XCTAssertEqual(server.requestedOffsets, [nil, keptBytes.count])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.partialURL.path))
+    }
+
+    private func assertDownloadFails(
+        _ file: ResumableFile,
+        session: URLSession = makeMockSession(),
+        with isExpected: (Error) -> Bool
+    ) async {
         do {
-            _ = try await download(file)
+            _ = try await download(file, session: session)
             XCTFail("The download must fail")
         } catch {
             XCTAssertTrue(isExpected(error), "Unexpected error: \(error)")

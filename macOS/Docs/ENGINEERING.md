@@ -300,7 +300,9 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
 - `Core/Downloads/ResumableFileDownload.swift` downloads every dictation and Vibes model file:
   - bytes are written straight to a `.partial` file in the model's staging folder, and the next attempt asks the original address for the bytes after them, so an expired signed link never blocks it
   - when the server refuses to continue, sends the whole file instead, or the joined bytes fail their checksum, the same attempt downloads that file from the start
+  - one attempt asks for a file at most twice, so a file that is always wrong fails instead of repeating
   - any HTTP error reply fails the download, and only a file that matches its SHA-256 value reaches its staged destination
+  - a dropped connection keeps the partial file, while a partial file that cannot be written or read is removed, which also frees a full disk
 - A failed dictation download stops the remaining files and keeps staged and partial ones. The next attempt skips finished files, continues partial ones, starts its progress from what is already there, and subtracts it from the free-space requirement.
 - Partial and staged files last until the app quits: launch clears them, so an abandoned download frees its space and a changed catalog never meets older bytes. Deleting a model and failing to install a complete download also clear them.
 - Whisper Base is staged like the other models and only moves into `Models/whisper` when both of its files are complete; the weights move last because their presence marks it as installed.

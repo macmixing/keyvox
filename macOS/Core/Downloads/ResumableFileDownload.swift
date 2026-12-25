@@ -117,12 +117,18 @@ nonisolated final class ResumableFileDownload: NSObject, URLSessionDataDelegate,
             closeFile()
 
             guard let error = failure ?? error else { return true }
-            if failure is RejectedResponse, requestedOffset > 0 {
-                // The server may only be refusing to continue, so ask for the whole file.
-                // Earlier bytes stay until it agrees to send one.
-                request(from: 0)
+            if failure is RejectedResponse {
+                if requestedOffset > 0 {
+                    // The server may only be refusing to continue, so ask for the whole file.
+                    // Earlier bytes stay until it agrees to send one.
+                    request(from: 0)
+                } else {
+                    finish(.failure(URLError(.badServerResponse)))
+                }
+            } else if failure != nil {
+                discardPartialFile(andFailWith: error)
             } else {
-                finish(.failure(failure is RejectedResponse ? URLError(.badServerResponse) : error))
+                finish(.failure(error))
             }
             return false
         }
@@ -196,9 +202,16 @@ nonisolated final class ResumableFileDownload: NSObject, URLSessionDataDelegate,
                     finish(.failure(ResumableFileDownloadError.checksumMismatch))
                 }
             } catch {
-                finish(.failure(error))
+                discardPartialFile(andFailWith: error)
             }
         }
+    }
+
+    /// The file could not be written or read. Keeping it would leave a full disk full
+    /// and could fail every later attempt the same way.
+    private func discardPartialFile(andFailWith error: Error) {
+        try? Self.removeFile(at: file.partialURL)
+        finish(.failure(error))
     }
 
     private func finish(_ result: Result<URL, Error>) {
