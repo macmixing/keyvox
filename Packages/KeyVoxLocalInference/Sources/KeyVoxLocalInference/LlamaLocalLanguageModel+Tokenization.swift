@@ -49,7 +49,8 @@ extension LlamaLocalLanguageModel {
         tokens: [llama_token],
         startingAt startPosition: Int32,
         context: OpaquePointer,
-        needsLogits: Bool
+        needsLogits: Bool,
+        everyToken: Bool = false
     ) throws -> Int32 {
         guard !tokens.isEmpty else { return startPosition }
 
@@ -64,7 +65,7 @@ extension LlamaLocalLanguageModel {
             batch.pos[index] = startPosition + Int32(index)
             batch.n_seq_id[index] = 1
             batch.seq_id[index]?[0] = 0
-            batch.logits[index] = 0
+            batch.logits[index] = needsLogits && everyToken ? 1 : 0
         }
         if needsLogits {
             batch.logits[tokens.count - 1] = 1

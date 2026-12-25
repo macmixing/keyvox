@@ -170,18 +170,34 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
         var outputTokenCount = 0
         let decodeStart = Date()
 
-        for _ in 0..<max(request.maximumTokenCount, 1) {
-            try cancellation.checkCancellation()
+        // Tokens read together only score as single ones do when both use the same number of threads.
+        if gpuOffloadMode == .disabled,
+           configuration.threadCount == configuration.batchThreadCount,
+           let setExactSmallBatches = Self.setExactSmallBatches {
+            let reply = try guessedReply(
+                sourceText: request.prompt,
+                startingAt: currentPosition,
+                maximumTokenCount: max(request.maximumTokenCount, 1),
+                loadedModel: loaded,
+                setExactSmallBatches: setExactSmallBatches,
+                cancellation: cancellation
+            )
+            generatedText = reply.map { tokenText($0, vocab: loaded.vocab) }.joined()
+            outputTokenCount = reply.count
+        } else {
+            for _ in 0..<max(request.maximumTokenCount, 1) {
+                try cancellation.checkCancellation()
 
-            let token = llama_sampler_sample(sampler, loaded.context, -1)
-            if llama_vocab_is_eog(loaded.vocab, token) {
-                break
+                let token = llama_sampler_sample(sampler, loaded.context, -1)
+                if llama_vocab_is_eog(loaded.vocab, token) {
+                    break
+                }
+
+                llama_sampler_accept(sampler, token)
+                generatedText += tokenText(token, vocab: loaded.vocab)
+                outputTokenCount += 1
+                currentPosition = try decode(tokens: [token], startingAt: currentPosition, context: loaded.context, needsLogits: true)
             }
-
-            llama_sampler_accept(sampler, token)
-            generatedText += tokenText(token, vocab: loaded.vocab)
-            outputTokenCount += 1
-            currentPosition = try decode(tokens: [token], startingAt: currentPosition, context: loaded.context, needsLogits: true)
         }
 
         let decodeDuration = Date().timeIntervalSince(decodeStart)
