@@ -525,6 +525,7 @@ KeyVox/
   - Resolves bundled LoRA adapters through `KeyVoxVibesAdapters` before falling back to installed adapter paths.
 - `Core/Vibes/MacLocalRewriteInferenceService.swift`
   - Caches the loaded local rewrite model per model URL and adapter URL.
+  - Starts the llama.cpp runtime in the background, without a model, when a Vibes AI download begins.
   - Unloads the cached model when the installed model is invalidated or the Mac Vibes coordinator releases the transform lifecycle.
   - Requests automatic GPU offload from `KeyVoxLocalInference`; the package runtime gates that to macOS Sequoia (15) and newer, with macOS Ventura/Sonoma (13.5-14.x) remaining CPU-only.
 - `Core/Vibes/MacLocalStyleRewriteTextTransformer.swift`

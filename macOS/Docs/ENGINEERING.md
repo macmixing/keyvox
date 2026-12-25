@@ -168,6 +168,7 @@ For the full file-level map, see [`CODEMAP.md`](CODEMAP.md).
 - `MacVibesCoordinator.selectedVibe` resolves to `.none` while the model is missing, but the persisted selected style is not erased just because the model is unavailable.
 - `MacVibesCoordinator.releasePrewarmSession(reason:)` forwards to the local transformer so prewarm work is cancelled and the local rewrite model is unloaded after dictation and Vibe-change transforms.
 - The app does not prewarm Vibes AI at launch or immediately after install readiness; model loading must stay tied to user-initiated dictation or Vibe-change work.
+- Starting a Vibes AI download also starts the llama.cpp runtime once in the background, without loading a model. ggml compiles its Metal kernels from source when the runtime starts and macOS keeps the result for later launches, so the first Vibe after the install does not wait for that compile. A Vibe requested meanwhile waits for the same start instead of running a second one. Launching the app with the model already installed never triggers it.
 - The local inference service keeps only one model identity cached during active prewarm or generation work and unloads when that lifecycle is released or the installed model is invalidated/deleted/replaced.
 - `MacLocalStyleRewriteTextTransformer` owns debug instrumentation for prewarm, missing LoRA adapters, generation metrics, and local rewrite failures.
 - `KeyVoxLocalInference` owns GPU diagnostics and fallback logs. Expected behavior:
@@ -305,7 +306,7 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
 - `WhisperService.warmup()` schedules one warmup task that loads the detector before the model, because the detector initializes the shared Whisper runtime first. Only the current warmup handle may install its result, and it never replaces an already loaded detector or model. `unloadModel()` cancels pending warmup.
 - A Whisper transcription request schedules warmup when needed and awaits it inside the transcription task before applying the configured language and dictionary prompt; a request cancelled during that wait finishes without decoding.
 - Parakeet keeps its model warmup on its own detached task and loads its VAD analyzer through `SpeechModelLoadQueue`; transcription awaits both before decoding.
-- `App/AppServiceRegistry.swift` does not retain a Vibes readiness prewarmer; an already-installed or newly reinstalled Vibes model must not load until dictation or a Vibe-change transform requests it.
+- `App/AppServiceRegistry.swift` does not retain a Vibes readiness prewarmer; an already-installed or newly reinstalled Vibes model must not load until dictation or a Vibe-change transform requests it. It connects the start of a model download to `MacLocalRewriteInferenceService.prepareRuntime()`, which loads no model.
 - `Views/Settings/SettingsView+DictationModels.swift` is the release-facing `Active Model` settings surface for install, removal, progress, and provider switching.
 - `Views/Settings/DictationLanguageSection.swift` is the attached model-language surface and owns the Mac picker presentation plus provider-specific explanatory copy.
 - `Views/Settings/SettingsVibesCard.swift` is the Style-tab Vibes surface for style selection, readiness/status, examples, and style-card download/repair/progress affordances.
