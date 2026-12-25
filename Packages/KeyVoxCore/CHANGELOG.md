@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.19] - 2026-12-25
+
+Hosts can tell when a speech model is still loading.
+
+### Includes
+
+- Added `isModelLoading` to `WhisperService` and `ParakeetService`. It is true from the moment a load is scheduled until its result is installed or the load is cancelled, and includes the voice activity detector.
+
+### Notes
+
+- `1.3.19` tracks the new loading state. Loading, unloading, and transcription are unchanged.
+
+---
+
 ## [1.3.18] - 2026-12-20
 
 English pronunciation moved out to KeyVoxLinguistics, and the Whisper speech range fades compile on Android.
