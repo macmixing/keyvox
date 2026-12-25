@@ -182,7 +182,7 @@ struct OnboardingSetupScreen: View {
     }
 
     private func checkCurrentStatus() {
-        accessibilityAuthorized = AXIsProcessTrusted()
+        accessibilityAuthorized = AccessibilityAccessRequester.hasAccessToAllApps
     }
 
     @MainActor
@@ -194,13 +194,13 @@ struct OnboardingSetupScreen: View {
         microphoneStepController.requestMicAccess()
     }
 
+    @MainActor
     private func requestAccessibilityAccess() {
         beginAccessibilityAuthorization()
 
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        AXIsProcessTrustedWithOptions(options as CFDictionary)
+        WindowManager.shared.requestAccessibilityAccess()
 
-        if AXIsProcessTrusted() {
+        if AccessibilityAccessRequester.hasAccessToAllApps {
             accessibilityAuthorized = true
             accessibilityPollTimer?.invalidate()
             accessibilityPollTimer = nil
@@ -211,7 +211,7 @@ struct OnboardingSetupScreen: View {
         accessibilityPollTimer?.invalidate()
 
         accessibilityPollTimer = Timer.scheduledTimer(withTimeInterval: accessibilityPollInterval, repeats: true) { timer in
-            if AXIsProcessTrusted() {
+            if AccessibilityAccessRequester.hasAccessToAllApps {
                 DispatchQueue.main.async {
                     self.accessibilityAuthorized = true
                     self.endAccessibilityAuthorization()
