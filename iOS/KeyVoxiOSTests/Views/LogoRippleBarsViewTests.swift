@@ -82,6 +82,23 @@ struct LogoRippleBarsViewTests {
         #expect(try openingPose(of: bars) == secondHeldPose)
     }
 
+    @Test func holdsStillWhileScrolling() {
+        let bars = makeBars()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        window.addSubview(bars)
+        window.layoutIfNeeded()
+        #expect(bars.isRippling)
+
+        var ripplesWhileScrolling: Bool?
+        RunLoop.main.perform(inModes: [.tracking]) {
+            ripplesWhileScrolling = bars.isRippling
+        }
+        RunLoop.main.run(mode: .tracking, before: .distantPast)
+
+        #expect(ripplesWhileScrolling == false)
+        #expect(bars.isRippling)
+    }
+
     private func heights(of bars: LogoRippleBarsView) -> [CGFloat] {
         (bars.layer.sublayers ?? []).map(\.bounds.height)
     }

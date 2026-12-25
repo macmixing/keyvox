@@ -11,6 +11,8 @@ struct LogoBarView: View {
     /// Whether something hides the logo while its screen stays in place, as a full-screen cover does.
     let isCovered: Bool
 
+    @State private var hasAppeared = false
+
     init(size: CGFloat = Self.baseSize, isCovered: Bool = false) {
         self.size = size
         self.isCovered = isCovered
@@ -34,9 +36,12 @@ struct LogoBarView: View {
                 .stroke(Color.yellow.opacity(0.6), lineWidth: 2 * scale)
                 .frame(width: size, height: size)
 
-            LogoRippleBars(isCovered: isCovered)
+            LogoRippleBars(isCovered: isCovered || !hasAppeared)
                 .frame(width: size, height: size)
         }
+        // A page swiped out of a paged view stays in its window, so the bars cannot tell on their own.
+        .onAppear { hasAppeared = true }
+        .onDisappear { hasAppeared = false }
     }
 }
 
@@ -57,7 +62,7 @@ private struct LogoRippleBars: UIViewRepresentable {
 }
 
 /// Draws the bars as layers and hands their ripple to Core Animation, so the app does no work per frame.
-/// The ripple exists only while the bars can be seen. In between, the bars hold the phase they stopped at,
+/// The ripple exists only while the bars can be seen and nothing scrolls. In between, they hold the phase they stopped at,
 /// and the ripple continues from it.
 final class LogoRippleBarsView: UIView {
     enum Metrics {
@@ -83,6 +88,8 @@ final class LogoRippleBarsView: UIView {
     private var laidOutBounds: CGRect = .null
     private var laidOutDisplayScale: CGFloat = 0
     private var isSceneInBackground = false
+    private var isScrolling = false
+    private var scrollObserver: CFRunLoopObserver?
     private var rippleStart: CFTimeInterval = 0
     private var elapsedRipple: CFTimeInterval = 0
 
@@ -152,6 +159,7 @@ final class LogoRippleBarsView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         isSceneInBackground = window?.windowScene?.activationState == .background
+        observeScrolling()
         updateRipple()
     }
 
@@ -180,10 +188,31 @@ final class LogoRippleBarsView: UIView {
         updateRipple()
     }
 
+    /// The ripple holds still while a finger scrolls, when the main run loop is in its tracking mode.
+    private func observeScrolling() {
+        if let scrollObserver {
+            CFRunLoopObserverInvalidate(scrollObserver)
+        }
+        scrollObserver = nil
+        isScrolling = RunLoop.main.currentMode == .tracking
+        guard window != nil else { return }
+
+        let activities = CFRunLoopActivity.entry.rawValue | CFRunLoopActivity.exit.rawValue
+        scrollObserver = CFRunLoopObserverCreateWithHandler(nil, activities, true, 0) { [weak self] observer, activity in
+            guard let self else {
+                CFRunLoopObserverInvalidate(observer)
+                return
+            }
+            isScrolling = activity == .entry
+            updateRipple()
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), scrollObserver, CFRunLoopMode(RunLoop.Mode.tracking.rawValue as CFString))
+    }
+
     // MARK: - Ripple
 
     private func updateRipple() {
-        if window != nil, !laidOutBounds.isEmpty, !isSceneInBackground, !isCovered {
+        if window != nil, !laidOutBounds.isEmpty, !isSceneInBackground, !isCovered, !isScrolling {
             startRipple()
         } else {
             stopRipple()
