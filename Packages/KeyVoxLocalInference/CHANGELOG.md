@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.0.6] - 2026-12-25
+
+Faster rewrites on Apple silicon Macs that run the model on the GPU.
+
+### Includes
+
+- Added drafting from the user prompt, so a reply that mostly repeats its input checks up to three tokens in one pass.
+- Kept the text the same as token-by-token decoding by making close choices again from memory that was read one token at a time.
+- Kept token-by-token decoding on iPhone, on Intel Macs, and wherever a layer runs on the CPU.
+
+### Notes
+
+- `1.0.6` bumps the tracked local inference package version for drafted GPU decoding.
+
+---
+
 ## [1.0.5] - 2026-11-06
 
 Live validation coverage for the Polished alpha-028 adapter refresh.
