@@ -6,6 +6,21 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.21] - 2026-12-24
+
+A spoken colon no longer slows a dictation down when the dictionary is large.
+
+### Includes
+
+- Searched the dictated text only for the dictionary entries that contain the word heard as a spoken colon, instead of for every entry each time such a word was heard. The same words become a colon and the same words stay as spoken.
+- Added regression coverage for entries around the word written in another case, with or without accents, with several words, or with punctuation, for entries that cover only part of the word, and for several such words in one text.
+
+### Notes
+
+- `1.3.21` tracks the faster spoken colon lookup in large dictionaries.
+
+---
+
 ## [1.3.18] - 2026-12-20
 
 English pronunciation moved out to KeyVoxLinguistics, and the Whisper speech range fades compile on Android.
