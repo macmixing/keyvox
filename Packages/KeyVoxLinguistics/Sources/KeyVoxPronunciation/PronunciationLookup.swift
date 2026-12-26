@@ -1,13 +1,25 @@
 import Foundation
 
 public struct PronunciationLookup: Sendable {
-    private let pronunciationsByWord: [String: String]
+    private enum Storage {
+        case dictionary([String: String])
+        case table(PronunciationTable)
+    }
+
+    private let storage: Storage
 
     public init(pronunciationsByWord: [String: String]) {
-        self.pronunciationsByWord = pronunciationsByWord
+        storage = .dictionary(pronunciationsByWord)
+    }
+
+    init(table: PronunciationTable) {
+        storage = .table(table)
     }
 
     public func pronunciation(for normalizedWord: String) -> String? {
-        pronunciationsByWord[normalizedWord]
+        switch storage {
+        case .dictionary(let pronunciationsByWord): pronunciationsByWord[normalizedWord]
+        case .table(let table): table.pronunciation(for: normalizedWord)
+        }
     }
 }
