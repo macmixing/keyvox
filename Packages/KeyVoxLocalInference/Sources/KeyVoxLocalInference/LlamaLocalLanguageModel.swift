@@ -6,6 +6,12 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
 
     static let initializeCoreRuntime: Void = {
         llama_log_set({ _, _, _ in }, nil)
+        #if os(iOS)
+        // ggml compiles its Metal kernels for every Metal device it registers, even when nothing is offloaded.
+        // It reads this count once, here, so the variable does not stay behind for other ggml copies in the process.
+        setenv("GGML_METAL_DEVICES", "0", 1)
+        defer { unsetenv("GGML_METAL_DEVICES") }
+        #endif
         llama_backend_init()
     }()
 

@@ -1848,6 +1848,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - generation requests can use either a raw prompt or a system/user chat prompt.
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
+- on iOS the runtime starts with no Metal device registered, because ggml compiles its Metal kernels for every registered device and inference there runs only on the CPU.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
 
