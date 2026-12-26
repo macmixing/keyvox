@@ -477,6 +477,7 @@ These remain integration/manual-test territory by design.
 - Keep behavior/motion constants close to owning logic.
 - Keep branded visual tuning inside branded view files.
 - `Views/Components/LogoBarView.swift` is the only branded Mac logo file and owns only standalone/recording logo presentation; it does not own temporary pill copy or rendering.
+- `Views/Components/WaveBarsView.swift` owns only the stepping and pixel placement of a row of bars. The standalone logo's shape, colors, ripple values, and step interval stay in `LogoBarView`; do not drive that motion from SwiftUI state, which evaluates and draws the logo again on every step.
 - `Views/Components/OverlayPillView.swift` owns neutral pill layout, common metrics, state, and completion animation; injected feature views own their icons and copy.
 - `Views/Components/OverlayPillProcessingIcon.swift` owns the shared two-layer processing pulse and keeps its duplicated decorative glow inaccessible; `VibePillView` and `MacFormattingPillView` provide feature-specific icon content and idle presentation.
 - `Views/Components/MacFormattingPillView.swift` owns formatting titles, SF Symbols, enabled colors, and feature-specific spacing.
