@@ -570,12 +570,15 @@ KeyVox/
   - Boundary helper for transcribe -> post-process -> paste orchestration with injected dependencies for smoke/integration tests.
   - Carries the provider-reported language into text-processing context and the final result so downstream consumers do not infer language from text.
   - Treats the host-provided dictionary-hint flag as an audio/silence eligibility signal and enables prompting only when the supplied user dictionary is nonempty.
-  - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, and all variants are in the result before completion.
+  - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, the others share one `TranscriptionCleanupContext` with it, and all variants are in the result before completion.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPromptEchoGuard.swift`
   - Post-transcription guard that suppresses likely dictionary-prompt echo output by treating repetitive prompt-like text as no-speech.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift`
   - Post-transcription orchestration using the injected shared linguistic analyzer (email pre-normalization, dictionary correction, idiom/colon/spoken-quantity/math/list passes, laughter/spam/model-artifact/time/date/email/website/numeric grouping cleanup, then whitespace, spoken terminal punctuation, sentence capitalization, ellipsis continuation casing, terminal-time and terminal-period completion, model ellipsis artifact removal, and all-caps finishing).
   - Rebuilds and applies matching from the supplied persisted dictionary entries without adding hidden app or product entries.
+  - Runs its stages in four groups (before lists, lists, after lists, finishing) that runs of the same dictation can share.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionCleanupContext.swift`
+  - Holds one dictation's dictionary, language, and stage outputs. A stage group's output is reused only for exactly the same input, and the context is dropped with the dictation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/AudioParagraphChunker.swift`
   - Shared conservative silence/fallback chunking used by both Whisper and Parakeet services.
   - Accepts VAD speech segments and places forced fallback boundaries outside them when the allowed window has a gap, falling back to the RMS-based search otherwise.

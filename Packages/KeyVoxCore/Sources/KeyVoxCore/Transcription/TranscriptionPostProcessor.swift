@@ -77,14 +77,14 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         languageCode: String? = nil
     ) -> String {
         let debugLoggingEnabled = currentDebugLoggingEnabled
+        let context = TranscriptionCleanupContext(dictionaryEntries: dictionaryEntries, languageCode: languageCode)
         return processingQueue.sync {
             processOnQueue(
                 text,
-                dictionaryEntries: dictionaryEntries,
                 renderMode: renderMode,
                 listFormattingEnabled: listFormattingEnabled,
                 forceAllCaps: forceAllCaps,
-                languageCode: languageCode,
+                context: context,
                 debugLoggingEnabled: debugLoggingEnabled
             )
         }
@@ -98,16 +98,32 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         forceAllCaps: Bool = false,
         languageCode: String? = nil
     ) async -> String {
+        await processAsync(
+            text,
+            renderMode: renderMode,
+            listFormattingEnabled: listFormattingEnabled,
+            forceAllCaps: forceAllCaps,
+            context: TranscriptionCleanupContext(dictionaryEntries: dictionaryEntries, languageCode: languageCode)
+        )
+    }
+
+    /// Runs of the same dictation share a context, which keeps them from repeating each other's work.
+    func processAsync(
+        _ text: String,
+        renderMode: ListRenderMode,
+        listFormattingEnabled: Bool,
+        forceAllCaps: Bool = false,
+        context: TranscriptionCleanupContext
+    ) async -> String {
         let debugLoggingEnabled = currentDebugLoggingEnabled
         return await withCheckedContinuation { continuation in
             processingQueue.async {
                 let output = self.processOnQueue(
                     text,
-                    dictionaryEntries: dictionaryEntries,
                     renderMode: renderMode,
                     listFormattingEnabled: listFormattingEnabled,
                     forceAllCaps: forceAllCaps,
-                    languageCode: languageCode,
+                    context: context,
                     debugLoggingEnabled: debugLoggingEnabled
                 )
                 continuation.resume(returning: output)
@@ -117,23 +133,21 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
 
     private func processOnQueue(
         _ text: String,
-        dictionaryEntries: [DictionaryEntry],
         renderMode: ListRenderMode,
         listFormattingEnabled: Bool,
         forceAllCaps: Bool,
-        languageCode: String?,
+        context: TranscriptionCleanupContext,
         debugLoggingEnabled: Bool
     ) -> String {
-        TextLinguistics.$processingLanguageCode.withValue(languageCode) {
+        TextLinguistics.$processingLanguageCode.withValue(context.languageCode) {
             TextLinguistics.$provider.withValue(linguisticAnalyzer) {
                 withDebugLogging(debugLoggingEnabled) {
                     processSynchronously(
                         text,
-                        dictionaryEntries: dictionaryEntries,
                         renderMode: renderMode,
                         listFormattingEnabled: listFormattingEnabled,
                         forceAllCaps: forceAllCaps,
-                        languageCode: languageCode
+                        context: context
                     )
                 }
             }
@@ -161,11 +175,10 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
 
     private func processSynchronously(
         _ text: String,
-        dictionaryEntries: [DictionaryEntry],
         renderMode: ListRenderMode,
-        listFormattingEnabled: Bool = true,
-        forceAllCaps: Bool = false,
-        languageCode: String? = nil
+        listFormattingEnabled: Bool,
+        forceAllCaps: Bool,
+        context: TranscriptionCleanupContext
     ) -> String {
         guard !text.isEmpty else { return "" }
 
@@ -174,11 +187,41 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         if TranscriptionPostProcessingDebugLogging.isEnabled {
             print(
                 "[KVXPost] settings listFormattingEnabled=\(listFormattingEnabled) " +
-                "renderMode=\(renderMode) dictionaryEntries=\(dictionaryEntries.count)"
+                "renderMode=\(renderMode) dictionaryEntries=\(context.dictionaryEntries.count)"
             )
         }
         #endif
 
+        let mathNormalized = context.output(of: .beforeLists, for: text) {
+            normalizeBeforeLists($0, dictionaryEntries: context.dictionaryEntries)
+        }
+        let listFormatted = listFormattingEnabled
+            ? context.output(of: .lists(renderMode), for: mathNormalized) {
+                listFormattingEngine.formatIfNeeded($0, renderMode: renderMode, languageCode: context.languageCode)
+            }
+            : mathNormalized
+        #if DEBUG
+        logPipelineStage("listFormatted", listFormatted)
+        #endif
+        let groupedNumericOutput = context.output(of: .afterLists, for: listFormatted, run: normalizeAfterLists)
+        let whitespaceNormalized = whitespaceNormalizer.normalize(groupedNumericOutput, renderMode: renderMode)
+        #if DEBUG
+        logPipelineStage("whitespaceNormalized", whitespaceNormalized)
+        #endif
+        let finished = context.output(of: .finishing, for: whitespaceNormalized) {
+            finish($0, dictionaryEntries: context.dictionaryEntries, languageCode: context.languageCode)
+        }
+        let output = allCapsOverrideNormalizer.normalize(in: finished, isEnabled: forceAllCaps)
+        #if DEBUG
+        if forceAllCaps {
+            logPipelineStage("allCapsOverride", output)
+        }
+        logPipelineStage("output", output)
+        #endif
+        return output
+    }
+
+    private func normalizeBeforeLists(_ text: String, dictionaryEntries: [DictionaryEntry]) -> String {
         updateDictionaryEntriesSynchronously(dictionaryEntries)
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: text)
         #if DEBUG
@@ -215,12 +258,10 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         #if DEBUG
         logPipelineStage("mathNormalized", mathNormalized)
         #endif
-        let listFormatted = listFormattingEnabled
-            ? listFormattingEngine.formatIfNeeded(mathNormalized, renderMode: renderMode, languageCode: languageCode)
-            : mathNormalized
-        #if DEBUG
-        logPipelineStage("listFormatted", listFormatted)
-        #endif
+        return mathNormalized
+    }
+
+    private func normalizeAfterLists(_ listFormatted: String) -> String {
         let laughterNormalized = laughterNormalizer.normalize(in: listFormatted)
         #if DEBUG
         logPipelineStage("laughterNormalized", laughterNormalized)
@@ -253,10 +294,14 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         #if DEBUG
         logPipelineStage("groupedNumericOutput", groupedNumericOutput)
         #endif
-        let whitespaceNormalized = whitespaceNormalizer.normalize(groupedNumericOutput, renderMode: renderMode)
-        #if DEBUG
-        logPipelineStage("whitespaceNormalized", whitespaceNormalized)
-        #endif
+        return groupedNumericOutput
+    }
+
+    private func finish(
+        _ whitespaceNormalized: String,
+        dictionaryEntries: [DictionaryEntry],
+        languageCode: String?
+    ) -> String {
         let endsWithSpokenPause = terminalPunctuationNormalizer.endsWithSpokenPauseCommand(whitespaceNormalized)
         let spokenTerminalPunctuationNormalized = terminalPunctuationNormalizer.normalizeSpokenTerminalPunctuation(
             in: whitespaceNormalized,
@@ -292,14 +337,7 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         #if DEBUG
         logPipelineStage("modelEllipsisArtifactsRemoved", modelEllipsisArtifactsRemoved)
         #endif
-        let output = allCapsOverrideNormalizer.normalize(in: modelEllipsisArtifactsRemoved, isEnabled: forceAllCaps)
-        #if DEBUG
-        if forceAllCaps {
-            logPipelineStage("allCapsOverride", output)
-        }
-        logPipelineStage("output", output)
-        #endif
-        return output
+        return modelEllipsisArtifactsRemoved
     }
 
     private func fingerprint(for entries: [DictionaryEntry]) -> String {

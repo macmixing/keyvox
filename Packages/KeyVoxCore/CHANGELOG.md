@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.19] - 2026-12-25
+
+Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged.
+
+### Includes
+
+- Shared the cleanup stages between the runs that make one dictation's paragraph and list versions. A stage's output is reused only when its input is exactly the same, including how accents are encoded.
+- Kept the shared outputs with the dictation they belong to, so they are dropped when it is done and dictations that overlap never see each other's.
+- Added regression coverage for shared runs against separate runs, repeated analysis, and overlapping dictations with different dictionaries.
+
+### Notes
+
+- `1.3.19` tracks the shared cleanup of one dictation's paragraph and list versions.
+
+---
+
 ## [1.3.18] - 2026-12-20
 
 English pronunciation moved out to KeyVoxLinguistics, and the Whisper speech range fades compile on Android.

@@ -125,6 +125,8 @@ Its staged pipeline currently covers:
 - terminal punctuation finishing
 - optional all-caps override
 
+The pipeline cleans up each dictation in every combination of paragraph and list formatting. Those runs share a `TranscriptionCleanupContext`, so a group of stages runs once for each distinct input. The context belongs to one dictation and nothing in it outlives that dictation.
+
 The ordering is deliberate. Earlier stages stabilize structure, while later stages clean up residual model output without fighting the structural passes that came before them.
 
 ### `DictionaryStore`
