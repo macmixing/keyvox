@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.1] - 2026-12-24
+
+Repairing a rewrite now takes a small fraction of the time, with the same result.
+
+### Includes
+
+- Added a grammar of spelled-out numbers, so the slow number formatter is only asked about phrases it may accept.
+- Limited money repair to the text up to the last currency unit, and address repair to the places that follow an address number.
+- Reduced the memory and time needed to match rewritten words with the original ones.
+
+### Notes
+
+- `1.2.1` tracks faster rewrite repair.
+
+---
+
 ## [1.2.0] - 2026-11-11
 
 The `None` style name, the style descriptions, and the English-only note are now translatable.

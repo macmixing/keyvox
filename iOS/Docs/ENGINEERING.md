@@ -1836,6 +1836,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
 - `AddressFactRepair` preserves source-backed address facts before money and number repair.
 - `NumberEvidence` is the shared factual number evidence source used by general number repair and money repair.
+- `SpelledNumberGrammar` limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the slower number formatter about phrases it may accept; the formatter still decides the value.
 - `NumberEvidenceRepair.repair` coordinates factual number preservation in changed -> deleted -> separator order, with `NumberSeparatorEvidenceRepair` owning decimal-vs-time separator evidence after changed/deleted number repair runs and rejecting ambiguous detector output split into whitespace-separated adjacent detections.
 - `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback.
 - `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired.

@@ -44,21 +44,16 @@ enum RepairNumberParsing {
 
     static func parsedSpellOutInteger(_ text: String) -> Int? {
         let normalizedText = text.lowercased()
-        let candidates = [
-            normalizedText,
-            normalizedText.replacingOccurrences(of: #"\s+"#, with: "-", options: .regularExpression),
-        ]
-
-        for candidate in candidates {
-            guard let number = spellOutNumberFormatter.number(from: candidate),
-                  let value = integerValue(from: number),
-                  spellOutMatches(candidate, value: value) else {
-                continue
-            }
+        if let value = SpelledNumberGrammar.integerValue(of: normalizedText) {
             return value
         }
-
-        return nil
+        guard let candidate = SpelledNumberGrammar.readableForm(of: normalizedText),
+              let number = spellOutNumberFormatter.number(from: candidate),
+              let value = integerValue(from: number),
+              spellOutMatches(candidate, value: value) else {
+            return nil
+        }
+        return value
     }
 
     static func canStartSpellOutIntegerParsing(_ text: String) -> Bool {
@@ -68,22 +63,22 @@ enum RepairNumberParsing {
     }
 
     static func parsedSpellOutNumberPhrase(_ text: String) -> Int? {
-        let normalizedText = text.lowercased()
-        let candidates = [
-            normalizedText,
-            normalizedText.replacingOccurrences(of: #"\s+"#, with: "-", options: .regularExpression),
-        ]
-
-        for candidate in candidates {
-            guard let number = spellOutNumberFormatter.number(from: candidate),
-                  let value = integerValue(from: number),
-                  spellOutNumberPhraseMatches(candidate, value: value) else {
-                continue
-            }
-            return value
+        guard let candidate = SpelledNumberGrammar.readableForm(of: text.lowercased()),
+              let number = spellOutNumberFormatter.number(from: candidate),
+              let value = integerValue(from: number),
+              spellOutNumberPhraseMatches(candidate, value: value) else {
+            return nil
         }
+        return value
+    }
 
-        return nil
+    static func parsedSpellOutNumberPhrase<Tokens: RandomAccessCollection>(_ tokens: Tokens) -> Int?
+    where Tokens.Element == RepairWordToken, Tokens.Index == Int {
+        guard !tokens.isEmpty,
+              SpelledNumberGrammar.phraseEnd(startingAt: tokens.startIndex, in: tokens) == tokens.endIndex else {
+            return nil
+        }
+        return parsedSpellOutPhrase(tokens)
     }
 
     static func parsedSpellOutNumberPhraseWithImpliedUnit(_ text: String) -> Int? {
@@ -96,35 +91,25 @@ enum RepairNumberParsing {
             ?? parsedSpellOutInteger(impliedUnitText)
     }
 
-    static func parsedSpellOutNumberPhraseByChunks(_ text: String) -> Int? {
-        let tokens = normalizedSpellOut(text).split(separator: " ").map(String.init)
-        guard tokens.count > 1 else { return nil }
-
+    /// The value of each number phrase in the tokens, in order, stopping once `limit` are found.
+    static func spellOutNumberPhraseValues<Tokens: RandomAccessCollection>(
+        in tokens: Tokens,
+        limit: Int = .max
+    ) -> [Int] where Tokens.Element == RepairWordToken, Tokens.Index == Int {
         var values: [Int] = []
         var index = tokens.startIndex
-        while index < tokens.endIndex {
-            var parsed: (endIndex: Int, value: Int)?
-            var endIndex = tokens.endIndex
+        while index < tokens.endIndex, values.count < limit {
+            var endIndex = SpelledNumberGrammar.phraseEnd(startingAt: index, in: tokens)
             while endIndex > index {
-                let candidate = tokens[index..<endIndex].joined(separator: " ")
-                if let value = parsedSpellOutNumberPhrase(candidate)
-                    ?? parsedSpellOutInteger(candidate) {
-                    parsed = (endIndex, value)
+                if let value = parsedSpellOutPhrase(tokens[index..<endIndex]) {
+                    values.append(value)
                     break
                 }
                 endIndex -= 1
             }
-
-            if let parsed {
-                values.append(parsed.value)
-                index = parsed.endIndex
-            } else {
-                index += 1
-            }
+            index = max(endIndex, index + 1)
         }
-
-        guard values.count > 1 else { return nil }
-        return values.reduce(0, +)
+        return values
     }
 
     static func parsedOrdinalInteger(_ text: String) -> Int? {
@@ -162,7 +147,7 @@ enum RepairNumberParsing {
         return parsedSpellOutInteger(token.text)
     }
 
-    static func parsedDigitSequence(from tokenTexts: [String]) -> Int? {
+    static func parsedDigitSequence(from tokenTexts: some Sequence<String>) -> Int? {
         var digits = ""
         for text in tokenTexts {
             guard let value = parsedSpellOutInteger(text), (0...9).contains(value) else {
@@ -180,13 +165,17 @@ enum RepairNumberParsing {
             return nil
         }
 
-        for connectorIndex in tokens.indices.dropFirst().dropLast()
+        let furthestConnectorIndex = min(
+            SpelledNumberGrammar.phraseEnd(startingAt: tokens.startIndex, in: tokens),
+            tokens.count - 2
+        )
+        for connectorIndex in tokens.indices.dropFirst().prefix(furthestConnectorIndex)
         where !isSingleNumberToken(tokens[connectorIndex]) {
             let leftTokens = tokens[tokens.startIndex..<connectorIndex]
             let rightTokens = tokens[tokens.index(after: connectorIndex)..<tokens.endIndex]
             let hundredsBoundary = apStyleNumeralLowerBound * apStyleNumeralLowerBound
-            guard let leftValue = parsedNumberChunk(leftTokens),
-                  let rightValue = parsedNumberChunk(rightTokens),
+            guard let leftValue = parsedSpellOutNumberPhrase(leftTokens),
+                  let rightValue = parsedSpellOutNumberPhrase(rightTokens),
                   leftValue >= hundredsBoundary,
                   leftValue.isMultiple(of: hundredsBoundary),
                   (1..<hundredsBoundary).contains(rightValue) else {
@@ -248,10 +237,11 @@ enum RepairNumberParsing {
         parsedSpellOutInteger(token.text) != nil
     }
 
-    private static func parsedNumberChunk(_ tokens: ArraySlice<RepairWordToken>) -> Int? {
-        let text = tokens.map(\.text).joined(separator: " ")
-        return parsedSpellOutNumberPhrase(text)
-            ?? parsedSpellOutInteger(text)
+    private static func parsedSpellOutPhrase(_ tokens: some Collection<RepairWordToken>) -> Int? {
+        if tokens.count == 1, let token = tokens.first {
+            return SpelledNumberGrammar.integerValue(of: token.text.lowercased())
+        }
+        return parsedSpellOutNumberPhrase(tokens.map(\.text).joined(separator: " "))
     }
 
     private static func spellOutNumberPhraseMatches(_ text: String, value: Int) -> Bool {

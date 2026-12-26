@@ -9,8 +9,7 @@ enum NumberEvidence {
     static func components(in tokens: [RepairWordToken]) -> [Component]? {
         guard !tokens.isEmpty else { return nil }
 
-        let tokenText = tokens.map(\.text).joined(separator: " ")
-        if let value = RepairNumberParsing.parsedSpellOutNumberPhrase(tokenText) {
+        if let value = RepairNumberParsing.parsedSpellOutNumberPhrase(tokens) {
             return [.value(value)]
         }
         if let value = parsedConnectorNumberPhrase(in: tokens) {
@@ -47,20 +46,17 @@ enum NumberEvidence {
     }
 
     static func parsedValue(in tokens: [RepairWordToken]) -> Int? {
-        let texts = tokens.map(\.text)
-        if texts.allSatisfy({ $0.allSatisfy(\.isNumber) }) {
-            return Int(texts.joined())
+        if tokens.allSatisfy({ $0.text.allSatisfy(\.isNumber) }) {
+            return Int(tokens.map(\.text).joined())
         }
-        if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(texts.joined(separator: " ")) {
+        if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(tokens) {
             return numberPhrase
         }
-        if let chunkedNumberPhrase = RepairNumberParsing.parsedSpellOutNumberPhraseByChunks(texts.joined(separator: " ")) {
-            return chunkedNumberPhrase
+        let phraseValues = RepairNumberParsing.spellOutNumberPhraseValues(in: tokens)
+        if phraseValues.count > 1 {
+            return phraseValues.reduce(0, +)
         }
-        if let digitSequence = RepairNumberParsing.parsedDigitSequence(from: texts) {
-            return digitSequence
-        }
-        return RepairNumberParsing.parsedSpellOutInteger(texts.joined(separator: " "))
+        return RepairNumberParsing.parsedDigitSequence(from: tokens.lazy.map(\.text))
     }
 
     static func isEquivalent(
