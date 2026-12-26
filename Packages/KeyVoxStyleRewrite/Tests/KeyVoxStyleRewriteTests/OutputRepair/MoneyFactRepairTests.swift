@@ -183,6 +183,7 @@ final class MoneyFactRepairTests: LinguisticAnalyzerTestCase {
             ("We made a million dollars last year.", "We made $1 million last year."),
             ("We made two million dollars last year.", "We made $2 million last year."),
             ("He makes two hundred thousand dollars a year.", "He makes $200k a year."),
+            ("We made a million dollars and spent two hundred.", "We made $1 million and spent $200."),
         ])
     }
 
@@ -197,6 +198,7 @@ final class MoneyFactRepairTests: LinguisticAnalyzerTestCase {
         assertRepairKeeps([
             ("Can you break a hundred dollar bill?", "Can you break a hundred dollar bill?"),
             ("I feel like a million bucks today.", "I feel like a million bucks today."),
+            ("I have a five dollar bill and lunch was twenty.", "I have a five dollar bill and lunch was $20."),
         ])
     }
 
@@ -204,6 +206,9 @@ final class MoneyFactRepairTests: LinguisticAnalyzerTestCase {
         assertRepairKeeps([
             ("I paid a hundred and fifty dollars and she paid two hundred.", "I paid $150 and she paid $200."),
             ("I paid five dollars and fifty cents and she paid two.", "I paid $5.50 and she paid $2."),
+            ("Coffee is five dollars and the cake is four fifty.", "Coffee is $5 and the cake is $4.50."),
+            ("The first is ten dollars and the second is two and a half.", "The first is $10 and the second is $2.50."),
+            ("Lunch was ten dollars and dinner was a couple hundred.", "Lunch was $10 and dinner was $200."),
         ])
     }
 
@@ -211,9 +216,39 @@ final class MoneyFactRepairTests: LinguisticAnalyzerTestCase {
         assertRepairKeeps([
             ("It's ten to fifteen dollars.", "It's $10-15."),
             ("It's fifteen or twenty dollars.", "It's $15 or 20."),
+            ("It's between ten and fifteen dollars.", "It's between $10 and 15."),
+            ("It's five to six hundred dollars.", "It's $500-600."),
             ("It cost one thousand, two hundred dollars.", "It cost $1,200."),
             ("It cost 5 thousand dollars.", "It cost $5,000."),
         ])
+    }
+
+    func testRewriteRepairRepairsAmountNextToOtherNumbers() {
+        let cases = [
+            (
+                original: "I paid twenty dollars and she paid thirty for two tickets.",
+                rewritten: "I paid $20 and she paid $20 for two tickets.",
+                expected: "I paid $20 and she paid $30 for two tickets."
+            ),
+            (
+                original: "I gave five dollars to ten people.",
+                rewritten: "I gave $10 to 10 people.",
+                expected: "I gave $5 to 10 people."
+            ),
+        ]
+        for (original, rewritten, expected) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), expected)
+        }
+    }
+
+    func testRewriteRepairFormatsCompositeAmountAfterArticle() {
+        let cases = [
+            ("It was a hundred and fifty bucks.", "It was $150."),
+            ("I paid a hundred and fifty dollar fine.", "I paid a $150 fine."),
+        ]
+        for (original, expected) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: original), expected)
+        }
     }
 
     func testRewriteRepairKeepsCurrencyWhenRepairedAmountHasFewerDigits() {

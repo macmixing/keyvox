@@ -54,7 +54,8 @@ enum NumberEvidence {
         if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(texts.joined(separator: " ")) {
             return numberPhrase
         }
-        if let cardinal = SpokenCardinal.value(of: tokens, impliesOne: impliesOne) {
+        if !texts.contains(where: { $0.allSatisfy(\.isNumber) }),
+           let cardinal = SpokenCardinal.value(ofWords: tokens.map(\.normalized), impliesOne: impliesOne) {
             return cardinal
         }
         if let digitSequence = RepairNumberParsing.parsedDigitSequence(from: texts) {

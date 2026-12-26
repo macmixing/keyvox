@@ -23,7 +23,7 @@ struct InsertedNumberEvidenceRepair {
 
                 let originalRun = Array(originalTokens[(left.originalIndex + 1)..<right.originalIndex])
                 let rewrittenRun = Array(rewrittenTokens[(left.rewrittenIndex + 1)..<right.rewrittenIndex])
-                guard !endsGroupedNumber(rewrittenRun[0], after: rewrittenTokens[left.rewrittenIndex], in: rewritten),
+                guard !completesSpokenScale(rewrittenRun[0], of: originalRun, after: rewrittenTokens[left.rewrittenIndex], in: rewritten),
                       NumberEvidenceRunAnalysis.containsNumberEvidence(in: originalRun, sourceText: original) == false,
                       NumberEvidenceRunAnalysis.containsNumberEvidence(in: rewrittenRun, sourceText: rewritten) else {
                     continue
@@ -59,7 +59,7 @@ struct InsertedNumberEvidenceRepair {
            last.rewrittenIndex < rewrittenTokens.count - 1 {
             let originalRun = Array(originalTokens[(last.originalIndex + 1)..<originalTokens.count])
             let rewrittenRun = Array(rewrittenTokens[(last.rewrittenIndex + 1)..<rewrittenTokens.count])
-            if !endsGroupedNumber(rewrittenRun[0], after: rewrittenTokens[last.rewrittenIndex], in: rewritten),
+            if !completesSpokenScale(rewrittenRun[0], of: originalRun, after: rewrittenTokens[last.rewrittenIndex], in: rewritten),
                NumberEvidenceRunAnalysis.containsNumberEvidence(in: originalRun, sourceText: original) == false,
                NumberEvidenceRunAnalysis.containsNumberEvidence(in: rewrittenRun, sourceText: rewritten) {
                 let replacementRange = rewrittenTokens[last.rewrittenIndex].range.upperBound..<rewritten.endIndex
@@ -77,11 +77,16 @@ struct InsertedNumberEvidenceRepair {
         return NumberEvidenceRepairSupport.applying(edits, to: rewritten)
     }
 
-    /// Whether the token is the rest of a number written with separators, not a number the model inserted.
-    private func endsGroupedNumber(_ token: RepairWordToken, after previous: RepairWordToken, in text: String) -> Bool {
-        let separator = text[previous.range.upperBound..<token.range.lowerBound]
-        return (separator == "," || separator == ".")
+    /// Whether the token holds the zeros of a scale that was dictated as a word, not a number the model inserted.
+    private func completesSpokenScale(
+        _ token: RepairWordToken,
+        of originalRun: [RepairWordToken],
+        after previous: RepairWordToken,
+        in text: String
+    ) -> Bool {
+        text[previous.range.upperBound..<token.range.lowerBound] == ","
             && previous.text.allSatisfy(\.isNumber)
             && token.text.allSatisfy(\.isNumber)
+            && originalRun.first.map(SpokenCardinal.isScale) == true
     }
 }

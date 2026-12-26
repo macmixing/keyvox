@@ -22,6 +22,10 @@ enum SpokenCardinal {
         .map { NSRegularExpression.escapedPattern(for: $0) }
         .joined(separator: "|")
 
+    static func scale(of word: String) -> Int? {
+        scales[word]
+    }
+
     static func isScale(_ token: RepairWordToken) -> Bool {
         scales[token.normalized] != nil
     }
@@ -31,41 +35,55 @@ enum SpokenCardinal {
     }
 
     /// - Parameter impliesOne: Whether the words follow an article that stands for one, so they can start with a scale.
-    static func value(of tokens: [RepairWordToken], impliesOne: Bool) -> Int? {
+    static func value(ofWords words: [String], impliesOne: Bool) -> Int? {
         var total = 0
-        var group = impliesOne && tokens.first.map(isScale) == true ? 1 : 0
+        var group = impliesOne && words.first.flatMap(scale(of:)) != nil ? 1 : 0
         var smallestScale = Int.max
-        var previous: RepairWordToken?
+        var previous: String?
 
-        for token in tokens {
-            if isConnector(token) {
-                guard let previous, isScale(previous) else { return nil }
-            } else if let scale = scales[token.normalized] {
-                guard group > 0, previous.map(isConnector) != true, scale < smallestScale else { return nil }
+        for word in words {
+            if word == connector {
+                guard let previous, scales[previous] != nil else { return nil }
+            } else if let scale = scales[word] {
+                guard group > 0, previous != connector, scale < smallestScale else { return nil }
                 if scale == 100 {
                     guard group < 100 else { return nil }
                     group *= scale
                 } else {
-                    let scaled = group.multipliedReportingOverflow(by: scale)
-                    let sum = total.addingReportingOverflow(scaled.partialValue)
-                    guard !scaled.overflow, !sum.overflow else { return nil }
-                    total = sum.partialValue
+                    guard let sum = adding(group, times: scale, to: total) else { return nil }
+                    total = sum
                     group = 0
                     smallestScale = scale
                 }
+            } else if let value = Int(word), value >= 1_000 {
+                // Digits that already hold their thousands, alone or after spoken hundreds of the same thousands.
+                guard total == 0, group.isMultiple(of: 100) else { return nil }
+                var scale = 1_000
+                while value / scale >= 1_000 { scale *= 1_000 }
+                guard let sum = adding(group, times: scale, to: value) else { return nil }
+                total = sum
+                group = 0
+                smallestScale = 0
             } else {
-                guard let value = RepairNumberParsing.parsedSpellOutInteger(token.text), (1..<100).contains(value) else {
+                guard smallestScale > 0,
+                      let value = Int(word) ?? RepairNumberParsing.parsedSpellOutInteger(word),
+                      value > 0 else {
                     return nil
                 }
-                let completesTens = value < 10 && group % 100 >= 20 && group.isMultiple(of: 10)
-                guard group.isMultiple(of: 100) || completesTens else { return nil }
+                let completesTens = value < 10 && Int(word) == nil && group % 100 >= 20 && group.isMultiple(of: 10)
+                guard group == 0 || (group.isMultiple(of: 100) && value < 100) || completesTens else { return nil }
                 group += value
             }
-            previous = token
+            previous = word
         }
 
-        guard let previous, !isConnector(previous) else { return nil }
-        let sum = total.addingReportingOverflow(group)
-        return sum.overflow ? nil : sum.partialValue
+        guard let previous, previous != connector else { return nil }
+        return adding(group, times: 1, to: total)
+    }
+
+    private static func adding(_ group: Int, times scale: Int, to total: Int) -> Int? {
+        let scaled = group.multipliedReportingOverflow(by: scale)
+        let sum = total.addingReportingOverflow(scaled.partialValue)
+        return scaled.overflow || sum.overflow ? nil : sum.partialValue
     }
 }

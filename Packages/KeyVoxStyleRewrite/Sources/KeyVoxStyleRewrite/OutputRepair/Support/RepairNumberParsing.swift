@@ -174,12 +174,15 @@ enum RepairNumberParsing {
     }
 
     static func isSpellOutDecimalSeparator(_ token: RepairWordToken) -> Bool {
+        isSpellOutDecimalSeparator(word: token.normalized)
+    }
+
+    static func isSpellOutDecimalSeparator(word: String) -> Bool {
         guard let spellOutDecimalSeparatorToken else {
             return false
         }
 
-        return token.normalized == spellOutDecimalSeparatorToken
-            || token.normalized == "\(spellOutDecimalSeparatorToken)s"
+        return word == spellOutDecimalSeparatorToken || word == "\(spellOutDecimalSeparatorToken)s"
     }
 
     static func isNumberRunSeparator(between left: RepairWordToken, and right: RepairWordToken, in text: String) -> Bool {

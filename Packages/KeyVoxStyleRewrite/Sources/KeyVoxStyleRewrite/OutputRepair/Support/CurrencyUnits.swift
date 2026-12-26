@@ -81,6 +81,10 @@ enum CurrencyUnits {
             .joined(separator: "|")
     }
 
+    static func isSingular(_ word: String) -> Bool {
+        unitsByLemma[word] != nil
+    }
+
     static func unit(for lemma: String?) -> Unit? {
         guard let lemma else { return nil }
         let normalizedLemma = lemma.lowercased()
