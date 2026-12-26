@@ -62,6 +62,113 @@ final class WhisperServiceWarmupTests: LinguisticAnalyzerTestCase {
         await fulfillment(of: [detectorLoaded, modelLoaded], timeout: 1.0)
     }
 
+    func testDictationThatEndsDuringTheReloadSkipsTheSilentRun() async throws {
+        let modelURL = try makeModelFile()
+        let modelLoaded = expectation(description: "whisper factory invoked for the first load and one reload")
+        modelLoaded.expectedFulfillmentCount = 2
+        let service = WhisperService(
+            modelPathResolver: { modelURL.path },
+            voiceActivityDetectorFactory: { nil },
+            whisperFactory: { _, params in
+                modelLoaded.fulfill()
+                return Self.whisperWithoutModel(params)
+            }
+        )
+        await service.preloadIfNeeded()
+        service.unloadModel()
+        XCTAssertNil(service.whisper)
+        XCTAssertTrue(service.isModelReady)
+
+        let preparation = try XCTUnwrap(service.scheduleDictationPreparationIfNeeded())
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            service.transcribe(audioFrames: Array(repeating: 0, count: 16_000)) { _ in
+                continuation.resume()
+            }
+        }
+
+        let ranOnSilence = await preparation.value
+        XCTAssertFalse(ranOnSilence)
+        XCTAssertNotNil(service.whisper)
+        await fulfillment(of: [modelLoaded], timeout: 1.0)
+    }
+
+    func testPreparationReloadsAnUnloadedModelAndRunsItOnSilence() async throws {
+        let modelURL = try makeModelFile()
+        let service = WhisperService(
+            modelPathResolver: { modelURL.path },
+            voiceActivityDetectorFactory: { nil },
+            whisperFactory: { _, params in Self.whisperWithoutModel(params) }
+        )
+        await service.preloadIfNeeded()
+        XCTAssertNil(service.scheduleDictationPreparationIfNeeded())
+        service.unloadModel()
+
+        let ranOnSilence = await service.scheduleDictationPreparationIfNeeded()?.value
+
+        XCTAssertEqual(ranOnSilence, true)
+        XCTAssertNotNil(service.whisper)
+    }
+
+    func testCancelledRecordingLeavesReloadForTheNextDictation() async throws {
+        let modelURL = try makeModelFile()
+        let modelLoaded = expectation(description: "whisper factory invoked once")
+        let service = WhisperService(
+            modelPathResolver: { modelURL.path },
+            voiceActivityDetectorFactory: { nil },
+            whisperFactory: { _, params in
+                modelLoaded.fulfill()
+                return Self.whisperWithoutModel(params)
+            }
+        )
+
+        service.prepareForDictation()
+        service.cancelTranscription()
+        XCTAssertTrue(service.isModelLoading)
+        service.prepareForDictation()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            service.transcribe(audioFrames: Array(repeating: 0, count: 16_000)) { _ in
+                continuation.resume()
+            }
+        }
+
+        XCTAssertNotNil(service.whisper)
+        await fulfillment(of: [modelLoaded], timeout: 1.0)
+    }
+
+    func testLanguageChosenWhileUnloadedAppliesToTheReload() async throws {
+        let modelURL = try makeModelFile()
+        let service = WhisperService(
+            modelPathResolver: { modelURL.path },
+            voiceActivityDetectorFactory: { nil },
+            whisperFactory: { _, params in Self.whisperWithoutModel(params) }
+        )
+        await service.preloadIfNeeded()
+        service.unloadModel()
+        let language = DictationLanguage(rawValue: WhisperLanguage.french.rawValue)
+
+        service.updateLanguage(language)
+        await service.preloadIfNeeded()
+
+        XCTAssertEqual(service.whisper?.params.language, .french)
+    }
+
+    func testModelLoadingLastsUntilTheLoadIsInstalled() async throws {
+        let service = WhisperService(voiceActivityDetectorFactory: { nil })
+        XCTAssertFalse(service.isModelLoading)
+
+        service.warmup()
+        XCTAssertTrue(service.isModelLoading)
+
+        await service.preloadIfNeeded()
+        XCTAssertFalse(service.isModelLoading)
+    }
+
+    private nonisolated static func whisperWithoutModel(_ params: WhisperParams) -> Whisper {
+        let missingModelURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("keyvox-core-whisper-missing-\(UUID().uuidString).bin")
+        return Whisper(fromFileURL: missingModelURL, withParams: params)
+    }
+
     private func makeModelFile() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("keyvox-core-whisper-\(UUID().uuidString).bin")

@@ -21,7 +21,15 @@ public protocol DictationTranscriptionControlling: AnyObject {
 @MainActor
 public protocol DictationModelLifecycleProviding: AnyObject {
     func warmup()
+    /// Called as recording starts, so the model is ready by the time the user stops speaking.
+    func prepareForDictation()
     func unloadModel()
+}
+
+public extension DictationModelLifecycleProviding {
+    func prepareForDictation() {
+        warmup()
+    }
 }
 
 @MainActor
