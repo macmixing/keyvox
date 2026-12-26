@@ -82,9 +82,12 @@ struct KeyVoxVibesSceneCView: View {
 
     private var invitation: some View {
         VStack(spacing: 4) {
-            Image(systemName: "clock.fill")
-                .font(.system(size: 18, weight: .medium))
+            Image("vibes-logo")
+                .resizable()
+                .renderingMode(.template)
+                .scaledToFit()
                 .foregroundStyle(.yellow)
+                .frame(width: 18, height: 18)
 
             Text("Try it now", comment: "Detail title on the KeyVox Vibes setup page.")
                 .font(.appFont(16, variant: .medium))
