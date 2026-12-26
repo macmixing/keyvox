@@ -67,6 +67,11 @@ enum RepairNumberParsing {
         return normalizedTokens.allSatisfy { spellOutIntegerTokens.contains(String($0)) }
     }
 
+    /// Whether the word can be part of a number. Reading the number itself is much slower.
+    static func mayBeNumber(_ token: RepairWordToken) -> Bool {
+        token.text.allSatisfy(\.isNumber) || canStartSpellOutIntegerParsing(token.text)
+    }
+
     static func parsedSpellOutNumberPhrase(_ text: String) -> Int? {
         let normalizedText = text.lowercased()
         let candidates = [

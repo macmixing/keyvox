@@ -23,6 +23,7 @@ let package = Package(
             name: "KeyVoxStyleRewrite",
             dependencies: [
                 .product(name: "KeyVoxLinguistics", package: "KeyVoxLinguistics"),
+                .product(name: "KeyVoxPronunciation", package: "KeyVoxLinguistics"),
             ],
             path: "Sources/KeyVoxStyleRewrite",
             resources: [

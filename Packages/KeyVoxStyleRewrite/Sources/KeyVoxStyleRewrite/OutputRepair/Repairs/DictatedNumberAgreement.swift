@@ -27,7 +27,7 @@ struct DictatedNumberAgreement {
         }
         // Reading a number is slow, so most dictations are ruled out by their words alone.
         guard tokens.contains(where: { Self.monthNames.contains($0.normalized) })
-                || tokens.lazy.filter(mayBeNumber).prefix(2).count == 2 else {
+                || tokens.lazy.filter(RepairNumberParsing.mayBeNumber).prefix(2).count == 2 else {
             return original
         }
         let rewrittenTokens = RepairTokenization.wordTokens(in: rewritten)
@@ -38,10 +38,6 @@ struct DictatedNumberAgreement {
             tokens = RepairTokenization.wordTokens(in: original)
         }
         return original
-    }
-
-    private func mayBeNumber(_ token: RepairWordToken) -> Bool {
-        token.text.allSatisfy(\.isNumber) || RepairNumberParsing.canStartSpellOutIntegerParsing(token.text)
     }
 
     // MARK: Clock times
@@ -139,9 +135,13 @@ struct DictatedNumberAgreement {
 
         var edits: [NumberEvidenceRepairSupport.Edit] = []
         for index in tokens.indices.dropLast(2)
-        where NumeralContext.isJoiningWord(tokens[index + 1]) && mayBeNumber(tokens[index]) && mayBeNumber(tokens[index + 2]) {
+        where NumeralContext.isJoiningWord(tokens[index + 1])
+            && RepairNumberParsing.mayBeNumber(tokens[index]) && RepairNumberParsing.mayBeNumber(tokens[index + 2]) {
             var end = index + 3
-            while end < tokens.count, mayBeNumber(tokens[end]), isOneNumber(tokens[end - 1], tokens[end], in: original) { end += 1 }
+            while end < tokens.count, RepairNumberParsing.mayBeNumber(tokens[end]),
+                  isOneNumber(tokens[end - 1], tokens[end], in: original) {
+                end += 1
+            }
             let second = tokens[(index + 2)..<end]
             guard let low = RepairNumberParsing.numericValue(for: tokens[index]), (1..<1_000).contains(low),
                   let scale = scale(of: second), let high = value(of: second),
