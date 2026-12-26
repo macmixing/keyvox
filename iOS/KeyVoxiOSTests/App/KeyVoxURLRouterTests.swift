@@ -166,7 +166,7 @@ struct KeyVoxURLRouterTests {
         #expect(harness.appTabRouter.selectedTab == .settings)
     }
 
-    @Test func openVibesRouteSelectsStyleTabAndPresentsSheet() async throws {
+    @Test func openVibesModelRecoveryRouteSelectsStyleTabAndPresentsSetup() async throws {
         let harness = try makeHarness()
         defer { harness.cleanup() }
 
@@ -179,10 +179,10 @@ struct KeyVoxURLRouterTests {
             hasInstalledSpeakAssets: { false }
         )
 
-        router.handle(route: .openVibes, shouldPresentReturnToHost: false)
+        router.handle(route: .openVibesModelRecovery, shouldPresentReturnToHost: false)
 
         #expect(harness.appTabRouter.selectedTab == .style)
-        #expect(harness.vibesSheetController.sheetPresentation != nil)
+        #expect(harness.vibesSheetController.sheetPresentation == .intro(.modelSetup))
     }
 
     @Test func openSpeakSetupRoutePresentsSpeakSheetWithSetupScene() async throws {

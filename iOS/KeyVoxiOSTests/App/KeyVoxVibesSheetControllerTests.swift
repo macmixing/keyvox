@@ -42,6 +42,36 @@ struct KeyVoxVibesSheetControllerTests {
         }
     }
 
+    @Test func choosingAVibeOnTheKeyboardCountsAsStartingWhileTheAppIsRunning() throws {
+        try withDefaults { defaults in
+            let controller = KeyVoxVibesSheetController(defaults: defaults)
+            let keyboardSettings = KeyboardAppSettingsStore(
+                defaults: defaults,
+                isVibesAIInstalledProvider: { true }
+            )
+
+            keyboardSettings.advanceSelectedVibe()
+
+            controller.presentHelpSheet()
+            #expect(controller.sheetPresentation == .info(.usageOnly))
+        }
+    }
+
+    @Test func tappingVibesOnTheKeyboardWithoutTheModelKeepsTheIntro() throws {
+        try withDefaults { defaults in
+            let controller = KeyVoxVibesSheetController(defaults: defaults)
+            let keyboardSettings = KeyboardAppSettingsStore(
+                defaults: defaults,
+                isVibesAIInstalledProvider: { false }
+            )
+
+            keyboardSettings.advanceSelectedVibe()
+
+            controller.presentHelpSheet()
+            #expect(controller.sheetPresentation == .intro(.full))
+        }
+    }
+
     @Test(arguments: [true, false])
     func modelSetupOpensOnTheDownloadPage(hasInteractedWithVibes: Bool) throws {
         try withDefaults { defaults in

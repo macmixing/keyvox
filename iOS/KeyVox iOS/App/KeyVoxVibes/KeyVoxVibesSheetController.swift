@@ -10,13 +10,16 @@ final class KeyVoxVibesSheetController: ObservableObject {
     }
 
     @Published private(set) var sheetPresentation: SheetPresentation?
-    @Published private(set) var hasInteractedWithVibes: Bool
 
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
-        hasInteractedWithVibes = defaults.bool(forKey: UserDefaultsKeys.App.hasInteractedWithKeyVoxVibes)
+    }
+
+    /// Read live because the keyboard also records this while the app is running.
+    var hasInteractedWithVibes: Bool {
+        defaults.bool(forKey: UserDefaultsKeys.App.hasInteractedWithKeyVoxVibes)
     }
 
     func presentIntroSheet() {
@@ -47,8 +50,8 @@ final class KeyVoxVibesSheetController: ObservableObject {
     }
 
     func markVibesInteracted() {
-        defaults.set(true, forKey: UserDefaultsKeys.App.hasInteractedWithKeyVoxVibes)
         guard hasInteractedWithVibes == false else { return }
-        hasInteractedWithVibes = true
+        objectWillChange.send()
+        defaults.set(true, forKey: UserDefaultsKeys.App.hasInteractedWithKeyVoxVibes)
     }
 }

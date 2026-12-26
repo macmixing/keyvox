@@ -295,7 +295,7 @@ struct KeyVoxApp: App {
 private extension KeyVoxURLRoute {
     var isFeatureSheetRoute: Bool {
         switch self {
-        case .openSpeakSetup, .openScratch, .openVibes, .openVibesModelRecovery:
+        case .openSpeakSetup, .openScratch, .openVibesModelRecovery:
             return true
         case .startRecording, .stopRecording, .startTTS, .startSpeakAnywhere, .openDictionary, .openSettings:
             return false

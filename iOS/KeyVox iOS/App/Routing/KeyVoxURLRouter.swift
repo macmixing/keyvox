@@ -56,9 +56,6 @@ final class KeyVoxURLRouter {
             appTabRouter.selectTab(.dictionary, suppressesHaptic: true)
         case .openSettings:
             appTabRouter.selectTab(.settings, suppressesHaptic: true)
-        case .openVibes:
-            appTabRouter.selectTab(.style, suppressesHaptic: true)
-            vibesSheetController.presentIntroSheet()
         case .openVibesModelRecovery:
             appTabRouter.selectTab(.style, suppressesHaptic: true)
             vibesSheetController.presentModelSetupSheet()

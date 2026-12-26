@@ -77,6 +77,8 @@ final class KeyboardAppSettingsStore {
         let nextIndex = (currentIndex + 1) % styles.count
         let nextStyle = styles[nextIndex]
         defaults?.set(nextStyle.rawValue, forKey: UserDefaultsKeys.selectedVibe)
+        // Choosing a Vibe here counts as having started, so the app doesn't introduce Vibes again.
+        defaults?.set(true, forKey: UserDefaultsKeys.App.hasInteractedWithKeyVoxVibes)
         KeyVoxIPCBridge.publishVibeSelectionChanged()
         return nextStyle.displayName
     }

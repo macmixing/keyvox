@@ -1892,7 +1892,7 @@ Vibes is free: it has no trial, purchase, unlock, or restore path.
 
 `KeyVoxVibesSheetController` owns which Vibes sheet the Style tab, help button, and URL routes open.
 
-- `HasInteractedWithKeyVoxVibes` is set when the user taps `Try Now` or picks a Vibe in the Style tab, and is an app-local default, not an iCloud-synced setting
+- `HasInteractedWithKeyVoxVibes` is set when the user taps `Try Now` or picks a Vibe in the Style tab or with the keyboard key, and is an app-local default, not an iCloud-synced setting
 - before that, the card and the help button open the whole intro
 - after that, help shows only the usage refresher, and a missing model opens the intro on Scene C, its download page
 
@@ -1988,7 +1988,7 @@ The shared language list (`LanguageListScreen`) is the dictation language picker
 - delegates deterministic paragraph/list state transitions and source selection to `KeyVoxCore.DictationDeterministicVariantResolver`
 - delegates paragraph collapse, ordered-list line preservation, and post-rewrite layout adjustment to `KeyVoxCore.DictationDeterministicTextFormatter`
 - regenerates Vibe variants from the current deterministic base text through `KeyboardLocalStyleRewriteTextTransformer` rather than morphing from the currently displayed style
-- applies paragraph/list long-press changes from deterministic artifact variants outside the KeyVox Vibes entitlement boundary, including persisted paragraph variants captured even when Paragraphs was disabled during recording
+- applies paragraph/list long-press changes from deterministic artifact variants independently of KeyVox Vibes, including persisted paragraph variants captured even when Paragraphs was disabled during recording
 - applies Caps Lock long-press changes locally from the current untouched insertion and the artifact's selected pre-Caps text, preserving Caps display state across Vibes and deterministic paragraph/list changes
 - accepts a transformer result as usable replacement text even when `applied == false`, because `applied` only means “different from the base request,” not “different from the currently displayed style”
 - replaces only when the active insertion still matches the untouched session
@@ -2258,7 +2258,7 @@ Implementation split:
   - `Text/` owns casing and spacing heuristics for inserted text
   - `Theme/` owns the UIKit side of keyboard themes: the theme trait and palette-to-`UIColor` resolution
   - `Transport/` owns shared playback IPC plus non-visual keyboard transport state
-  - Vibes-specific keyboard UI lives in the top-row button component, while latest-insertion long-press behavior lives with dictation because paragraph/list undo is not part of the Vibes entitlement boundary
+  - Vibes-specific keyboard UI lives in the top-row button component, while latest-insertion long-press behavior lives with dictation because paragraph/list undo does not depend on Vibes
   - cross-cutting layout, style, typography, and high-level keyboard state primitives stay at the `Core/` root
 - `KeyboardLayoutGeometry.swift`, `KeyboardTopRowAccessoryLayout.swift`, and `KeyboardToolbarSlotPlan.swift` belong in `Core/`, not `Views/`, because they are shared layout math rather than renderable views
 
@@ -2341,7 +2341,7 @@ Current key grid layout rules:
 - the Settings slot is derived from the live geometry of the top-row key the toolbar layout puts Settings over (`1` in the default layout) and swaps statically between Settings and Cancel
 - in the default toolbar layout, top-row Speak aligns over `2`, Dictionary aligns over `3`, Paragraphs aligns over `4`, Lists aligns over `5`, Caps Lock aligns over `6`, the Vibes selector spans `7` and `8`, and the logo bar sits over the far-right `9`/`0` area; a customized layout follows the toolbar rules above
 - with the Vibes feature unavailable, or Vibes off the toolbar, the Vibes key is hidden and every other top-row accessory keeps its own space
-- with Vibes available but Vibes AI not installed, the Vibes key stays visible and taps route to the app-owned, access-aware model-recovery flow instead of cycling styles
+- with Vibes available but Vibes AI not installed, the Vibes key stays visible and taps route to the app-owned model-recovery flow instead of cycling styles
 - the left-handed number pad setting moves only the split number pad; it never mirrors the toolbar or changes typed symbol order
 - a top-row accessory sits over exactly the slots the toolbar layout gives it, and a space the layout leaves empty stays empty
 - top-row accessory buttons use normal key palette/pressed outline behavior unless their dedicated component intentionally says otherwise
