@@ -16,7 +16,8 @@ def main():
 
     os.makedirs(args.output, exist_ok=True)
     for entry in os.scandir(args.source):
-        if entry.is_file() and not entry.name.endswith(".safetensors"):
+        copied = entry.name != "config.json" and not entry.name.endswith(".safetensors")
+        if entry.is_file() and copied:
             shutil.copy(entry.path, args.output)
     weights = mx.load(os.path.join(args.source, "model.safetensors"))
     mx.save_safetensors(
@@ -25,11 +26,11 @@ def main():
         metadata={"format": "mlx"},
     )
 
-    config_path = os.path.join(args.output, "config.json")
-    with open(config_path, encoding="utf-8") as handle:
+    with open(os.path.join(args.source, "config.json"), encoding="utf-8") as handle:
         config = json.load(handle)
     config["torch_dtype"] = "bfloat16"
-    with open(config_path, "w", encoding="utf-8") as handle:
+    # The config comes last, so a folder that has one is finished.
+    with open(os.path.join(args.output, "config.json"), "w", encoding="utf-8") as handle:
         json.dump(config, handle, indent=1)
 
 

@@ -24,6 +24,7 @@ use_data() {
 }
 
 prepare_base_model() {
+    # to_bfloat16.py writes the config last.
     [[ -f "$WORK_DIR/base-q4b/config.json" ]] && return
     echo "Writing the app's base weights for training..."
     python3 "$TOOLS_DIR/dequant.py" "$KEYVOX_BASE_GGUF" "$KEYVOX_BASE_MODEL_DIR" "$WORK_DIR/base-q4"
@@ -47,10 +48,10 @@ blend() {
 
 # export_runtime <run> <file name>: three quarters of the trained strength, 384 of 512
 export_runtime() {
-    local alpha=384
+    local alpha=384 name="${2%-lora.gguf}"
     echo "Exporting $1 as $2..."
     "$TOOLS_DIR/export_adapter.sh" \
-        "$WORK_DIR/runs/$1" "$alpha" "$KEYVOX_BASE_MODEL_DIR" "$KEYVOX_LLAMA_CPP_DIR"
-    cp "$WORK_DIR/runs/$1-$alpha/$1-$alpha.gguf" "$WORK_DIR/$2"
+        "$WORK_DIR/runs/$1" "$alpha" "$name" "$KEYVOX_BASE_MODEL_DIR" "$KEYVOX_LLAMA_CPP_DIR"
+    cp "$WORK_DIR/runs/$name/$2" "$WORK_DIR/$2"
     echo "Adapter: $WORK_DIR/$2"
 }
