@@ -253,6 +253,7 @@ KeyVox/
 │   │   └── Sources/KeyVoxStyleRewrite/
 │   │       ├── OutputRepair/
 │   │       │   ├── OutputRepair.swift
+│   │       │   ├── RewriteWording.swift
 │   │       │   ├── Repairs/
 │   │       │   │   ├── APStyleNumberRepair.swift
 │   │       │   │   ├── AddressFactRepair.swift
@@ -261,13 +262,20 @@ KeyVox/
 │   │       │   │   │   └── NumberEvidenceRepair.swift
 │   │       │   │   ├── NumberSeparatorEvidenceRepair.swift
 │   │       │   │   ├── PunctuationRepair.swift
+│   │       │   │   ├── SpokenWordsRepair.swift
 │   │       │   │   └── TerminalPunctuationBoundaryRepair.swift
 │   │       │   └── Support/
 │   │       │       ├── CurrencyUnits.swift
+│   │       │       ├── InventedWords.swift
+│   │       │       ├── LostPhrases.swift
 │   │       │       ├── NumberEvidence.swift
 │   │       │       ├── RepairMatching.swift
 │   │       │       ├── RepairNumberParsing.swift
-│   │       │       └── RepairTokenization.swift
+│   │       │       ├── RepairTokenization.swift
+│   │       │       ├── SpokenTextRestoration.swift
+│   │       │       ├── SpokenWordAlignment.swift
+│   │       │       ├── SpokenWordRoles.swift
+│   │       │       └── WordSeparator.swift
 │   │       ├── Resources/Localizable.xcstrings
 │   │       ├── StyleRewriteDictationConfiguration.swift
 │   │       ├── StyleRewritePromptLeakGuard.swift
@@ -319,6 +327,8 @@ KeyVox/
   - Owns language-aware transform requests and language-preserving latest-utterance artifacts.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/OutputRepair.swift`
   - Runs deterministic repair with the injected linguistic analyzer and explicit request language.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/SpokenWordsRepair.swift`
+  - Puts back dictated words where a rewrite invented a word or lost a phrase, as strictly as the style's `RewriteWording` asks.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/RepairTokenization.swift`
   - Maps word tokens to shared lexical roles and lemmas without constructing a second system tagger.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/NumberSeparatorEvidenceRepair.swift`
