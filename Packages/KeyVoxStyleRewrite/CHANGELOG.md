@@ -13,11 +13,12 @@ Repairing a rewrite now leaves numbers and commas alone when the model already w
 ### Includes
 
 - Kept dates, heights, clock times, and room or road numbers in digits, and large amounts with their scale word when one was dictated.
-- Read times said by their distance to the hour, and never mixed two forms of one time.
-- Converted spoken amounts that start with an article as a whole or not at all.
+- Read times said by their distance to the hour, noon, or midnight, and stopped mixing those words with the rewritten time.
+- Read an amount said with an article, such as one that starts with a hundred, as one number.
 - Kept the corrected number when the speaker replaced one number with another, and the first one when the speaker turned the second down.
 - Left whole pound amounts the way the model wrote them, since the text cannot tell a price from a weight; pounds with pence still become a price.
-- Stopped turning prices into times, adding separate numbers up into one price, and mixing up a price with an address in the same sentence.
+- Stopped turning prices into times, adding up two amounts below a hundred that a conjunction joins, and mixing up a price with an address in the same sentence.
+- Left the prices of a rewrite alone when one of them uses a scale word.
 - Applied a scale said once for two amounts to both.
 - Kept or dropped the comma next to removed words by how the sentence reads without them.
 - Stopped a crash when a rewrite keeps none of the dictated words.
