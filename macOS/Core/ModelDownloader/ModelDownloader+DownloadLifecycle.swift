@@ -1,86 +1,71 @@
 import Foundation
-import CryptoKit
 
 extension ModelDownloader {
-    func handleDownloadCompletion(task: URLSessionDownloadTask, location: URL) {
-        guard let activeDownload else { return }
-        guard taskTokensByID[task.taskIdentifier] == activeDownload.token else { return }
-        guard let artifact = artifactsByTaskID[task.taskIdentifier] else { return }
-        debugLog("Download finished for task \(task.taskIdentifier): \(artifact.relativePath)")
-
-        do {
-            switch activeDownload.descriptor.installLayout {
-            case .legacyWhisperBase:
-                try finalizeWhisperArtifactDownload(artifact: artifact, from: location)
-            case .subdirectory:
-                try stageStrictManifestArtifact(
-                    for: activeDownload.modelID,
-                    artifact: artifact,
-                    from: location
-                )
-            }
-        } catch {
-            handleDownloadFailure(task: task, error: error)
-            return
-        }
-
+    nonisolated func handleDownloadCompletion(taskIdentifier: Int) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            guard self.activeDownload?.modelID == activeDownload.modelID else { return }
-            let id = task.taskIdentifier
+            guard let activeDownload = self.activeDownload else { return }
+            guard self.taskTokensByID[taskIdentifier] == activeDownload.token else { return }
 
-            self.completedTaskIDs.insert(id)
+            self.completedTaskIDs.insert(taskIdentifier)
 
-            if var current = self.taskProgress[id] {
+            if var current = self.taskProgress[taskIdentifier] {
                 current.written = max(current.total, current.written)
-                self.taskProgress[id] = current
+                self.taskProgress[taskIdentifier] = current
             }
 
             self.calculateTotalProgress(for: activeDownload.modelID)
-
-            let allDone = self.completedTaskIDs.count == activeDownload.descriptor.artifacts.count
             self.debugLog(
-                "Completed \(self.completedTaskIDs.count)/\(activeDownload.descriptor.artifacts.count) artifacts for \(activeDownload.modelID.rawValue)"
+                "Completed \(self.completedTaskIDs.count)/\(self.artifactsByTaskID.count) artifacts for \(activeDownload.modelID.rawValue)"
             )
-            if allDone {
-                let completedDownload = activeDownload
-                let appSupportRootURL = self.modelLocator.appSupportRootURL
-                let modelURL = self.modelURL
-                let coreMLZipURL = self.coreMLZipURL
-                let minGGMLBytes = self.minGGMLBytes
-                self.debugLog("Finalizing install for \(completedDownload.modelID.rawValue)")
-                self.updateInstallPhase(.verifying, for: completedDownload.modelID)
+            self.finalizeInstallIfAllArtifactsAreStaged()
+        }
+    }
 
-                Task { [weak self] in
-                    guard let self else { return }
+    var hasStagedAllArtifacts: Bool {
+        completedTaskIDs.count == artifactsByTaskID.count
+    }
 
-                    do {
-                        try await Self.finalizeDownloadedModel(
-                            completedDownload,
-                            appSupportRootURL: appSupportRootURL,
-                            modelURL: modelURL,
-                            coreMLZipURL: coreMLZipURL,
-                            minGGMLBytes: minGGMLBytes,
-                            onInstallPhase: { [weak self] phase in
-                                self?.updateInstallPhase(phase, for: completedDownload.modelID)
-                            }
-                        )
-                        guard self.activeDownload?.token == completedDownload.token else { return }
-                        self.completeSuccessfulDownload(for: completedDownload.modelID)
-                    } catch {
-                        guard self.activeDownload?.token == completedDownload.token else { return }
-                        self.debugLog("Finalization failed for \(completedDownload.modelID.rawValue): \(error)")
-                        self.failActiveDownload(
-                            for: completedDownload.modelID,
-                            message: Self.userFacingErrorMessage(for: error)
-                        )
+    func finalizeInstallIfAllArtifactsAreStaged() {
+        guard let completedDownload = activeDownload, hasStagedAllArtifacts else { return }
+
+        let appSupportRootURL = modelLocator.appSupportRootURL
+        let modelURL = modelURL
+        let coreMLModelDirURL = coreMLModelDirURL
+        let coreMLZipURL = coreMLZipURL
+        let minGGMLBytes = minGGMLBytes
+        debugLog("Finalizing install for \(completedDownload.modelID.rawValue)")
+        updateInstallPhase(.verifying, for: completedDownload.modelID)
+
+        Task { [weak self] in
+            guard let self else { return }
+
+            do {
+                try await Self.finalizeDownloadedModel(
+                    completedDownload,
+                    appSupportRootURL: appSupportRootURL,
+                    modelURL: modelURL,
+                    coreMLModelDirURL: coreMLModelDirURL,
+                    coreMLZipURL: coreMLZipURL,
+                    minGGMLBytes: minGGMLBytes,
+                    onInstallPhase: { [weak self] phase in
+                        self?.updateInstallPhase(phase, for: completedDownload.modelID)
                     }
-                }
+                )
+                guard self.activeDownload?.token == completedDownload.token else { return }
+                self.completeSuccessfulDownload(for: completedDownload.modelID)
+            } catch {
+                guard self.activeDownload?.token == completedDownload.token else { return }
+                self.debugLog("Finalization failed for \(completedDownload.modelID.rawValue): \(error)")
+                self.failActiveDownload(
+                    for: completedDownload.modelID,
+                    message: Self.userFacingErrorMessage(for: error)
+                )
             }
         }
     }
 
-    func updateTaskProgress(id: Int, written: Int64, total: Int64) {
+    nonisolated func updateTaskProgress(id: Int, written: Int64, total: Int64) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             guard let activeDownload = self.activeDownload else { return }
@@ -100,25 +85,25 @@ extension ModelDownloader {
         }
     }
 
-    func handleDownloadFailure(task: URLSessionTask, error: Error) {
-        _ = task
-        debugLog("Download failed for task \(task.taskIdentifier): \(error)")
+    nonisolated func handleDownloadFailure(taskIdentifier: Int, error: Error) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            self.debugLog("Download failed for task \(taskIdentifier): \(error)")
             guard let activeDownload = self.activeDownload else { return }
-            guard self.taskTokensByID[task.taskIdentifier] == activeDownload.token else { return }
+            guard self.taskTokensByID[taskIdentifier] == activeDownload.token else { return }
             self.failActiveDownload(
                 for: activeDownload.modelID,
-                message: Self.userFacingErrorMessage(for: error)
+                message: Self.userFacingErrorMessage(for: error),
+                keepsStagedFiles: true
             )
         }
     }
 
-    private func calculateTotalProgress(for modelID: DictationModelID) {
+    func calculateTotalProgress(for modelID: DictationModelID) {
         guard let activeDownload, activeDownload.modelID == modelID else { return }
 
-        let totalWritten = taskProgress.values.map { $0.written }.reduce(0, +)
-        let totalExpected = taskProgress.values.map { $0.total }.reduce(0, +)
+        let totalWritten = taskProgress.values.map { $0.written }.reduce(activeDownload.stagedProgressBytes, +)
+        let totalExpected = taskProgress.values.map { $0.total }.reduce(activeDownload.stagedProgressBytes, +)
         let newProgress: Double
 
         if totalExpected > 0 {
@@ -136,47 +121,11 @@ extension ModelDownloader {
         syncLegacyWhisperState()
     }
 
-    private func finalizeWhisperArtifactDownload(
-        artifact: DictationModelArtifact,
-        from location: URL
-    ) throws {
-        let destinationURL: URL
-        if artifact.relativePath == "ggml-base.bin" {
-            destinationURL = modelURL
-        } else {
-            destinationURL = coreMLZipURL
-        }
-
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            try fileManager.removeItem(at: destinationURL)
-        }
-        try fileManager.moveItem(at: location, to: destinationURL)
-
-        if artifact.relativePath == "ggml-base-encoder.mlmodelc.zip" {
-            try unzipCoreML(at: destinationURL)
-        }
-    }
-
-    private func stageStrictManifestArtifact(
-        for modelID: DictationModelID,
-        artifact: DictationModelArtifact,
-        from location: URL
-    ) throws {
-        let destinationURL = modelLocator.stagedArtifactURL(for: modelID, relativePath: artifact.relativePath)
-        try fileManager.createDirectory(
-            at: destinationURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            try fileManager.removeItem(at: destinationURL)
-        }
-        try fileManager.moveItem(at: location, to: destinationURL)
-    }
-
     private static func finalizeDownloadedModel(
         _ activeDownload: ActiveDownload,
         appSupportRootURL: URL,
         modelURL: URL,
+        coreMLModelDirURL: URL,
         coreMLZipURL: URL,
         minGGMLBytes: Int64,
         onInstallPhase: @escaping (DictationModelInstallPhase) -> Void
@@ -192,6 +141,13 @@ extension ModelDownloader {
 
                     switch activeDownload.descriptor.installLayout {
                     case .legacyWhisperBase:
+                        try Self.installStagedWhisperModel(
+                            stagingRootURL: modelLocator.stagingRootURL(for: activeDownload.modelID),
+                            modelURL: modelURL,
+                            coreMLModelDirURL: coreMLModelDirURL,
+                            coreMLZipURL: coreMLZipURL,
+                            fileManager: fileManager
+                        )
                         guard Self.validateWhisperModelFiles(
                             fileManager: fileManager,
                             modelURL: modelURL,
@@ -217,6 +173,33 @@ extension ModelDownloader {
         }
     }
 
+    /// The weights move last because their presence marks Whisper as installed.
+    private static func installStagedWhisperModel(
+        stagingRootURL: URL,
+        modelURL: URL,
+        coreMLModelDirURL: URL,
+        coreMLZipURL: URL,
+        fileManager: FileManager
+    ) throws {
+        try unzipCoreML(
+            at: stagingRootURL.appendingPathComponent(coreMLZipURL.lastPathComponent, isDirectory: false),
+            using: fileManager
+        )
+
+        let stagedURLsByInstallURL = [
+            (coreMLModelDirURL, stagingRootURL.appendingPathComponent(coreMLModelDirURL.lastPathComponent, isDirectory: true)),
+            (modelURL, stagingRootURL.appendingPathComponent(modelURL.lastPathComponent, isDirectory: false))
+        ]
+        try? fileManager.removeItem(at: coreMLZipURL)
+        for (installURL, stagedURL) in stagedURLsByInstallURL {
+            if fileManager.fileExists(atPath: installURL.path) {
+                try fileManager.removeItem(at: installURL)
+            }
+            try fileManager.moveItem(at: stagedURL, to: installURL)
+        }
+        try? fileManager.removeItem(at: stagingRootURL)
+    }
+
     private static func finalizeStrictManifestModel(
         _ activeDownload: ActiveDownload,
         fileManager: FileManager,
@@ -234,11 +217,7 @@ extension ModelDownloader {
                 throw NSError(domain: "ModelDownloader", code: 2001)
             }
 
-            let actualHash = try Self.sha256Hex(forFileAt: stagedURL)
-            guard actualHash.lowercased() == artifact.expectedSHA256.lowercased() else {
-                throw NSError(domain: "ModelDownloader", code: 2002)
-            }
-            hashes[artifact.relativePath] = actualHash.lowercased()
+            hashes[artifact.relativePath] = artifact.expectedSHA256.lowercased()
         }
 
         guard let manifestFilename = activeDownload.descriptor.manifestFilename else {
@@ -300,11 +279,6 @@ extension ModelDownloader {
         )
         let data = try JSONEncoder().encode(manifest)
         try data.write(to: url, options: .atomic)
-    }
-
-    private static func sha256Hex(forFileAt url: URL) throws -> String {
-        let digest = SHA256.hash(data: try Data(contentsOf: url, options: .mappedIfSafe))
-        return digest.map { String(format: "%02x", $0) }.joined()
     }
 
     func completeSuccessfulDownload(for modelID: DictationModelID) {
@@ -378,10 +352,14 @@ extension ModelDownloader {
         updateDownloadState(state, for: modelID)
     }
 
-    private func failActiveDownload(for modelID: DictationModelID, message: String) {
+    private func failActiveDownload(
+        for modelID: DictationModelID,
+        message: String,
+        keepsStagedFiles: Bool = false
+    ) {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
-                self?.failActiveDownload(for: modelID, message: message)
+                self?.failActiveDownload(for: modelID, message: message, keepsStagedFiles: keepsStagedFiles)
             }
             return
         }
@@ -393,7 +371,7 @@ extension ModelDownloader {
         state.errorMessage = message
         updateDownloadState(state, for: modelID)
 
-        if case .subdirectory = modelLocator.descriptor(for: modelID).installLayout {
+        if !keepsStagedFiles {
             try? fileManager.removeItem(at: modelLocator.stagingRootURL(for: modelID))
         }
 
@@ -401,7 +379,7 @@ extension ModelDownloader {
         finishActiveDownload()
     }
 
-    private func finishActiveDownload() {
+    func finishActiveDownload() {
         guard Thread.isMainThread else {
             DispatchQueue.main.async { [weak self] in
                 self?.finishActiveDownload()
@@ -413,12 +391,13 @@ extension ModelDownloader {
         artifactsByTaskID.removeAll()
         taskTokensByID.removeAll()
         completedTaskIDs.removeAll()
+        activeDownloadSession?.cancel()
         activeDownloadSession = nil
         activeDownload = nil
         syncLegacyWhisperState()
     }
 
-    private func unzipCoreML(at url: URL) throws {
+    private static func unzipCoreML(at url: URL, using fileManager: FileManager) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
         process.arguments = ["-o", url.path, "-d", url.deletingLastPathComponent().path]

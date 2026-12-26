@@ -111,6 +111,7 @@
 		A7E100032FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */; };
 		AA1000112F50000100AA0001 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AA1000012F50000100AA0001 /* OFL.txt */; };
 		AB3000012F60000100AA0001 /* TestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000012F60000100AA0001 /* TestHelpers.swift */; };
+		F2F286B095EB4CDE8ADADA5C /* InterruptingFileServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */; };
 		155B736EB6234CB090A4F3CD /* ParakeetInstallFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */; };
 		AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */; };
 		AB3000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */; };
@@ -155,6 +156,9 @@
 		C11000122F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000022F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift */; };
 		C11000132F90000100AA0001 /* ModelDownloader+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000032F90000100AA0001 /* ModelDownloader+Validation.swift */; };
 		1EBD8602BFFB4976AE30C6DA /* StagedModelInstallSwap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4810BA9C3554DEDB5B38CD0 /* StagedModelInstallSwap.swift */; };
+		93E25D71A6AF072661C4B855 /* ResumableFileDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D4B3FB889AE43EE211AD2EB /* ResumableFileDownloadTests.swift */; };
+		79AFCD229757EF5488A47EB9 /* ModelDownloader+StagedFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7943AA519341E063882D1A96 /* ModelDownloader+StagedFiles.swift */; };
+		F7F948BBA8D46F14ADA25F9D /* ResumableFileDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06913CD0905FC00975189DC8 /* ResumableFileDownload.swift */; };
 		3B5B21740C234B818340F1DE /* DictationModelInstallPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61DE259412984073AE1A4F1D /* DictationModelInstallPhase.swift */; };
 		C11000142F90000100AA0001 /* ModelDownloadTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000042F90000100AA0001 /* ModelDownloadTransport.swift */; };
 		C11000152FD4000100AA0001 /* InstalledDictationModelLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000052FD4000100AA0001 /* InstalledDictationModelLocator.swift */; };
@@ -413,6 +417,7 @@
 		A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalPunctuationCoordinatorTests.swift; sourceTree = "<group>"; };
 		AA1000012F50000100AA0001 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		AB2000012F60000100AA0001 /* TestHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHelpers.swift; sourceTree = "<group>"; };
+		1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterruptingFileServer.swift; sourceTree = "<group>"; };
 		DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetInstallFixture.swift; sourceTree = "<group>"; };
 		AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayScreenPersistenceTests.swift; sourceTree = "<group>"; };
 		AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayFlingPhysicsTests.swift; sourceTree = "<group>"; };
@@ -456,6 +461,9 @@
 		C11000022F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDownloader+DownloadLifecycle.swift"; sourceTree = "<group>"; };
 		C11000032F90000100AA0001 /* ModelDownloader+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDownloader+Validation.swift"; sourceTree = "<group>"; };
 		D4810BA9C3554DEDB5B38CD0 /* StagedModelInstallSwap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagedModelInstallSwap.swift; sourceTree = "<group>"; };
+		7D4B3FB889AE43EE211AD2EB /* ResumableFileDownloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumableFileDownloadTests.swift; sourceTree = "<group>"; };
+		7943AA519341E063882D1A96 /* ModelDownloader+StagedFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDownloader+StagedFiles.swift"; sourceTree = "<group>"; };
+		06913CD0905FC00975189DC8 /* ResumableFileDownload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumableFileDownload.swift; sourceTree = "<group>"; };
 		61DE259412984073AE1A4F1D /* DictationModelInstallPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationModelInstallPhase.swift; sourceTree = "<group>"; };
 		C11000042F90000100AA0001 /* ModelDownloadTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloadTransport.swift; sourceTree = "<group>"; };
 		C11000052FD4000100AA0001 /* InstalledDictationModelLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledDictationModelLocator.swift; sourceTree = "<group>"; };
@@ -695,6 +703,7 @@
 				C13000002F92000100AA0001 /* Transcription */,
 				E90000102FE1000100AA0001 /* Vibes */,
 				9D4000012F4E000100AA0001 /* Audio */,
+				C20C35EF53BF1B70789CE94E /* Downloads */,
 				8E6D05CA2F3C51D6003BD458 /* Services */,
 				8EA1C1012F3D111100A1B2C3 /* AudioDeviceManager.swift */,
 				8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */,
@@ -905,6 +914,7 @@
 				AB2000302F60000100AA0001 /* ModelDownloaderTests.swift */,
 				AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */,
 				AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */,
+				7D4B3FB889AE43EE211AD2EB /* ResumableFileDownloadTests.swift */,
 				E92000112FE3000100AA0001 /* VibePillPresentationControllerTests.swift */,
 			);
 			path = Core;
@@ -966,6 +976,7 @@
 			isa = PBXGroup;
 			children = (
 				AB2000012F60000100AA0001 /* TestHelpers.swift */,
+				1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */,
 				DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */,
 			);
 			path = TestSupport;
@@ -996,6 +1007,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		C20C35EF53BF1B70789CE94E /* Downloads */ = {
+			isa = PBXGroup;
+			children = (
+				06913CD0905FC00975189DC8 /* ResumableFileDownload.swift */,
+			);
+			path = Downloads;
+			sourceTree = "<group>";
+		};
 		C11000002F90000100AA0001 /* ModelDownloader */ = {
 			isa = PBXGroup;
 			children = (
@@ -1005,6 +1024,7 @@
 				C11000052FD4000100AA0001 /* InstalledDictationModelLocator.swift */,
 				C11000022F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift */,
 				C11000032F90000100AA0001 /* ModelDownloader+Validation.swift */,
+				7943AA519341E063882D1A96 /* ModelDownloader+StagedFiles.swift */,
 				D4810BA9C3554DEDB5B38CD0 /* StagedModelInstallSwap.swift */,
 				61DE259412984073AE1A4F1D /* DictationModelInstallPhase.swift */,
 				C11000042F90000100AA0001 /* ModelDownloadTransport.swift */,
@@ -1489,6 +1509,8 @@
 				C11000122F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift in Sources */,
 				C11000132F90000100AA0001 /* ModelDownloader+Validation.swift in Sources */,
 				1EBD8602BFFB4976AE30C6DA /* StagedModelInstallSwap.swift in Sources */,
+				F7F948BBA8D46F14ADA25F9D /* ResumableFileDownload.swift in Sources */,
+				79AFCD229757EF5488A47EB9 /* ModelDownloader+StagedFiles.swift in Sources */,
 				3B5B21740C234B818340F1DE /* DictationModelInstallPhase.swift in Sources */,
 				C11000142F90000100AA0001 /* ModelDownloadTransport.swift in Sources */,
 				8E6D05E12F3C5246003BD458 /* KeyboardMonitor.swift in Sources */,
@@ -1571,6 +1593,7 @@
 				F30000342FC2000100AA0001 /* AppUpdateLaunchNoticeServiceTests.swift in Sources */,
 				AB3000232F60000100AA0001 /* KeyVoxAppActivationPolicyTests.swift in Sources */,
 				AB3000012F60000100AA0001 /* TestHelpers.swift in Sources */,
+				F2F286B095EB4CDE8ADADA5C /* InterruptingFileServer.swift in Sources */,
 				155B736EB6234CB090A4F3CD /* ParakeetInstallFixture.swift in Sources */,
 				AB3000242F60000100AA0001 /* AudioDeviceManagerCompatibilityTests.swift in Sources */,
 				AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */,
@@ -1611,6 +1634,7 @@
 				CD07A00AAD51448D8773AEF8 /* ParakeetUpdatePromptControllerTests.swift in Sources */,
 				AB3000172F60000100AA0001 /* UpdateFeedResolverTests.swift in Sources */,
 				AB3000302F60000100AA0001 /* ModelDownloaderTests.swift in Sources */,
+				93E25D71A6AF072661C4B855 /* ResumableFileDownloadTests.swift in Sources */,
 				AB3000362F60000100AA0001 /* AudioDeviceManagerTests.swift in Sources */,
 				8E9E38262F5BBA5400EAFA72 /* AudioRecorderStopRecordingTests.swift in Sources */,
 				E910000A2FE2000100AA0001 /* MacLocalRewriteModelManagerTests.swift in Sources */,
