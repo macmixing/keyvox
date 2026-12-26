@@ -243,7 +243,7 @@ final class QueueRecordingUntouchedInsertionReplacer: PasteUntouchedInsertionRep
 }
 
 final class PasteServiceNoopFallbackExecutor: PasteMenuFallbackExecuting {
-    func pasteViaMenuBarOnMainThread() -> PasteMenuFallbackAttemptResult { .unavailable }
+    func pasteViaMenuBar() -> PasteMenuFallbackAttemptResult { .unavailable }
     func liveVerificationProcessIDsOnMainThread(targetProcessID: pid_t?) -> [pid_t] {
         _ = targetProcessID
         return []
@@ -261,8 +261,8 @@ final class PasteServiceNoopFallbackExecutor: PasteMenuFallbackExecuting {
         _ = expectedText
         return .none
     }
-    func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState? { nil }
-    func verifyInsertionWithoutAXContextOnMainThread(initialUndoState: PasteMenuFallbackUndoState?) -> Bool {
+    func captureUndoState() -> PasteMenuFallbackUndoState? { nil }
+    func verifyInsertionWithoutAXContext(initialUndoState: PasteMenuFallbackUndoState?) -> Bool {
         _ = initialUndoState
         return false
     }
