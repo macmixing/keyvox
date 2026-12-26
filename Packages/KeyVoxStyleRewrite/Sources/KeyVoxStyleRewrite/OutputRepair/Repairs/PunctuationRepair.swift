@@ -118,7 +118,8 @@ struct PunctuationRepair {
             guard let originalIndex = originalIndexByRewrittenIndex[rewrittenIndex],
                   let nextOriginalIndex = originalIndexByRewrittenIndex[nextRewrittenIndex],
                   nextOriginalIndex > originalIndex + 1,
-                  isSentenceOpeningToken(originalTokens[originalIndex], in: original) else {
+                  isSentenceOpeningToken(originalTokens[originalIndex], in: original),
+                  isSentenceOpeningToken(rewrittenTokens[rewrittenIndex], in: rewritten) else {
                 continue
             }
 

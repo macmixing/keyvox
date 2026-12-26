@@ -19,12 +19,13 @@ final class DeletedPhraseCommas {
         let commaBefore = hasComma(after: deleted.lowerBound - 1)
         let commaAfter = hasComma(after: deleted.upperBound - 1)
         let isFiller = originalTokens[deleted].allSatisfy { [.interjection, .otherWord, nil].contains($0.tag) }
+        let left = rewrittenTokens[index], right = rewrittenTokens[index + 1]
         if !commaBefore || !commaAfter {
             // One comma marks the speaker's own pause, except when it only introduces a filler.
-            return commaAfter || !isFiller
+            return commaAfter || !isFiller || endsSentence(after: deleted.upperBound - 1)
+                || opensClause(index + 1) || left.token.normalized == right.token.normalized
         }
 
-        let left = rewrittenTokens[index], right = rewrittenTokens[index + 1]
         // The word was only said twice, so the pause after its repeat is the pause after the word.
         if originalTokens[deleted.upperBound - 1].token.normalized == left.token.normalized { return true }
         if left.token.normalized == right.token.normalized { return !isFiller }
@@ -35,6 +36,8 @@ final class DeletedPhraseCommas {
         case .pronoun, .conjunction, .interjection, .adverb, .determiner: return true
         case .verb: return hasVerb(before: index)
         case .adjective: return left.tag == .noun || left.tag == .adverb
+        // Only a date gets here with a number, since any other number needs its noun.
+        case .noun where left.tag == .number: return true
         default: return left.tag == .adverb
         }
     }
@@ -42,7 +45,9 @@ final class DeletedPhraseCommas {
     /// Whether the comma after the opening word at `index` should come back with the words after it removed.
     func restoresOpeningComma(after index: Int, deleted: Range<Int>) -> Bool {
         let left = rewrittenTokens[index], right = rewrittenTokens[index + 1]
-        if left.token.text.count > left.token.normalized.count { return false }
+        if left.token.text.count > left.token.normalized.count || right.tag == .preposition { return false }
+        // Two capitalized words in a row are a name.
+        if left.tag == .noun, right.tag == .noun, right.token.text.first?.isUppercase == true { return false }
         switch left.tag {
         case .determiner, .preposition: return false
         case .noun, .pronoun:
@@ -58,7 +63,17 @@ final class DeletedPhraseCommas {
         switch left.tag {
         case .preposition, .determiner, .conjunction, .pronoun: return true
         case .verb: return [.noun, .number, .determiner, .adjective].contains(right.tag)
-        case .adjective, .number: return right.tag == .noun
+        case .adjective: return right.tag == .noun
+        // After a comma the number closes a date.
+        case .number: return right.tag == .noun && !rewritten[..<left.token.range.lowerBound].hasSuffix(", ")
+        default: return false
+        }
+    }
+
+    private func opensClause(_ index: Int) -> Bool {
+        switch rewrittenTokens[index].tag {
+        case .conjunction: return true
+        case .adverb: return index + 1 < rewrittenTokens.count && rewrittenTokens[index + 1].tag == .pronoun
         default: return false
         }
     }
@@ -66,6 +81,11 @@ final class DeletedPhraseCommas {
     private func hasComma(after index: Int) -> Bool {
         let end = index + 1 < originalTokens.endIndex ? originalTokens[index + 1].token.range.lowerBound : original.endIndex
         return original[originalTokens[index].token.range.upperBound..<end].contains(",")
+    }
+
+    private func endsSentence(after index: Int) -> Bool {
+        let end = index + 1 < originalTokens.endIndex ? originalTokens[index + 1].token.range.lowerBound : original.endIndex
+        return original[originalTokens[index].token.range.upperBound..<end].contains { ".!?".contains($0) }
     }
 
     private func hasVerb(before index: Int) -> Bool {

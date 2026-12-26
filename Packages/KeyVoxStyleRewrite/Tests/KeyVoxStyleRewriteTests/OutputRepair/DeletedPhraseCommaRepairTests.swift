@@ -21,9 +21,24 @@ final class DeletedPhraseCommaRepairTests: LinguisticAnalyzerTestCase {
     func testKeepsPauseAfterARepeatedWord() {
         assertRepairs([
             (
-                original: "No, no, leave the window open.",
-                rewritten: "No, leave the window open.",
-                repaired: "No, leave the window open."
+                original: "They all shouted yes, yes, tickets were left.",
+                rewritten: "They all shouted yes, tickets were left.",
+                repaired: "They all shouted yes, tickets were left."
+            ),
+        ])
+    }
+
+    func testKeepsPauseBeforeAnotherClause() {
+        assertRepairs([
+            (
+                original: "The ferry was late, um so we walked home.",
+                rewritten: "The ferry was late, so we walked home.",
+                repaired: "The ferry was late, so we walked home."
+            ),
+            (
+                original: "As of June 9, 2031, uh, parking is free.",
+                rewritten: "As of June 9, 2031, parking is free.",
+                repaired: "As of June 9, 2031, parking is free."
             ),
         ])
     }
