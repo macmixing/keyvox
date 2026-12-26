@@ -273,7 +273,9 @@ KeyVox/
 │   │       │       ├── RepairMatching.swift
 │   │       │       ├── RepairNumberParsing.swift
 │   │       │       ├── RepairTokenization.swift
+│   │       │       ├── SpokenClockTime.swift
 │   │       │       ├── SpokenMagnitude.swift
+│   │       │       ├── SpokenWholeNumber.swift
 │   │       │       └── WrittenNumberForm.swift
 │   │       ├── Resources/Localizable.xcstrings
 │   │       ├── StyleRewriteDictationConfiguration.swift
