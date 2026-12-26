@@ -420,7 +420,7 @@ struct MoneyFactRepair {
 
         let rewrittenSourceSpans = sourceMoneySpans(in: rewritten).map { span in
             // Without its range an amount stays as the model wrote it.
-            isCertainlyMoney(span, in: rewritten)
+            isCertainlyMoney(span, in: rewritten) && !sharesUnit(span, in: rewritten)
                 ? span
                 : SourceMoneySpan(majorValue: span.majorValue, minorValue: span.minorValue, symbol: span.symbol)
         }
@@ -452,6 +452,17 @@ struct MoneyFactRepair {
             return true
         }
         return span.minorValue != nil
+    }
+
+    /// Whether the unit also belongs to a number joined on before, which a symbol would take it from.
+    private func sharesUnit(_ span: SourceMoneySpan, in text: String) -> Bool {
+        guard let start = span.range?.lowerBound else { return false }
+        let tokens = RepairTokenization.wordTokens(in: text)
+        guard let index = tokens.firstIndex(where: { $0.range.lowerBound == start }), index > 1,
+              NumeralContext.isJoiningWord(tokens[index - 1]) else {
+            return false
+        }
+        return tokens[index - 2].text.allSatisfy(\.isNumber) || RepairNumberParsing.canStartSpellOutIntegerParsing(tokens[index - 2].text)
     }
 
     private func decimalMoneyValues(in tokens: [RepairWordToken]) -> (majorValue: Int, minorValue: Int?)? {
@@ -486,7 +497,10 @@ struct MoneyFactRepair {
     }
 
     private func rewrittenMoneySpans(in text: String) -> [RewrittenMoneySpan] {
-        let pattern = "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?(?!\\d|\\.\\d|\(SpokenMagnitude.lookahead))"
+        // The figure before a scale word is only part of a price. Counting the others alone would pair them with
+        // the wrong dictated prices.
+        if CurrencyUnits.hasScaledPrice(text) { return [] }
+        let pattern = "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?(?!\\d|\\.\\d)"
         let nsText = text as NSString
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
         return regex.matches(in: text, range: NSRange(location: 0, length: nsText.length)).compactMap { match in
@@ -658,7 +672,7 @@ struct MoneyFactRepair {
               ) {
             guard RepairNumberParsing.isNumericToken(tokens[endIndex])
                     || RepairNumberParsing.isSpellOutDecimalSeparator(tokens[endIndex].token)
-                    || tokens[endIndex].tag == .conjunction
+                    || joinsNumberParts(endIndex, in: tokens)
                     || RepairNumberParsing.canStartSpellOutIntegerParsing(tokens[endIndex].token.text)
                     && numberPhraseCanContinue(
                         range: index...endIndex,
@@ -677,7 +691,8 @@ struct MoneyFactRepair {
         sourceText: String
     ) -> (range: Range<Int>, endIndex: Int)? {
         guard index < tokens.endIndex, RepairNumberParsing.isNumericToken(tokens[index]),
-              !isDecimalPart(index, in: tokens, sourceText: sourceText) else {
+              !isDecimalPart(index, in: tokens, sourceText: sourceText),
+              !continuesScale(index, in: tokens, sourceText: sourceText) else {
             return nil
         }
 
@@ -697,7 +712,7 @@ struct MoneyFactRepair {
                   ),
                   RepairNumberParsing.isNumericToken(tokens[endIndex])
                     || RepairNumberParsing.isSpellOutDecimalSeparator(tokens[endIndex].token)
-                    || tokens[endIndex].tag == .conjunction
+                    || joinsNumberParts(endIndex, in: tokens)
                     || RepairNumberParsing.canStartSpellOutIntegerParsing(tokens[endIndex].token.text)
                     && numberPhraseCanContinue(
                         range: index...endIndex,
@@ -716,6 +731,22 @@ struct MoneyFactRepair {
         guard index > tokens.startIndex else { return false }
         let (whole, part) = (tokens[index - 1].token, tokens[index].token)
         return sourceText[whole.range.upperBound..<part.range.lowerBound] == "." && (whole.text + part.text).allSatisfy(\.isNumber)
+    }
+
+    /// Whether a scale word right before belongs to the same number, so the amount does not start here.
+    private func continuesScale(_ index: Int, in tokens: [RepairTaggedToken], sourceText: String) -> Bool {
+        guard index > tokens.startIndex else { return false }
+        let scaleIndex = joinsNumberParts(index - 1, in: tokens) ? index - 2 : index - 1
+        return NumeralContext.isBareScale(tokens[scaleIndex].token)
+            && RepairNumberParsing.isNumberRunSeparator(between: tokens[index - 1].token, and: tokens[index].token, in: sourceText)
+    }
+
+    /// Whether a conjunction stands inside one number. That only happens after full hundreds, otherwise it joins
+    /// two numbers.
+    private func joinsNumberParts(_ index: Int, in tokens: [RepairTaggedToken]) -> Bool {
+        guard index > tokens.startIndex, tokens[index].tag == .conjunction else { return false }
+        let previous = tokens[index - 1].token
+        return NumeralContext.isBareScale(previous) || previous.text.allSatisfy(\.isNumber) && previous.text.hasSuffix("00")
     }
 
     private func numberPhraseCanContinue(range: ClosedRange<Int>, in tokens: [RepairTaggedToken]) -> Bool {

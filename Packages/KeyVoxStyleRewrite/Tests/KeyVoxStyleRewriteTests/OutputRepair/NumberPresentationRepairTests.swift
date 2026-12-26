@@ -283,6 +283,91 @@ final class NumberPresentationRepairTests: LinguisticAnalyzerTestCase {
         ])
     }
 
+    func testKeepsPricesNextToAPriceWithAScaleWord() {
+        assertRepairs([
+            (
+                original: "The mill sold for six to nine million dollars.",
+                rewritten: "The mill sold for $6 to $9 million.",
+                repaired: "The mill sold for $6 to $9 million."
+            ),
+            (
+                original: "They kept seven hundred of the four million dollars.",
+                rewritten: "They kept $700 of the $4 million.",
+                repaired: "They kept $700 of the $4 million."
+            ),
+        ])
+    }
+
+    func testReadsAnAmountSaidWithAnArticleAsOnePrice() {
+        assertRepairs([
+            (
+                original: "The sofa was a thousand three hundred dollars.",
+                rewritten: "The sofa was $1,300.",
+                repaired: "The sofa was $1,300."
+            ),
+            (
+                original: "The sofa was a hundred and eighty dollars.",
+                rewritten: "The sofa was $180.",
+                repaired: "The sofa was $180."
+            ),
+            (
+                original: "The sofa was a hundred eighty dollars.",
+                rewritten: "The sofa was $180.",
+                repaired: "The sofa was $180."
+            ),
+        ])
+    }
+
+    func testKeepsJoinedAmountsApart() {
+        assertRepairs([
+            (
+                original: "Collect fifteen and forty dollars.",
+                rewritten: "Collect 15 and $40.",
+                repaired: "Collect 15 and $40."
+            ),
+            (
+                original: "Entry is between twelve and eighteen dollars.",
+                rewritten: "Entry is between 12 and 18 dollars.",
+                repaired: "Entry is between 12 and 18 dollars."
+            ),
+        ])
+    }
+
+    func testReadsAScoreAsTwoNumbers() {
+        assertRepairs([
+            (
+                original: "The hawks led fifteen to eight by seven twenty.",
+                rewritten: "The Hawks led 15-8 by 7:20.",
+                repaired: "The Hawks led 15-8 by 7:20."
+            ),
+            (
+                original: "The hawks led fifteen to eight.",
+                rewritten: "The Hawks led 15 to 8.",
+                repaired: "The Hawks led 15 to 8."
+            ),
+        ])
+    }
+
+    func testKeepsClockTimesAroundNoonAndMidnight() {
+        assertRepairs([
+            (
+                original: "Boarding starts at ten minutes to noon.",
+                rewritten: "Boarding starts at 11:50.",
+                repaired: "Boarding starts at 11:50."
+            ),
+            (
+                original: "Boarding starts at twenty five past midnight.",
+                rewritten: "Boarding starts at 12:25.",
+                repaired: "Boarding starts at 12:25."
+            ),
+            (
+                original: "Boarding starts at eight minutes to noon.",
+                rewritten: "Boarding starts at 11:40.",
+                repaired: "Boarding starts at eight minutes to noon."
+            ),
+        ])
+    }
+
     private func assertRepairs(
         _ cases: [(original: String, rewritten: String, repaired: String)],
         file: StaticString = #filePath,

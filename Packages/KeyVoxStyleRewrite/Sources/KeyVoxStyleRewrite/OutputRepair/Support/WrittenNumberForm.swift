@@ -17,7 +17,7 @@ enum WrittenNumberForm {
 
         let parts = written.split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 2, parts.allSatisfy({ (1...2).contains($0.count) && $0.allSatisfy(\.isNumber) }) else { return nil }
-        return clockTime(values)
+        return clockTime(values, minutes: parts[1])
     }
 
     /// Hundreds are often said as two numbers.
@@ -26,10 +26,10 @@ enum WrittenNumberForm {
         return "\(values[0])\(values[1])"
     }
 
-    private static func clockTime(_ values: [Int]) -> String? {
+    private static func clockTime(_ values: [Int], minutes: Substring) -> String? {
         guard let hour = values.first, (1...12).contains(hour) else { return nil }
         switch values.count {
-        case 1: return "\(hour):00"
+        case 1 where minutes == "00": return "\(hour):00"
         case 2 where (10...59).contains(values[1]): return "\(hour):\(values[1])"
         case 3 where values[1] == 0 && (1...9).contains(values[2]): return "\(hour):0\(values[2])"
         default: return nil

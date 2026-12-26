@@ -72,6 +72,15 @@ enum CurrencyUnits {
         .map { NSRegularExpression.escapedPattern(for: $0) }
         .joined(separator: "|")
 
+    private static let scaledPriceExpression = try? NSRegularExpression(
+        pattern: "(?:\(symbolPattern))\\s*\\d[\\d,.]*\(SpokenMagnitude.followingPattern)",
+        options: [.caseInsensitive]
+    )
+
+    static func hasScaledPrice(_ text: String) -> Bool {
+        scaledPriceExpression?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
     static let symbols: Set<String> = Set(unitsByLemma.values.map(\.symbol))
 
     static func unitPattern(for scale: Scale) -> String {

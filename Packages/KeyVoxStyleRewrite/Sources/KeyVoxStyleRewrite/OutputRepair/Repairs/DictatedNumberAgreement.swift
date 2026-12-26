@@ -15,7 +15,6 @@ struct DictatedNumberAgreement {
         return Set((formatter.monthSymbols + formatter.shortMonthSymbols).map { $0.lowercased() })
     }()
 
-    private static let joiningWords: Set<String> = ["and", "or", "to"]
     /// Words that keep the first number and turn the second one down.
     private static let negations: Set<String> = ["not", "never"]
 
@@ -140,7 +139,7 @@ struct DictatedNumberAgreement {
 
         var edits: [NumberEvidenceRepairSupport.Edit] = []
         for index in tokens.indices.dropLast(2)
-        where Self.joiningWords.contains(tokens[index + 1].normalized) && mayBeNumber(tokens[index]) && mayBeNumber(tokens[index + 2]) {
+        where NumeralContext.isJoiningWord(tokens[index + 1]) && mayBeNumber(tokens[index]) && mayBeNumber(tokens[index + 2]) {
             var end = index + 3
             while end < tokens.count, mayBeNumber(tokens[end]), isOneNumber(tokens[end - 1], tokens[end], in: original) { end += 1 }
             let second = tokens[(index + 2)..<end]

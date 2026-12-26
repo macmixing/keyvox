@@ -29,6 +29,7 @@ final class NumeralContext {
     /// Whether a number below ten that the model wrote in digits should stay in digits.
     func keepsDigits(at index: Int) -> Bool {
         isPartOfFigure(index)
+            || isJoined(index, to: isLongNumber)
             || precedesMagnitude(index) || isJoined(index, to: precedesMagnitude, backward: false)
             || isClockTime(index)
             || namesAddressPart(index)
@@ -43,6 +44,10 @@ final class NumeralContext {
         return isJoiningWord(run.upperBound) && isSpaced(partner)
             && RepairNumberParsing.numericValue(for: tokens[partner]) == nil
             && detectsTime(from: max(tokens.startIndex, run.lowerBound - 1), through: partner, covering: run.lowerBound...partner)
+    }
+
+    static func isJoiningWord(_ token: RepairWordToken) -> Bool {
+        joiningWords.contains(token.normalized)
     }
 
     /// Whether the word is a scale, which only makes a number with the word before it.
@@ -78,6 +83,10 @@ final class NumeralContext {
         tokens[index].text.allSatisfy { $0.isNumber || Self.feetMarks.contains($0) }
     }
 
+    private func isLongNumber(_ index: Int) -> Bool {
+        tokens[index].text.count > 1 && tokens[index].text.allSatisfy(\.isNumber)
+    }
+
     private func isLowNumberWord(_ index: Int) -> Bool {
         guard isNumberWord(index), !(isSpaced(index) && isNumberWord(index - 1)), !(isSpaced(index + 1) && isNumberWord(index + 1)),
               let value = RepairNumberParsing.numericValue(for: tokens[index]) else {
@@ -99,7 +108,7 @@ final class NumeralContext {
     }
 
     private func isJoiningWord(_ index: Int) -> Bool {
-        isSpaced(index) && Self.joiningWords.contains(tokens[index].normalized)
+        isSpaced(index) && Self.isJoiningWord(tokens[index])
     }
 
     private func isJoined(_ index: Int, to matches: (Int) -> Bool, forward: Bool = true, backward: Bool = true) -> Bool {

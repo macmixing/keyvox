@@ -16,7 +16,7 @@ enum SpokenMagnitude {
     }()
 
     /// Matches when a magnitude word follows, so the figure before it is only part of the number.
-    static let lookahead = "(?:\\s+(?:" + magnitudes.map(\.word).joined(separator: "|") + ")\\b)"
+    static let followingPattern = "(?:\\s+(?:" + magnitudes.map(\.word).joined(separator: "|") + ")\\b)"
 
     static func isMagnitude(_ token: RepairWordToken) -> Bool {
         magnitudes.contains { $0.word == token.normalized }
