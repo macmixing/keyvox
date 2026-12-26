@@ -2,7 +2,7 @@
 
 This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-12-12**
+**Last Updated: 2026-12-25**
 
 ## Design Philosophy
 
@@ -959,7 +959,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
 - `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
-- `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
+- `cancel` abandons the dictation; `releaseModels` also unloads the dictation and Vibes models and drops a running restyle
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
 - an empty answer means the extension's process is gone, which the keyboard treats as a failure
 
@@ -1888,7 +1888,7 @@ It owns:
 - translating `TextTransformResult` into `DictationPipelineTextProcessingResult`
 - writing latest-utterance artifacts through `StyleRewriteLatestArtifactStore`
 - answering keyboard restyle requests through the same transformer path, from the app's IPC request or from the Transcription AU extension's restyle message
-- forwarding prewarm and release calls through the transformer contract
+- forwarding prewarm calls through the transformer contract, and release calls once neither a dictation nor a keyboard restyle needs the model
 
 `LocalRewriteModelManager` is the containing-app owner for the local Vibes rewrite base model.
 
@@ -1913,7 +1913,7 @@ LoRA adapter ownership:
 
 - it builds `LlamaLocalLanguageModel` with the installed base model URL and requested adapter URL
 - it keeps one cached model identity at a time, keyed by base model URL plus adapter URL
-- it unloads when the local rewrite model is invalidated or when the utterance-scoped Vibes rewrite lifecycle is released
+- it unloads when the local rewrite model is invalidated or when the Vibes model is released after a dictation or a keyboard restyle
 
 `LocalStyleRewriteTextTransformer` maps style requests into local inference:
 
@@ -2076,7 +2076,7 @@ For Vibes AI it only checks the App Group rooted install manifest and GGUF artif
 
 - while the containing app's session is running (`KeyVoxIPCBridge.isSessionWarm()`), it writes `KeyVoxStyleRewriteIPCRequest` through `KeyVoxIPCBridge`, waits for the matching `KeyVoxStyleRewriteIPCResponse`, and reports processing mode `app-ipc`
 - otherwise it sends the same request to the Transcription AU extension through the keyboard's one `KeyboardTranscriptionAUClient`, starting the extension if it is not running, and reports processing mode `transcription-au`
-- both paths give up 30 seconds after the request, and the extension answers with the same `StyleRewritePipelineCoordinator.keyboardStyleRewriteResponse(for:)` the app uses
+- both paths give up 30 seconds after the request, and the extension answers with the same `StyleRewritePipelineCoordinator.answerKeyboardStyleRewriteRequest(_:deliver:)` the app uses
 - it falls back to the request base text on timeout, cancellation, empty response, or error
 - it does not load the local rewrite model or adapters inside the keyboard extension
 
@@ -2115,6 +2115,9 @@ Prewarm is best-effort and utterance-scoped at the transformer contract level:
 - model invalidation still explicitly unloads the local model cache
 - repeated prewarm/release calls must remain harmless because `TranscriptionManager` owns the lifecycle hooks
 - the Transcription AU extension follows the same utterance-scoped lifecycle through `TranscriptionAUSession`: prewarm when a dictation begins, release when it is published, cancelled, or abandoned
+- a keyboard restyle loads the model on demand and releases it once its response is delivered, whether the rewrite succeeded, failed, or was cancelled, in the containing app and in the Transcription AU extension alike
+- the end of a dictation or restyle leaves the model loaded while other such work still needs it; that work releases the model when it ends
+- when the keyboard goes away, the Transcription AU extension releases the model at once through `StyleRewritePipelineCoordinator.releaseModel(reason:)`, without waiting for a cancelled restyle to finish
 
 ### KeyVox Vibes Instrumentation
 

@@ -105,7 +105,10 @@ final class TranscriptionAUSession {
 
     /// Abandons the dictation and frees the models, for when the keyboard goes away.
     func releaseModels() {
-        cancel()
+        abandonCurrentUtterance()
+        Task {
+            await services.styleRewritePipelineCoordinator.releaseModel(reason: "keyboard-gone")
+        }
         services.unloadDictationModels()
     }
 

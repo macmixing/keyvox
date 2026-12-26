@@ -8,6 +8,8 @@ final class StyleRewritePipelineCoordinator {
     private let artifactStore: StyleRewriteLatestArtifactStore
     private let textTransformer: any DictationTextTransforming
     private let releaseResources: @MainActor (String) async -> Void
+    private var isModelHeldForDictation = false
+    private var activeRestyleCount = 0
 
     init(
         selectedStyleProvider: @escaping () -> StyleRewriteStyle,
@@ -33,6 +35,7 @@ final class StyleRewritePipelineCoordinator {
             return
         }
 
+        isModelHeldForDictation = true
         textTransformer.prewarm(request: request)
     }
 
@@ -45,6 +48,7 @@ final class StyleRewritePipelineCoordinator {
             return .unchanged(baseText)
         }
 
+        isModelHeldForDictation = true
         let result = await textTransformer.transform(request)
         let errors = result.errors.map(\.message)
         return DictationPipelineTextProcessingResult(
@@ -68,6 +72,7 @@ final class StyleRewritePipelineCoordinator {
             return .unchanged(context.baseText)
         }
 
+        isModelHeldForDictation = true
         let result = await textTransformer.transform(request)
         let errors = result.errors.map(\.message)
         return DictationPipelineTextProcessingResult(
@@ -82,7 +87,15 @@ final class StyleRewritePipelineCoordinator {
         )
     }
 
+    /// Ends a dictation's use of the model.
     func releasePrewarmSession(reason: String) async {
+        isModelHeldForDictation = false
+        await releaseModelIfUnused(reason: reason)
+    }
+
+    /// Lets go of the model whatever still uses it, for when nothing is left to answer.
+    func releaseModel(reason: String) async {
+        isModelHeldForDictation = false
         await releaseResources(reason)
     }
 
@@ -91,12 +104,26 @@ final class StyleRewritePipelineCoordinator {
             return
         }
 
-        KeyVoxIPCBridge.writeStyleRewriteResponse(await keyboardStyleRewriteResponse(for: request))
+        await answerKeyboardStyleRewriteRequest(request) { response in
+            KeyVoxIPCBridge.writeStyleRewriteResponse(response)
+        }
     }
 
-    /// Rewrites a keyboard's restyle request in its Vibe; the containing app and the
-    /// Transcription AU extension both answer keyboard restyles with it.
-    func keyboardStyleRewriteResponse(
+    /// Rewrites a keyboard's restyle request in its Vibe, delivers the response, and then lets go
+    /// of the model; the containing app and the Transcription AU extension both answer keyboard
+    /// restyles with it.
+    func answerKeyboardStyleRewriteRequest(
+        _ request: KeyVoxStyleRewriteIPCRequest,
+        deliver: @MainActor (KeyVoxStyleRewriteIPCResponse) -> Void
+    ) async {
+        activeRestyleCount += 1
+        let response = await keyboardStyleRewriteResponse(for: request)
+        activeRestyleCount -= 1
+        deliver(response)
+        await releaseModelIfUnused(reason: "keyboard-restyle-answered")
+    }
+
+    private func keyboardStyleRewriteResponse(
         for request: KeyVoxStyleRewriteIPCRequest
     ) async -> KeyVoxStyleRewriteIPCResponse {
         guard let style = StyleRewriteStyle(rawValue: request.styleIdentifier) else {
@@ -190,6 +217,12 @@ final class StyleRewritePipelineCoordinator {
                 createdAt: Date()
             )
         )
+    }
+
+    /// A dictation or restyle that still needs the model releases it when it ends.
+    private func releaseModelIfUnused(reason: String) async {
+        guard !isModelHeldForDictation, activeRestyleCount == 0 else { return }
+        await releaseResources(reason)
     }
 
     private func transformRequest(
