@@ -1,14 +1,14 @@
+import Foundation
 import KeyVoxPredictiveKeyboard
-import UIKit
 
 /// Builds the user's personal vocabulary from their KeyVox Dictionary and the system
 /// lexicon. The lexicon's names, such as contacts, are known names; its text replacements
 /// expand.
 enum KeyboardPersonalVocabularyBuilder {
-    static func vocabulary(dictionaryPhrases: [String], lexicon: UILexicon?) -> PersonalVocabulary {
+    static func vocabulary(from sources: KeyboardVocabularySources) -> PersonalVocabulary {
         var knownNames: [String] = []
         var replacements: [PersonalVocabulary.TextReplacement] = []
-        for entry in lexicon?.entries ?? [] {
+        for entry in sources.lexiconEntries {
             if entry.userInput.caseInsensitiveCompare(entry.documentText) == .orderedSame {
                 knownNames.append(entry.documentText)
             } else {
@@ -19,7 +19,7 @@ enum KeyboardPersonalVocabularyBuilder {
             }
         }
         return PersonalVocabulary(
-            words: dictionaryPhrases,
+            words: sources.dictionaryPhrases,
             knownNames: knownNames,
             textReplacements: replacements
         )

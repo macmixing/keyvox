@@ -6,6 +6,18 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
+## [2.2.0] - 2026-12-25
+
+A host can hand a loaded prediction computer from one keyboard to the next and have it start on the language's default letter keys, as a new one does.
+
+### Includes
+
+- `PredictionComputer.resetKeyboardGeometry()` goes back to the letter layout's default keys, without space bars, until the host reports the next keyboard's own; suggestions, corrections, and swipes are then what a new computer gives.
+
+### Notes
+
+- `2.2.0` adds public API (`PredictionComputer.resetKeyboardGeometry()`); nothing changes for a host that does not call it.
+
 ## [2.1.0] - 2026-12-02
 
 A host can forget that the user turned down one correction, so a KeyVox Dictionary entry's own way of writing a word applies again after the user kept it typed another way; a letter tapped beside the space bar in place of the space between two words is corrected to the two words; and a host that does not type can read a letter layout's rows.

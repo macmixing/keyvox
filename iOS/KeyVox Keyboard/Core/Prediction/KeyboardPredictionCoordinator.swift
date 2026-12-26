@@ -28,6 +28,8 @@ final class KeyboardPredictionCoordinator {
 
     private var session: PredictiveTypingSession
     private var memory: TypingMemory
+    private let engines: KeyboardPredictionEngines
+    private let spareEngines: KeyboardSpareEngines?
     private let engine: KeyboardPredictionEngine
     private let tapCheckEngine: KeyboardPredictionEngine
     private let textBeforeCursor: () -> String?
@@ -45,6 +47,8 @@ final class KeyboardPredictionCoordinator {
     private let contestedTapPolicy = ContestedTapPolicy()
     private var letterKeys: KeyCenterMap?
     private var latestResult: PredictionResult?
+    /// Counts the changes of the vocabulary, telling results still on their way with an earlier one.
+    private var vocabularyNumber = 0
     private var pendingRequest: PredictionRequest?
     /// The newest request read from the text; every change to the text or cursor makes one.
     private var newestRequest: PredictionRequest?
@@ -56,8 +60,6 @@ final class KeyboardPredictionCoordinator {
     /// when something else is typed before it arrives.
     private var pendingSwipe: (number: Int, place: KeyboardSwipePlace, deliver: (TextEdit) -> Void)?
     private var swipeNumber = 0
-    // Owned by `engine.queue`.
-    private let everydayKnownNames = KeyboardEverydayKnownNames()
     // Owned by `engine.queue`.
     /// Decoded swipes not yet handed over, by number.
     private var decodedSwipes: [Int: String?] = [:]
@@ -81,8 +83,11 @@ final class KeyboardPredictionCoordinator {
 
     /// - Parameter memory: What the keyboard learned from the user's typing, shared with every
     ///   field's session while the keyboard runs.
+    /// - Parameter spareEngines: Where the engines of the keyboard before are taken from, and these are
+    ///   left in turn once this coordinator is gone; nil always loads new ones.
     init(
         memory: TypingMemory,
+        spareEngines: KeyboardSpareEngines? = nil,
         textBeforeCursor: @escaping () -> String?,
         selectedText: @escaping () -> String?,
         textAfterCursor: @escaping () -> String?,
@@ -91,16 +96,19 @@ final class KeyboardPredictionCoordinator {
         let language = KeyboardTypingLanguage.current
         session = PredictiveTypingSession(language: language, memory: memory)
         self.memory = memory
-        engine = KeyboardPredictionEngine(language: language, label: "org.keyvox.keyboard.prediction", qos: .userInitiated)
-        tapCheckEngine = KeyboardPredictionEngine(
-            language: language,
-            label: "org.keyvox.keyboard.prediction.tap-check",
-            qos: .userInteractive
-        )
+        self.spareEngines = spareEngines
+        engines = spareEngines?.take() ?? KeyboardPredictionEngines(language: language)
+        engine = engines.suggestions
+        tapCheckEngine = engines.tapCheck
         self.textBeforeCursor = textBeforeCursor
         self.selectedText = selectedText
         self.textAfterCursor = textAfterCursor
         self.documentIdentifier = documentIdentifier
+        engines.start(language: language, learnedWords: memory.learnedVocabulary)
+    }
+
+    deinit {
+        spareEngines?.keep(engines)
     }
 
     /// Types in `language` from now on, learning into `memory`, its own memory, without reading the
@@ -156,23 +164,24 @@ final class KeyboardPredictionCoordinator {
         }
     }
 
-    /// Hands both engines the user's vocabulary, with which of its known names are everyday words
-    /// of any of `typingLanguages`, the identifiers of the languages the user selected, worked out
-    /// on the suggestion engine's queue and handed to the tap-check engine from there.
-    func updateVocabulary(_ vocabulary: PersonalVocabulary, typingLanguages: [String]) {
+    /// The user's vocabulary, as the engines were last handed it.
+    var userVocabulary: PersonalVocabulary { engines.vocabulary }
+
+    /// Changes what the user's vocabulary is made from. When that makes another vocabulary, the
+    /// engines are handed it and what was worked out with the one before is dropped, a result still
+    /// on its way included, so the next refresh asks again.
+    func updateVocabulary(_ change: (inout KeyboardVocabularySources) -> Void) {
+        guard engines.updateVocabulary(change) else { return }
+        vocabularyNumber += 1
         latestResult = nil
+        pendingRequest = nil
+        // The tap-check engine takes the vocabulary from the suggestion engine's queue, so what it
+        // worked out before is dropped from there too.
         engine.queue.async { [weak self] in
             guard let self else { return }
             self.latestRevision = nil
-            let everydayKnownNames = self.everydayKnownNames.resolved(
-                knownNames: vocabulary.knownNames,
-                typingLanguages: typingLanguages
-            )
-            self.engine.updateVocabulary(vocabulary, everydayKnownNames: everydayKnownNames)
             self.tapCheckEngine.queue.async { [weak self] in
-                guard let self else { return }
-                self.latestIntendedLetter = nil
-                self.tapCheckEngine.updateVocabulary(vocabulary, everydayKnownNames: everydayKnownNames)
+                self?.latestIntendedLetter = nil
             }
         }
     }
@@ -223,6 +232,7 @@ final class KeyboardPredictionCoordinator {
         placeAfterSwipedWord = nil
         session.reset()
         latestResult = nil
+        pendingRequest = nil
         engine.queue.async { [weak self] in
             self?.latestRevision = nil
         }
@@ -254,10 +264,10 @@ final class KeyboardPredictionCoordinator {
         }
         guard request != pendingRequest else { return }
         pendingRequest = request
-        engine.queue.async { [weak self] in
+        engine.queue.async { [weak self, vocabularyNumber] in
             guard let self, let result = self.compute(request) else { return }
             DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
+                guard let self, self.vocabularyNumber == vocabularyNumber else { return }
                 if self.pendingRequest == request {
                     self.pendingRequest = nil
                 }
@@ -544,7 +554,7 @@ final class KeyboardPredictionCoordinator {
     }
 
     /// Stops reading the field until `reset` starts the next one, and drops the swipe being decoded,
-    /// as when the keyboard appears or goes away: the host may be replacing the field's document
+    /// as when the keyboard appears: the host may be replacing the field's document
     /// state, which a read then can find freed.
     func leaveField() {
         field += 1

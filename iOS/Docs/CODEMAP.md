@@ -295,7 +295,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 ### Keyboard Typing and Predictions
 
 - `../Packages/KeyVoxPredictiveKeyboard/`: `PredictiveTypingSession`, `PredictionComputer`, the typing languages and letter layouts, correction, suggestions, swipe decoding (`Swipe/`), personal vocabulary, typing memory, held-key characters, smart quotes, and web endings.
-- `KeyVox Keyboard/Core/Prediction/`: `KeyboardPredictionCoordinator` and `KeyboardPredictionEngine` run the package on the keyboard's threads; typing language, typing traits, personal vocabulary, and typing memory adapters.
+- `KeyVox Keyboard/Core/Prediction/`: `KeyboardPredictionCoordinator` and `KeyboardPredictionEngine` run the package on the keyboard's threads, and `KeyboardSpareEngines` keeps the engines between appearances; typing language, typing traits, personal vocabulary, and typing memory adapters.
 
 ### Keyboard Emoji and Clips
 
