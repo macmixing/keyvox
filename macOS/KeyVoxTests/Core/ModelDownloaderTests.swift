@@ -471,6 +471,114 @@ final class ModelDownloaderTests: XCTestCase {
         }
     }
 
+    func testRefreshNoticesParakeetFilesRemovedAndRestoredBetweenChecks() throws {
+        try withTemporaryDirectory { dir in
+            let downloader = ParakeetInstallFixture.makeDownloader(in: dir)
+            let installRootURL = downloader.modelLocator.installRootURL(for: .parakeetTdtV3)
+
+            for artifacts in [ParakeetInstallFixture.currentArtifacts, ParakeetInstallFixture.legacyArtifacts] {
+                try ParakeetInstallFixture.writeInstall(artifacts, at: installRootURL)
+                downloader.refreshModelStatus()
+                XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3))
+
+                for artifact in artifacts {
+                    let artifactURL = downloader.modelLocator.installedArtifactURL(
+                        for: .parakeetTdtV3,
+                        relativePath: artifact.relativePath
+                    )
+                    let removedURL = dir.appendingPathComponent("removed", isDirectory: false)
+
+                    try FileManager.default.moveItem(at: artifactURL, to: removedURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertFalse(downloader.isModelReady(for: .parakeetTdtV3), artifact.relativePath)
+                    XCTAssertNil(downloader.modelLocator.resolvedParakeetModelDirectoryURL(), artifact.relativePath)
+
+                    try FileManager.default.moveItem(at: removedURL, to: artifactURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3), artifact.relativePath)
+                    XCTAssertNotNil(downloader.modelLocator.resolvedParakeetModelDirectoryURL(), artifact.relativePath)
+                }
+
+                try FileManager.default.removeItem(at: installRootURL)
+                downloader.refreshModelStatus()
+                XCTAssertFalse(downloader.isModelReady(for: .parakeetTdtV3))
+                XCTAssertNil(downloader.modelLocator.resolvedParakeetModelDirectoryURL())
+            }
+        }
+    }
+
+    func testParakeetFolderLinkedOutsideInstallIsNotReady() throws {
+        try withTemporaryDirectory { dir in
+            let downloader = ParakeetInstallFixture.makeDownloader(in: dir)
+            let installRootURL = downloader.modelLocator.installRootURL(for: .parakeetTdtV3)
+            try ParakeetInstallFixture.writeInstall(ParakeetInstallFixture.currentArtifacts, at: installRootURL)
+            downloader.refreshModelStatus()
+            XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3))
+
+            let folderNames = Set(ParakeetInstallFixture.currentArtifacts.compactMap { artifact -> String? in
+                let components = artifact.relativePath.split(separator: "/")
+                return components.count > 1 ? components.first.map(String.init) : nil
+            })
+            XCTAssertFalse(folderNames.isEmpty)
+
+            // One location is shallower than the install folder and one is deeper, so neither
+            // path depth nor path contents alone can be what rejects the link.
+            let outsideRootURLs = [
+                dir,
+                installRootURL.pathComponents.indices.reduce(dir) { url, index in
+                    url.appendingPathComponent("outside-\(index)", isDirectory: true)
+                }
+            ]
+
+            for outsideRootURL in outsideRootURLs {
+                try FileManager.default.createDirectory(at: outsideRootURL, withIntermediateDirectories: true)
+
+                for folderName in folderNames {
+                    let folderURL = installRootURL.appendingPathComponent(folderName, isDirectory: true)
+                    let outsideURL = outsideRootURL.appendingPathComponent(folderName, isDirectory: true)
+
+                    try FileManager.default.moveItem(at: folderURL, to: outsideURL)
+                    try FileManager.default.createSymbolicLink(at: folderURL, withDestinationURL: outsideURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertFalse(downloader.isModelReady(for: .parakeetTdtV3), outsideURL.path)
+
+                    try FileManager.default.removeItem(at: folderURL)
+                    try FileManager.default.moveItem(at: outsideURL, to: folderURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3), folderName)
+                }
+            }
+        }
+    }
+
+    func testRefreshFollowsRelinkedParakeetInstallFolder() throws {
+        try withTemporaryDirectory { dir in
+            let downloader = ParakeetInstallFixture.makeDownloader(in: dir)
+            let installRootURL = downloader.modelLocator.installRootURL(for: .parakeetTdtV3)
+            let firstURL = dir.appendingPathComponent("first", isDirectory: true)
+            let secondURL = dir.appendingPathComponent("second", isDirectory: true)
+            let emptyURL = dir.appendingPathComponent("empty", isDirectory: true)
+            try ParakeetInstallFixture.writeInstall(ParakeetInstallFixture.currentArtifacts, at: firstURL)
+            try ParakeetInstallFixture.writeInstall(ParakeetInstallFixture.currentArtifacts, at: secondURL)
+            try FileManager.default.createDirectory(at: emptyURL, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: installRootURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+
+            for (destinationURL, isReady) in [(firstURL, true), (secondURL, true), (emptyURL, false), (firstURL, true)] {
+                try? FileManager.default.removeItem(at: installRootURL)
+                try FileManager.default.createSymbolicLink(at: installRootURL, withDestinationURL: destinationURL)
+                downloader.refreshModelStatus()
+                XCTAssertEqual(
+                    downloader.isModelReady(for: .parakeetTdtV3),
+                    isReady,
+                    destinationURL.lastPathComponent
+                )
+            }
+        }
+    }
+
     func testStagedInstallSwapKeepsReplacedInstallUntilDiscarded() throws {
         try withTemporaryDirectory { dir in
             let installRootURL = dir.appendingPathComponent("install", isDirectory: true)
