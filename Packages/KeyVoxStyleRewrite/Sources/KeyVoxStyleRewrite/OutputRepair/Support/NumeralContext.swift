@@ -29,7 +29,7 @@ final class NumeralContext {
     /// Whether a number below ten that the model wrote in digits should stay in digits.
     func keepsDigits(at index: Int) -> Bool {
         isPartOfFigure(index)
-            || isSpaced(index + 1) && SpokenMagnitude.isMagnitude(tokens[index + 1])
+            || precedesMagnitude(index) || isJoined(index, to: precedesMagnitude, backward: false)
             || isClockTime(index)
             || namesAddressPart(index)
     }
@@ -68,6 +68,10 @@ final class NumeralContext {
     /// A quotation mark right after a digit stands for inches, so it opens and closes nothing.
     private func hasOpenQuote(_ text: Substring) -> Bool {
         !zip(" " + text, text).filter { $1 == "\"" && !$0.isNumber }.count.isMultiple(of: 2)
+    }
+
+    private func precedesMagnitude(_ index: Int) -> Bool {
+        isSpaced(index + 1) && SpokenMagnitude.isMagnitude(tokens[index + 1])
     }
 
     private func isDigits(_ index: Int) -> Bool {

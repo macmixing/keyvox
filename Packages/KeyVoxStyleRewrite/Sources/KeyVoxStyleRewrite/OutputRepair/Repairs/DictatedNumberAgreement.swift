@@ -120,8 +120,15 @@ struct DictatedNumberAgreement {
 
     // MARK: Shared scales
 
-    /// Two numbers in a row often share the scale that is only said with the second one. The model then writes it
-    /// with both.
+    private struct WrittenFigure {
+        let value: Int
+        /// Includes the currency symbol.
+        let range: Range<String.Index>
+        let hasSymbol: Bool
+    }
+
+    /// Two numbers in a row often share the scale and the unit that are only said with the second one. The model then
+    /// writes the scale with both, and the unit with either or both.
     private func settlingSharedScales(
         original: String,
         tokens: [RepairWordToken],
@@ -129,22 +136,33 @@ struct DictatedNumberAgreement {
         rewrittenTokens: [RepairWordToken]
     ) -> String {
         let written = writtenFigures(in: rewrittenTokens, text: rewritten)
-        guard !written.isEmpty else { return original }
+        guard written.count > 1 else { return original }
 
         var edits: [NumberEvidenceRepairSupport.Edit] = []
         for index in tokens.indices.dropLast(2)
         where Self.joiningWords.contains(tokens[index + 1].normalized) && mayBeNumber(tokens[index]) && mayBeNumber(tokens[index + 2]) {
             var end = index + 3
             while end < tokens.count, mayBeNumber(tokens[end]), isOneNumber(tokens[end - 1], tokens[end], in: original) { end += 1 }
+            let second = tokens[(index + 2)..<end]
             guard let low = RepairNumberParsing.numericValue(for: tokens[index]), (1..<1_000).contains(low),
-                  let scale = scale(of: tokens[(index + 2)..<end]), !written.contains(low), written.contains(low * scale) else {
+                  let scale = scale(of: second), let high = value(of: second),
+                  let pair = zip(written, written.dropFirst()).first(where: { $0.value == low * scale && $1.value == high }) else {
                 continue
             }
-            // The unit is shared as well.
-            let unit = end < tokens.count && CurrencyUnits.unit(for: tokens[end].normalized) != nil ? " " + tokens[end].text : ""
-            edits.append((tokens[index].range, "\(low * scale)" + unit))
+            // A currency symbol already says the unit.
+            let isPrice = pair.0.hasSymbol || pair.1.hasSymbol
+            if isPrice, end < tokens.count, CurrencyUnits.unit(for: tokens[end].normalized) != nil { end += 1 }
+            edits.append((
+                range(of: index..<end, in: tokens),
+                String(rewritten[pair.0.range.lowerBound..<pair.1.range.upperBound])
+            ))
         }
         return NumberEvidenceRepairSupport.applying(edits, to: original)
+    }
+
+    private func value(of tokens: ArraySlice<RepairWordToken>) -> Int? {
+        let words = tokens.map(\.text)
+        return Int(words.joined()) ?? SpokenWholeNumber.value(of: words)
     }
 
     private func scale(of tokens: ArraySlice<RepairWordToken>) -> Int? {
@@ -157,16 +175,22 @@ struct DictatedNumberAgreement {
         return RepairNumberParsing.parsedSpellOutInteger("\(unitText) \(last.text)")
     }
 
-    private func writtenFigures(in tokens: [RepairWordToken], text: String) -> Set<Int> {
-        var figures: Set<Int> = []
-        var digits = ""
-        for (index, token) in tokens.enumerated() where token.text.allSatisfy(\.isNumber) {
-            let continues = index > 0 && !digits.isEmpty && token.text.count == 3
-                && text[tokens[index - 1].range.upperBound..<token.range.lowerBound] == ","
-            digits = continues ? digits + token.text : token.text
-            let endsHere = !(index + 1 < tokens.count && tokens[index + 1].text.count == 3 && tokens[index + 1].text.allSatisfy(\.isNumber)
-                && text[token.range.upperBound..<tokens[index + 1].range.lowerBound] == ",")
-            if endsHere, let value = Int(digits) { figures.insert(value) }
+    private func writtenFigures(in tokens: [RepairWordToken], text: String) -> [WrittenFigure] {
+        var figures: [WrittenFigure] = []
+        var index = tokens.startIndex
+        while index < tokens.endIndex {
+            let start = index
+            index += 1
+            guard tokens[start].text.allSatisfy(\.isNumber) else { continue }
+            while index < tokens.endIndex, tokens[index].text.count == 3, tokens[index].text.allSatisfy(\.isNumber),
+                  text[tokens[index - 1].range.upperBound..<tokens[index].range.lowerBound] == "," {
+                index += 1
+            }
+            guard let value = Int(tokens[start..<index].map(\.text).joined()) else { continue }
+            let digits = range(of: start..<index, in: tokens)
+            let symbol = CurrencyUnits.symbols.first { text[..<digits.lowerBound].hasSuffix($0) }
+            let lowerBound = text.index(digits.lowerBound, offsetBy: -(symbol?.count ?? 0))
+            figures.append(WrittenFigure(value: value, range: lowerBound..<digits.upperBound, hasSymbol: symbol != nil))
         }
         return figures
     }

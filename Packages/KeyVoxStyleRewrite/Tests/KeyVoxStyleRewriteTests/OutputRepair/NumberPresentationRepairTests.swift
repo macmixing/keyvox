@@ -30,6 +30,11 @@ final class NumberPresentationRepairTests: LinguisticAnalyzerTestCase {
                 rewritten: "The bridge cost them 7 million in the end.",
                 repaired: "The bridge cost them 7 million in the end."
             ),
+            (
+                original: "The bridge cost them six to seven million in the end.",
+                rewritten: "The bridge cost them 6 to 7 million in the end.",
+                repaired: "The bridge cost them 6 to 7 million in the end."
+            ),
         ])
     }
 
@@ -214,6 +219,11 @@ final class NumberPresentationRepairTests: LinguisticAnalyzerTestCase {
                 original: "A used boat runs five to nine thousand dollars.",
                 rewritten: "A used boat runs $5,000 to $9,000.",
                 repaired: "A used boat runs $5,000 to $9,000."
+            ),
+            (
+                original: "A used boat runs five to nine thousand dollars.",
+                rewritten: "A used boat runs $5,000 to 9,000.",
+                repaired: "A used boat runs $5,000 to 9,000."
             ),
         ])
     }
