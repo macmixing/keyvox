@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
+## [1.1.0] - 2026-12-25
+
+Changes from another writer keep arriving after it deletes a record.
+
+### Includes
+
+- Fixed another writer's delete staying unsaved in the view context after a merge, which held back every later change until the next save and then saved the delete a second time.
+
+### Notes
+
+- `1.1.0` tracks the merged delete fix.
+
+---
+
 ## [1.0.0] - 2026-12-09
 
 Initial package for the KeyVox database, its storage, and iCloud sync, shared across Apple platforms.

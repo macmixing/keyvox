@@ -59,6 +59,65 @@ final class KeyVoxDatabaseTests: XCTestCase {
         XCTAssertEqual(HistoryTokenFile(storeURL: store.url).read(), coordinator.currentPersistentHistoryToken(fromStores: nil))
     }
 
+    /// Another writer's delete needs no save of its own, so changes after it keep arriving and
+    /// nothing is written back.
+    func testAnotherWritersDeletesLeaveNothingUnsavedAndLaterChangesArrive() async throws {
+        let database = try KeyVoxDatabase(storeURL: store.url)
+        let kept = makeClip("Kept", in: database)
+        let deleted = [makeClip("First", in: database), makeClip("Second", in: database)]
+        let scratch = ScratchRecord(context: database.viewContext)
+        scratch.text = "Scratch"
+        try database.save()
+        try await waitForMerge(in: database)
+
+        let writer = try KeyVoxDatabase(storeURL: store.url)
+        for clip in deleted {
+            writer.viewContext.delete(try writersClip(clip.id, in: writer))
+            try writer.save()
+            try await waitForMerge(in: database)
+            XCTAssertFalse(database.viewContext.hasChanges)
+        }
+        writer.viewContext.delete(try XCTUnwrap(try writer.viewContext.fetch(ScratchRecord.fetchRequest()).first))
+        try writer.save()
+        try await waitForMerge(in: database)
+        XCTAssertFalse(database.viewContext.hasChanges)
+
+        let history = try historyCount(in: writer)
+        try database.save()
+        XCTAssertEqual(try historyCount(in: writer), history)
+
+        try writersClip(kept.id, in: writer).text = "Theirs"
+        try writer.save()
+        try await waitForMerge(in: database)
+        XCTAssertEqual(kept.text, "Theirs")
+        XCTAssertEqual(try database.viewContext.fetch(ClipRecord.fetchRequest()), [kept])
+        XCTAssertEqual(try database.viewContext.count(for: ScratchRecord.fetchRequest()), 0)
+    }
+
+    /// A delete arriving during an unsaved edit neither drops the edit nor saves it early.
+    func testAnotherWritersDeleteWaitsForAnUnsavedEditAndKeepsIt() async throws {
+        let database = try KeyVoxDatabase(storeURL: store.url)
+        let edited = makeClip("Before", in: database)
+        let deleted = makeClip("Deleted", in: database)
+        try database.save()
+        try await waitForMerge(in: database)
+
+        edited.text = "Unsaved edit"
+        let writer = try KeyVoxDatabase(storeURL: store.url)
+        writer.viewContext.delete(try writersClip(deleted.id, in: writer))
+        try writer.save()
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(edited.text, "Unsaved edit")
+        XCTAssertTrue(database.viewContext.hasChanges)
+        XCTAssertEqual(try writersClip(edited.id, in: KeyVoxDatabase(storeURL: store.url)).text, "Before")
+
+        try database.save()
+        XCTAssertFalse(database.viewContext.hasChanges)
+        XCTAssertEqual(try database.viewContext.fetch(ClipRecord.fetchRequest()).map(\.text), ["Unsaved edit"])
+        let reopened = try KeyVoxDatabase(storeURL: store.url)
+        XCTAssertEqual(try reopened.viewContext.fetch(ClipRecord.fetchRequest()).map(\.text), ["Unsaved edit"])
+    }
+
     func testChangesWaitForUnsavedEditsAndMergeOnTheNextSave() async throws {
         let database = try KeyVoxDatabase(storeURL: store.url)
         let clip = ClipRecord(context: database.viewContext)
@@ -94,5 +153,23 @@ final class KeyVoxDatabaseTests: XCTestCase {
         let watch = database.changesMerged.first().sink { merged.fulfill() }
         await fulfillment(of: [merged], timeout: 5)
         watch.cancel()
+    }
+
+    private func makeClip(_ text: String, in database: KeyVoxDatabase) -> ClipRecord {
+        let clip = ClipRecord(context: database.viewContext)
+        clip.id = UUID()
+        clip.text = text
+        return clip
+    }
+
+    private func writersClip(_ id: UUID?, in database: KeyVoxDatabase) throws -> ClipRecord {
+        try XCTUnwrap(try database.viewContext.fetch(ClipRecord.fetchRequest()).first { $0.id == id })
+    }
+
+    /// How many saves the store's history holds.
+    private func historyCount(in database: KeyVoxDatabase) throws -> Int {
+        let request = NSPersistentHistoryChangeRequest.fetchHistory(after: nil as NSPersistentHistoryToken?)
+        let result = try database.viewContext.execute(request) as? NSPersistentHistoryResult
+        return try XCTUnwrap(result?.result as? [NSPersistentHistoryTransaction]).count
     }
 }
