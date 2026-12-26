@@ -13,9 +13,9 @@ Repairing a rewrite no longer replaces correct prices with misread ones.
 ### Includes
 
 - Fixed money repair adding separate numbers together, such as a time followed by a price.
+- Replaced only prices that were not dictated, after matching every other number in the rewrite.
+- Recognized prices written with a magnitude, price ranges, fractions, and amounts said the short way.
 - Read composite spoken amounts, including ones that start with an article, as one number.
-- Kept the rewritten price when the dictated amount is a fraction or can only be read in part.
-- Kept prices written with a magnitude, price ranges, and a second price said without its currency.
 - Fixed misplaced commas and currency symbols in repaired and grouped amounts.
 
 ### Notes
