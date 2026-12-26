@@ -1837,7 +1837,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `AddressFactRepair` preserves source-backed address facts before money and number repair.
 - `NumberEvidence` is the shared factual number evidence source used by general number repair and money repair.
 - `NumberEvidenceRepair.repair` coordinates factual number preservation in changed -> deleted -> separator order, with `NumberSeparatorEvidenceRepair` owning decimal-vs-time separator evidence after changed/deleted number repair runs and rejecting ambiguous detector output split into whitespace-separated adjacent detections.
-- `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback.
+- `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback. It reads an amount only when the words say one number (`SpokenCardinal`), and leaves the money as the model wrote it when an amount is only partly readable.
 - `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired.
 - `ChillHeuristicFormatter` owns deterministic Chill casing and punctuation after optional local-model cleanup.
 - `DictationUtteranceArtifact` and `DictationTextVariantArtifact` are package-owned serializable models so the app can cache the latest utterance without inventing iOS-only artifact shapes.
