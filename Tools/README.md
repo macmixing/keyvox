@@ -179,6 +179,42 @@ useful for CI step summaries.
 Tools/Quality/coverage_summary.sh /tmp/keyvox-tests.xcresult
 ```
 
+## Test Suites
+
+### `Quality/run_package_tests.sh`
+
+Runs the tests of every package under `Packages/` that has any. Every package runs even after one
+fails, and the failures are listed at the end. The packages that search whole dictionaries run
+optimized, beside the others. An optional argument replaces the default build folder.
+
+```bash
+Tools/Quality/run_package_tests.sh
+```
+
+### `Quality/start_test_simulator.sh`
+
+Starts the newest iOS runtime's iPhone 17 simulator without the system services the KeyVox tests
+never use, and prints its identifier. CI runs the iOS tests on it. The choice of services stays with
+that simulator until its `disabled.plist`, which the script writes, is removed.
+
+A service belongs in the script's list only if the simulator runs quietly without it: some services
+that stay on retry a missing one without pause, which stalls a CI machine. After a start, the
+simulator's `launchd.log`, beside `disabled.plist`, shows such retries as repeated `failed lookup`
+lines.
+
+```bash
+Tools/Quality/start_test_simulator.sh
+```
+
+### `Quality/changed_areas.sh`
+
+Reads changed file paths, one a line, and prints whether each CI test suite can be affected by them.
+A path it does not know affects every suite.
+
+```bash
+git diff --name-only --no-renames origin/main | Tools/Quality/changed_areas.sh
+```
+
 ## Swipe Model
 
 ### `KeyVoxSwipeModel/`

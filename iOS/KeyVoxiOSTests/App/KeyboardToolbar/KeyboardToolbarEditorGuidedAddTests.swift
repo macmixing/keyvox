@@ -115,8 +115,7 @@ struct KeyboardToolbarEditorGuidedAddTests {
 
         editor.addGuided(.clips)
         store.keyboardToolbarLayout = synced
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { editor.replacement == nil }
 
         #expect(editor.layout == synced)
         #expect(editor.replacement == nil)
@@ -133,8 +132,7 @@ struct KeyboardToolbarEditorGuidedAddTests {
 
         editor.addGuided(.clips)
         store.keyboardToolbarLayout = synced
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { editor.replacement == nil }
 
         #expect(editor.replacement == nil)
         #expect(editor.layout.removing(.clips) == synced)

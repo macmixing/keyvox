@@ -110,7 +110,10 @@ struct KeyboardCompactKeysTests {
             activationCount += 1
             return true
         }
-        RunLoop.main.run(until: Date().addingTimeInterval(0.03))
+        let deadline = Date().addingTimeInterval(30)
+        while activationCount == 0, Date() < deadline {
+            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.01))
+        }
 
         #expect(activationCount == 1)
         #expect(controller.end())

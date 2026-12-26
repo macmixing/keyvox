@@ -141,6 +141,31 @@ final class PasteMenuFallbackExecutorTests: XCTestCase {
         XCTAssertFalse(executor.verifyInsertion(using: context))
     }
 
+    func testVerifyInsertionOutcomeIgnoresSameWordsThatWereAlreadyBeforeCaret() {
+        let inspector = MockPasteAXInspector()
+        let element = makeRetainedElement()
+        inspector.setRange(
+            for: element,
+            values: [CFRange(location: 5, length: 0)]
+        )
+        inspector.setStringForRange("hello", location: 0, length: 5, element: element)
+
+        let executor = makeExecutor(inspector: inspector)
+
+        let context = PasteMenuFallbackVerificationContext(
+            snapshots: [
+                PasteMenuFallbackVerificationSnapshot(
+                    element: element,
+                    selectedRange: CFRange(location: 5, length: 0),
+                    valueLength: nil
+                )
+            ]
+        )
+
+        let outcome = executor.verifyInsertionOutcome(using: context, expectedText: "hello")
+        XCTAssertFalse(outcome.didObserveInsertion)
+    }
+
     func testCaptureVerificationContextIgnoresDegenerateFocusedElementAndUsesCandidateSignal() {
         let inspector = MockPasteAXInspector()
         let focusedElement = makeRetainedElement()
@@ -256,31 +281,61 @@ final class PasteMenuFallbackExecutorTests: XCTestCase {
         let executor = makeExecutor(inspector: inspector)
 
         XCTAssertNil(executor.captureVerificationContext())
-        XCTAssertNil(executor.captureVerificationContextAfterSkippedWait())
+        XCTAssertEqual(executor.verifyInsertionOutcomeAfterSkippedWait(expectedText: "hello"), .none)
         XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 1)
 
         XCTAssertNil(executor.captureVerificationContext())
         inspector.candidateElements = [lateElement]
         inspector.setOptionalRanges([nil, CFRange(location: 7, length: 0)])
-        let context = executor.captureVerificationContextAfterSkippedWait()
+        inspector.setStringForRange("hello", location: 2, length: 5, element: lateElement)
 
-        XCTAssertTrue(context?.snapshots.first?.element === lateElement)
+        XCTAssertEqual(
+            executor.verifyInsertionOutcomeAfterSkippedWait(expectedText: "hello"),
+            .expectedPayloadObserved
+        )
         XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 2)
-        XCTAssertNil(executor.captureVerificationContextAfterSkippedWait())
+        XCTAssertEqual(executor.verifyInsertionOutcomeAfterSkippedWait(expectedText: "hello"), .none)
         XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 2)
     }
 
-    func testFocusThatExposesTextAfterASkippedWaitIsUsedWithoutAnotherSearch() {
+    func testTextThatAppearsAfterASkippedWaitWithoutTheDictationDoesNotConfirmIt() {
         let inspector = MockPasteAXInspector()
+        let lateElement = makeRetainedElement()
         inspector.focusedElement = makeRetainedElement()
         let executor = makeExecutor(inspector: inspector)
         XCTAssertNil(executor.captureVerificationContext())
         XCTAssertNil(executor.captureVerificationContext())
 
-        inspector.setOptionalRanges([CFRange(location: 3, length: 0)])
+        inspector.candidateElements = [lateElement]
+        inspector.setOptionalRanges([nil, CFRange(location: 7, length: 0)])
+        inspector.setStringForRange("other", location: 2, length: 5, element: lateElement)
 
-        XCTAssertNotNil(executor.captureVerificationContextAfterSkippedWait())
+        XCTAssertEqual(executor.verifyInsertionOutcomeAfterSkippedWait(expectedText: "hello"), .none)
+    }
+
+    func testFocusThatExposesTextAfterASkippedWaitIsUsedWithoutAnotherSearch() {
+        let inspector = MockPasteAXInspector()
+        let focusedElement = makeRetainedElement()
+        inspector.focusedElement = focusedElement
+        let executor = makeExecutor(inspector: inspector)
+        XCTAssertNil(executor.captureVerificationContext())
+        XCTAssertNil(executor.captureVerificationContext())
+
+        inspector.setOptionalRanges([CFRange(location: 5, length: 0)])
+        inspector.setStringForRange("hello", location: 0, length: 5, element: focusedElement)
+
+        XCTAssertEqual(
+            executor.verifyInsertionOutcomeAfterSkippedWait(expectedText: "hello"),
+            .expectedPayloadObserved
+        )
         XCTAssertEqual(inspector.candidateVerificationProcessIDs.count, 1)
+    }
+
+    func testDeliveryToThisAppItselfIsNotCheckedByClipboardReads() {
+        let executor = makeExecutor(inspector: MockPasteAXInspector())
+
+        XCTAssertNil(executor.startDeliveryCheck(expectedText: "hello", targetProcessID: getpid()))
+        XCTAssertNil(executor.startDeliveryCheck(expectedText: "hello", targetProcessID: nil))
     }
 
     private func makeRetainedElement() -> AXUIElement {

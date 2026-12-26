@@ -76,6 +76,7 @@ enum PasteMenuFallbackCompletionEvidence: Equatable {
     case confirmedMenuPasteObserved
     case expectedPayloadObserved
     case structuralInsertionObserved
+    case textTakenByTarget
     case trustedWithoutVerification
 }
 
@@ -83,12 +84,13 @@ enum PasteMenuFallbackVerificationOutcome: Equatable {
     case none
     case structuralInsertionObserved
     case expectedPayloadObserved
+    case textTakenByTarget
 
     var didObserveInsertion: Bool {
         switch self {
         case .none:
             return false
-        case .structuralInsertionObserved, .expectedPayloadObserved:
+        case .structuralInsertionObserved, .expectedPayloadObserved, .textTakenByTarget:
             return true
         }
     }
@@ -101,6 +103,8 @@ enum PasteMenuFallbackVerificationOutcome: Equatable {
             return .structuralInsertionObserved
         case .expectedPayloadObserved:
             return .expectedPayloadObserved
+        case .textTakenByTarget:
+            return .textTakenByTarget
         }
     }
 }
@@ -129,6 +133,17 @@ struct PasteMenuFallbackVerificationSnapshot {
 
     var hasVerificationSignal: Bool {
         selectedRange != nil || valueLength != nil || valueText != nil
+    }
+
+    var isEmpty: Bool {
+        valueLength == 0 && valueText?.isEmpty != false
+    }
+
+    func hasSameState(as other: PasteMenuFallbackVerificationSnapshot) -> Bool {
+        selectedRange?.location == other.selectedRange?.location
+            && selectedRange?.length == other.selectedRange?.length
+            && valueLength == other.valueLength
+            && valueText == other.valueText
     }
 }
 

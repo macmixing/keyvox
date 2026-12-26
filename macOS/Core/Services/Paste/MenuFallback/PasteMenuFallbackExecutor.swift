@@ -2,7 +2,7 @@ import Cocoa
 import Darwin
 
 protocol PasteMenuFallbackExecuting {
-    func pasteViaMenuBarOnMainThread() -> PasteMenuFallbackAttemptResult
+    func pasteViaMenuBar() -> PasteMenuFallbackAttemptResult
     func liveVerificationProcessIDsOnMainThread(targetProcessID: pid_t?) -> [pid_t]
     func captureVerificationContext() -> PasteMenuFallbackVerificationContext?
     func verifyInsertion(using context: PasteMenuFallbackVerificationContext?) -> Bool
@@ -10,9 +10,9 @@ protocol PasteMenuFallbackExecuting {
         using context: PasteMenuFallbackVerificationContext?,
         expectedText: String
     ) -> PasteMenuFallbackVerificationOutcome
-    func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext?
-    func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState?
-    func verifyInsertionWithoutAXContextOnMainThread(
+    func verifyInsertionOutcomeAfterSkippedWait(expectedText: String) -> PasteMenuFallbackVerificationOutcome
+    func captureUndoState() -> PasteMenuFallbackUndoState?
+    func verifyInsertionWithoutAXContext(
         initialUndoState: PasteMenuFallbackUndoState?
     ) -> Bool
     func startLiveValueChangeVerificationSessions(
@@ -25,10 +25,28 @@ protocol PasteMenuFallbackExecuting {
     func finishLiveValueChangeVerificationSession(
         _ sessions: [PasteAXLiveSessioning]
     )
+    func startDeliveryCheck(
+        expectedText: String,
+        targetProcessID: pid_t?
+    ) -> PasteDeliveryChecking?
 }
 
 extension PasteMenuFallbackExecuting {
-    func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext? { nil }
+    func verifyInsertionOutcomeAfterSkippedWait(
+        expectedText: String
+    ) -> PasteMenuFallbackVerificationOutcome {
+        _ = expectedText
+        return .none
+    }
+
+    func startDeliveryCheck(
+        expectedText: String,
+        targetProcessID: pid_t?
+    ) -> PasteDeliveryChecking? {
+        _ = expectedText
+        _ = targetProcessID
+        return nil
+    }
 
     func hasLiveValueChangeSignal(_ sessions: [PasteAXLiveSessioning]) -> Bool {
         sessions.contains(where: { $0.hasSignal() })
@@ -43,8 +61,13 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         let processIDs: [pid_t]
     }
 
+    /// Chromium-based apps finish starting accessibility two seconds after it is first requested.
+    private static let focusTimeout: TimeInterval = 2.5
+
     private let axInspector: PasteAXInspecting
     private let menuScanner: PasteMenuScanner
+    private let focusReader: PasteTargetFocusReading
+    private let insertionComparator: PasteInsertionComparator
     private let verificationTimeout: TimeInterval
     private let verificationPollInterval: TimeInterval
     private var fruitlessWait: FruitlessWait?
@@ -54,24 +77,15 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         axInspector: PasteAXInspecting,
         verificationTimeout: TimeInterval,
         verificationPollInterval: TimeInterval,
-        menuScanner: PasteMenuScanner = PasteMenuScanner()
+        menuScanner: PasteMenuScanner = PasteMenuScanner(),
+        focusReader: PasteTargetFocusReading? = nil
     ) {
         self.axInspector = axInspector
+        self.focusReader = focusReader ?? PasteTargetFocusReader(axInspector: axInspector)
+        self.insertionComparator = PasteInsertionComparator(axInspector: axInspector)
         self.menuScanner = menuScanner
         self.verificationTimeout = verificationTimeout
         self.verificationPollInterval = verificationPollInterval
-    }
-
-    func pasteViaMenuBarOnMainThread() -> PasteMenuFallbackAttemptResult {
-        if Thread.isMainThread {
-            return pasteViaMenuBar()
-        }
-
-        var outcome: PasteMenuFallbackAttemptResult = .unavailable
-        DispatchQueue.main.sync {
-            outcome = pasteViaMenuBar()
-        }
-        return outcome
     }
 
     func liveVerificationProcessIDsOnMainThread(targetProcessID: pid_t?) -> [pid_t] {
@@ -116,9 +130,20 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         return search.context
     }
 
-    /// Makes up for a wait that `captureVerificationContext` skipped. Text elements that appear
-    /// now did not exist before the paste, so only what they hold by then can confirm it.
-    func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext? {
+    /// Makes up for a wait that `captureVerificationContext` skipped.
+    func verifyInsertionOutcomeAfterSkippedWait(
+        expectedText: String
+    ) -> PasteMenuFallbackVerificationOutcome {
+        guard let context = captureVerificationContextAfterSkippedWait() else { return .none }
+        // These text elements appeared after the paste, so the text can already be in them and
+        // nothing has to change any more.
+        if context.snapshots.contains(where: { insertionComparator.isTextBeforeCaret(expectedText, in: $0) }) {
+            return .expectedPayloadObserved
+        }
+        return verifyInsertionOutcome(using: context, expectedText: expectedText)
+    }
+
+    private func captureVerificationContextAfterSkippedWait() -> PasteMenuFallbackVerificationContext? {
         guard didSkipWait, let frontApp = NSWorkspace.shared.frontmostApplication else { return nil }
         didSkipWait = false
 
@@ -145,27 +170,14 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
 
         while Date() < deadline {
             for snapshot in context.snapshots {
-                let currentRange = axInspector.selectedRange(for: snapshot.element)
-                let currentLength = axInspector.valueLengthForMenuVerification(element: snapshot.element)
-                let currentValue = axInspector.valueStringForMenuVerification(element: snapshot.element)
-
-                if expectedPayloadObserved(
-                    expectedText,
-                    snapshot: snapshot,
-                    currentRange: currentRange,
-                    currentValue: currentValue
-                ) {
+                let current = self.snapshot(for: snapshot.element)
+                switch insertionComparator.outcome(from: snapshot, to: current, expectedText: expectedText) {
+                case .expectedPayloadObserved:
                     return .expectedPayloadObserved
-                }
-
-                if let oldRange = snapshot.selectedRange, let currentRange {
-                    if oldRange.location != currentRange.location || oldRange.length != currentRange.length {
-                        didObserveStructuralInsertion = true
-                    }
-                }
-
-                if let oldLength = snapshot.valueLength, let currentLength, oldLength != currentLength {
+                case .structuralInsertionObserved:
                     didObserveStructuralInsertion = true
+                case .none, .textTakenByTarget:
+                    continue
                 }
             }
 
@@ -173,28 +185,6 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         }
 
         return didObserveStructuralInsertion ? .structuralInsertionObserved : .none
-    }
-
-    func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState? {
-        if Thread.isMainThread {
-            return captureUndoState()
-        }
-
-        var state: PasteMenuFallbackUndoState?
-        DispatchQueue.main.sync {
-            state = captureUndoState()
-        }
-        return state
-    }
-
-    func verifyInsertionWithoutAXContextOnMainThread(
-        initialUndoState: PasteMenuFallbackUndoState?
-    ) -> Bool {
-        if Thread.isMainThread {
-            return verifyInsertionWithoutAXContext(initialUndoState: initialUndoState)
-        }
-
-        return verifyInsertionWithoutAXContextFromBackground(initialUndoState: initialUndoState)
     }
 
     func startLiveValueChangeVerificationSessions(
@@ -225,7 +215,56 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         sessions.forEach { $0.close() }
     }
 
-    private func pasteViaMenuBar() -> PasteMenuFallbackAttemptResult {
+    func startDeliveryCheck(
+        expectedText: String,
+        targetProcessID: pid_t?
+    ) -> PasteDeliveryChecking? {
+        // Reads by this app itself are not told apart, and its own text fields can be read back.
+        guard let targetProcessID, targetProcessID != getpid() else { return nil }
+        let focus = focusReader.currentFocus(processID: targetProcessID)
+        guard let readSession = PasteClipboardReadSession.start(
+            text: expectedText,
+            targetProcessID: targetProcessID,
+            observesEveryRead: focus?.needsEveryRead ?? true
+        ) else {
+            return nil
+        }
+
+        let terminalInput = PasteTerminalSessionReader(processID: targetProcessID).map {
+            PasteTerminalInputMonitor(text: expectedText, reader: $0)
+        }
+        terminalInput?.start()
+
+        return PasteDeliveryCheck(
+            expectedText: expectedText,
+            insertionComparator: insertionComparator,
+            initialFocus: focus,
+            currentFocus: { [focusReader] in focusReader.currentFocus(processID: targetProcessID) },
+            readSession: readSession,
+            terminalInput: terminalInput,
+            timeout: verificationTimeout / 2,
+            focusTimeout: Self.focusTimeout,
+            pollInterval: min(0.01, verificationPollInterval)
+        )
+    }
+
+    func pasteViaMenuBar() -> PasteMenuFallbackAttemptResult {
+        performForFrontApp(pressPasteItem)
+    }
+
+    func captureUndoState() -> PasteMenuFallbackUndoState? {
+        performForFrontApp(readUndoState)
+    }
+
+    // The target may read the clipboard before it answers, and that read is served on the main thread.
+    // Only the menu of this app itself has to be used from there.
+    private func performForFrontApp<Result>(_ work: () -> Result) -> Result {
+        guard !Thread.isMainThread,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == getpid() else { return work() }
+        return DispatchQueue.main.sync(execute: work)
+    }
+
+    private func pressPasteItem() -> PasteMenuFallbackAttemptResult {
         // 1. Get the frontmost app
         guard let frontApp = NSWorkspace.shared.frontmostApplication else { return .unavailable }
         let pid = frontApp.processIdentifier
@@ -279,7 +318,7 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         }
     }
 
-    private func captureUndoState() -> PasteMenuFallbackUndoState? {
+    private func readUndoState() -> PasteMenuFallbackUndoState? {
         guard let frontApp = NSWorkspace.shared.frontmostApplication else { return nil }
         let pid = frontApp.processIdentifier
         let accessibilityApp = AXUIElementCreateApplication(pid)
@@ -304,7 +343,7 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         return nil
     }
 
-    private func verifyInsertionWithoutAXContext(
+    func verifyInsertionWithoutAXContext(
         initialUndoState: PasteMenuFallbackUndoState?
     ) -> Bool {
         guard let initialUndoState else { return false }
@@ -312,24 +351,6 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         let deadline = Date().addingTimeInterval(verificationTimeout)
         while Date() < deadline {
             if let currentUndoState = captureUndoState(),
-               undoStateChanged(from: initialUndoState, to: currentUndoState) {
-                return true
-            }
-
-            waitForNextVerificationPoll()
-        }
-
-        return false
-    }
-
-    private func verifyInsertionWithoutAXContextFromBackground(
-        initialUndoState: PasteMenuFallbackUndoState?
-    ) -> Bool {
-        guard let initialUndoState else { return false }
-
-        let deadline = Date().addingTimeInterval(verificationTimeout)
-        while Date() < deadline {
-            if let currentUndoState = captureUndoStateOnMainThread(),
                undoStateChanged(from: initialUndoState, to: currentUndoState) {
                 return true
             }
@@ -382,61 +403,6 @@ final class PasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
             valueLength: axInspector.valueLengthForMenuVerification(element: element),
             valueText: axInspector.valueStringForMenuVerification(element: element)
         )
-    }
-
-    private func expectedPayloadObserved(
-        _ expectedText: String,
-        snapshot: PasteMenuFallbackVerificationSnapshot,
-        currentRange: CFRange?,
-        currentValue: String?
-    ) -> Bool {
-        guard !expectedText.isEmpty else { return false }
-        let expectedLength = (expectedText as NSString).length
-
-        if let currentRange,
-           currentRange.location >= expectedLength,
-           let rangeText = axInspector.stringForRange(
-                CFRange(location: currentRange.location - expectedLength, length: expectedLength),
-                element: snapshot.element
-           ),
-           rangeText == expectedText {
-            return true
-        }
-
-        guard let currentValue else { return false }
-        let currentNSString = currentValue as NSString
-
-        if let currentRange,
-           currentRange.location >= expectedLength {
-            let insertedRange = NSRange(
-                location: currentRange.location - expectedLength,
-                length: expectedLength
-            )
-            if NSMaxRange(insertedRange) <= currentNSString.length,
-               currentNSString.substring(with: insertedRange) == expectedText {
-                return true
-            }
-        }
-
-        guard let originalValue = snapshot.valueText else { return false }
-        if let selectedRange = snapshot.selectedRange {
-            let replacementRange = NSRange(location: selectedRange.location, length: selectedRange.length)
-            let originalNSString = originalValue as NSString
-            if replacementRange.location >= 0,
-               NSMaxRange(replacementRange) <= originalNSString.length {
-                let expectedValue = originalNSString.replacingCharacters(
-                    in: replacementRange,
-                    with: expectedText
-                )
-                if currentValue == expectedValue {
-                    return true
-                }
-            }
-        }
-
-        return currentValue != originalValue
-            && !originalValue.contains(expectedText)
-            && currentValue.contains(expectedText)
     }
 
     private func undoStateChanged(

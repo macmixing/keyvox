@@ -62,18 +62,20 @@ final class KeyVoxVibesIntroController: ObservableObject {
         }
     }
 
-    func schedulePresentationIfEligible() {
+    /// Returns a function that waits for the scheduled presentation task to finish.
+    @discardableResult
+    func schedulePresentationIfEligible() -> (@Sendable () async -> Void)? {
         if forcePresentation {
             introPresentation = .full
             isPresented = true
-            return
+            return nil
         }
 
-        guard isAutomaticPresentationEligible else { return }
-        guard isPresented == false else { return }
-        guard pendingPresentationTask == nil else { return }
+        guard isAutomaticPresentationEligible else { return nil }
+        guard isPresented == false else { return nil }
+        guard pendingPresentationTask == nil else { return nil }
 
-        pendingPresentationTask = Task { @MainActor [weak self] in
+        let presentationTask = Task { @MainActor [weak self] in
             guard let self else { return }
             defer { pendingPresentationTask = nil }
             try? await Task.sleep(nanoseconds: self.presentationDelayNanoseconds)
@@ -84,6 +86,8 @@ final class KeyVoxVibesIntroController: ObservableObject {
             introPresentation = .full
             isPresented = true
         }
+        pendingPresentationTask = presentationTask
+        return { await presentationTask.value }
     }
 
     func present(introPresentation: KeyVoxVibesSheetView.IntroPresentation) {

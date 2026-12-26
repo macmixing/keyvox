@@ -10,7 +10,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         #expect(controller.isVibesUnlocked == false)
         #expect(controller.hasTrialStarted == false)
@@ -22,7 +22,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.startTrial()
 
@@ -37,7 +37,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.startTrial()
         let elapsedTime: TimeInterval = (2 * 60 * 60) + (15 * 60)
@@ -56,7 +56,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.startTrial()
         harness.selectedVibe = .chill
@@ -73,7 +73,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.presentUnlockSheet()
         await controller.purchaseVibesUnlock()
@@ -88,7 +88,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         harness.store.restoreWillUnlock = true
         await controller.restorePurchases()
@@ -102,7 +102,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.startTrial()
         controller.presentModelRecoverySheet()
@@ -117,7 +117,7 @@ struct KeyVoxVibesPurchaseControllerTests {
         harness.store.isUnlocked = true
 
         let controller = makeController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.presentModelRecoverySheet()
 
@@ -149,12 +149,6 @@ struct KeyVoxVibesPurchaseControllerTests {
             now: Date(timeIntervalSince1970: 0),
             suiteName: suiteName
         )
-    }
-
-    private func settleAsyncWork() async {
-        for _ in 0..<5 {
-            await Task.yield()
-        }
     }
 }
 

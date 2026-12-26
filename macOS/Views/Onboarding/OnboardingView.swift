@@ -66,6 +66,7 @@ struct OnboardingView: View {
         .frame(minHeight: Self.preferredWindowSize.height)
         .background(MacAppTheme.screenBackground)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .preferredColorScheme(.dark)
         .animation(.easeInOut(duration: 0.34), value: route)
         .onAppear {
             onPreferredHeightChange(Self.preferredWindowSize.height)

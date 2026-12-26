@@ -48,7 +48,9 @@ final class WarningManager {
             rootView: WarningOverlayView(
                 kind: kind,
                 openSystemSettings: {
-                    if let url = kind.systemSettingsURL {
+                    if case .accessibilityPermission = kind {
+                        WindowManager.shared.openAccessibilitySettings()
+                    } else if let url = kind.systemSettingsURL {
                         NSWorkspace.shared.open(url)
                     }
                     WarningManager.shared.hide()
