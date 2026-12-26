@@ -8,13 +8,15 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.2.1] - 2026-12-26
 
-Repairing a rewrite no longer changes a correct price.
+Repairing a rewrite no longer replaces correct prices with misread ones.
 
 ### Includes
 
 - Fixed money repair adding separate numbers together, such as a time followed by a price.
 - Read composite spoken amounts, including ones that start with an article, as one number.
-- Kept the rewritten price when the dictated amount can only be read in part.
+- Kept the rewritten price when the dictated amount is a fraction or can only be read in part.
+- Kept prices written with a magnitude, price ranges, and a second price said without its currency.
+- Fixed misplaced commas and currency symbols in repaired and grouped amounts.
 
 ### Notes
 
