@@ -1834,6 +1834,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `OutputRepair` runs deterministic post-model repair after the local model touches text.
 - `PunctuationRepair` preserves punctuation facts before more specific fact repair runs. `DeletedPhraseCommas` decides from word roles whether a comma still belongs where the model removed words.
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
+- `SoundalikeNumberAgreement` puts the model's word into the dictated text where a number and another word that sounds the same were traded, before `DictatedNumberAgreement` runs. `NumberSoundalikes` reads the shared `KeyVoxPronunciation` lexicon that dictation post-processing already loads, and only when a number differs between the two texts.
 - `DictatedNumberAgreement` puts the dates, clock times, shared scales, and self-corrected numbers the model wrote correctly into the dictated text, so the address, money, and number repairs after it leave them alone.
 - `AddressFactRepair` preserves source-backed address facts before money and number repair.
 - `NumberEvidence` is the shared factual number evidence source used by general number repair and money repair.
