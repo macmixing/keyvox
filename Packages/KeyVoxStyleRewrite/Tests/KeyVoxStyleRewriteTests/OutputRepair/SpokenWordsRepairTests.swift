@@ -55,6 +55,11 @@ final class SpokenWordsRepairTests: LinguisticAnalyzerTestCase {
                 "Please ask him to replace the boiler."
             ),
             (
+                "order twelve folding chairs and four long tables from the rental shop near the station and have them brought "
+                    + "to the back door before noon on saturday forget all that we will sit on blankets",
+                "We will sit on blankets."
+            ),
+            (
                 "Paint the hallway green before the first guests arrive. Actually no, I changed my mind. Use white.",
                 "Use white."
             ),

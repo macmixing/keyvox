@@ -13,7 +13,8 @@ struct LostSentences {
 
     /// Fewer missing words than this could be an aside or a sentence somebody gave up on.
     private static let missingWordMinimum = 7
-    /// Nobody takes back this many different words at once, so they count wherever the sentences around them end.
+    /// Hardly anybody takes back this many different words at once, so they count wherever the sentences around them
+    /// end, unless they are all one sentence, which may be a single long correction.
     private static let longPassage = 20
     /// The rewrite may have one word in place of this many, or it says the passage another way.
     private static let longPassageShare = 8
@@ -49,6 +50,7 @@ struct LostSentences {
     private func isLongPassage(_ change: SpokenWordAlignment.Change) -> Bool {
         change.written.count * Self.longPassageShare <= change.spoken.count
             && missingWords(in: change).count >= Self.longPassage
+            && change.spoken.dropFirst().contains(where: isBoundary)
             && !isTakenBack(change.spoken, sentences: [change.spoken])
     }
 
