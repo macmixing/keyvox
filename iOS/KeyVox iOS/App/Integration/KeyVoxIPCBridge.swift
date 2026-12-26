@@ -132,8 +132,7 @@ enum KeyVoxIPCBridge {
         return d
     }
 
-    private static let liveMeterLock = NSLock()
-    private static var liveMeterSequence: UInt32 = 0
+    private static let liveMeterFileWriter = KeyVoxLiveMeterFileWriter(fileURL: { liveMeterFileURL() })
     
     // MARK: - Write (Main App)
     
@@ -153,6 +152,7 @@ enum KeyVoxIPCBridge {
         d?.removeObject(forKey: Key.sessionTimestamp)
         d?.removeObject(forKey: Key.sessionHasBluetoothAudioRoute)
         lastHeartbeatUpdateTime = 0
+        liveMeterFileWriter.close()
         log("clearSessionActive")
     }
 
@@ -354,25 +354,20 @@ enum KeyVoxIPCBridge {
     }
 
     static func writeLiveMeter(level: Float, signalState: KeyVoxIPCLiveMeterSignalState) {
-        guard let url = liveMeterFileURL() else { return }
-
-        liveMeterLock.lock()
-        liveMeterSequence &+= 1
-        let sequence = liveMeterSequence
-        liveMeterLock.unlock()
-
-        var data = Data(capacity: LiveMeterPacket.byteCount)
-        data.append(LiveMeterPacket.version)
-        data.append(signalState.rawValue)
-        append(UInt16.zero, to: &data)
-        append(level.bitPattern, to: &data)
-        append(sequence, to: &data)
-        append(Date().timeIntervalSince1970.bitPattern, to: &data)
-
-        try? data.write(to: url, options: .atomic)
+        liveMeterFileWriter.write { sequence in
+            var data = Data(capacity: LiveMeterPacket.byteCount)
+            data.append(LiveMeterPacket.version)
+            data.append(signalState.rawValue)
+            append(UInt16.zero, to: &data)
+            append(level.bitPattern, to: &data)
+            append(sequence, to: &data)
+            append(Date().timeIntervalSince1970.bitPattern, to: &data)
+            return data
+        }
     }
 
     static func clearLiveMeter() {
+        liveMeterFileWriter.close()
         guard let url = liveMeterFileURL() else { return }
         try? FileManager.default.removeItem(at: url)
     }
