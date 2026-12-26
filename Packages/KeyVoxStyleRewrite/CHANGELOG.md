@@ -6,6 +6,25 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.1] - 2026-12-26
+
+Repairing a rewrite now leaves numbers and commas alone when the model already wrote them correctly.
+
+### Includes
+
+- Kept dates, heights, clock times, and room or road numbers in digits, and large amounts with their scale word.
+- Converted spoken amounts that start with an article as a whole instead of in part.
+- Kept the corrected number when the speaker replaced one number with another.
+- Stopped treating small weights in pounds as money.
+- Kept or dropped the comma next to removed words by how the sentence reads without them.
+- Looked up the word roles of a text once per repair instead of once per rule.
+
+### Notes
+
+- `1.2.1` tracks rewrite repair that keeps correct edits.
+
+---
+
 ## [1.2.0] - 2026-11-11
 
 The `None` style name, the style descriptions, and the English-only note are now translatable.
