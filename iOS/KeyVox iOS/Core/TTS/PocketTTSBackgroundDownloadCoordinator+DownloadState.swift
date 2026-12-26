@@ -49,7 +49,10 @@ extension PocketTTSBackgroundDownloadCoordinator {
             state.updatedAt = .now
             job.setArtifactState(state, for: descriptor.artifactID)
 
-            guard job.downloadProgressFraction - previousProgress >= Self.minimumProgressPersistenceFraction else {
+            guard ResumableDownloadProgressStep.isReached(
+                from: previousProgress,
+                to: job.downloadProgressFraction
+            ) else {
                 return nil
             }
 

@@ -61,6 +61,11 @@ final class ModelManager: ObservableObject {
                 await self?.handleBackgroundDownloadStateChanged()
             }
         }
+        self.backgroundDownloadCoordinator?.liveProgressDidChange = { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.showLiveDownloadProgress()
+            }
+        }
         refreshStatus()
     }
 

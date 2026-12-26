@@ -1664,6 +1664,7 @@ Rules:
 - the owning family must synchronously move a completed URLSession temporary file into its own staging location during the completion callback
 - the transport must not select install paths, define artifact order, interpret HTTP retry policy, mutate a family’s persisted job, or finalize an installation
 - any configured download server used with resumable handoff must honor byte-range requests
+- all three families rewrite their persisted job for progress alone only once it has moved by the shared `ResumableDownloadProgressStep`, one percent of the whole download; failures, finished files, and finalization changes are always saved at once. Speak and Vibes also show progress at that step, while Dictation shows it as it arrives
 - the abstraction supports simultaneous downloads across model families because each family has an independent instance and session namespace; it intentionally does not add multi-job support within one family
 - the transport is reusable across independent download families without owning or coupling their model-specific behavior
 
@@ -1703,6 +1704,7 @@ Rules:
 - `ModelBackgroundDownloadCoordinator+Transport.swift` adapts transport handoffs into Dictation artifact scheduling
 - `ModelBackgroundDownloadCoordinator+TransportDelegate.swift` handles transport events and claims completed temporary files into Dictation staging
 - `ModelBackgroundDownloadCoordinator+State.swift` serializes persisted job and artifact mutations and publishes state changes
+- `ModelBackgroundLiveDownloadProgress.swift` keeps the progress of the running tasks since the last save in memory, and brings a job read from disk up to it
 
 Rules:
 
@@ -1712,6 +1714,7 @@ Rules:
 - Dictation retains the existing `com.cueit.keyvox.model-download.background-session` namespace and never reuses or cancels Speak or Vibes tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Dictation background session, and `.active` hands unfinished artifacts back to the foreground session before recovery continues
 - persisted per-artifact bytes and aggregate progress never decrease when recreated URLSession tasks initially report smaller task-local values
+- between saves, progress moves only the live progress, which the coordinator announces through `liveProgressDidChange` and `ModelManager` shows without reading the persisted job or validating the installed models; every state change goes through the persisted job, which first takes in the live progress, so what is on show never falls back to the last save. Progress from a task the job was not saved with is itself a state change
 - rediscovered foreground or background tasks are resumed on relaunch, not just relabeled
 - missing tasks are demoted back to `.pending` so the manager can restart them
 - completed temporary files are moved into Dictation staging during the delegate callback; non-2xx HTTP responses become download failures

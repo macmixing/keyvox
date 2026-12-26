@@ -18,14 +18,14 @@ extension ModelBackgroundDownloadCoordinator {
         do {
             try ensureStagingDirectoryExists(for: existingJob.modelID)
             let job = try withJobStoreLock { () -> ModelBackgroundDownloadJob? in
-                guard var job = jobStore.load(), job.id == existingJob.id else { return nil }
+                guard var job = loadCurrentJob(), job.id == existingJob.id else { return nil }
                 prepareDownloads(
                     in: &job,
                     existingTasks: existingTasks,
                     session: transport.session(for: sessionKind),
                     resumeDataByArtifactID: &remainingResumeData
                 )
-                try jobStore.save(job)
+                try saveCurrentJob(job)
                 return job
             }
             guard let job else { return remainingResumeData }

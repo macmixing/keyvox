@@ -7,9 +7,22 @@ extension ModelBackgroundDownloadCoordinator {
         return try operation()
     }
 
+    /// The saved job brought up to its live progress. Call under `jobStoreLock`.
+    func loadCurrentJob() -> ModelBackgroundDownloadJob? {
+        guard var job = jobStore.load() else { return nil }
+        liveProgress?.apply(to: &job)
+        return job
+    }
+
+    /// Call under `jobStoreLock`.
+    func saveCurrentJob(_ job: ModelBackgroundDownloadJob) throws {
+        try jobStore.save(job)
+        liveProgress = ModelBackgroundLiveDownloadProgress(savedJob: job)
+    }
+
     func persist(_ job: ModelBackgroundDownloadJob) throws {
         try withJobStoreLock {
-            try jobStore.save(job)
+            try saveCurrentJob(job)
         }
         stateDidChange?(job)
     }
@@ -19,12 +32,12 @@ extension ModelBackgroundDownloadCoordinator {
         _ mutate: (inout ModelBackgroundDownloadJob) -> Void
     ) {
         let job = withJobStoreLock { () -> ModelBackgroundDownloadJob? in
-            guard var job = jobStore.load(), jobID == nil || job.id == jobID else {
+            guard var job = loadCurrentJob(), jobID == nil || job.id == jobID else {
                 return nil
             }
             mutate(&job)
             job.touch()
-            try? jobStore.save(job)
+            try? saveCurrentJob(job)
             return job
         }
         guard let job else { return }
@@ -36,11 +49,11 @@ extension ModelBackgroundDownloadCoordinator {
         _ mutate: (inout ModelBackgroundDownloadJob, inout ModelBackgroundArtifactState) -> Void
     ) {
         let job = withJobStoreLock { () -> ModelBackgroundDownloadJob? in
-            guard var job = jobStore.load(), job.id == descriptor.jobID else { return nil }
+            guard var job = loadCurrentJob(), job.id == descriptor.jobID else { return nil }
             var artifactState = job.artifactState(for: descriptor.artifactID)
             mutate(&job, &artifactState)
             job.setArtifactState(artifactState, for: descriptor.artifactID)
-            try? jobStore.save(job)
+            try? saveCurrentJob(job)
             return job
         }
         guard let job else { return }
@@ -53,6 +66,20 @@ extension ModelBackgroundDownloadCoordinator {
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
+        let isShownWithoutSaving = withJobStoreLock { () -> Bool in
+            let isRecorded = liveProgress?.record(
+                for: descriptor,
+                taskIdentifier: taskIdentifier,
+                totalBytesWritten: totalBytesWritten,
+                totalBytesExpectedToWrite: totalBytesExpectedToWrite
+            ) ?? false
+            return isRecorded && liveProgress?.hasMovedAWholeStep == false
+        }
+        guard !isShownWithoutSaving else {
+            liveProgressDidChange?()
+            return
+        }
+
         guard let job = loadJob(), job.id == descriptor.jobID else { return }
         let artifact = DictationModelCatalog
             .descriptor(for: job.modelID)
