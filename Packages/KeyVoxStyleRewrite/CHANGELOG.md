@@ -8,15 +8,15 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.2.1] - 2026-12-26
 
-Rewrites keep what the speaker said when the model invents a word or loses a phrase.
+Rewrites keep what the speaker said when the model invents a word or loses a sentence.
 
 ### Includes
 
-- Put back the dictated words where a Casual or Chill rewrite has a word nobody said.
-- Undid invented content words and changed names in Polished rewrites, while other forms of a dictated word stay.
-- Put back a phrase, sentence, or list line that a rewrite lost with nothing nearby to explain it.
-- Kept removed fillers, repeats, false starts, and corrections out, along with words a stuck recognizer repeats.
-- Kept number, time, address, abbreviation, and compound forms the way the rewrite has them.
+- Put back the dictated words where a Casual or Chill rewrite swapped in or added words nobody said.
+- Undid changed names, misspelled words, and invented content words in Polished rewrites, while other forms of a dictated word stay.
+- Put back whole sentences, list lines, and long passages that a rewrite lost.
+- Left the rewrite alone wherever the speaker may have taken words back, repeated them, or said them in another order.
+- Left numbers, short forms, contractions, joined words, and dictated file names the way the rewrite has them.
 
 ### Notes
 
