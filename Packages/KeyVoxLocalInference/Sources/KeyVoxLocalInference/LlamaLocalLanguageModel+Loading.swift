@@ -21,6 +21,7 @@ extension LlamaLocalLanguageModel {
     func loadModelWithFallbackIfNeeded(configuration: LocalLanguageModelConfiguration) throws -> LlamaLoadedModel {
         let gpuSupport = Self.supportsGPUOffloadForCurrentPlatform()
         let requestedGPULayers = requestedGPULayerCount(gpuSupport: gpuSupport)
+        let contextTokenCount = LlamaContextSize.tokenCount(holding: 0, limit: configuration.contextTokenLimit)
         let deviceSummary = gpuSupport ? Self.backendDeviceSummaryForDiagnostics() : "skipped"
 
         if let requestedGPULayers {
@@ -31,7 +32,8 @@ extension LlamaLocalLanguageModel {
             do {
                 let loaded = try loadModel(
                     configuration: configuration,
-                    gpuLayerCount: requestedGPULayers
+                    gpuLayerCount: requestedGPULayers,
+                    contextTokenCount: contextTokenCount
                 )
                 diagnosticLog(
                     "gpu-offload mode=\(gpuOffloadMode.logLabel) backend=gpu layers=\(requestedGPULayers)"
@@ -52,14 +54,26 @@ extension LlamaLocalLanguageModel {
             )
         }
 
-        let loaded = try loadModel(configuration: configuration, gpuLayerCount: 0)
+        return try loadModelOnCPU(configuration: configuration, contextTokenCount: contextTokenCount)
+    }
+
+    func loadModelOnCPU(
+        configuration: LocalLanguageModelConfiguration,
+        contextTokenCount: Int
+    ) throws -> LlamaLoadedModel {
+        let loaded = try loadModel(
+            configuration: configuration,
+            gpuLayerCount: 0,
+            contextTokenCount: contextTokenCount
+        )
         diagnosticLog("gpu-offload mode=\(gpuOffloadMode.logLabel) backend=cpu layers=0")
         return loaded
     }
 
     func loadModel(
         configuration: LocalLanguageModelConfiguration,
-        gpuLayerCount: Int32
+        gpuLayerCount: Int32,
+        contextTokenCount: Int
     ) throws -> LlamaLoadedModel {
         let start = Date()
         var modelParameters = llama_model_default_params()
@@ -76,19 +90,17 @@ extension LlamaLocalLanguageModel {
             throw LocalLanguageModelError.modelLoadFailed
         }
 
-        var contextParameters = llama_context_default_params()
-        contextParameters.n_ctx = UInt32(max(configuration.contextTokenLimit, 1))
-        contextParameters.n_batch = UInt32(max(configuration.batchTokenCount, 1))
-        contextParameters.n_ubatch = UInt32(max(configuration.batchTokenCount, 1))
-        contextParameters.n_threads = Int32(max(configuration.threadCount, 1))
-        contextParameters.n_threads_batch = Int32(max(configuration.batchThreadCount, 1))
-        contextParameters.offload_kqv = gpuLayerCount != 0
-        contextParameters.op_offload = gpuLayerCount != 0
-        contextParameters.embeddings = false
-
-        guard let context = llama_init_from_model(model, contextParameters) else {
+        let context: OpaquePointer
+        do {
+            context = try makeContext(
+                model: model,
+                configuration: configuration,
+                gpuLayerCount: gpuLayerCount,
+                contextTokenCount: contextTokenCount
+            )
+        } catch {
             llama_model_free(model)
-            throw LocalLanguageModelError.contextCreateFailed
+            throw error
         }
 
         let adapter = try loadAdapterIfNeeded(model: model, context: context)
@@ -98,6 +110,7 @@ extension LlamaLocalLanguageModel {
             context: context,
             vocab: llama_model_get_vocab(model),
             adapter: adapter,
+            gpuLayerCount: gpuLayerCount,
             lastLoadDuration: Date().timeIntervalSince(start)
         )
     }
@@ -183,19 +196,7 @@ extension LlamaLocalLanguageModel {
             throw LocalLanguageModelError.adapterLoadFailed
         }
 
-        var adapters: [OpaquePointer?] = [adapter]
-        var scales: [Float] = [adapterScale]
-        let status = adapters.withUnsafeMutableBufferPointer { adapterBuffer in
-            scales.withUnsafeMutableBufferPointer { scaleBuffer in
-                llama_set_adapters_lora(
-                    context,
-                    adapterBuffer.baseAddress,
-                    adapterBuffer.count,
-                    scaleBuffer.baseAddress
-                )
-            }
-        }
-
+        let status = attachAdapter(adapter, to: context)
         guard status == 0 else {
             llama_adapter_lora_free(adapter)
             llama_free(context)

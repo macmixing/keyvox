@@ -2,6 +2,27 @@ import Foundation
 @preconcurrency import llama
 
 extension LlamaLocalLanguageModel {
+    func promptTokens(
+        for request: LocalLanguageModelGenerationRequest,
+        configuration: LocalLanguageModelConfiguration
+    ) throws -> [llama_token] {
+        let loaded = try loadModelIfNeeded(configuration: configuration)
+        let promptTokens = try tokenize(
+            formattedPrompt(for: request, loadedModel: loaded),
+            loadedModel: loaded,
+            addSpecial: request.addsSpecialTokens,
+            parseSpecial: true
+        )
+
+        guard promptTokens.count < configuration.contextTokenLimit else {
+            throw LocalLanguageModelError.promptTooLong(
+                inputTokenCount: promptTokens.count,
+                contextTokenLimit: configuration.contextTokenLimit
+            )
+        }
+        return promptTokens
+    }
+
     func formattedPrompt(
         for request: LocalLanguageModelGenerationRequest,
         loadedModel: LlamaLoadedModel
