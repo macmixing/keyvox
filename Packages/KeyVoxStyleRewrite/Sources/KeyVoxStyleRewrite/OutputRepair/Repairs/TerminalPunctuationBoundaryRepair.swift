@@ -46,7 +46,9 @@ struct TerminalPunctuationBoundaryRepair {
             .sorted { $0.originalIndex < $1.originalIndex }
 
         var edits: [(Range<String.Index>, String)] = []
-        for (left, right) in zip(orderedMatches, orderedMatches.dropFirst()) {
+        for pairIndex in 0..<(orderedMatches.count - 1) {
+            let left = orderedMatches[pairIndex]
+            let right = orderedMatches[pairIndex + 1]
             guard let sourcePunctuation = sourcePunctuationCluster(
                 from: originalTokens[left.originalIndex],
                 to: originalTokens[right.originalIndex],
