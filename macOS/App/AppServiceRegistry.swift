@@ -211,6 +211,9 @@ final class AppServiceRegistry {
             inferenceService: localRewriteInferenceService,
             linguisticAnalyzer: linguisticAnalyzer
         )
+        localRewriteModelManager.onWillDownloadModel = { [weak localRewriteInferenceService] in
+            localRewriteInferenceService?.prepareRuntime()
+        }
         localRewriteModelManager.onDidInvalidateInstalledModel = { [weak localRewriteInferenceService] in
             Task { @MainActor in
                 await localRewriteInferenceService?.unload()
