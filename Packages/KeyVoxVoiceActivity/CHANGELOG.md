@@ -6,6 +6,23 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.2] - 2026-12-24
+
+The Apple speech runtime now does far less work between dictations and goes quiet when it is not in use.
+
+### Includes
+
+- Rebuilt `Artifacts/whisper.xcframework` from the same b5130 release source with a patch kept in `Tools/Patches`.
+- Made ggml's GPU memory keep-alive thread renew its request every 500 ms instead of every 5 ms during its three-minute window. The memory stays resident, and shutdown still ends the thread at once.
+- Made the same thread wait once its three-minute window has run out, until the next GPU computation wakes it. It used to poll until the process exited, even after only a voice activity detection.
+- Kept the build machine's paths out of the framework binaries and their debug symbols.
+
+### Notes
+
+- `1.2.2` is a patch-level runtime update and does not change the public `KeyVoxVoiceActivity` API. Transcripts and speech probabilities are unchanged.
+
+---
+
 ## [1.2.1] - 2026-12-04
 
 Speech detection now picks up softer speech.

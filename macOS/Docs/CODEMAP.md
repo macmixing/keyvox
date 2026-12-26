@@ -346,7 +346,7 @@ KeyVox/
 - `Packages/KeyVoxVoiceActivity/Package.swift`
   - Owns the single `whisper.cpp` XCFramework binary target, vendored under `Artifacts/`; `KeyVoxWhisper` consumes it only through the `KeyVoxSpeechRuntime` product.
 - `Packages/KeyVoxVoiceActivity/Artifacts/`
-  - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels by `build-whisper-xcframework.sh`, and its provenance README.
+  - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels and the Apple whisper.cpp patch in `Tools/Patches/` by `build-whisper-xcframework.sh`, and its provenance README.
 
 ### App Layer
 
