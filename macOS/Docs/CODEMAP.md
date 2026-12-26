@@ -1012,6 +1012,8 @@ KeyVox/
 - `Core/Services/Paste/Accessibility/PasteAXInspector.swift`
   - Shared AX inspection helpers used by composition, injection, and fallback verification, including the character following the selected span and guarded selection expansion for punctuation replacement.
   - Treats a newline reported immediately after the caret as authoritative range evidence; the trailing-value newline fallback applies only when the range after the caret is not a newline.
+- `Core/Services/Paste/Accessibility/PasteCaretText.swift`
+  - Passes on an editor's complete text around the caret when it is short and only the nearby part of a large document, except where a link could start at the caret, and answers the newline checks without copying the document.
 - `Core/Services/Paste/Accessibility/PasteAccessibilityInjector.swift`
   - Direct AX selected-text insertion path with outcome classification.
   - Routes self-targeted AX writes through a bounded main-thread hop so local AppKit text fields can be updated without an unbounded cross-thread `main.sync`.
