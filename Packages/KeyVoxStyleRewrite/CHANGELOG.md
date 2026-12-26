@@ -20,6 +20,7 @@ Repairing a rewrite now leaves numbers and commas alone when the model already w
 - Stopped turning prices into times, adding separate numbers up into one price, and mixing up a price with an address in the same sentence.
 - Applied a scale said once for two amounts to both.
 - Kept or dropped the comma next to removed words by how the sentence reads without them.
+- Stopped a crash when a rewrite keeps none of the dictated words.
 - Looked up the word roles of a text once per repair instead of once per rule.
 
 ### Notes
