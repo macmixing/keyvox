@@ -8,7 +8,8 @@ struct NumberSeparatorEvidenceRepair {
         case ambiguous
     }
 
-    private static let dotSeparatedCandidatePattern = #"(?<![\w.])([1-9]|1[0-2])\.([0-5][0-9])(?![\w]|\.[\w])"#
+    /// An amount after a currency symbol is a price, never a time.
+    private static let dotSeparatedCandidatePattern = "(?<!\(CurrencyUnits.symbolPattern))" + #"(?<![\w.])([1-9]|1[0-2])\.([0-5][0-9])(?![\w]|\.[\w])"#
     private static let strongSentenceTerminalExpression = try? NSRegularExpression(
         pattern: #"^\p{Sentence_Break=STerm}"#
     )

@@ -285,7 +285,8 @@ struct MoneyFactRepair {
         sourceSpan: SourceMoneySpan,
         matchingMajorText: String
     ) -> String {
-        let majorText = majorValueText(sourceSpan.majorValue, matching: matchingMajorText)
+        // Only amounts of a thousand and more are grouped, so a smaller one takes no comma from the wrong price.
+        let majorText = majorValueText(sourceSpan.majorValue, matching: sourceSpan.majorValue < 1_000 ? "" : matchingMajorText)
         if let minorValue = sourceSpan.minorValue {
             return "\(symbol)\(majorText).\(String(format: "%02d", minorValue))"
         }
@@ -443,14 +444,14 @@ struct MoneyFactRepair {
         return repaired
     }
 
-    /// Whether an amount can only be money. A small number of pounds is as likely a weight.
+    /// Whether an amount can only be money. Without a minor unit, pounds are as likely a weight.
     private func isCertainlyMoney(_ span: SourceMoneySpan, in text: String) -> Bool {
         guard let range = span.range,
               let unit = RepairTokenization.wordTokens(in: String(text[range])).last,
               CurrencyUnits.hasOtherMeaning(unit.normalized) else {
             return true
         }
-        return span.minorValue != nil || span.majorValue >= CurrencyUnits.certainMoneyLowerBound
+        return span.minorValue != nil
     }
 
     private func decimalMoneyValues(in tokens: [RepairWordToken]) -> (majorValue: Int, minorValue: Int?)? {
@@ -485,7 +486,7 @@ struct MoneyFactRepair {
     }
 
     private func rewrittenMoneySpans(in text: String) -> [RewrittenMoneySpan] {
-        let pattern = "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?(?!\\d|\\.\\d)"
+        let pattern = "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?(?!\\d|\\.\\d|\(SpokenMagnitude.lookahead))"
         let nsText = text as NSString
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
         return regex.matches(in: text, range: NSRange(location: 0, length: nsText.length)).compactMap { match in
@@ -658,7 +659,8 @@ struct MoneyFactRepair {
             guard RepairNumberParsing.isNumericToken(tokens[endIndex])
                     || RepairNumberParsing.isSpellOutDecimalSeparator(tokens[endIndex].token)
                     || tokens[endIndex].tag == .conjunction
-                    || numberPhraseCanContinue(
+                    || RepairNumberParsing.canStartSpellOutIntegerParsing(tokens[endIndex].token.text)
+                    && numberPhraseCanContinue(
                         range: index...endIndex,
                         in: tokens
                     ) else {
@@ -674,7 +676,10 @@ struct MoneyFactRepair {
         in tokens: [RepairTaggedToken],
         sourceText: String
     ) -> (range: Range<Int>, endIndex: Int)? {
-        guard index < tokens.endIndex, RepairNumberParsing.isNumericToken(tokens[index]) else { return nil }
+        guard index < tokens.endIndex, RepairNumberParsing.isNumericToken(tokens[index]),
+              !isDecimalPart(index, in: tokens, sourceText: sourceText) else {
+            return nil
+        }
 
         var bestRun: (range: Range<Int>, endIndex: Int)?
         var endIndex = index + 1
@@ -693,7 +698,8 @@ struct MoneyFactRepair {
                   RepairNumberParsing.isNumericToken(tokens[endIndex])
                     || RepairNumberParsing.isSpellOutDecimalSeparator(tokens[endIndex].token)
                     || tokens[endIndex].tag == .conjunction
-                    || numberPhraseCanContinue(
+                    || RepairNumberParsing.canStartSpellOutIntegerParsing(tokens[endIndex].token.text)
+                    && numberPhraseCanContinue(
                         range: index...endIndex,
                         in: tokens
                     ) else {
@@ -703,6 +709,13 @@ struct MoneyFactRepair {
         }
 
         return bestRun ?? numericRun(startingAt: index, in: tokens, sourceText: sourceText)
+    }
+
+    /// Whether the digits come after a decimal point. They are not an amount without what is before it.
+    private func isDecimalPart(_ index: Int, in tokens: [RepairTaggedToken], sourceText: String) -> Bool {
+        guard index > tokens.startIndex else { return false }
+        let (whole, part) = (tokens[index - 1].token, tokens[index].token)
+        return sourceText[whole.range.upperBound..<part.range.lowerBound] == "." && (whole.text + part.text).allSatisfy(\.isNumber)
     }
 
     private func numberPhraseCanContinue(range: ClosedRange<Int>, in tokens: [RepairTaggedToken]) -> Bool {
