@@ -12,9 +12,15 @@ import random
 import re
 
 from jsonl import chat_row, read_jsonl, write_jsonl
-from overlap import overlap_keys, swift_string_keys, test_file_keys
+from overlap import (
+    holds_answer,
+    overlap_keys,
+    swift_string_keys,
+    test_file_keys,
+    validation_keys,
+)
 
-DOLLARS = r"\$\d[\d,]*(?:\.\d+)?"
+DOLLARS = r"\$\d(?:[\d,]*\d)?(?:\.\d+)?"
 MOST_ROWS = {"amount": 450, "stop": 450, "like": 200, "be": 80}
 BE_COPIES = 3
 
@@ -106,6 +112,9 @@ def main():
     parser.add_argument("output", help="folder for train.jsonl")
     parser.add_argument("seed", type=int)
     parser.add_argument(
+        "--valid", required=True, help="validation rows, whose answers no row may hold"
+    )
+    parser.add_argument(
         "--test-files", nargs="*", default=[], help="test messages no made row may overlap"
     )
     args = parser.parse_args()
@@ -121,6 +130,11 @@ def main():
         [row["messages"] for row in read_jsonl(path)] for path in (args.round_d, args.round_c)
     )
     system = round_d[0][0]["content"]
+    held = validation_keys(args.valid)
+    round_d, round_c = (
+        [row for row in rows if not holds_answer(row[2]["content"], held)]
+        for rows in (round_d, round_c)
+    )
     pairs = [(row[1]["content"], row[2]["content"]) for row in round_d + round_c]
 
     made = collections.defaultdict(list)
@@ -135,8 +149,9 @@ def main():
         rows = [
             row
             for row in dict.fromkeys(rows)
+            if not holds_answer(row[1], held)
             # The "be" rows were already in the datasets, so they are kept whole.
-            if kind == "be" or not (overlap_keys(row[0]) | overlap_keys(row[1])) & test_keys
+            and (kind == "be" or not (overlap_keys(row[0]) | overlap_keys(row[1])) & test_keys)
         ]
         rng.shuffle(rows)
         made[kind] = rows[: MOST_ROWS[kind]]

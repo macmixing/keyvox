@@ -7,12 +7,13 @@ are left out.
 import argparse
 import collections
 import glob
+import hashlib
 import os
 import random
 import re
 
 from jsonl import chat_row, read_jsonl, write_jsonl
-from overlap import overlap_keys, test_file_keys
+from overlap import answer_key, overlap_keys, test_file_keys
 
 
 def read_prompt(model_training, style):
@@ -22,15 +23,38 @@ def read_prompt(model_training, style):
 
 
 def read_pairs(path, style, test_keys):
-    """(message group, dictated text, finished text) for each row, and how many rows overlapped."""
+    """(messages used, dictated text, finished text) for each row, and how many rows overlapped."""
     pairs, overlapping = [], 0
     for row in read_jsonl(path):
         answer, dictated = row.get(style), row["base"].strip()
         if answer and overlap_keys(answer) & test_keys:
             overlapping += 1
         elif answer and dictated:
-            pairs.append((row["group"], dictated, answer))
+            pairs.append((row["messages"], dictated, answer))
     return pairs, overlapping
+
+
+def is_held_out(message):
+    """Whether a message is for validation, which is one in fifty.
+
+    The message itself decides, so every round holds out the same ones.
+    """
+    return int(hashlib.sha256(message.encode()).hexdigest(), 16) % 50 == 0
+
+
+def split_pairs(pairs):
+    """The rows whose messages are all practiced, and those whose messages are all held out.
+
+    A row that mixes the two is in neither.
+    """
+    new, valid = [], []
+    for messages, dictated, answer in pairs:
+        held = [is_held_out(message) for message in messages]
+        if all(held):
+            valid.append((dictated, answer))
+        elif not any(held):
+            new.append((dictated, answer))
+    return new, valid
 
 
 def long_dictations(pairs, messages_per_row, rng):
@@ -116,21 +140,22 @@ def main():
     system = read_prompt(args.model_training, args.style)
 
     pairs, overlapping = read_pairs(args.pairs, args.style, test_file_keys(args.test_files))
-    # Copies of one message stay together, so validation never sees a practiced message.
-    groups = sorted({group for group, _, _ in pairs})
-    rng.shuffle(groups)
-    held = set(groups[: max(20, len(groups) // 50)])
-    valid = [(dictated, answer) for group, dictated, answer in pairs if group in held]
-    new = [(dictated, answer) for group, dictated, answer in pairs if group not in held]
+    new, valid = split_pairs(pairs)
+    mixed = len(pairs) - len(new) - len(valid)
 
     long = long_dictations(new, args.messages_per_long, rng)
     dropped = collections.Counter()
     guards = existing_rows(args.model_training, args.style, rng, dropped)
     train = new + long + guards * max(1, round(len(new) * 0.14 / len(guards)))
     rng.shuffle(train)
+    # A short answer can also be part of another message.
+    practiced = "\n".join(answer_key(answer) for _, answer in train)
+    held = len(valid)
+    valid = [row for row in valid if answer_key(row[1]) not in practiced]
     for name, rows in (("train", train), ("valid", valid[:400])):
         write_jsonl(f"{args.output}/{name}.jsonl", [chat_row(system, *row) for row in rows])
-    print("removed for test overlap", overlapping)
+    print("removed for test overlap", overlapping, "for mixing in a held-out message", mixed)
+    print("validation answers removed because training holds them", held - len(valid))
     print(
         args.style, "new", len(new), "long", len(long), "guards", len(guards), "valid", len(valid),
         dict(dropped),

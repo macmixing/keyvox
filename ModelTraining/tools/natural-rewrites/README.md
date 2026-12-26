@@ -32,6 +32,7 @@ Every tool lists its arguments with `--help`.
 4. **Misheard words, for round d.** `garble.py` adds misheard, missing and half-said words to both kinds of rows.
 5. **The app's cleanup.** Every spoken version goes through the app's own dictation cleanup, so the adapter is trained on the text it gets in the app.
 6. **Training sets.** `mix.py` joins the new rows with long dictations and rows of the existing datasets. `topup.py` and `nudge.py` make the two short sets that follow the rounds.
+7. **Addresses.** `drop_addresses.py` drops every row with a written email address outside `example.com` and `example.org`. It runs on the sets of `mix.py` before `topup.py` reads them, and on the set of `topup.py` before `nudge.py` reads it, because the existing datasets hold such addresses too.
 
 Two steps run KeyVox itself and have no script here:
 
@@ -53,6 +54,16 @@ Two steps run KeyVox itself and have no script here:
 - `hold.py` set aside 150 messages for each dictation model.
 - `garble.py`: seed 55 and share 0.3 for the rows of `build.py`, and seed 77 and share 0.15 for the recordings.
 - `mix.py`: seed 2 with `--messages-per-long 14` for round c, and seed 9 for round d. `topup.py`: seed 21.
+
+### Validation messages
+
+`mix.py` holds out one message in fifty. The message itself decides, so every round holds out the same ones. A recording of several messages is left out when only some of them are held out. A validation answer that is also part of a training answer is removed. `topup.py` and `nudge.py` read the validation rows of round d with `--valid` and leave out every row that holds one of their answers.
+
+### Blocked words
+
+`build.py` and `sayrows.py` leave out every finished, spoken or Polished text with a word from the file given with `--blocked-words`. The file holds plain words or regular expressions, one per line. An expression has to match all the letters of a word, with case and accents folded. The file that `Tools/KeyVoxTypingModels/offensive_words.py` writes works as it is.
+
+The option does not cover words that come in later, from the transcriptions, `garble.py` or the existing datasets.
 
 ### Test messages
 

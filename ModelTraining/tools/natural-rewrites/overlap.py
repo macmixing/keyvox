@@ -33,6 +33,22 @@ def test_file_keys(paths):
     return keys
 
 
+def answer_key(text):
+    """The words of an answer, to find it inside another one."""
+    return " ".join(re.findall(r"[a-z0-9$%']+", text.lower().replace("’", "'")))
+
+
+def validation_keys(path):
+    """The answers of a validation file."""
+    return {answer_key(row["messages"][2]["content"]) for row in read_jsonl(path)}
+
+
+def holds_answer(text, keys):
+    """Whether any of the answers is inside the text."""
+    key = answer_key(text)
+    return any(answer in key for answer in keys)
+
+
 def swift_string_keys(paths):
     """The overlap keys of the longer string literals in Swift test files."""
     keys = set()

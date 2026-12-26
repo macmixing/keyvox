@@ -8,11 +8,12 @@ import argparse
 import random
 import re
 
+import blocked_words
 import message_rules
 import repairs
 from corrupt import COMMON_WORDS, damage, init_common
 from jsonl import write_jsonl
-from message_rules import app_forms, checked_versions, good_clean, vary
+from message_rules import app_forms, checked_versions, good_clean, message_key, vary
 
 # How often each kind of recognizer damage is used.
 MODES = [
@@ -44,7 +45,9 @@ def short_openers(messages):
 
 def list_leads(messages):
     """Short sentences that can lead into a list."""
-    found = {re.sub(r"[.?!]$", "", sentence) for text in messages for sentence in sentences(text)}
+    found = dict.fromkeys(
+        re.sub(r"[.?!]$", "", sentence) for text in messages for sentence in sentences(text)
+    )
     opening = (
         r"^(I|We|You|Can|Please|Get|Buy|Bring|Grab|Pick|Remember|Here|The|My|Our)\b"
     )
@@ -95,7 +98,7 @@ def message_rows(rows, openers, rng, copies, unchanged_share, stats):
                 filler_rate = 0 if already_disfluent else rng.choice([0, 0, 0.03, 0.06, 0.1])
                 text = damage(said, rng, mode, filler_rate, rng.choice([0, 0.3, 0.8, 1]))
             yield {
-                "group": original[:60],
+                "messages": [message_key(original)],
                 "text": text,
                 "casual": clean,
                 "polished": polished,
@@ -143,14 +146,16 @@ def list_rows(rows, leads, rng):
         finished = rng.choice(leads) + ":\n\n" + "\n".join(
             f"{number}. {item[0].upper() + item[1:]}{end}" for number, item in enumerate(items, 1)
         )
+        used = [message_key(finished)]
         if rng.random() < 0.35:
-            opening = app_forms(rng.choice(rows)["clean"]).split("\n")[0]
-            finished = opening + "\n\n" + finished
+            message = app_forms(rng.choice(rows)["clean"])
+            used.append(message_key(message))
+            finished = message.split("\n")[0] + "\n\n" + finished
         if not good_clean(re.sub(r"(?<=[a-z])$", ".", finished)):
             continue
         casual_words = re.search(r"\b(like|" + CASUAL_WORDS + r")\b", finished)
         yield {
-            "group": finished[:60],
+            "messages": used,
             "text": said_list(finished, rng),
             "casual": finished,
             "polished": None if casual_words else finished,
@@ -172,10 +177,10 @@ def main():
         default=0.28,
         help="share of rows whose input is already finished",
     )
-    parser.add_argument("--blocked-words", help="words no message may hold, one per line")
+    parser.add_argument("--blocked-words", help="words or patterns no message may hold")
     args = parser.parse_args()
     if args.blocked_words:
-        message_rules.load_blocked_words(args.blocked_words)
+        blocked_words.load(args.blocked_words)
 
     rng = random.Random(args.seed)
     rows = message_rules.read_messages([args.source])

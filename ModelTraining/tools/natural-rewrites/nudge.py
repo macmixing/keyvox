@@ -6,6 +6,7 @@ import random
 import re
 
 from jsonl import chat_row, read_jsonl, write_jsonl
+from overlap import holds_answer, validation_keys
 
 # These statements were left out because a test message used them.
 LEFT_OUT_WORDS = {"phase", "three"}
@@ -47,6 +48,9 @@ def main():
     parser.add_argument("topup", help="training rows written by topup.py")
     parser.add_argument("round_d", help="training rows of round d")
     parser.add_argument("output", help="folder for train.jsonl")
+    parser.add_argument(
+        "--valid", required=True, help="validation rows, whose answers no row may hold"
+    )
     args = parser.parse_args()
     os.makedirs(args.output, exist_ok=True)
 
@@ -68,6 +72,7 @@ def main():
         if not LEFT_OUT_WORDS <= set(re.findall(r"[a-z]+", text.lower()))
     ]
 
+    held = validation_keys(args.valid)
     made = []
     for i in range(500):
         statement = statements[i % len(statements)]
@@ -75,7 +80,9 @@ def main():
         words = dictated.split()
         if rng.random() < 0.5 and not re.match(r"(uh|um)\b", words[0], re.I):
             words.insert(1, rng.choice(["uh", "um"]))
-        made.append(chat_row(system, statement + " " + " ".join(words), statement + " " + answer))
+        answer = statement + " " + answer
+        if not holds_answer(answer, held):
+            made.append(chat_row(system, statement + " " + " ".join(words), answer))
     print(len(statements), "statements", len(questions), "questions")
 
     rows = made + rng.sample(topup, 3000)

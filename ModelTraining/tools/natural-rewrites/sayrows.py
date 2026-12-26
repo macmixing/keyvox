@@ -8,14 +8,16 @@ import json
 import random
 import re
 
+import blocked_words
 import corrupt
 import message_rules
 import repairs
-from message_rules import app_forms, checked_versions, good_clean, vary
+from message_rules import app_forms, checked_versions, good_clean, message_key, vary
 
 
 def spoken_unit(versions, rng):
-    """One message as it is said, with its finished and Polished versions."""
+    """One message as it is said, with its finished and Polished versions and its key."""
+    key = message_key(versions[0])
     clean, spoken, polished = vary(list(versions), rng) if rng.random() < 0.5 else versions
     draw = rng.random()
     if spoken and draw < 0.4:
@@ -28,7 +30,7 @@ def spoken_unit(versions, rng):
     add_more = said is clean or draw > 0.4
     said = corrupt.disfluency(said, rng, rng.choice([0, 0, 0.02, 0.05]) if add_more else 0)
     said = corrupt.loose(corrupt.spell(said, rng, rng.choice([0, 0.5])), rng)
-    return said, clean, polished
+    return said, clean, polished, key
 
 
 def flatten(text, rng):
@@ -46,7 +48,7 @@ def recording(units, rng):
     said = " ".join(re.sub(r"([^.!?])$", r"\1.", unit[0]) for unit in units)
     polished = [unit[2] for unit in units]
     return {
-        "group": units[0][1][:60],
+        "messages": [unit[3] for unit in units],
         "say": flatten(said, rng),
         "casual": " ".join(unit[1] for unit in units),
         "polished": " ".join(polished) if all(polished) else None,
@@ -59,10 +61,10 @@ def main():
     parser.add_argument("seed", type=int)
     parser.add_argument("per_message", type=float, help="how often each message is used")
     parser.add_argument("sources", nargs="+", help="teacher rows, as build.py reads them")
-    parser.add_argument("--blocked-words", help="words no message may hold, one per line")
+    parser.add_argument("--blocked-words", help="words or patterns no message may hold")
     args = parser.parse_args()
     if args.blocked_words:
-        message_rules.load_blocked_words(args.blocked_words)
+        blocked_words.load(args.blocked_words)
 
     rng = random.Random(args.seed)
     rows = message_rules.read_messages(args.sources)

@@ -336,7 +336,7 @@ def main():
                 outcomes["kept"] += 1
                 pair_row = {
                     "id": row["id"] + recognizer[:1],
-                    "group": recording["group"],
+                    "messages": recording["messages"],
                     "text": heard,
                     "casual": versions["casual"],
                     "polished": versions["polished"],

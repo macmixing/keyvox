@@ -1,6 +1,7 @@
 """What a teacher-written message must look like, and how its details are varied."""
 import re
 
+from blocked_words import holds_blocked_word
 from jsonl import read_jsonl
 
 ODD_PUNCTUATION = r"[—–;…*#]|\.\.\."
@@ -23,15 +24,6 @@ FREE_WORDS = set(
     "we're they're he's she's let actually right anyway kind sort yeah anything nothing any never "
     "ever saw seen come came give gave let let's".split()
 )
-
-# Words no message may hold. Empty until load_blocked_words is called.
-_blocked_words = set()
-
-
-def load_blocked_words(path):
-    """Reads a list of words, one per line, that no message may hold."""
-    with open(path, encoding="utf-8") as handle:
-        _blocked_words.update(line.strip() for line in handle)
 
 
 def plain_words(text):
@@ -115,7 +107,7 @@ def good_clean(text):
     # An unbalanced quote, or a single word.
     if text.count('"') % 2 or len(text.split()) < 2:
         return False
-    return not set(plain_words(text)) & _blocked_words
+    return not holds_blocked_word(text)
 
 
 def corrections_end_right(clean_words, spoken_words):
@@ -156,6 +148,7 @@ def good_spoken(clean, spoken):
         and is_subsequence(clean_words, spoken_words)
         and len(clean_words) < len(spoken_words) <= len(clean_words) * 1.6 + 8
         and not re.search(r"[—–;…*(\[]|\.\.\.", spoken)
+        and not holds_blocked_word(spoken)
     )
 
 
@@ -196,6 +189,8 @@ def good_polished(clean, polished):
         return False
     if has_negation(clean_words) != has_negation(polished_words):
         return False
+    if holds_blocked_word(polished):
+        return False
     starts_well = polished[:1].isupper() or not polished[:1].isalpha()
     return 0.72 <= len(polished_words) / len(clean_words) <= 1.2 and starts_well
 
@@ -207,9 +202,9 @@ def vary(texts, rng):
     """
     first = texts[0]
     swaps = {}
-    for dollars in set(
-        re.findall(r"\$\d[\d,]*(?![\d.,]*\d)(?! ?(?:million|billion|k\b))", first)
-    ):
+    # The amount ends on a digit, so a comma after it stays in the message.
+    amount = r"\$\d(?:[\d,]*\d)?(?![\d.,]*\d)(?! ?(?:million|billion|k\b))"
+    for dollars in dict.fromkeys(re.findall(amount, first)):
         draw = rng.random()
         if draw < 0.25:
             n = rng.randint(2, 99)
@@ -226,7 +221,7 @@ def vary(texts, rng):
                 ]
             )
         swaps[dollars] = f"${n:,}"
-    for time in set(re.findall(r"\b\d{1,2}:\d\d\b", first)):
+    for time in dict.fromkeys(re.findall(r"\b\d{1,2}:\d\d\b", first)):
         hour = rng.randint(1, 12)
         minutes = ["00", "15", "30", "45", "05", "10", "20", "40", str(rng.randint(10, 59))]
         swaps[time] = f"{hour}:{rng.choice(minutes)}"
@@ -235,6 +230,11 @@ def vary(texts, rng):
     details = sorted((re.escape(old) + r"(?![\d,.]*\d)" for old in swaps), key=len, reverse=True)
     pattern = re.compile("|".join(details))
     return [text and pattern.sub(lambda match: swaps[match[0]], text) for text in texts]
+
+
+def message_key(clean):
+    """Names a message, so that everything made from it can be kept together."""
+    return clean[:60]
 
 
 def checked_versions(row):

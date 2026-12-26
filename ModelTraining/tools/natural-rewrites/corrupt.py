@@ -147,7 +147,7 @@ def spell(text, rng, probability):
         fraction = " ".join(ONES[int(digit)] for digit in match[2])
         return number_words(int(match[1])) + " point " + fraction + " percent"
 
-    dollar_amount = r"\$(\d[\d,]*)(?![\d.,]*\d)(?! ?(?:million|billion|k\b))"
+    dollar_amount = r"\$(\d(?:[\d,]*\d)?)(?![\d.,]*\d)(?! ?(?:million|billion|k\b))"
 
     text = re.sub(
         r"\b(\d{3})-(\d{3})-(\d{4})\b|\b(\d{3})-(\d{4})\b", sometimes(phone_number), text
@@ -159,7 +159,7 @@ def spell(text, rng, probability):
         text,
     )
     text = re.sub(r"\$(\d+(?:\.\d)?) (million|billion)\b", sometimes(large_dollars), text)
-    text = re.sub(r"£(\d[\d,]*)(?![\d.,]*\d)", sometimes(pounds), text)
+    text = re.sub(r"£(\d(?:[\d,]*\d)?)(?![\d.,]*\d)", sometimes(pounds), text)
     text = re.sub(
         r"\b([A-Z]{1,3})(\d{2,4})\b",
         sometimes(lambda match: match[1] + " " + digit_words(match[2], "oh")),
