@@ -8,9 +8,6 @@ struct RuntimeFlags {
     static let forceKeyVoxSpeakFasterIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_FASTER_INTRO"
     static let forceKeyVoxSpeakReinviteNeverUsedEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED"
     static let forceKeyVoxSpeakReinviteUsedBeforeEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE"
-    static let bypassVibesTrialEnvironmentKey = "KEYVOX_BYPASS_VIBES_TRIAL"
-    static let vibesTrialDurationSecondsEnvironmentKey = "KEYVOX_VIBES_TRIAL_DURATION_SECONDS"
-    static let resetVibesTrialEnvironmentKey = "KEYVOX_RESET_VIBES_TRIAL"
     static let forceKeyVoxVibesIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_VIBES_INTRO"
     static let forceTTSRegenerationEnvironmentKey = "KEYVOX_FORCE_TTS_REGENERATION"
     static let useLocalPromotionManifestEnvironmentKey = "KEYVOX_USE_LOCAL_PROMOTION_MANIFEST"
@@ -27,9 +24,6 @@ struct RuntimeFlags {
     let forceKeyVoxSpeakFasterIntro: Bool
     let forceKeyVoxSpeakReinviteNeverUsed: Bool
     let forceKeyVoxSpeakReinviteUsedBefore: Bool
-    let bypassVibesTrial: Bool
-    let vibesTrialDurationOverride: TimeInterval?
-    let resetVibesTrial: Bool
     let forceKeyVoxVibesIntro: Bool
     let forceTTSRegeneration: Bool
     let useLocalPromotionManifest: Bool
@@ -63,15 +57,6 @@ struct RuntimeFlags {
         )
         forceKeyVoxSpeakReinviteUsedBefore = Self.isEnabled(
             environmentValue: environment[Self.forceKeyVoxSpeakReinviteUsedBeforeEnvironmentKey]
-        )
-        bypassVibesTrial = Self.isEnabled(
-            environmentValue: environment[Self.bypassVibesTrialEnvironmentKey]
-        )
-        vibesTrialDurationOverride = Self.positiveTimeInterval(
-            environmentValue: environment[Self.vibesTrialDurationSecondsEnvironmentKey]
-        )
-        resetVibesTrial = Self.isEnabled(
-            environmentValue: environment[Self.resetVibesTrialEnvironmentKey]
         )
         forceKeyVoxVibesIntro = Self.isEnabled(
             environmentValue: environment[Self.forceKeyVoxVibesIntroEnvironmentKey]
@@ -119,18 +104,6 @@ struct RuntimeFlags {
         return normalizedValue == "1"
             || normalizedValue == "true"
             || normalizedValue == "yes"
-    }
-
-    private static func positiveTimeInterval(environmentValue: String?) -> TimeInterval? {
-        guard let environmentValue else { return nil }
-        let trimmedValue = environmentValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let seconds = TimeInterval(trimmedValue), seconds > 0 else { return nil }
-
-        #if DEBUG
-        return seconds
-        #else
-        return nil
-        #endif
     }
 
     private static func nonEmptyValue(environmentValue: String?) -> String? {

@@ -5,7 +5,7 @@ final class KeyVoxURLRouter {
     private let audioModeCoordinator: AudioModeCoordinator
     private let transcriptionManager: TranscriptionManager
     private let appTabRouter: AppTabRouter
-    private let vibesPurchaseController: KeyVoxVibesPurchaseController
+    private let vibesSheetController: KeyVoxVibesSheetController
     private let keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     private let hasInstalledSpeakAssets: () -> Bool
 
@@ -13,14 +13,14 @@ final class KeyVoxURLRouter {
         transcriptionManager: TranscriptionManager,
         audioModeCoordinator: AudioModeCoordinator,
         appTabRouter: AppTabRouter,
-        vibesPurchaseController: KeyVoxVibesPurchaseController,
+        vibesSheetController: KeyVoxVibesSheetController,
         keyVoxSpeakIntroController: KeyVoxSpeakIntroController,
         hasInstalledSpeakAssets: @escaping () -> Bool
     ) {
         self.audioModeCoordinator = audioModeCoordinator
         self.transcriptionManager = transcriptionManager
         self.appTabRouter = appTabRouter
-        self.vibesPurchaseController = vibesPurchaseController
+        self.vibesSheetController = vibesSheetController
         self.keyVoxSpeakIntroController = keyVoxSpeakIntroController
         self.hasInstalledSpeakAssets = hasInstalledSpeakAssets
     }
@@ -58,13 +58,10 @@ final class KeyVoxURLRouter {
             appTabRouter.selectTab(.settings, suppressesHaptic: true)
         case .openVibes:
             appTabRouter.selectTab(.style, suppressesHaptic: true)
-            vibesPurchaseController.presentIntroSheet()
-        case .openVibesTrialStart:
-            appTabRouter.selectTab(.style, suppressesHaptic: true)
-            vibesPurchaseController.presentIntroSheet(presentation: .trialStart)
+            vibesSheetController.presentIntroSheet()
         case .openVibesModelRecovery:
             appTabRouter.selectTab(.style, suppressesHaptic: true)
-            vibesPurchaseController.presentKeyboardModelRecoverySheet()
+            vibesSheetController.presentModelSetupSheet()
         }
     }
 

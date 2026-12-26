@@ -3,22 +3,21 @@ import SwiftUI
 struct KeyVoxVibesIntroSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
-    @EnvironmentObject private var vibesPurchaseController: KeyVoxVibesPurchaseController
+    @EnvironmentObject private var keyVoxVibesSheetController: KeyVoxVibesSheetController
 
     var body: some View {
         KeyVoxVibesSheetView(
             mode: .intro(
                 presentation: keyVoxVibesIntroController.introPresentation,
-                onTryNow: startTrial,
+                onTryNow: startUsingVibes,
                 onDismiss: dismissIntro
             )
         )
-        .environmentObject(vibesPurchaseController)
     }
 
-    private func startTrial() {
+    private func startUsingVibes() {
         keyVoxVibesIntroController.dismiss()
-        vibesPurchaseController.startTrial()
+        keyVoxVibesSheetController.startUsingVibes()
         dismiss()
     }
 

@@ -5,7 +5,7 @@ import SwiftUI
 struct StyleTabView: View {
     @Environment(\.appHaptics) var appHaptics
     @EnvironmentObject var settingsStore: AppSettingsStore
-    @EnvironmentObject var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
+    @EnvironmentObject var keyVoxVibesSheetController: KeyVoxVibesSheetController
     @EnvironmentObject var localRewriteModelManager: LocalRewriteModelManager
     @State var isVibeExamplesExpanded = false
     @State var vibeExamplesExpandedContentHeight: CGFloat = 0
@@ -36,15 +36,12 @@ struct StyleTabView: View {
                 }
             }
         }
-        .onAppear {
-            keyVoxVibesPurchaseController.refreshTrialStateIfNeeded()
-        }
     }
 }
 
 #Preview {
     StyleTabView()
         .environmentObject(AppServiceRegistry.shared.settingsStore)
-        .environmentObject(AppServiceRegistry.shared.keyVoxVibesPurchaseController)
+        .environmentObject(AppServiceRegistry.shared.keyVoxVibesSheetController)
         .environmentObject(AppServiceRegistry.shared.localRewriteModelManager)
 }

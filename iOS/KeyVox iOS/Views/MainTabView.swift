@@ -19,7 +19,7 @@ struct MainTabView: View {
     @EnvironmentObject var localRewriteModelManager: LocalRewriteModelManager
     @EnvironmentObject private var onboardingStore: OnboardingStore
     @EnvironmentObject private var ttsPurchaseController: TTSPurchaseController
-    @EnvironmentObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
+    @EnvironmentObject private var keyVoxVibesSheetController: KeyVoxVibesSheetController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
     @EnvironmentObject private var appTabRouter: AppTabRouter
     @State private var pendingDeletionConfirmation: MainTabDeletionConfirmation?
@@ -66,46 +66,40 @@ struct MainTabView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { canPresentExplicitVibesSheet && keyVoxVibesPurchaseController.sheetPresentation != nil },
+                get: { canPresentExplicitVibesSheet && keyVoxVibesSheetController.sheetPresentation != nil },
                 set: { isPresented in
                     if isPresented == false {
-                        keyVoxVibesPurchaseController.dismissSheet()
+                        keyVoxVibesSheetController.dismissSheet()
                     }
                 }
             )
         ) {
-            switch keyVoxVibesPurchaseController.sheetPresentation {
+            switch keyVoxVibesSheetController.sheetPresentation {
             case .intro(let presentation):
                 KeyVoxVibesSheetView(
                     mode: .intro(
                         presentation: presentation,
                         onTryNow: {
                             keyVoxVibesIntroController.dismiss()
-                            keyVoxVibesPurchaseController.startTrial()
+                            keyVoxVibesSheetController.startUsingVibes()
                         },
                         onDismiss: {
                             keyVoxVibesIntroController.dismiss()
-                            keyVoxVibesPurchaseController.dismissSheet()
+                            keyVoxVibesSheetController.dismissSheet()
                         }
                     )
                 )
-                    .environmentObject(keyVoxVibesPurchaseController)
             case .info(let presentation):
                 KeyVoxVibesSheetView(
                     mode: .info(
                         presentation: presentation,
                         onDismiss: {
-                            keyVoxVibesPurchaseController.dismissSheet()
+                            keyVoxVibesSheetController.dismissSheet()
                         }
                     )
                 )
-                    .environmentObject(keyVoxVibesPurchaseController)
-            case .unlock(let initialScene, let primaryAction):
-                KeyVoxVibesUnlockSheetView(initialScene: initialScene, primaryAction: primaryAction)
-                    .environmentObject(keyVoxVibesPurchaseController)
             case .none:
-                KeyVoxVibesUnlockSheetView()
-                    .environmentObject(keyVoxVibesPurchaseController)
+                EmptyView()
             }
         }
         .onChange(of: selectedTab, initial: false) { oldTab, _ in
@@ -328,6 +322,6 @@ struct MainTabView: View {
         .environmentObject(AppServiceRegistry.shared.audioModeCoordinator)
         .environmentObject(AppServiceRegistry.shared.ttsManager)
         .environmentObject(AppServiceRegistry.shared.ttsPurchaseController)
-        .environmentObject(AppServiceRegistry.shared.keyVoxVibesPurchaseController)
+        .environmentObject(AppServiceRegistry.shared.keyVoxVibesSheetController)
         .environmentObject(AppServiceRegistry.shared.keyVoxVibesIntroController)
 }

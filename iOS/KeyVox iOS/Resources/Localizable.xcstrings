@@ -1598,113 +1598,6 @@
         }
       }
     },
-    "%lld-day trial. One-time purchase." : {
-      "comment" : "Footer on the KeyVox Vibes trial page. %lld is the number of trial days; use plural forms if the language needs them.",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld-tägige Testphase. Einmaliger Kauf."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld-tägige Testphase. Einmaliger Kauf."
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Prueba de %lld día. Compra única."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Prueba de %lld días. Compra única."
-                }
-              }
-            }
-          }
-        },
-        "es-419" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Prueba de %lld día. Compra única."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Prueba de %lld días. Compra única."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Essai de %lld jours. Achat unique."
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Essai de %lld jour. Achat unique."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Essai de %lld jours. Achat unique."
-                }
-              }
-            }
-          }
-        },
-        "fr-CA" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Essai de %lld jours. Achat unique."
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Essai de %lld jour. Achat unique."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Essai de %lld jours. Achat unique."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "•" : {
       "shouldTranslate" : false
     },
@@ -3013,41 +2906,6 @@
         }
       }
     },
-    "Available on Mac" : {
-      "comment" : "Benefit title on the KeyVox Vibes unlock page.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Auf dem Mac verfügbar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disponible en Mac"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disponible en Mac"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disponible sur Mac"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disponible sur Mac"
-          }
-        }
-      }
-    },
     "AZERTY" : {
       "comment" : "Name of a keyboard letter layout, as the system's Keyboard settings show it.",
       "localizations" : {
@@ -3574,7 +3432,7 @@
       }
     },
     "Catch the Vibes" : {
-      "comment" : "Title of the KeyVox Vibes trial page. Vibes is a brand name and stays in English.",
+      "comment" : "Title of the KeyVox Vibes setup page. Vibes is a brand name and stays in English.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4414,7 +4272,7 @@
       }
     },
     "Continue" : {
-      "comment" : "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.\nButton on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding keyboard languages screen that moves on to keyboard setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the Speak Anywhere shortcut setup.\nButton that moves to the next page of the dictation shortcut setup.",
+      "comment" : "Button on the dictation language picker screen during onboarding that confirms the choice and moves on.\nButton on the onboarding keyboard and shortcut step that moves on to setup.\nButton on the onboarding keyboard languages screen that moves on to keyboard setup.\nButton on the onboarding microphone step that asks for microphone permission.\nButton that moves to the next page of the Speak Anywhere shortcut setup.\nButton that moves to the next page of the dictation shortcut setup.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9477,41 +9335,6 @@
         }
       }
     },
-    "Keep the Vibes flowing." : {
-      "comment" : "Subtitle on the KeyVox Vibes unlock page when no trial is active. Vibes is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lass die Vibes weiter fließen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Que no paren las Vibes."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Que no paren las Vibes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gardez le rythme avec les Vibes."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gardez le rythme avec les Vibes."
-          }
-        }
-      }
-    },
     "Keyboard" : {
       "comment" : "Title of the KeyVox keyboard settings screen and of the Settings row that opens it.",
       "localizations" : {
@@ -10313,41 +10136,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "KeyVox Vibes AI est installé et prêt."
-          }
-        }
-      }
-    },
-    "KeyVox Vibes is also available on Mac." : {
-      "comment" : "Benefit description on the KeyVox Vibes unlock page. KeyVox Vibes is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes ist auch auf dem Mac verfügbar."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes también está disponible en Mac."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes también está disponible en Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes est également disponible sur Mac."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "KeyVox Vibes est également disponible sur Mac."
           }
         }
       }
@@ -11293,41 +11081,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Appuyez de nouveau de façon prolongée pour revenir à la Vibe précédente."
-          }
-        }
-      }
-    },
-    "Long Press Included" : {
-      "comment" : "Benefit title on the KeyVox Vibes unlock page about the long-press restyle feature.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Langes Drücken inklusive"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pulsación prolongada incluida"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pulsación prolongada incluida"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Appui long inclus"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Contact prolongé inclus"
           }
         }
       }
@@ -12767,41 +12520,6 @@
         }
       }
     },
-    "No Subscription" : {
-      "comment" : "Detail title on the KeyVox Vibes trial page.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Kein Abo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sin suscripción"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sin suscripción"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sans abonnement"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sans abonnement"
-          }
-        }
-      }
-    },
     "No voice installed" : {
       "comment" : "Shown on the KeyVox Speak card in place of the selected voice name when no voice is installed.",
       "localizations" : {
@@ -13159,7 +12877,7 @@
       }
     },
     "One-time purchase. No subscription." : {
-      "comment" : "Pricing note on the KeyVox Speak unlock page.\nPricing note on the KeyVox Vibes unlock page.",
+      "comment" : "Pricing note on the KeyVox Speak unlock page.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13860,41 +13578,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mettre en pause la démo KeyVox Speak"
-          }
-        }
-      }
-    },
-    "Pay once and keep the Vibes going." : {
-      "comment" : "Detail description on the KeyVox Vibes trial page. Vibes is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Zahl einmal und behalte die Vibes."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Paga una vez y que sigan las Vibes."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Paga una vez y que sigan las Vibes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Payez une fois et gardez les Vibes."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Payez une fois et gardez les Vibes."
           }
         }
       }
@@ -15508,43 +15191,43 @@
         }
       }
     },
-    "Restore past purchases for KeyVox Speak and KeyVox Vibes access on this Apple account." : {
-      "comment" : "Description on the Restore Purchases card. KeyVox Speak and KeyVox Vibes are brand names and stay in English; use Apple's official term for Apple Account in this language.",
+    "Restore past purchases for KeyVox Speak on this Apple account." : {
+      "comment" : "Description on the Restore Purchases card. KeyVox Speak is a brand name and stays in English; use Apple's official term for Apple Account in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Stelle frühere Käufe für KeyVox Speak und KeyVox Vibes mit diesem Apple Account wieder her."
+            "value" : "Stelle frühere Käufe für KeyVox Speak mit diesem Apple Account wieder her."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Restaura las compras anteriores de KeyVox Speak y KeyVox Vibes en esta Cuenta de Apple."
+            "value" : "Restaura las compras anteriores de KeyVox Speak en esta cuenta de Apple."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Restaura las compras anteriores de KeyVox Speak y KeyVox Vibes en esta Cuenta de Apple."
+            "value" : "Restaura las compras anteriores de KeyVox Speak en esta cuenta de Apple."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Restaurez les achats effectués pour KeyVox Speak et KeyVox Vibes sur ce compte Apple."
+            "value" : "Restaurez les achats effectués pour KeyVox Speak sur ce compte Apple."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Restaurez les achats effectués pour KeyVox Speak et KeyVox Vibes sur ce compte Apple."
+            "value" : "Restaurez les achats effectués pour KeyVox Speak sur ce compte Apple."
           }
         }
       }
     },
     "Restore Purchases" : {
-      "comment" : "Button on the KeyVox Speak unlock sheet that restores previous App Store purchases.\nButton on the KeyVox Vibes unlock sheet that restores previous App Store purchases.\nTitle of the Settings card for restoring earlier in-app purchases. Use the term Apple uses for restoring purchases in this language.",
+      "comment" : "Button on the KeyVox Speak unlock sheet that restores previous App Store purchases.\nTitle of the Settings card for restoring earlier in-app purchases. Use the term Apple uses for restoring purchases in this language.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15574,41 +15257,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Restaurer les achats"
-          }
-        }
-      }
-    },
-    "Restyle or undo the latest untouched dictation." : {
-      "comment" : "Benefit description on the KeyVox Vibes unlock page.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Gestalte das letzte unbearbeitete Diktat um oder widerrufe es."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cambia el estilo del último dictado sin editar o deshaz el cambio."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cambia el estilo del último dictado sin editar o deshaz el cambio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Changez le style de la dernière dictée non retouchée, ou annulez la modification."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Changez le style de la dernière dictée non retouchée, ou annulez la modification."
           }
         }
       }
@@ -19862,7 +19510,7 @@
       }
     },
     "Try it now" : {
-      "comment" : "Detail title on the KeyVox Vibes trial page.",
+      "comment" : "Detail title on the KeyVox Vibes setup page.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19966,43 +19614,8 @@
         }
       }
     },
-    "Try KeyVox Vibes for free." : {
-      "comment" : "Status on the KeyVox Vibes card before the free trial starts. KeyVox Vibes is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Probiere KeyVox Vibes kostenlos aus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Prueba KeyVox Vibes gratis."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Prueba KeyVox Vibes gratis."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Essayez KeyVox Vibes gratuitement."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Essayez KeyVox Vibes gratuitement."
-          }
-        }
-      }
-    },
     "Try Now" : {
-      "comment" : "Button on the KeyVox Vibes card that starts the free trial.\nButton on the KeyVox Vibes intro that closes it so the user can try Vibes.\nButton on the last KeyVox Speak intro page that closes the intro and starts Speak.",
+      "comment" : "Button on the KeyVox Vibes card that opens the introduction.\nButton on the KeyVox Vibes intro that closes it so the user can try Vibes.\nButton on the last KeyVox Speak intro page that closes the intro and starts Speak.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20387,7 +20000,7 @@
       }
     },
     "Unlock" : {
-      "comment" : "Button on the KeyVox Speak Unlimited row that opens the purchase.\nButton on the KeyVox Vibes card that opens the purchase.\nMain button on the Home tab Speak Copied Text card that opens the purchase for unlimited speaking.\nPurchase button title on the KeyVox Speak unlock sheet while the price is loading.\nPurchase button title on the KeyVox Vibes unlock sheet while the price is loading.",
+      "comment" : "Button on the KeyVox Speak Unlimited row that opens the purchase.\nMain button on the Home tab Speak Copied Text card that opens the purchase for unlimited speaking.\nPurchase button title on the KeyVox Speak unlock sheet while the price is loading.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20422,7 +20035,7 @@
       }
     },
     "Unlock %@" : {
-      "comment" : "Purchase button title on the KeyVox Speak unlock sheet. The placeholder is the price.\nPurchase button title on the KeyVox Vibes unlock sheet. The placeholder is the price.",
+      "comment" : "Purchase button title on the KeyVox Speak unlock sheet. The placeholder is the price.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20452,76 +20065,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Débloquer pour %@"
-          }
-        }
-      }
-    },
-    "Unlock and keep the Vibes flowing." : {
-      "comment" : "Status on the KeyVox Vibes card after the free trial, inviting the user to buy. Vibes is a brand name and stays in English; a playful tone is fine.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Schalte frei und lass die Vibes weiter fließen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desbloquéalo y que no paren las Vibes."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desbloquéalo y que no paren las Vibes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Débloquez et gardez le rythme avec les Vibes."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Débloquez et gardez le rythme avec les Vibes."
-          }
-        }
-      }
-    },
-    "Unlock once and keep using every built-in Vibe." : {
-      "comment" : "Benefit description on the KeyVox Vibes unlock page. Vibe is a brand name for one writing style and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Einmal freischalten und jeden integrierten Vibe dauerhaft nutzen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desbloquéalo una vez y sigue usando todas las Vibes incluidas."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Desbloquéalo una vez y sigue usando todas las Vibes incluidas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Débloquez une fois et profitez de toutes les Vibes intégrées."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Débloquez une fois et profitez de toutes les Vibes intégrées."
           }
         }
       }
@@ -20597,7 +20140,7 @@
       }
     },
     "Unlocked" : {
-      "comment" : "Purchase button title on the KeyVox Speak unlock sheet after the purchase.\nPurchase button title on the KeyVox Vibes unlock sheet after the purchase.",
+      "comment" : "Purchase button title on the KeyVox Speak unlock sheet after the purchase.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21049,76 +20592,6 @@
         }
       }
     },
-    "Vibe now. Unlock it later." : {
-      "comment" : "Subtitle of the KeyVox Vibes trial page; to Vibe means to restyle text with Vibes. Vibe is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Jetzt Vibes nutzen. Später freischalten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Usa Vibes ahora. Desbloquéalo después."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Usa Vibes ahora. Desbloquéalo después."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Profitez des Vibes maintenant, débloquez plus tard."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Profitez des Vibes maintenant, débloquez plus tard."
-          }
-        }
-      }
-    },
-    "Vibe Without Limits" : {
-      "comment" : "Benefit title on the KeyVox Vibes unlock page; to Vibe means to restyle text with Vibes. Vibe is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes ohne Limits"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes sin límites"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vibes sin límites"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Des Vibes sans limites"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Des Vibes sans limites"
-          }
-        }
-      }
-    },
     "Vibes" : {
       "comment" : "Name of the keyboard toolbar button that shows and switches the rewrite style, shown on the Toolbar screen and in the Add a Button gallery. Vibes is a KeyVox feature name and stays in English.",
       "localizations" : {
@@ -21364,41 +20837,6 @@
         }
       }
     },
-    "Want to Keep Vibing?" : {
-      "comment" : "Title of the KeyVox Vibes unlock page; Vibing means using Vibes. Vibe is a brand name and stays in English.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Lust auf mehr Vibes?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "¿Quieres seguir con Vibes?"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "¿Quieres seguir con Vibes?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Envie de continuer avec les Vibes ?"
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Envie de continuer avec les Vibes?"
-          }
-        }
-      }
-    },
     "Warming model" : {
       "comment" : "Dictation model install progress step: loading the model so it is ready to use.",
       "localizations" : {
@@ -21575,7 +21013,7 @@
       }
     },
     "Why not vibe out for a while? You deserve it." : {
-      "comment" : "Detail description on the KeyVox Vibes trial page; a playful invitation to try Vibes.",
+      "comment" : "Detail description on the KeyVox Vibes setup page; a playful invitation to try Vibes.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21990,41 +21428,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tout est prêt"
-          }
-        }
-      }
-    },
-    "You’re trying Vibes, you have %@ left." : {
-      "comment" : "Status on the KeyVox Vibes card during the free trial. Vibes is a brand name and stays in English. The placeholder is the remaining trial time, already formatted with its unit.\nTrial status on the KeyVox Vibes trial page. Vibes is a brand name and stays in English. The placeholder is the remaining trial time, such as days and hours.\nTrial status on the KeyVox Vibes unlock page. Vibes is a brand name and stays in English. The placeholder is the remaining trial time, such as days and hours.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Du testest Vibes – noch %@ übrig."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Estás probando Vibes. Tiempo restante: %@."
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Estás probando Vibes. Tiempo restante: %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vous essayez Vibes : il vous reste %@."
-          }
-        },
-        "fr-CA" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vous essayez Vibes : il vous reste %@."
           }
         }
       }

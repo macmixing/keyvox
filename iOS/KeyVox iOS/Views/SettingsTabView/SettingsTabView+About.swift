@@ -115,7 +115,7 @@ extension SettingsTabView {
 
     @ViewBuilder
     var restorePurchasesSection: some View {
-        if ttsPurchaseController.isTTSUnlocked == false || keyVoxVibesPurchaseController.isVibesUnlocked == false {
+        if ttsPurchaseController.isTTSUnlocked == false {
             AppCard {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 12) {
@@ -139,19 +139,17 @@ extension SettingsTabView {
                             style: .secondary,
                             size: .compact,
                             fontSize: 15,
-                            isEnabled: ttsPurchaseController.isStoreActionInFlight == false
-                                && keyVoxVibesPurchaseController.isStoreActionInFlight == false,
+                            isEnabled: ttsPurchaseController.isStoreActionInFlight == false,
                             action: {
                                 appHaptics.light()
                                 Task {
                                     await ttsPurchaseController.restorePurchases()
-                                    await keyVoxVibesPurchaseController.restorePurchases()
                                 }
                             }
                         )
                     }
 
-                    Text("Restore past purchases for KeyVox Speak and KeyVox Vibes access on this Apple account.", comment: "Description on the Restore Purchases card. KeyVox Speak and KeyVox Vibes are brand names and stay in English; use Apple's official term for Apple Account in this language.")
+                    Text("Restore past purchases for KeyVox Speak on this Apple account.", comment: "Description on the Restore Purchases card. KeyVox Speak is a brand name and stays in English; use Apple's official term for Apple Account in this language.")
                         .font(.appFont(15, variant: .light))
                         .foregroundStyle(.white.opacity(0.7))
                 }

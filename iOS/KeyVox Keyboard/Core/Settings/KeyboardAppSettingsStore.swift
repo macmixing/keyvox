@@ -4,10 +4,6 @@ import KeyVoxStyleRewrite
 import KeyVoxTypingLanguageCatalog
 
 final class KeyboardAppSettingsStore {
-    private enum EnvironmentKeys {
-        static let bypassVibesTrial = "KEYVOX_BYPASS_VIBES_TRIAL"
-    }
-
     private let defaults: UserDefaults?
     private let isVibesAIInstalledProvider: () -> Bool
 
@@ -41,47 +37,8 @@ final class KeyboardAppSettingsStore {
         isVibesAIInstalledProvider()
     }
 
-    var canUseVibes: Bool {
-        guard isVibesAvailable else { return false }
-        if isVibesTrialBypassedForCurrentBuild {
-            return true
-        }
-
-        if defaults?.bool(forKey: UserDefaultsKeys.App.isVibesUnlocked) == true {
-            return true
-        }
-
-        guard let trialStartedAt = defaults?.object(forKey: UserDefaultsKeys.App.vibesTrialStartedAt) as? Date else {
-            return false
-        }
-
-        return Date().timeIntervalSince(trialStartedAt) < effectiveVibesTrialDuration
-    }
-
-    private var effectiveVibesTrialDuration: TimeInterval {
-        #if DEBUG
-        let storedDebugDuration = defaults?.double(forKey: UserDefaultsKeys.App.debugVibesTrialDuration) ?? 0
-        if storedDebugDuration > 0 {
-            return storedDebugDuration
-        }
-        #endif
-
-        return KeyVoxVibesTrialPolicy.duration
-    }
-
-    private var isVibesTrialBypassedForCurrentBuild: Bool {
-        #if DEBUG
-        let value = ProcessInfo.processInfo.environment[EnvironmentKeys.bypassVibesTrial]?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
-        return value == "1" || value == "true" || value == "yes"
-        #else
-        return false
-        #endif
-    }
-
     var selectedVibe: StyleRewriteStyle {
-        guard canUseVibes, isVibesAIInstalled else {
+        guard isVibesAIInstalled else {
             return .none
         }
 
@@ -99,7 +56,7 @@ final class KeyboardAppSettingsStore {
             return
         }
 
-        let resolvedStyle = canUseVibes && isVibesAIInstalled ? style : .none
+        let resolvedStyle = isVibesAIInstalled ? style : .none
         guard resolvedStyle != style else { return }
         defaults?.set(resolvedStyle.rawValue, forKey: UserDefaultsKeys.selectedVibe)
         KeyVoxIPCBridge.publishVibeSelectionChanged()
@@ -107,7 +64,7 @@ final class KeyboardAppSettingsStore {
 
     @discardableResult
     func advanceSelectedVibe() -> String {
-        guard canUseVibes, isVibesAIInstalled else {
+        guard isVibesAIInstalled else {
             defaults?.set(StyleRewriteStyle.none.rawValue, forKey: UserDefaultsKeys.selectedVibe)
             KeyVoxIPCBridge.publishVibeSelectionChanged()
             return StyleRewriteStyle.none.displayName

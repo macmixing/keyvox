@@ -14,7 +14,7 @@ struct KeyVoxApp: App {
     @StateObject private var ttsManager: TTSManager
     @StateObject private var ttsPurchaseController: TTSPurchaseController
     @StateObject private var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
-    @StateObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
+    @StateObject private var keyVoxVibesSheetController: KeyVoxVibesSheetController
     @StateObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
     @StateObject private var scratchClipsGuidanceStore: ScratchClipsGuidanceStore
     @StateObject private var scratchClipsIntroController: ScratchClipsIntroController
@@ -50,7 +50,7 @@ struct KeyVoxApp: App {
         _ttsManager = StateObject(wrappedValue: services.ttsManager)
         _ttsPurchaseController = StateObject(wrappedValue: services.ttsPurchaseController)
         _keyVoxSpeakIntroController = StateObject(wrappedValue: services.keyVoxSpeakIntroController)
-        _keyVoxVibesPurchaseController = StateObject(wrappedValue: services.keyVoxVibesPurchaseController)
+        _keyVoxVibesSheetController = StateObject(wrappedValue: services.keyVoxVibesSheetController)
         _keyVoxVibesIntroController = StateObject(wrappedValue: services.keyVoxVibesIntroController)
         _scratchClipsGuidanceStore = StateObject(wrappedValue: services.scratchClipsGuidanceStore)
         _scratchClipsIntroController = StateObject(wrappedValue: services.scratchClipsIntroController)
@@ -109,7 +109,7 @@ struct KeyVoxApp: App {
                 .environmentObject(ttsManager)
                 .environmentObject(ttsPurchaseController)
                 .environmentObject(keyVoxSpeakIntroController)
-                .environmentObject(keyVoxVibesPurchaseController)
+                .environmentObject(keyVoxVibesSheetController)
                 .environmentObject(keyVoxVibesIntroController)
                 .environmentObject(scratchClipsGuidanceStore)
                 .environmentObject(scratchClipsIntroController)
@@ -159,7 +159,6 @@ struct KeyVoxApp: App {
                         onboardingStore.armPendingKeyboardTourRouteIfNeeded(
                             isKeyboardEnabledInSystemSettings: OnboardingKeyboardAccessProbe.isKeyboardEnabledInSystemSettings()
                         )
-                        keyVoxVibesPurchaseController.refreshTrialStateIfNeeded()
                         let isShowingReturnToHost = transcriptionManager.isReturnToHostViewPresented
                             || appLaunchRouteStore.initialURLRoute == .startRecording
                         if scratchClipsIntroController.holdsLaterIntroductions {
@@ -296,7 +295,7 @@ struct KeyVoxApp: App {
 private extension KeyVoxURLRoute {
     var isFeatureSheetRoute: Bool {
         switch self {
-        case .openSpeakSetup, .openScratch, .openVibes, .openVibesTrialStart, .openVibesModelRecovery:
+        case .openSpeakSetup, .openScratch, .openVibes, .openVibesModelRecovery:
             return true
         case .startRecording, .stopRecording, .startTTS, .startSpeakAnywhere, .openDictionary, .openSettings:
             return false

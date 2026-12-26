@@ -373,15 +373,10 @@ final class AppSettingsStore: ObservableObject {
     }
 
     private let defaults: UserDefaults
-    private let canUseVibesProvider: () -> Bool
     private var observesKeyboardSettingChanges = false
 
-    init(
-        defaults: UserDefaults,
-        canUseVibesProvider: @escaping () -> Bool = { true }
-    ) {
+    init(defaults: UserDefaults) {
         self.defaults = defaults
-        self.canUseVibesProvider = canUseVibesProvider
 
         if let raw = defaults.string(forKey: UserDefaultsKeys.triggerBinding),
            let binding = TriggerBinding(rawValue: raw) {
@@ -444,10 +439,7 @@ final class AppSettingsStore: ObservableObject {
         activeDictationProvider = Self.resolvedActiveDictationProvider(from: defaults)
         whisperDictationLanguage = Self.resolvedWhisperDictationLanguage(from: defaults)
 
-        selectedVibe = Self.resolvedSelectedVibe(
-            from: defaults,
-            canUseVibes: canUseVibesProvider()
-        )
+        selectedVibe = Self.resolvedSelectedVibe(from: defaults)
         if defaults.string(forKey: UserDefaultsKeys.selectedVibe) != selectedVibe.rawValue {
             defaults.set(selectedVibe.rawValue, forKey: UserDefaultsKeys.selectedVibe)
         }
@@ -460,14 +452,7 @@ final class AppSettingsStore: ObservableObject {
         CFNotificationCenterRemoveEveryObserver(center, Unmanaged.passUnretained(self).toOpaque())
     }
 
-    nonisolated static func resolvedSelectedVibe(
-        from defaults: UserDefaults,
-        canUseVibes: Bool
-    ) -> StyleRewriteStyle {
-        guard canUseVibes else {
-            return .none
-        }
-
+    nonisolated static func resolvedSelectedVibe(from defaults: UserDefaults) -> StyleRewriteStyle {
         if let raw = defaults.string(forKey: UserDefaultsKeys.selectedVibe),
            let style = StyleRewriteStyle(rawValue: raw) {
             return style
@@ -514,10 +499,7 @@ final class AppSettingsStore: ObservableObject {
     }
 
     func refreshSelectedVibeFromDefaults() {
-        let style = Self.resolvedSelectedVibe(
-            from: defaults,
-            canUseVibes: canUseVibesProvider()
-        )
+        let style = Self.resolvedSelectedVibe(from: defaults)
         guard selectedVibe != style else { return }
         selectedVibe = style
     }
