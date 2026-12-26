@@ -134,6 +134,7 @@ KeyVox/
 │   │   │   ├── UIComponents.swift
 │   │   │   ├── VibePillView.swift
 │   │   │   ├── WindowDragGestureModifier.swift
+│   │   │   ├── WindowVisibilityReader.swift
 │   │   │   └── SettingsLastTranscriptionCard.swift
 │   │   ├── StatusMenuView.swift
 │   │   ├── Onboarding/
@@ -436,12 +437,15 @@ KeyVox/
   - Shared window-dragging surface used by movable macOS windows and overlays.
   - Uses `WindowDragGesture` on supported systems and falls back to AppKit `performDrag(with:)` on earlier supported macOS versions.
   - Lets each caller choose whether dragging can activate a nonactive window.
+- `Views/Components/WindowVisibilityReader.swift`
+  - Reports whether the hosting window is on screen, following it as it is ordered out, minimized, and shown again while keeping its content.
 - `Views/Components/DictionaryFloatingAddButton.swift`
   - Shared floating circular add action used by the dictionary settings surface.
 - `Views/Components/LogoBarView.swift`
   - Single branded Mac logo file.
   - Provides standalone logo presentation (`LogoBarView(size:)`) and recording-indicator presentation (`LogoBarView(phase:timelineState:ringColor:)`).
   - Contains the proprietary ring/glow/bar/ripple visual language and visual tuning.
+  - Animates the standalone logo only while `WindowVisibilityReader` reports its window on screen.
 - `Views/Components/OverlayPillView.swift`
   - Neutral shared temporary-pill renderer for normal, processing, and completed presentation with injected icon content.
   - Owns the capsule, title, completion stroke, common sizing, and shared animation surface without owning Vibe or formatting copy.

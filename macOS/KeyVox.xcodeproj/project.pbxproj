@@ -107,6 +107,7 @@
 		A11000032FC1000100AA0001 /* WeeklyWordStatsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11000132FC1000100AA0001 /* WeeklyWordStatsStoreTests.swift */; };
 		A11000042FC1000100AA0001 /* WeeklyWordStatsCloudSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11000142FC1000100AA0001 /* WeeklyWordStatsCloudSyncTests.swift */; };
 		A7D9F0012FFF000100AA0001 /* WindowDragGestureModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D9F0022FFF000100AA0001 /* WindowDragGestureModifier.swift */; };
+		A7D9F0032FFF000100AA0001 /* WindowVisibilityReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D9F0042FFF000100AA0001 /* WindowVisibilityReader.swift */; };
 		A7E100012FFD000100AA0001 /* PasteTerminalPunctuationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E100022FFD000100AA0001 /* PasteTerminalPunctuationCoordinator.swift */; };
 		A7E100032FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */; };
 		AA1000112F50000100AA0001 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AA1000012F50000100AA0001 /* OFL.txt */; };
@@ -115,6 +116,7 @@
 		AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */; };
 		AB3000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */; };
 		AB3000122F60000100AA0001 /* WarningKindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000142F60000100AA0001 /* WarningKindTests.swift */; };
+		A7D9F0052FFF000100AA0001 /* WindowVisibilityReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D9F0062FFF000100AA0001 /* WindowVisibilityReaderTests.swift */; };
 		C604DD0866464B25A31D073B /* UpdatePromptOverlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF5FDA58DD34D348B8B34FA /* UpdatePromptOverlayTests.swift */; };
 		333F4E6BD3734E409DEDB489 /* UpdatePromptPanelQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F0E57E02D344C98BB838DAE /* UpdatePromptPanelQueueTests.swift */; };
 		AB3000132F60000100AA0001 /* AppUpdateLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000152F60000100AA0001 /* AppUpdateLogicTests.swift */; };
@@ -409,6 +411,7 @@
 		A11000132FC1000100AA0001 /* WeeklyWordStatsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyWordStatsStoreTests.swift; sourceTree = "<group>"; };
 		A11000142FC1000100AA0001 /* WeeklyWordStatsCloudSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyWordStatsCloudSyncTests.swift; sourceTree = "<group>"; };
 		A7D9F0022FFF000100AA0001 /* WindowDragGestureModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowDragGestureModifier.swift; sourceTree = "<group>"; };
+		A7D9F0042FFF000100AA0001 /* WindowVisibilityReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowVisibilityReader.swift; sourceTree = "<group>"; };
 		A7E100022FFD000100AA0001 /* PasteTerminalPunctuationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalPunctuationCoordinator.swift; sourceTree = "<group>"; };
 		A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalPunctuationCoordinatorTests.swift; sourceTree = "<group>"; };
 		AA1000012F50000100AA0001 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
@@ -419,6 +422,7 @@
 		AB2000122F60000100AA0001 /* latest_without_dmg.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = latest_without_dmg.json; sourceTree = "<group>"; };
 		AB2000132F60000100AA0001 /* latest_with_dmg.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = latest_with_dmg.json; sourceTree = "<group>"; };
 		AB2000142F60000100AA0001 /* WarningKindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WarningKindTests.swift; sourceTree = "<group>"; };
+		A7D9F0062FFF000100AA0001 /* WindowVisibilityReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowVisibilityReaderTests.swift; sourceTree = "<group>"; };
 		2CF5FDA58DD34D348B8B34FA /* UpdatePromptOverlayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePromptOverlayTests.swift; sourceTree = "<group>"; };
 		6F0E57E02D344C98BB838DAE /* UpdatePromptPanelQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePromptPanelQueueTests.swift; sourceTree = "<group>"; };
 		AB2000152F60000100AA0001 /* AppUpdateLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateLogicTests.swift; sourceTree = "<group>"; };
@@ -752,6 +756,7 @@
 				E90000162FE1000100AA0001 /* SelectedVibeLabel.swift */,
 				8E6D05D52F3C51D6003BD458 /* UIComponents.swift */,
 				A7D9F0022FFF000100AA0001 /* WindowDragGestureModifier.swift */,
+				A7D9F0042FFF000100AA0001 /* WindowVisibilityReader.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -976,6 +981,7 @@
 			children = (
 				F1D100B42FEA000100AA0001 /* FirstDictationPracticeStateTests.swift */,
 				AB2000142F60000100AA0001 /* WarningKindTests.swift */,
+				A7D9F0062FFF000100AA0001 /* WindowVisibilityReaderTests.swift */,
 				2CF5FDA58DD34D348B8B34FA /* UpdatePromptOverlayTests.swift */,
 				6F0E57E02D344C98BB838DAE /* UpdatePromptPanelQueueTests.swift */,
 			);
@@ -1411,6 +1417,7 @@
 				8E6D05DC2F3C523D003BD458 /* StatusMenuView.swift in Sources */,
 				8E6D05E42F3C524B003BD458 /* UIComponents.swift in Sources */,
 				A7D9F0012FFF000100AA0001 /* WindowDragGestureModifier.swift in Sources */,
+				A7D9F0032FFF000100AA0001 /* WindowVisibilityReader.swift in Sources */,
 				8E4B085F2F45407E00C5DB85 /* TranscriptionManager.swift in Sources */,
 				8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */,
 				8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */,
@@ -1576,6 +1583,7 @@
 				AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */,
 				AB3000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift in Sources */,
 				AB3000122F60000100AA0001 /* WarningKindTests.swift in Sources */,
+				A7D9F0052FFF000100AA0001 /* WindowVisibilityReaderTests.swift in Sources */,
 				C604DD0866464B25A31D073B /* UpdatePromptOverlayTests.swift in Sources */,
 				333F4E6BD3734E409DEDB489 /* UpdatePromptPanelQueueTests.swift in Sources */,
 				8E37FC672FB0F954004DD69A /* WindowManagerOnboardingWindowLevelTests.swift in Sources */,
