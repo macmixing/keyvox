@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 /// Runs one dictation without the containing app: the microphone capture feeds the dictation
@@ -21,12 +22,10 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
 
     /// Dictations finishing after their keyboard went away, kept until their transcript arrives.
     private static var dictationsFinishingInBackground: [KeyboardStandaloneDictation] = []
-    /// How many keyboards have their dictation prepared and not yet deactivated; the extension's
-    /// models are shared, so they are freed only when none is left.
-    private static var preparedDictationCount = 0
 
     private let capture: KeyboardMicrophoneCapture
     private let audioUnitClient: KeyboardTranscriptionAUClient
+    private let captureConverter = CaptureAudioConverter()
     private let rescuedDictationStore: KeyboardRescuedDictationStore
     private let isAvailableProvider: () -> Bool
     private let selectedVibeIdentifierProvider: () -> String
@@ -37,7 +36,6 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     private var isCapturing = false
     private var isAudioUnitReady = false
     private var latestMeterSample: AudioIndicatorSample?
-    private var isPrepared = false
     private var isFinishingInBackground = false
     private var isAwaitingOutcome = false
     /// The keyboard went away while the dictation was finishing; the extension is let go of once
@@ -69,10 +67,6 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     }
 
     func prepare() {
-        if !isPrepared {
-            isPrepared = true
-            Self.preparedDictationCount += 1
-        }
         capture.prepare()
         audioUnitClient.prepare()
     }
@@ -119,10 +113,6 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     }
 
     func deactivate() {
-        if isPrepared {
-            isPrepared = false
-            Self.preparedDictationCount -= 1
-        }
         guard !isFinishingInBackground else {
             isDeactivationPending = true
             return
@@ -181,8 +171,16 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
     private func forward(_ samples: Data, sampleRate: Double) {
         // Audio captured before the extension took the dictation waits in the client's queue.
         guard phase != .idle else { return }
+        // The extension resamples the same way, so doing it here leaves its audio as it was and
+        // keeps the audio waiting for it small.
+        let format = AudioCaptureTuning.outputFormat
+        guard let captured = AVAudioPCMBuffer(monoSamples: samples, sampleRate: sampleRate),
+              let converted = captureConverter.convert(captured, to: format) else {
+            if isAudioUnitReady { fail() }
+            return
+        }
         let dictationID = dictationID
-        audioUnitClient.append(audio: samples, sampleRate: sampleRate) { [weak self] meter in
+        audioUnitClient.append(audio: converted.monoSamples, sampleRate: format.sampleRate) { [weak self] meter in
             guard let self, self.dictationID == dictationID, self.isAudioUnitReady else { return }
             guard let meter else {
                 self.fail()
@@ -254,11 +252,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         beginNewDictation()
         if isDeactivationPending {
             isDeactivationPending = false
-            if Self.preparedDictationCount > 0 {
-                audioUnitClient.releaseConnection()
-            } else {
-                audioUnitClient.disconnect()
-            }
+            audioUnitClient.disconnect()
         }
     }
 
@@ -269,6 +263,7 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         isCapturing = false
         isAudioUnitReady = false
         latestMeterSample = nil
+        captureConverter.reset()
         return dictationID
     }
 
