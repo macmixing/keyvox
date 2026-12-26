@@ -926,6 +926,7 @@ KeyVox/
   - Parses spoken/typed marker tokens into canonical marker metadata used by list detection.
   - Handles markers attached to domains, spoken `to` as list marker 2 in email-list shapes, and time-component false-positive suppression.
   - Caches localized number parsing results, including non-number results, by locale and token in a bounded cache that is cleared when it reaches its entry limit.
+  - Checks whether the text between two markers is one spelled-out number only while it is short enough to be one (`maximumSpelledIntegerLength`), so long dictations neither parse nor cache long passages.
   - Uses `WebsiteNormalizer` for domain-token heuristics to avoid duplicated website regex logic.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternRunSelector.swift`
   - Selects best monotonic list run and enforces confidence guards before formatting.

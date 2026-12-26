@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.19] - 2026-12-24
+
+Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged.
+
+### Includes
+
+- Stopped checking whether the text between two number words is one spelled-out number once it is longer than any spelled-out integer can be. The limit sits above the longest spelling the system's rules can produce in any locale, and spacing does not count toward it.
+- Looked for a list number attached to a web address only in words that run into one, instead of trying every beginning of every word.
+- Added regression coverage for the longest spelled integers in every locale, stretched spacing, markers far apart, and a marker attached to a domain.
+
+### Notes
+
+- `1.3.19` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
+
+---
+
 ## [1.3.18] - 2026-12-20
 
 English pronunciation moved out to KeyVoxLinguistics, and the Whisper speech range fades compile on Android.
