@@ -337,7 +337,7 @@ struct MoneyFactRepair {
         Int(text.replacingOccurrences(of: ",", with: ""))
     }
 
-    private func moneyValues(in tokens: [RepairWordToken]) -> (majorValue: Int, minorValue: Int?)? {
+    private func moneyValues(in tokens: [RepairWordToken], impliesOne: Bool) -> (majorValue: Int, minorValue: Int?)? {
         if let mixedGroupedMagnitudeValue = mixedGroupedMagnitudeValue(in: tokens) {
             return (mixedGroupedMagnitudeValue, nil)
         }
@@ -359,7 +359,7 @@ struct MoneyFactRepair {
             }
         }
 
-        guard let majorValue = NumberEvidence.parsedValue(in: tokens) else {
+        guard let majorValue = NumberEvidence.parsedValue(in: tokens, impliesOne: impliesOne) else {
             return nil
         }
         return (majorValue, nil)
@@ -504,12 +504,17 @@ struct MoneyFactRepair {
         while index < tokens.endIndex {
             guard let majorRun = numericRunBeforeUnit(startingAt: index, in: tokens, sourceText: text),
                   majorRun.endIndex < tokens.endIndex,
-                  let moneyValues = moneyValues(in: Array(tokens[majorRun.range].map(\.token))),
+                  let moneyValues = moneyValues(
+                      in: Array(tokens[majorRun.range].map(\.token)),
+                      impliesOne: followsArticle(majorRun.range.lowerBound, in: tokens)
+                  ),
                   let majorUnit = CurrencyUnits.unit(for: tokens[majorRun.endIndex]),
                   majorUnit.scale == .major else {
                 index += 1
                 continue
             }
+            // Only the end of the amount could be read. Repairing with it would replace a price that may be right.
+            guard !continuesNumber(at: majorRun.range.lowerBound, in: tokens, sourceText: text) else { return [] }
 
             var minorValue = moneyValues.minorValue
             var nextIndex = majorRun.endIndex + 1
@@ -588,6 +593,7 @@ struct MoneyFactRepair {
             if let activeSymbol,
                activeSymbol == firstSymbol,
                spans.count < expectedCount,
+               !continuesNumber(at: index, in: tokens, sourceText: text),
                let run = numericRun(startingAt: index, in: tokens, sourceText: text),
                let majorValue = NumberEvidence.parsedValue(in: Array(tokens[run.range].map(\.token))) {
                 spans.append(SourceMoneySpan(
@@ -666,7 +672,10 @@ struct MoneyFactRepair {
         var endIndex = index + 1
         while endIndex < tokens.endIndex {
             if CurrencyUnits.unit(for: tokens[endIndex]) != nil,
-               moneyValues(in: Array(tokens[index..<endIndex].map(\.token))) != nil {
+               moneyValues(
+                   in: Array(tokens[index..<endIndex].map(\.token)),
+                   impliesOne: followsArticle(index, in: tokens)
+               ) != nil {
                 bestRun = (index..<endIndex, endIndex)
             }
 
@@ -693,6 +702,28 @@ struct MoneyFactRepair {
 
     private func numberPhraseCanContinue(range: ClosedRange<Int>, in tokens: [RepairTaggedToken]) -> Bool {
         NumberEvidence.parsedValue(in: Array(tokens[range].map(\.token))) != nil
+    }
+
+    private func followsArticle(_ index: Int, in tokens: [RepairTaggedToken]) -> Bool {
+        index > tokens.startIndex && tokens[index - 1].token.normalized == "a"
+    }
+
+    /// Whether the words right before a number belong to the same spoken number.
+    private func continuesNumber(at index: Int, in tokens: [RepairTaggedToken], sourceText: String) -> Bool {
+        func joined(_ left: Int) -> RepairWordToken? {
+            guard left >= tokens.startIndex else { return nil }
+            let (token, next) = (tokens[left].token, tokens[left + 1].token)
+            let isDecimal = sourceText[token.range.upperBound..<next.range.lowerBound] == "."
+            return isDecimal || isMoneyNumberRunSeparator(between: token, and: next, in: sourceText) ? token : nil
+        }
+
+        guard let previous = joined(index - 1) else { return false }
+        if SpokenCardinal.isConnector(previous) {
+            return joined(index - 2).map(SpokenCardinal.isScale) == true
+        }
+        return previous.text.allSatisfy(\.isNumber)
+            || RepairNumberParsing.canStartSpellOutIntegerParsing(previous.text)
+            || RepairNumberParsing.isSpellOutDecimalSeparator(previous)
     }
 
     private func isMoneyNumberRunSeparator(

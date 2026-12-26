@@ -159,4 +159,44 @@ final class MoneyFactRepairTests: LinguisticAnalyzerTestCase {
 
         XCTAssertEqual(output, "I don't know, that's probably 3 * $4.")
     }
+
+    func testRewriteRepairDoesNotAddSeparateNumbersToMoneyAmount() {
+        assertRepairKeeps([
+            ("It starts at five thirty and it's ten bucks.", "It starts at 5:30 and it's $10."),
+            ("It starts at six forty five and tickets are twenty five dollars.", "It starts at 6:45 and tickets are $25."),
+            ("It opens at eight or nine and costs fifteen dollars.", "It opens at eight or nine and costs $15."),
+        ])
+    }
+
+    func testRewriteRepairKeepsMoneyAmountWhenDictatedAmountIsOnlyPartlyReadable() {
+        assertRepairKeeps([
+            ("It was four fifty bucks.", "It was $450."),
+            ("It was four fifty bucks.", "It was $4.50."),
+            ("It was a couple hundred and twenty dollars.", "It was $220."),
+            ("It was one oh five dollars.", "It was $105."),
+            ("It was 2.50 dollars.", "It was $2.50."),
+        ])
+    }
+
+    func testRewriteRepairRepairsDriftFromCompositeSpokenAmounts() {
+        let amounts = [
+            ("a hundred and twenty", "$120"),
+            ("twelve hundred and thirty", "$1230"),
+            ("three million two hundred and ten thousand", "$3210000"),
+        ]
+        for (spoken, expected) in amounts {
+            let output = OutputRepair.repairModelOutput(
+                original: "It cost \(spoken) dollars.",
+                rewritten: "It cost $7."
+            )
+
+            XCTAssertEqual(output, "It cost \(expected).")
+        }
+    }
+
+    private func assertRepairKeeps(_ cases: [(original: String, rewritten: String)]) {
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
 }
