@@ -67,7 +67,8 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
         let finalText = await outputRepairExecutor.repairModelOutput(
             original: modelRequest.baseText,
             rewritten: result.finalText,
-            languageCode: request.languageCode
+            languageCode: request.languageCode,
+            wording: wording(of: result.finalText, for: request)
         )
         let repairedResult = result.withOriginalText(request.baseText).withProcessingMode(
             "local-model",
@@ -97,7 +98,8 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
             punctuationRepairedCleanup = await outputRepairExecutor.repairModelOutput(
                 original: modelRequest.baseText,
                 rewritten: runnerResult.finalText,
-                languageCode: request.languageCode
+                languageCode: request.languageCode,
+                wording: wording(of: runnerResult.finalText, for: request)
             )
         } else {
             punctuationRepairedCleanup = nil
@@ -169,7 +171,8 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
         let finalText = await outputRepairExecutor.repairModelOutput(
             original: repairOriginalText,
             rewritten: result.finalText,
-            languageCode: request.languageCode
+            languageCode: request.languageCode,
+            wording: wording(of: result.finalText, for: request)
         )
         log("repairedOutput style=\(request.styleIdentifier) final=\(debugText(finalText))")
         let processingMode = result.errors.isEmpty
@@ -192,6 +195,12 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
             result: repairedResult,
             processingMode: "local-model-prompt-leak-fallback"
         )
+    }
+
+    /// A leaked prompt was not said either, but it has to stay for the leak check that follows the repairs.
+    private func wording(of modelOutput: String, for request: TextTransformRequest) -> RewriteWording? {
+        guard !StyleRewritePromptLeakGuard.containsPromptLeak(output: modelOutput, request: request) else { return nil }
+        return request.styleIdentifier == StyleRewriteStyle.polished.styleIdentifier ? .mayReword : .asSpoken
     }
 
     private func log(_ message: String) {

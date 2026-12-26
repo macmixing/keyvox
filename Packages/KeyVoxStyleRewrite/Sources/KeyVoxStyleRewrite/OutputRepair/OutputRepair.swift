@@ -11,18 +11,21 @@ actor OutputRepairExecutor {
     func repairModelOutput(
         original: String,
         rewritten: String,
-        languageCode: String?
+        languageCode: String?,
+        wording: RewriteWording? = nil
     ) -> String {
         TextLinguistics.$provider.withValue(linguisticAnalyzer) {
             TextLinguistics.$processingLanguageCode.withValue(languageCode) {
-                OutputRepair.repairModelOutput(original: original, rewritten: rewritten)
+                OutputRepair.repairModelOutput(original: original, rewritten: rewritten, wording: wording)
             }
         }
     }
 }
 
 enum OutputRepair {
-    static func repairModelOutput(original: String, rewritten: String) -> String {
+    static func repairModelOutput(original: String, rewritten: String, wording: RewriteWording? = nil) -> String {
+        // Comes first so the other repairs also see the words that were put back.
+        let rewritten = wording.map { SpokenWordsRepair(wording: $0).repair(original: original, rewritten: rewritten) } ?? rewritten
         let punctuationRepaired = PunctuationRepair().repair(original: original, rewritten: rewritten)
         let terminalPunctuationRepaired = TerminalPunctuationBoundaryRepair().repair(
             original: original,
