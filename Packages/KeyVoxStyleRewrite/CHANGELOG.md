@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.1] - 2026-12-26
+
+Repairing a rewrite no longer changes a correct price.
+
+### Includes
+
+- Fixed money repair adding separate numbers together, such as a time followed by a price.
+- Read composite spoken amounts, including ones that start with an article, as one number.
+- Kept the rewritten price when the dictated amount can only be read in part.
+
+### Notes
+
+- `1.2.1` tracks spoken price repair.
+
+---
+
 ## [1.2.0] - 2026-11-11
 
 The `None` style name, the style descriptions, and the English-only note are now translatable.
