@@ -22,6 +22,7 @@ Repairing a rewrite now leaves numbers and commas alone when the model already w
 - Applied a scale said once for two amounts to both.
 - Kept or dropped the comma next to removed words by how the sentence reads without them.
 - Stopped a crash when a rewrite keeps none of the dictated words.
+- Kept a number the model wrote where the dictation had a word that sounds the same, and a word it wrote where the dictation had the number.
 - Looked up the word roles of a text once per repair instead of once per rule.
 
 ### Notes
