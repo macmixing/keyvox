@@ -46,7 +46,7 @@ enum NumberEvidence {
         return nil
     }
 
-    static func parsedValue(in tokens: [RepairWordToken]) -> Int? {
+    static func parsedValue(in tokens: [RepairWordToken], impliesOne: Bool = false) -> Int? {
         let texts = tokens.map(\.text)
         if texts.allSatisfy({ $0.allSatisfy(\.isNumber) }) {
             return Int(texts.joined())
@@ -54,8 +54,9 @@ enum NumberEvidence {
         if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(texts.joined(separator: " ")) {
             return numberPhrase
         }
-        if let chunkedNumberPhrase = RepairNumberParsing.parsedSpellOutNumberPhraseByChunks(texts.joined(separator: " ")) {
-            return chunkedNumberPhrase
+        if !texts.contains(where: { $0.allSatisfy(\.isNumber) }),
+           let cardinal = SpokenCardinal.value(ofWords: tokens.map(\.normalized), impliesOne: impliesOne) {
+            return cardinal
         }
         if let digitSequence = RepairNumberParsing.parsedDigitSequence(from: texts) {
             return digitSequence
