@@ -1832,7 +1832,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `StyleRewriteTextTransformer` owns chunk execution through an injected chunk responder, full fallback policy, style-specific processing modes, Casual cleanup metadata, deterministic output repair, prompt-leak fallback, and the Chill cleanup-plus-heuristic path.
 - `StyleRewritePromptLeakGuard` falls back to the original base text when generated output leaks significant prompt/instruction text.
 - `OutputRepair` runs deterministic post-model repair after the local model touches text.
-- `SpokenWordsRepair` runs first and puts back dictated words where the rewrite invented a word or lost a phrase. `RewriteWording` tells it whether the style may reword; Chill's formatting pass and rewrites that leak the prompt skip it.
+- `SpokenWordsRepair` runs first and puts back dictated words where the rewrite invented a word or lost whole sentences, leaving corrections, repeats, and moved words alone. `RewriteWording` tells it whether the style may reword; Chill's formatting pass and rewrites that leak the prompt skip it.
 - `PunctuationRepair` preserves punctuation facts before more specific fact repair runs.
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
 - `AddressFactRepair` preserves source-backed address facts before money and number repair.

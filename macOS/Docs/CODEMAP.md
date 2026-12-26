@@ -267,8 +267,9 @@ KeyVox/
 │   │       │   └── Support/
 │   │       │       ├── CurrencyUnits.swift
 │   │       │       ├── InventedWords.swift
-│   │       │       ├── LostPhrases.swift
+│   │       │       ├── LostSentences.swift
 │   │       │       ├── NumberEvidence.swift
+│   │       │       ├── RecognizerLoop.swift
 │   │       │       ├── RepairMatching.swift
 │   │       │       ├── RepairNumberParsing.swift
 │   │       │       ├── RepairTokenization.swift
@@ -328,7 +329,7 @@ KeyVox/
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/OutputRepair.swift`
   - Runs deterministic repair with the injected linguistic analyzer and explicit request language.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/SpokenWordsRepair.swift`
-  - Puts back dictated words where a rewrite invented a word or lost a phrase, as strictly as the style's `RewriteWording` asks.
+  - Puts back dictated words where a rewrite invented a word or lost whole sentences, as strictly as the style's `RewriteWording` asks. Anything that could be a correction, a repeat, or a new word order stays the way the rewrite has it.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/RepairTokenization.swift`
   - Maps word tokens to shared lexical roles and lemmas without constructing a second system tagger.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/NumberSeparatorEvidenceRepair.swift`
