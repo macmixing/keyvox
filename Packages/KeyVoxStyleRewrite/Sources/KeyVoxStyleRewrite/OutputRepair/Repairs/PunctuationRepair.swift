@@ -8,15 +8,20 @@ struct PunctuationRepair {
             return rewritten
         }
 
+        // Taking out a comma changes no word, so the matches hold for both comma passes.
+        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let commaRemoved = removeCommaSeparatorsIntroducedByDeletion(
             originalTokens: originalTokens,
             rewrittenTokens: rewrittenTokens,
+            matches: matches,
             original: original,
             rewritten: rewritten
         )
+        let commaRemovedTokens = commaRemoved == rewritten ? rewrittenTokens : RepairTokenization.wordTokens(in: commaRemoved)
         let sentenceCommaRepaired = restoreSentenceOpeningCommasRemovedWithDeletedTokens(
             originalTokens: originalTokens,
-            rewrittenTokens: RepairTokenization.wordTokens(in: commaRemoved),
+            rewrittenTokens: commaRemovedTokens,
+            matches: matches,
             original: original,
             rewritten: commaRemoved
         )
@@ -39,6 +44,7 @@ struct PunctuationRepair {
     private func removeCommaSeparatorsIntroducedByDeletion(
         originalTokens: [RepairWordToken],
         rewrittenTokens: [RepairWordToken],
+        matches: [Int: Int],
         original: String,
         rewritten: String
     ) -> String {
@@ -46,7 +52,6 @@ struct PunctuationRepair {
             return rewritten
         }
 
-        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let originalIndexByRewrittenIndex = Dictionary(
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )
@@ -94,6 +99,7 @@ struct PunctuationRepair {
     private func restoreSentenceOpeningCommasRemovedWithDeletedTokens(
         originalTokens: [RepairWordToken],
         rewrittenTokens: [RepairWordToken],
+        matches: [Int: Int],
         original: String,
         rewritten: String
     ) -> String {
@@ -101,7 +107,6 @@ struct PunctuationRepair {
             return rewritten
         }
 
-        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let originalIndexByRewrittenIndex = Dictionary(
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )

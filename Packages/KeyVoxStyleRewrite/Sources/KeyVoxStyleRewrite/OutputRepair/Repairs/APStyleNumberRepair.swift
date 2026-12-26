@@ -66,7 +66,7 @@ struct APStyleNumberRepair {
     private func repairLowOrdinaryDigits(original: String, rewritten: String) -> String {
         let normalizedOriginal = original.lowercased()
         let context = NumeralContext(text: rewritten)
-        let dictated = DictatedLowNumbers(original: original, rewrittenTokens: context.tokens)
+        lazy var dictated = DictatedLowNumbers(original: original, rewrittenTokens: context.tokens)
         return RepairMatching.replacingMatches(
             in: rewritten,
             pattern: #"(?<![\w$])([0-9])(?![\w])"#,
@@ -85,8 +85,8 @@ struct APStyleNumberRepair {
                   !isOrderedListMarker(range: range, in: text),
                   !isProtectedLowDigit(match: match, in: text),
                   let tokenIndex = context.tokens.firstIndex(where: { $0.range.overlaps(range) }),
-                  !context.keepsDigits(at: tokenIndex),
-                  dictated.saysWord(word, for: value, at: tokenIndex) else {
+                  dictated.saysWord(word, for: value, at: tokenIndex),
+                  !context.keepsDigits(at: tokenIndex) else {
                 return nil
             }
             return word

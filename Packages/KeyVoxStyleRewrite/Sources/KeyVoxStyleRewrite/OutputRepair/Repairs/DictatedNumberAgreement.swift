@@ -16,15 +16,29 @@ struct DictatedNumberAgreement {
     }()
 
     func settled(original: String, rewritten: String) -> String {
-        guard rewritten.contains(where: \.isNumber) || rewritten.contains(where: \.isLetter) else { return original }
+        let tokens = RepairTokenization.wordTokens(in: original)
+        // Reading a number is slow, so most dictations are ruled out by their words alone.
+        guard tokens.contains(where: { Self.monthNames.contains($0.normalized) })
+                || tokens.lazy.filter(mayBeNumber).prefix(2).count == 2 else {
+            return original
+        }
         let rewrittenTokens = RepairTokenization.wordTokens(in: rewritten)
-        let datesSettled = settlingDates(original: original, rewrittenTokens: rewrittenTokens)
-        return settlingCorrections(original: datesSettled, rewritten: rewritten, rewrittenTokens: rewrittenTokens)
+        let datesSettled = settlingDates(original: original, tokens: tokens, rewrittenTokens: rewrittenTokens)
+        return settlingCorrections(
+            original: datesSettled,
+            tokens: datesSettled == original ? tokens : RepairTokenization.wordTokens(in: datesSettled),
+            rewritten: rewritten,
+            rewrittenTokens: rewrittenTokens
+        )
+    }
+
+    private func mayBeNumber(_ token: RepairWordToken) -> Bool {
+        token.text.allSatisfy(\.isNumber) || RepairNumberParsing.canStartSpellOutIntegerParsing(token.text)
     }
 
     // MARK: Dates
 
-    private func settlingDates(original: String, rewrittenTokens: [RepairWordToken]) -> String {
+    private func settlingDates(original: String, tokens: [RepairWordToken], rewrittenTokens: [RepairWordToken]) -> String {
         let writtenDays = rewrittenTokens.indices.dropLast().compactMap { index -> (month: String, day: String)? in
             let day = rewrittenTokens[index + 1].text
             guard Self.monthNames.contains(rewrittenTokens[index].normalized), day.count <= 2, day.allSatisfy(\.isNumber) else {
@@ -34,7 +48,6 @@ struct DictatedNumberAgreement {
         }
         guard !writtenDays.isEmpty else { return original }
 
-        let tokens = RepairTokenization.wordTokens(in: original)
         var edits: [NumberEvidenceRepairSupport.Edit] = []
         for (month, day) in writtenDays {
             for index in tokens.indices where tokens[index].normalized == month {
@@ -62,23 +75,28 @@ struct DictatedNumberAgreement {
 
     /// A number said right after another one replaces it when nothing else was said about it.
     /// The model then writes the second number in the place of the first.
-    private func settlingCorrections(original: String, rewritten: String, rewrittenTokens: [RepairWordToken]) -> String {
-        let tokens = RepairTokenization.wordTokens(in: original)
+    private func settlingCorrections(
+        original: String,
+        tokens: [RepairWordToken],
+        rewritten: String,
+        rewrittenTokens: [RepairWordToken]
+    ) -> String {
         let numbers = dictatedNumbers(in: tokens, text: original)
+        guard numbers.count > 1 else { return original }
         let written = Set(dictatedNumbers(in: rewrittenTokens, text: rewritten).map(\.value))
         let corrections = zip(numbers, numbers.dropFirst()).filter { !written.contains($0.value) && written.contains($1.value) }
         guard !corrections.isEmpty else { return original }
 
         let matches = RepairMatching.matchOriginalTokens(tokens, to: rewrittenTokens)
-        let roles = RepairTokenization.taggedTokens(in: original).map(\.tag)
+        lazy var roles = RepairTokenization.taggedTokens(in: original).map(\.tag)
         var edits: [NumberEvidenceRepairSupport.Edit] = []
         for (first, second) in corrections {
             guard let firstGap = gap(around: first.tokens, matches: matches, count: tokens.count, writtenCount: rewrittenTokens.count),
                   let secondGap = gap(around: second.tokens, matches: matches, count: tokens.count, writtenCount: rewrittenTokens.count),
                   firstGap.dictated.upperBound <= secondGap.dictated.lowerBound,
-                  roles[second.tokens.lowerBound - 1] != .conjunction,
                   dictatedNumbers(in: Array(rewrittenTokens[firstGap.written]), text: rewritten).map(\.value) == [second.value],
                   dictatedNumbers(in: Array(rewrittenTokens[secondGap.written]), text: rewritten).isEmpty,
+                  roles[second.tokens.lowerBound - 1] != .conjunction,
                   secondGap.dictated.allSatisfy({ index in
                       second.tokens.contains(index) || roles[index] != .noun
                           || tokens[first.tokens.upperBound..<secondGap.dictated.lowerBound].contains { $0.normalized == tokens[index].normalized }

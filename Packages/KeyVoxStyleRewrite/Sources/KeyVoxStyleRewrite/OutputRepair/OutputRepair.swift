@@ -23,6 +23,12 @@ actor OutputRepairExecutor {
 
 enum OutputRepair {
     static func repairModelOutput(original: String, rewritten: String) -> String {
+        RepairAnalysisCache.$current.withValue(RepairAnalysisCache()) {
+            repaired(original: original, rewritten: rewritten)
+        }
+    }
+
+    private static func repaired(original: String, rewritten: String) -> String {
         let punctuationRepaired = PunctuationRepair().repair(original: original, rewritten: rewritten)
         let terminalPunctuationRepaired = TerminalPunctuationBoundaryRepair().repair(
             original: original,

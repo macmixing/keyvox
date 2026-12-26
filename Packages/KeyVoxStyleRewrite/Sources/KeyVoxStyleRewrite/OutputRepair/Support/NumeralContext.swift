@@ -15,13 +15,13 @@ final class NumeralContext {
     private static let dateDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
     private static let addressDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.address.rawValue)
 
-    let tokens: [RepairWordToken]
+    private(set) lazy var tokens = RepairTokenization.wordTokens(in: text)
     private let text: String
+    private var countedByNextWord: [Int: Bool] = [:]
     private lazy var roles = RepairTokenization.taggedTokens(in: text).map(\.tag)
 
     init(text: String) {
         self.text = text
-        tokens = RepairTokenization.wordTokens(in: text)
     }
 
     /// Whether a number below ten that the model wrote in digits should stay in digits.
@@ -110,14 +110,22 @@ final class NumeralContext {
     private func isClockTime(_ index: Int) -> Bool {
         guard isDigits(index), let hour = Int(tokens[index].text), Self.clockHours.contains(hour) else { return false }
         if isSpaced(index + 1), tokens[index + 1].normalized == "oclock" { return true }
-        guard !countsNextWord(index) else { return false }
-        if followsClockPreposition(index) || detectsTime(around: index) { return true }
+        let readsAsTime = detectsTime(around: index)
+        // Word roles take the longest to find, so they are only asked for when something hints at a time.
+        guard readsAsTime || hasTimeHint(before: index), !countsNextWord(index) else { return false }
+        if readsAsTime || followsClockPreposition(index) { return true }
         // The second of two times leans on the first.
         return [2, 3].contains { distance in
             let other = index - distance
             return other >= tokens.startIndex
                 && (other + 1..<index).allSatisfy { [.conjunction, .adverb, .preposition].contains(roles[$0]) }
                 && isClockTime(other)
+        }
+    }
+
+    private func hasTimeHint(before index: Int) -> Bool {
+        tokens[max(tokens.startIndex, index - Self.maximumWordsAfterPreposition - 1)..<index].contains {
+            Self.clockPrepositions.contains($0.normalized) || $0.text.allSatisfy(\.isNumber)
         }
     }
 
@@ -133,6 +141,13 @@ final class NumeralContext {
 
     /// Whether the next word is what the number counts. A word the date detector reads as part of the time is not.
     private func countsNextWord(_ index: Int) -> Bool {
+        if let known = countedByNextWord[index] { return known }
+        let counts = readsNextWordAsCounted(index)
+        countedByNextWord[index] = counts
+        return counts
+    }
+
+    private func readsNextWordAsCounted(_ index: Int) -> Bool {
         guard isSpaced(index + 1) else { return false }
         switch roles[index + 1] {
         case .noun, .adjective, .classifier, .number, .otherWord, nil:
@@ -163,11 +178,12 @@ final class NumeralContext {
     // MARK: Roads and rooms
 
     private func namesAddressPart(_ index: Int) -> Bool {
-        guard let detector = Self.addressDetector, isSpaced(index), roles[index - 1] == .noun, !countsNextWord(index) else {
+        guard let detector = Self.addressDetector, isSpaced(index) else {
             return false
         }
         let probe = "\(Self.addressProbe) \(tokens[index - 1].text) \(tokens[index].text)"
         let range = NSRange(probe.startIndex..., in: probe)
         return detector.matches(in: probe, range: range).contains { $0.range == range }
+            && roles[index - 1] == .noun && !countsNextWord(index)
     }
 }
