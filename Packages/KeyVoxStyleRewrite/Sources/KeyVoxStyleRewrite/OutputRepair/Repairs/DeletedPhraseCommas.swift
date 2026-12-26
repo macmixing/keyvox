@@ -27,14 +27,15 @@ final class DeletedPhraseCommas {
         }
 
         // The word was only said twice, so the pause after its repeat is the pause after the word.
-        if originalTokens[deleted.upperBound - 1].token.normalized == left.token.normalized { return true }
-        if left.token.normalized == right.token.normalized { return !isFiller }
+        if originalTokens[deleted.upperBound - 1].token.normalized == left.token.normalized {
+            return left.token.normalized != right.token.normalized
+        }
         if runsOn(left, into: right) { return false }
         guard isFiller else { return true }
 
         switch right.tag {
         case .pronoun, .conjunction, .interjection, .adverb, .determiner: return true
-        case .verb: return hasVerb(before: index)
+        case .verb: return left.tag != .noun || hasVerb(before: index)
         case .adjective: return left.tag == .noun || left.tag == .adverb
         // Only a date gets here with a number, since any other number needs its noun.
         case .noun where left.tag == .number: return true
@@ -59,10 +60,9 @@ final class DeletedPhraseCommas {
 
     /// Whether the first word needs the second one to be complete, so a sentence never pauses between them.
     private func runsOn(_ left: RepairTaggedToken, into right: RepairTaggedToken) -> Bool {
-        if left.lemma == "be" { return true }
         switch left.tag {
         case .preposition, .determiner, .conjunction, .pronoun: return true
-        case .verb: return [.noun, .number, .determiner, .adjective].contains(right.tag)
+        case .verb: return left.lemma == "be"
         case .adjective: return right.tag == .noun
         // After a comma the number closes a date.
         case .number: return right.tag == .noun && !rewritten[..<left.token.range.lowerBound].hasSuffix(", ")

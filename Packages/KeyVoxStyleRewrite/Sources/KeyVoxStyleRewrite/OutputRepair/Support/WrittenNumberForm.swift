@@ -12,7 +12,7 @@ enum WrittenNumberForm {
         let words = dictated.filter { !$0.text.allSatisfy(\.isNumber) }
         guard !words.isEmpty, let values = spokenValues(in: dictated) else { return nil }
         if written.allSatisfy(\.isNumber) {
-            return words.count == dictated.count ? figure(values, digitCount: written.count) : nil
+            return words.count == dictated.count ? hundreds(values) : nil
         }
 
         let parts = written.split(separator: ":", omittingEmptySubsequences: false)
@@ -20,12 +20,10 @@ enum WrittenNumberForm {
         return clockTime(values)
     }
 
-    /// Hundreds and years are often said as two numbers.
-    private static func figure(_ values: [Int], digitCount: Int) -> String? {
-        guard values.count == 2, (10...99).contains(values[1]) else { return nil }
-        let isHundreds = (1...9).contains(values[0])
-        let isYear = (10...20).contains(values[0]) && digitCount == 4
-        return isHundreds || isYear ? "\(values[0])\(values[1])" : nil
+    /// Hundreds are often said as two numbers.
+    private static func hundreds(_ values: [Int]) -> String? {
+        guard values.count == 2, (1...9).contains(values[0]), (10...99).contains(values[1]) else { return nil }
+        return "\(values[0])\(values[1])"
     }
 
     private static func clockTime(_ values: [Int]) -> String? {

@@ -30,7 +30,6 @@ final class NumeralContext {
     func keepsDigits(at index: Int) -> Bool {
         isPartOfFigure(index)
             || isSpaced(index + 1) && SpokenMagnitude.isMagnitude(tokens[index + 1])
-            || isJoined(index, to: isLongNumber)
             || isClockTime(index)
             || namesAddressPart(index)
     }
@@ -38,10 +37,6 @@ final class NumeralContext {
     /// Whether a number the model wrote in words is joined to one that stays in words, so digits would mix the two.
     func keepsWords(in run: Range<Int>) -> Bool {
         if isJoined(run.lowerBound, to: isLowNumberWord, forward: false) || isJoined(run.upperBound - 1, to: isLowNumberWord, backward: false) {
-            return true
-        }
-        if isSpaced(run.lowerBound), Self.isBareScale(tokens[run.lowerBound - 1])
-            || isJoiningWord(run.lowerBound - 1) && isSpaced(run.lowerBound - 1) && Self.isBareScale(tokens[run.lowerBound - 2]) {
             return true
         }
         let partner = run.upperBound + 1
@@ -67,15 +62,16 @@ final class NumeralContext {
         if after.first == ",", after.dropFirst().first?.isNumber == true { return true }
         if before.last == ",", before.dropLast().last?.isNumber == true { return true }
         return after.first.map(Self.feetMarks.contains) == true
-            || after.first == "\"" && before.filter { $0 == "\"" }.count.isMultiple(of: 2)
+            || after.first == "\"" && !hasOpenQuote(before)
+    }
+
+    /// A quotation mark right after a digit stands for inches, so it opens and closes nothing.
+    private func hasOpenQuote(_ text: Substring) -> Bool {
+        !zip(" " + text, text).filter { $1 == "\"" && !$0.isNumber }.count.isMultiple(of: 2)
     }
 
     private func isDigits(_ index: Int) -> Bool {
         tokens[index].text.allSatisfy { $0.isNumber || Self.feetMarks.contains($0) }
-    }
-
-    private func isLongNumber(_ index: Int) -> Bool {
-        tokens[index].text.count > 1 && tokens[index].text.allSatisfy(\.isNumber)
     }
 
     private func isLowNumberWord(_ index: Int) -> Bool {

@@ -202,11 +202,7 @@ struct DictatedNumberAgreement {
                   firstGap.dictated.upperBound <= secondGap.dictated.lowerBound,
                   dictatedNumbers(in: Array(rewrittenTokens[firstGap.written]), text: rewritten).map(\.value) == [second.value],
                   dictatedNumbers(in: Array(rewrittenTokens[secondGap.written]), text: rewritten).isEmpty,
-                  !turnsDown(second.tokens.lowerBound, after: first.tokens.upperBound, tokens: tokens, roles: roles, in: original),
-                  secondGap.dictated.allSatisfy({ index in
-                      second.tokens.contains(index) || roles[index] != .noun
-                          || tokens[first.tokens.upperBound..<secondGap.dictated.lowerBound].contains { $0.normalized == tokens[index].normalized }
-                  }) else {
+                  !turnsDown(second.tokens.lowerBound, after: first.tokens.upperBound, tokens: tokens, roles: roles, in: original) else {
                 continue
             }
             let unitIndex = second.tokens.upperBound

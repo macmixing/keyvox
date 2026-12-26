@@ -40,6 +40,11 @@ final class NumberPresentationRepairTests: LinguisticAnalyzerTestCase {
                 rewritten: "My cousin is 5'9.",
                 repaired: "My cousin is 5'9."
             ),
+            (
+                original: "The shelf is seven by eight inches.",
+                rewritten: "The shelf is 7\" by 8\".",
+                repaired: "The shelf is 7\" by 8\"."
+            ),
         ])
     }
 

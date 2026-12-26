@@ -14,7 +14,7 @@ final class DictatedLowNumbers {
         self.rewrittenTokens = rewrittenTokens
     }
 
-    func saysWord(_ word: String, for value: Int, at index: Int) -> Bool {
+    func saysWord(_ word: String, at index: Int) -> Bool {
         // The dictation already had the digit, for example as a list number.
         if originalIndices[index] != nil { return false }
 
@@ -31,6 +31,6 @@ final class DictatedLowNumbers {
                     && RepairNumberParsing.isNumberRunSeparator(between: pair.0, and: pair.1, in: original)
             }
         }
-        return !spoken.contains { RepairNumberParsing.parsedOrdinalInteger($0.text) == value }
+        return true
     }
 }

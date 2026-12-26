@@ -85,7 +85,7 @@ struct APStyleNumberRepair {
                   !isOrderedListMarker(range: range, in: text),
                   !isProtectedLowDigit(match: match, in: text),
                   let tokenIndex = context.tokens.firstIndex(where: { $0.range.overlaps(range) }),
-                  dictated.saysWord(word, for: value, at: tokenIndex),
+                  dictated.saysWord(word, at: tokenIndex),
                   !context.keepsDigits(at: tokenIndex) else {
                 return nil
             }
