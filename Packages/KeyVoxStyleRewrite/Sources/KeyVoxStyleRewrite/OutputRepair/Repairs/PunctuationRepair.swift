@@ -51,6 +51,7 @@ struct PunctuationRepair {
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )
         var edits: [Range<String.Index>] = []
+        let phraseCommas = DeletedPhraseCommas(original: original, rewritten: rewritten)
 
         for rewrittenIndex in rewrittenTokens.indices.dropLast() {
             let nextRewrittenIndex = rewrittenIndex + 1
@@ -71,7 +72,8 @@ struct PunctuationRepair {
             let originalGapRange = originalTokens[originalIndex].range.upperBound
                 ..< originalTokens[nextOriginalIndex].range.lowerBound
             let originalGap = String(original[originalGapRange])
-            guard originalGap.contains(","), !RepairTokenization.wordTokens(in: originalGap).isEmpty else {
+            guard originalGap.contains(","), !RepairTokenization.wordTokens(in: originalGap).isEmpty,
+                  !phraseCommas.keepsComma(after: rewrittenIndex, deleted: originalIndex + 1..<nextOriginalIndex) else {
                 continue
             }
 
@@ -104,6 +106,7 @@ struct PunctuationRepair {
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )
         var edits: [Range<String.Index>] = []
+        let phraseCommas = DeletedPhraseCommas(original: original, rewritten: rewritten)
 
         for rewrittenIndex in rewrittenTokens.indices.dropLast() {
             let nextRewrittenIndex = rewrittenIndex + 1
@@ -123,7 +126,8 @@ struct PunctuationRepair {
             let originalGapRange = originalTokens[originalIndex].range.upperBound
                 ..< originalTokens[nextOriginalIndex].range.lowerBound
             guard startsWithComma(String(original[originalGapRange])),
-                  !RepairTokenization.wordTokens(in: String(original[originalGapRange])).isEmpty else {
+                  !RepairTokenization.wordTokens(in: String(original[originalGapRange])).isEmpty,
+                  phraseCommas.restoresOpeningComma(after: rewrittenIndex, deleted: originalIndex + 1..<nextOriginalIndex) else {
                 continue
             }
 
