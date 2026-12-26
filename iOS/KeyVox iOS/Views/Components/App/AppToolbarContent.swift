@@ -22,7 +22,7 @@ struct AppToolbarContent: ToolbarContent {
 
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 12) {
-                    LogoBarView(size: 32)
+                    LogoBarView(size: 32, isCovered: appTabRouter.isHomeCovered)
                     Text(verbatim: "KeyVox")
                         .font(.appFont(28))
                         .foregroundStyle(.white)
