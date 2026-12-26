@@ -238,6 +238,7 @@
 		E910000E2FE2000100AA0001 /* KeyVoxVibesAdapters in Frameworks */ = {isa = PBXBuildFile; productRef = E91000242FE2000100AA0001 /* KeyVoxVibesAdapters */; };
 		E910000F2FE2000100AA0001 /* MacVibesReadinessPrewarmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E910001B2FE2000100AA0001 /* MacVibesReadinessPrewarmer.swift */; };
 		E91000102FE2000100AA0001 /* MacVibesReadinessPrewarmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E910001C2FE2000100AA0001 /* MacVibesReadinessPrewarmerTests.swift */; };
+		E92000022FE3000100AA0001 /* OverlayManagerContentReleaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92000122FE3000100AA0001 /* OverlayManagerContentReleaseTests.swift */; };
 		E92000012FE3000100AA0001 /* VibePillPresentationControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92000112FE3000100AA0001 /* VibePillPresentationControllerTests.swift */; };
 		E93000012FE9000100AA0001 /* SettingsVibesExamplesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E93000112FE9000100AA0001 /* SettingsVibesExamplesSection.swift */; };
 		E93000022FE9000100AA0001 /* SettingsVibesAIInstallCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E93000122FE9000100AA0001 /* SettingsVibesAIInstallCard.swift */; };
@@ -530,6 +531,7 @@
 		E910001A2FE2000100AA0001 /* MacLocalRewriteModelManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacLocalRewriteModelManagerTests.swift; sourceTree = "<group>"; };
 		E910001B2FE2000100AA0001 /* MacVibesReadinessPrewarmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacVibesReadinessPrewarmer.swift; sourceTree = "<group>"; };
 		E910001C2FE2000100AA0001 /* MacVibesReadinessPrewarmerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacVibesReadinessPrewarmerTests.swift; sourceTree = "<group>"; };
+		E92000122FE3000100AA0001 /* OverlayManagerContentReleaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayManagerContentReleaseTests.swift; sourceTree = "<group>"; };
 		E92000112FE3000100AA0001 /* VibePillPresentationControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VibePillPresentationControllerTests.swift; sourceTree = "<group>"; };
 		E93000112FE9000100AA0001 /* SettingsVibesExamplesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsVibesExamplesSection.swift; sourceTree = "<group>"; };
 		E93000122FE9000100AA0001 /* SettingsVibesAIInstallCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsVibesAIInstallCard.swift; sourceTree = "<group>"; };
@@ -905,6 +907,7 @@
 				AB2000302F60000100AA0001 /* ModelDownloaderTests.swift */,
 				AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */,
 				AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */,
+				E92000122FE3000100AA0001 /* OverlayManagerContentReleaseTests.swift */,
 				E92000112FE3000100AA0001 /* VibePillPresentationControllerTests.swift */,
 			);
 			path = Core;
@@ -1618,6 +1621,7 @@
 				E91000092FE2000100AA0001 /* MacVibesCoordinatorTests.swift in Sources */,
 				E91000102FE2000100AA0001 /* MacVibesReadinessPrewarmerTests.swift in Sources */,
 				E90000052FE1000100AA0001 /* MacTriggerTapClassifierTests.swift in Sources */,
+				E92000022FE3000100AA0001 /* OverlayManagerContentReleaseTests.swift in Sources */,
 				E92000012FE3000100AA0001 /* VibePillPresentationControllerTests.swift in Sources */,
 				C20002102FF2000100AA0001 /* MacDictationChangeControllerFormattingTests.swift in Sources */,
 				C20002122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift in Sources */,
