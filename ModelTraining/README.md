@@ -6,12 +6,15 @@ This folder contains the source-of-truth training materials for local model adap
 
 - `datasets/`
   - JSONL training, validation, and held-out test data.
+  - Large datasets are stored as `.jsonl.xz`. `tools/natural-rewrites/README.md` explains how to unpack them.
 - `prompts/`
   - Runtime and training prompts used by adapter runs.
 - `specs/`
   - Human-readable behavior specs.
 - `runs/`
   - Reproducible run scripts, configs, manifests, and lineage docs.
+- `tools/`
+  - Data and training tools shared by several runs.
 
 ## Ignored
 
@@ -26,22 +29,24 @@ Tracked `datasets/` and `runs/` are the reproducible source of truth. Ignored ar
 
 ## Current Polished Adapter
 
-- Current run: `runs/polished/alpha-028`
-- Base dataset: `datasets/polished/alpha-010-base`
-- Continuation dataset: `datasets/polished/alpha-028-continuation-casual-reductions`
-- Runtime app resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-028-lora.gguf`
+- Current run: `runs/polished/alpha-029`, trained from the base model
+- Dataset: `datasets/polished/alpha-029-base`
+- Shared tools: `tools/natural-rewrites`
+- Runtime app resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-029-lora.gguf`
 
 ## Current Casual Adapter
 
-- Current run: `runs/casual/casual-alpha-9`
-- Base dataset: `datasets/casual/casual-alpha-1-base`
-- Continuation datasets: `datasets/casual/casual-alpha-2-continuation-times`, `datasets/casual/casual-alpha-3-continuation-time-money-guards`, `datasets/casual/casual-alpha-4-continuation-spoken-years`, `datasets/casual/casual-alpha-5-continuation-money-boundaries`, `datasets/casual/casual-alpha-6-continuation-money-negation-boundaries`, `datasets/casual/casual-alpha-7-continuation-money-time-coverage`, `datasets/casual/casual-alpha-8-continuation-address-time-guards`, `datasets/casual/casual-alpha-9-continuation-rating-unlearn`
-- Runtime app resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-9-lora.gguf`
+- Current run: `runs/casual/casual-alpha-10`, trained from the base model
+- Dataset: `datasets/casual/casual-alpha-10-base`
+- Shared tools: `tools/natural-rewrites`
+- Runtime app resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-10-lora.gguf`
+
+The earlier datasets of both styles stay in use. Each new dataset holds rows drawn from them.
 
 ## Polished Run Status
 
-- Current: `runs/polished/alpha-028`
-- Previously promoted: `runs/polished/alpha-017`, `runs/polished/alpha-019`, `runs/polished/alpha-020`, `runs/polished/alpha-021`, `runs/polished/alpha-023`, `runs/polished/alpha-024`, `runs/polished/alpha-025`, `runs/polished/alpha-026`, `runs/polished/alpha-027`
+- Current: `runs/polished/alpha-029`
+- Previously promoted: `runs/polished/alpha-017`, `runs/polished/alpha-019`, `runs/polished/alpha-020`, `runs/polished/alpha-021`, `runs/polished/alpha-023`, `runs/polished/alpha-024`, `runs/polished/alpha-025`, `runs/polished/alpha-026`, `runs/polished/alpha-027`, `runs/polished/alpha-028`
 - Rejected intermediate: `runs/polished/rejected/alpha-018`, `runs/polished/rejected/alpha-022`
 - Rejected dataset: `datasets/polished/rejected/alpha-018-continuation-paragraphs`
 

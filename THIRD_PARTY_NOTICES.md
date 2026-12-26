@@ -195,12 +195,25 @@ Attribution: Based on Alibaba Cloud's `Qwen2.5-0.5B-Instruct` model.
 ### KeyVox Vibes LoRA adapters (bundled model adapter artifacts)
 - Bundled package: `Packages/KeyVoxVibesAdapters`
 - Bundled files:
-  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-028-lora.gguf`
-  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-9-lora.gguf`
+  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-029-lora.gguf`
+  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-10-lora.gguf`
 - Compatible base model: `Qwen2.5-0.5B-Instruct`
 - Upstream base model: <https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct>
 - Base model license: Apache License 2.0
 - Note: These are KeyVox-trained LoRA adapter artifacts for local Vibes rewrite behavior. They are product-specific model adapter assets bundled with the app and are not part of the repository's MIT-licensed source code.
+
+### Qwen3.6-35B-A3B (generated Vibes training data)
+- Upstream model: <https://huggingface.co/Qwen/Qwen3.6-35B-A3B>
+- License: Apache License 2.0
+- License URL: <https://www.apache.org/licenses/LICENSE-2.0>
+- Note: The model wrote messages in the Vibes training datasets `ModelTraining/datasets/casual/casual-alpha-10-base` and `ModelTraining/datasets/polished/alpha-029-base`. The model itself is not bundled or downloaded by the app.
+
+### Kokoro-82M and mlx-audio (generated Vibes training data)
+- Upstream model: <https://huggingface.co/hexgrad/Kokoro-82M> (Apache License 2.0, <https://www.apache.org/licenses/LICENSE-2.0>)
+- Upstream runtime: <https://github.com/Blaizzy/mlx-audio> (MIT)
+- Note: The voice read messages aloud so KeyVox's dictation models could transcribe them for the same training datasets. The datasets hold the transcripts and no recordings. Neither the model nor the runtime is bundled or downloaded by the app, and the GPL eSpeak fallback was not used.
+
+Copyright (c) 2024 Prince Canuma (mlx-audio)
 
 ### AOSP LatinIME (bundled predictive-keyboard engine source)
 - Upstream: <https://android.googlesource.com/platform/packages/inputmethods/LatinIME/>
@@ -381,7 +394,7 @@ Copyright (c) 2021 David Sojevic
 
 Attribution: Based on Multilingual HateCheck by Röttger, Seelawi, Nozza, Talat, and Vidgen, *Multilingual HateCheck: Functional Tests for Multilingual Hate Speech Detection Models* (2022).
 
-### MIT License (applies to `whisper.cpp`, OpenAI Whisper, `llama.cpp`, Hex, swipe.futo.org, and the Profanity List above)
+### MIT License (applies to `whisper.cpp`, OpenAI Whisper, `llama.cpp`, Hex, `mlx-audio`, swipe.futo.org, and the Profanity List above)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -401,7 +414,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-### Apache License 2.0 (applies to Qwen, AOSP LatinIME, and OpenAssistant components above)
+### Apache License 2.0 (applies to Qwen, Kokoro, AOSP LatinIME, and OpenAssistant components above)
 
 Apache License
 Version 2.0, January 2004

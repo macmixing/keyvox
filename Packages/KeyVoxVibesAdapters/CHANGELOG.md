@@ -6,6 +6,27 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.0.6] - 2026-12-26
+
+Bundled Polished and Casual adapters retrained from the base model for more natural rewrites.
+
+### Includes
+
+- Updated the bundled Polished adapter resource to `polished-alpha-029-lora.gguf`.
+- Updated the bundled Casual adapter resource to `casual-alpha-10-lora.gguf`.
+- Trained both adapters from the base model instead of continuing alpha-028 and alpha-9, on the dequantized weights of the Q4_K_M model the app runs.
+- Trained them on new messages in the form a dictation gives them back, with fillers, corrections, misheard words, wrong periods and capitals, and missing punctuation, after the app's own dictation cleanup.
+- Kept rows of the existing datasets for number forms, slang, and earlier guards.
+- Blended training rounds into each adapter, and set the runtime strength to three quarters of the trained strength.
+- Updated the adapter catalog so Polished and Casual resolve to the promoted bundled adapter resources.
+
+### Notes
+
+- `1.0.6` bumps the tracked adapter package version for the refreshed bundled adapter resources.
+- Training assets are in `ModelTraining/runs/polished/alpha-029`, `ModelTraining/runs/casual/casual-alpha-10`, and `ModelTraining/tools/natural-rewrites`.
+
+---
+
 ## [1.0.5] - 2026-11-06
 
 Bundled Polished adapter refresh for casual spoken reductions.
