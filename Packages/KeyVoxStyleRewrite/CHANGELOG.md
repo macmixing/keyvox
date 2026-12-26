@@ -15,7 +15,7 @@ Rewrites keep what the speaker said when the model invents a word or loses a sen
 - Put back the dictated words where a Casual or Chill rewrite swapped in or added words nobody said.
 - Undid changed names, misspelled words, and invented content words in Polished rewrites, while other forms of a dictated word stay.
 - Put back whole sentences, list lines, and long passages that a rewrite lost.
-- Left the rewrite alone wherever the speaker may have taken words back, repeated them, or said them in another order.
+- Left the rewrite alone where removed words look like a correction, a restart, or a repeat, or only moved to another place.
 - Left numbers, short forms, contractions, joined words, and dictated file names the way the rewrite has them.
 
 ### Notes
