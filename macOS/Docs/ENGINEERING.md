@@ -485,6 +485,7 @@ These remain integration/manual-test territory by design.
 - `Views/Components/UIComponents.swift` is the shared non-branded home for typography/effect/progress primitives; keep those generic building blocks there rather than re-declaring them in feature views.
 - Do not route `Views/StatusMenuView.swift` or `Views/Warnings/*` through `MacAppTheme` unless the product explicitly wants those surfaces visually unified with the main app windows.
 - `Views/RecordingOverlay.swift` is a thin overlay shell. Generic timing/metering state belongs in `Core/Overlay/AudioIndicatorDriver.swift`, not in the branded renderer.
+- `AudioIndicatorDriver.timelineState` is deliberately not published. `LogoBarView` reads it inside its display-synced `TimelineView`, so driver ticks never rebuild the overlay and the indicator has one redraw clock.
 - `Views/Components/OverlayPillOverlay.swift` is the generic standalone-pill visibility shell; `Views/VibePillOverlay.swift` retains only Vibe cycle presentation and flip behavior.
 - `Core/Services/Paste/PasteService.swift` owns latest untouched insertion verification/replacement for Mac Vibes and deterministic formatting changes. Change controllers should ask PasteService whether a replacement is safe instead of reconstructing host text themselves.
 - `Core/Services/Paste/PasteService.swift` applies shared trailing-separator policy after terminal-punctuation composition and records the latest insertion only after the complete payload, including any required trailing space, has been delivered.

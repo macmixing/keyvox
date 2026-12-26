@@ -27,7 +27,7 @@ struct LogoBarView: View {
         case logo(size: CGFloat)
         case indicator(
             phase: AudioIndicatorPhase,
-            timelineState: AudioIndicatorTimelineState,
+            driver: AudioIndicatorDriver,
             ringColor: Color
         )
     }
@@ -43,12 +43,12 @@ struct LogoBarView: View {
 
     init(
         phase: AudioIndicatorPhase,
-        timelineState: AudioIndicatorTimelineState,
+        driver: AudioIndicatorDriver,
         ringColor: Color
     ) {
         self.presentation = .indicator(
             phase: phase,
-            timelineState: timelineState,
+            driver: driver,
             ringColor: ringColor
         )
     }
@@ -69,10 +69,10 @@ struct LogoBarView: View {
             StaticLogoView(size: size, ripplePhase: ripplePhase)
                 .onAppear(perform: startRippleAnimation)
                 .onDisappear(perform: stopRippleAnimation)
-        case .indicator(let phase, let timelineState, let ringColor):
+        case .indicator(let phase, let driver, let ringColor):
             IndicatorLogoView(
                 phase: phase,
-                timelineState: timelineState,
+                driver: driver,
                 ringColor: ringColor
             )
         }
@@ -123,7 +123,7 @@ private struct StaticLogoView: View {
 
 private struct IndicatorLogoView: View {
     let phase: AudioIndicatorPhase
-    let timelineState: AudioIndicatorTimelineState
+    let driver: AudioIndicatorDriver
     let ringColor: Color
 
     var body: some View {
@@ -147,9 +147,14 @@ private struct IndicatorLogoView: View {
     private var indicatorBars: some View {
         if let timelineMode {
             TimelineView(.animation) { context in
+                let timelineState = driver.timelineState
                 TimelineIndicatorBarsView(
                     mode: timelineMode,
-                    phase: renderedTimelinePhase(at: context.date, mode: timelineMode),
+                    phase: renderedTimelinePhase(
+                        at: context.date,
+                        mode: timelineMode,
+                        timelineState: timelineState
+                    ),
                     displayedLevel: timelineState.displayedLevel
                 )
             }
@@ -174,7 +179,7 @@ private struct IndicatorLogoView: View {
                 ReactiveIndicatorSegmentView(
                     index: index,
                     phase: phase,
-                    timelineState: timelineState
+                    timelineState: driver.timelineState
                 )
             }
         }
@@ -182,7 +187,8 @@ private struct IndicatorLogoView: View {
 
     private func renderedTimelinePhase(
         at date: Date,
-        mode: TimelineIndicatorBarsView.Mode
+        mode: TimelineIndicatorBarsView.Mode,
+        timelineState: AudioIndicatorTimelineState
     ) -> Double {
         let elapsed = max(date.timeIntervalSince1970 - timelineState.timestamp, 0)
         let phase: Double
