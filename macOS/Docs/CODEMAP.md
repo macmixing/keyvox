@@ -152,6 +152,7 @@ KeyVox/
 │   │   ├── Updates/
 │   │   ├── Settings/
 │   │   │   ├── DictationLanguageSection.swift
+│   │   │   ├── DictionaryEntryList.swift
 │   │   │   ├── SettingsView+DictationModels.swift
 │   │   │   ├── SettingsVibesCard.swift
 │   │   │   ├── SettingsVibesAIInstallCard.swift
@@ -1137,6 +1138,8 @@ KeyVox/
   - Dictionary management UI plus A-Z/Recently Added list sort toggle (hidden when no entries exist).
   - Dictionary description includes custom words, email addresses, and short phrases.
   - Primary add action is surfaced as a floating corner button from `Views/Components/DictionaryFloatingAddButton.swift`.
+- `Views/Settings/DictionaryEntryList.swift`
+  - Dictionary word rows with edit and delete actions, sorted for the chosen order. Re-evaluates only when the words or the order change, so other settings updates skip it even after the window is closed. Builds rows as they scroll into view on macOS 15 and later; earlier versions, VoiceOver and Switch Control get every row at once.
 - `Views/Settings/SettingsView+DictationModels.swift`
   - Dictation provider selection plus install/remove/progress/error UI for model-backed providers, with the attached language row composed below the model controls.
 - `Views/Settings/DictationLanguageSection.swift`
