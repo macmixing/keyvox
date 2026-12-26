@@ -2,35 +2,49 @@ import XCTest
 @testable import KeyVoxStyleRewrite
 
 final class SoundalikeNumberRepairTests: LinguisticAnalyzerTestCase {
-    func testKeepsNumberThatSoundsLikeTheDictatedWord() {
-        assertRepaired("She adopted to kittens.", "She adopted two kittens.", "She adopted two kittens.")
+    func testKeepsNumberWhereTheDictatedWordDoesNotFit() {
         assertRepaired("Grab the won by the door.", "Grab the one by the door.", "Grab the one by the door.")
-        assertRepaired("The motion passed ate to for today.", "The motion passed eight to four today.", "The motion passed eight to four today.")
-        assertRepaired("She adopted to kittens.", "She adopted 2 kittens.", "She adopted two kittens.")
+        assertRepaired("Water it every ate days.", "Water it every eight days.", "Water it every eight days.")
+        assertRepaired("She fed for of them.", "She fed four of them.", "She fed four of them.")
+        assertRepaired("We saw too or three deer.", "We saw two or three deer.", "We saw two or three deer.")
+        assertRepaired("She adopted too kittens.", "She adopted 2 kittens.", "She adopted two kittens.")
+        assertRepaired("The plan calls for to ladders.", "The plan calls for two ladders.", "The plan calls for two ladders.")
     }
 
-    func testKeepsLongerNumberWithASoundalikePart() {
-        assertRepaired("They planted for thousand trees.", "They planted 4,000 trees.", "They planted 4,000 trees.")
-        assertRepaired("Meet me at to 30 today.", "Meet me at 2:30 today.", "Meet me at 2:30 today.")
+    func testUndoesNumberWhereTheDictatedWordFits() {
+        assertRepaired("I need to go home.", "I need 2 go home.", "I need to go home.")
+        assertRepaired("This is for you.", "This is 4 you.", "This is for you.")
+        assertRepaired("We won the game.", "We one the game.", "We won the game.")
+        assertRepaired("Another won the game.", "Another one the game.", "Another won the game.")
+        assertRepaired("This is for kids and parents.", "This is four kids and parents.", "This is for kids and parents.")
+        assertRepaired("Explain what it is for to customers.", "Explain what it is for two customers.", "Explain what it is for to customers.")
     }
 
-    func testReadsANumberTheModelTurnedIntoASoundalikeWordAsThatWord() {
-        assertRepaired("I paid four ten dollars of gas.", "I paid for ten dollars of gas.", "I paid for $10 of gas.")
+    func testKeepsDictatedNumberNextToASoundalike() {
+        assertRepaired("Lunch for four dollars.", "Lunch: $4.", "Lunch: $4.")
+        assertRepaired("Set it to two percent.", "Set it: 2%.", "Set it: 2%.")
+        assertRepaired("Push lunch to two in the afternoon.", "Push lunch: 2 PM.", "Push lunch: 2 PM.")
+        assertRepaired(
+            "Coffee for four dollars. Tea for four pounds.",
+            "- Coffee: $4\n- Tea: £4",
+            "- Coffee: $4\n- Tea: £4"
+        )
     }
 
-    func testUndoesNumbersThatDoNotSoundLikeTheDictatedWord() {
-        assertRepaired("She adopted to kittens.", "She adopted three kittens.", "She adopted to kittens.")
-        assertRepaired("Grab the red by the door.", "Grab the one by the door.", "Grab the red by the door.")
+    func testNeverJoinsASoundalikeWithADictatedNumber() {
+        assertRepaired("It costs to fifty dollars.", "It costs $250.", "It costs $50.")
+        assertRepaired("Raise it to fifty.", "Raise it by 250.", "Raise it to 50.")
+        assertRepaired("Move the call to ten thirty.", "Move the call 2:10.", "Move the call to 10:30.")
     }
 
-    func testUndoesAnInventedNumberNextToASoundalike() {
-        assertRepaired("We went to go home.", "We went two five home.", "We went to go home.")
+    func testUndoesNumbersTheDictatedWordsDoNotExplain() {
+        assertRepaired("Grab the won by the door.", "Grab the two by the door.", "Grab the won by the door.")
+        assertRepaired("She adopted too kittens.", "She adopted two and two kittens.", "She adopted too kittens.")
         assertRepaired("She drove to Boston yesterday.", "She drove 2,345 Boston yesterday.", "She drove to Boston yesterday.")
-        assertRepaired("She adopted to kittens.", "She adopted two and two kittens.", "She adopted to kittens.")
     }
 
-    func testUndoesASoundalikeNumberInAnotherPlace() {
-        assertRepaired("She went to see their dogs.", "She went with her two dogs.", "She went to see their dogs.")
+    func testDoesNotCountANumberTheModelTurnedIntoASoundalikeWord() {
+        assertRepaired("The total comes two forty dollars now.", "The total comes to $40 now.", "The total comes to $40 now.")
     }
 
     private func assertRepaired(

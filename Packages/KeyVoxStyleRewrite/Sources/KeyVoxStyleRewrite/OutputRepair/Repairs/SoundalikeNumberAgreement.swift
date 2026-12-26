@@ -3,22 +3,21 @@ import Foundation
 /// Speech recognition can write a number as a word that sounds the same, or the other way around. Where the model
 /// put that right, this puts its word into the dictated text, so the number repairs see what was really said.
 struct SoundalikeNumberAgreement {
+    private typealias Gap = (dictated: Range<Int>, written: Range<Int>)
     private typealias Edit = (index: Int, word: String)
 
     func settled(original: String, rewritten: String) -> String {
-        let tokens = RepairTokenization.wordTokens(in: original)
-        let rewrittenTokens = RepairTokenization.wordTokens(in: rewritten)
-        guard tradesNumber(tokens, rewrittenTokens) else { return original }
+        let dictated = RepairTokenization.wordTokens(in: original)
+        let written = RepairTokenization.wordTokens(in: rewritten)
+        guard tradesNumber(dictated, written) else { return original }
 
-        var edits: [NumberEvidenceRepairSupport.Edit] = []
-        for gap in gaps(between: tokens, and: rewrittenTokens) {
-            let dictated = Array(tokens[gap.dictated])
-            let written = Array(rewrittenTokens[gap.written])
-            for edit in heardAsWords(dictated, written: written, in: rewritten) + heardAsNumbers(dictated, written: written) {
-                edits.append((dictated[edit.index].range, edit.word))
-            }
+        let matches = RepairMatching.matchOriginalTokens(dictated, to: written)
+        let context = SoundalikeNumberContext(dictatedText: original, writtenText: rewritten, sharedIndices: Set(matches.values))
+        let edits = gaps(matches).flatMap { gap in
+            heardAsWords(gap, dictated: dictated, written: written, original: original, rewritten: rewritten, context: context)
+                + heardAsNumbers(gap, dictated: dictated, written: written, original: original)
         }
-        return NumberEvidenceRepairSupport.applying(edits, to: original)
+        return NumberEvidenceRepairSupport.applying(edits.map { (dictated[$0.index].range, $0.word) }, to: original)
     }
 
     /// Whether a number is only on one side. Most rewrites end here, before any words are lined up.
@@ -29,112 +28,92 @@ struct SoundalikeNumberAgreement {
         return counts.values.contains { $0.count != 0 && RepairNumberParsing.mayBeNumber($0.token) }
     }
 
-    /// The words that differ between two words both texts share, or between one of those and an end of the text.
-    private func gaps(
-        between dictated: [RepairWordToken],
-        and written: [RepairWordToken]
-    ) -> [(dictated: Range<Int>, written: Range<Int>)] {
-        let matches = RepairMatching.matchOriginalTokens(dictated, to: written).sorted { $0.key < $1.key }
-        let starts = [(0, 0)] + matches.map { ($0.key + 1, $0.value + 1) }
-        let ends = matches.map { ($0.key, $0.value) } + [(dictated.count, written.count)]
-        return zip(starts, ends).compactMap { start, end in
-            guard start.0 < end.0, start.1 < end.1 else { return nil }
-            return (start.0..<end.0, start.1..<end.1)
+    /// The words that differ between two words both texts share. The repairs only undo a number between two of those.
+    private func gaps(_ matches: [Int: Int]) -> [Gap] {
+        let matches = matches.sorted { $0.key < $1.key }
+        return zip(matches, matches.dropFirst()).compactMap { left, right in
+            guard left.key + 1 < right.key, left.value + 1 < right.value else { return nil }
+            return (left.key + 1..<right.key, left.value + 1..<right.value)
         }
+    }
+
+    /// The dictated words with as many differing words before them, or after them, as the written word has.
+    private func places(of index: Int, in range: Range<Int>, facing other: Range<Int>) -> [Int] {
+        [other.lowerBound + index - range.lowerBound, other.upperBound - (range.upperBound - index)].filter(other.contains)
     }
 
     // MARK: Numbers heard as words
 
-    /// Empty unless the dictated words explain every number written in their place, so an invented number next to a
-    /// corrected one is still undone.
-    private func heardAsWords(_ dictated: [RepairWordToken], written: [RepairWordToken], in text: String) -> [Edit] {
+    /// Empty when a number was dictated here, since that one is the evidence, and when any number written here is not
+    /// explained by a dictated word of its own.
+    private func heardAsWords(
+        _ gap: Gap,
+        dictated: [RepairWordToken],
+        written: [RepairWordToken],
+        original: String,
+        rewritten: String,
+        context: SoundalikeNumberContext
+    ) -> [Edit] {
+        let numbers = gap.written.filter { RepairNumberParsing.mayBeNumber(written[$0]) }
+        guard !numbers.isEmpty, !gap.dictated.contains(where: { RepairNumberParsing.mayBeNumber(dictated[$0]) }) else { return [] }
+
         var edits: [Edit] = []
-        var explainedCount = 0
-        for run in numberRuns(in: written, text: text) {
-            let number = Array(written[run])
-            // A number that was dictated as one needs no pronunciations.
-            let hearings: [(RepairWordToken) -> String?] = [Self.spokenNumberPart, {
-                Self.spokenNumberPart($0) ?? NumberSoundalikes.numberWord(soundingLike: $0)
-            }]
-            guard let explanation = hearings.lazy.compactMap({ hear in
-                self.places(of: run, writtenCount: written.count, in: dictated, hear: hear)
-                    .first { $0[0].index >= explainedCount && self.saysNumber($0.map(\.word), written: number, in: text) }
-            }).first else {
+        for number in numbers {
+            guard standsAlone(number, in: written, text: rewritten),
+                  let place = places(of: number, in: gap.written, facing: gap.dictated).first(where: { place in
+                      !edits.contains { $0.index >= place } && standsAlone(place, in: dictated, text: original)
+                  }),
+                  let word = NumberSoundalikes.numberWord(soundingLike: dictated[place]),
+                  let value = RepairNumberParsing.parsedSpellOutInteger(word),
+                  [word, String(value)].contains(written[number].text.lowercased()),
+                  isNew(word, value: value, dictated: dictated, written: written),
+                  context.fitsNumber(at: number, heardAs: place) else {
                 return []
             }
-            explainedCount = explanation[explanation.count - 1].index + 1
-            edits += explanation.filter { Self.spokenNumberPart(dictated[$0.index]) == nil }
+            edits.append((place, word))
         }
         return edits
     }
 
-    private static func spokenNumberPart(_ token: RepairWordToken) -> String? {
-        RepairNumberParsing.mayBeNumber(token) || token.normalized == "and" ? token.normalized : nil
+    /// Whether no number touches the word, since it could then be part of a longer one.
+    private func standsAlone(_ index: Int, in tokens: [RepairWordToken], text: String) -> Bool {
+        !touchesNumber(index, at: index - 1, in: tokens, text: text) && !touchesNumber(index, at: index + 1, in: tokens, text: text)
     }
 
-    /// Dictated words that can be the written number, with as many words before them, or after them, as it has.
-    private func places(
-        of run: Range<Int>,
-        writtenCount: Int,
-        in dictated: [RepairWordToken],
-        hear: (RepairWordToken) -> String?
-    ) -> [[Edit]] {
-        func heard(_ indices: some Sequence<Int>) -> [Edit] {
-            var words: [Edit] = []
-            for index in indices {
-                guard let word = hear(dictated[index]) else { break }
-                words.append((index, word))
-            }
-            return words
-        }
-        let end = dictated.count - (writtenCount - run.upperBound)
-        let fromStart = heard(dictated.indices.dropFirst(run.lowerBound))
-        let toEnd = Array(heard((0..<max(0, end)).reversed()).reversed())
-        return fromStart.indices.reversed().map { Array(fromStart[...$0]) } + toEnd.indices.map { Array(toEnd[$0...]) }
-    }
-
-    /// Words that belong to one number, including the parts of a figure such as a clock time.
-    private func numberRuns(in tokens: [RepairWordToken], text: String) -> [Range<Int>] {
-        var runs: [Range<Int>] = []
-        for index in tokens.indices where RepairNumberParsing.mayBeNumber(tokens[index]) {
-            if let last = runs.last, last.upperBound == index, isOneNumber(tokens[index - 1], tokens[index], in: text) {
-                runs[runs.count - 1] = last.lowerBound..<index + 1
-            } else {
-                runs.append(index..<index + 1)
-            }
-        }
-        return runs
-    }
-
-    private func isOneNumber(_ left: RepairWordToken, _ right: RepairWordToken, in text: String) -> Bool {
+    private func touchesNumber(_ index: Int, at neighbor: Int, in tokens: [RepairWordToken], text: String) -> Bool {
+        guard tokens.indices.contains(neighbor), RepairNumberParsing.mayBeNumber(tokens[neighbor]) else { return false }
+        let left = tokens[min(index, neighbor)], right = tokens[max(index, neighbor)]
         let separator = text[left.range.upperBound..<right.range.lowerBound]
-        return RepairNumberParsing.isNumberRunSeparator(between: left, and: right, in: text)
-            || [",", ":", "."].contains(separator)
+        // Punctuation with a space next to it ends the number.
+        return separator.allSatisfy(\.isWhitespace) || !separator.contains(where: \.isWhitespace)
     }
 
-    private func saysNumber(_ heard: [String], written: [RepairWordToken], in text: String) -> Bool {
-        if heard == written.map(\.normalized) { return true }
-        let range = written[0].range.lowerBound..<written[written.count - 1].range.upperBound
-        let writtenText = String(text[range])
-        let tokens = heard.map { RepairWordToken(text: $0, normalized: $0, range: range) }
-        if WrittenNumberForm.text(for: tokens, like: writtenText) == writtenText { return true }
-        guard let value = SpokenWholeNumber.value(of: heard) else { return false }
-        return value == Int(writtenText.replacingOccurrences(of: ",", with: ""))
-            || value == SpokenWholeNumber.value(of: written.map(\.text))
+    /// Whether the number is written more often than it was dictated. Otherwise it was only moved.
+    private func isNew(_ word: String, value: Int, dictated: [RepairWordToken], written: [RepairWordToken]) -> Bool {
+        let forms = [word, String(value)]
+        return written.filter { forms.contains($0.normalized) }.count > dictated.filter { forms.contains($0.normalized) }.count
     }
 
     // MARK: Words heard as numbers
 
-    private func heardAsNumbers(_ dictated: [RepairWordToken], written: [RepairWordToken]) -> [Edit] {
-        dictated.indices.compactMap { index in
+    private func heardAsNumbers(
+        _ gap: Gap,
+        dictated: [RepairWordToken],
+        written: [RepairWordToken],
+        original: String
+    ) -> [Edit] {
+        gap.dictated.compactMap { index in
             guard RepairNumberParsing.mayBeNumber(dictated[index]),
-                  let value = RepairNumberParsing.numericValue(for: dictated[index]),
-                  let numberWord = RepairNumberParsing.spellOutString(for: value) else {
+                  // A number before it or a scale after it makes it part of a longer one.
+                  !touchesNumber(index, at: index - 1, in: dictated, text: original),
+                  index + 1 == dictated.count || !NumeralContext.isBareScale(dictated[index + 1]) else {
                 return nil
             }
-            let places = [index, written.count - (dictated.count - index)].filter(written.indices.contains)
-            return places.lazy.map { written[$0] }.first {
-                !RepairNumberParsing.mayBeNumber($0) && NumberSoundalikes.numberWord(soundingLike: $0) == numberWord
+            return places(of: index, in: gap.dictated, facing: gap.written).lazy.map { written[$0] }.first { word in
+                guard !RepairNumberParsing.mayBeNumber(word), let number = NumberSoundalikes.numberWord(soundingLike: word) else {
+                    return false
+                }
+                return RepairNumberParsing.numericValue(for: dictated[index]) == RepairNumberParsing.parsedSpellOutInteger(number)
             }.map { (index, $0.text) }
         }
     }
