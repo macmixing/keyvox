@@ -46,6 +46,15 @@ extension TranscriptionManager {
             }
             .store(in: &cancellables)
 
+        $state
+            .removeDuplicates()
+            .dropFirst()
+            .filter { $0 == .idle }
+            .sink { [weak self] _ in
+                self?.vibesCoordinator.endDictation()
+            }
+            .store(in: &cancellables)
+
         modelDownloader.$modelReady
             .removeDuplicates()
             .receive(on: DispatchQueue.main)

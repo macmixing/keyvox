@@ -166,7 +166,9 @@ For the full file-level map, see [`CODEMAP.md`](CODEMAP.md).
 - `MacVibesCoordinator.canUseVibes` means the local Vibes AI model is installed and ready.
 - `MacVibesCoordinator` passes each dictation's provider-reported language into shared output repair, and `MacDictationChangeSession` preserves it for later Vibe changes to the same untouched insertion.
 - `MacVibesCoordinator.selectedVibe` resolves to `.none` while the model is missing, but the persisted selected style is not erased just because the model is unavailable.
-- `MacVibesCoordinator.releasePrewarmSession(reason:)` forwards to the local transformer so prewarm work is cancelled and the local rewrite model is unloaded after dictation and Vibe-change transforms.
+- `MacVibesCoordinator.releasePrewarmSession(reason:)` forwards to the local transformer so prewarm work is cancelled and the local rewrite model is unloaded. It does nothing while a dictation or another transform still needs the model; that work releases the model when it finishes.
+- `TranscriptionManager+Bindings` ends the Vibes claim on every return to `.idle`, so a dictation releases the model whether it delivered text, captured no speech, or was cancelled. A recording discarded by a formatting chord is the exception: it keeps the model loaded for the formatting change, which releases it.
+- An aborted dictation whose rewrite finishes late still delivers its text, but only the dictation that owns the current transcription may return `TranscriptionManager` to `.idle`, so it cannot end a newer dictation or release its model.
 - The app does not prewarm Vibes AI at launch or immediately after install readiness; model loading must stay tied to user-initiated dictation or Vibe-change work.
 - The local inference service keeps only one model identity cached during active prewarm or generation work and unloads when that lifecycle is released or the installed model is invalidated/deleted/replaced.
 - `MacLocalStyleRewriteTextTransformer` owns debug instrumentation for prewarm, missing LoRA adapters, generation metrics, and local rewrite failures.
