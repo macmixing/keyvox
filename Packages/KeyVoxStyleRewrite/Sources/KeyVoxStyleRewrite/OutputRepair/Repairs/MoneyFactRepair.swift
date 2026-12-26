@@ -417,13 +417,17 @@ struct MoneyFactRepair {
     private func repairUnformattedMoneyAmount(sourceSpans: [SourceMoneySpan], rewritten: String) -> String {
         guard rewrittenMoneySpans(in: rewritten).isEmpty else { return rewritten }
 
-        let rewrittenSourceSpans = sourceMoneySpans(in: rewritten)
+        let rewrittenSourceSpans = sourceMoneySpans(in: rewritten).map { span in
+            // Without its range an amount stays as the model wrote it.
+            isCertainlyMoney(span, in: rewritten)
+                ? span
+                : SourceMoneySpan(majorValue: span.majorValue, minorValue: span.minorValue, symbol: span.symbol)
+        }
         guard rewrittenSourceSpans.count == sourceSpans.count,
               zip(sourceSpans, rewrittenSourceSpans).allSatisfy({ sourceSpan, rewrittenSpan in
                   sourceSpan.symbol == rewrittenSpan.symbol
                       && sourceSpan.majorValue == rewrittenSpan.majorValue
                       && sourceSpan.minorValue == rewrittenSpan.minorValue
-                      && rewrittenSpan.range != nil
               }) else {
             return rewritten
         }
@@ -437,6 +441,16 @@ struct MoneyFactRepair {
             )
         }
         return repaired
+    }
+
+    /// Whether an amount can only be money. A small number of pounds is as likely a weight.
+    private func isCertainlyMoney(_ span: SourceMoneySpan, in text: String) -> Bool {
+        guard let range = span.range,
+              let unit = RepairTokenization.wordTokens(in: String(text[range])).last,
+              CurrencyUnits.hasOtherMeaning(unit.normalized) else {
+            return true
+        }
+        return span.minorValue != nil || span.majorValue >= CurrencyUnits.certainMoneyLowerBound
     }
 
     private func decimalMoneyValues(in tokens: [RepairWordToken]) -> (majorValue: Int, minorValue: Int?)? {

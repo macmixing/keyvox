@@ -54,6 +54,17 @@ enum CurrencyUnits {
         "zloty": Unit(symbol: "zł", scale: .major),
     ]
 
+    /// Units whose word is also a weight, a tooth or an everyday word.
+    private static let lemmasWithOtherMeanings: Set<String> = ["crown", "pound", "real", "won"]
+
+    /// Amounts this large are rarely said about anything but money.
+    static let certainMoneyLowerBound = 1_000
+
+    static func hasOtherMeaning(_ word: String) -> Bool {
+        lemmasWithOtherMeanings.contains(word)
+            || word.hasSuffix("s") && lemmasWithOtherMeanings.contains(String(word.dropLast()))
+    }
+
     static let symbolPattern: String = Array(Set(unitsByLemma.values.map(\.symbol)))
         .sorted { left, right in
             if left.count == right.count {
