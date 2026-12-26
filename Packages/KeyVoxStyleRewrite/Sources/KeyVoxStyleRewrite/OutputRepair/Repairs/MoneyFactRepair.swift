@@ -1,25 +1,33 @@
 import Foundation
 
 struct MoneyFactRepair {
+    /// Leaves out amounts whose digits are only part of the price, such as millions written with a word or a letter.
+    private static let moneyAmountPattern = "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?"
+        + "(?!\\d|[.,]\\d|\\p{L}|[\\s-]+(?i:\(SpokenCardinal.scalePattern))(?!\\p{L}))"
+
     private struct SourceMoneySpan {
         let majorValue: Int
         let minorValue: Int?
         let symbol: String
         let range: Range<String.Index>?
         let supportsSplitMajorRepair: Bool
+        /// Whether an article stands for the one in the amount, as in a hundred.
+        let impliesOne: Bool
 
         init(
             majorValue: Int,
             minorValue: Int?,
             symbol: String,
             range: Range<String.Index>? = nil,
-            supportsSplitMajorRepair: Bool = false
+            supportsSplitMajorRepair: Bool = false,
+            impliesOne: Bool = false
         ) {
             self.majorValue = majorValue
             self.minorValue = minorValue
             self.symbol = symbol
             self.range = range
             self.supportsSplitMajorRepair = supportsSplitMajorRepair
+            self.impliesOne = impliesOne
         }
     }
 
@@ -50,6 +58,7 @@ struct MoneyFactRepair {
             rewritten: multipleAmountDriftRepaired
         )
         let amountDriftRepaired = repairSingleMoneyAmountDrift(
+            original: original,
             sourceSpans: sourceSpans,
             rewritten: prefixedAmountDriftRepaired
         )
@@ -121,16 +130,22 @@ struct MoneyFactRepair {
         }
     }
 
-    private func repairSingleMoneyAmountDrift(sourceSpans: [SourceMoneySpan], rewritten: String) -> String {
+    private func repairSingleMoneyAmountDrift(
+        original: String,
+        sourceSpans: [SourceMoneySpan],
+        rewritten: String
+    ) -> String {
+        let rewrittenSpans = rewrittenMoneySpans(in: rewritten)
         guard sourceSpans.count == 1,
-              rewrittenMoneySpans(in: rewritten).count == 1,
-              let sourceSpan = sourceSpans.first else {
+              rewrittenSpans.count == 1,
+              let sourceSpan = sourceSpans.first,
+              !startsRange(rewrittenSpans[0], in: rewritten, original: original, sourceSpan: sourceSpan) else {
             return rewritten
         }
 
         return RepairMatching.replacingMatches(
             in: rewritten,
-            pattern: "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?(?!\\d|\\.\\d)",
+            pattern: Self.moneyAmountPattern,
             options: []
         ) { match, nsText in
             guard match.numberOfRanges == 4 else { return nil }
@@ -313,24 +328,7 @@ struct MoneyFactRepair {
     }
 
     private func majorValueText(_ value: Int, matching rewrittenMajorText: String) -> String {
-        guard rewrittenMajorText.contains(",") else {
-            return "\(value)"
-        }
-
-        var digits = Array(String(value))
-        var output = ""
-        for character in rewrittenMajorText.reversed() {
-            if character == "," {
-                output.insert(character, at: output.startIndex)
-            } else if let digit = digits.popLast() {
-                output.insert(digit, at: output.startIndex)
-            }
-        }
-
-        if !digits.isEmpty {
-            output = String(digits) + output
-        }
-        return output
+        rewrittenMajorText.contains(",") ? groupedIntegerText(value) : "\(value)"
     }
 
     private func integerAmount(from text: String) -> Int? {
@@ -430,7 +428,8 @@ struct MoneyFactRepair {
 
         var repaired = rewritten
         for (sourceSpan, rewrittenSpan) in zip(sourceSpans, rewrittenSourceSpans).reversed() {
-            guard let range = rewrittenSpan.range else { continue }
+            // Fixed phrases often start with an article, so those amounts stay as the model wrote them.
+            guard let range = rewrittenSpan.range, !rewrittenSpan.impliesOne else { continue }
             repaired.replaceSubrange(
                 range,
                 with: formattedGroupedMoneyAmount(symbol: sourceSpan.symbol, sourceSpan: sourceSpan)
@@ -471,9 +470,8 @@ struct MoneyFactRepair {
     }
 
     private func rewrittenMoneySpans(in text: String) -> [RewrittenMoneySpan] {
-        let pattern = "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.(\\d{1,2}))?(?!\\d|\\.\\d)"
         let nsText = text as NSString
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        guard let regex = try? NSRegularExpression(pattern: Self.moneyAmountPattern) else { return [] }
         return regex.matches(in: text, range: NSRange(location: 0, length: nsText.length)).compactMap { match in
             guard match.numberOfRanges == 4,
                   let fullRange = Range(match.range(at: 0), in: text),
@@ -502,19 +500,24 @@ struct MoneyFactRepair {
         var spans: [SourceMoneySpan] = []
         var index = tokens.startIndex
         while index < tokens.endIndex {
+            let impliesOne = followsArticle(index, in: tokens)
             guard let majorRun = numericRunBeforeUnit(startingAt: index, in: tokens, sourceText: text),
                   majorRun.endIndex < tokens.endIndex,
                   let moneyValues = moneyValues(
                       in: Array(tokens[majorRun.range].map(\.token)),
-                      impliesOne: followsArticle(majorRun.range.lowerBound, in: tokens)
+                      impliesOne: impliesOne
                   ),
                   let majorUnit = CurrencyUnits.unit(for: tokens[majorRun.endIndex]),
                   majorUnit.scale == .major else {
+                // Repairing without an amount that could not be read would replace a price that may be right.
+                if CurrencyUnits.unit(for: tokens[index])?.scale == .major,
+                   continuesNumber(at: index, in: tokens, sourceText: text) {
+                    return []
+                }
                 index += 1
                 continue
             }
-            // Only the end of the amount could be read. Repairing with it would replace a price that may be right.
-            guard !continuesNumber(at: majorRun.range.lowerBound, in: tokens, sourceText: text) else { return [] }
+            guard !continuesNumber(at: index, in: tokens, sourceText: text) else { return [] }
 
             var minorValue = moneyValues.minorValue
             var nextIndex = majorRun.endIndex + 1
@@ -543,14 +546,14 @@ struct MoneyFactRepair {
             } else {
                 spanStartIndex = majorRun.range.lowerBound
             }
+            let isMixedAmount = mixedGroupedMagnitudeValue(in: Array(tokens[majorRun.range].map(\.token))) != nil
             spans.append(SourceMoneySpan(
                 majorValue: moneyValues.majorValue,
                 minorValue: minorValue,
                 symbol: majorUnit.symbol,
                 range: tokens[spanStartIndex].token.range.lowerBound..<tokens[nextIndex - 1].token.range.upperBound,
-                supportsSplitMajorRepair: mixedGroupedMagnitudeValue(
-                    in: Array(tokens[majorRun.range].map(\.token))
-                ) != nil
+                supportsSplitMajorRepair: isMixedAmount,
+                impliesOne: impliesOne && !isMixedAmount && SpokenCardinal.isScale(tokens[index].token)
             ))
             index = nextIndex
         }
@@ -564,51 +567,70 @@ struct MoneyFactRepair {
         expectedCount: Int
     ) -> [SourceMoneySpan] {
         guard expectedCount > explicitSpans.count,
-              let firstSymbol = explicitSpans.first?.symbol else {
+              let symbol = explicitSpans.first?.symbol,
+              explicitSpans.allSatisfy({ $0.symbol == symbol }),
+              let firstUpperBound = explicitSpans.first?.range?.upperBound else {
             return explicitSpans
         }
 
-        let tokens = RepairTokenization.taggedTokens(in: text)
-        guard !tokens.isEmpty else { return explicitSpans }
+        let impliedSpans = spokenNumbers(in: text, outside: explicitSpans)
+            .filter { $0.range.lowerBound >= firstUpperBound }
+            .map { SourceMoneySpan(majorValue: $0.value, minorValue: nil, symbol: symbol, range: $0.range) }
+        guard explicitSpans.count + impliedSpans.count == expectedCount else { return explicitSpans }
 
-        var spans: [SourceMoneySpan] = []
-        var activeSymbol: String?
+        return (explicitSpans + impliedSpans).sorted { left, right in
+            guard let left = left.range, let right = right.range else { return false }
+            return left.lowerBound < right.lowerBound
+        }
+    }
+
+    /// The numbers said on their own, without a currency unit.
+    private func spokenNumbers(
+        in text: String,
+        outside moneySpans: [SourceMoneySpan]
+    ) -> [(value: Int, range: Range<String.Index>)] {
+        let tokens = RepairTokenization.taggedTokens(in: text)
+        var numbers: [(value: Int, range: Range<String.Index>)] = []
         var index = tokens.startIndex
         while index < tokens.endIndex {
-            if let majorRun = numericRunBeforeUnit(startingAt: index, in: tokens, sourceText: text),
-               majorRun.endIndex < tokens.endIndex,
-               let majorValue = NumberEvidence.parsedValue(in: Array(tokens[majorRun.range].map(\.token))),
-               let majorUnit = CurrencyUnits.unit(for: tokens[majorRun.endIndex]),
-               majorUnit.scale == .major {
-                activeSymbol = majorUnit.symbol
-                spans.append(SourceMoneySpan(
-                    majorValue: majorValue,
-                    minorValue: nil,
-                    symbol: majorUnit.symbol
-                ))
-                index = majorRun.endIndex + 1
+            let lowerBound = tokens[index].token.range.lowerBound
+            guard !moneySpans.contains(where: { $0.range?.contains(lowerBound) == true }),
+                  !continuesNumber(at: index, in: tokens, sourceText: text),
+                  let run = numericRun(startingAt: index, in: tokens, sourceText: text),
+                  let number = longestNumber(in: run.range, of: tokens) else {
+                index += 1
                 continue
             }
-
-            if let activeSymbol,
-               activeSymbol == firstSymbol,
-               spans.count < expectedCount,
-               !continuesNumber(at: index, in: tokens, sourceText: text),
-               let run = numericRun(startingAt: index, in: tokens, sourceText: text),
-               let majorValue = NumberEvidence.parsedValue(in: Array(tokens[run.range].map(\.token))) {
-                spans.append(SourceMoneySpan(
-                    majorValue: majorValue,
-                    minorValue: nil,
-                    symbol: activeSymbol
-                ))
-                index = run.endIndex
-                continue
-            }
-
-            index += 1
+            numbers.append((number.value, lowerBound..<tokens[number.endIndex - 1].token.range.upperBound))
+            index = number.endIndex
         }
+        return numbers
+    }
 
-        return spans.count == expectedCount ? spans : explicitSpans
+    private func longestNumber(in range: Range<Int>, of tokens: [RepairTaggedToken]) -> (value: Int, endIndex: Int)? {
+        let impliesOne = followsArticle(range.lowerBound, in: tokens)
+        for endIndex in stride(from: range.upperBound, to: range.lowerBound, by: -1) {
+            if let value = NumberEvidence.parsedValue(
+                in: Array(tokens[range.lowerBound..<endIndex].map(\.token)),
+                impliesOne: impliesOne
+            ) {
+                return (value, endIndex)
+            }
+        }
+        return nil
+    }
+
+    /// Whether the amount is the low end of a dictated range whose currency unit was only said after the high end.
+    private func startsRange(
+        _ span: RewrittenMoneySpan,
+        in rewritten: String,
+        original: String,
+        sourceSpan: SourceMoneySpan
+    ) -> Bool {
+        rewritten[span.range.upperBound...].range(
+            of: "^\\s*(?:[-–—]|to|or)\\s*\\d",
+            options: .regularExpression
+        ) != nil && spokenNumbers(in: original, outside: [sourceSpan]).contains { $0.value == span.majorValue }
     }
 
     private func minorStartIndex(afterConjunctionAt conjunctionIndex: Int, in tokens: [RepairTaggedToken]) -> Int? {
@@ -705,7 +727,9 @@ struct MoneyFactRepair {
     }
 
     private func followsArticle(_ index: Int, in tokens: [RepairTaggedToken]) -> Bool {
-        index > tokens.startIndex && tokens[index - 1].token.normalized == "a"
+        guard index > tokens.startIndex, tokens[index - 1].token.normalized == "a" else { return false }
+        // After these words the article is part of a fraction, not a whole hundred or million.
+        return index < 2 || !["half", "of"].contains(tokens[index - 2].token.normalized)
     }
 
     /// Whether the words right before a number belong to the same spoken number.
@@ -713,8 +737,13 @@ struct MoneyFactRepair {
         func joined(_ left: Int) -> RepairWordToken? {
             guard left >= tokens.startIndex else { return nil }
             let (token, next) = (tokens[left].token, tokens[left + 1].token)
-            let isDecimal = sourceText[token.range.upperBound..<next.range.lowerBound] == "."
-            return isDecimal || isMoneyNumberRunSeparator(between: token, and: next, in: sourceText) ? token : nil
+            let separator = sourceText[token.range.upperBound..<next.range.lowerBound]
+            let isPause = SpokenCardinal.isScale(token)
+                && separator.trimmingCharacters(in: .whitespaces) == ","
+                && RepairNumberParsing.canStartSpellOutIntegerParsing(next.text)
+            return separator == "." || isPause || isMoneyNumberRunSeparator(between: token, and: next, in: sourceText)
+                ? token
+                : nil
         }
 
         guard let previous = joined(index - 1) else { return false }

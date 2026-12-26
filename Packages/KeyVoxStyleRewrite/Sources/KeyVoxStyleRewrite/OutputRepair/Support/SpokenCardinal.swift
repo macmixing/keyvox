@@ -18,6 +18,10 @@ enum SpokenCardinal {
         }
     }()
 
+    static let scalePattern = scales.keys.sorted()
+        .map { NSRegularExpression.escapedPattern(for: $0) }
+        .joined(separator: "|")
+
     static func isScale(_ token: RepairWordToken) -> Bool {
         scales[token.normalized] != nil
     }
