@@ -6,6 +6,24 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.1] - 2026-12-26
+
+Rewrites keep what the speaker said when the model invents a word or loses a phrase.
+
+### Includes
+
+- Put back the dictated words where a Casual or Chill rewrite has a word nobody said.
+- Undid invented content words and changed names in Polished rewrites, while other forms of a dictated word stay.
+- Put back a phrase, sentence, or list line that a rewrite lost with nothing nearby to explain it.
+- Kept removed fillers, repeats, false starts, and corrections out, along with words a stuck recognizer repeats.
+- Kept number, time, address, abbreviation, and compound forms the way the rewrite has them.
+
+### Notes
+
+- `1.2.1` tracks rewrites that keep the dictated words.
+
+---
+
 ## [1.2.0] - 2026-11-11
 
 The `None` style name, the style descriptions, and the English-only note are now translatable.
