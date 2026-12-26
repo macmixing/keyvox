@@ -73,7 +73,8 @@ struct NumberSeparatorEvidenceRepair {
         while index + 2 < tokens.count {
             guard let major = RepairNumberParsing.numericValue(for: tokens[index]),
                   RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text) else {
+                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text),
+                  !NumberEvidenceRunAnalysis.isRepeatedCount(at: index, in: tokens) else {
                 index += 1
                 continue
             }
@@ -156,7 +157,8 @@ struct NumberSeparatorEvidenceRepair {
         while index + 2 < tokens.count {
             guard let major = RepairNumberParsing.numericValue(for: tokens[index]),
                   RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text) else {
+                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text),
+                  !NumberEvidenceRunAnalysis.isRepeatedCount(at: index, in: tokens) else {
                 index += 1
                 continue
             }
