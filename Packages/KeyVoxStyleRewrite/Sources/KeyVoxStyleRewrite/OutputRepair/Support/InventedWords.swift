@@ -6,40 +6,42 @@ struct InventedWords {
     let spoken: [RepairWordToken]
     let written: [RepairWordToken]
     let rewritten: String
+    let changes: [SpokenWordAlignment.Change]
 
-    /// How far a said word may move and still account for the written one.
+    /// How far a said word may be from the written one and still account for it.
     private static let reach = 4
     /// How far a said word may be from another form of it.
     private static let formReach = 8
-    /// This many unsaid words in one place are a phrase of their own.
-    private static let phraseLength = 4
+    /// How far a word may move.
+    private static let moveReach = 12
+    /// With more words than this in its place, the rewrite did more than swap a word.
+    private static let swapLength = 6
+    /// The same for a style that may reword.
+    private static let rewordedLength = 3
 
-    /// The written words of a change that were not said, said as one word with their neighbours, or shortened.
+    /// The written words of a change that were not said, neither elsewhere nor joined, split, or shortened. A change
+    /// that belongs to a new word order has none, since undoing half of a move breaks the sentence.
     func unsaidWords(in change: SpokenWordAlignment.Change) -> [Int] {
-        guard !change.written.isEmpty, !hasNumeral(change) else { return [] }
+        guard !change.written.isEmpty, change.spoken.count <= Self.swapLength,
+              !belongsToNumber(change), !belongsToMove(change) else {
+            return []
+        }
         let nearbyWords = Set(spoken[said(near: change, within: Self.reach)].map(\.normalized))
         let edges = spoken[said(near: change, within: 1)]
-        let unsaid = change.written.filter { index in
-            let word = written[index].normalized
-            return !nearbyWords.contains(word)
-                && !isJoined(word, from: edges)
-                && !isSplit(index, in: change.written, from: edges)
-                && !change.spoken.contains { isAbbreviation(index, of: spoken[$0].normalized) }
+        return change.written.filter { index in
+            !nearbyWords.contains(written[index].normalized)
+                && !isRun(of: edges, writtenAs: index)
+                && !isPiece(index, in: change.written, of: edges)
         }
-        // A number read out in full gains a scale word, which the number repairs settle.
-        let onlyAddsToNumber = change.spoken.isEmpty
-            && unsaid.allSatisfy { RepairNumberParsing.canStartSpellOutIntegerParsing(written[$0].normalized) }
-        return onlyAddsToNumber ? [] : unsaid
     }
 
-    /// The unsaid words that go further than rewording, judged by the rewrite alone: nouns, descriptions, main verbs,
-    /// names, and whole phrases.
+    /// The unsaid words that go further than rewording, judged by the rewrite alone: nouns, descriptions, names, and
+    /// main verbs that stand in for nothing.
     func contentWords(among unsaid: [Int], in change: SpokenWordAlignment.Change, written: [RepairTaggedToken]) -> [Int] {
-        if unsaid.count >= Self.phraseLength { return unsaid }
-        return unsaid.filter { index in
+        unsaid.filter { index in
             if isMangled(written[index]) { return true }
             switch written[index].tag {
-            case .noun, .adjective, .otherWord, nil: return true
+            case .noun, .adjective, .otherWord, nil: return !change.spoken.isEmpty && !isInCompound(index)
             case .verb: return completesVerb(index, of: change, in: written)
             default: return false
             }
@@ -55,63 +57,116 @@ struct InventedWords {
     ) -> Bool {
         // Without base forms, every other form of a said word would look invented.
         guard written.contains(where: { $0.lemma != nil }) else { return false }
-        let roots = Set(spoken[said(near: change, within: Self.formReach)].map(\.root))
-        let unsaid = contentWords.filter { !roots.contains(written[$0].root) }
-        if unsaid.count >= Self.phraseLength { return true }
+        // Longer swaps, and words that stand in for a pronoun or an adverb, put the sentence another way.
         let replaced = spoken[change.spoken]
-        return self.contentWords(among: unsaid, in: change, written: written).contains { index in
-            let word = written[index]
-            return isMangled(word) || !replaced.contains { said in
-                word.tag == .verb ? isContraction(said, of: word) : isForm(word, of: said)
-            }
+        guard replaced.isEmpty || replaced.count <= Self.rewordedLength && replaced.contains(where: \.namesSomething) else {
+            return false
         }
+        let roots = Set(spoken[said(near: change, within: Self.formReach)].map(\.root))
+        return contentWords.contains { index in
+            let word = written[index]
+            return !roots.contains(word.root) && !replaced.contains { isForm(word, of: $0) }
+        }
+    }
+
+    // MARK: Changes to leave alone
+
+    /// Numbers have their own repairs, and a numeral shares no letters with the words it stands for.
+    private func belongsToNumber(_ change: SpokenWordAlignment.Change) -> Bool {
+        if spoken[change.spoken].contains(where: isNumber) || written[change.written].contains(where: isNumber) { return true }
+        if written[change.written].contains(where: { CurrencyUnits.unit(for: $0.text) != nil }) { return true }
+        // A word added next to a number is its unit or scale.
+        let edges = (change.written.lowerBound - 1..<change.written.upperBound + 1).clamped(to: written.indices)
+        return change.spoken.isEmpty && written[edges].contains(where: isNumber)
+    }
+
+    private func isNumber(_ token: RepairWordToken) -> Bool {
+        token.hasDigit || RepairNumberParsing.canStartSpellOutIntegerParsing(token.normalized)
+    }
+
+    /// Whether some of the words left or arrived in another change nearby.
+    private func belongsToMove(_ change: SpokenWordAlignment.Change) -> Bool {
+        let removed = Set(spoken[change.spoken].map(\.normalized))
+        let added = Set(written[change.written].map(\.normalized))
+        return changes.contains { other in
+            guard other != change else { return false }
+            let reach = max(Self.moveReach, change.written.count, other.written.count)
+            guard other.written.lowerBound - change.written.upperBound <= reach,
+                  change.written.lowerBound - other.written.upperBound <= reach else {
+                return false
+            }
+            return spoken[other.spoken].contains { added.contains($0.normalized) }
+                || written[other.written].contains { removed.contains($0.normalized) }
+        }
+    }
+
+    /// Whether the word is a part of a hyphenated one, whose other parts were said.
+    private func isInCompound(_ index: Int) -> Bool {
+        let range = written[index].range
+        return rewritten[range.upperBound...].first == "-" || rewritten[..<range.lowerBound].last == "-"
     }
 
     // MARK: Said another way
 
-    /// Numbers have their own repairs, and a numeral shares no letters with the words it stands for.
-    private func hasNumeral(_ change: SpokenWordAlignment.Change) -> Bool {
-        spoken[change.spoken].contains(where: \.hasDigit) || written[change.written].contains(where: \.hasDigit)
+    /// Whether a run of said words was written as this one word, joined or shortened.
+    private func isRun(of said: ArraySlice<RepairWordToken>, writtenAs index: Int) -> Bool {
+        said.indices.contains { start in
+            said[start...].indices.contains { end in
+                let run = said[start...end]
+                return run.map(\.normalized).joined() == written[index].normalized
+                    || isContraction(written[index], of: run) || isAbbreviation(index, of: run)
+            }
+        }
     }
 
-    /// Whether the word is several said words written as one.
-    private func isJoined(_ word: String, from said: ArraySlice<RepairWordToken>) -> Bool {
-        said.indices.contains { start in
-            var joined = ""
-            for token in said[start...] {
-                joined += token.normalized
-                guard word.hasPrefix(joined) else { return false }
-                if joined.count == word.count { return true }
+    /// Whether the word is a piece of one said word that was written as several, joined or as a contraction.
+    private func isPiece(_ index: Int, in range: Range<Int>, of said: ArraySlice<RepairWordToken>) -> Bool {
+        let pieces = (range.lowerBound - 1..<range.upperBound + 1).clamped(to: written.indices)
+        return pieces.contains { start in
+            start <= index && (index..<pieces.upperBound).contains { end in
+                let run = written[start...end]
+                let joined = run.map(\.normalized).joined()
+                return run.count > 1 && said.contains { $0.normalized == joined || isContraction($0, of: run) }
             }
+        }
+    }
+
+    /// Whether the word is several others pulled together around an apostrophe.
+    private func isContraction(_ word: RepairWordToken, of run: ArraySlice<RepairWordToken>) -> Bool {
+        guard run.count > 1, let first = run.first?.normalized, let last = run.last?.normalized,
+              let apostrophe = word.text.dropFirst().firstIndex(where: { !$0.isLetter && !$0.isNumber }),
+              word.normalized.last == last.last else {
             return false
         }
+        if word.normalized.hasPrefix(first) { return isSubsequence(word.normalized, of: run.map(\.normalized).joined()) }
+        return run.count == 2 && word.normalized.first == first.first && word.text[..<apostrophe].last == last.first
     }
 
-    /// Whether the word is a piece of one said word that was written as several.
-    private func isSplit(_ index: Int, in range: Range<Int>, from said: ArraySlice<RepairWordToken>) -> Bool {
-        let word = written[index].normalized
-        let pieces = written[max(range.lowerBound - 1, 0)..<min(range.upperBound + 1, written.count)]
-        return said.contains { token in
-            token.normalized.count > word.count && token.normalized.contains(word) && isJoined(token.normalized, from: pieces)
-        }
-    }
-
-    /// Whether the written word is a short form of the said one: the same letters in order, starting alike, and
+    /// Whether the written word is a short form of the said ones: the same letters in order, starting alike, and
     /// written the way short forms are, without a vowel, in capitals, or with a period that ends no sentence.
-    private func isAbbreviation(_ index: Int, of word: String) -> Bool {
+    private func isAbbreviation(_ index: Int, of run: ArraySlice<RepairWordToken>) -> Bool {
         let token = written[index]
-        guard token.normalized.count < word.count, token.normalized.first == word.first else { return false }
-        var letters = word[...]
-        for letter in token.normalized {
-            guard let position = letters.firstIndex(of: letter) else { return false }
-            letters = letters[letters.index(after: position)...]
+        let said = run.map(\.normalized).joined()
+        guard token.normalized.count < said.count, isSubsequence(token.normalized, of: said),
+              isSubsequence(String(run.compactMap(\.normalized.first)), of: token.normalized) else {
+            return false
         }
-        if !token.normalized.contains(where: { "aeiou".contains($0) }) { return true }
         if token.text.count > 1, token.text.allSatisfy(\.isUppercase) { return true }
+        if !token.normalized.contains(where: { "aeiou".contains($0) }) { return true }
         let following = rewritten[token.range.upperBound...]
         guard following.first == "." else { return false }
-        return token.text.first?.isUppercase == true
+        return run.count > 1 || token.text.first?.isUppercase == true
             || following.dropFirst().first { !$0.isWhitespace }?.isLowercase == true
+    }
+
+    private func isSubsequence(_ letters: String, of word: String) -> Bool {
+        guard letters.first == word.first else { return false }
+        var remaining = word[...]
+        for letter in letters {
+            guard let position = remaining.firstIndex(of: letter) else { return false }
+            remaining = remaining[remaining.index(after: position)...]
+        }
+        return true
     }
 
     // MARK: Another form of a said word
@@ -127,30 +182,24 @@ struct InventedWords {
         of change: SpokenWordAlignment.Change,
         in words: [RepairTaggedToken]
     ) -> Bool {
-        index > 0 && index == change.written.lowerBound
+        change.spoken.isEmpty && index > 0 && index == change.written.lowerBound
             && words[index].lemma != "be"
             && words[index - 1].tag == .verb
             && (index + 1 == words.count || words[index + 1].tag != .verb)
     }
 
-    /// Spoken contractions keep little more than the start of the verb they stand for.
-    private func isContraction(_ said: RepairTaggedToken, of word: RepairTaggedToken) -> Bool {
-        (said.tag == .verb || said.tag == .particle)
-            && said.token.normalized.prefix(2) == word.token.normalized.prefix(2)
-    }
-
-    /// Whether two words name the same currency or share enough letters to be forms of each other. A name has to be
-    /// kept exactly.
+    /// Whether two words name the same currency, share enough letters to be forms of each other, or start alike the
+    /// way a spoken reduction does. A name has to be kept exactly, and so does a word the dictionary does not know.
     private func isForm(_ word: RepairTaggedToken, of said: RepairTaggedToken) -> Bool {
         if let unit = CurrencyUnits.unit(for: word), unit.symbol == CurrencyUnits.unit(for: said)?.symbol { return true }
         let isName = word.token.text.first?.isUppercase == true
             && !WordSeparator.startsSentence(after: rewritten[..<word.token.range.lowerBound])
-        guard !isName else { return false }
+        guard !isName, !isMangled(word) else { return false }
 
         let letters = Array(word.token.normalized)
         let saidLetters = Array(said.token.normalized)
         guard min(letters.count, saidLetters.count) >= 3 else { return false }
-        if letters.starts(with: saidLetters) { return true }
+        if letters.starts(with: saidLetters.prefix(3)) { return true }
 
         var longestShared = 0
         var shared = [Int](repeating: 0, count: letters.count + 1)

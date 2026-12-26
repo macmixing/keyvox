@@ -3,6 +3,9 @@ import KeyVoxLinguistics
 
 extension RepairWordToken {
     var hasDigit: Bool { normalized.contains(where: \.isNumber) }
+
+    /// The one pronoun that is a capital letter wherever it stands.
+    var isFirstPerson: Bool { text.first == "I" && text.dropFirst().first?.isLetter != true }
 }
 
 extension RepairTaggedToken {
@@ -13,6 +16,9 @@ extension RepairTaggedToken {
         default: return false
         }
     }
+
+    /// Content words, and words the analyzer has no role for, as with rare names.
+    var namesSomething: Bool { isContentWord || tag == nil || tag == .otherWord }
 
     var isFunctionWord: Bool {
         switch tag {
@@ -30,8 +36,7 @@ extension RepairTaggedToken {
     /// Whether the word is only capitalized because it opens a sentence. Nouns may be names, so they keep theirs.
     var losesCapitalInsideSentence: Bool {
         guard let tag, tag != .noun else { return false }
-        let isFirstPerson = token.text.first == "I" && token.text.dropFirst().first?.isLetter != true
-        return !isFirstPerson && !token.text.dropFirst().contains(where: \.isUppercase)
+        return !token.isFirstPerson && !token.text.dropFirst().contains(where: \.isUppercase)
     }
 
     /// The base form, so that different forms of a word count as the same one.

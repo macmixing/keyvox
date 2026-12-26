@@ -6,8 +6,8 @@ struct SpokenTextRestoration {
     enum Scope {
         /// The rewrite swapped or added a few words, so its punctuation around them still fits.
         case words
-        /// A whole phrase is missing, so the punctuation around it is missing too.
-        case phrase
+        /// Whole sentences are missing, so the punctuation around them is missing too.
+        case sentences
     }
 
     struct Edit {
@@ -56,7 +56,7 @@ struct SpokenTextRestoration {
         guard let phrase = phrase(edit.change.spoken) else { return whole }
 
         let separators: (left: String, right: String)
-        if edit.scope == .phrase || range.isEmpty {
+        if edit.scope == .sentences || range.isEmpty {
             separators = WordSeparator.around(
                 phrase: (phrase.left, phrase.right),
                 rewrite: whole,
@@ -134,7 +134,7 @@ struct SpokenTextRestoration {
         // One word swapped for another keeps the capital the rewrite gave it inside a sentence, as for a name.
         if change.spoken.count == 1, change.written.count == 1 {
             let replaced = written[change.written.lowerBound]
-            if replaced.text.first?.isUppercase == true,
+            if replaced.text.first?.isUppercase == true, !replaced.isFirstPerson,
                !WordSeparator.startsSentence(after: rewritten[..<replaced.range.lowerBound]) {
                 return phrase.text.capitalizingFirstLetter()
             }
