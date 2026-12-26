@@ -13,6 +13,7 @@ struct ChangedNumberEvidenceRepair {
         guard orderedMatches.count >= 2 else { return rewritten }
 
         var edits: [NumberEvidenceRepairSupport.Edit] = []
+        let context = NumeralContext(text: rewritten)
         for pairIndex in 0..<(orderedMatches.count - 1) {
             let left = orderedMatches[pairIndex]
             let right = orderedMatches[pairIndex + 1]
@@ -57,21 +58,36 @@ struct ChangedNumberEvidenceRepair {
                 continue
             }
 
-            let replacementRange = rewrittenTokens[left.rewrittenIndex].range.upperBound
-                ..< rewrittenTokens[right.rewrittenIndex].range.lowerBound
+            let writtenRange = rewrittenRun[0].range.lowerBound..<rewrittenRun[rewrittenRun.count - 1].range.upperBound
+            let replacementRange: Range<String.Index>
             let replacementText: String
             if preservesEquivalentSurface {
+                replacementRange = rewrittenTokens[left.rewrittenIndex].range.upperBound
+                    ..< rewrittenTokens[right.rewrittenIndex].range.lowerBound
                 let sourceRange = NumberEvidenceRunAnalysis.preservedSurfaceRange(
                     leftAnchor: originalTokens[left.originalIndex],
                     tokens: originalEvidenceRun.tokens,
                     fullRun: originalRun,
                     rightAnchor: originalTokens[right.originalIndex]
                 )
-                replacementText = String(original[sourceRange])
+                // The dictated punctuation comes back, but a clock time or a room number keeps its digits.
+                if rewrittenRun.count == 1, rewrittenRun[0].text.allSatisfy(\.isNumber),
+                   context.keepsDigits(at: left.rewrittenIndex + 1) {
+                    let dictatedRange = originalEvidenceRun.tokens[0].range
+                    replacementText = String(original[sourceRange.lowerBound..<dictatedRange.lowerBound])
+                        + rewrittenRun[0].text
+                        + String(original[dictatedRange.upperBound..<sourceRange.upperBound])
+                } else {
+                    replacementText = String(original[sourceRange])
+                }
             } else {
                 let originalRunRange = originalEvidenceRun.tokens[0].range.lowerBound
                     ..< originalEvidenceRun.tokens[originalEvidenceRun.tokens.count - 1].range.upperBound
-                replacementText = NumberEvidence.canonicalReplacementText(
+                replacementRange = writtenRange
+                let writtenText = String(rewritten[writtenRange])
+                let matchingForm = WrittenNumberForm.text(for: originalEvidenceRun.tokens, like: writtenText)
+                guard matchingForm != writtenText else { continue }
+                replacementText = matchingForm ?? NumberEvidence.canonicalReplacementText(
                     evidence: originalEvidenceRun.evidence,
                     tokens: originalEvidenceRun.tokens,
                     sourceText: original,
@@ -82,10 +98,7 @@ struct ChangedNumberEvidenceRepair {
                 "keptChangedEvidence originalRun=\(originalEvidenceRun.tokens.map(\.text)) rewrittenRun=\(rewrittenRun.map(\.text)) "
                     + "replacement=\(NumberEvidenceRepairSupport.debugText(replacementText))"
             )
-            edits.append((
-                replacementRange,
-                preservesEquivalentSurface ? replacementText : NumberEvidenceRepairSupport.spacedReplacement(replacementText)
-            ))
+            edits.append((replacementRange, replacementText))
         }
 
         if let trailingEdit = trailingChangedNumberEvidenceEdit(
@@ -138,7 +151,12 @@ struct ChangedNumberEvidenceRepair {
         let sourceRange = originalTokens[last.originalIndex].range.upperBound..<original.endIndex
         let evidenceSourceRange = originalEvidenceRun.tokens[0].range.lowerBound
             ..< originalEvidenceRun.tokens[originalEvidenceRun.tokens.count - 1].range.upperBound
-        let evidenceReplacement = NumberEvidence.canonicalReplacementText(
+        let writtenRange = rewrittenEvidenceRun.tokens[0].range.lowerBound
+            ..< rewrittenEvidenceRun.tokens[rewrittenEvidenceRun.tokens.count - 1].range.upperBound
+        let writtenText = String(rewritten[writtenRange])
+        let matchingForm = WrittenNumberForm.text(for: originalEvidenceRun.tokens, like: writtenText)
+        guard matchingForm != writtenText else { return nil }
+        let evidenceReplacement = matchingForm ?? NumberEvidence.canonicalReplacementText(
             evidence: originalEvidenceRun.evidence,
             tokens: originalEvidenceRun.tokens,
             sourceText: original,

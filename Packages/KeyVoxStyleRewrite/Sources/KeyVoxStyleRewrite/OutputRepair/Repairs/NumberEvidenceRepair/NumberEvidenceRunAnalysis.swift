@@ -35,7 +35,8 @@ enum NumberEvidenceRunAnalysis {
         guard index + 2 < tokens.count,
               RepairNumberParsing.numericValue(for: tokens[index]) != nil,
               RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-              RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: sourceText) else {
+              RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: sourceText),
+              !isRepeatedCount(at: index, in: tokens) else {
             return nil
         }
 
@@ -47,6 +48,14 @@ enum NumberEvidenceRunAnalysis {
         }
 
         return index..<endIndex
+    }
+
+    /// Whether a number and the word after it are said twice for emphasis. The first of the words is
+    /// then what is counted, not the separator of a decimal.
+    static func isRepeatedCount(at index: Int, in tokens: [RepairWordToken]) -> Bool {
+        let maximumWordsBetween = 2
+        guard index + 3 < tokens.count, tokens[index].normalized == tokens[index + 2].normalized else { return false }
+        return tokens[(index + 3)...].prefix(maximumWordsBetween + 1).contains { $0.normalized == tokens[index + 1].normalized }
     }
 
     static func nextMatchedOriginalIndex(after index: Int, matches: [Int: Int]) -> Int? {
@@ -247,7 +256,7 @@ enum NumberEvidenceRunAnalysis {
         return value
     }
 
-    private static func isDroppedZeroPlaceholderCandidate(_ token: RepairWordToken) -> Bool {
+    static func isDroppedZeroPlaceholderCandidate(_ token: RepairWordToken) -> Bool {
         token.normalized == "oh" || token.normalized == "o"
     }
 }

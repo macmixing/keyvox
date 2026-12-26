@@ -8,15 +8,20 @@ struct PunctuationRepair {
             return rewritten
         }
 
+        // Taking out a comma changes no word, so the matches hold for both comma passes.
+        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let commaRemoved = removeCommaSeparatorsIntroducedByDeletion(
             originalTokens: originalTokens,
             rewrittenTokens: rewrittenTokens,
+            matches: matches,
             original: original,
             rewritten: rewritten
         )
+        let commaRemovedTokens = commaRemoved == rewritten ? rewrittenTokens : RepairTokenization.wordTokens(in: commaRemoved)
         let sentenceCommaRepaired = restoreSentenceOpeningCommasRemovedWithDeletedTokens(
             originalTokens: originalTokens,
-            rewrittenTokens: RepairTokenization.wordTokens(in: commaRemoved),
+            rewrittenTokens: commaRemovedTokens,
+            matches: matches,
             original: original,
             rewritten: commaRemoved
         )
@@ -39,6 +44,7 @@ struct PunctuationRepair {
     private func removeCommaSeparatorsIntroducedByDeletion(
         originalTokens: [RepairWordToken],
         rewrittenTokens: [RepairWordToken],
+        matches: [Int: Int],
         original: String,
         rewritten: String
     ) -> String {
@@ -46,11 +52,11 @@ struct PunctuationRepair {
             return rewritten
         }
 
-        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let originalIndexByRewrittenIndex = Dictionary(
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )
         var edits: [Range<String.Index>] = []
+        let phraseCommas = DeletedPhraseCommas(original: original, rewritten: rewritten)
 
         for rewrittenIndex in rewrittenTokens.indices.dropLast() {
             let nextRewrittenIndex = rewrittenIndex + 1
@@ -71,7 +77,8 @@ struct PunctuationRepair {
             let originalGapRange = originalTokens[originalIndex].range.upperBound
                 ..< originalTokens[nextOriginalIndex].range.lowerBound
             let originalGap = String(original[originalGapRange])
-            guard originalGap.contains(","), !RepairTokenization.wordTokens(in: originalGap).isEmpty else {
+            guard originalGap.contains(","), !RepairTokenization.wordTokens(in: originalGap).isEmpty,
+                  !phraseCommas.keepsComma(after: rewrittenIndex, deleted: originalIndex + 1..<nextOriginalIndex) else {
                 continue
             }
 
@@ -92,6 +99,7 @@ struct PunctuationRepair {
     private func restoreSentenceOpeningCommasRemovedWithDeletedTokens(
         originalTokens: [RepairWordToken],
         rewrittenTokens: [RepairWordToken],
+        matches: [Int: Int],
         original: String,
         rewritten: String
     ) -> String {
@@ -99,18 +107,19 @@ struct PunctuationRepair {
             return rewritten
         }
 
-        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let originalIndexByRewrittenIndex = Dictionary(
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )
         var edits: [Range<String.Index>] = []
+        let phraseCommas = DeletedPhraseCommas(original: original, rewritten: rewritten)
 
         for rewrittenIndex in rewrittenTokens.indices.dropLast() {
             let nextRewrittenIndex = rewrittenIndex + 1
             guard let originalIndex = originalIndexByRewrittenIndex[rewrittenIndex],
                   let nextOriginalIndex = originalIndexByRewrittenIndex[nextRewrittenIndex],
                   nextOriginalIndex > originalIndex + 1,
-                  isSentenceOpeningToken(originalTokens[originalIndex], in: original) else {
+                  isSentenceOpeningToken(originalTokens[originalIndex], in: original),
+                  isSentenceOpeningToken(rewrittenTokens[rewrittenIndex], in: rewritten) else {
                 continue
             }
 
@@ -123,7 +132,8 @@ struct PunctuationRepair {
             let originalGapRange = originalTokens[originalIndex].range.upperBound
                 ..< originalTokens[nextOriginalIndex].range.lowerBound
             guard startsWithComma(String(original[originalGapRange])),
-                  !RepairTokenization.wordTokens(in: String(original[originalGapRange])).isEmpty else {
+                  !RepairTokenization.wordTokens(in: String(original[originalGapRange])).isEmpty,
+                  phraseCommas.restoresOpeningComma(after: rewrittenIndex, deleted: originalIndex + 1..<nextOriginalIndex) else {
                 continue
             }
 

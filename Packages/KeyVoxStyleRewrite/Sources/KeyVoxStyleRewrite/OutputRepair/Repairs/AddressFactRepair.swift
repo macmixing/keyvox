@@ -203,7 +203,7 @@ struct AddressFactRepair {
             return Int(tokenTexts.joined())
         }
 
-        if let value = RepairNumberParsing.parsedSpellOutInteger(tokenTexts.joined(separator: " ")), value >= 100 {
+        if let value = SpokenWholeNumber.value(of: tokenTexts) {
             return value
         }
 

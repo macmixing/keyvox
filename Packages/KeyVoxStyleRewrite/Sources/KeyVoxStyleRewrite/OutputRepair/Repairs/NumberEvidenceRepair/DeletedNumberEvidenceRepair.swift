@@ -38,14 +38,24 @@ struct DeletedNumberEvidenceRepair {
             let originalRunRange = originalTokens[runStart].range.lowerBound..<originalTokens[runEnd - 1].range.upperBound
             let originalGapRange = originalTokens[runStart - 1].range.upperBound..<originalTokens[runEnd].range.lowerBound
             let separator = String(rewritten[separatorRange])
+            let originalGap = String(original[originalGapRange])
+            let continuesNumber = originalGap.first.map { $0.isPunctuation && originalGap.dropFirst().first?.isNumber == true } == true
+                && originalTokens[runStart - 1].text.allSatisfy(\.isNumber)
+            // A full hour reads the same without its minutes.
+            if continuesNumber, originalGap.first == ":", RepairNumberParsing.numericValue(for: originalTokens[runStart]) == 0 {
+                index = runEnd
+                continue
+            }
             let replacement: String
-            if separator.allSatisfy(\.isWhitespace) {
+            if continuesNumber {
+                replacement = originalGap
+            } else if separator.allSatisfy(\.isWhitespace) {
                 replacement = NumberEvidenceRepairSupport.spacedReplacement(String(original[originalRunRange]))
             } else if NumberEvidenceRepairSupport.canRestoreOriginalGap(
-                originalGap: String(original[originalGapRange]),
+                originalGap: originalGap,
                 rewrittenSeparator: separator
             ) {
-                replacement = String(original[originalGapRange])
+                replacement = originalGap
             } else {
                 index = runEnd
                 continue

@@ -1832,13 +1832,14 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `StyleRewriteTextTransformer` owns chunk execution through an injected chunk responder, full fallback policy, style-specific processing modes, Casual cleanup metadata, deterministic output repair, prompt-leak fallback, and the Chill cleanup-plus-heuristic path.
 - `StyleRewritePromptLeakGuard` falls back to the original base text when generated output leaks significant prompt/instruction text.
 - `OutputRepair` runs deterministic post-model repair after the local model touches text.
-- `PunctuationRepair` preserves punctuation facts before more specific fact repair runs.
+- `PunctuationRepair` preserves punctuation facts before more specific fact repair runs. `DeletedPhraseCommas` decides from word roles whether a comma still belongs where the model removed words.
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
+- `DictatedNumberAgreement` puts the dates, clock times, shared scales, and self-corrected numbers the model wrote correctly into the dictated text, so the address, money, and number repairs after it leave them alone.
 - `AddressFactRepair` preserves source-backed address facts before money and number repair.
 - `NumberEvidence` is the shared factual number evidence source used by general number repair and money repair.
 - `NumberEvidenceRepair.repair` coordinates factual number preservation in changed -> deleted -> separator order, with `NumberSeparatorEvidenceRepair` owning decimal-vs-time separator evidence after changed/deleted number repair runs and rejecting ambiguous detector output split into whitespace-separated adjacent detections.
 - `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback.
-- `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired.
+- `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired. `NumeralContext` keeps the model's digits for clock times, room and road numbers, measurements, and parts of longer figures.
 - `ChillHeuristicFormatter` owns deterministic Chill casing and punctuation after optional local-model cleanup.
 - `DictationUtteranceArtifact` and `DictationTextVariantArtifact` are package-owned serializable models so the app can cache the latest utterance without inventing iOS-only artifact shapes.
 
