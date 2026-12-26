@@ -1,0 +1,73 @@
+{
+  "run": "casual-alpha-10",
+  "status": "candidate",
+  "base": {
+    "id": "Qwen2.5-0.5B-Instruct",
+    "weights": "dequantized from qwen2.5-0.5b-instruct-q4_k_m.gguf"
+  },
+  "replaces": "casual-alpha-9",
+  "dataset": "ModelTraining/datasets/casual/casual-alpha-10-base",
+  "steps": [
+    {
+      "run": "cas-c",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-c.yaml",
+      "train": "round-c/train.jsonl",
+      "valid": "round-c/valid.jsonl",
+      "iterations": 4500,
+      "continued_from": "Qwen2.5-0.5B-Instruct"
+    },
+    {
+      "run": "cas-d",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-d.yaml",
+      "train": "round-d/train.jsonl",
+      "valid": "round-d/valid.jsonl",
+      "iterations": 6000,
+      "continued_from": "Qwen2.5-0.5B-Instruct"
+    },
+    {
+      "run": "cas-m7",
+      "step": "blend",
+      "of": {
+        "cas-c": 0.3,
+        "cas-d": 0.7
+      }
+    },
+    {
+      "run": "cas-e",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-e.yaml",
+      "train": "topup/train.jsonl",
+      "valid": "round-d/valid.jsonl",
+      "iterations": 1200,
+      "continued_from": "cas-m7"
+    },
+    {
+      "run": "cas-f",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-f.yaml",
+      "train": "nudge/train.jsonl",
+      "valid": "round-d/valid.jsonl",
+      "iterations": 450,
+      "continued_from": "cas-e"
+    },
+    {
+      "run": "cas-g",
+      "step": "blend",
+      "of": {
+        "cas-e": 0.5,
+        "cas-f": 0.5
+      }
+    }
+  ],
+  "export": {
+    "from": "cas-g",
+    "trained_strength_alpha": 512,
+    "runtime_alpha": 384,
+    "precision": "f32",
+    "sha256": "a715797c1d3d8c5091fe91b5da396f44e36828c9a8f54ee7db1b0ba32b74bb87"
+  },
+  "checkpoint": "ModelTraining/artifacts/current/casual-lora-alpha-10/runs/cas-g/adapters.safetensors",
+  "runtime_gguf": "ModelTraining/artifacts/current/casual-lora-alpha-10/casual-alpha-10-lora.gguf"
+}

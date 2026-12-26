@@ -1,0 +1,52 @@
+{
+  "version": "polished-alpha-029",
+  "purpose": "train Polished from the base model on new messages in the form a dictation gives them back",
+  "dataset": "ModelTraining/datasets/polished/alpha-029-base",
+  "continued_from": null,
+  "compression": "xz; rows and SHA-256 are of the unpacked files",
+  "sources": [
+    "teacher output",
+    "code output",
+    "ModelTraining/datasets/polished"
+  ],
+  "changed_after_training": "email domains in the rows were replaced with example.com",
+  "files": {
+    "round-c/train.jsonl": {
+      "rows": 22952,
+      "sha256": "51a85e60b32e0ba374b8ba45513f6718f4a66af5ea9b9d72b0b49067c20426ad",
+      "contents": {
+        "new_messages": 18559,
+        "long_dictations": 1325,
+        "existing_dataset_rows_twice_each": 3068
+      }
+    },
+    "round-c/valid.jsonl": {
+      "rows": 374,
+      "sha256": "1c53fd1e1444bc01eec997c69f4486f0f77b574ba7a6d39bdd336b9ab28e9b2d"
+    },
+    "round-d/train.jsonl": {
+      "rows": 15718,
+      "sha256": "a90ad2d4e8d495d69c148c69717a8c7d3a892a97e8561475463b855aebe5a5c0",
+      "contents": {
+        "new_messages": 12766,
+        "long_dictations": 1418,
+        "existing_dataset_rows": 1534
+      }
+    },
+    "round-d/valid.jsonl": {
+      "rows": 255,
+      "sha256": "bddc9d5c8b1c03a2bfd78775a76dc050abc24dbea4c5e3818f105f346c92217f"
+    },
+    "topup/train.jsonl": {
+      "rows": 9174,
+      "sha256": "afd628b1492971f31b986e5469b3fda49881dc2f9449af379fa36255870aa0a4",
+      "contents": {
+        "round_d_rows": 6000,
+        "round_c_rows": 2500,
+        "split_hundred_thousand_amounts": 107,
+        "two_short_sentences": 450,
+        "habitual_be_three_times_each": 117
+      }
+    }
+  }
+}

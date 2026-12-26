@@ -1,0 +1,61 @@
+{
+  "version": "casual-alpha-10",
+  "purpose": "train Casual from the base model on new messages in the form a dictation gives them back",
+  "dataset": "ModelTraining/datasets/casual/casual-alpha-10-base",
+  "continued_from": null,
+  "compression": "xz; rows and SHA-256 are of the unpacked files",
+  "sources": [
+    "teacher output",
+    "code output",
+    "ModelTraining/datasets/casual"
+  ],
+  "changed_after_training": "email domains in the rows were replaced with example.com",
+  "files": {
+    "nudge/train.jsonl": {
+      "rows": 3500,
+      "sha256": "e9d62593d40963b97bf4b0779070a1b7a6e089267a9c3feba19b4118c138bf56",
+      "contents": {
+        "topup_rows": 3000,
+        "short_statement_then_question": 500
+      }
+    },
+    "round-c/train.jsonl": {
+      "rows": 23404,
+      "sha256": "3be49c7c8f1e3bf291e7c4f2c485b2c39b599c3c4306d8ce23461d5a852baada",
+      "contents": {
+        "new_messages": 19730,
+        "long_dictations": 1409,
+        "existing_dataset_rows": 2265
+      }
+    },
+    "round-c/valid.jsonl": {
+      "rows": 400,
+      "sha256": "57e3565bab307ad508530948fee0d4541571207f61a15a846b9be2ac9a5b01ee"
+    },
+    "round-d/train.jsonl": {
+      "rows": 27891,
+      "sha256": "cbb2ebfd331a71b5598bad16a85ca7d4eb366156fe316f2f8b6c772e714c176b",
+      "contents": {
+        "new_messages": 23064,
+        "long_dictations": 2562,
+        "existing_dataset_rows": 2265
+      }
+    },
+    "round-d/valid.jsonl": {
+      "rows": 400,
+      "sha256": "3b33967b44dcada0f4765f67e2a79d97aa0b87f7f330b822103f8d0cadf94f73"
+    },
+    "topup/train.jsonl": {
+      "rows": 9458,
+      "sha256": "74a3833e194cd2f03c95f4303df45dea814f519644b9273b9a738a2a8157bc90",
+      "contents": {
+        "round_d_rows": 6000,
+        "round_c_rows": 2500,
+        "split_hundred_thousand_amounts": 194,
+        "two_short_sentences": 450,
+        "leading_like": 74,
+        "habitual_be_three_times_each": 240
+      }
+    }
+  }
+}
