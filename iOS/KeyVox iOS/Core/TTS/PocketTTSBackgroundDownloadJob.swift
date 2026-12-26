@@ -60,7 +60,7 @@ struct PocketTTSBackgroundDownloadJob: Codable, Equatable, Sendable {
     ) {
         self.id = id
         self.target = target
-        self.artifacts = descriptor.artifacts.map(PocketTTSBackgroundArtifact.init)
+        self.artifacts = descriptor.artifacts.map { PocketTTSBackgroundArtifact($0) }
         self.artifactStatesByRelativePath = Dictionary(
             uniqueKeysWithValues: descriptor.artifacts.map {
                 ($0.relativePath, PocketTTSBackgroundArtifactState(expectedBytes: $0.expectedByteCount))
@@ -106,7 +106,7 @@ struct PocketTTSBackgroundDownloadJob: Codable, Equatable, Sendable {
 
     /// Whether a retry can go on with this job: files are still missing, and they are the ones the catalog offers.
     func canContinue(for descriptor: PocketTTSDescriptor) -> Bool {
-        !isReadyForFinalization && artifacts == descriptor.artifacts.map(PocketTTSBackgroundArtifact.init)
+        !isReadyForFinalization && artifacts == descriptor.artifacts.map { PocketTTSBackgroundArtifact($0) }
     }
 }
 
