@@ -102,10 +102,7 @@ struct APStyleNumberRepair {
         var index = 0
         let tokenNumberCache = TokenNumberCache()
         while index < tokens.count {
-            if let replacement = articleNumberRunReplacement(startingAt: index, tokens: tokens, in: text) {
-                edits.append((replacement.range, replacement.text))
-                index = replacement.endIndex
-            } else if let adjacentEndIndex = adjacentSingleNumberRunEnd(
+            if let adjacentEndIndex = adjacentSingleNumberRunEnd(
                 startingAt: index,
                 tokens: tokens,
                 in: text,
@@ -119,8 +116,8 @@ struct APStyleNumberRepair {
                 in: text,
                 tokenNumberCache: tokenNumberCache
             ) {
-                if !context.keepsWords(in: index..<replacement.endIndex) {
-                    edits.append((replacement.range, replacement.text))
+                if let number = replacement.text, !context.keepsWords(in: index..<replacement.endIndex) {
+                    edits.append((replacement.range, number))
                 }
                 index = replacement.endIndex
             } else {
@@ -142,24 +139,32 @@ struct APStyleNumberRepair {
         tokens: [RepairWordToken],
         in text: String,
         tokenNumberCache: TokenNumberCache
-    ) -> (range: Range<String.Index>, text: String, endIndex: Int)? {
-        guard tokenNumberCache.value(for: tokens[index]) != nil else {
+    ) -> (range: Range<String.Index>, text: String?, endIndex: Int)? {
+        let articleScale = scaleAfterArticle(at: index, tokens: tokens)
+        guard articleScale != nil || tokenNumberCache.value(for: tokens[index]) != nil else {
             return nil
         }
 
-        let maximumEndIndex = contiguousCandidateEnd(startingAt: index, tokens: tokens, in: text)
-        guard maximumEndIndex > index else { return nil }
-
-        for endIndex in stride(from: maximumEndIndex, through: index + 1, by: -1) {
-            let runRange = tokens[index].range.lowerBound..<tokens[endIndex - 1].range.upperBound
-            let runText = String(text[runRange])
-            let runTokens = Array(tokens[index..<endIndex])
-            guard let value = RepairNumberParsing.parsedSpellOutNumberPhrase(runText)
-                    ?? RepairNumberParsing.parsedSpellOutInteger(runText)
+        var runTokens = Array(tokens[index..<contiguousCandidateEnd(startingAt: index, tokens: tokens, in: text)])
+        if articleScale != nil, let unitText = RepairNumberParsing.spellOutString(for: 1) {
+            runTokens[0] = RepairWordToken(text: unitText, normalized: unitText, range: runTokens[0].range)
+        }
+        while let last = runTokens.last {
+            defer { runTokens.removeLast() }
+            let endIndex = index + runTokens.count
+            let runRange = tokens[index].range.lowerBound..<last.range.upperBound
+            guard RepairNumberParsing.canStartSpellOutIntegerParsing(last.text),
+                  let value = SpokenWholeNumber.value(of: runTokens.map(\.text))
                     ?? RepairNumberParsing.parsedConnectorNumberRun(runTokens),
-                  value >= RepairNumberParsing.apStyleNumeralLowerBound,
+                  value - (articleScale ?? 0) >= RepairNumberParsing.apStyleNumeralLowerBound,
                   !isProtectedNumberRun(range: runRange, in: text) else {
                 continue
+            }
+            // With a number word left over, the words are not one number, and digits would cut them in half.
+            let wordsEnd = tokens[endIndex...].firstIndex { !RepairNumberParsing.canStartSpellOutIntegerParsing($0.text) } ?? tokens.count
+            if wordsEnd > endIndex,
+               RepairNumberParsing.isNumberRunSeparator(between: last, and: tokens[endIndex], in: text) {
+                return (runRange, nil, wordsEnd)
             }
             return (runRange, SpokenMagnitude.text(for: value) ?? String(value), endIndex)
         }
@@ -167,38 +172,17 @@ struct APStyleNumberRepair {
         return nil
     }
 
-    /// Converts a number that opens with an article as a whole. Converting only what
-    /// follows the scale would leave half of the number in words.
-    private func articleNumberRunReplacement(
-        startingAt index: Int,
-        tokens: [RepairWordToken],
-        in text: String
-    ) -> (range: Range<String.Index>, text: String, endIndex: Int)? {
+    /// The scale an article counts one of, when more of the number follows it. Converting only what follows would
+    /// leave half of the number in words.
+    private func scaleAfterArticle(at index: Int, tokens: [RepairWordToken]) -> Int? {
         guard tokens[index].normalized == "a",
               index + 2 < tokens.count,
               NumeralContext.isBareScale(tokens[index + 1]),
               !NumeralContext.isBareScale(tokens[index + 2]),
-              let unitText = RepairNumberParsing.spellOutString(for: 1),
-              let scale = RepairNumberParsing.parsedSpellOutInteger("\(unitText) \(tokens[index + 1].text)") else {
+              let unitText = RepairNumberParsing.spellOutString(for: 1) else {
             return nil
         }
-
-        let article = RepairWordToken(text: unitText, normalized: unitText, range: tokens[index].range)
-        let maximumEndIndex = contiguousCandidateEnd(startingAt: index, tokens: tokens, in: text)
-        for endIndex in stride(from: maximumEndIndex, to: index + 2, by: -1) {
-            let runTokens = [article] + tokens[(index + 1)..<endIndex]
-            let runRange = tokens[index].range.lowerBound..<tokens[endIndex - 1].range.upperBound
-            guard let value = RepairNumberParsing.parsedSpellOutNumberPhrase(runTokens.map(\.text).joined(separator: " "))
-                    ?? RepairNumberParsing.parsedConnectorNumberRun(runTokens),
-                  value - scale >= RepairNumberParsing.apStyleNumeralLowerBound,
-                  RepairNumberParsing.canStartSpellOutIntegerParsing(tokens[endIndex - 1].text),
-                  !isProtectedNumberRun(range: runRange, in: text) else {
-                continue
-            }
-            return (runRange, SpokenMagnitude.text(for: value) ?? String(value), endIndex)
-        }
-
-        return nil
+        return RepairNumberParsing.parsedSpellOutInteger("\(unitText) \(tokens[index + 1].text)")
     }
 
     private func adjacentNumberRunReplacement(

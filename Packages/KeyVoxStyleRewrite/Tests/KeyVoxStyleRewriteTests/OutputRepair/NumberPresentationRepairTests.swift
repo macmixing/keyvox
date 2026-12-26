@@ -80,6 +80,16 @@ final class NumberPresentationRepairTests: LinguisticAnalyzerTestCase {
                 rewritten: "We sold a hundred and forty six tickets.",
                 repaired: "We sold 146 tickets."
             ),
+            (
+                original: "The barn holds a hundred thirty two goats.",
+                rewritten: "The barn holds a hundred thirty two goats.",
+                repaired: "The barn holds 132 goats."
+            ),
+            (
+                original: "The barn holds a hundred thirty-two goats.",
+                rewritten: "The barn holds a hundred thirty-two goats.",
+                repaired: "The barn holds 132 goats."
+            ),
         ])
     }
 
@@ -114,6 +124,146 @@ final class NumberPresentationRepairTests: LinguisticAnalyzerTestCase {
                 original: "The puppy weighs about seven pounds now.",
                 rewritten: "The puppy weighs about 7 pounds now.",
                 repaired: "The puppy weighs about seven pounds now."
+            ),
+        ])
+    }
+
+    func testKeepsClockTimesSaidByTheirDistanceToTheHour() {
+        assertRepairs([
+            (
+                original: "The ferry leaves at half past nine.",
+                rewritten: "The ferry leaves at 9:30.",
+                repaired: "The ferry leaves at 9:30."
+            ),
+            (
+                original: "The ferry leaves at quarter to eight.",
+                rewritten: "The ferry leaves at 7:45.",
+                repaired: "The ferry leaves at 7:45."
+            ),
+            (
+                original: "The ferry leaves at half past nine.",
+                rewritten: "The ferry leaves at 8:30.",
+                repaired: "The ferry leaves at 9:30."
+            ),
+        ])
+    }
+
+    func testNeverMixesTwoFormsOfAFullHour() {
+        assertRepairs([
+            (
+                original: "The gym closes at 9:00 PM on Friday.",
+                rewritten: "The gym closes at 9 PM on Friday.",
+                repaired: "The gym closes at 9 PM on Friday."
+            ),
+            (
+                original: "Call the gym after 4:00 PM.",
+                rewritten: "Call the gym after 4 PM.",
+                repaired: "Call the gym after 4 PM."
+            ),
+            (
+                original: "The gym closes at 9:20 PM on Friday.",
+                rewritten: "The gym closes at 9 PM on Friday.",
+                repaired: "The gym closes at 9:20 PM on Friday."
+            ),
+        ])
+    }
+
+    func testRestoresTheNumberTheSpeakerKept() {
+        assertRepairs([
+            (
+                original: "Order thirty lamps this week, not sixty.",
+                rewritten: "Order 60 lamps this week.",
+                repaired: "Order 30 lamps this week."
+            ),
+            (
+                original: "Order thirty lamps instead of sixty.",
+                rewritten: "Order 60 lamps.",
+                repaired: "Order 30 lamps."
+            ),
+            (
+                original: "Order thirty lamps rather than sixty.",
+                rewritten: "Order 60 lamps.",
+                repaired: "Order 30 lamps."
+            ),
+        ])
+    }
+
+    func testKeepsOnlyTheCorrectedPrice() {
+        assertRepairs([
+            (
+                original: "They want six hundred, scratch that, seven hundred and twenty dollars.",
+                rewritten: "They want $720.",
+                repaired: "They want $720."
+            ),
+        ])
+    }
+
+    func testKeepsPricesOfAScaleSaidOnce() {
+        assertRepairs([
+            (
+                original: "A used boat runs between five and 9,000 dollars.",
+                rewritten: "A used boat runs between $5,000 and $9,000.",
+                repaired: "A used boat runs between $5,000 and $9,000."
+            ),
+            (
+                original: "A used boat runs five to nine thousand dollars.",
+                rewritten: "A used boat runs $5,000 to $9,000.",
+                repaired: "A used boat runs $5,000 to $9,000."
+            ),
+        ])
+    }
+
+    func testKeepsPricesFromBecomingTimes() {
+        assertRepairs([
+            (
+                original: "Got plums at the market on Friday for $7.40.",
+                rewritten: "Got plums at the market on Friday for $7.40.",
+                repaired: "Got plums at the market on Friday for $7.40."
+            ),
+        ])
+    }
+
+    func testKeepsAddressApartFromAPrice() {
+        assertRepairs([
+            (
+                original: "The roof at three hundred eighty six Willow Lane comes to 5,100 dollars.",
+                rewritten: "The roof at 386 Willow Lane comes to $5,100.",
+                repaired: "The roof at 386 Willow Lane comes to $5,100."
+            ),
+        ])
+    }
+
+    func testKeepsPoundsThatCouldBeAWeight() {
+        assertRepairs([
+            (
+                original: "The trailer weighs three thousand pounds.",
+                rewritten: "The trailer weighs 3,000 pounds.",
+                repaired: "The trailer weighs 3,000 pounds."
+            ),
+            (
+                original: "It cost sixty five pounds and twenty pence.",
+                rewritten: "It cost 65 pounds and 20 pence.",
+                repaired: "It cost £65.20."
+            ),
+        ])
+    }
+
+    func testWritesAScaleWordOnlyWhenOneWasSaid() {
+        assertRepairs([
+            (
+                original: "Ticket number 7000000 is closed.",
+                rewritten: "Ticket number 7000001 is closed.",
+                repaired: "Ticket number 7000000 is closed."
+            ),
+        ])
+    }
+
+    func testSpellsOutALowCountBeforeAComparison() {
+        assertRepairs([
+            (
+                original: "Sweep the floor one more time.",
+                rewritten: "Sweep the floor 1 more time.",
+                repaired: "Sweep the floor one more time."
             ),
         ])
     }

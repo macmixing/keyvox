@@ -15,30 +15,74 @@ struct DictatedNumberAgreement {
         return Set((formatter.monthSymbols + formatter.shortMonthSymbols).map { $0.lowercased() })
     }()
 
+    private static let joiningWords: Set<String> = ["and", "or", "to"]
+    /// Words that keep the first number and turn the second one down.
+    private static let negations: Set<String> = ["not", "never"]
+
     func settled(original: String, rewritten: String) -> String {
-        let tokens = RepairTokenization.wordTokens(in: original)
+        var original = original
+        var tokens = RepairTokenization.wordTokens(in: original)
+        if SpokenClockTime.mayOccur(in: tokens) {
+            original = settlingClockTimes(original: original, tokens: tokens, rewritten: rewritten)
+            tokens = RepairTokenization.wordTokens(in: original)
+        }
         // Reading a number is slow, so most dictations are ruled out by their words alone.
         guard tokens.contains(where: { Self.monthNames.contains($0.normalized) })
                 || tokens.lazy.filter(mayBeNumber).prefix(2).count == 2 else {
             return original
         }
         let rewrittenTokens = RepairTokenization.wordTokens(in: rewritten)
-        let datesSettled = settlingDates(original: original, tokens: tokens, rewrittenTokens: rewrittenTokens)
-        return settlingCorrections(
-            original: datesSettled,
-            tokens: datesSettled == original ? tokens : RepairTokenization.wordTokens(in: datesSettled),
-            rewritten: rewritten,
-            rewrittenTokens: rewrittenTokens
-        )
+        for settling in [settlingDates, settlingSharedScales, settlingCorrections] {
+            let settled = settling(original, tokens, rewritten, rewrittenTokens)
+            guard settled != original else { continue }
+            original = settled
+            tokens = RepairTokenization.wordTokens(in: original)
+        }
+        return original
     }
 
     private func mayBeNumber(_ token: RepairWordToken) -> Bool {
         token.text.allSatisfy(\.isNumber) || RepairNumberParsing.canStartSpellOutIntegerParsing(token.text)
     }
 
+    // MARK: Clock times
+
+    private func settlingClockTimes(original: String, tokens: [RepairWordToken], rewritten: String) -> String {
+        let written = Set(clockTimes(in: rewritten))
+        // A time that was dictated in figures stands for itself, so only the others can stand for spoken ones.
+        let unexplained = written.subtracting(clockTimes(in: original))
+        guard !unexplained.isEmpty else { return original }
+
+        let normalizedRewrite = rewritten.lowercased()
+        let edits = SpokenClockTime.all(in: tokens).compactMap { time -> NumberEvidenceRepairSupport.Edit? in
+            guard unexplained.contains(time.text)
+                    || time.isCertain && !normalizedRewrite.contains(original[time.range].lowercased()) else {
+                return nil
+            }
+            return (time.range, time.text)
+        }
+        return NumberEvidenceRepairSupport.applying(edits, to: original)
+    }
+
+    private func clockTimes(in text: String) -> [String] {
+        let tokens = RepairTokenization.wordTokens(in: text)
+        return zip(tokens, tokens.dropFirst()).compactMap { hour, minutes in
+            guard minutes.text.count == 2, hour.text.count <= 2, (hour.text + minutes.text).allSatisfy(\.isNumber),
+                  text[hour.range.upperBound..<minutes.range.lowerBound] == ":" else {
+                return nil
+            }
+            return "\(hour.text):\(minutes.text)"
+        }
+    }
+
     // MARK: Dates
 
-    private func settlingDates(original: String, tokens: [RepairWordToken], rewrittenTokens: [RepairWordToken]) -> String {
+    private func settlingDates(
+        original: String,
+        tokens: [RepairWordToken],
+        rewritten: String,
+        rewrittenTokens: [RepairWordToken]
+    ) -> String {
         let writtenDays = rewrittenTokens.indices.dropLast().compactMap { index -> (month: String, day: String)? in
             let day = rewrittenTokens[index + 1].text
             guard Self.monthNames.contains(rewrittenTokens[index].normalized), day.count <= 2, day.allSatisfy(\.isNumber) else {
@@ -53,9 +97,12 @@ struct DictatedNumberAgreement {
             for index in tokens.indices where tokens[index].normalized == month {
                 let candidates = [index + 1..<index + 2, index + 1..<index + 3, index - 2..<index - 1, index - 3..<index - 1]
                 guard let ordinal = candidates.first(where: { isOrdinal($0, in: tokens, value: Int(day)) }) else { continue }
-                let range = tokens[ordinal.lowerBound].range.lowerBound..<tokens[ordinal.upperBound - 1].range.upperBound
+                // A day said before the month moves behind it, where the model wrote it.
+                let isBefore = ordinal.lowerBound < index
+                let dictatedDate = isBefore ? ordinal.lowerBound..<index + 1 : ordinal
+                let range = range(of: dictatedDate, in: tokens)
                 guard !edits.contains(where: { $0.0.overlaps(range) }) else { continue }
-                edits.append((range, day))
+                edits.append((range, isBefore ? "\(tokens[index].text) \(day)" : day))
                 break
             }
         }
@@ -69,6 +116,65 @@ struct DictatedNumberAgreement {
         }
         let text = tokens[range].map(\.text).joined(separator: " ")
         return RepairNumberParsing.parsedOrdinalInteger(text) == value
+    }
+
+    // MARK: Shared scales
+
+    /// Two numbers in a row often share the scale that is only said with the second one. The model then writes it
+    /// with both.
+    private func settlingSharedScales(
+        original: String,
+        tokens: [RepairWordToken],
+        rewritten: String,
+        rewrittenTokens: [RepairWordToken]
+    ) -> String {
+        let written = writtenFigures(in: rewrittenTokens, text: rewritten)
+        guard !written.isEmpty else { return original }
+
+        var edits: [NumberEvidenceRepairSupport.Edit] = []
+        for index in tokens.indices.dropLast(2)
+        where Self.joiningWords.contains(tokens[index + 1].normalized) && mayBeNumber(tokens[index]) && mayBeNumber(tokens[index + 2]) {
+            var end = index + 3
+            while end < tokens.count, mayBeNumber(tokens[end]), isOneNumber(tokens[end - 1], tokens[end], in: original) { end += 1 }
+            guard let low = RepairNumberParsing.numericValue(for: tokens[index]), (1..<1_000).contains(low),
+                  let scale = scale(of: tokens[(index + 2)..<end]), !written.contains(low), written.contains(low * scale) else {
+                continue
+            }
+            // The unit is shared as well.
+            let unit = end < tokens.count && CurrencyUnits.unit(for: tokens[end].normalized) != nil ? " " + tokens[end].text : ""
+            edits.append((tokens[index].range, "\(low * scale)" + unit))
+        }
+        return NumberEvidenceRepairSupport.applying(edits, to: original)
+    }
+
+    private func scale(of tokens: ArraySlice<RepairWordToken>) -> Int? {
+        let groups = tokens.reversed().prefix { $0.text == "000" }
+        if !groups.isEmpty { return groups.reduce(1) { scale, _ in scale * 1_000 } }
+        guard let last = tokens.last, NumeralContext.isBareScale(last),
+              let unitText = RepairNumberParsing.spellOutString(for: 1) else {
+            return nil
+        }
+        return RepairNumberParsing.parsedSpellOutInteger("\(unitText) \(last.text)")
+    }
+
+    private func writtenFigures(in tokens: [RepairWordToken], text: String) -> Set<Int> {
+        var figures: Set<Int> = []
+        var digits = ""
+        for (index, token) in tokens.enumerated() where token.text.allSatisfy(\.isNumber) {
+            let continues = index > 0 && !digits.isEmpty && token.text.count == 3
+                && text[tokens[index - 1].range.upperBound..<token.range.lowerBound] == ","
+            digits = continues ? digits + token.text : token.text
+            let endsHere = !(index + 1 < tokens.count && tokens[index + 1].text.count == 3 && tokens[index + 1].text.allSatisfy(\.isNumber)
+                && text[token.range.upperBound..<tokens[index + 1].range.lowerBound] == ",")
+            if endsHere, let value = Int(digits) { figures.insert(value) }
+        }
+        return figures
+    }
+
+    private func isOneNumber(_ left: RepairWordToken, _ right: RepairWordToken, in text: String) -> Bool {
+        let separator = text[left.range.upperBound..<right.range.lowerBound]
+        return RepairNumberParsing.isNumberRunSeparator(between: left, and: right, in: text)
+            || separator == "," && right.text.count == 3
     }
 
     // MARK: Corrections
@@ -96,17 +202,35 @@ struct DictatedNumberAgreement {
                   firstGap.dictated.upperBound <= secondGap.dictated.lowerBound,
                   dictatedNumbers(in: Array(rewrittenTokens[firstGap.written]), text: rewritten).map(\.value) == [second.value],
                   dictatedNumbers(in: Array(rewrittenTokens[secondGap.written]), text: rewritten).isEmpty,
-                  roles[second.tokens.lowerBound - 1] != .conjunction,
+                  !turnsDown(second.tokens.lowerBound, after: first.tokens.upperBound, tokens: tokens, roles: roles, in: original),
                   secondGap.dictated.allSatisfy({ index in
                       second.tokens.contains(index) || roles[index] != .noun
                           || tokens[first.tokens.upperBound..<secondGap.dictated.lowerBound].contains { $0.normalized == tokens[index].normalized }
                   }) else {
                 continue
             }
-            edits.append((range(of: first.tokens, in: tokens), String(second.value)))
-            edits.append((range(of: second.tokens, in: tokens), ""))
+            let unitIndex = second.tokens.upperBound
+            let hasUnit = unitIndex < tokens.count && CurrencyUnits.unit(for: tokens[unitIndex].normalized) != nil
+            edits.append((range(of: first.tokens, in: tokens), String(second.value) + (hasUnit ? " " + tokens[unitIndex].text : "")))
+            edits.append((range(of: second.tokens.lowerBound..<(hasUnit ? unitIndex + 1 : unitIndex), in: tokens), ""))
         }
         return NumberEvidenceRepairSupport.applying(edits, to: original)
+    }
+
+    private func turnsDown(
+        _ index: Int,
+        after start: Int,
+        tokens: [RepairWordToken],
+        roles: [LexicalRole?],
+        in text: String
+    ) -> Bool {
+        if [.conjunction, .preposition].contains(roles[index - 1]) { return true }
+        var position = index - 1
+        while position >= start, text[tokens[position].range.upperBound..<tokens[position + 1].range.lowerBound].allSatisfy(\.isWhitespace) {
+            if Self.negations.contains(tokens[position].normalized) { return true }
+            position -= 1
+        }
+        return false
     }
 
     private func dictatedNumbers(in tokens: [RepairWordToken], text: String) -> [DictatedNumber] {

@@ -6,6 +6,8 @@ import KeyVoxLinguistics
 final class NumeralContext {
     private static let clockPrepositions: Set<String> = ["at", "around", "before", "until", "till", "past"]
     private static let joiningWords: Set<String> = ["and", "or", "to"]
+    /// Words that make the number before them a count whatever follows.
+    private static let countingWords: Set<String> = ["of", "more", "less", "fewer"]
     private static let maximumWordsAfterPreposition = 2
     private static let clockHours = 1...12
     private static let feetMarks: Set<Character> = ["'", "’", "′", "″"]
@@ -153,7 +155,7 @@ final class NumeralContext {
         case .noun, .adjective, .classifier, .number, .otherWord, nil:
             return !detectsTime(from: max(tokens.startIndex, index - 1), through: index + 1, covering: index...(index + 1))
         default:
-            return tokens[index + 1].normalized == "of"
+            return Self.countingWords.contains(tokens[index + 1].normalized)
         }
     }
 

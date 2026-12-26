@@ -4,8 +4,9 @@ import Foundation
 enum WrittenNumberForm {
     /// Nil when the dictated words do not read as one number in that form.
     static func text(for dictated: [RepairWordToken], like written: String) -> String? {
-        if case let .value(value)? = NumberEvidence.components(in: dictated)?.first, let text = SpokenMagnitude.text(for: value) {
-            return text
+        if case let .value(value)? = NumberEvidence.components(in: dictated)?.first {
+            if String(value) == written.replacingOccurrences(of: ",", with: "") { return written }
+            if dictated.contains(where: SpokenMagnitude.isMagnitude), let text = SpokenMagnitude.text(for: value) { return text }
         }
         // Digits in the dictation already have a form of their own, so only numbers said in words are put together.
         let words = dictated.filter { !$0.text.allSatisfy(\.isNumber) }
