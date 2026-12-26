@@ -15,6 +15,7 @@
 		8E4B085F2F45407E00C5DB85 /* TranscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */; };
 		8E4B08612FD0000100C5DB85 /* MacAppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */; };
 		8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */; };
+		8E4B086B2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B086A2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift */; };
 		8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */; };
 		8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */; };
 		8E4B08692FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */; };
@@ -179,6 +180,7 @@
 		C20002112FF2000100AA0001 /* MacFormattingShortcutStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001112FF2000100AA0001 /* MacFormattingShortcutStateMachine.swift */; };
 		C20002122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift */; };
 		C20002132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift */; };
+		C200021A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200011A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift */; };
 		C20002142FF2000100AA0001 /* OverlayPillProcessingIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001142FF2000100AA0001 /* OverlayPillProcessingIcon.swift */; };
 		C20002152FF2000100AA0001 /* PasteUntouchedInsertionToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001152FF2000100AA0001 /* PasteUntouchedInsertionToken.swift */; };
 		C20002162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift */; };
@@ -317,6 +319,7 @@
 		8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionManager.swift; sourceTree = "<group>"; };
 		8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAppTheme.swift; sourceTree = "<group>"; };
 		8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+Bindings.swift"; sourceTree = "<group>"; };
+		8E4B086A2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechModelReadinessBinding.swift; sourceTree = "<group>"; };
 		8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationTriggerController.swift; sourceTree = "<group>"; };
 		8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+RecordingSession.swift"; sourceTree = "<group>"; };
 		8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+OverlayAndDebug.swift"; sourceTree = "<group>"; };
@@ -480,6 +483,7 @@
 		C20001112FF2000100AA0001 /* MacFormattingShortcutStateMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFormattingShortcutStateMachine.swift; sourceTree = "<group>"; };
 		C20001122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFormattingShortcutStateMachineTests.swift; sourceTree = "<group>"; };
 		C20001132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationTriggerControllerFormattingTests.swift; sourceTree = "<group>"; };
+		C200011A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechModelReadinessBindingTests.swift; sourceTree = "<group>"; };
 		C20001142FF2000100AA0001 /* OverlayPillProcessingIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayPillProcessingIcon.swift; sourceTree = "<group>"; };
 		C20001152FF2000100AA0001 /* PasteUntouchedInsertionToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteUntouchedInsertionToken.swift; sourceTree = "<group>"; };
 		C20001162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteUntouchedInsertionAuthorizer.swift; sourceTree = "<group>"; };
@@ -889,6 +893,7 @@
 			isa = PBXGroup;
 			children = (
 				C20001132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift */,
+				C200011A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift */,
 				C20001102FF2000100AA0001 /* MacDictationChangeControllerFormattingTests.swift */,
 				C20001122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift */,
 				F20000052FB0000100AA0001 /* AudioIndicatorDriverTests.swift */,
@@ -1085,6 +1090,7 @@
 			children = (
 				8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */,
 				8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */,
+				8E4B086A2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift */,
 				8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */,
 				8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */,
 			);
@@ -1413,6 +1419,7 @@
 				A7D9F0012FFF000100AA0001 /* WindowDragGestureModifier.swift in Sources */,
 				8E4B085F2F45407E00C5DB85 /* TranscriptionManager.swift in Sources */,
 				8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */,
+				8E4B086B2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift in Sources */,
 				8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */,
 				8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */,
 				8E4B08692FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift in Sources */,
@@ -1622,6 +1629,7 @@
 				C20002102FF2000100AA0001 /* MacDictationChangeControllerFormattingTests.swift in Sources */,
 				C20002122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift in Sources */,
 				C20002132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift in Sources */,
+				C200021A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift in Sources */,
 				AB3000372F60000100AA0001 /* KeyboardMonitorStateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

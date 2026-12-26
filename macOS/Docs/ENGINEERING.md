@@ -62,6 +62,7 @@ File-level ownership and locations are intentionally maintained in one place: [`
 
 - `TranscriptionManager.swift` owns shared runtime state, dependencies, pipeline composition, initialization, and teardown. Its pipeline paste closure hides the recording overlay from the paste-completion callback while the manager is still transcribing; pipeline completion still hides the overlay as the fallback path.
 - `TranscriptionManager+Bindings.swift` owns Combine bindings from keyboard/caps-lock/model readiness into manager state, routes trigger-key events and cancellation into `DictationTriggerController`, and coordinates formatting-monitor runtime eligibility and overlay readiness.
+- `SpeechModelReadinessBinding.swift` loads the active provider's model when installed model files become ready and unloads a provider whose files are gone.
 - `TranscriptionManager+RecordingSession.swift` owns recording start/stop, formatting-chord recorder discard, transcription pipeline execution, paste insertion handoff, weekly word totals, and last-transcription persistence.
 - `TranscriptionManager+OverlayAndDebug.swift` owns overlay hands-free visual updates, playback sound effects, and debug-only transformation-speed logging.
 - `Core/DictationTriggerController.swift` owns trigger-key press/release handling, pending-stop behavior, deferred starts, hands-free toggles, and cancellation, and calls back into `TranscriptionManager` only for recording-session commands.
@@ -300,7 +301,8 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
 - Download completion is intentionally split:
   - transport/delegate completion stays immediate so temporary download files can be moved before they expire
   - heavy validation and post-install work run off the hot path
-- `App/AppServiceRegistry.swift` supplies downloader `postInstallPreparation` so `WhisperService.preloadIfNeeded()` runs after a Whisper Base install and `ParakeetService.preloadIfNeeded()` runs after a Parakeet install, instead of loading on the first trigger press.
+- `App/AppServiceRegistry.swift` supplies downloader `postInstallPreparation` so `WhisperService.preloadIfNeeded()` runs after a Whisper Base install and `ParakeetService.preloadIfNeeded()` runs after a Parakeet install, instead of loading on the first trigger press. A Parakeet install fails when its model does not load. If the installed model is not the active provider's, it unloads again after that load.
+- Only the active provider keeps its model in memory. At launch an installed but inactive model stays unloaded; `SwitchableDictationProvider.replaceActiveProvider` unloads the previous model and starts loading the new one as soon as the user switches.
 - Speech-model warmup must not block the main actor or app launch. `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/SpeechModelLoadQueue.swift` runs blocking VAD-detector and Whisper model loads one at a time on a dedicated serial queue.
 - `WhisperService.warmup()` schedules one warmup task that loads the detector before the model, because the detector initializes the shared Whisper runtime first. Only the current warmup handle may install its result, and it never replaces an already loaded detector or model. `unloadModel()` cancels pending warmup.
 - A Whisper transcription request schedules warmup when needed and awaits it inside the transcription task before applying the configured language and dictionary prompt; a request cancelled during that wait finishes without decoding.
