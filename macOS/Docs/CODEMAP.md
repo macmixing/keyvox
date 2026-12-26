@@ -1024,6 +1024,8 @@ KeyVox/
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackExecutor.swift`
   - Orchestrates menu fallback execution and verification decisions.
   - Coordinates AX snapshot verification, undo-state fallback checks, live AX session verification, and the delivery check.
+  - Remembers the focused element and processes whose wait for late text elements found none, so repeated pastes there search once without waiting.
+  - Makes up for a skipped wait after a paste that nothing else confirmed, before it counts as unverified.
 - `Core/Services/Paste/MenuFallback/PasteDeliveryCheck.swift`
   - Decides from clipboard reads and keyboard focus whether a paste arrived in content that shows no readable text, and rules out insertions that cannot have happened.
 - `Core/Services/Paste/MenuFallback/PasteInsertionComparator.swift`
