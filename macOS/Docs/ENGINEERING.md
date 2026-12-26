@@ -297,6 +297,7 @@ Both dictation providers use the shared `KeyVoxVoiceActivity` analyzer after mac
   - fast readiness checks for hot paths
   - strict manifest-backed validation for staged/promoted installs
 - `Core/ModelDownloader/ModelDownloader.swift` publishes per-model install state and enforces a single active download at a time.
+- Dictation and Vibes AI downloads check free space before any request, through the one provider in `Core/ModelDownloader/ModelDownloader+Validation.swift`. It takes the larger of the important-usage and plain capacities, because the first reads zero on volumes other than the startup data volume. Vibes AI requires the model's size and checks after clearing staging; unknown free space does not block a download.
 - Download completion is intentionally split:
   - transport/delegate completion stays immediate so temporary download files can be moved before they expire
   - heavy validation and post-install work run off the hot path

@@ -95,13 +95,11 @@ extension ModelDownloader {
         guard let resourceValues = try? url.resourceValues(forKeys: keys) else {
             return nil
         }
-        if let capacity = resourceValues.volumeAvailableCapacityForImportantUsage {
-            return Int64(capacity)
-        }
-        if let capacity = resourceValues.volumeAvailableCapacity {
-            return Int64(capacity)
-        }
-        return nil
+        // The important-usage capacity reads zero on volumes other than the startup data volume.
+        return [
+            resourceValues.volumeAvailableCapacityForImportantUsage,
+            resourceValues.volumeAvailableCapacity.map(Int64.init)
+        ].compactMap { $0 }.max()
     }
 
     nonisolated static func insufficientDiskSpaceMessage(requiredBytes: Int64, availableBytes: Int64) -> String {
@@ -109,7 +107,7 @@ extension ModelDownloader {
         let required = AppTypography.fontSupportedSpacing(ByteCountFormatter.string(fromByteCount: requiredBytes, countStyle: .file))
         let available = AppTypography.fontSupportedSpacing(ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file))
         let needed = AppTypography.fontSupportedSpacing(ByteCountFormatter.string(fromByteCount: shortfall, countStyle: .file))
-        return String(localized: "Not enough free disk space to install the model (\(available) available, \(required) required). Free at least \(needed) and retry.", comment: "Error shown in Settings when there is not enough disk space to download a dictation model. The first %@ is the free space, the second %@ is the space required, and the third %@ is the extra space needed; each is a formatted file size.")
+        return String(localized: "Not enough free disk space to install the model (\(available) available, \(required) required). Free at least \(needed) and retry.", comment: "Error shown in Settings when there is not enough disk space to download a dictation or Vibes model. Vibes is a brand name and stays in English. The first %@ is the free space, the second %@ is the space required, and the third %@ is the extra space needed; each is a formatted file size.")
     }
 
     nonisolated static func userFacingErrorMessage(for error: Error) -> String {
