@@ -9,6 +9,13 @@ extension ResumableDownloadTransport: URLSessionDownloadDelegate {
         totalBytesExpectedToWrite: Int64
     ) {
         guard let descriptor = taskDescriptor(for: downloadTask) else { return }
+        if bytesWritten == totalBytesWritten {
+            delegate?.resumableDownloadTransport(
+                self,
+                didStartFromBeginning: descriptor,
+                totalBytesWritten: totalBytesWritten
+            )
+        }
         delegate?.resumableDownloadTransport(
             self,
             didWriteDataFor: descriptor,
@@ -23,7 +30,13 @@ extension ResumableDownloadTransport: URLSessionDownloadDelegate {
         downloadTask: URLSessionDownloadTask,
         didFinishDownloadingTo location: URL
     ) {
-        guard let descriptor = taskDescriptor(for: downloadTask) else { return }
+        guard let descriptor = taskDescriptor(for: downloadTask),
+              !shouldStartOver(downloadTask, for: descriptor, error: nil) else {
+            return
+        }
+        if Self.isSuccessful(downloadTask.response) {
+            discardResumeData { $0.key == descriptor.key }
+        }
         delegate?.resumableDownloadTransport(
             self,
             didFinishDownloading: descriptor,
@@ -37,6 +50,11 @@ extension ResumableDownloadTransport: URLSessionDownloadDelegate {
         let sessionKind: ResumableDownloadSessionKind = session === self.session(for: .foreground)
             ? .foreground
             : .background
+        keepResumeData(from: error, for: descriptor)
+        if shouldStartOver(task, for: descriptor, error: error) {
+            startOver(task, for: descriptor, in: sessionKind)
+            return
+        }
         delegate?.resumableDownloadTransport(
             self,
             didComplete: descriptor,
