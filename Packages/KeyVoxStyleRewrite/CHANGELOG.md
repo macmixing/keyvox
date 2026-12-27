@@ -15,6 +15,7 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Compared every rewrite with the dictation to find long stretches the model skipped, without mistaking removed fillers, stutters, corrections, or a spoken number written as digits for a loss.
 - Rewrote only the skipped stretch once more in the same style, and put back the dictated words when that attempt fails or skips again.
 - Joined the restored stretch with the dictated punctuation, capitals, spacing, and paragraph breaks.
+- Kept a restored stretch from starting or ending inside an amount, and kept the currency symbol or list marker of the words after it.
 - Kept dates, heights, clock times, and room or road numbers in digits, and large amounts with their scale word when one was dictated.
 - Read times said by their distance to the hour, noon, or midnight, and stopped mixing those words with the rewritten time.
 - Read an amount said with an article, such as one that starts with a hundred, as one number.
@@ -23,8 +24,12 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Stopped turning prices into times, adding up two amounts below a hundred that a conjunction joins, and mixing up a price with an address in the same sentence.
 - Left the prices of a rewrite alone when one of them uses a scale word.
 - Applied a scale said once for two amounts to both.
-- Kept or dropped the comma next to removed words by how the sentence reads without them.
-- Stopped a crash when a rewrite keeps none of the dictated words.
+- Kept the comma the model wrote next to removed words unless the sentence clearly runs on without it.
+- Joined a dictated price the model split into two prices.
+- Kept the digits of a decimal said without its zero, and the numbered list the model made from spoken numbers.
+- Stopped joining numbers into a version unless a spoken point or dot separates them.
+- Kept a dictated sentence end after a percentage.
+- Stopped a crash when a rewrite keeps none of the dictated words, and one with very large numbers.
 - Looked up the word roles of a text once per repair instead of once per rule.
 - Fixed money repair adding separate numbers together, such as a time followed by a price.
 - Replaced only prices that were not dictated, after matching every other number in the rewrite.
@@ -33,6 +38,8 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Fixed misplaced commas and currency symbols in repaired and grouped amounts.
 - Added a grammar of spelled-out numbers, so the slow number formatter is only asked about phrases it may accept.
 - Limited money repair to the text up to the last currency unit, and address repair to the places that follow an address number.
+- Looked for addresses and clock times only in the words around a number, so long dictations with many times stay fast.
+- Limited the readings tried for a long run of spoken numbers.
 - Reduced the memory and time needed to match rewritten words with the original ones.
 
 ### Notes
