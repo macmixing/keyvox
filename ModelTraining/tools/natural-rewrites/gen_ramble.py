@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""The teacher says finished messages the way a person rambles while still finding the words."""
+"""The teacher says finished messages the way a person rambles while still finding the words.
+
+Writes the same rows as sayrows.py, for say.py to read aloud.
+"""
 import argparse
 import json
 import random
@@ -7,9 +10,24 @@ import time
 
 import teacher_prompts as prompts
 from jsonl import read_jsonl
+from message_rules import message_key
 from teacher import Teacher
 
 BATCH_SIZE = 64
+
+
+def recording(row_id, message, answer):
+    """The row of one message, or None when the answer is too short or too long to read aloud."""
+    said = answer.strip().replace("’", "'").replace("\n", " ")
+    if not 6 <= len(said.split()) <= 260:
+        return None
+    return {
+        "id": row_id,
+        "messages": [message_key(message)],
+        "say": said,
+        "casual": message,
+        "polished": None,
+    }
 
 
 def main():
@@ -45,9 +63,10 @@ def main():
             answers = teacher.answer(
                 chats, 500, BATCH_SIZE, prefill_batch_size=8, temp=0.8, top_p=0.95
             )
-            for text, answer in zip(batch, answers):
-                row = {"clean": text, "say": answer.strip()}
-                output.write(json.dumps(row, ensure_ascii=False) + "\n")
+            for number, (text, answer) in enumerate(zip(batch, answers), i):
+                row = recording(f"r{args.seed}-{number:05d}", text, answer)
+                if row:
+                    output.write(json.dumps(row, ensure_ascii=False) + "\n")
             output.flush()
             finished = i + len(batch)
             rate = finished / (time.time() - started)

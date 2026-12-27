@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""The teacher writes finished messages with strong feelings and ordinary swearing."""
+"""The teacher writes finished messages with strong feelings and ordinary swearing.
+
+sayrows.py and gen_ramble.py turn them into what is read aloud.
+"""
 import argparse
 import json
 import random
