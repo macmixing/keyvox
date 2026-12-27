@@ -217,7 +217,7 @@ Copyright (c) 2024 Prince Canuma (mlx-audio)
 
 ### CMU Pronouncing Dictionary (generated Vibes training data)
 - Upstream: <https://github.com/cmusphinx/cmudict>
-- License: BSD-2-Clause style. The full notice and disclaimer are in `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md`.
+- License: BSD-2-Clause style. The full notice and disclaimer are in `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/CMUDICT-LICENSE.txt`.
 - Note: The dictionary gave the pairs of words that sound the same in the same training datasets. It is not part of the datasets or the adapters.
 
 Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
