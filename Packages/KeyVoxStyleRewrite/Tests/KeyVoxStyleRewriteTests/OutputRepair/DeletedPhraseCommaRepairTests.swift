@@ -63,6 +63,18 @@ final class DeletedPhraseCommaRepairTests: LinguisticAnalyzerTestCase {
         ])
     }
 
+    func testKeepsCommasTheSentenceNeedsWithoutTheFiller() {
+        let cases = [
+            ("We need eggs, um, milk, and bread for the party.", "We need eggs, milk, and bread for the party."),
+            ("After lunch, um, Sarah called about the couch.", "After lunch, Sarah called about the couch."),
+            ("If you see her, um, say hi for me.", "If you see her, say hi for me."),
+            ("On May 5, um, 2024, we left for Norway.", "On May 5, 2024, we left for Norway."),
+            ("When it is cold, uh, people stay home.", "When it is cold, people stay home."),
+            ("We went to the store, um the one by the lake.", "We went to the store, the one by the lake."),
+        ]
+        assertRepairs(cases.map { (original: $0.0, rewritten: $0.1, repaired: $0.1) })
+    }
+
     private func assertRepairs(
         _ cases: [(original: String, rewritten: String, repaired: String)],
         file: StaticString = #filePath,

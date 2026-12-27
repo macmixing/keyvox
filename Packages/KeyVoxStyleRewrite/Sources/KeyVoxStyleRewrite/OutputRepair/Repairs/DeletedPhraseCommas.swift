@@ -2,8 +2,11 @@ import Foundation
 import KeyVoxLinguistics
 
 /// Decides whether a comma still belongs between two words after the model removed what was said between them.
-/// The commas around a filler go with it, unless the sentence pauses there anyway.
+/// The comma the model wrote stays, unless it stands where no sentence pauses.
 final class DeletedPhraseCommas {
+    /// Pronouns that are never an object, so a verb after one always belongs to it.
+    private static let subjectPronouns: Set<String> = ["i", "he", "she", "we", "they"]
+
     private let original: String
     private let rewritten: String
     private lazy var originalTokens = RepairTokenization.taggedTokens(in: original)
@@ -15,32 +18,14 @@ final class DeletedPhraseCommas {
     }
 
     /// Whether the comma the model kept after `index` should stay. `deleted` holds the removed words.
+    /// The model saw the whole sentence, so its comma only goes when no sentence pauses there.
     func keepsComma(after index: Int, deleted: Range<Int>) -> Bool {
-        let commaBefore = hasComma(after: deleted.lowerBound - 1)
-        let commaAfter = hasComma(after: deleted.upperBound - 1)
-        let isFiller = originalTokens[deleted].allSatisfy { [.interjection, .otherWord, nil].contains($0.tag) }
         let left = rewrittenTokens[index], right = rewrittenTokens[index + 1]
-        if !commaBefore || !commaAfter {
-            // One comma marks the speaker's own pause, except when it only introduces a filler.
-            return commaAfter || !isFiller || endsSentence(after: deleted.upperBound - 1)
-                || opensClause(index + 1) || left.token.normalized == right.token.normalized
-        }
-
-        // The word was only said twice, so the pause after its repeat is the pause after the word.
-        if originalTokens[deleted.upperBound - 1].token.normalized == left.token.normalized {
-            return left.token.normalized != right.token.normalized
-        }
-        if runsOn(left, into: right) { return false }
-        guard isFiller else { return true }
-
-        switch right.tag {
-        case .pronoun, .conjunction, .interjection, .adverb, .determiner: return true
-        case .verb: return left.tag != .noun || hasVerb(before: index)
-        case .adjective: return left.tag == .noun || left.tag == .adverb
-        // Only a date gets here with a number, since any other number needs its noun.
-        case .noun where left.tag == .number: return true
-        default: return left.tag == .adverb
-        }
+        if runsOn(index) { return false }
+        // A single comma that led into a filler goes with it when what follows still belongs to the verb.
+        let introducesFiller = hasComma(after: deleted.lowerBound - 1) && !hasComma(after: deleted.upperBound - 1)
+            && isFiller(deleted)
+        return !(introducesFiller && left.tag == .verb && right.tag == .noun && !isCapitalized(right))
     }
 
     /// Whether the comma after the opening word at `index` should come back with the words after it removed.
@@ -52,30 +37,39 @@ final class DeletedPhraseCommas {
         switch left.tag {
         case .determiner, .preposition: return false
         case .noun, .pronoun:
-            let isFiller = originalTokens[deleted].allSatisfy { [.interjection, .otherWord, nil].contains($0.tag) }
-            return right.tag != .verb && (isFiller || right.tag != .noun)
+            return right.tag != .verb && (isFiller(deleted) || right.tag != .noun)
         default: return true
         }
     }
 
-    /// Whether the first word needs the second one to be complete, so a sentence never pauses between them.
-    private func runsOn(_ left: RepairTaggedToken, into right: RepairTaggedToken) -> Bool {
+    /// Whether the word at `index` needs the next one to be complete, so a sentence never pauses between them.
+    private func runsOn(_ index: Int) -> Bool {
+        let left = rewrittenTokens[index], right = rewrittenTokens[index + 1]
+        let previous = index > rewrittenTokens.startIndex ? rewrittenTokens[index - 1].tag : nil
+        // With a comma of its own the next word is an aside, and a name can be someone spoken to.
+        guard !hasWrittenComma(after: index + 1), right.tag != .noun || !isCapitalized(right) else { return false }
+
         switch left.tag {
-        case .preposition, .determiner, .conjunction, .pronoun: return true
-        case .verb: return left.lemma == "be"
-        case .adjective: return right.tag == .noun
-        // After a comma the number closes a date.
-        case .number: return right.tag == .noun && !rewritten[..<left.token.range.lowerBound].hasSuffix(", ")
+        case .determiner: return right.tag == .noun || right.tag == .adjective || right.tag == .number
+        case .adjective: return previous == .determiner && right.tag == .noun
+        case .conjunction: return [.noun, .pronoun, .determiner, .verb, .adjective].contains(right.tag)
+        // After a verb it can be the end of a phrasal verb.
+        case .preposition:
+            return previous != .verb && previous != .particle
+                && [.noun, .determiner, .adjective, .number].contains(right.tag)
+        // Any other pronoun can be an object, which can end a clause.
+        case .pronoun: return Self.subjectPronouns.contains(left.token.normalized) && right.tag == .verb
+        case .verb: return left.lemma == "be" && right.tag == .verb
         default: return false
         }
     }
 
-    private func opensClause(_ index: Int) -> Bool {
-        switch rewrittenTokens[index].tag {
-        case .conjunction: return true
-        case .adverb: return index + 1 < rewrittenTokens.count && rewrittenTokens[index + 1].tag == .pronoun
-        default: return false
-        }
+    private func isFiller(_ words: Range<Int>) -> Bool {
+        originalTokens[words].allSatisfy { [.interjection, .otherWord, nil].contains($0.tag) }
+    }
+
+    private func isCapitalized(_ word: RepairTaggedToken) -> Bool {
+        word.token.text.first?.isUppercase == true
     }
 
     private func hasComma(after index: Int) -> Bool {
@@ -83,18 +77,7 @@ final class DeletedPhraseCommas {
         return original[originalTokens[index].token.range.upperBound..<end].contains(",")
     }
 
-    private func endsSentence(after index: Int) -> Bool {
-        let end = index + 1 < originalTokens.endIndex ? originalTokens[index + 1].token.range.lowerBound : original.endIndex
-        return original[originalTokens[index].token.range.upperBound..<end].contains { ".!?".contains($0) }
-    }
-
-    private func hasVerb(before index: Int) -> Bool {
-        var end = rewrittenTokens[index].token.range.lowerBound
-        for token in rewrittenTokens[..<index].reversed() {
-            if rewritten[token.token.range.upperBound..<end].contains(where: { ".!?\n".contains($0) }) { return false }
-            if token.tag == .verb { return true }
-            end = token.token.range.lowerBound
-        }
-        return false
+    private func hasWrittenComma(after index: Int) -> Bool {
+        rewritten[rewrittenTokens[index].token.range.upperBound...].first == ","
     }
 }
