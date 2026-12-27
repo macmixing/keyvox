@@ -264,6 +264,7 @@ KeyVox/
 │   │       │   │   │   └── NumberEvidenceRepair.swift
 │   │       │   │   ├── NumberSeparatorEvidenceRepair.swift
 │   │       │   │   ├── PunctuationRepair.swift
+│   │       │   │   ├── SplitPriceRepair.swift
 │   │       │   │   └── TerminalPunctuationBoundaryRepair.swift
 │   │       │   └── Support/
 │   │       │       ├── CurrencyUnits.swift
@@ -287,6 +288,7 @@ KeyVox/
 │   │       ├── Resources/Localizable.xcstrings
 │   │       ├── SkippedPassages/
 │   │       │   ├── DictatedPassageBoundaries.swift
+│   │       │   ├── RewrittenListItems.swift
 │   │       │   ├── SentencePunctuation.swift
 │   │       │   ├── SkippedPassageComparison.swift
 │   │       │   ├── SkippedPassageJoiner.swift
