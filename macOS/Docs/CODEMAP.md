@@ -258,6 +258,7 @@ KeyVox/
 │   │       │   │   ├── AddressFactRepair.swift
 │   │       │   │   ├── DeletedPhraseCommas.swift
 │   │       │   │   ├── DictatedNumberAgreement.swift
+│   │       │   │   ├── MoneyDriftRepair.swift
 │   │       │   │   ├── MoneyFactRepair.swift
 │   │       │   │   ├── NumberEvidenceRepair/
 │   │       │   │   │   └── NumberEvidenceRepair.swift
@@ -267,16 +268,20 @@ KeyVox/
 │   │       │   └── Support/
 │   │       │       ├── CurrencyUnits.swift
 │   │       │       ├── DictatedLowNumbers.swift
+│   │       │       ├── MoneyFormatting.swift
 │   │       │       ├── NumberEvidence.swift
 │   │       │       ├── NumeralContext.swift
 │   │       │       ├── RepairAnalysisCache.swift
 │   │       │       ├── RepairMatching.swift
 │   │       │       ├── RepairNumberParsing.swift
 │   │       │       ├── RepairTokenization.swift
+│   │       │       ├── SpokenCardinal.swift
 │   │       │       ├── SpokenClockTime.swift
 │   │       │       ├── SpokenMagnitude.swift
+│   │       │       ├── SpokenNumber.swift
 │   │       │       ├── SpokenWholeNumber.swift
-│   │       │       └── WrittenNumberForm.swift
+│   │       │       ├── WrittenNumberForm.swift
+│   │       │       └── WrittenPrice.swift
 │   │       ├── Resources/Localizable.xcstrings
 │   │       ├── StyleRewriteDictationConfiguration.swift
 │   │       ├── StyleRewritePromptLeakGuard.swift

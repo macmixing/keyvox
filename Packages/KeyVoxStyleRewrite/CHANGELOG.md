@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.2.1] - 2026-12-26
 
-Repairing a rewrite now leaves numbers and commas alone when the model already wrote them correctly.
+Repairing a rewrite now leaves numbers, prices, and commas alone when the model already wrote them correctly.
 
 ### Includes
 
@@ -23,10 +23,16 @@ Repairing a rewrite now leaves numbers and commas alone when the model already w
 - Kept or dropped the comma next to removed words by how the sentence reads without them.
 - Stopped a crash when a rewrite keeps none of the dictated words.
 - Looked up the word roles of a text once per repair instead of once per rule.
+- Fixed money repair adding separate numbers together, such as a time followed by a price.
+- Replaced only prices that were not dictated, after matching every other number in the rewrite.
+- Recognized prices written with a magnitude, price ranges, fractions, and amounts said the short way.
+- Read composite spoken amounts, including ones that start with an article, as one number.
+- Fixed misplaced commas and currency symbols in repaired and grouped amounts.
 
 ### Notes
 
 - `1.2.1` tracks rewrite repair that keeps correct edits.
+- `1.2.1` tracks spoken price repair.
 
 ---
 
