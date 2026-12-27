@@ -153,7 +153,7 @@
     "trained_strength_alpha": 512,
     "runtime_alpha": 384,
     "precision": "f32",
-    "sha256": "dc6d09c4274301876d9251ea2a42b62f6fae3d752bce17e046caa5d46d4ba917"
+    "sha256": "9bf67dad86a1991ff8aab75feb1ef82e52c9a27958bda06e04e7231a54a25975"
   },
   "checkpoint": "ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-y5/adapters.safetensors",
   "runtime_gguf": "ModelTraining/artifacts/current/polished-lora-alpha-029/polished-alpha-029-lora.gguf"

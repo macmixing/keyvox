@@ -136,7 +136,7 @@
     "trained_strength_alpha": 512,
     "runtime_alpha": 384,
     "precision": "f32",
-    "sha256": "2c0a2a09cd697195eb11e9fe495b21325587ef941cf19bc83fdfffe44f3d4c87"
+    "sha256": "abf90ce71ed4e0b5132eb5338d46a700b45d104e22e335d4d1e7902d6188ee7d"
   },
   "checkpoint": "ModelTraining/artifacts/current/casual-lora-alpha-10/runs/cas-z/adapters.safetensors",
   "runtime_gguf": "ModelTraining/artifacts/current/casual-lora-alpha-10/casual-alpha-10-lora.gguf"
