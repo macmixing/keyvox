@@ -34,7 +34,7 @@ Every tool lists its arguments with `--help`.
 6. **Training sets.** `mix.py` joins the new rows with long dictations and rows of the existing datasets. `topup.py` and `nudge.py` make the two short sets that follow the rounds.
 7. **Addresses.** `drop_addresses.py` drops every row with a written email address outside `example.com` and `example.org`. It runs on the sets of `mix.py` before `topup.py` reads them, and on the set of `topup.py` before `nudge.py` reads it, because the existing datasets hold such addresses too.
 
-The later rounds, `n` to `z`, add these steps. Casual uses `n`, `p`, `t`, `v`, `w` and `z`:
+The later rounds, `n` to `z`, add these steps. Casual uses `n`, `p`, `t`, `v`, `w` and `z`, and Polished also `y` and `r`:
 
 1. **Rambling and strong feelings.** The teacher turns finished messages into the way a person would ramble them (`gen_ramble.py`), and writes messages with strong feelings and ordinary swearing (`gen_vent.py`). They are read aloud, transcribed and cleaned up like the recordings above.
 2. **Sound-alike words.** `swap_sound_alikes.py` swaps words of finished messages for ones that sound the same, such as "their" and "there". `sound_alikes.py` finds them in the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
@@ -75,7 +75,7 @@ Rounds `n` to `z`:
 - `gen_spots.py`: seed 5 with 700 messages each of `swear`, `list` and `rate`, and seed 8 with 400 each of `echo` and `curse`. The second set starts with round `t`.
 - `forms.py`: seed 5 for round `n`, from rounds `d` and `c`. Seeds 5 to 8 for the short rounds, from round `t` and round `d`.
 - `mix_answers.py`: seed 5, with `--most-older` 7,000 for Casual and 4,500 for Polished. Round `n` was made before `sentence_breaks.py`. Round `t` draws on the same set made again after it, and it holds out other recordings.
-- `topup_answers.py`: seed 3 for round `p` and 4 for round `t`. `last_forms.py`: seed 21. `careful_set.py`: seed 31, then `balance_family.py` with seed 9.
+- `topup_answers.py`: seed 3 for round `p` and 4 for round `t`. `last_forms.py`: seed 21. `careful_set.py`: seed 31, from round `t` after `contractions.py`, round `z` and the older rounds, then `balance_family.py` with seed 9.
 - Round `v` was made before `last_forms.py` had questions with an opening such as "Hey," and spoken forms. The tool as it is now makes round `w` from the same rows.
 - Round `y` is made like round `w`, but from the rows of round `t` after `contractions.py`. The changed rows and 500 rows with swearing were added to it.
 - Round `z` joins two sets after `balance_family.py`: the round before it, with seed 6, and up to 500 rows of round `t` with family words, with seed 5.
@@ -84,7 +84,7 @@ Rounds `n` to `z`:
 
 `mix.py` holds out one message in fifty. The message itself decides, so every round holds out the same ones. A recording of several messages is left out when only some of them are held out. A validation answer that is also part of a training answer is removed. `topup.py` and `nudge.py` read the validation rows of round d with `--valid` and leave out every row that holds one of their answers.
 
-`mix_answers.py` holds out one recording in forty instead. The tools after it do not check for these rows.
+`mix_answers.py` holds out one recording in forty instead. The tools after it do not check for these rows. The rounds from `t` on use the validation rows of the set that was made again, and they are stored with round `t`.
 
 ### Blocked words
 

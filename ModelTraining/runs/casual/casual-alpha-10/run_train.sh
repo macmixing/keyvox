@@ -17,9 +17,9 @@ use_data data-d-casual round-d round-d
 use_data data-e-casual topup round-d
 use_data data-f-casual nudge round-d
 use_data data-b-casual round-n round-n
-use_data data-v-casual round-v round-n
-use_data data-w-casual round-w round-n
-use_data data-z-casual round-z round-n
+use_data data-v-casual round-v round-t
+use_data data-w-casual round-w round-t
+use_data data-z-casual round-z round-t
 prepare_base_model
 
 # Two rounds, each trained from the base model, then 30% of the first and 70% of the second.
@@ -39,7 +39,7 @@ blend cas-n cas-g 0.5 cas-h
 # Two rounds that follow. Their configs name the same data folder.
 use_data data-t-casual round-p round-n
 train "$CONFIGS/cas-p.yaml"
-use_data data-t-casual round-t round-n
+use_data data-t-casual round-t round-t
 train "$CONFIGS/cas-t.yaml"
 
 # A very short round, some of the earlier blend again, and two more short rounds.

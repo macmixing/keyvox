@@ -15,8 +15,8 @@
     "round p: the set was made again after training, so its rows can differ from the ones trained on"
   ],
   "different_rows": {
-    "rows": 66964,
-    "sha256": "b64d921afa4c3caefb77c0979082c7126996a295c1314a16bb2fd512e468790d"
+    "rows": 67003,
+    "sha256": "ecf16e290da4807bb794d675a7a524c3d547f90b2b2cbd8607f056baf931a278"
   },
   "files": {
     "nudge/train.jsonl": {
@@ -89,6 +89,10 @@
         "sound_alikes": 4000,
         "swearing_and_amounts": 3318
       }
+    },
+    "round-t/valid.jsonl": {
+      "rows": 241,
+      "sha256": "a90464b7997ecfd8ca2207c7adcee7c0cd199d903c82bbcd3ca09f2a8ce2abca"
     },
     "round-v/train.jsonl": {
       "rows": 6089,

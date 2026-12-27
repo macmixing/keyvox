@@ -9,27 +9,14 @@
     "code output",
     "ModelTraining/datasets/polished"
   ],
-  "changed_after_training": "email domains in rounds c and d and the top-up were replaced with example.com",
-  "not_in_this_adapter": {
-    "parts": [
-      "round-n",
-      "round-p",
-      "round-r",
-      "round-t",
-      "round-v",
-      "round-w",
-      "round-y",
-      "round-z"
-    ],
-    "reason": "data for the next Polished adapter"
-  },
-  "changed_in_later_parts": [
-    "rows with an email address outside example.com and example.org were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word",
+  "changed_after_training": [
+    "rounds c and d and the top-up: email domains were replaced with example.com",
+    "rounds n to z: rows with an email address outside example.com and example.org were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word",
     "round p: the set was made again after training, so its rows can differ from the ones trained on"
   ],
   "different_rows": {
-    "rows": 54829,
-    "sha256": "034af0217db37b92d022e22d2e42913a1063d2eea89686beef72d7b57d9dcebd"
+    "rows": 54847,
+    "sha256": "4d8267f34b1788ef17d5061cb9928e23a66005af7642fbee5b748c7a52466bf9"
   },
   "files": {
     "round-c/train.jsonl": {
@@ -104,6 +91,10 @@
         "swearing_and_amounts": 3318,
         "sound_alikes": 2345
       }
+    },
+    "round-t/valid.jsonl": {
+      "rows": 202,
+      "sha256": "7bb2b17a76b96f5375f0d0713c7b6329a8e3da59f7999ac330c2c3ee8a369c52"
     },
     "round-v/train.jsonl": {
       "rows": 6590,

@@ -14,18 +14,18 @@ Casual alpha-10 is trained from the base model instead of continuing alpha-9. It
 | `nudge` | 3,500 | uses `round-d` |
 | `round-n` | 20,954 | 255 |
 | `round-p` | 20,074 | uses `round-n` |
-| `round-t` | 21,310 | uses `round-n` |
-| `round-v` | 6,089 | uses `round-n` |
-| `round-w` | 6,590 | uses `round-n` |
-| `round-z` | 7,085 | uses `round-n` |
+| `round-t` | 21,310 | 241 |
+| `round-v` | 6,089 | uses `round-t` |
+| `round-w` | 6,590 | uses `round-t` |
+| `round-z` | 7,085 | uses `round-t` |
 
-The parts hold 147,410 rows, and 66,964 of them are different.
+The parts hold 147,651 rows, and 67,003 of them are different.
 
 - The rows are teacher output, code output, and rows of the existing Casual datasets. They hold no recordings and no real person's dictation.
 - `round-n` holds finished dictations, sound-alike words, long dictations and older rows. `round-p` and `round-t` add swearing that is repeated on purpose and amounts in lists and rates. `round-v`, `round-w` and `round-z` are short sets for a few forms, and `round-z` also evens out family words.
 - After training, email domains in the first four parts were replaced with `example.com`. In the later ones, rows with another address were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word.
 - `round-p` was made again after training, so its rows can differ from the ones trained on. The other tracked rows are otherwise the ones trained on.
-- From `round-t` on, the training rows hold many of the validation answers of `round-n`, because each making of that round held out other recordings. Validation loss in those rounds is not a result on unseen messages.
+- `round-t` holds out other recordings than `round-n`. The rounds before it practiced many of its validation answers, and it practices many of those of `round-n`. Validation loss from `round-t` on is therefore not a result on unseen messages.
 - `reports/dataset_manifest.json` holds the row counts, the SHA-256 of every unpacked file, and what each part is made of.
 
 `ModelTraining/tools/natural-rewrites/README.md` explains how to unpack the data and how it was made.

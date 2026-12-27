@@ -91,7 +91,7 @@
       "step": "train",
       "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-t.yaml",
       "train": "round-t/train.jsonl",
-      "valid": "round-n/valid.jsonl",
+      "valid": "round-t/valid.jsonl",
       "iterations": 3600,
       "continued_from": "cas-p"
     },
@@ -100,7 +100,7 @@
       "step": "train",
       "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-v.yaml",
       "train": "round-v/train.jsonl",
-      "valid": "round-n/valid.jsonl",
+      "valid": "round-t/valid.jsonl",
       "iterations": 450,
       "continued_from": "cas-t"
     },
@@ -117,7 +117,7 @@
       "step": "train",
       "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-w.yaml",
       "train": "round-w/train.jsonl",
-      "valid": "round-n/valid.jsonl",
+      "valid": "round-t/valid.jsonl",
       "iterations": 700,
       "continued_from": "cas-x"
     },
@@ -126,7 +126,7 @@
       "step": "train",
       "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-z.yaml",
       "train": "round-z/train.jsonl",
-      "valid": "round-n/valid.jsonl",
+      "valid": "round-t/valid.jsonl",
       "iterations": 600,
       "continued_from": "cas-w"
     }
