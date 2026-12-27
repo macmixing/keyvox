@@ -281,4 +281,20 @@ final class MoneyFactRepairTests: LinguisticAnalyzerTestCase {
             XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
         }
     }
+
+    func testJoinsPriceTheModelSplitIntoDollarsAndCents() {
+        let cases = [
+            ("The repair came to $121.88.", "The repair came to $121, and $21.88.", "The repair came to $121.88."),
+            ("The rent is $900.25 now.", "The rent is $900 and $25 now.", "The rent is $900.25 now."),
+            (
+                "Lunch was $5.20, dinner was $5, and $20 for the cab.",
+                "Lunch was $5.20, dinner was $5, and $20 for the cab.",
+                "Lunch was $5.20, dinner was $5, and $20 for the cab."
+            ),
+        ]
+
+        for (original, rewritten, repaired) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), repaired)
+        }
+    }
 }

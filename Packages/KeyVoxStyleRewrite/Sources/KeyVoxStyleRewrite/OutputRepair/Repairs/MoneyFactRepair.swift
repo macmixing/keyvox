@@ -36,6 +36,7 @@ struct MoneyFactRepair {
     }
 
     func repair(original: String, rewritten: String) -> String {
+        let rewritten = SplitPriceRepair().repair(original: original, rewritten: rewritten)
         let sourceSpans = sourceMoneySpans(in: original)
         guard !sourceSpans.isEmpty else {
             return MoneyDriftRepair().repair(original: original, rewritten: rewritten)
