@@ -25,18 +25,34 @@ struct PunctuationRepair {
             original: original,
             rewritten: commaRemoved
         )
-        return repairPercentSentenceSplit(sentenceCommaRepaired)
+        return repairPercentSentenceSplit(sentenceCommaRepaired, original: original, originalTokens: originalTokens, matches: matches)
     }
 
-    private func repairPercentSentenceSplit(_ text: String) -> String {
-        RepairMatching.replacingMatches(
+    /// Joins a sentence the model ended after a percentage, when the dictation went on there.
+    private func repairPercentSentenceSplit(
+        _ text: String,
+        original: String,
+        originalTokens: [RepairWordToken],
+        matches: [Int: Int]
+    ) -> String {
+        lazy var tokens = RepairTokenization.wordTokens(in: text)
+        return RepairMatching.replacingMatches(
             in: text,
             pattern: #"(\d+)%\.\s+(?=[a-z])"#,
             options: []
         ) { match, nsText in
             guard match.numberOfRanges == 2 else { return nil }
             let percentRange = match.range(at: 1)
-            guard percentRange.location != NSNotFound else { return nil }
+            guard percentRange.location != NSNotFound,
+                  let sentenceStart = Range(match.range, in: text)?.upperBound,
+                  let nextIndex = tokens.firstIndex(where: { $0.range.lowerBound == sentenceStart }),
+                  let nextOriginalIndex = matches.first(where: { $0.value == nextIndex })?.key,
+                  nextOriginalIndex > originalTokens.startIndex else {
+                return nil
+            }
+            let gap = original[originalTokens[nextOriginalIndex - 1].range.upperBound
+                ..< originalTokens[nextOriginalIndex].range.lowerBound]
+            guard !SentencePunctuation.endsSentence(in: gap) else { return nil }
             return "\(nsText.substring(with: percentRange))% "
         }
     }
