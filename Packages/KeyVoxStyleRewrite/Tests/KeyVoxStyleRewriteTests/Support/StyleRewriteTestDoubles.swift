@@ -51,3 +51,19 @@ final class StyleRewriteTestChunkResponder: TextTransformChunkResponding {
         return responses[chunk.index] ?? chunk.text
     }
 }
+
+/// Answers by the text it is given, and keeps every text it was asked to rewrite.
+@MainActor
+final class StyleRewriteTestRecordingResponder: TextTransformChunkResponding {
+    private(set) var requestedTexts: [String] = []
+    private let respond: (String) throws -> String
+
+    init(respond: @escaping (String) throws -> String) {
+        self.respond = respond
+    }
+
+    func transformChunk(_ chunk: TextTransformChunk, request: TextTransformRequest) async throws -> String {
+        requestedTexts.append(chunk.text)
+        return try respond(chunk.text)
+    }
+}

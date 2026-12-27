@@ -283,6 +283,13 @@ KeyVox/
 │   │       │       ├── WrittenNumberForm.swift
 │   │       │       └── WrittenPrice.swift
 │   │       ├── Resources/Localizable.xcstrings
+│   │       ├── SkippedPassages/
+│   │       │   ├── DictatedPassageBoundaries.swift
+│   │       │   ├── SentencePunctuation.swift
+│   │       │   ├── SkippedPassageComparison.swift
+│   │       │   ├── SkippedPassageJoiner.swift
+│   │       │   ├── SkippedPassageRestorer.swift
+│   │       │   └── WordRunAlignment.swift
 │   │       ├── StyleRewriteDictationConfiguration.swift
 │   │       ├── StyleRewritePromptLeakGuard.swift
 │   │       └── StyleRewriteTextTransformer.swift
@@ -331,6 +338,8 @@ KeyVox/
 
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/DictationTextTransforming.swift`
   - Owns language-aware transform requests and language-preserving latest-utterance artifacts.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/SkippedPassages/SkippedPassageRestorer.swift`
+  - Puts back stretches of dictation the model skipped, before output repair runs.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/OutputRepair.swift`
   - Runs deterministic repair with the injected linguistic analyzer and explicit request language.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/RepairTokenization.swift`

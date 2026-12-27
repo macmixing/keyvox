@@ -6,12 +6,15 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.2.1] - 2026-12-26
+## [1.2.1] - 2026-12-27
 
-Repairing a rewrite now leaves numbers, prices, and commas alone when the model already wrote them correctly.
+Rewrites keep every passage of the dictation, and repairing a rewrite leaves numbers, prices, and commas alone when the model already wrote them correctly.
 
 ### Includes
 
+- Compared every rewrite with the dictation to find long stretches the model skipped, without mistaking removed fillers, stutters, corrections, or a spoken number written as digits for a loss.
+- Rewrote only the skipped stretch once more in the same style, and put back the dictated words when that attempt fails or skips again.
+- Joined the restored stretch with the dictated punctuation, capitals, spacing, and paragraph breaks.
 - Kept dates, heights, clock times, and room or road numbers in digits, and large amounts with their scale word when one was dictated.
 - Read times said by their distance to the hour, noon, or midnight, and stopped mixing those words with the rewritten time.
 - Read an amount said with an article, such as one that starts with a hundred, as one number.
@@ -31,8 +34,7 @@ Repairing a rewrite now leaves numbers, prices, and commas alone when the model 
 
 ### Notes
 
-- `1.2.1` tracks rewrite repair that keeps correct edits.
-- `1.2.1` tracks spoken price repair.
+- `1.2.1` tracks restoring skipped passages and rewrite repair that keeps correct edits and prices.
 
 ---
 

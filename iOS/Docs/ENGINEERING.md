@@ -1831,6 +1831,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `StyleRewriteTextTransformTokenCounter` uses conservative approximate token counting for local model chunk planning.
 - `StyleRewriteTextTransformer` owns chunk execution through an injected chunk responder, full fallback policy, style-specific processing modes, Casual cleanup metadata, deterministic output repair, prompt-leak fallback, and the Chill cleanup-plus-heuristic path.
 - `StyleRewritePromptLeakGuard` falls back to the original base text when generated output leaks significant prompt/instruction text.
+- `SkippedPassageRestorer` compares every model reply with its dictated chunk before `OutputRepair`. A long stretch that is missing and not said again near by is rewritten once more by itself and joined back in; the dictated words go back when that fails or skips again. A spoken number or spelled code the reply wrote out in its place is not missing. A complete rewrite makes no second model call.
 - `OutputRepair` runs deterministic post-model repair after the local model touches text.
 - `PunctuationRepair` preserves punctuation facts before more specific fact repair runs. `DeletedPhraseCommas` decides from word roles whether a comma still belongs where the model removed words.
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
