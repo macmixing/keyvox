@@ -1,19 +1,43 @@
 #!/usr/bin/env python3
-"""Drops training rows that hold a written email address outside example.com and example.org.
+"""Drops training rows that hold an email address outside example.com and example.org.
 
-Changing the domain instead would leave answers with a domain that was never dictated.
+It finds written addresses and spoken ones, such as "name at domain dot com", in the dictation and
+in the answer. Changing the domain instead would leave answers with a domain that was never dictated.
 """
 import argparse
 import re
 
 from jsonl import read_jsonl, write_jsonl
 
-ADDRESS = re.compile(r"[\w.+%-]+@([\w-]+(?:\.[\w-]+)+)")
+WRITTEN = re.compile(r"[\w.+%-]+@([\w-]+(?:\.[\w-]+)+)")
+FILLER = re.compile(r"\b(?:um|uh|er)\b[.,]?\s*", re.I)
+# A dictation can also break an address before its ending, or lose the last dot.
+SPOKEN = re.compile(
+    r"""(?:\bat\b|@)[\s.,]*
+    (
+        [\w-]+ (?:(?:\.|\s+dot\s+)[\w-]+)* (?:\.|\s+dot\s+) [a-z]{2,}
+        | (?:[\w-]+(?:\.|\s+dot\s+))* [\w-]+ \s*\.\s+ (?:com|org|net|edu|gov)
+        | (?:[\w-]+\s+){0,2} com
+    )\b(?!@)""",
+    re.I | re.X,
+)
 EXAMPLE_DOMAINS = {"example.com", "example.org"}
 
 
+def domains(text):
+    """The domain of every address in the text, written the usual way."""
+    yield from WRITTEN.findall(text)
+    for spoken in SPOKEN.findall(FILLER.sub("", text)):
+        domain = re.sub(r"\s+dot\s+|[\s.]+", ".", spoken, flags=re.I)
+        # "At www." always leads to a website.
+        if not domain.lower().startswith("www."):
+            yield domain
+
+
 def holds_other_address(text):
-    return any(domain.lower() not in EXAMPLE_DOMAINS for domain in ADDRESS.findall(text))
+    return any(
+        ".".join(domain.lower().split(".")[-2:]) not in EXAMPLE_DOMAINS for domain in domains(text)
+    )
 
 
 def main():

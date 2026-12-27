@@ -10,21 +10,22 @@
     "ModelTraining/datasets/polished"
   ],
   "changed_after_training": [
-    "rounds c and d and the top-up: email domains were replaced with example.com",
-    "rounds n to z: rows with an email address outside example.com and example.org were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word",
+    "rounds c and d and the top-up: written email domains were replaced with example.com",
+    "every part: rows with another written or spoken email address outside example.com and example.org were dropped",
+    "rounds n to z: a few rows where the teacher wrote about its own rules or used a blocked word were dropped",
     "round p: the set was made again after training, so its rows can differ from the ones trained on"
   ],
   "different_rows": {
-    "rows": 54847,
-    "sha256": "4d8267f34b1788ef17d5061cb9928e23a66005af7642fbee5b748c7a52466bf9"
+    "rows": 54727,
+    "sha256": "02bb687bf56528333510ec2473fd8e995f48a1d144ad499e60e4928faa801bd5"
   },
   "files": {
     "round-c/train.jsonl": {
-      "rows": 22952,
-      "sha256": "51a85e60b32e0ba374b8ba45513f6718f4a66af5ea9b9d72b0b49067c20426ad",
+      "rows": 22932,
+      "sha256": "20e92c78d0dd1d56e0e36cc5398878c2de35e422b806c43f081dba0ec993610c",
       "contents": {
-        "new_messages": 18559,
-        "long_dictations": 1325,
+        "new_messages": 18544,
+        "long_dictations": 1320,
         "existing_dataset_rows_twice_each": 3068
       }
     },
@@ -33,11 +34,11 @@
       "sha256": "1c53fd1e1444bc01eec997c69f4486f0f77b574ba7a6d39bdd336b9ab28e9b2d"
     },
     "round-d/train.jsonl": {
-      "rows": 15718,
-      "sha256": "a90ad2d4e8d495d69c148c69717a8c7d3a892a97e8561475463b855aebe5a5c0",
+      "rows": 15690,
+      "sha256": "1dca911b7d4051969a396b16fb6b6c3da97318794c9137f07a86c6ca7636112c",
       "contents": {
-        "new_messages": 12766,
-        "long_dictations": 1418,
+        "new_messages": 12752,
+        "long_dictations": 1404,
         "existing_dataset_rows": 1534
       }
     },
@@ -46,102 +47,102 @@
       "sha256": "bddc9d5c8b1c03a2bfd78775a76dc050abc24dbea4c5e3818f105f346c92217f"
     },
     "round-n/train.jsonl": {
-      "rows": 16034,
-      "sha256": "ffff0eb3652a60cad795a79a4c14278c2ab85d27cc5f0d016efb839bcf02c85e",
+      "rows": 15972,
+      "sha256": "3364b3f331bc9eb8c480a2234b0ed18dd18e6031755a862578fea82bd2ab9702",
       "made_by": "mix_answers.py",
       "contents": {
-        "finished_dictations": 6276,
-        "older_round_rows": 4178,
-        "sound_alikes": 2443,
+        "finished_dictations": 6240,
+        "older_round_rows": 4170,
+        "sound_alikes": 2440,
         "existing_dataset_rows": 1836,
         "made_forms": 686,
-        "long_dictations": 615
+        "long_dictations": 600
       }
     },
     "round-n/valid.jsonl": {
-      "rows": 223,
-      "sha256": "d8fa2ad9d2944f59f7c4cc8b151bf692d017513e0d0b664ab292959500e2751f"
+      "rows": 222,
+      "sha256": "c158959acb0d4413fbd41fcd5bd60175a5904f2ae33b9cd462b9da61c4b2e5d6"
     },
     "round-p/train.jsonl": {
-      "rows": 15415,
-      "sha256": "c9ea084706e1605cf45d8da2b06fa15711d0765fe4d88afa53d92e05aa54b573",
+      "rows": 15372,
+      "sha256": "785d0efd8868bc4787f5ee0194c1d968405268a104b0a567a9b8a717f2d2a94d",
       "made_by": "topup_answers.py",
       "contents": {
-        "earlier_round_rows": 10991,
-        "sound_alikes": 2344,
+        "earlier_round_rows": 10951,
+        "sound_alikes": 2341,
         "swearing_and_amounts": 2080
       }
     },
     "round-r/train.jsonl": {
-      "rows": 12347,
-      "sha256": "5f2590f3e8d8fbb5873a9dce91eb52ab7a3035b2120c1f8fb42b8190f3bddbfa",
+      "rows": 12331,
+      "sha256": "6d5c135bef212b33ac45979f48f644cdec4820d16f76146bd41efd5f0d1aaebb",
       "made_by": "careful_set.py and balance_family.py",
       "contents": {
-        "earlier_round_rows": 11523,
+        "earlier_round_rows": 11508,
         "split_hundred_thousand_amounts": 629,
-        "new_or_changed_rows": 195
+        "new_or_changed_rows": 194
       }
     },
     "round-t/train.jsonl": {
-      "rows": 16653,
-      "sha256": "959d4e8f92dfb2a76acb87b9af1c10c14b0c2b934dcb309853f57d2ad0856c2b",
+      "rows": 16615,
+      "sha256": "de4fb3e0741348347e6a762e75f37755c4a81b28f0d7da564a79a138a0d25024",
       "made_by": "topup_answers.py",
       "contents": {
-        "earlier_round_rows": 10990,
+        "earlier_round_rows": 10955,
         "swearing_and_amounts": 3318,
-        "sound_alikes": 2345
+        "sound_alikes": 2342
       }
     },
     "round-t/valid.jsonl": {
-      "rows": 202,
-      "sha256": "7bb2b17a76b96f5375f0d0713c7b6329a8e3da59f7999ac330c2c3ee8a369c52"
+      "rows": 200,
+      "sha256": "87d6843f2a5fa7b589911419ca66b881b053e610014cdb499bc5c079855a33e8"
     },
     "round-v/train.jsonl": {
-      "rows": 6590,
-      "sha256": "90194f165d37cf33cca8da8614dbad522b387db446c6c1b80ffa523165ca5538",
+      "rows": 6577,
+      "sha256": "a220491fc3357bf2d3fcadcb8d6554b79b0d4b6e95bcc0762779c0e31e64de28",
       "made_by": "last_forms.py, before it also opened questions and used spoken forms",
       "contents": {
-        "earlier_round_rows": 4966,
-        "new_or_changed_rows": 997,
+        "earlier_round_rows": 4955,
+        "new_or_changed_rows": 995,
         "split_hundred_thousand_amounts": 627
       }
     },
     "round-w/train.jsonl": {
-      "rows": 7483,
-      "sha256": "49679bc129eb20668089a1a1bb960c0d9435e703427cdd7fed2d3a3919be8ef2",
+      "rows": 7471,
+      "sha256": "b19812797cce34e47789c5cfe4683df7c28b2eaf03c1fdb13682add5dfe0d829",
       "made_by": "last_forms.py",
       "contents": {
-        "earlier_round_rows": 5865,
-        "new_or_changed_rows": 987,
+        "earlier_round_rows": 5854,
+        "new_or_changed_rows": 986,
         "split_hundred_thousand_amounts": 631
       }
     },
     "round-y/train.jsonl": {
-      "rows": 8814,
-      "sha256": "7f840da10f68589743b44710bc6484b85e643ad43605d3ed29abbd566775244b",
+      "rows": 8791,
+      "sha256": "d431d0da1991cf1c79ce3297b90dabb995254a0f92974215d64e9c55a25e69df",
       "made_by": "last_forms.py, contractions.py and drop_refusals.py",
       "contents": {
-        "earlier_round_rows": 6591,
-        "new_or_changed_rows": 1601,
+        "earlier_round_rows": 6575,
+        "new_or_changed_rows": 1594,
         "split_hundred_thousand_amounts": 622
       }
     },
     "round-z/train.jsonl": {
-      "rows": 9215,
-      "sha256": "f1b29b6269249f7c8b8ef80bdf1a16787f1176de513429e93fab69127378e9ff",
+      "rows": 9190,
+      "sha256": "969b43ba042d299bb3cfd0be16fb1be5340238ce33b6b883f8abdc3bb0218052",
       "made_by": "balance_family.py on the round before",
       "contents": {
-        "earlier_round_rows": 8387,
+        "earlier_round_rows": 8364,
         "split_hundred_thousand_amounts": 623,
-        "new_or_changed_rows": 205
+        "new_or_changed_rows": 203
       }
     },
     "topup/train.jsonl": {
-      "rows": 9174,
-      "sha256": "afd628b1492971f31b986e5469b3fda49881dc2f9449af379fa36255870aa0a4",
+      "rows": 9165,
+      "sha256": "07c1c613a29578525c3d419ce395b010e4212119f65c5fe5df42c61dff75bc9b",
       "contents": {
-        "round_d_rows": 6000,
-        "round_c_rows": 2500,
+        "round_d_rows": 5992,
+        "round_c_rows": 2499,
         "split_hundred_thousand_amounts": 107,
         "two_short_sentences": 450,
         "habitual_be_three_times_each": 117
