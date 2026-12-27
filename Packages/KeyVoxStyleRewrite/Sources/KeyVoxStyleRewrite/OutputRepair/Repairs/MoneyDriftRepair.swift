@@ -7,7 +7,7 @@ struct MoneyDriftRepair {
         var prices = WrittenPrice.all(in: rewritten)
         guard !prices.isEmpty else { return rewritten }
 
-        var dictated = dictatedNumbers(in: original)
+        var dictated = Self.dictatedNumbers(in: original)
         guard dictated.contains(where: { $0.symbol != nil }) else { return rewritten }
 
         for number in SpokenNumber.all(in: rewritten, outside: prices.map(\.range)) {
@@ -28,13 +28,14 @@ struct MoneyDriftRepair {
 
         var repaired = rewritten
         for (source, price) in zip(sources, prices).reversed() {
-            guard let value = source.values.first else { continue }
-            repaired.replaceSubrange(price.range, with: formatted(value, like: price))
+            guard let value = source.values.first, let text = Self.formatted(value, like: price) else { continue }
+            repaired.replaceSubrange(price.range, with: text)
         }
         return repaired
     }
 
-    private func dictatedNumbers(in text: String) -> [SpokenNumber] {
+    /// Every number of a text in order, with the written prices among them.
+    static func dictatedNumbers(in text: String) -> [SpokenNumber] {
         let prices = WrittenPrice.all(in: text)
         return (SpokenNumber.all(in: text, outside: prices.map(\.range)) + prices.map(SpokenNumber.init(price:)))
             .sorted { $0.range.lowerBound < $1.range.lowerBound }
@@ -59,7 +60,8 @@ struct MoneyDriftRepair {
         }
     }
 
-    private func formatted(_ value: Decimal, like price: WrittenPrice) -> String {
+    static func formatted(_ value: Decimal, like price: WrittenPrice) -> String? {
+        guard value * 100 < Decimal(Int.max) else { return nil }
         let cents = NSDecimalNumber(decimal: value * 100).intValue
         let whole = cents / 100
         let digits = price.isGrouped ? MoneyFormatting.grouped(whole) : String(whole)

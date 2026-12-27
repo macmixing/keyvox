@@ -211,14 +211,8 @@ enum RepairNumberParsing {
     }
 
     private static func integerValue(from number: NSNumber) -> Int? {
-        let doubleValue = number.doubleValue
-        guard doubleValue.isFinite,
-              doubleValue.rounded() == doubleValue,
-              doubleValue >= Double(Int.min),
-              doubleValue <= Double(Int.max) else {
-            return nil
-        }
-        return Int(doubleValue)
+        // The largest whole number has no exact double, so a comparison with it would let one too many through.
+        Int(exactly: number.doubleValue)
     }
 
     private static func spellOutMatches(_ text: String, value: Int) -> Bool {

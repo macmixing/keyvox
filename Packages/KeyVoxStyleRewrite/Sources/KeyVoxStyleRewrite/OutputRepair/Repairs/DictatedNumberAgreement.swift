@@ -145,7 +145,9 @@ struct DictatedNumberAgreement {
             let second = tokens[(index + 2)..<end]
             guard let low = RepairNumberParsing.numericValue(for: tokens[index]), (1..<1_000).contains(low),
                   let scale = scale(of: second), let high = value(of: second),
-                  let pair = zip(written, written.dropFirst()).first(where: { $0.value == low * scale && $1.value == high }) else {
+                  case let scaledLow = low.multipliedReportingOverflow(by: scale), !scaledLow.overflow,
+                  let pair = zip(written, written.dropFirst())
+                    .first(where: { $0.value == scaledLow.partialValue && $1.value == high }) else {
                 continue
             }
             // A currency symbol already says the unit.
@@ -166,7 +168,14 @@ struct DictatedNumberAgreement {
 
     private func scale(of tokens: ArraySlice<RepairWordToken>) -> Int? {
         let groups = tokens.reversed().prefix { $0.text == "000" }
-        if !groups.isEmpty { return groups.reduce(1) { scale, _ in scale * 1_000 } }
+        if !groups.isEmpty {
+            return groups.reduce(1) { scale, _ in
+                scale.flatMap {
+                    let next = $0.multipliedReportingOverflow(by: 1_000)
+                    return next.overflow ? nil : next.partialValue
+                }
+            }
+        }
         guard let last = tokens.last, NumeralContext.isBareScale(last),
               let unitText = RepairNumberParsing.spellOutString(for: 1) else {
             return nil
