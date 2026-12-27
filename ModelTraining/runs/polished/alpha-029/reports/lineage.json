@@ -42,15 +42,119 @@
       "valid": "round-d/valid.jsonl",
       "iterations": 1200,
       "continued_from": "pol-m7"
+    },
+    {
+      "run": "pol-n",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-n.yaml",
+      "train": "round-n/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 6600,
+      "continued_from": "Qwen2.5-0.5B-Instruct"
+    },
+    {
+      "run": "pol-h",
+      "step": "blend",
+      "of": {
+        "pol-n": 0.6,
+        "pol-e": 0.4
+      }
+    },
+    {
+      "run": "pol-p",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-p.yaml",
+      "train": "round-p/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 3600,
+      "continued_from": "pol-h"
+    },
+    {
+      "run": "pol-t",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-t.yaml",
+      "train": "round-t/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 3000,
+      "continued_from": "pol-p"
+    },
+    {
+      "run": "pol-u3",
+      "step": "blend",
+      "of": {
+        "pol-t": 0.7,
+        "pol-e": 0.3
+      }
+    },
+    {
+      "run": "pol-v",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-v.yaml",
+      "train": "round-v/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 450,
+      "continued_from": "pol-u3"
+    },
+    {
+      "run": "pol-x",
+      "step": "blend",
+      "of": {
+        "pol-v": 0.65,
+        "pol-e": 0.35
+      }
+    },
+    {
+      "run": "pol-w",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-w.yaml",
+      "train": "round-w/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 700,
+      "continued_from": "pol-x"
+    },
+    {
+      "run": "pol-y",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-y.yaml",
+      "train": "round-y/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 800,
+      "continued_from": "pol-w"
+    },
+    {
+      "run": "pol-z",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-z.yaml",
+      "train": "round-z/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 600,
+      "continued_from": "pol-y"
+    },
+    {
+      "run": "pol-r1",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-r1.yaml",
+      "train": "round-r/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 1800,
+      "continued_from": "pol-e"
+    },
+    {
+      "run": "pol-y5",
+      "step": "blend",
+      "of": {
+        "pol-z": 0.45,
+        "pol-r1": 0.55
+      }
     }
   ],
   "export": {
-    "from": "pol-e",
+    "from": "pol-y5",
     "trained_strength_alpha": 512,
     "runtime_alpha": 384,
     "precision": "f32",
-    "sha256": "d5112d2868c695b4daaa63ce49e77b78bfd8539e603cd3a473bbd27aacf43574"
+    "sha256": "dc6d09c4274301876d9251ea2a42b62f6fae3d752bce17e046caa5d46d4ba917"
   },
-  "checkpoint": "ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-e/adapters.safetensors",
+  "checkpoint": "ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-y5/adapters.safetensors",
   "runtime_gguf": "ModelTraining/artifacts/current/polished-lora-alpha-029/polished-alpha-029-lora.gguf"
 }
