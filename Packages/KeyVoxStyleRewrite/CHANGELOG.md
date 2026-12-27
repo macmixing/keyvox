@@ -12,7 +12,7 @@ Rewrites no longer lose a stretch of the dictation.
 
 ### Includes
 
-- Compared every rewrite with the dictation to find long stretches the model skipped, without mistaking removed fillers, stutters, or corrections for a loss.
+- Compared every rewrite with the dictation to find long stretches the model skipped, without mistaking removed fillers, stutters, corrections, or a spoken number written as digits for a loss.
 - Rewrote only the skipped stretch once more in the same style, and put back the dictated words when that attempt fails or skips again.
 - Joined the restored stretch with the dictated punctuation, capitals, spacing, and paragraph breaks.
 
