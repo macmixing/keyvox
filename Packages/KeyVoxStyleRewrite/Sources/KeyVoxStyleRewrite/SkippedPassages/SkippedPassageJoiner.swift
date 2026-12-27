@@ -5,9 +5,11 @@ struct SkippedPassageJoiner {
     typealias Passage = SkippedPassageComparison.Passage
 
     private let comparison: SkippedPassageComparison
+    private let rewrittenItems: RewrittenListItems
 
     init(comparison: SkippedPassageComparison) {
         self.comparison = comparison
+        rewrittenItems = RewrittenListItems(text: comparison.rewritten, words: comparison.rewrittenWords)
     }
 
     /// The passage as dictated, with any punctuation attached to its first and last word.
@@ -57,7 +59,22 @@ struct SkippedPassageJoiner {
         let resumed = startedSentence == startsSentence
             ? word.text
             : word.text.matchingFirstLetterCase(of: comparison.dictatedWords[previous.dictated.upperBound].text)
-        return resumed + text[word.range.upperBound..<end]
+        return openingMarks(before: first) + resumed + text[word.range.upperBound..<end]
+    }
+
+    /// What the rewrite wrote right in front of a word, such as a currency symbol, a quotation mark, or a bullet.
+    private func openingMarks(before index: Int) -> String {
+        if let bullet = rewrittenItems.bullet(before: index) { return String(bullet) }
+        let start = index > 0 ? comparison.rewrittenWords[index - 1].range.upperBound : comparison.rewritten.startIndex
+        let gap = comparison.rewritten[start..<comparison.rewrittenWords[index].range.lowerBound]
+        guard index == 0 || gap.contains(where: \.isWhitespace) else {
+            return String(gap.reversed().prefix(while: \.isCurrencySymbol).reversed())
+        }
+        return String(gap.reversed().prefix { !$0.isWhitespace }.reversed())
+    }
+
+    private func startsListItem(_ index: Int) -> Bool {
+        rewrittenItems.bullet(before: index) != nil || rewrittenItems.isNumberMarker(index)
     }
 
     // MARK: - Joins
@@ -76,11 +93,20 @@ struct SkippedPassageJoiner {
         let skipped = passage.dictated
         guard skipped.lowerBound > 0, passage.rewritten.lowerBound > 0,
               words[skipped.lowerBound - 1].normalized != words[skipped.upperBound - 1].normalized,
-              !dictatedGap(before: skipped.lowerBound).contains(where: SentencePunctuation.isSentenceMark) else {
+              !dictatedGap(before: skipped.lowerBound).contains(where: SentencePunctuation.isSentenceMark),
+              canStartSentence(at: skipped.lowerBound) else {
             return ""
         }
         let keptWord = comparison.rewrittenWords[passage.rewritten.lowerBound - 1]
         return String(comparison.rewritten[keptWord.range.upperBound...].prefix(while: SentencePunctuation.isTerminator))
+    }
+
+    /// Whether the dictated words from `index` to the end of their sentence can be a sentence of their own.
+    private func canStartSentence(at index: Int) -> Bool {
+        let words = comparison.dictatedWords
+        let end = (index + 1..<words.count).first { SentencePunctuation.endsSentence(in: dictatedGap(before: $0)) }
+        let sentence = comparison.dictated[words[index].range.lowerBound..<words[(end ?? words.count) - 1].range.upperBound]
+        return RepairTokenization.taggedTokens(in: String(sentence)).contains { $0.tag == .verb }
     }
 
     private func opening(_ replacement: String, of passage: Passage) -> String {
@@ -110,7 +136,11 @@ struct SkippedPassageJoiner {
         }
 
         let gap = dictatedGap(before: passage.dictated.upperBound)
-        let spacing = gap.firstIndex(where: \.isWhitespace).map { gap[$0...] } ?? ""
+        // The rewrite brings its own opening marks, and starts a list item on a line of its own.
+        let dictatedSpacing = gap.firstIndex(where: \.isWhitespace)
+            .flatMap { first in gap.lastIndex(where: \.isWhitespace).map { gap[first...$0] } } ?? ""
+        let spacing = startsListItem(passage.rewritten.upperBound) && !dictatedSpacing.contains(where: \.isNewline)
+            ? "\n" : dictatedSpacing
         if hasFinalMark, SentencePunctuation.endsSentence(in: gap) {
             return output + spacing
         }

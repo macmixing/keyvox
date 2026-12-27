@@ -39,11 +39,17 @@ struct SkippedPassageComparison: Sendable {
         self.rewritten = rewritten
         dictatedWords = RepairTokenization.wordTokens(in: dictated)
         rewrittenWords = RepairTokenization.wordTokens(in: rewritten)
-        passages = Self.passages(dictated: dictated, dictatedWords: dictatedWords, rewrittenWords: rewrittenWords)
+        passages = Self.passages(
+            dictated: dictated,
+            rewritten: rewritten,
+            dictatedWords: dictatedWords,
+            rewrittenWords: rewrittenWords
+        )
     }
 
     private static func passages(
         dictated: String,
+        rewritten: String,
         dictatedWords: [RepairWordToken],
         rewrittenWords: [RepairWordToken]
     ) -> [Passage] {
@@ -51,6 +57,8 @@ struct SkippedPassageComparison: Sendable {
         let result = rewrittenWords.map(\.normalized)
         let changes = WordRunAlignment(source: source, result: result).changes()
         let boundaries = DictatedPassageBoundaries(text: dictated, words: dictatedWords)
+        let rewrittenItems = RewrittenListItems(text: rewritten, words: rewrittenWords)
+        lazy var amounts = boundaries.amounts()
 
         var passages: [Passage] = []
         for (index, change) in changes.enumerated()
@@ -60,20 +68,60 @@ struct SkippedPassageComparison: Sendable {
                 passages.last?.dictated.upperBound ?? 0
             )
             let end = index + 1 < changes.count ? changes[index + 1].source.lowerBound : source.count
-            var passage = boundaries.settled(
-                Passage(dictated: change.source, rewritten: change.result),
-                within: start..<end
-            )
-            if let previous = passages.last, previous.dictated.upperBound == passage.dictated.lowerBound {
+            var passage = Passage(dictated: change.source, rewritten: change.result)
+            if keepsListMarker(at: passage, in: rewrittenItems, boundaries: boundaries) {
+                // The dictated number is still there, as the marker of the list item the rewrite goes on with.
+                passage = Passage(dictated: passage.dictated.dropLast(), rewritten: passage.rewritten.dropLast())
+            }
+            passage = boundaries.settled(passage, within: start..<end)
+            if startsWithWrittenUnit(passage, amounts: amounts, boundaries: boundaries, rewritten: rewritten, words: rewrittenWords) {
+                passage = Passage(dictated: passage.dictated.dropFirst(), rewritten: passage.rewritten)
+            }
+            passage = boundaries.extended(passage, over: amounts, before: changes[..<index], after: changes[(index + 1)...])
+            if let previous = passages.last, previous.dictated.upperBound >= passage.dictated.lowerBound {
                 passages.removeLast()
                 passage = Passage(
-                    dictated: previous.dictated.lowerBound..<passage.dictated.upperBound,
-                    rewritten: previous.rewritten.lowerBound..<passage.rewritten.upperBound
+                    dictated: min(previous.dictated.lowerBound, passage.dictated.lowerBound)
+                        ..< max(previous.dictated.upperBound, passage.dictated.upperBound),
+                    rewritten: min(previous.rewritten.lowerBound, passage.rewritten.lowerBound)
+                        ..< max(previous.rewritten.upperBound, passage.rewritten.upperBound)
                 )
             }
             passages.append(passage)
         }
         return passages
+    }
+
+    private static func keepsListMarker(
+        at passage: Passage,
+        in items: RewrittenListItems,
+        boundaries: DictatedPassageBoundaries
+    ) -> Bool {
+        guard let last = passage.dictated.last, let marker = passage.rewritten.last,
+              boundaries.startsSentence(last), items.isNumberMarker(marker) else {
+            return false
+        }
+        let spoken = boundaries.words[last]
+        let value = RepairNumberParsing.numericValue(for: spoken) ?? RepairNumberParsing.parsedOrdinalInteger(spoken.text)
+        return value == Int(items.words[marker].text)
+    }
+
+    /// Whether the first missing word is the unit of a price the rewrite kept with its currency symbol.
+    private static func startsWithWrittenUnit(
+        _ passage: Passage,
+        amounts: [Range<Int>],
+        boundaries: DictatedPassageBoundaries,
+        rewritten: String,
+        words: [RepairWordToken]
+    ) -> Bool {
+        let first = passage.dictated.lowerBound
+        guard passage.rewritten.isEmpty, passage.rewritten.lowerBound > 0,
+              let unit = CurrencyUnits.unit(for: boundaries.words[first].normalized),
+              amounts.contains(where: { $0.lowerBound < first && $0.upperBound == first + 1 }) else {
+            return false
+        }
+        let keptWord = words[passage.rewritten.lowerBound - 1]
+        return WrittenPrice.all(in: rewritten).contains { $0.symbol == unit.symbol && $0.range.overlaps(keptWord.range) }
     }
 
     private static func isSkipped(

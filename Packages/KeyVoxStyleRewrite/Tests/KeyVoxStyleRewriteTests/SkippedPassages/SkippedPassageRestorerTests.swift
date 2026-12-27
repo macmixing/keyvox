@@ -120,6 +120,46 @@ final class SkippedPassageRestorerTests: LinguisticAnalyzerTestCase {
         )
     }
 
+    func testPassageNeverStartsInsideAnAmount() async throws {
+        let rest = "before tax. Please ask the garage to send the invoice by email and tell them we need the van back Monday."
+        for (dictated, short, expected) in [
+            (
+                "The repair came to one hundred and forty dollars and fifty cents \(rest)",
+                "The repair came to $140 and $50.",
+                "The repair came to $140.50 \(rest)"
+            ),
+            (
+                "The repair came to $121.88 \(rest)",
+                "The repair came to $121, and $21.88.",
+                "The repair came to $121.88 \(rest)"
+            ),
+        ] {
+            let output = await repaired(dictated, modelReply: short)
+            XCTAssertEqual(output, expected)
+        }
+    }
+
+    func testMarksInFrontOfTheNextKeptWordStay() async throws {
+        for (dictatedNext, keptNext) in [
+            ("10 bucks was the tip.", " $10 was the tip."),
+            ("The dinner starts at six.", "\n- The dinner starts at six."),
+            ("Two, the dinner starts at six.", "\n2. The dinner starts at six."),
+        ] {
+            let output = await repaired(
+                "Welcome to camp. \(rewrittenSkipped) \(dictatedNext)",
+                modelReply: "Welcome to camp.\(keptNext)"
+            )
+            XCTAssertEqual(output, "Welcome to camp. \(rewrittenSkipped)\(keptNext)")
+        }
+    }
+
+    /// The final text when the second attempt changes nothing.
+    private func repaired(_ dictated: String, modelReply: String) async -> String {
+        let responder = StyleRewriteTestRecordingResponder { $0 == dictated ? modelReply : $0 }
+        guard let request = StyleRewriteDictationConfiguration.request(for: .casual, baseText: dictated) else { return "" }
+        return await StyleRewriteTextTransformer(chunkResponderProvider: { _ in responder }).transform(request).finalText
+    }
+
     private func rewrite(_ dictated: String, with responder: any TextTransformChunkResponding) async throws -> String {
         let request = try XCTUnwrap(StyleRewriteDictationConfiguration.request(for: .casual, baseText: dictated))
         return await TextTransformChunkRunner(planner: TextTransformChunkPlanner(), responder: responder)

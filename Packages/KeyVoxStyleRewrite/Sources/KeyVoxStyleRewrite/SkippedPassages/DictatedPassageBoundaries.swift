@@ -29,6 +29,55 @@ struct DictatedPassageBoundaries {
         )
     }
 
+    /// The words of every number said with what it counts in, such as a price with its cents.
+    func amounts() -> [Range<Int>] {
+        SpokenNumber.all(in: text).compactMap { amount in
+            guard let first = words.firstIndex(where: { $0.range.overlaps(amount.range) }),
+                  let last = words.lastIndex(where: { $0.range.overlaps(amount.range) }) else {
+                return nil
+            }
+            return first..<(last + 1)
+        }
+    }
+
+    /// Takes in the rest of an amount the passage would cut in two, since neither half means anything alone.
+    /// `earlier` and `later` are the other changes, which show what the rewrite holds for the words taken in.
+    func extended(
+        _ passage: Passage,
+        over amounts: [Range<Int>],
+        before earlier: ArraySlice<WordRunAlignment.Change>,
+        after later: ArraySlice<WordRunAlignment.Change>
+    ) -> Passage {
+        var (lower, upper) = (passage.dictated.lowerBound, passage.dictated.upperBound)
+        var (rewrittenLower, rewrittenUpper) = (passage.rewritten.lowerBound, passage.rewritten.upperBound)
+
+        if let amount = amounts.first(where: { $0.lowerBound < lower && lower < $0.upperBound }) {
+            while lower > amount.lowerBound {
+                if let change = earlier.last(where: { $0.source.upperBound == lower && $0.result.upperBound == rewrittenLower }) {
+                    (lower, rewrittenLower) = (change.source.lowerBound, change.result.lowerBound)
+                    guard change.source.isEmpty else { continue }
+                }
+                lower -= 1
+                rewrittenLower -= 1
+            }
+        }
+        if let amount = amounts.first(where: { $0.lowerBound < upper && upper < $0.upperBound }) {
+            while upper < amount.upperBound {
+                if let change = later.first(where: { $0.source.lowerBound == upper && $0.result.lowerBound == rewrittenUpper }) {
+                    (upper, rewrittenUpper) = (change.source.upperBound, change.result.upperBound)
+                    guard change.source.isEmpty else { continue }
+                }
+                upper += 1
+                rewrittenUpper += 1
+            }
+        }
+        return Passage(dictated: lower..<upper, rewritten: rewrittenLower..<rewrittenUpper)
+    }
+
+    func startsSentence(_ index: Int) -> Bool {
+        index == 0 || SentencePunctuation.endsSentence(in: gap(beforeWord: index))
+    }
+
     private func bestShift(of passage: Range<Int>, within bounds: Range<Int>) -> Int {
         var best = (shift: 0, fit: fit(of: passage, shiftedBy: 0))
         func consider(_ shift: Int) {
