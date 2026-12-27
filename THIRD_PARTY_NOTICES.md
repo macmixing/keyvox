@@ -231,11 +231,11 @@ Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 
 Copyright (c) 2008, The Android Open Source Project
 
-### English Speller Database / SCOWL (bundled predictive-keyboard data)
+### English Speller Database / SCOWL (bundled predictive-keyboard data and generated Vibes training data)
 - Upstream: <https://github.com/en-wl/wordlist>
 - Upstream revision: `1e5b7d3a72f47a71da5d28686c1dd4b397178485`
 - License: ESDB permissive notice
-- Note: KeyVox generates its word lists from SCOWL at variant level 2: size 60 American (A) for the predictive keyboard's dictionary and its next-word lists; size 60 and size 50 American for the capitalized-spelling list it shares with dictation; size 60 in every spelling (American, British -ise, British -ize, Canadian, and Australian: A, B, Z, C, D) for its accent-suggestion overlay; size 50 in every spelling, with the dictionary's words, for the words it never corrects; and size 80 in every spelling, whose words the swipe-vocabulary list never leaves out as misspellings.
+- Note: KeyVox generates its word lists from SCOWL at variant level 2: size 60 American (A) for the predictive keyboard's dictionary and its next-word lists; size 60 and size 50 American for the capitalized-spelling list it shares with dictation; size 60 in every spelling (American, British -ise, British -ize, Canadian, and Australian: A, B, Z, C, D) for its accent-suggestion overlay; size 50 in every spelling, with the dictionary's words, for the words it never corrects; and size 80 in every spelling, whose words the swipe-vocabulary list never leaves out as misspellings. The size 50 American list also chose which words are swapped for ones that sound the same in the training datasets of `casual-alpha-10` and `polished-alpha-029`.
 
 Copyright 2000-2026 by Kevin Atkinson
 

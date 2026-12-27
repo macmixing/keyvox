@@ -32,12 +32,15 @@ Every tool lists its arguments with `--help`.
 4. **Misheard words, for round d.** `garble.py` adds misheard, missing and half-said words to both kinds of rows.
 5. **The app's cleanup.** Every spoken version goes through the app's own dictation cleanup, so the adapter is trained on the text it gets in the app.
 6. **Training sets.** `mix.py` joins the new rows with long dictations and rows of the existing datasets. `topup.py` and `nudge.py` make the two short sets that follow the rounds.
-7. **Addresses.** `drop_addresses.py` drops every row with a written email address outside `example.com` and `example.org`. It runs on the sets of `mix.py` before `topup.py` reads them, and on the set of `topup.py` before `nudge.py` reads it, because the existing datasets hold such addresses too.
+7. **Addresses.** `drop_addresses.py` drops every row with an email address outside `example.com` and `example.org`, whether it is written or spoken, such as "name at domain dot com". Websites stay when they start with "www" or do not follow the word "at". It runs on the sets of `mix.py` before `topup.py` reads them, and on the set of `topup.py` before `nudge.py` reads it, because the existing datasets hold such addresses too.
 
 The later rounds, `n` to `z`, add these steps. Casual uses `n`, `p`, `t`, `v`, `w` and `z`, and Polished also `y` and `r`:
 
-1. **Rambling and strong feelings.** The teacher turns finished messages into the way a person would ramble them (`gen_ramble.py`), and writes messages with strong feelings and ordinary swearing (`gen_vent.py`). They are read aloud, transcribed and cleaned up like the recordings above.
-2. **Sound-alike words.** `swap_sound_alikes.py` swaps words of finished messages for ones that sound the same, such as "their" and "there". `sound_alikes.py` finds them in the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
+1. **Rambling and strong feelings.** The teacher turns finished messages into the way a person would ramble them (`gen_ramble.py`), and writes messages with strong feelings and ordinary swearing (`gen_vent.py`), which go through `sayrows.py` or `gen_ramble.py`. `say.py` reads the rows of both aloud, and they are transcribed and cleaned up like the recordings above.
+2. **Sound-alike words.** `swap_sound_alikes.py` swaps words of finished messages for ones that sound the same, such as "their" and "there". `sound_alikes.py` finds them in the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict). The tool also reads three word lists:
+   - `vocabulary`: KeyVox's own English vocabulary, the `vocabulary.txt` that `count_ngrams.py` in `Tools/KeyVoxLanguageModel` writes.
+   - `names`: `Packages/KeyVoxLinguistics/Sources/KeyVoxLinguistics/Resources/capitalized_spellings_en.txt`.
+   - `words`: the American words of SCOWL up to size 50, written by `scowl_words.sh` in `Tools/KeyVoxLanguageModel`.
 3. **Finished answers.** `gather.py` picks one transcript of every recording and adds the sound-alike rows. The teacher then writes the Casual and Polished versions (`gen_finish.py`). It sees only the dictation and never the message behind it.
 4. **Checks.** `check_answers.py` rejects an answer with a changed fact, lost or new swearing, a detail the speaker took back, leftover fillers or made-up words. In `verify_answers.py` the teacher reads every answer a second time. `sentence_breaks.py` removes the answers it rejects, and puts sentence breaks where the finished message has them.
 5. **Swearing and amounts.** `gen_spots.py` writes messages that repeat a swear word on purpose, or hold an amount in a list or as a rate.
@@ -82,9 +85,27 @@ Rounds `n` to `z`:
 
 ### Validation messages
 
-`mix.py` holds out one message in fifty. The message itself decides, so every round holds out the same ones. A recording of several messages is left out when only some of them are held out. A validation answer that is also part of a training answer is removed. `topup.py` and `nudge.py` read the validation rows of round d with `--valid` and leave out every row that holds one of their answers.
+`mix.py` holds out one message in fifty. The message itself decides, so sets made with it hold out the same ones. A recording of several messages is left out when only some of them are held out. A validation answer that is also part of a training answer is removed. `topup.py` and `nudge.py` read the validation rows of round d with `--valid` and leave out every row that holds one of their answers.
 
-`mix_answers.py` holds out one recording in forty instead. The tools after it do not check for these rows. The rounds from `t` on use the validation rows of the set that was made again, and they are stored with round `t`.
+The tracked sets are older than these checks, so their validation answers were practiced in other rounds:
+
+| Validation answers of | Practiced in | Casual | Polished |
+|---|---|---|---|
+| Round c | round d | 208 of 400 | 198 of 374 |
+| Round d | round c | 150 of 399 | 138 of 255 |
+| Round d | top-up | 36 of 399 | 33 of 255 |
+| Round d | nudge | 13 of 399 | not used |
+
+`mix_answers.py` holds out one recording in forty instead, not one message. The same message can also be in another recording or an older round, and the tools after it do not check for these rows. The rounds from `t` on use the validation rows of the set that was made again, which are stored with round `t`:
+
+| Validation answers of | Practiced in | Casual | Polished |
+|---|---|---|---|
+| Round n | round n | 39 of 254 | 23 of 222 |
+| Round n | round t | 155 of 254 | 153 of 222 |
+| Round t | round n | 231 of 240 | 199 of 200 |
+| Round t | round t | 45 of 240 | 24 of 200 |
+
+Both tables count answers with the same words. Longer training answers hold a few more of them. The README of each run says from which step its validation loss is no longer a result on unseen messages.
 
 ### Blocked words
 

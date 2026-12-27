@@ -8,26 +8,26 @@ Polished alpha-029 is trained from the base model instead of continuing alpha-02
 
 | Part | Train rows | Validation rows |
 |---|---|---|
-| `round-c` | 22,952 | 374 |
-| `round-d` | 15,718 | 255 |
-| `topup` | 9,174 | uses `round-d` |
-| `round-n` | 16,034 | 223 |
-| `round-p` | 15,415 | uses `round-n` |
-| `round-t` | 16,653 | 202 |
-| `round-v` | 6,590 | uses `round-t` |
-| `round-w` | 7,483 | uses `round-t` |
-| `round-y` | 8,814 | uses `round-t` |
-| `round-z` | 9,215 | uses `round-t` |
-| `round-r` | 12,347 | uses `round-t` |
+| `round-c` | 22,932 | 374 |
+| `round-d` | 15,690 | 255 |
+| `topup` | 9,165 | uses `round-d` |
+| `round-n` | 15,972 | 222 |
+| `round-p` | 15,372 | uses `round-n` |
+| `round-t` | 16,615 | 200 |
+| `round-v` | 6,577 | uses `round-t` |
+| `round-w` | 7,471 | uses `round-t` |
+| `round-y` | 8,791 | uses `round-t` |
+| `round-z` | 9,190 | uses `round-t` |
+| `round-r` | 12,331 | uses `round-t` |
 
-The parts hold 141,449 rows, and 54,847 of them are different.
+The parts hold 141,157 rows, and 54,727 of them are different.
 
 - The rows are teacher output, code output, and rows of the existing Polished datasets. They hold no recordings and no real person's dictation.
 - `round-n` holds finished dictations, sound-alike words, long dictations and older rows. `round-p` and `round-t` add swearing that is repeated on purpose and amounts in lists and rates. `round-v`, `round-w`, `round-y` and `round-z` are short sets for a few forms. `round-y` also keeps contractions, and `round-z` evens out family words.
 - `round-r` holds amounts, sound-alike words, swearing and answers that stay close to what was said.
-- After training, email domains in the first three parts were replaced with `example.com`. In the later ones, rows with another address were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word.
+- After training, written email domains in the first three parts were replaced with `example.com`. In every part, rows with another written or spoken address were dropped. In the later ones, so were a few rows where the teacher wrote about its own rules or used a blocked word.
 - `round-p` was made again after training, so its rows can differ from the ones trained on. The other tracked rows are otherwise the ones trained on.
-- `round-t` holds out other recordings than `round-n`. The rounds before it practiced many of its validation answers, and it practices many of those of `round-n`. Validation loss from `round-t` on is therefore not a result on unseen messages.
+- Validation loss is a result on unseen messages only for `pol-c` and `pol-d`, and not quite there: longer training answers hold 3 of the 374 validation answers of `round-c` and 17 of the 255 of `round-d`. From `pol-e` on it is not: `round-c`, which is part of `pol-m7`, practiced 138 of the 255 answers. `pol-n` starts over from the base model, but `round-n` practices 23 of its own 222, and `round-t` is checked on 200 answers of which `round-n` practiced 199.
 - `reports/dataset_manifest.json` holds the row counts, the SHA-256 of every unpacked file, and what each part is made of.
 
 `ModelTraining/tools/natural-rewrites/README.md` explains how to unpack the data and how it was made.
