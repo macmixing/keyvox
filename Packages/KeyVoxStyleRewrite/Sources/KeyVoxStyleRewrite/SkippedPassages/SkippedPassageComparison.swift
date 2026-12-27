@@ -27,6 +27,7 @@ struct SkippedPassageComparison: Sendable {
         "and", "just", "kind", "of", "sort", "a", "the", "to", "no", "wait", "sorry", "actually", "it", "its",
         "is", "that",
     ]
+    private static let repeatedDigitWords: Set<String> = ["double", "triple"]
 
     /// Runs off the main actor because long dictations are compared here.
     static func make(dictated: String, rewritten: String) async -> SkippedPassageComparison {
@@ -38,7 +39,14 @@ struct SkippedPassageComparison: Sendable {
         self.rewritten = rewritten
         dictatedWords = RepairTokenization.wordTokens(in: dictated)
         rewrittenWords = RepairTokenization.wordTokens(in: rewritten)
+        passages = Self.passages(dictated: dictated, dictatedWords: dictatedWords, rewrittenWords: rewrittenWords)
+    }
 
+    private static func passages(
+        dictated: String,
+        dictatedWords: [RepairWordToken],
+        rewrittenWords: [RepairWordToken]
+    ) -> [Passage] {
         let source = dictatedWords.map(\.normalized)
         let result = rewrittenWords.map(\.normalized)
         let changes = WordRunAlignment(source: source, result: result).changes()
@@ -46,7 +54,7 @@ struct SkippedPassageComparison: Sendable {
 
         var passages: [Passage] = []
         for (index, change) in changes.enumerated()
-            where Self.isSkipped(change, source: source, result: result) {
+            where isSkipped(change, dictatedWords: dictatedWords, source: source, result: result) {
             let start = max(
                 index > 0 ? changes[index - 1].source.upperBound : 0,
                 passages.last?.dictated.upperBound ?? 0
@@ -65,11 +73,12 @@ struct SkippedPassageComparison: Sendable {
             }
             passages.append(passage)
         }
-        self.passages = passages
+        return passages
     }
 
     private static func isSkipped(
         _ change: WordRunAlignment.Change,
+        dictatedWords: [RepairWordToken],
         source: [String],
         result: [String]
     ) -> Bool {
@@ -85,9 +94,33 @@ struct SkippedPassageComparison: Sendable {
                         ..< min(result.count, change.result.upperBound + nearbyReach)
                 ]
         )
-        let meaningful = source[missing].filter { !fillerWords.contains($0) }
-        let unrepeated = meaningful.filter { !nearby.contains($0) }
-        return unrepeated.count >= minimumUnrepeatedWords
-            && Double(unrepeated.count) >= minimumUnrepeatedShare * Double(meaningful.count)
+        let writtenInPlace = result[change.result].reduce(0) { $0 + $1.count }
+        func evidence(among indices: [Int]) -> Int {
+            let spelled = indices.filter { isSpelledOut(dictatedWords[$0]) }.count
+            return indices.count - spelled + max(0, spelled - writtenInPlace)
+        }
+
+        let meaningful = missing.filter {
+            !fillerWords.contains(source[$0]) && !isInsideNumber(at: $0, in: dictatedWords)
+        }
+        let meaningfulCount = evidence(among: meaningful)
+        let unrepeatedCount = evidence(among: meaningful.filter { !nearby.contains(source[$0]) })
+        return unrepeatedCount >= minimumUnrepeatedWords
+            && Double(unrepeatedCount) >= minimumUnrepeatedShare * Double(meaningfulCount)
+    }
+
+    /// Number words and single letters. A rewrite turns these into digits and codes, which take at
+    /// least one character for each word, so only the words beyond that many are really gone.
+    private static func isSpelledOut(_ word: RepairWordToken) -> Bool {
+        word.normalized.count == 1
+            || word.normalized.contains(where: \.isNumber)
+            || RepairNumberParsing.canStartSpellOutIntegerParsing(word.normalized)
+    }
+
+    /// Words that belong to a spoken number but leave no digit of their own.
+    private static func isInsideNumber(at index: Int, in words: [RepairWordToken]) -> Bool {
+        guard index + 1 < words.count, isSpelledOut(words[index + 1]) else { return false }
+        return repeatedDigitWords.contains(words[index].normalized)
+            || RepairNumberParsing.isSpellOutDecimalSeparator(words[index])
     }
 }

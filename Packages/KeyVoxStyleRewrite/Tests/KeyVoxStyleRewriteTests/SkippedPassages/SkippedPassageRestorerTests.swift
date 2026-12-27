@@ -59,6 +59,24 @@ final class SkippedPassageRestorerTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testSpokenNumberIsOnlyMissingTogetherWithOtherWords() async throws {
+        let spoken = "four one one one two three four five six seven eight nine zero double one two three"
+        let alone = "My card number is \(spoken). Dinner starts at six."
+        let aloneRewritten = "My card number is 4111 2345 6789 0112 3. Dinner starts at six."
+        let aloneResponder = StyleRewriteTestRecordingResponder { _ in aloneRewritten }
+        let aloneOutput = try await rewrite(alone, with: aloneResponder)
+        XCTAssertEqual(aloneOutput, aloneRewritten)
+        XCTAssertEqual(aloneResponder.requestedTexts.count, 1)
+
+        let order = "Tell Marta her new garden table ships Monday, and the tracking code is"
+        let dictated = "Welcome to camp. \(order) \(spoken). Dinner starts at six."
+        let responder = StyleRewriteTestRecordingResponder { text in
+            text == dictated ? "Welcome to camp. Dinner starts at six." : "\(order) 4111 2345 6789 0112 3."
+        }
+        let output = try await rewrite(dictated, with: responder)
+        XCTAssertEqual(output, "Welcome to camp. \(order) 4111 2345 6789 0112 3. Dinner starts at six.")
+    }
+
     func testPassageInsideASentenceJoinsWithoutANewSentence() async throws {
         let passage = "bring two ladders, green paint, seven brushes, and Marta's old toolbox upstairs because"
         let dictated = "Before lunch, please \(passage) everyone starts work at noon."
