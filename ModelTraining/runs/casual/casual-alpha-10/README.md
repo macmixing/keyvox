@@ -1,10 +1,10 @@
 # Casual Alpha 10
 
-Casual alpha-10 is trained from the base model instead of continuing alpha-9. It learns from new messages in the form a dictation gives them back, with fillers, corrections, wrong periods and capitals, and missing punctuation.
+Casual alpha-10 is trained from the base model instead of continuing alpha-9. It learns from new messages in the form a dictation gives them back, with fillers, corrections, wrong periods and capitals, and missing punctuation. The later rounds learn from dictations that a teacher model finished without seeing the message behind them.
 
 ## Dataset
 
-`ModelTraining/datasets/casual/casual-alpha-10-base`, stored as `.jsonl.xz`:
+`ModelTraining/datasets/casual/casual-alpha-10-base`, with every different row stored once:
 
 | Part | Train rows | Validation rows |
 |---|---|---|
@@ -12,9 +12,20 @@ Casual alpha-10 is trained from the base model instead of continuing alpha-9. It
 | `round-d` | 27,891 | 400 |
 | `topup` | 9,458 | uses `round-d` |
 | `nudge` | 3,500 | uses `round-d` |
+| `round-n` | 20,954 | 255 |
+| `round-p` | 20,074 | uses `round-n` |
+| `round-t` | 21,310 | uses `round-n` |
+| `round-v` | 6,089 | uses `round-n` |
+| `round-w` | 6,590 | uses `round-n` |
+| `round-z` | 7,085 | uses `round-n` |
+
+The parts hold 147,410 rows, and 66,964 of them are different.
 
 - The rows are teacher output, code output, and rows of the existing Casual datasets. They hold no recordings and no real person's dictation.
-- Email domains were replaced with `example.com` after training. The tracked rows are otherwise the ones trained on.
+- `round-n` holds finished dictations, sound-alike words, long dictations and older rows. `round-p` and `round-t` add swearing that is repeated on purpose and amounts in lists and rates. `round-v`, `round-w` and `round-z` are short sets for a few forms, and `round-z` also evens out family words.
+- After training, email domains in the first four parts were replaced with `example.com`. In the later ones, rows with another address were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word.
+- `round-p` was made again after training, so its rows can differ from the ones trained on. The other tracked rows are otherwise the ones trained on.
+- From `round-t` on, the training rows hold many of the validation answers of `round-n`, because each making of that round held out other recordings. Validation loss in those rounds is not a result on unseen messages.
 - `reports/dataset_manifest.json` holds the row counts, the SHA-256 of every unpacked file, and what each part is made of.
 
 `ModelTraining/tools/natural-rewrites/README.md` explains how to unpack the data and how it was made.
@@ -28,7 +39,15 @@ MLX LoRA at rank 16 and scale 32, with batches of 8 and 3 accumulation steps, on
 3. `cas-m7`: a blend of 30% `cas-c` and 70% `cas-d`.
 4. `cas-e`: `topup`, 1,200 iterations from `cas-m7`.
 5. `cas-f`: `nudge`, 450 iterations from `cas-e`.
-6. `cas-g`: a blend of 50% `cas-e` and 50% `cas-f`. This is `casual-alpha-10`.
+6. `cas-g`: a blend of 50% `cas-e` and 50% `cas-f`.
+7. `cas-n`: `round-n`, 6,600 iterations from the base model.
+8. `cas-h`: a blend of 50% `cas-n` and 50% `cas-g`.
+9. `cas-p`: `round-p`, 3,900 iterations from `cas-h`.
+10. `cas-t`: `round-t`, 3,600 iterations from `cas-p`.
+11. `cas-v`: `round-v`, 450 iterations from `cas-t`.
+12. `cas-x`: a blend of 85% `cas-v` and 15% `cas-g`.
+13. `cas-w`: `round-w`, 700 iterations from `cas-x`.
+14. `cas-z`: `round-z`, 600 iterations from `cas-w`. This is `casual-alpha-10`.
 
 The runtime file is f32, with an alpha of 384. That is three quarters of the trained strength of 512.
 
@@ -44,6 +63,6 @@ export KEYVOX_LLAMA_CPP_DIR=<llama.cpp-checkout>
 ## Promotion
 
 - Prompt: `ModelTraining/prompts/casual/casual_runtime_short.txt`
-- Current checkpoint: `ModelTraining/artifacts/current/casual-lora-alpha-10/runs/cas-g/adapters.safetensors`
+- Current checkpoint: `ModelTraining/artifacts/current/casual-lora-alpha-10/runs/cas-z/adapters.safetensors`
 - Runtime GGUF: `ModelTraining/artifacts/current/casual-lora-alpha-10/casual-alpha-10-lora.gguf`
 - Bundled package resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-10-lora.gguf`

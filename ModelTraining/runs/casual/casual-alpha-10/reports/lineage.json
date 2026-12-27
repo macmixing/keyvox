@@ -59,15 +59,85 @@
         "cas-e": 0.5,
         "cas-f": 0.5
       }
+    },
+    {
+      "run": "cas-n",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-n.yaml",
+      "train": "round-n/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 6600,
+      "continued_from": "Qwen2.5-0.5B-Instruct"
+    },
+    {
+      "run": "cas-h",
+      "step": "blend",
+      "of": {
+        "cas-n": 0.5,
+        "cas-g": 0.5
+      }
+    },
+    {
+      "run": "cas-p",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-p.yaml",
+      "train": "round-p/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 3900,
+      "continued_from": "cas-h"
+    },
+    {
+      "run": "cas-t",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-t.yaml",
+      "train": "round-t/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 3600,
+      "continued_from": "cas-p"
+    },
+    {
+      "run": "cas-v",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-v.yaml",
+      "train": "round-v/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 450,
+      "continued_from": "cas-t"
+    },
+    {
+      "run": "cas-x",
+      "step": "blend",
+      "of": {
+        "cas-v": 0.85,
+        "cas-g": 0.15
+      }
+    },
+    {
+      "run": "cas-w",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-w.yaml",
+      "train": "round-w/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 700,
+      "continued_from": "cas-x"
+    },
+    {
+      "run": "cas-z",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-z.yaml",
+      "train": "round-z/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 600,
+      "continued_from": "cas-w"
     }
   ],
   "export": {
-    "from": "cas-g",
+    "from": "cas-z",
     "trained_strength_alpha": 512,
     "runtime_alpha": 384,
     "precision": "f32",
-    "sha256": "a715797c1d3d8c5091fe91b5da396f44e36828c9a8f54ee7db1b0ba32b74bb87"
+    "sha256": "2c0a2a09cd697195eb11e9fe495b21325587ef941cf19bc83fdfffe44f3d4c87"
   },
-  "checkpoint": "ModelTraining/artifacts/current/casual-lora-alpha-10/runs/cas-g/adapters.safetensors",
+  "checkpoint": "ModelTraining/artifacts/current/casual-lora-alpha-10/runs/cas-z/adapters.safetensors",
   "runtime_gguf": "ModelTraining/artifacts/current/casual-lora-alpha-10/casual-alpha-10-lora.gguf"
 }
