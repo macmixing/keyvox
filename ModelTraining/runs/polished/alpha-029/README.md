@@ -4,16 +4,30 @@ Polished alpha-029 is trained from the base model instead of continuing alpha-02
 
 ## Dataset
 
-`ModelTraining/datasets/polished/alpha-029-base`, stored as `.jsonl.xz`:
+`ModelTraining/datasets/polished/alpha-029-base`, with every different row stored once:
 
 | Part | Train rows | Validation rows |
 |---|---|---|
 | `round-c` | 22,952 | 374 |
 | `round-d` | 15,718 | 255 |
 | `topup` | 9,174 | uses `round-d` |
+| `round-n` | 16,034 | 223 |
+| `round-p` | 15,415 | uses `round-n` |
+| `round-t` | 16,653 | uses `round-n` |
+| `round-v` | 6,590 | uses `round-n` |
+| `round-w` | 7,483 | uses `round-n` |
+| `round-y` | 8,814 | uses `round-n` |
+| `round-z` | 9,215 | uses `round-n` |
+| `round-r` | 12,347 | uses `round-n` |
+
+The parts hold 141,247 rows, and 54,829 of them are different.
+
+The bundled adapter is trained on the first three parts. The others, and the configs `pol-n` to `pol-z`, are for the Polished adapter that will replace it, and `run_train.sh` does not use them yet.
 
 - The rows are teacher output, code output, and rows of the existing Polished datasets. They hold no recordings and no real person's dictation.
-- Email domains were replaced with `example.com` after training. The tracked rows are otherwise the ones trained on.
+- After training, email domains in the first three parts were replaced with `example.com`. In the later ones, rows with another address were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word.
+- `round-p` was made again after training, so its rows can differ from the ones trained on. The other tracked rows are otherwise the ones trained on.
+- From `round-t` on, the training rows hold many of the validation answers of `round-n`, because each making of that round held out other recordings.
 - `reports/dataset_manifest.json` holds the row counts, the SHA-256 of every unpacked file, and what each part is made of.
 
 `ModelTraining/tools/natural-rewrites/README.md` explains how to unpack the data and how it was made.

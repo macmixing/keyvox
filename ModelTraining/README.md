@@ -6,7 +6,7 @@ This folder contains the source-of-truth training materials for local model adap
 
 - `datasets/`
   - JSONL training, validation, and held-out test data.
-  - Large datasets are stored as `.jsonl.xz`. `tools/natural-rewrites/README.md` explains how to unpack them.
+  - Large datasets are stored compressed. `tools/natural-rewrites/README.md` explains how to unpack them.
 - `prompts/`
   - Runtime and training prompts used by adapter runs.
 - `specs/`

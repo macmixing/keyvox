@@ -3,13 +3,21 @@
   "purpose": "train Casual from the base model on new messages in the form a dictation gives them back",
   "dataset": "ModelTraining/datasets/casual/casual-alpha-10-base",
   "continued_from": null,
-  "compression": "xz; rows and SHA-256 are of the unpacked files",
+  "compression": "xz; rows.jsonl.xz holds every different row once, and each .rows.xz lists the rows of a file in order. Rows and SHA-256 are of the unpacked files",
   "sources": [
     "teacher output",
     "code output",
     "ModelTraining/datasets/casual"
   ],
-  "changed_after_training": "email domains in the rows were replaced with example.com",
+  "changed_after_training": [
+    "rounds c and d, the top-up and the nudge: email domains were replaced with example.com",
+    "rounds n to z: rows with an email address outside example.com and example.org were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word",
+    "round p: the set was made again after training, so its rows can differ from the ones trained on"
+  ],
+  "different_rows": {
+    "rows": 66964,
+    "sha256": "b64d921afa4c3caefb77c0979082c7126996a295c1314a16bb2fd512e468790d"
+  },
   "files": {
     "nudge/train.jsonl": {
       "rows": 3500,
@@ -44,6 +52,73 @@
     "round-d/valid.jsonl": {
       "rows": 400,
       "sha256": "3b33967b44dcada0f4765f67e2a79d97aa0b87f7f330b822103f8d0cadf94f73"
+    },
+    "round-n/train.jsonl": {
+      "rows": 20954,
+      "sha256": "d6376aa0547f57a5dfd8563f052d4784e7772a111517141620703a133ceeb351",
+      "made_by": "mix_answers.py",
+      "contents": {
+        "older_round_rows": 6644,
+        "finished_dictations": 6025,
+        "sound_alikes": 4002,
+        "existing_dataset_rows": 2587,
+        "made_forms": 989,
+        "long_dictations": 707
+      }
+    },
+    "round-n/valid.jsonl": {
+      "rows": 255,
+      "sha256": "46cd1faf7124c055695ca82917fd32cdc8b067da504502b56eaf964cc8dd3a26"
+    },
+    "round-p/train.jsonl": {
+      "rows": 20074,
+      "sha256": "96ec2207402ea62d724190be929457e0133c269ccc78223d8b937caa0b8cef93",
+      "made_by": "topup_answers.py",
+      "contents": {
+        "earlier_round_rows": 13994,
+        "sound_alikes": 4000,
+        "swearing_and_amounts": 2080
+      }
+    },
+    "round-t/train.jsonl": {
+      "rows": 21310,
+      "sha256": "08ca08f034c51385d26fbd0c71d9ce6b91add83e1ac35b739fd73995a4e06afd",
+      "made_by": "topup_answers.py",
+      "contents": {
+        "earlier_round_rows": 13992,
+        "sound_alikes": 4000,
+        "swearing_and_amounts": 3318
+      }
+    },
+    "round-v/train.jsonl": {
+      "rows": 6089,
+      "sha256": "2420066f56a0b9de12f11893c7fd804f638e0a1e033596e518c0aba6aae9aa6c",
+      "made_by": "last_forms.py, before it also opened questions and used spoken forms",
+      "contents": {
+        "earlier_round_rows": 4964,
+        "split_hundred_thousand_amounts": 629,
+        "new_or_changed_rows": 496
+      }
+    },
+    "round-w/train.jsonl": {
+      "rows": 6590,
+      "sha256": "2be2d871b9b467636396024ed337adc88fa67133801cb7dc070f4c8a0d4c0efc",
+      "made_by": "last_forms.py",
+      "contents": {
+        "earlier_round_rows": 5179,
+        "new_or_changed_rows": 781,
+        "split_hundred_thousand_amounts": 630
+      }
+    },
+    "round-z/train.jsonl": {
+      "rows": 7085,
+      "sha256": "a9e81b479de2e2a56ea0a464b57924aa40b02e5c31e2572693fe9be92ceec9fa",
+      "made_by": "balance_family.py on the round before",
+      "contents": {
+        "earlier_round_rows": 6263,
+        "split_hundred_thousand_amounts": 632,
+        "new_or_changed_rows": 190
+      }
     },
     "topup/train.jsonl": {
       "rows": 9458,

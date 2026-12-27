@@ -3,13 +3,34 @@
   "purpose": "train Polished from the base model on new messages in the form a dictation gives them back",
   "dataset": "ModelTraining/datasets/polished/alpha-029-base",
   "continued_from": null,
-  "compression": "xz; rows and SHA-256 are of the unpacked files",
+  "compression": "xz; rows.jsonl.xz holds every different row once, and each .rows.xz lists the rows of a file in order. Rows and SHA-256 are of the unpacked files",
   "sources": [
     "teacher output",
     "code output",
     "ModelTraining/datasets/polished"
   ],
-  "changed_after_training": "email domains in the rows were replaced with example.com",
+  "changed_after_training": "email domains in rounds c and d and the top-up were replaced with example.com",
+  "not_in_this_adapter": {
+    "parts": [
+      "round-n",
+      "round-p",
+      "round-r",
+      "round-t",
+      "round-v",
+      "round-w",
+      "round-y",
+      "round-z"
+    ],
+    "reason": "data for the next Polished adapter"
+  },
+  "changed_in_later_parts": [
+    "rows with an email address outside example.com and example.org were dropped, and so were a few rows where the teacher wrote about its own rules or used a blocked word",
+    "round p: the set was made again after training, so its rows can differ from the ones trained on"
+  ],
+  "different_rows": {
+    "rows": 54829,
+    "sha256": "034af0217db37b92d022e22d2e42913a1063d2eea89686beef72d7b57d9dcebd"
+  },
   "files": {
     "round-c/train.jsonl": {
       "rows": 22952,
@@ -36,6 +57,93 @@
     "round-d/valid.jsonl": {
       "rows": 255,
       "sha256": "bddc9d5c8b1c03a2bfd78775a76dc050abc24dbea4c5e3818f105f346c92217f"
+    },
+    "round-n/train.jsonl": {
+      "rows": 16034,
+      "sha256": "ffff0eb3652a60cad795a79a4c14278c2ab85d27cc5f0d016efb839bcf02c85e",
+      "made_by": "mix_answers.py",
+      "contents": {
+        "finished_dictations": 6276,
+        "older_round_rows": 4178,
+        "sound_alikes": 2443,
+        "existing_dataset_rows": 1836,
+        "made_forms": 686,
+        "long_dictations": 615
+      }
+    },
+    "round-n/valid.jsonl": {
+      "rows": 223,
+      "sha256": "d8fa2ad9d2944f59f7c4cc8b151bf692d017513e0d0b664ab292959500e2751f"
+    },
+    "round-p/train.jsonl": {
+      "rows": 15415,
+      "sha256": "c9ea084706e1605cf45d8da2b06fa15711d0765fe4d88afa53d92e05aa54b573",
+      "made_by": "topup_answers.py",
+      "contents": {
+        "earlier_round_rows": 10991,
+        "sound_alikes": 2344,
+        "swearing_and_amounts": 2080
+      }
+    },
+    "round-r/train.jsonl": {
+      "rows": 12347,
+      "sha256": "5f2590f3e8d8fbb5873a9dce91eb52ab7a3035b2120c1f8fb42b8190f3bddbfa",
+      "made_by": "careful_set.py and balance_family.py",
+      "contents": {
+        "earlier_round_rows": 11523,
+        "split_hundred_thousand_amounts": 629,
+        "new_or_changed_rows": 195
+      }
+    },
+    "round-t/train.jsonl": {
+      "rows": 16653,
+      "sha256": "959d4e8f92dfb2a76acb87b9af1c10c14b0c2b934dcb309853f57d2ad0856c2b",
+      "made_by": "topup_answers.py",
+      "contents": {
+        "earlier_round_rows": 10990,
+        "swearing_and_amounts": 3318,
+        "sound_alikes": 2345
+      }
+    },
+    "round-v/train.jsonl": {
+      "rows": 6590,
+      "sha256": "90194f165d37cf33cca8da8614dbad522b387db446c6c1b80ffa523165ca5538",
+      "made_by": "last_forms.py, before it also opened questions and used spoken forms",
+      "contents": {
+        "earlier_round_rows": 4966,
+        "new_or_changed_rows": 997,
+        "split_hundred_thousand_amounts": 627
+      }
+    },
+    "round-w/train.jsonl": {
+      "rows": 7483,
+      "sha256": "49679bc129eb20668089a1a1bb960c0d9435e703427cdd7fed2d3a3919be8ef2",
+      "made_by": "last_forms.py",
+      "contents": {
+        "earlier_round_rows": 5865,
+        "new_or_changed_rows": 987,
+        "split_hundred_thousand_amounts": 631
+      }
+    },
+    "round-y/train.jsonl": {
+      "rows": 8814,
+      "sha256": "7f840da10f68589743b44710bc6484b85e643ad43605d3ed29abbd566775244b",
+      "made_by": "last_forms.py, contractions.py and drop_refusals.py",
+      "contents": {
+        "earlier_round_rows": 6591,
+        "new_or_changed_rows": 1601,
+        "split_hundred_thousand_amounts": 622
+      }
+    },
+    "round-z/train.jsonl": {
+      "rows": 9215,
+      "sha256": "f1b29b6269249f7c8b8ef80bdf1a16787f1176de513429e93fab69127378e9ff",
+      "made_by": "balance_family.py on the round before",
+      "contents": {
+        "earlier_round_rows": 8387,
+        "split_hundred_thousand_amounts": 623,
+        "new_or_changed_rows": 205
+      }
     },
     "topup/train.jsonl": {
       "rows": 9174,
