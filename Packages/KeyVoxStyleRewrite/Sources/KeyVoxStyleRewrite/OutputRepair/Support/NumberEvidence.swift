@@ -9,8 +9,7 @@ enum NumberEvidence {
     static func components(in tokens: [RepairWordToken]) -> [Component]? {
         guard !tokens.isEmpty else { return nil }
 
-        let tokenText = tokens.map(\.text).joined(separator: " ")
-        if let value = RepairNumberParsing.parsedSpellOutNumberPhrase(tokenText) {
+        if let value = RepairNumberParsing.parsedSpellOutNumberPhrase(tokens) {
             return [.value(value)]
         }
         if let value = parsedConnectorNumberPhrase(in: tokens) {
@@ -51,17 +50,14 @@ enum NumberEvidence {
         if texts.allSatisfy({ $0.allSatisfy(\.isNumber) }) {
             return Int(texts.joined())
         }
-        if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(texts.joined(separator: " ")) {
+        if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(tokens) {
             return numberPhrase
         }
         if !texts.contains(where: { $0.allSatisfy(\.isNumber) }),
            let cardinal = SpokenCardinal.value(ofWords: tokens.map(\.normalized), impliesOne: impliesOne) {
             return cardinal
         }
-        if let digitSequence = RepairNumberParsing.parsedDigitSequence(from: texts) {
-            return digitSequence
-        }
-        return RepairNumberParsing.parsedSpellOutInteger(texts.joined(separator: " "))
+        return RepairNumberParsing.parsedDigitSequence(from: tokens.lazy.map(\.text))
     }
 
     static func isEquivalent(

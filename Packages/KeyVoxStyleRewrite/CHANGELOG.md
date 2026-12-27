@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.2.1] - 2026-12-27
 
-Rewrites keep every passage of the dictation, and repairing a rewrite leaves numbers, prices, and commas alone when the model already wrote them correctly.
+Rewrites keep every passage of the dictation, and repairing a rewrite takes a small fraction of the time and leaves numbers, prices, and commas alone when the model already wrote them correctly.
 
 ### Includes
 
@@ -31,10 +31,13 @@ Rewrites keep every passage of the dictation, and repairing a rewrite leaves num
 - Recognized prices written with a magnitude, price ranges, fractions, and amounts said the short way.
 - Read composite spoken amounts, including ones that start with an article, as one number.
 - Fixed misplaced commas and currency symbols in repaired and grouped amounts.
+- Added a grammar of spelled-out numbers, so the slow number formatter is only asked about phrases it may accept.
+- Limited money repair to the text up to the last currency unit, and address repair to the places that follow an address number.
+- Reduced the memory and time needed to match rewritten words with the original ones.
 
 ### Notes
 
-- `1.2.1` tracks restoring skipped passages and rewrite repair that keeps correct edits and prices.
+- `1.2.1` tracks restoring skipped passages, and faster rewrite repair that keeps correct edits and prices.
 
 ---
 

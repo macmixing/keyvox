@@ -271,10 +271,12 @@ KeyVox/
 │   │       │       ├── MoneyFormatting.swift
 │   │       │       ├── NumberEvidence.swift
 │   │       │       ├── NumeralContext.swift
+│   │       │       ├── OrdinalValueCache.swift
 │   │       │       ├── RepairAnalysisCache.swift
 │   │       │       ├── RepairMatching.swift
 │   │       │       ├── RepairNumberParsing.swift
 │   │       │       ├── RepairTokenization.swift
+│   │       │       ├── SpelledNumberGrammar.swift
 │   │       │       ├── SpokenCardinal.swift
 │   │       │       ├── SpokenClockTime.swift
 │   │       │       ├── SpokenMagnitude.swift
@@ -344,6 +346,8 @@ KeyVox/
   - Runs deterministic repair with the injected linguistic analyzer and explicit request language.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/RepairTokenization.swift`
   - Maps word tokens to shared lexical roles and lemmas without constructing a second system tagger.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/SpelledNumberGrammar.swift`
+  - Limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the number formatter about phrases it may accept.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/NumberSeparatorEvidenceRepair.swift`
   - Preserves decimal-versus-time separator facts while rejecting ambiguous date-detector output split into whitespace-separated adjacent detections.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/TerminalPunctuationBoundaryRepair.swift`
