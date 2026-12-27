@@ -63,4 +63,14 @@ final class VersionNumberEvidenceRepairTests: LinguisticAnalyzerTestCase {
 
         XCTAssertEqual(output, "Yeah, we shipped like um maybe 2.23 yesterday.")
     }
+
+    func testKeepsNumbersThatOtherWordsJoin() {
+        for text in [
+            "Read chapters 1 and 2 and 3 tonight.",
+            "Rate it one or two or three.",
+            "The room is 10 by 12 by 8 feet.",
+        ] {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: text, rewritten: text), text)
+        }
+    }
 }

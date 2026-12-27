@@ -137,11 +137,23 @@ enum NumberEvidenceRunAnalysis {
         }
 
         let runs = contiguousNumberRuns(in: tokens, sourceText: sourceText)
-        guard runs.count == 1,
-              let evidence = NumberEvidence.components(in: runs[0]) else {
+        guard runs.count == 1 else { return nil }
+        let run = leadingSeparator(of: runs[0], in: tokens, sourceText: sourceText).map { [$0] + runs[0] } ?? runs[0]
+        return NumberEvidence.components(in: run).map { (run, $0) }
+    }
+
+    /// The word for the decimal point in front of a number that was said without its zero.
+    private static func leadingSeparator(
+        of run: [RepairWordToken],
+        in tokens: [RepairWordToken],
+        sourceText: String
+    ) -> RepairWordToken? {
+        guard let previous = tokens.last(where: { $0.range.upperBound <= run[0].range.lowerBound }),
+              RepairNumberParsing.isSpellOutDecimalSeparator(previous),
+              RepairNumberParsing.isNumberRunSeparator(between: previous, and: run[0], in: sourceText) else {
             return nil
         }
-        return (runs[0], evidence)
+        return previous
     }
 
     static func containsNumberEvidence(in tokens: [RepairWordToken], sourceText: String) -> Bool {
@@ -175,7 +187,7 @@ enum NumberEvidenceRunAnalysis {
     }
 
     private static func isPunctuationTerminatedNumberCue(token: RepairWordToken, in text: String) -> Bool {
-        guard !isOrderedListMarker(token: token, in: text),
+        guard !isOrderedListMarker(range: token.range, in: text),
               token.range.upperBound < text.endIndex else {
             return false
         }
@@ -184,15 +196,15 @@ enum NumberEvidenceRunAnalysis {
         return next == "." || next == ","
     }
 
-    private static func isOrderedListMarker(token: RepairWordToken, in text: String) -> Bool {
-        guard isStartOfLine(token.range.lowerBound, in: text),
-              token.range.upperBound < text.endIndex,
-              text[token.range.upperBound] == "." else {
+    static func isOrderedListMarker(range: Range<String.Index>, in text: String) -> Bool {
+        guard isStartOfLine(range.lowerBound, in: text),
+              range.upperBound < text.endIndex,
+              text[range.upperBound] == "." || text[range.upperBound] == ")" else {
             return false
         }
 
-        let afterPeriod = text.index(after: token.range.upperBound)
-        return afterPeriod == text.endIndex || text[afterPeriod].isWhitespace
+        let afterMark = text.index(after: range.upperBound)
+        return afterMark == text.endIndex || text[afterMark].isWhitespace
     }
 
     private static func isStartOfLine(_ index: String.Index, in text: String) -> Bool {

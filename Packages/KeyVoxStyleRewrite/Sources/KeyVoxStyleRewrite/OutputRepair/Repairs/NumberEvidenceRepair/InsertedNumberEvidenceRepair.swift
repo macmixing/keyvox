@@ -24,6 +24,7 @@ struct InsertedNumberEvidenceRepair {
                 let originalRun = Array(originalTokens[(left.originalIndex + 1)..<right.originalIndex])
                 let rewrittenRun = Array(rewrittenTokens[(left.rewrittenIndex + 1)..<right.rewrittenIndex])
                 guard !completesSpokenScale(rewrittenRun[0], of: originalRun, after: rewrittenTokens[left.rewrittenIndex], in: rewritten),
+                      !NumberEvidenceRunAnalysis.isOrderedListMarker(range: rewrittenRun[0].range, in: rewritten),
                       NumberEvidenceRunAnalysis.containsNumberEvidence(in: originalRun, sourceText: original) == false,
                       NumberEvidenceRunAnalysis.containsNumberEvidence(in: rewrittenRun, sourceText: rewritten) else {
                     continue

@@ -170,6 +170,10 @@ enum NumberEvidence {
                 }
             }
             alternatives.insert(parts.joined())
+            // A decimal said without its zero is written with one.
+            if evidence.first == .separator, values.count == evidence.count - 1 {
+                alternatives.formUnion(groupedNumberAlternatives(values).map { "0.\($0)" })
+            }
         }
 
         let range = tokens[0].range.lowerBound..<tokens[tokens.count - 1].range.upperBound
@@ -189,16 +193,12 @@ enum NumberEvidence {
         return alternatives
     }
 
-    private static func groupedNumberAlternatives(_ values: [Int]) -> Set<String> {
-        guard !values.isEmpty else { return [] }
-
-        var alternatives: Set<String> = []
     /// Tens and a unit that can each be read apart double the readings, so a longer run only gets the plain one.
     private static let maximumOptionalGroups = 6
 
-        func collect(index: Int, groups: [Int]) {
-            if index == values.count {
-                alternatives.insert(groups.map(String.init).joined())
+    private static func groupedNumberAlternatives(_ values: [Int]) -> Set<String> {
+        guard !values.isEmpty else { return [] }
+
         func canGroup(at index: Int) -> Bool {
             let nextIndex = index + 1
             return nextIndex < values.count
@@ -210,6 +210,10 @@ enum NumberEvidence {
         }
         let readsApart = values.indices.filter(canGroup).count <= maximumOptionalGroups
 
+        var alternatives: Set<String> = []
+        func collect(index: Int, groups: [Int]) {
+            if index == values.count {
+                alternatives.insert(groups.map(String.init).joined())
                 return
             }
 

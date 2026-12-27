@@ -82,7 +82,7 @@ struct APStyleNumberRepair {
                   value < RepairNumberParsing.apStyleNumeralLowerBound,
                   let word = RepairNumberParsing.spellOutString(for: value),
                   RepairMatching.containsWord(word, in: normalizedOriginal),
-                  !isOrderedListMarker(range: range, in: text),
+                  !NumberEvidenceRunAnalysis.isOrderedListMarker(range: range, in: text),
                   !isProtectedLowDigit(match: match, in: text),
                   let tokenIndex = context.tokens.firstIndex(where: { $0.range.overlaps(range) }),
                   dictated.saysWord(word, at: tokenIndex),
@@ -290,17 +290,6 @@ struct APStyleNumberRepair {
         return false
     }
 
-    private func isOrderedListMarker(range: Range<String.Index>, in text: String) -> Bool {
-        guard isStartOfLine(range.lowerBound, in: text),
-              range.upperBound < text.endIndex,
-              text[range.upperBound] == "." else {
-            return false
-        }
-
-        let afterPeriod = text.index(after: range.upperBound)
-        return afterPeriod == text.endIndex || text[afterPeriod].isWhitespace
-    }
-
     private func isOrderedListIntroColon(at colonIndex: String.Index, in text: String) -> Bool {
         var index = text.index(after: colonIndex)
         var sawNewline = false
@@ -328,10 +317,4 @@ struct APStyleNumberRepair {
         let afterPeriod = text.index(after: index)
         return afterPeriod == text.endIndex || text[afterPeriod].isWhitespace
     }
-
-    private func isStartOfLine(_ index: String.Index, in text: String) -> Bool {
-        guard index > text.startIndex else { return true }
-        return text[text.index(before: index)].isNewline
-    }
-
 }

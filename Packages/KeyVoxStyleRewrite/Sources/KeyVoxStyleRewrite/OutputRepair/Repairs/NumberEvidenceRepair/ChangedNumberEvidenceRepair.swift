@@ -26,7 +26,9 @@ struct ChangedNumberEvidenceRepair {
             guard let rewrittenEvidence = NumberEvidence.components(in: rewrittenRun) else {
                 continue
             }
-            guard !NumberEvidenceRepairSupport.containsCurrencySymbol(in: rewrittenRun, text: rewritten) else {
+            guard !NumberEvidenceRepairSupport.containsCurrencySymbol(in: rewrittenRun, text: rewritten),
+                  // The model turned the dictation into a list, so its marker stands for the dictated one.
+                  !NumberEvidenceRunAnalysis.isOrderedListMarker(range: rewrittenRun[0].range, in: rewritten) else {
                 continue
             }
 
@@ -37,7 +39,7 @@ struct ChangedNumberEvidenceRepair {
                 sourceText: original,
                 rewrittenRun: rewrittenRun,
                 rewrittenText: rewritten
-            ) else {
+            ), originalEvidenceRun.evidence.contains(where: { $0 != .separator }) else {
                 continue
             }
 

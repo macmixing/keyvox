@@ -129,4 +129,18 @@ final class DecimalNumberEvidenceRepairTests: LinguisticAnalyzerTestCase {
 
         XCTAssertEqual(output, "The meeting starts at two thirty.")
     }
+
+    func testKeepsDecimalSaidWithoutItsZero() {
+        let cases = [
+            ("Take point five milligrams before bed.", "Take 0.5 milligrams before bed."),
+            ("The rate rose by point twenty five percent.", "The rate rose by 0.25%."),
+            ("The rate rose by point two five percent.", "The rate rose by 0.25%."),
+            ("The rate rose by point 25 percent this year.", "The rate rose by 0.25% this year."),
+            ("Use point oh five grams.", "Use 0.05 grams."),
+        ]
+
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
 }

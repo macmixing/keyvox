@@ -82,7 +82,7 @@ struct VersionNumberEvidenceRepair {
             index = segment.endIndex
 
             guard index < tokens.endIndex,
-                  isSourceSeparator(tokens[index]),
+                  RepairNumberParsing.isSpokenVersionSeparator(tokens[index]),
                   RepairNumberParsing.isNumberRunSeparator(between: tokens[segment.endIndex - 1], and: tokens[index], in: sourceText),
                   index + 1 < tokens.endIndex,
                   RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: sourceText) else {
@@ -301,7 +301,7 @@ struct VersionNumberEvidenceRepair {
         }
 
         let separatorToken = tokens[segmentEndIndex]
-        guard isSourceSeparator(separatorToken),
+        guard RepairNumberParsing.isSpokenVersionSeparator(separatorToken),
               segmentEndIndex + 1 < tokens.endIndex,
               RepairNumberParsing.isNumberRunSeparator(
                 between: tokens[segmentEndIndex - 1],
@@ -345,10 +345,6 @@ struct VersionNumberEvidenceRepair {
             return tokens[0].text
         }
         return String(value)
-    }
-
-    private func isSourceSeparator(_ token: RepairWordToken) -> Bool {
-        RepairNumberParsing.numericValue(for: token) == nil
     }
 
     private func isRewrittenSeparator(_ token: RepairWordToken, matching evidence: VersionEvidence) -> Bool {

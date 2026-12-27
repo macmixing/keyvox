@@ -3,6 +3,8 @@ import Foundation
 enum RepairNumberParsing {
     static let apStyleNumeralLowerBound = 10
 
+    private static let spokenPeriodName = "dot"
+
     private static let numberFormatterLocale = Locale(identifier: "en_US_POSIX")
 
     private static let spellOutNumberFormatter = numberFormatter(style: .spellOut)
@@ -203,6 +205,12 @@ enum RepairNumberParsing {
         }
 
         return word == spellOutDecimalSeparatorToken || word == "\(spellOutDecimalSeparatorToken)s"
+    }
+
+    /// Whether the word is said between the parts of a version, where the name of the mark is as common as the
+    /// word for a decimal.
+    static func isSpokenVersionSeparator(_ token: RepairWordToken) -> Bool {
+        isSpellOutDecimalSeparator(token) || token.normalized == spokenPeriodName
     }
 
     static func isNumberRunSeparator(between left: RepairWordToken, and right: RepairWordToken, in text: String) -> Bool {
