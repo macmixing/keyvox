@@ -9,18 +9,18 @@ The tracked datasets are the record of what was trained on. The teacher's answer
 
 ## Unpack a dataset
 
-The rows are stored as `.jsonl.xz`. To unpack one file, or to unpack a whole dataset and check it against its manifest:
+The rounds of a style share most of their rows. `rows.jsonl.xz` holds every different row once, and each `.rows.xz` lists the rows of one training or validation file in order. To rebuild the files and check them against the manifest:
 
 ```bash
-xz -dk ModelTraining/datasets/casual/casual-alpha-10-base/round-c/train.jsonl.xz
-
 python3 ModelTraining/tools/natural-rewrites/unpack_dataset.py \
   ModelTraining/datasets/casual/casual-alpha-10-base \
   ModelTraining/runs/casual/casual-alpha-10/reports/dataset_manifest.json \
   <output-folder>
 ```
 
-Do not commit the unpacked files.
+Add `--parts round-n` to unpack only some of the parts. Do not commit the unpacked files.
+
+`pack_dataset.py` packs a folder of such files again and updates their row counts and SHA-256 in the manifest.
 
 ## How the data was made
 
@@ -33,6 +33,18 @@ Every tool lists its arguments with `--help`.
 5. **The app's cleanup.** Every spoken version goes through the app's own dictation cleanup, so the adapter is trained on the text it gets in the app.
 6. **Training sets.** `mix.py` joins the new rows with long dictations and rows of the existing datasets. `topup.py` and `nudge.py` make the two short sets that follow the rounds.
 7. **Addresses.** `drop_addresses.py` drops every row with a written email address outside `example.com` and `example.org`. It runs on the sets of `mix.py` before `topup.py` reads them, and on the set of `topup.py` before `nudge.py` reads it, because the existing datasets hold such addresses too.
+
+The later rounds, `n` to `z`, add these steps. Casual uses `n`, `p`, `t`, `v`, `w` and `z`:
+
+1. **Rambling and strong feelings.** The teacher turns finished messages into the way a person would ramble them (`gen_ramble.py`), and writes messages with strong feelings and ordinary swearing (`gen_vent.py`). They are read aloud, transcribed and cleaned up like the recordings above.
+2. **Sound-alike words.** `swap_sound_alikes.py` swaps words of finished messages for ones that sound the same, such as "their" and "there". `sound_alikes.py` finds them in the [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict).
+3. **Finished answers.** `gather.py` picks one transcript of every recording and adds the sound-alike rows. The teacher then writes the Casual and Polished versions (`gen_finish.py`). It sees only the dictation and never the message behind it.
+4. **Checks.** `check_answers.py` rejects an answer with a changed fact, lost or new swearing, a detail the speaker took back, leftover fillers or made-up words. In `verify_answers.py` the teacher reads every answer a second time. `sentence_breaks.py` removes the answers it rejects, and puts sentence breaks where the finished message has them.
+5. **Swearing and amounts.** `gen_spots.py` writes messages that repeat a swear word on purpose, or hold an amount in a list or as a rate.
+6. **Training sets.** `mix_answers.py` makes round `n`, and `topup_answers.py` makes rounds `p` and `t`. `forms.py` makes the special forms of `topup.py` for `last_forms.py`, which makes the short rounds `v`, `w` and `y`. `careful_set.py` makes round `r` of Polished.
+7. **Last changes.** `contractions.py` keeps contractions in Polished. `balance_family.py` evens out family words, because the teacher writes "mother-in-law" far more often than "mother". `drop_refusals.py` drops rows where the teacher wrote about its own rules. `drop_addresses.py` runs on every finished set.
+
+`answer_facts.py` and `row_filters.py` hold what these tools share. `verify_rewrites.py` lets the teacher check what an adapter wrote, to compare adapters.
 
 Two steps run KeyVox itself and have no script here:
 
@@ -55,19 +67,34 @@ Two steps run KeyVox itself and have no script here:
 - `garble.py`: seed 55 and share 0.3 for the rows of `build.py`, and seed 77 and share 0.15 for the recordings.
 - `mix.py`: seed 2 with `--messages-per-long 14` for round c, and seed 9 for round d. `topup.py`: seed 21.
 
+Rounds `n` to `z`:
+
+- `gen_ramble.py`: seed 71 with 6,000 of the finished messages, and seed 73 with 900 of those with strong feelings. `gen_vent.py`: seed 91, 2,200 messages, with one in ten set aside as a test.
+- `swap_sound_alikes.py`: seed 81, 4,500 rows.
+- `gather.py transcripts`: seed 44, with up to 6,000 recordings of the rambled messages, 2,600 of those with strong feelings, and 2,000 plain ones. `sayrows.py` wrote the plain ones with seed 64, and some of those with strong feelings with seed 66.
+- `gen_spots.py`: seed 5 with 700 messages each of `swear`, `list` and `rate`, and seed 8 with 400 each of `echo` and `curse`. The second set starts with round `t`.
+- `forms.py`: seed 5 for round `n`, from rounds `d` and `c`. Seeds 5 to 8 for the short rounds, from round `t` and round `d`.
+- `mix_answers.py`: seed 5, with `--most-older` 7,000 for Casual and 4,500 for Polished. Round `n` was made before `sentence_breaks.py`. Round `t` draws on the same set made again after it, and it holds out other recordings.
+- `topup_answers.py`: seed 3 for round `p` and 4 for round `t`. `last_forms.py`: seed 21. `careful_set.py`: seed 31, then `balance_family.py` with seed 9.
+- Round `v` was made before `last_forms.py` had questions with an opening such as "Hey," and spoken forms. The tool as it is now makes round `w` from the same rows.
+- Round `y` is made like round `w`, but from the rows of round `t` after `contractions.py`. The changed rows and 500 rows with swearing were added to it.
+- Round `z` joins two sets after `balance_family.py`: the round before it, with seed 6, and up to 500 rows of round `t` with family words, with seed 5.
+
 ### Validation messages
 
 `mix.py` holds out one message in fifty. The message itself decides, so every round holds out the same ones. A recording of several messages is left out when only some of them are held out. A validation answer that is also part of a training answer is removed. `topup.py` and `nudge.py` read the validation rows of round d with `--valid` and leave out every row that holds one of their answers.
 
+`mix_answers.py` holds out one recording in forty instead. The tools after it do not check for these rows.
+
 ### Blocked words
 
-`build.py` and `sayrows.py` leave out every finished, spoken or Polished text with a word from the file given with `--blocked-words`. The file holds plain words or regular expressions, one per line. An expression has to match all the letters of a word, with case and accents folded. The file that `Tools/KeyVoxTypingModels/offensive_words.py` writes works as it is.
+`build.py`, `sayrows.py`, `gather.py` and `topup_answers.py` leave out every finished, spoken or Polished text with a word from the file given with `--blocked-words`. The file holds plain words or regular expressions, one per line. An expression has to match all the letters of a word, with case and accents folded. The file that `Tools/KeyVoxTypingModels/offensive_words.py` writes works as it is.
 
 The option does not cover words that come in later, from the transcriptions, `garble.py` or the existing datasets.
 
 ### Test messages
 
-`mix.py` and `topup.py` leave out new rows that share a run of five words with a message in `--test-files`. The test files are not in the repository.
+`mix.py`, `topup.py` and the tools of the later rounds leave out new rows that share a run of five words with a message in `--test-files`. With `--loose-test-files` it takes seven, for test messages made of everyday phrases. The test files are not in the repository.
 
 Round c was made before two of the three test files existed, and it holds many of the messages that `hold.py` later set aside. The top-up set draws on round c. Results on the recorded test are therefore not results on unseen messages.
 

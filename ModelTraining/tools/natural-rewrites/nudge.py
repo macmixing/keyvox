@@ -31,14 +31,14 @@ def short_statements(pairs):
     return sorted(found)
 
 
-def short_questions(pairs):
+def short_questions(pairs, most_words=10):
     return [
         (dictated, answer)
         for dictated, answer in pairs
         if is_one_sentence(answer)
         and answer.endswith("?")
         and dictated.endswith("?")
-        and 3 <= len(answer.split()) <= 10
+        and 3 <= len(answer.split()) <= most_words
         and dictated[:1].isupper()
     ]
 

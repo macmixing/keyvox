@@ -5,22 +5,15 @@ The made rows cover split hundred-thousand amounts, a real stop between two shor
 leading "like" that stays put, and the existing datasets' habitual "be" rows.
 """
 import argparse
-import collections
 import glob
 import os
 import random
 import re
 
+from answer_facts import DOLLARS
 from jsonl import chat_row, read_jsonl, write_jsonl
-from overlap import (
-    holds_answer,
-    overlap_keys,
-    swift_string_keys,
-    test_file_keys,
-    validation_keys,
-)
+from overlap import app_check_keys, holds_answer, overlap_keys, test_file_keys, validation_keys
 
-DOLLARS = r"\$\d(?:[\d,]*\d)?(?:\.\d+)?"
 MOST_ROWS = {"amount": 450, "stop": 450, "like": 200, "be": 80}
 BE_COPIES = 3
 
@@ -103,6 +96,29 @@ def habitual_be(model_training, style):
     return out
 
 
+def made_rows(style, pairs, model_training, test_keys, rng, held=frozenset()):
+    """The made rows of every kind, without those that hold a test message or a held-out answer."""
+    made = {"amount": split_amounts(pairs, rng), "stop": paired_sentences(pairs, rng)}
+    if style == "casual":
+        made["like"] = leading_like(pairs)
+    made["be"] = habitual_be(model_training, style)
+
+    extra = []
+    for kind, rows in made.items():
+        rows = [
+            row
+            for row in dict.fromkeys(rows)
+            if not holds_answer(row[1], held)
+            # The "be" rows were already in the datasets, so they are kept whole.
+            and (kind == "be" or not (overlap_keys(row[0]) | overlap_keys(row[1])) & test_keys)
+        ]
+        rng.shuffle(rows)
+        made[kind] = rows[: MOST_ROWS[kind]]
+        extra += made[kind] * (BE_COPIES if kind == "be" else 1)
+    print(style, {kind: len(rows) for kind, rows in made.items()})
+    return extra
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("style", choices=["casual", "polished"])
@@ -121,11 +137,7 @@ def main():
     os.makedirs(args.output, exist_ok=True)
     rng = random.Random(args.seed)
 
-    live_tests = glob.glob(
-        args.model_training
-        + "/../Packages/KeyVoxLocalInference/Tests/KeyVoxLocalInferenceTests/*LiveTests.swift"
-    )
-    test_keys = test_file_keys(args.test_files) | swift_string_keys(live_tests)
+    test_keys = test_file_keys(args.test_files) | app_check_keys(args.model_training)
     round_d, round_c = (
         [row["messages"] for row in read_jsonl(path)] for path in (args.round_d, args.round_c)
     )
@@ -137,31 +149,12 @@ def main():
     )
     pairs = [(row[1]["content"], row[2]["content"]) for row in round_d + round_c]
 
-    made = collections.defaultdict(list)
-    made["amount"] = split_amounts(pairs, rng)
-    made["stop"] = paired_sentences(pairs, rng)
-    if args.style == "casual":
-        made["like"] = leading_like(pairs)
-    made["be"] = habitual_be(args.model_training, args.style)
-
-    extra = []
-    for kind, rows in made.items():
-        rows = [
-            row
-            for row in dict.fromkeys(rows)
-            if not holds_answer(row[1], held)
-            # The "be" rows were already in the datasets, so they are kept whole.
-            and (kind == "be" or not (overlap_keys(row[0]) | overlap_keys(row[1])) & test_keys)
-        ]
-        rng.shuffle(rows)
-        made[kind] = rows[: MOST_ROWS[kind]]
-        extra += made[kind] * (BE_COPIES if kind == "be" else 1)
-
+    extra = made_rows(args.style, pairs, args.model_training, test_keys, rng, held)
     general = rng.sample(round_d, 6000) + rng.sample(round_c, 2500)
     rows = [chat_row(system, *row) for row in extra] + [{"messages": row} for row in general]
     rng.shuffle(rows)
     write_jsonl(args.output + "/train.jsonl", rows)
-    print(args.style, {kind: len(rows) for kind, rows in made.items()}, "total", len(rows))
+    print("total", len(rows))
 
 
 if __name__ == "__main__":

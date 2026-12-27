@@ -95,8 +95,11 @@ def badly_punctuated(answer):
     )
 
 
-def existing_rows(model_training, style, rng, dropped):
-    """The usable rows of the existing datasets, with only a sample of the large base set."""
+def existing_rows(model_training, style, rng, dropped, unfit=None):
+    """The usable rows of the existing datasets, with only a sample of the large base set.
+
+    Rows that the unfit function gives a reason against are left out too.
+    """
     out, seen = [], set()
     for path in sorted(glob.glob(f"{model_training}/datasets/{style}/*/train.jsonl")):
         dataset = path.split("/")[-2]
@@ -107,7 +110,7 @@ def existing_rows(model_training, style, rng, dropped):
             if row in seen:
                 continue
             seen.add(row)
-            if badly_punctuated(row[1]):
+            if badly_punctuated(row[1]) or (unfit and unfit(*row)):
                 dropped["dropped " + dataset] += 1
                 continue
             rows.append(row)

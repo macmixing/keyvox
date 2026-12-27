@@ -206,7 +206,7 @@ Attribution: Based on Alibaba Cloud's `Qwen2.5-0.5B-Instruct` model.
 - Upstream model: <https://huggingface.co/Qwen/Qwen3.6-35B-A3B>
 - License: Apache License 2.0
 - License URL: <https://www.apache.org/licenses/LICENSE-2.0>
-- Note: The model wrote messages in the Vibes training datasets `ModelTraining/datasets/casual/casual-alpha-10-base` and `ModelTraining/datasets/polished/alpha-029-base`. The model itself is not bundled or downloaded by the app.
+- Note: The model wrote messages and answers in the Vibes training datasets `ModelTraining/datasets/casual/casual-alpha-10-base` and `ModelTraining/datasets/polished/alpha-029-base`. The model itself is not bundled or downloaded by the app.
 
 ### Kokoro-82M and mlx-audio (generated Vibes training data)
 - Upstream model: <https://huggingface.co/hexgrad/Kokoro-82M> (Apache License 2.0, <https://www.apache.org/licenses/LICENSE-2.0>)
@@ -214,6 +214,13 @@ Attribution: Based on Alibaba Cloud's `Qwen2.5-0.5B-Instruct` model.
 - Note: The voice read messages aloud so KeyVox's dictation models could transcribe them for the same training datasets. The datasets hold the transcripts and no recordings. Neither the model nor the runtime is bundled or downloaded by the app, and the GPL eSpeak fallback was not used.
 
 Copyright (c) 2024 Prince Canuma (mlx-audio)
+
+### CMU Pronouncing Dictionary (generated Vibes training data)
+- Upstream: <https://github.com/cmusphinx/cmudict>
+- License: BSD-2-Clause style. The full notice and disclaimer are in `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md`.
+- Note: The dictionary gave the pairs of words that sound the same in the same training datasets. It is not part of the datasets or the adapters.
+
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 
 ### AOSP LatinIME (bundled predictive-keyboard engine source)
 - Upstream: <https://android.googlesource.com/platform/packages/inputmethods/LatinIME/>

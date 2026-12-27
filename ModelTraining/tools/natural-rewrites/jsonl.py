@@ -22,3 +22,13 @@ def chat_row(system, user, assistant):
             {"role": "assistant", "content": assistant},
         ]
     }
+
+
+def dictated_and_answer(row):
+    """The dictated text and the finished answer of a training row."""
+    _, user, assistant = row["messages"]
+    return user["content"], assistant["content"]
+
+
+def read_training_pairs(path):
+    return [dictated_and_answer(row) for row in read_jsonl(path)]
