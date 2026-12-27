@@ -193,22 +193,32 @@ enum NumberEvidence {
         guard !values.isEmpty else { return [] }
 
         var alternatives: Set<String> = []
+    /// Tens and a unit that can each be read apart double the readings, so a longer run only gets the plain one.
+    private static let maximumOptionalGroups = 6
+
         func collect(index: Int, groups: [Int]) {
             if index == values.count {
                 alternatives.insert(groups.map(String.init).joined())
+        func canGroup(at index: Int) -> Bool {
+            let nextIndex = index + 1
+            return nextIndex < values.count
+                && values[index].isMultiple(of: RepairNumberParsing.apStyleNumeralLowerBound)
+                && values[index] >= RepairNumberParsing.apStyleNumeralLowerBound
+                && values[index] < RepairNumberParsing.apStyleNumeralLowerBound * RepairNumberParsing.apStyleNumeralLowerBound
+                && values[nextIndex] > 0
+                && values[nextIndex] < RepairNumberParsing.apStyleNumeralLowerBound
+        }
+        let readsApart = values.indices.filter(canGroup).count <= maximumOptionalGroups
+
                 return
             }
 
-            collect(index: index + 1, groups: groups + [values[index]])
-
-            let nextIndex = index + 1
-            if nextIndex < values.count,
-               values[index].isMultiple(of: RepairNumberParsing.apStyleNumeralLowerBound),
-               values[index] >= RepairNumberParsing.apStyleNumeralLowerBound,
-               values[index] < RepairNumberParsing.apStyleNumeralLowerBound * RepairNumberParsing.apStyleNumeralLowerBound,
-               values[nextIndex] > 0,
-               values[nextIndex] < RepairNumberParsing.apStyleNumeralLowerBound {
-                collect(index: index + 2, groups: groups + [values[index] + values[nextIndex]])
+            let groupsHere = canGroup(at: index)
+            if readsApart || !groupsHere {
+                collect(index: index + 1, groups: groups + [values[index]])
+            }
+            if groupsHere {
+                collect(index: index + 2, groups: groups + [values[index] + values[index + 1]])
             }
         }
 

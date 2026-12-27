@@ -16,6 +16,10 @@ struct AddressFactRepair {
         let sourceSuffixLength: Int
     }
 
+    /// Words around a changed address that the detector gets to see. The whole text would cost as much for every
+    /// clock time as the rest of the repair together.
+    private static let detectionReach = 12
+
     private static let addressDetector: NSDataDetector? = try? NSDataDetector(
         types: NSTextCheckingResult.CheckingType.address.rawValue
     )
@@ -45,20 +49,20 @@ struct AddressFactRepair {
             }
 
             let candidateEdits = [(leadingToken.range, sourceEvidence.number)] + sourceEvidence.suffixEdits
-            let candidate = applying(edits: candidateEdits, to: rewritten)
-            guard hasDetectedAddress(overlapping: leadingToken.range.lowerBound, in: candidate) else {
+            guard detectsAddress(applying: candidateEdits, at: leadingToken.range, in: rewritten, tokens: rewrittenWordTokens) else {
                 continue
             }
             edits.append(contentsOf: candidateEdits)
         }
 
         for timeMatch in timeMatches(in: rewritten) {
-            guard let timeRange = Range(timeMatch.range, in: rewritten) else { continue }
-            let followingTokens = rewrittenWordTokens.filter { $0.range.lowerBound >= timeRange.upperBound }
-            guard !followingTokens.isEmpty else { continue }
+            guard let timeRange = Range(timeMatch.range, in: rewritten),
+                  let suffixStart = rewrittenWordTokens.firstIndex(where: { $0.range.lowerBound >= timeRange.upperBound }) else {
+                continue
+            }
 
-            let maximumSuffixLength = min(4, followingTokens.count)
-            for suffixLength in stride(from: maximumSuffixLength, through: 1, by: -1) {
+            let followingTokens = rewrittenWordTokens[suffixStart...].prefix(4)
+            for suffixLength in stride(from: followingTokens.count, through: 1, by: -1) {
                 let suffix = Array(followingTokens.prefix(suffixLength))
                 guard let sourceEvidence = sourceAddressEvidence(
                     beforeSuffix: suffix,
@@ -70,8 +74,7 @@ struct AddressFactRepair {
                 }
 
                 let candidateEdits = [(timeRange, sourceEvidence.number)] + sourceEvidence.suffixEdits
-                let candidate = applying(edits: candidateEdits, to: rewritten)
-                guard hasDetectedAddress(overlapping: timeRange.lowerBound, in: candidate) else {
+                guard detectsAddress(applying: candidateEdits, at: timeRange, in: rewritten, tokens: rewrittenWordTokens) else {
                     continue
                 }
                 edits.append(contentsOf: candidateEdits)
@@ -96,8 +99,32 @@ struct AddressFactRepair {
             .compactMap { Range($0.range, in: text) }
     }
 
-    private func hasDetectedAddress(overlapping index: String.Index, in text: String) -> Bool {
-        detectedAddressRanges(in: text).contains { $0.contains(index) }
+    /// Whether the edits, the first of which replaces `numberRange`, leave an address there.
+    private func detectsAddress(
+        applying edits: [(Range<String.Index>, String)],
+        at numberRange: Range<String.Index>,
+        in text: String,
+        tokens: [RepairWordToken]
+    ) -> Bool {
+        let end = edits.map(\.0.upperBound).max() ?? numberRange.upperBound
+        guard let first = tokens.firstIndex(where: { $0.range.upperBound > numberRange.lowerBound }),
+              let last = tokens[first...].firstIndex(where: { $0.range.upperBound >= end }) else {
+            return false
+        }
+        let start = tokens[max(tokens.startIndex, first - Self.detectionReach)].range.lowerBound
+        let stop = tokens[min(tokens.endIndex - 1, last + Self.detectionReach)].range.upperBound
+
+        let leadingText = text[start..<numberRange.lowerBound]
+        var candidate = String(leadingText)
+        var position = numberRange.lowerBound
+        for (range, replacement) in edits.sorted(by: { $0.0.lowerBound < $1.0.lowerBound }) {
+            candidate += text[position..<range.lowerBound] + replacement
+            position = range.upperBound
+        }
+        candidate += text[position..<stop]
+
+        let numberStart = candidate.index(candidate.startIndex, offsetBy: leadingText.count)
+        return detectedAddressRanges(in: candidate).contains { $0.contains(numberStart) }
     }
 
     private func timeMatches(in text: String) -> [NSTextCheckingResult] {
@@ -258,23 +285,5 @@ struct AddressFactRepair {
         }
 
         return nil
-    }
-
-    private func replacingSubrange(
-        _ range: Range<String.Index>,
-        in text: String,
-        with replacement: String
-    ) -> String {
-        var repaired = text
-        repaired.replaceSubrange(range, with: replacement)
-        return repaired
-    }
-
-    private func applying(edits: [(Range<String.Index>, String)], to text: String) -> String {
-        var repaired = text
-        for edit in edits.sorted(by: { $0.0.lowerBound > $1.0.lowerBound }) {
-            repaired.replaceSubrange(edit.0, with: edit.1)
-        }
-        return repaired
     }
 }
