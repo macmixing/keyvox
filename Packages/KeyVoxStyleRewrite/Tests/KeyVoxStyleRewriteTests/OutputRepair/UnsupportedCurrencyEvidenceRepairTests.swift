@@ -91,4 +91,92 @@ final class UnsupportedCurrencyEvidenceRepairTests: LinguisticAnalyzerTestCase {
 
         XCTAssertFalse(SpokenNumber.all(in: text).isEmpty)
     }
+
+    func testAmountSaidWithMoreWordsThanItsNumberKeepsAllOfThem() {
+        assertRepairs([
+            ("We raised half a million.", "We raised $500,000.", "We raised half a million."),
+            ("There were a couple hundred people.", "There were $200 people.", "There were a couple hundred people."),
+            ("It's two and a half.", "It's $2.50.", "It's two and a half."),
+            ("It's a million and a half.", "It's $1.5 million.", "It's a million and a half."),
+            ("It cost half a million.", "It cost $500,000.", "It cost $500,000."),
+            ("It's fifty grand now.", "It's $50,000 now.", "It's $50,000 now."),
+        ])
+    }
+
+    func testAmountThatStartsWithAPointStaysAFraction() {
+        assertRepairs([
+            ("The deposit was $.50.", "The deposit was $0.50.", "The deposit was $0.50."),
+            ("Gum costs .99 there.", "Gum costs $0.99 there.", "Gum costs $0.99 there."),
+        ])
+    }
+
+    func testDictatedCurrencyCodeKeepsTheCurrency() {
+        assertRepairs([
+            ("Send 200 EUR to Marc.", "Send €200 to Marc.", "Send €200 to Marc."),
+            ("Send USD 200 to Marc.", "Send $200 to Marc.", "Send $200 to Marc."),
+            ("It's fifty reais.", "It's R$50.", "It's R$50."),
+            ("I took 20 top players.", "I took $20 top players.", "I took 20 top players."),
+        ])
+    }
+
+    func testRangeWithOneScaleKeepsBothPrices() {
+        assertRepairs([
+            ("The price is 3 to 4 thousand dollars.", "The price is $3,000 to $4,000.", "The price is $3,000 to $4,000."),
+            ("It's between 30 and 40 thousand dollars.", "It's between $30,000 and $40,000.", "It's between $30,000 and $40,000."),
+        ])
+    }
+
+    func testRewriteDecidesWhetherANumberAfterAnAmountIsItsCents() {
+        assertRepairs([
+            (
+                "Adults pay 20 dollars 12 for kids and 15 for seniors.",
+                "Adults pay $20, $12 for kids, and $15 for seniors.",
+                "Adults pay $20, $12 for kids, and $15 for seniors."
+            ),
+            ("It was three dollars 50 of us went.", "It was $3. 50 of us went.", "It was $3. 50 of us went."),
+            ("Gas was three dollars nineteen yesterday.", "Gas was $3.19 yesterday.", "Gas was $3.19 yesterday."),
+        ])
+    }
+
+    func testShortPriceBesideOneWithCentsCanStillBeHundreds() {
+        assertRepairs([
+            (
+                "The snack was a dollar fifty and the rent is twelve fifty.",
+                "The snack was $1.50 and the rent is $1,250.",
+                "The snack was $1.50 and the rent is $1,250."
+            ),
+        ])
+    }
+
+    func testShortPriceIsReadWithCentsWhenTheRewriteDropsThoseOfAnother() {
+        assertRepairs([
+            (
+                "Milk used to be a dollar ninety nine and now it's like four fifty.",
+                "Milk used to be $199 and now it's like $450.",
+                "Milk used to be $1.99 and now it's like $4.50."
+            ),
+        ])
+    }
+
+    func testNumberThatLosesItsCurrencyIsWrittenAsDictated() {
+        assertRepairs([
+            ("It happened in 1998.", "It happened in $1,998.", "It happened in 1998."),
+            ("It's 90 now.", "It's US$90 now.", "It's 90 now."),
+        ])
+    }
+
+    func testWordsThatAreRarelyAboutMoneyDoNotKeepACurrency() {
+        assertRepairs([
+            ("The store opens at 9.", "The store opens at $9.", "The store opens at 9."),
+            ("The hand count was 45.", "The hand count was $45.", "The hand count was 45."),
+            ("We won 45 to 30.", "We won $45 to $30.", "We won 45 to 30."),
+        ])
+    }
+
+    func testSentenceBeforeOnlyCountsWithoutAnotherSubject() {
+        assertRepairs([
+            ("The deposit was paid. My flight is 204.", "The deposit was paid. My flight is $204.", "The deposit was paid. My flight is 204."),
+            ("How much was the deposit? About 900.", "How much was the deposit? About $900.", "How much was the deposit? About $900."),
+        ])
+    }
 }

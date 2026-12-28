@@ -22,7 +22,7 @@ struct DictatedMoney {
     init(text: String) {
         self.text = text
         let tokens = RepairTokenization.taggedTokens(in: text)
-        numbers = MoneyDriftRepair.dictatedNumbers(in: text)
+        let numbers = MoneyDriftRepair.dictatedNumbers(in: text)
         var start = 0
         let words = numbers.map { number in
             while start < tokens.count, tokens[start].token.range.upperBound <= number.range.lowerBound { start += 1 }
@@ -30,13 +30,20 @@ struct DictatedMoney {
             while end < tokens.count, tokens[end].token.range.lowerBound < number.range.upperBound { end += 1 }
             return start..<end
         }
+        self.numbers = numbers
         self.tokens = tokens
         self.words = words
 
+        // A point in front of the digits belongs to the number.
+        func gapEnd(before token: Int) -> String.Index {
+            let number = words.firstIndex { $0.lowerBound == token }
+            return max(number.map { numbers[$0].range.lowerBound } ?? tokens[token].token.range.lowerBound,
+                       tokens[token - 1].token.range.upperBound)
+        }
         var sentences: [Range<Int>] = []
         var sentenceStart = 0
         for index in tokens.indices.dropFirst()
-        where SentencePunctuation.endsSentence(in: text[tokens[index - 1].token.range.upperBound..<tokens[index].token.range.lowerBound])
+        where SentencePunctuation.endsSentence(in: text[tokens[index - 1].token.range.upperBound..<gapEnd(before: index)])
             && !words.contains(where: { $0.contains(index) && $0.contains(index - 1) }) {
             sentences.append(sentenceStart..<index)
             sentenceStart = index
@@ -56,7 +63,8 @@ struct DictatedMoney {
             let known = clause.overlaps(other) ? [] : Set(other.map { tokens[$0].lemma })
             return clause.contains { isAboutMoney($0) && !known.contains(tokens[$0].lemma) }
         }
-        return sentence.contains(where: isAboutMoney) || previousSentence(sentence).contains(where: isAboutMoney)
+        if sentence.contains(where: isAboutMoney) { return true }
+        return !hasOwnSubject(index) && previousSentence(sentence).contains(where: isAboutMoney)
     }
 
     /// Whether a thousand was only said with another amount next to this one, so the number alone is not the price.
@@ -80,19 +88,43 @@ struct DictatedMoney {
         }
     }
 
+    /// The whole amount a pair of numbers stands for, with the words that are not read as a number.
+    func phrase(
+        of range: ClosedRange<Int>,
+        writtenAt written: Range<String.Index>,
+        in rewritten: String,
+        isScaled: Bool
+    ) -> DictatedAmountPhrase {
+        DictatedAmountPhrase(
+            number: words[range.lowerBound].lowerBound..<words[range.upperBound].upperBound,
+            in: tokens.map(\.token),
+            text: text,
+            written: written,
+            rewritten: rewritten,
+            isScaled: isScaled
+        )
+    }
+
     // MARK: Currency
 
     private func hasCurrency(_ index: Int) -> Bool {
         if numbers[index].symbol != nil { return true }
+        let (previous, next) = (words[index].lowerBound - 1, words[index].upperBound)
+        if previous >= 0, isSpaced(previous + 1), CurrencyUnits.isCode(tokens[previous].token.text) { return true }
+        if next < tokens.count, isSpaced(next), CurrencyUnits.isCode(tokens[next].token.text) { return true }
         // The name of a country can stand before its currency.
-        let next = words[index].upperBound
         return next + 1 < tokens.count && isSpaced(next) && isSpaced(next + 1)
             && [.adjective, .noun].contains(tokens[next].tag) && CurrencyUnits.unit(for: tokens[next + 1]) != nil
     }
 
     private func isAboutMoney(_ token: Int) -> Bool {
-        MoneyWords.contains(tokens[token]) || CurrencyUnits.unit(for: tokens[token]) != nil
+        MoneyWords.contains(tokens[token]) || isCurrencyUnit(token)
             || numbers.indices.contains { numbers[$0].symbol != nil && words[$0].contains(token) }
+    }
+
+    /// A unit that is also another word only means money right behind its number.
+    private func isCurrencyUnit(_ token: Int) -> Bool {
+        CurrencyUnits.unit(for: tokens[token]) != nil && !CurrencyUnits.hasOtherMeaning(tokens[token].token.normalized)
     }
 
     // MARK: Counts
@@ -128,11 +160,22 @@ struct DictatedMoney {
 
     /// There are so many of something, even when it was named before.
     private func isCountedByVerb(_ index: Int) -> Bool {
+        guard let verb = verb(before: index) else { return false }
+        if tokens[verb].token.normalized == "theres" { return true }
+        return verb > 0 && tokens[verb].lemma == "be" && tokens[verb - 1].token.normalized == "there"
+    }
+
+    /// Whether the sentence says what the number is, so it does not go on about something named before.
+    private func hasOwnSubject(_ index: Int) -> Bool {
+        guard let verb = verb(before: index), isSpaced(verb) else { return false }
+        return tokens[verb].lemma == "be" && tokens[verb - 1].tag == .noun
+    }
+
+    /// The word before the number and anything like about or at in front of it.
+    private func verb(before index: Int) -> Int? {
         var previous = words[index].lowerBound - 1
         while previous > 0, isSpaced(previous + 1), [.adverb, .preposition].contains(tokens[previous].tag) { previous -= 1 }
-        guard previous >= 0, isSpaced(previous + 1) else { return false }
-        if tokens[previous].token.normalized == "theres" { return true }
-        return previous > 0 && tokens[previous].lemma == "be" && tokens[previous - 1].token.normalized == "there"
+        return previous >= 0 && isSpaced(previous + 1) ? previous : nil
     }
 
     /// Whether the number says how much of a unit there is, as in hours that go from one number to another.
@@ -166,8 +209,10 @@ struct DictatedMoney {
     }
 
     private func isPlural(_ token: Int) -> Bool {
-        guard tokens[token].tag == .noun, let lemma = tokens[token].lemma?.lowercased() else { return false }
+        guard tokens[token].tag == .noun else { return false }
         let word = tokens[token].token.text.lowercased()
+        // An abbreviation has no lemma.
+        guard let lemma = tokens[token].lemma?.lowercased() else { return word.hasSuffix("s") }
         // An action used as a noun also differs from its lemma.
         return lemma != word && !word.hasSuffix("ing")
     }
@@ -206,7 +251,10 @@ struct DictatedMoney {
 
     /// Whether the number stands beside one that was said in thousands, in a range or in the same words.
     private func missesScale(_ index: Int) -> Bool {
-        guard let value = numbers[index].values.first, value < 100, !hasCurrency(index) else { return false }
+        // A number that already has a second reading in thousands got it from the other one.
+        guard numbers[index].values.count == 1, let value = numbers[index].values.first, value < 100, !hasCurrency(index) else {
+            return false
+        }
         // A word such as one can stand between them and is read as a number too.
         return (index - 2...index + 2).contains { other in
             guard other != index, numbers.indices.contains(other), let scaled = numbers[other].values.first, scaled >= 1_000,
