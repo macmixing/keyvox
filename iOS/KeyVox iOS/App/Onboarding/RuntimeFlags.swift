@@ -9,6 +9,8 @@ struct RuntimeFlags {
     static let forceKeyVoxSpeakReinviteNeverUsedEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED"
     static let forceKeyVoxSpeakReinviteUsedBeforeEnvironmentKey = "KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE"
     static let forceKeyVoxVibesIntroEnvironmentKey = "KEYVOX_FORCE_KEYVOX_VIBES_INTRO"
+    static let forceKeyVoxVibesUpdateEnvironmentKey = "KEYVOX_FORCE_KEYVOX_VIBES_UPDATE"
+    static let forceKeyVoxVibesUpdatePurchasedEnvironmentKey = "KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED"
     static let forceTTSRegenerationEnvironmentKey = "KEYVOX_FORCE_TTS_REGENERATION"
     static let useLocalPromotionManifestEnvironmentKey = "KEYVOX_USE_LOCAL_PROMOTION_MANIFEST"
     static let promotionPreviewCampaignIDEnvironmentKey = "KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID"
@@ -25,6 +27,8 @@ struct RuntimeFlags {
     let forceKeyVoxSpeakReinviteNeverUsed: Bool
     let forceKeyVoxSpeakReinviteUsedBefore: Bool
     let forceKeyVoxVibesIntro: Bool
+    let forceKeyVoxVibesUpdate: Bool
+    let forceKeyVoxVibesUpdatePurchased: Bool
     let forceTTSRegeneration: Bool
     let useLocalPromotionManifest: Bool
     let promotionPreviewCampaignID: String?
@@ -60,6 +64,12 @@ struct RuntimeFlags {
         )
         forceKeyVoxVibesIntro = Self.isEnabled(
             environmentValue: environment[Self.forceKeyVoxVibesIntroEnvironmentKey]
+        )
+        forceKeyVoxVibesUpdate = Self.isEnabled(
+            environmentValue: environment[Self.forceKeyVoxVibesUpdateEnvironmentKey]
+        )
+        forceKeyVoxVibesUpdatePurchased = Self.isEnabled(
+            environmentValue: environment[Self.forceKeyVoxVibesUpdatePurchasedEnvironmentKey]
         )
         forceTTSRegeneration = Self.isEnabled(
             environmentValue: environment[Self.forceTTSRegenerationEnvironmentKey]

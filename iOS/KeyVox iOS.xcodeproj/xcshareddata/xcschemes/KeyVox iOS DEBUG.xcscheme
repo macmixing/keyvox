@@ -119,6 +119,16 @@
             isEnabled = "NO">
          </EnvironmentVariable>
          <EnvironmentVariable
+            key = "KEYVOX_FORCE_KEYVOX_VIBES_UPDATE"
+            value = "1"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED"
+            value = "1"
+            isEnabled = "NO">
+         </EnvironmentVariable>
+         <EnvironmentVariable
             key = "KEYVOX_FORCE_SCRATCH_CLIPS_ONBOARDING"
             value = "1"
             isEnabled = "NO">

@@ -80,11 +80,11 @@ struct MainTabView: View {
                     mode: .intro(
                         presentation: presentation,
                         onTryNow: {
-                            keyVoxVibesIntroController.dismiss()
+                            keyVoxVibesIntroController.markIntroSeen()
                             keyVoxVibesSheetController.startUsingVibes()
                         },
                         onDismiss: {
-                            keyVoxVibesIntroController.dismiss()
+                            keyVoxVibesIntroController.markIntroSeen()
                             keyVoxVibesSheetController.dismissSheet()
                         }
                     )

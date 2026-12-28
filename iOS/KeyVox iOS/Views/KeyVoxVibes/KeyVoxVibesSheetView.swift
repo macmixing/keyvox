@@ -3,7 +3,9 @@ import KeyVoxStyleRewrite
 import SwiftUI
 
 struct KeyVoxVibesSheetView: View {
-    enum Scene: Int, CaseIterable, Equatable, Hashable {
+    enum Scene: Hashable {
+        /// What got better, for people who already know Vibes.
+        case update(hasPurchasedVibes: Bool)
         case a
         case b
         case c
@@ -16,6 +18,22 @@ struct KeyVoxVibesSheetView: View {
         static let full = IntroPresentation(displayedScenes: [.a, .b, .c], initialScene: .a)
         static let usageOnly = IntroPresentation(displayedScenes: [.b], initialScene: .b)
         static let modelSetup = IntroPresentation(displayedScenes: [.a, .b, .c], initialScene: .c)
+
+        /// Leads on to the download page only when there is something to download.
+        static func update(hasPurchasedVibes: Bool, isVibesAIInstalled: Bool) -> IntroPresentation {
+            let updateScene = Scene.update(hasPurchasedVibes: hasPurchasedVibes)
+            return IntroPresentation(
+                displayedScenes: isVibesAIInstalled ? [updateScene] : [updateScene, .c],
+                initialScene: updateScene
+            )
+        }
+
+        var showsUpdate: Bool {
+            displayedScenes.contains { scene in
+                if case .update = scene { return true }
+                return false
+            }
+        }
     }
 
     enum Mode {
@@ -168,12 +186,16 @@ struct KeyVoxVibesSheetView: View {
     }
 
     private var introActionTitle: String {
+        if case .update = selectedScene {
+            return String(localized: "Let's go!", comment: "Button on the KeyVox Vibes page telling people who already know Vibes that it got better. It opens the download page, or closes the sheet when Vibes AI is already installed.")
+        }
+
         guard isVibesAIReady == false else {
             return String(localized: "Try Now", comment: "Button on the KeyVox Vibes intro that closes it so the user can try Vibes.")
         }
 
         switch selectedScene {
-        case .a:
+        case .update, .a:
             return String(localized: "Get Started", comment: "Button on the first page of the KeyVox Vibes intro.")
         case .b:
             return String(localized: "Next", comment: "Button that moves to the next page of the KeyVox Vibes intro.")
@@ -195,7 +217,7 @@ struct KeyVoxVibesSheetView: View {
         switch selectedScene {
         case .a:
             showScene(.b)
-        case .b:
+        case .update, .b:
             showScene(.c)
         case .c:
             break
@@ -220,6 +242,8 @@ struct KeyVoxVibesSheetView: View {
     @ViewBuilder
     private func sceneView(for scene: Scene) -> some View {
         switch scene {
+        case .update(let hasPurchasedVibes):
+            KeyVoxVibesUpdateSceneView(isVisible: selectedScene == scene, hasPurchasedVibes: hasPurchasedVibes)
         case .a:
             KeyVoxVibesSceneAView(
                 isVisible: selectedScene == .a,

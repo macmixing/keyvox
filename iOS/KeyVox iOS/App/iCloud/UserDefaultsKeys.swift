@@ -104,6 +104,10 @@ nonisolated enum UserDefaultsKeys {
         static let speakClipboardChangeCountCopiedInAnotherApp = "KeyVox.App.SpeakClipboardChangeCountCopiedInAnotherApp"
         static let hasSeenKeyVoxVibesIntro = "KeyVox.App.HasSeenKeyVoxVibesIntro"
         static let hasInteractedWithKeyVoxVibes = "KeyVox.App.HasInteractedWithKeyVoxVibes"
+        static let hasSeenKeyVoxVibesUpdate = "KeyVox.App.HasSeenKeyVoxVibesUpdate"
+        /// Written only by versions that sold Vibes. Read to tell who already knows Vibes and who bought it.
+        static let isVibesUnlocked = "KeyVox.App.IsVibesUnlocked"
+        static let vibesTrialStartedAt = "KeyVox.App.VibesTrialStartedAt.v2"
         static let shouldShowKeyVoxVibesIntroOnNextEligibleLaunch = "KeyVox.App.ShouldShowKeyVoxVibesIntroOnNextEligibleLaunch"
         /// Whether the Scratch and Clips introduction is done with: closed on purpose, or Scratch
         /// was opened (`ScratchClipsGuidanceStore`).

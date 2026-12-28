@@ -1636,6 +1636,76 @@
         }
       }
     },
+    "2× faster" : {
+      "comment" : "Row title on the KeyVox Vibes page telling people who already know Vibes that it got better.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× schneller"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× más rápido"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× más rápido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× plus rapide"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× plus rapide"
+          }
+        }
+      }
+    },
+    "2× more messages ready to send" : {
+      "comment" : "Row title on the KeyVox Vibes page telling people who already know Vibes that it got better. Twice as many messages need no fixes before they are sent.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× so viele sendebereite Nachrichten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El doble de mensajes listos para enviar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El doble de mensajes listos para enviar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× plus de messages prêts à être envoyés"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2× plus de messages prêts à être envoyés"
+          }
+        }
+      }
+    },
     "5 Minutes" : {
       "comment" : "Dictation settings picker for when the dictation session turns off after idle; timing option.\nKeyVox Speak settings picker for when the Speak engine unloads after idle; timing option.",
       "localizations" : {
@@ -3007,6 +3077,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Retour"
+          }
+        }
+      }
+    },
+    "Better punctuation, grammar, capitalization and smarter corrections when you change your mind mid-sentence." : {
+      "comment" : "Row description under “2× more messages ready to send” on the KeyVox Vibes page telling people who already know Vibes that it got better.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bessere Interpunktion, Grammatik und Großschreibung sowie intelligentere Korrekturen, wenn du dich mitten im Satz umentscheidest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mejor puntuación, gramática y uso de mayúsculas, y correcciones más inteligentes cuando cambias de idea a mitad de frase."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mejor puntuación, gramática y uso de mayúsculas, y correcciones más inteligentes cuando cambias de idea a mitad de una frase."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ponctuation, grammaire et majuscules améliorées, et corrections plus intelligentes quand vous changez d’avis en pleine phrase."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ponctuation, grammaire et majuscules améliorées, et corrections plus intelligentes quand vous changez d’avis en pleine phrase."
           }
         }
       }
@@ -7334,6 +7439,41 @@
         }
       }
     },
+    "Enjoy Casual, Chill and Polished without purchases or limits." : {
+      "comment" : "Row description under “Free for everyone” on the KeyVox Vibes page. Casual, Chill, and Polished are the names of the Vibes and stay in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nutze Casual, Chill und Polished ganz ohne Käufe oder Limits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disfruta de Casual, Chill y Polished sin compras ni límites."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disfruta de Casual, Chill y Polished sin compras ni límites."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Profitez de Casual, Chill et Polished sans achat ni limite."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Profitez de Casual, Chill et Polished sans achat ni limite."
+          }
+        }
+      }
+    },
     "Extracting model assets" : {
       "comment" : "Dictation model install progress step.",
       "localizations" : {
@@ -7750,6 +7890,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Met en forme automatiquement les listes numérotées dictées lorsqu’elles sont détectées."
+          }
+        }
+      }
+    },
+    "Free for everyone" : {
+      "comment" : "Row title on the KeyVox Vibes page telling people who already know Vibes that it got better. Free of charge; people who bought Vibes see a thank-you instead.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kostenlos für alle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratis para todos"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratis para todos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratuit pour tous"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gratuit pour tous"
           }
         }
       }
@@ -10801,6 +10976,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "C’est parti"
+          }
+        }
+      }
+    },
+    "Let's go!" : {
+      "comment" : "Button on the KeyVox Vibes page telling people who already know Vibes that it got better. It opens the download page, or closes the sheet when Vibes AI is already installed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los geht’s!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¡Vamos!"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¡Vamos!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "C’est parti !"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "C’est parti!"
           }
         }
       }
@@ -16206,6 +16416,41 @@
         }
       }
     },
+    "Short dictations finish in under a second." : {
+      "comment" : "Row description under “2× faster” on the KeyVox Vibes page telling people who already know Vibes that it got better.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kurze Diktate sind in weniger als einer Sekunde fertig."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los dictados cortos están listos en menos de un segundo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los dictados cortos están listos en menos de un segundo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les dictées courtes sont prêtes en moins d’une seconde."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les dictées courtes sont prêtes en moins d’une seconde."
+          }
+        }
+      }
+    },
     "Shortcuts & Actions" : {
       "comment" : "Row title on the KeyVox Speak page listing the ways to start Speak: system shortcuts and the Action Button.",
       "localizations" : {
@@ -17722,6 +17967,41 @@
         }
       }
     },
+    "Still entirely on-device. Still completely private." : {
+      "comment" : "Closing line on the KeyVox Vibes page telling people who already know Vibes that it got better.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weiterhin vollständig auf dem Gerät. Weiterhin komplett privat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todo sigue en el dispositivo. Todo sigue siendo totalmente privado."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todo sigue en el dispositivo. Todo sigue siendo totalmente privado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toujours entièrement sur l’appareil. Toujours complètement privé."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toujours entièrement sur l’appareil. Toujours complètement privé."
+          }
+        }
+      }
+    },
     "Stop" : {
       "comment" : "Main button on the Home tab Speak Copied Text card that stops reading aloud.",
       "localizations" : {
@@ -18698,6 +18978,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Texte"
+          }
+        }
+      }
+    },
+    "Thank you for supporting KeyVox and helping make these improvements possible." : {
+      "comment" : "Row on the KeyVox Vibes page telling people who already know Vibes that it got better. Shown only to people who bought Vibes, with a heart icon.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Danke, dass du KeyVox unterstützt und diese Verbesserungen mit möglich gemacht hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gracias por apoyar a KeyVox y ayudar a hacer posibles estas mejoras."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gracias por apoyar a KeyVox y ayudar a hacer posibles estas mejoras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Merci de soutenir KeyVox et de contribuer à rendre ces améliorations possibles."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Merci de soutenir KeyVox et de contribuer à rendre ces améliorations possibles."
           }
         }
       }
@@ -20658,6 +20973,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vibes AI ne dépend pas du cloud. Vos mots restent sur votre appareil."
+          }
+        }
+      }
+    },
+    "Vibes Is Way Better" : {
+      "comment" : "Title of the KeyVox Vibes page telling people who already know Vibes that it got faster and more accurate. Vibes is a brand name, treated as singular, and stays in English. Matches the title “Speak Is Way Faster”.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes ist viel besser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes es mucho mejor"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes es mucho mejor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes est bien meilleur"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vibes est bien meilleur"
           }
         }
       }

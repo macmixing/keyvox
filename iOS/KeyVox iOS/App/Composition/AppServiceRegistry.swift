@@ -130,9 +130,15 @@ final class AppServiceRegistry {
         )
         let settingsStore = AppSettingsStore(defaults: settingsDefaults)
         let keyVoxVibesSheetController = KeyVoxVibesSheetController(defaults: settingsDefaults)
+        weak var localRewriteModelManagerReference: LocalRewriteModelManager?
         let keyVoxVibesIntroController = KeyVoxVibesIntroController(
             defaults: settingsDefaults,
-            forcePresentation: runtimeFlags.forceKeyVoxVibesIntro
+            forcePresentation: runtimeFlags.forceKeyVoxVibesIntro,
+            forceUpdatePresentation: runtimeFlags.forceKeyVoxVibesUpdate,
+            forcePurchasedUpdatePresentation: runtimeFlags.forceKeyVoxVibesUpdatePurchased,
+            isVibesAIInstalled: {
+                localRewriteModelManagerReference?.isModelReady() ?? false
+            }
         )
         let linguisticAnalyzer = DictationLinguisticAnalyzer.make(
             portableResourceDirectory: { Bundle.main.resourceURL }
@@ -184,6 +190,8 @@ final class AppServiceRegistry {
             fileManager: fileManager,
             backgroundDownloadCoordinator: localRewriteBackgroundDownloadCoordinator
         )
+        localRewriteModelManagerReference = localRewriteModelManager
+        keyVoxVibesIntroController.settleUpdateAudience()
         let localRewriteInferenceService = LocalRewriteInferenceService(
             modelURLProvider: { [weak localRewriteModelManager] in
                 localRewriteModelManager?.installedModelURL()
