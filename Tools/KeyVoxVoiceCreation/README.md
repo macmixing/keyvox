@@ -50,7 +50,7 @@ it in any audio editor:
 ## Making the voice
 
 Run every command from this folder. The first command that needs the models downloads the
-engine and the encoder (about 700 MB) into `~/Library/Caches/KeyVoxVoiceCreation/<revision>`
+engine and the encoder (about 480 MB) into `~/Library/Caches/KeyVoxVoiceCreation/<revision>`
 and checks each file's SHA-256 value; `--models <folder>` puts them elsewhere.
 
 1. Find the passages in a long recording:

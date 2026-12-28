@@ -1475,14 +1475,15 @@ Primary owners:
 - repairing the shared PocketTTS runtime clears only the runtime's own directory and install manifest before downloading again, so downloaded voices stay installed
 - the selected playback voice is persisted in `AppSettingsStore`; a saved voice the app no longer offers reads back as Theo (`alba`), and the usual selection rule then moves to an installed voice if Theo is not installed
 - when the manager starts, it deletes the installed files of any voice the app no longer offers (`PocketTTSModelManager+RemovedVoices.swift`), and the keyboard counts only the voices it lists as supported, so a removed voice is never treated as installed
-- download sizes shown for a voice come from that voice's prompt size in `PocketTTSModelCatalog`, so they match the real download; install validation still depends on the manifest-backed artifact set
+- when the manager starts, it also deletes the engine folders an earlier version installed that are no longer in `PocketTTSModelSource.engineFiles` (`PocketTTSModelManager+UnusedEngineFiles.swift`), after taking them out of the install manifest, so the engine stays installed and nothing downloads again; an engine whose install is not finished is left alone until the next start
+- download sizes shown for the engine and for a voice come from the file sizes in `PocketTTSModelCatalog`, so they match the real download; install validation still depends on the manifest-backed artifact set
 - user-started PocketTTS downloads must pass through the shared download confirmation path with separate copy for the shared Speak engine, individual voices, and combined first-use engine-plus-voice setup
 - bundled voice preview clips are app resources and are intentionally separate from downloadable PocketTTS voice assets
 - the downloaded PocketTTS runtime artifacts and voice prompts are not bundled in the repository; the runtime remains a third-party licensed model asset, each voice from `PocketTTSModelSource` carries the license of the recording it was made from (credited per voice in `THIRD_PARTY_NOTICES.md`), and the voices KeyVox makes itself are licensed by KeyVox under CC BY 4.0
 
 ### Runtime Structure Rules
 
-- `PocketTTSModelManager` is split by concern into `PocketTTSModelManager.swift`, `PocketTTSModelManager+BackgroundLifecycle.swift`, `PocketTTSModelManager+InstallLifecycle.swift`, `PocketTTSModelManager+RemovedVoices.swift`, and `PocketTTSModelManager+Support.swift`.
+- `PocketTTSModelManager` is split by concern into `PocketTTSModelManager.swift`, `PocketTTSModelManager+BackgroundLifecycle.swift`, `PocketTTSModelManager+InstallLifecycle.swift`, `PocketTTSModelManager+RemovedVoices.swift`, `PocketTTSModelManager+UnusedEngineFiles.swift`, and `PocketTTSModelManager+Support.swift`.
 - Speak background download ownership is split by concern:
   - `PocketTTSBackgroundDownloadCoordinator.swift` owns Speak job reconciliation and artifact preparation.
   - `PocketTTSBackgroundDownloadCoordinator+Transport.swift` adapts shared transport handoffs into Speak scheduling.
