@@ -8,16 +8,18 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.3.0] - 2026-12-27
 
-The portable analyzer now gives the base forms of words, as the Apple analyzer does.
+The portable analyzer now gives the base forms of words, as the Apple analyzer does, and hosts can tell the value of something from a clock time.
 
 ### Includes
 
 - Read the base forms of nouns and verbs from WordNet's irregular forms and the word endings its own lookup takes off.
+- Added `NumberMeaning`, which reads from the roles and base forms around a number whether it is the value of something. It uses lists of nouns with a value, units, and verbs that set a value, chosen by the definitions and categories of WordNet 3.0.
+- Added `RelativeDayNames`, the system's words for the days around a date and for the time on them.
 - Reported lemmas as available when the host supplies the WordNet files. Without them, nothing changes.
 
 ### Notes
 
-- `1.3.0` adds lemmas to the portable analyzer; the public API is the same.
+- `1.3.0` adds lemmas to the portable analyzer and new public API; existing callers work unchanged.
 
 ---
 
