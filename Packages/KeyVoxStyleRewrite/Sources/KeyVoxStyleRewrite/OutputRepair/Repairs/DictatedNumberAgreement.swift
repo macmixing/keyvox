@@ -139,9 +139,9 @@ struct DictatedNumberAgreement {
 
     private struct WrittenFigure {
         let value: Int
-        /// Includes the currency symbol.
-        let range: Range<String.Index>
-        let hasSymbol: Bool
+        let digits: Range<String.Index>
+        /// Where its currency starts, or the digits without one.
+        let currencyStart: String.Index
     }
 
     /// Two numbers in a row often share the scale and the unit that are only said with the second one. The model then
@@ -168,12 +168,10 @@ struct DictatedNumberAgreement {
                     .first(where: { $0.value == scaledLow.partialValue && $1.value == high }) else {
                 continue
             }
-            // A currency symbol already says the unit.
-            let isPrice = pair.0.hasSymbol || pair.1.hasSymbol
-            if isPrice, end < tokens.count, CurrencyUnits.unit(for: tokens[end].normalized) != nil { end += 1 }
+            // Only the figures come from the rewrite. Whether they are money is told by what was said.
             edits.append((
                 range(of: index..<end, in: tokens),
-                String(rewritten[pair.0.range.lowerBound..<pair.1.range.upperBound])
+                String(rewritten[pair.0.digits.lowerBound..<pair.1.currencyStart] + rewritten[pair.1.digits])
             ))
         }
         return NumberEvidenceRepairSupport.applying(edits, to: original)
@@ -216,7 +214,8 @@ struct DictatedNumberAgreement {
             let digits = range(of: start..<index, in: tokens)
             let symbol = CurrencyUnits.symbols.first { text[..<digits.lowerBound].hasSuffix($0) }
             let lowerBound = text.index(digits.lowerBound, offsetBy: -(symbol?.count ?? 0))
-            figures.append(WrittenFigure(value: value, range: lowerBound..<digits.upperBound, hasSymbol: symbol != nil))
+            let currencyStart = symbol == nil ? lowerBound : WrittenPrice.countryStart(before: lowerBound, in: text)
+            figures.append(WrittenFigure(value: value, digits: digits, currencyStart: currencyStart))
         }
         return figures
     }

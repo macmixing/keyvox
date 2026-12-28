@@ -19,7 +19,9 @@ struct UnsupportedCurrencyEvidenceRepair {
             if !ending.isEmpty, RepairNumberParsing.parsedOrdinalInteger(plain + ending) != nil {
                 return (plainRange, plain)
             }
+            // Nothing is known about an amount that is only partly read on either side.
             guard let pair, !Self.continues(rest),
+                  !Self.continues(original[dictated.numbers[pair.dictated.upperBound].range.upperBound...]),
                   dictated.areSaidTogether(pair.dictated) else {
                 return nil
             }
@@ -63,8 +65,10 @@ private extension DictatedMoney {
     func keepsFigure(_ figure: String, for pair: NumberAlignment.Pair) -> Bool {
         let number = numbers[pair.dictated.lowerBound]
         guard pair.isSameAmount, !(number.values.isEmpty && figure.contains(".")) else { return false }
-        // Only a price has its thousands grouped by the model.
-        return !text[number.range].allSatisfy(\.isNumber)
+        // A scale said with another number is only written out by the model.
+        if number.values.count > 1 { return true }
+        // Only a price has its thousands grouped by the model, or a zero before its point.
+        return text[number.range].first != "." && !text[number.range].allSatisfy(\.isNumber)
     }
 
     /// The dictated words with a price for each number, or nil when one of the numbers can mean several amounts or

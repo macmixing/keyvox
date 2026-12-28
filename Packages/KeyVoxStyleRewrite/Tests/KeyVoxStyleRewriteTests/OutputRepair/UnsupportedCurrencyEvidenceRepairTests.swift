@@ -191,4 +191,66 @@ final class UnsupportedCurrencyEvidenceRepairTests: LinguisticAnalyzerTestCase {
             ("How much was the deposit? About 900.", "How much was the deposit? About $900.", "How much was the deposit? About $900."),
         ])
     }
+
+    func testAmountThatIsOnlyPartlyReadStaysAsTheModelWroteIt() {
+        assertRepairs([
+            ("Rent is 1.5k.", "Rent is $1.5k.", "Rent is $1.5k."),
+            ("The house costs 1.2M dollars.", "The house costs $1.2M.", "The house costs $1.2M."),
+            ("I paid 1.5k and then 90 dollars.", "I paid $1.5k and then $90.", "I paid $1.5k and then $90."),
+            ("It costs two thirds of a dollar.", "It costs $0.67.", "It costs $0.67."),
+        ])
+    }
+
+    func testNumberThatLosesItsCurrencyKeepsItsPartsAndPoint() {
+        assertRepairs([
+            ("It's three and three quarters now.", "It's $3.75 now.", "It's three and three quarters now."),
+            ("We're up to a quarter of a million now.", "We're up to $250,000 now.", "We're up to a quarter of a million now."),
+            ("The tank is two thirds full.", "The tank is $0.67 full.", "The tank is two thirds full."),
+            ("I need .5 inches.", "I need $0.50 inches.", "I need .5 inches."),
+            ("He batted .300 last year.", "He batted $300 last year.", "He batted .300 last year."),
+            ("Mix 1½ cups of flour.", "Mix $1½ cups of flour.", "Mix 1½ cups of flour."),
+        ])
+    }
+
+    func testScaleSaidOnceIsWrittenWithBothNumbersWithoutACurrency() {
+        assertRepairs([
+            ("Two or three hundred people came.", "$200 or $300 people came.", "200 or 300 people came."),
+            ("The stadium holds 40 to 50 thousand.", "The stadium holds $40,000 to $50,000.", "The stadium holds 40,000 to 50,000."),
+        ])
+    }
+
+    func testNounAtTheStartNamesItsNumberUnlessItIsAboutMoney() {
+        assertRepairs([
+            (
+                "Room 214 is booked for 3 nights at 150 dollars a night.",
+                "Room $214 is booked for 3 nights at $150 a night.",
+                "Room 214 is booked for 3 nights at $150 a night."
+            ),
+            ("Rent 900 is due and page 12 is missing.", "Rent $900 is due and page $12 is missing.", "Rent $900 is due and page 12 is missing."),
+        ])
+    }
+
+    func testNumberThatSaysWhatAPersonIsIsNotAPrice() {
+        assertRepairs([
+            ("He's 42 and makes 80 grand.", "He's $42 and makes $80,000.", "He's 42 and makes $80,000."),
+            ("I'm almost 42 and I paid 90 dollars.", "I'm almost $42 and I paid $90.", "I'm almost 42 and I paid $90."),
+            ("He's 500 behind on rent.", "He's $500 behind on rent.", "He's $500 behind on rent."),
+        ])
+    }
+
+    func testMoneyThatIsGivenOrPromisedKeepsACurrency() {
+        assertRepairs([
+            ("My donation was 200.", "My donation was $200.", "My donation was $200."),
+            ("My insurance is 120 a month.", "My insurance is $120 a month.", "My insurance is $120 a month."),
+            ("I invested 5000 last year.", "I invested $5,000 last year.", "I invested $5,000 last year."),
+        ])
+    }
+
+    func testRightAmountIsNotTakenForAnInventedOne() {
+        assertRepairs([
+            ("The rent is 33 and a half thousand euros.", "The rent is €33,500.", "The rent is €33,500."),
+            ("It costs two and three quarter million dollars.", "It costs $2.75 million.", "It costs $2.75 million."),
+            ("The rent is 63462 dollars and 63 cents.", "The rent is $63,462.63.", "The rent is $63,462.63."),
+        ])
+    }
 }
