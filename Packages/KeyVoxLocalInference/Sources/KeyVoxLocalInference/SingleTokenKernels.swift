@@ -24,10 +24,7 @@ enum SingleTokenKernels {
     }
 
     private static let setEnabled: (@convention(c) (Bool) -> Void)? = {
-        guard let metal = ggml_backend_reg_by_name("MTL"),
-              let function = ggml_backend_reg_get_proc_address(metal, "ggml_backend_metal_set_single_token_kernels") else {
-            return nil
-        }
-        return unsafeBitCast(function, to: (@convention(c) (Bool) -> Void).self)
+        LlamaBackendFunction.address(of: "ggml_backend_metal_set_single_token_kernels", backend: "MTL")
+            .map { unsafeBitCast($0, to: (@convention(c) (Bool) -> Void).self) }
     }()
 }

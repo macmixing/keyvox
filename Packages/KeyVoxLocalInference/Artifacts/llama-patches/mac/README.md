@@ -18,7 +18,7 @@ While it is on, every token gets exactly the scores it gets when tokens are read
 - A pass has at most 32 tokens. Attention has scratch memory for that many, and larger passes keep their usual attention kernel.
 - A pass does not cross a multiple of 2048 tokens in memory. Attention adds up its history in another order past 2048 tokens and again past 4096, and a pass uses one order for all its tokens.
 
-The switch is off by default, which keeps the released behavior for every pass. It belongs to the calling thread and applies to the graphs computed from it, so turn it on and off around the decode call on the same thread. It does not change how much memory a graph reserves. It is not in the public headers. Look it up with `ggml_backend_reg_get_proc_address` on the `MTL` backend, which returns null for a binary without the patch.
+The switch is off by default, which keeps the released behavior for every pass. It belongs to the calling thread and applies to the graphs computed from it, so turn it on and off around the decode call on the same thread. It does not change how much memory a graph reserves. It is not in the public headers. Look it up with `LlamaBackendFunction` on the `MTL` backend, which returns nil for a binary without the patch. A direct ggml call can reach whisper's copy of ggml in the apps, which does not have it.
 
 ## Rebuild
 

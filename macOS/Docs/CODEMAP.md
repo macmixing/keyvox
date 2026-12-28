@@ -251,6 +251,7 @@ KeyVox/
 │   │       ├── LocalLanguageModelGPUOffloadMode+Logging.swift
 │   │       ├── ProcessInfo+XCTest.swift
 │   │       ├── LlamaLocalLanguageModel*.swift
+│   │       ├── LlamaBackendFunction.swift
 │   │       ├── LlamaLoadedModel.swift
 │   │       ├── SingleTokenKernels.swift
 │   │       ├── SourceTextDraft.swift
