@@ -12,7 +12,7 @@ struct WrittenPrice {
     private static let magnitudeLetters: [String: Int] = ["k": 1_000, "m": 1_000_000, "b": 1_000_000_000]
 
     private static let regex = try? NSRegularExpression(
-        pattern: "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d+)?(?!\\d|,\\d)"
+        pattern: "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+|(?=\\.\\d))(\\.\\d+)?(?!\\d|,\\d)"
             + "(?:(\(magnitudeLetters.keys.sorted().joined(separator: "|")))(?!\\p{L})"
             + "|[\\s-]+(\(SpokenCardinal.scalePattern))(?!\\p{L}))?",
         options: [.caseInsensitive]

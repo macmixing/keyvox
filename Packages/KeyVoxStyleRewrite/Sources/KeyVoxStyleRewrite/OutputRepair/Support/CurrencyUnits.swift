@@ -15,6 +15,7 @@ enum CurrencyUnits {
         "agora": Unit(symbol: "₪", scale: .minor),
         "baht": Unit(symbol: "฿", scale: .major),
         "buck": Unit(symbol: "$", scale: .major),
+        "cedi": Unit(symbol: "₵", scale: .major),
         "cent": Unit(symbol: "$", scale: .minor),
         "centavo": Unit(symbol: "$", scale: .minor),
         "centime": Unit(symbol: "Fr", scale: .minor),
@@ -29,18 +30,27 @@ enum CurrencyUnits {
         "forint": Unit(symbol: "Ft", scale: .major),
         "franc": Unit(symbol: "Fr", scale: .major),
         "grosz": Unit(symbol: "zł", scale: .minor),
+        "groszy": Unit(symbol: "zł", scale: .minor),
         "haler": Unit(symbol: "Kč", scale: .minor),
+        "hryvnia": Unit(symbol: "₴", scale: .major),
+        "kopeck": Unit(symbol: "₽", scale: .minor),
+        "kopek": Unit(symbol: "₽", scale: .minor),
         "krona": Unit(symbol: "kr", scale: .major),
         "krone": Unit(symbol: "kr", scale: .major),
+        "kroner": Unit(symbol: "kr", scale: .major),
+        "kronor": Unit(symbol: "kr", scale: .major),
         "koruna": Unit(symbol: "Kč", scale: .major),
         "lira": Unit(symbol: "₺", scale: .major),
+        "naira": Unit(symbol: "₦", scale: .major),
         "paise": Unit(symbol: "₹", scale: .minor),
         "pence": Unit(symbol: "£", scale: .minor),
         "penny": Unit(symbol: "£", scale: .minor),
         "peso": Unit(symbol: "$", scale: .major),
         "pound": Unit(symbol: "£", scale: .major),
+        "quid": Unit(symbol: "£", scale: .major),
         "rand": Unit(symbol: "R", scale: .major),
         "real": Unit(symbol: "R$", scale: .major),
+        "reais": Unit(symbol: "R$", scale: .major),
         "rial": Unit(symbol: "﷼", scale: .major),
         "riyal": Unit(symbol: "﷼", scale: .major),
         "ruble": Unit(symbol: "₽", scale: .major),
@@ -96,6 +106,16 @@ enum CurrencyUnits {
             }
             .map { NSRegularExpression.escapedPattern(for: $0) }
             .joined(separator: "|")
+    }
+
+    /// What is said for a thousand when only money is meant.
+    static let wordForThousand = (word: "grand", symbol: "$", value: Decimal(1_000))
+
+    private static let codes = Set(Locale.commonISOCurrencyCodes)
+
+    /// Whether the word is the code of a currency. Some codes are also words, so only capitals count.
+    static func isCode(_ word: String) -> Bool {
+        codes.contains(word)
     }
 
     static func isSingular(_ word: String) -> Bool {

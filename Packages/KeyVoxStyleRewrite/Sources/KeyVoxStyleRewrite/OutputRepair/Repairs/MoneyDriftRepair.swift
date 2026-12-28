@@ -9,6 +9,9 @@ struct MoneyDriftRepair {
 
         var dictated = Self.dictatedNumbers(in: original)
         guard dictated.contains(where: { $0.symbol != nil }) else { return rewritten }
+        if Self.losesCents(of: dictated, in: prices) {
+            for index in dictated.indices { dictated[index].settleOnCents() }
+        }
 
         for number in SpokenNumber.all(in: rewritten, outside: prices.map(\.range)) {
             let matches = dictated.indices.filter { dictated[$0].matches(number) }
@@ -39,6 +42,15 @@ struct MoneyDriftRepair {
         let prices = WrittenPrice.all(in: text)
         return (SpokenNumber.all(in: text, outside: prices.map(\.range)) + prices.map(SpokenNumber.init(price:)))
             .sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
+    /// Whether the rewrite shows a dictated price without its point. It then has no say in what a price said the
+    /// short way means, since it writes dollars and cents as hundreds.
+    private static func losesCents(of dictated: [SpokenNumber], in prices: [WrittenPrice]) -> Bool {
+        dictated.contains { number in
+            guard number.symbol != nil, number.values.count == 1, let value = number.values.first else { return false }
+            return !prices.contains { $0.value == value } && prices.contains { $0.value == value * 100 }
+        }
     }
 
     private func removeDictatedPrices(from prices: inout [WrittenPrice], matching dictated: inout [SpokenNumber]) {
