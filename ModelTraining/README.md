@@ -34,6 +34,13 @@ Tracked `datasets/` and `runs/` are the reproducible source of truth. Ignored ar
 - Shared tools: `tools/natural-rewrites`
 - Runtime app resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-029-lora.gguf`
 
+## Before Promoting a Polished Adapter
+
+The messages a new adapter is trained for do not show what it lost. Do both of these with the new adapter and the one the app has, and compare them:
+
+- Run the opt-in live Polished tests in `Packages/KeyVoxLocalInference`. They need `KEYVOX_RUN_LOCAL_STYLE_TESTS=1`, `KEYVOX_LOCAL_MODEL_PATH` with the base GGUF file and `KEYVOX_LOCAL_ADAPTER_PATH` with the adapter. `KEYVOX_LIVE_STYLE_FILTER=polished` leaves out the other styles.
+- Rewrite rows of `valid.jsonl` and `test.jsonl` of the earlier datasets in `datasets/polished`, and count the exact matches.
+
 ## Current Casual Adapter
 
 - Current run: `runs/casual/casual-alpha-10`, trained from the base model

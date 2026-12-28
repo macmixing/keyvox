@@ -175,32 +175,25 @@
       "continued_from": "pol-y5-wide"
     },
     {
-      "run": "pol-h3",
+      "run": "pol-g3",
       "step": "blend",
       "of": {
-        "pol-y5-wide": 0.5,
-        "pol-k3": 0.5
+        "pol-y5-wide": 0.75,
+        "pol-k3": 0.25
       },
-      "rank": 32,
-      "effect_kept": 0.9982
-    },
-    {
-      "run": "pol-f3",
-      "step": "squeeze",
-      "of": "pol-h3",
       "rank": 24,
-      "effect_kept": 0.9005
+      "effect_kept": 0.892
     }
   ],
   "export": {
-    "from": "pol-f3",
+    "from": "pol-g3",
     "rank": 24,
     "trained_strength_alpha": 384,
     "runtime_alpha": 384,
     "precision": "f16",
     "bytes": 26417792,
-    "sha256": "e9b0105275e97a5e8f9a531aa8750cf27aa1ddf6e07794a9ca86bb10a62a36f2"
+    "sha256": "d4296939433f8200636fe2e19693ed8feae51a00a205c69566379b067d752333"
   },
-  "checkpoint": "ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-f3/adapters.safetensors",
+  "checkpoint": "ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-g3/adapters.safetensors",
   "runtime_gguf": "ModelTraining/artifacts/current/polished-lora-alpha-029/polished-alpha-029-lora.gguf"
 }

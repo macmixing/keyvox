@@ -1,6 +1,20 @@
 # What Was Tried For The Last Step
 
-How `pol-f3` was chosen, and what was measured and dropped. The test messages are 840 in two sets of 480 and 360, and new practice rows that overlap one are left out. "Fixes" are the word, capital and punctuation changes that an answer still needs for every 100 words, so lower is better.
+How `pol-g3` was chosen, and what was measured and dropped. The test messages are 840 in two sets of 480 and 360, and new practice rows that overlap one are left out. "Fixes" are the word, capital and punctuation changes that an answer still needs for every 100 words, so lower is better.
+
+## The share of the last run
+
+| Adapter | Ready | Fixes | Failed live Polished tests | Exact matches with earlier rows |
+|---|---|---|---|---|
+| `alpha-028`, the adapter before this one | 32.1% | 18.9 | 0 | 71.5% |
+| Half `pol-y5`, half `pol-k3`, at rank 24 (`pol-f3`) | 60.6% | 8.7 | 7 | 65.4% |
+| 75% `pol-y5`, 25% `pol-k3`, at rank 24 (`pol-g3`) | **61.9%** | **8.2** | **0** | **72.4%** |
+
+"Ready" and "Fixes" are on all 840 messages. "Ready" answers need no fix at all. The live tests are the opt-in ones of this repository. The earlier rows are 214 from the validation and test sets of earlier Polished adapters.
+
+`pol-f3` was going to be the adapter. In short lines it left "ain't", "gonna", "lemme" and the fillers of a list as they were, which the 840 messages did not show. More of the earlier rounds brought that back, but not evenly: with 65% of them, 35 and 39 cases failed at the two ranks that were tried. With 75% at rank 24 and with 85% at rank 32, none did.
+
+The tables below were measured before that, with half and half as the choice.
 
 ## All 840 messages
 
@@ -14,7 +28,7 @@ How `pol-f3` was chosen, and what was measured and dropped. The test messages ar
 
 ## Each set
 
-"Ready" answers need no fix at all. "Facts" is the share of answers with every detail that must be kept.
+"Facts" is the share of answers with every detail that must be kept.
 
 | Adapter | Ready | Fixes | Facts |
 |---|---|---|---|
@@ -24,6 +38,7 @@ How `pol-f3` was chosen, and what was measured and dropped. The test messages ar
 
 ## Dropped
 
+- **Half and half.** It wrote the test messages well, but lost slang fixes that Polished had before.
 - **Both styles in one run.** It was worse than the earlier rounds.
 - **The average of three runs.** It broke Polished, although two of the runs work well together.
 - **Training against its own mistakes, and more training on judged answers.** Both were measured on Casual, where they lost facts, so neither was finished for Polished. `ModelTraining/runs/casual/casual-alpha-10/reports/experiments.md` has the numbers.

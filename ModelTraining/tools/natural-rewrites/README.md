@@ -162,7 +162,7 @@ The run scripts do every step from the tracked data to the app's file:
 3. MLX LoRA trains each round with the configs of the run. `blend.py` averages the effect of two adapters and fits the result back into rank 16.
 4. `practice_set.py` makes the practice set of the last step from the cleaned dictations.
 5. `widen_adapter.py` gives the adapter of the rounds a rank of 32 at three quarters of its strength, without changing what it does. `train_adapter.py` trains it on the practice set in one run. Its batches hold texts of like length (`training_batches.py`), and it saves a running average of the weights.
-6. `squeeze_adapters.py` averages that run with the adapter it started from, and fits the result into rank 24.
+6. `squeeze_adapters.py` blends that run with the adapter it started from, half and half for Casual and one quarter to three for Polished, and fits the result into rank 24.
 7. `export_adapter.sh` writes the f16 GGUF file with `runs/polished/alpha-028/scripts/export_runtime_adapter.py`. Its strength is 384, rank times scale, as trained.
 
 Install `requirements.txt` first. `say.py` also needs `mlx-audio`, `misaki`, `num2words`, `spacy` and its `en_core_web_sm` model.

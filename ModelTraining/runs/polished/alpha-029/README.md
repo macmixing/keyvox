@@ -74,8 +74,7 @@ The last step, on the new messages:
 
 17. `pol-y5-wide`: the same effect as `pol-y5` at three quarters of its strength, widened to rank 32 (`widen_adapter.py`).
 18. `pol-k3`: 68,401 rows in one run of 3,902 steps from `pol-y5-wide`, at rank 32 and scale 16 (`train_adapter.py`). Its validation loss went from 0.120 to 0.050.
-19. `pol-h3`: a blend of 50% `pol-y5-wide` and 50% `pol-k3`, at rank 32 (`squeeze_adapters.py`).
-20. `pol-f3`: `pol-h3` in rank 24, which keeps 90% of its effect. This is `polished-alpha-029`.
+19. `pol-g3`: a blend of 75% `pol-y5-wide` and 25% `pol-k3`, squeezed to rank 24 in the same step (`squeeze_adapters.py`), which keeps 89% of the effect. This is `polished-alpha-029`.
 
 The runtime file is f16, with rank 24 and an alpha of 384. That is the strength the last run was trained at. `reports/experiments.md` has the measurements behind these steps, and what was tried and dropped.
 
@@ -93,7 +92,9 @@ export KEYVOX_CLEANED_MESSAGES_DIR=<folder-of-heard_messages.sh-after-the-cleanu
 
 ## Promotion
 
+`ModelTraining/README.md` lists the checks to do before a Polished adapter is promoted.
+
 - Prompt: `ModelTraining/prompts/polished/polished_runtime_short.txt`
-- Current checkpoint: `ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-f3/adapters.safetensors`
+- Current checkpoint: `ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-g3/adapters.safetensors`
 - Runtime GGUF: `ModelTraining/artifacts/current/polished-lora-alpha-029/polished-alpha-029-lora.gguf`
 - Bundled package resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-029-lora.gguf`

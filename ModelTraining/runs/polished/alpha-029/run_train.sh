@@ -54,11 +54,10 @@ train "$CONFIGS/pol-z.yaml"
 train "$CONFIGS/pol-r1.yaml"
 blend pol-z pol-r1 0.55 pol-y5
 
-# One long run on messages written and edited by a second teacher. The adapter is half of it and
-# half of the rounds before it, which keep facts better, in the size that is released.
+# One long run on messages written and edited by a second teacher. The adapter is mostly the
+# rounds before it, which write slang and short lines out better, in the size that is released.
 widen pol-y5 pol-y5-wide
 train_on_messages "$CONFIGS/pol-k3.yaml"
-squeeze pol-h3 "$WIDE_RANK" 0.5=pol-y5-wide 0.5=pol-k3
-squeeze pol-f3 "$RELEASED_RANK" 1=pol-h3
+squeeze pol-g3 "$RELEASED_RANK" 0.75=pol-y5-wide 0.25=pol-k3
 
-export_runtime pol-f3 polished-alpha-029-lora.gguf
+export_runtime pol-g3 polished-alpha-029-lora.gguf
