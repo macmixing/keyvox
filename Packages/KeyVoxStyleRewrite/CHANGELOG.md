@@ -35,8 +35,9 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Looked up the word roles of a text once per repair instead of once per rule.
 - Fixed money repair adding separate numbers together, such as a time followed by a price.
 - Kept a currency the model added only on a number the dictation shows is money, and left a number that counts or names something plain.
-- Added a list of words mostly used about money, chosen by the definitions of WordNet 3.0, which tells whether a number said without its currency is a price.
+- Added a list of words mostly used about money, cost, and worth, chosen by the definitions of WordNet 3.0, which tells whether a number said without its currency is a price.
 - Put back every dictated word and digit of a number that loses its currency, along with any country letters the model put in front of the symbol.
+- Wrote the dictated currency, said by its name, code, or sign, when the rewrite shows another one.
 - Recognized dictated currency codes, more currency names, grand as thousands, and amounts that start with a point.
 - Left a number said after a price separate from its cents when the rewrite shows both.
 - Kept both prices of a range that says its scale once.
