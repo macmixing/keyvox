@@ -56,6 +56,9 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Looked for addresses and clock times only in the words around a number, so long dictations with many times stay fast.
 - Limited the readings tried for a long run of spoken numbers.
 - Reduced the memory and time needed to match rewritten words with the original ones.
+- Kept a time the model wrote with a colon when it was dictated with a point, unless a unit, a percent, a word about money, or a day shows that it is a decimal.
+- Stopped writing a decimal after a preposition as a time.
+- Told times and decimals apart without the system date detector, and read number words, money words, and nouns the analyzer gives another role.
 - Showed a longer example of each style with fillers, a correction, a repeated start, and a price.
 
 ### Notes
