@@ -1,32 +1,6 @@
 import Foundation
 
 enum NumberEvidenceRunAnalysis {
-    static func sourceDecimalTexts(in text: String) -> [(text: String, major: String, minor: String)] {
-        let tokens = RepairTokenization.wordTokens(in: text)
-        guard tokens.count >= 3 else { return [] }
-
-        var decimals: [(text: String, major: String, minor: String)] = []
-        for index in tokens.indices {
-            guard let decimalRun = decimalRunStarting(at: index, in: tokens, sourceText: text),
-                  let evidence = NumberEvidence.components(in: Array(tokens[decimalRun])),
-                  let decimalText = NumberEvidence.decimalReplacementText(
-                    evidence: evidence,
-                    tokens: Array(tokens[decimalRun])
-                  ),
-                  let separatorIndex = decimalText.firstIndex(of: ".") else {
-                continue
-            }
-
-            decimals.append((
-                text: decimalText,
-                major: String(decimalText[..<separatorIndex]),
-                minor: String(decimalText[decimalText.index(after: separatorIndex)...])
-            ))
-        }
-
-        return decimals
-    }
-
     static func decimalRunStarting(
         at index: Int,
         in tokens: [RepairWordToken],
@@ -136,29 +110,39 @@ enum NumberEvidenceRunAnalysis {
             return inferred
         }
 
+        if let decimal = spokenDecimalRun(in: tokens, sourceText: sourceText) { return decimal }
         let runs = contiguousNumberRuns(in: tokens, sourceText: sourceText)
         guard runs.count == 1 else { return nil }
-        let run = leadingSeparator(of: runs[0], in: tokens, sourceText: sourceText).map { [$0] + runs[0] } ?? runs[0]
-        return NumberEvidence.components(in: run).map { (run, $0) }
+        return NumberEvidence.components(in: runs[0]).map { (runs[0], $0) }
     }
 
-    /// The word for the decimal point in front of a number that was said without its zero.
-    private static func leadingSeparator(
-        of run: [RepairWordToken],
+    /// The only number in the tokens when it is said with a decimal separator, with or without a whole part.
+    private static func spokenDecimalRun(
         in tokens: [RepairWordToken],
         sourceText: String
-    ) -> RepairWordToken? {
-        guard let previous = tokens.last(where: { $0.range.upperBound <= run[0].range.lowerBound }),
-              RepairNumberParsing.isSpellOutDecimalSeparator(previous),
-              RepairNumberParsing.isNumberRunSeparator(between: previous, and: run[0], in: sourceText) else {
+    ) -> (tokens: [RepairWordToken], evidence: [NumberEvidence.Component])? {
+        func isDigitWord(_ token: RepairWordToken) -> Bool {
+            RepairNumberParsing.numericValue(for: token) != nil || SpokenCardinal.isScale(token)
+                || isDroppedZeroPlaceholderCandidate(token)
+        }
+        guard let first = tokens.firstIndex(where: { isDigitWord($0) || RepairNumberParsing.isSpellOutDecimalSeparator($0) }),
+              let last = tokens.lastIndex(where: isDigitWord), first < last else {
             return nil
         }
-        return previous
+        let run = Array(tokens[first...last])
+        guard run.contains(where: RepairNumberParsing.isSpellOutDecimalSeparator),
+              zip(run, run.dropFirst()).allSatisfy({
+                  RepairNumberParsing.isNumberRunSeparator(between: $0, and: $1, in: sourceText)
+              }) else {
+            return nil
+        }
+        return NumberEvidence.components(in: run).map { (run, $0) }
     }
 
     static func containsNumberEvidence(in tokens: [RepairWordToken], sourceText: String) -> Bool {
         NumberEvidence.components(in: tokens) != nil
             || contiguousNumberRuns(in: tokens, sourceText: sourceText).isEmpty == false
+            || spokenDecimalRun(in: tokens, sourceText: sourceText) != nil
     }
 
     static func shouldPreserveOriginalSurface(tokens: [RepairWordToken], fullRun: [RepairWordToken], in text: String) -> Bool {

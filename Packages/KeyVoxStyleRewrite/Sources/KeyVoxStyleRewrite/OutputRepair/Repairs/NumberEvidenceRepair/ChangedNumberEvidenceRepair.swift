@@ -60,7 +60,7 @@ struct ChangedNumberEvidenceRepair {
                 continue
             }
 
-            let writtenRange = rewrittenRun[0].range.lowerBound..<rewrittenRun[rewrittenRun.count - 1].range.upperBound
+            let writtenRange = NumberEvidence.writtenRange(of: rewrittenRun, in: rewritten)
             let replacementRange: Range<String.Index>
             let replacementText: String
             if preservesEquivalentSurface {

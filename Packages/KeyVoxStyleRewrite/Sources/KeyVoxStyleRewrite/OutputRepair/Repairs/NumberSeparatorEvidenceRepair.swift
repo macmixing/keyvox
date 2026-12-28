@@ -95,55 +95,18 @@ struct NumberSeparatorEvidenceRepair {
 
         let text = dotSeparatedRepaired
         let tokens = RepairTokenization.wordTokens(in: text)
-        guard tokens.count >= 3 else { return text }
-
-        var edits: [(Range<String.Index>, String)] = []
-        var index = 0
-        while index + 2 < tokens.count {
-            guard let major = RepairNumberParsing.numericValue(for: tokens[index]),
-                  RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text),
-                  !NumberEvidenceRunAnalysis.isRepeatedCount(at: index, in: tokens) else {
-                index += 1
-                continue
-            }
-
-            var minorDigits: [Int] = []
-            var endIndex = index + 2
-            while endIndex < tokens.count,
-                  let digit = RepairNumberParsing.numericValue(for: tokens[endIndex]),
-                  digit >= 0,
-                  digit < RepairNumberParsing.apStyleNumeralLowerBound,
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[endIndex - 1], and: tokens[endIndex], in: text) {
-                minorDigits.append(digit)
-                endIndex += 1
-            }
-
-            guard !minorDigits.isEmpty else {
-                index += 1
-                continue
-            }
-
-            let range = tokens[index].range.lowerBound..<tokens[endIndex - 1].range.upperBound
-            let minor = minorDigits.map(String.init).joined()
-            edits.append((range, "\(major).\(minor)"))
-            index = endIndex
+        let edits = SpokenDecimal.all(in: tokens, text: text).map { decimal -> NumberEvidenceRepairSupport.Edit in
+            let words = tokens[decimal.tokens]
+            return (words[words.startIndex].range.lowerBound..<words[words.endIndex - 1].range.upperBound, decimal.text)
         }
-
-        guard !edits.isEmpty else { return text }
-
-        var repaired = text
-        for edit in edits.sorted(by: { $0.0.lowerBound > $1.0.lowerBound }) {
-            repaired.replaceSubrange(edit.0, with: edit.1)
-        }
-        return repaired
+        return NumberEvidenceRepairSupport.applying(edits, to: text)
     }
 
     private func numericSeparatorEvidence(in text: String) -> (
         decimalSeparatedRuns: Set<String>,
         timeSeparatedRuns: Set<String>
     ) {
-        var decimalSeparatedRuns = spokenDecimalRuns(in: text)
+        var decimalSeparatedRuns = Set(SpokenDecimal.all(in: RepairTokenization.wordTokens(in: text), text: text).map(\.text))
         var timeSeparatedRuns: Set<String> = []
         let candidateText = CandidateText(text, tagged: taggedTokens)
 
@@ -176,43 +139,6 @@ struct NumberSeparatorEvidenceRepair {
         }
 
         return (decimalSeparatedRuns, timeSeparatedRuns)
-    }
-
-    private func spokenDecimalRuns(in text: String) -> Set<String> {
-        let tokens = RepairTokenization.wordTokens(in: text)
-        guard tokens.count >= 3 else { return [] }
-
-        var decimalRuns: Set<String> = []
-        var index = 0
-        while index + 2 < tokens.count {
-            guard let major = RepairNumberParsing.numericValue(for: tokens[index]),
-                  RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text),
-                  !NumberEvidenceRunAnalysis.isRepeatedCount(at: index, in: tokens) else {
-                index += 1
-                continue
-            }
-
-            var minorDigits: [Int] = []
-            var endIndex = index + 2
-            while endIndex < tokens.count,
-                  let digit = RepairNumberParsing.numericValue(for: tokens[endIndex]),
-                  digit >= 0,
-                  digit < RepairNumberParsing.apStyleNumeralLowerBound,
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[endIndex - 1], and: tokens[endIndex], in: text) {
-                minorDigits.append(digit)
-                endIndex += 1
-            }
-
-            if minorDigits.isEmpty {
-                index += 1
-            } else {
-                decimalRuns.insert("\(major).\(minorDigits.map(String.init).joined())")
-                index = endIndex
-            }
-        }
-
-        return decimalRuns
     }
 
     private func candidateKind(match: NSTextCheckingResult, in text: CandidateText) -> CandidateKind {

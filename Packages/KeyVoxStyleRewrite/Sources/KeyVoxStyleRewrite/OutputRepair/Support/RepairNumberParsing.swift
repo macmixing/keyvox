@@ -172,7 +172,7 @@ enum RepairNumberParsing {
             tokens.count - 2
         )
         for connectorIndex in tokens.indices.dropFirst().prefix(furthestConnectorIndex)
-        where !isSingleNumberToken(tokens[connectorIndex]) {
+        where !isSingleNumberToken(tokens[connectorIndex]) && !isSpellOutDecimalSeparator(tokens[connectorIndex]) {
             let leftTokens = tokens[tokens.startIndex..<connectorIndex]
             let rightTokens = tokens[tokens.index(after: connectorIndex)..<tokens.endIndex]
             let hundredsBoundary = apStyleNumeralLowerBound * apStyleNumeralLowerBound
