@@ -19754,6 +19754,41 @@
         }
       }
     },
+    "Totally free." : {
+      "comment" : "Closing line on the first KeyVox Vibes intro page, under the writing style examples. Free of charge.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Komplett kostenlos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Totalmente gratis."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Totalmente gratis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entièrement gratuit."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entièrement gratuit."
+          }
+        }
+      }
+    },
     "Triangle" : {
       "comment" : "VoiceOver name of the triangle shape a clip can have in KeyVox Clips.",
       "localizations" : {
