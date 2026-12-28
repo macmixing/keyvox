@@ -21,6 +21,7 @@ use_data data-w-polished round-w round-t
 use_data data-y-polished round-y round-t
 use_data data-z-polished round-z round-t
 use_data data-r-polished round-r round-t
+use_messages data-k-polished polished rounds-sample
 prepare_base_model
 
 # Two rounds, each trained from the base model, then 30% of the first and 70% of the second.
@@ -53,4 +54,11 @@ train "$CONFIGS/pol-z.yaml"
 train "$CONFIGS/pol-r1.yaml"
 blend pol-z pol-r1 0.55 pol-y5
 
-export_runtime pol-y5 polished-alpha-029-lora.gguf
+# One long run on messages written and edited by a second teacher. The adapter is half of it and
+# half of the rounds before it, which keep facts better, in the size that is released.
+widen pol-y5 pol-y5-wide
+train_on_messages "$CONFIGS/pol-k3.yaml"
+squeeze pol-h3 "$WIDE_RANK" 0.5=pol-y5-wide 0.5=pol-k3
+squeeze pol-f3 "$RELEASED_RANK" 1=pol-h3
+
+export_runtime pol-f3 polished-alpha-029-lora.gguf

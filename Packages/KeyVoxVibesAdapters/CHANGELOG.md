@@ -6,7 +6,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.0.6] - 2026-12-26
+## [1.0.6] - 2026-12-27
 
 Bundled Polished and Casual adapters retrained from the base model for more natural rewrites.
 
@@ -17,13 +17,15 @@ Bundled Polished and Casual adapters retrained from the base model for more natu
 - Trained both adapters from the base model instead of continuing alpha-028 and alpha-9, on the dequantized weights of the Q4_K_M model the app runs.
 - Trained them on new messages in the form a dictation gives them back, with fillers, corrections, misheard words, wrong periods and capitals, and missing punctuation, after the app's own dictation cleanup.
 - Kept rows of the existing datasets for number forms, slang, and earlier guards.
-- Blended training rounds into each adapter, and set the runtime strength to three quarters of the trained strength.
+- Trained both further on messages that a second teacher model wrote and edited, and on short sentences that are right as they stand.
+- Blended training rounds into each adapter.
+- Stored both adapters at rank 24 in half precision. Each file is 26.4 MB instead of 35.2 MB.
 - Updated the adapter catalog so Polished and Casual resolve to the promoted bundled adapter resources.
 
 ### Notes
 
 - `1.0.6` bumps the tracked adapter package version for the refreshed bundled adapter resources.
-- Training assets are in `ModelTraining/runs/polished/alpha-029`, `ModelTraining/runs/casual/casual-alpha-10`, and `ModelTraining/tools/natural-rewrites`.
+- Training assets are in `ModelTraining/runs/polished/alpha-029`, `ModelTraining/runs/casual/casual-alpha-10`, `ModelTraining/datasets/shared/dictated-messages`, and `ModelTraining/tools/natural-rewrites`.
 
 ---
 

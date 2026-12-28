@@ -20,6 +20,7 @@ use_data data-b-casual round-n round-n
 use_data data-v-casual round-v round-t
 use_data data-w-casual round-w round-t
 use_data data-z-casual round-z round-t
+use_messages data-k-casual casual rounds-sample
 prepare_base_model
 
 # Two rounds, each trained from the base model, then 30% of the first and 70% of the second.
@@ -48,4 +49,11 @@ blend cas-v cas-g 0.15 cas-x
 train "$CONFIGS/cas-w.yaml"
 train "$CONFIGS/cas-z.yaml"
 
-export_runtime cas-z casual-alpha-10-lora.gguf
+# One long run on messages written and edited by a second teacher. The adapter is half of it and
+# half of the rounds before it, which keep facts better, in the size that is released.
+widen cas-z cas-z-wide
+train_on_messages "$CONFIGS/cas-k3.yaml"
+squeeze cas-h3 "$WIDE_RANK" 0.5=cas-z-wide 0.5=cas-k3
+squeeze cas-f3 "$RELEASED_RANK" 1=cas-h3
+
+export_runtime cas-f3 casual-alpha-10-lora.gguf

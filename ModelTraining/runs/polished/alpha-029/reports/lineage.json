@@ -7,6 +7,7 @@
   },
   "replaces": "polished-alpha-028",
   "dataset": "ModelTraining/datasets/polished/alpha-029-base",
+  "shared_dataset": "ModelTraining/datasets/shared/dictated-messages",
   "steps": [
     {
       "run": "pol-c",
@@ -146,15 +147,60 @@
         "pol-z": 0.45,
         "pol-r1": 0.55
       }
+    },
+    {
+      "run": "pol-y5-wide",
+      "step": "widen",
+      "of": "pol-y5",
+      "strength_kept": 0.75,
+      "rank": 32,
+      "scale": 16
+    },
+    {
+      "run": "pol-k3",
+      "step": "train",
+      "config": "ModelTraining/runs/polished/alpha-029/configs/pol-k3.yaml",
+      "train": "data-k-polished/train.jsonl",
+      "valid": "data-k-polished/valid.jsonl",
+      "made_by": "practice_set.py",
+      "rows": {
+        "new": 47401,
+        "rounds-sample": 21000
+      },
+      "iterations": 3902,
+      "validation_loss": {
+        "start": 0.1201,
+        "end": 0.0499
+      },
+      "continued_from": "pol-y5-wide"
+    },
+    {
+      "run": "pol-h3",
+      "step": "blend",
+      "of": {
+        "pol-y5-wide": 0.5,
+        "pol-k3": 0.5
+      },
+      "rank": 32,
+      "effect_kept": 0.9982
+    },
+    {
+      "run": "pol-f3",
+      "step": "squeeze",
+      "of": "pol-h3",
+      "rank": 24,
+      "effect_kept": 0.9005
     }
   ],
   "export": {
-    "from": "pol-y5",
-    "trained_strength_alpha": 512,
+    "from": "pol-f3",
+    "rank": 24,
+    "trained_strength_alpha": 384,
     "runtime_alpha": 384,
-    "precision": "f32",
-    "sha256": "9bf67dad86a1991ff8aab75feb1ef82e52c9a27958bda06e04e7231a54a25975"
+    "precision": "f16",
+    "bytes": 26417792,
+    "sha256": "e9b0105275e97a5e8f9a531aa8750cf27aa1ddf6e07794a9ca86bb10a62a36f2"
   },
-  "checkpoint": "ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-y5/adapters.safetensors",
+  "checkpoint": "ModelTraining/artifacts/current/polished-lora-alpha-029/runs/pol-f3/adapters.safetensors",
   "runtime_gguf": "ModelTraining/artifacts/current/polished-lora-alpha-029/polished-alpha-029-lora.gguf"
 }

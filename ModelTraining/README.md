@@ -30,14 +30,14 @@ Tracked `datasets/` and `runs/` are the reproducible source of truth. Ignored ar
 ## Current Polished Adapter
 
 - Current run: `runs/polished/alpha-029`, trained from the base model
-- Dataset: `datasets/polished/alpha-029-base`
+- Datasets: `datasets/polished/alpha-029-base` and `datasets/shared/dictated-messages`
 - Shared tools: `tools/natural-rewrites`
 - Runtime app resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-029-lora.gguf`
 
 ## Current Casual Adapter
 
 - Current run: `runs/casual/casual-alpha-10`, trained from the base model
-- Dataset: `datasets/casual/casual-alpha-10-base`
+- Datasets: `datasets/casual/casual-alpha-10-base` and `datasets/shared/dictated-messages`
 - Shared tools: `tools/natural-rewrites`
 - Runtime app resource: `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-10-lora.gguf`
 
