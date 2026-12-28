@@ -369,7 +369,7 @@ KeyVox/
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/SpelledNumberGrammar.swift`
   - Limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the number formatter about phrases it may accept.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/NumberSeparatorEvidenceRepair.swift`
-  - Preserves decimal-versus-time separator facts while rejecting ambiguous date-detector output split into whitespace-separated adjacent detections.
+  - Preserves decimal-versus-time separator facts and keeps the separator the model chose when the dictation does not show which one it is.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/TerminalPunctuationBoundaryRepair.swift`
   - Restores source-backed punctuation clusters containing `!` or an ellipsis between matched words and at the end of rewritten text.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/MoneyFactRepair.swift`
