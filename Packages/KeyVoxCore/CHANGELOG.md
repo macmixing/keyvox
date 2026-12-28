@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.19] - 2026-12-27
+
+A value said with a part of the day behind it stays a number.
+
+### Includes
+
+- Kept a decimal in front of a part of the day when `KeyVoxLinguistics` reads it as the value of something, such as a measurement. A dotted time there still gets its colon.
+
+### Notes
+
+- `1.3.19` tracks the change to `TimeExpressionNormalizer`; the public API is the same.
+
+---
+
 ## [1.3.18] - 2026-12-20
 
 English pronunciation moved out to KeyVoxLinguistics, and the Whisper speech range fades compile on Android.
