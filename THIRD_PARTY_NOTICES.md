@@ -206,7 +206,19 @@ Attribution: Based on Alibaba Cloud's `Qwen2.5-0.5B-Instruct` model.
 - Upstream model: <https://huggingface.co/Qwen/Qwen3.6-35B-A3B>
 - License: Apache License 2.0
 - License URL: <https://www.apache.org/licenses/LICENSE-2.0>
-- Note: The model wrote messages and answers in the Vibes training datasets `ModelTraining/datasets/casual/casual-alpha-10-base` and `ModelTraining/datasets/polished/alpha-029-base`. The model itself is not bundled or downloaded by the app.
+- Note: The model wrote messages and answers in the Vibes training datasets `ModelTraining/datasets/casual/casual-alpha-10-base` and `ModelTraining/datasets/polished/alpha-029-base`. It also listed the situations and names in `ModelTraining/datasets/shared/dictated-messages`. The model itself is not bundled or downloaded by the app.
+
+### Gemma 4 26B A4B (generated Vibes training data)
+- Upstream model: <https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit>
+- License: Apache License 2.0
+- License URL: <https://www.apache.org/licenses/LICENSE-2.0>
+- Note: The model wrote and edited the messages in the Vibes training dataset `ModelTraining/datasets/shared/dictated-messages`. The model itself is not bundled or downloaded by the app.
+
+### Common Voice sentence collection (Vibes training data)
+- Upstream: <https://github.com/common-voice/common-voice/tree/main/server/data/en>
+- License: CC0 1.0 Universal
+- License URL: <https://creativecommons.org/publicdomain/zero/1.0/>
+- Note: 14,998 short English sentences of the collection are in the Vibes training dataset `ModelTraining/datasets/shared/dictated-messages`. No recordings were used, and nothing of the collection is bundled with the app.
 
 ### Kokoro-82M and mlx-audio (generated Vibes training data)
 - Upstream model: <https://huggingface.co/hexgrad/Kokoro-82M> (Apache License 2.0, <https://www.apache.org/licenses/LICENSE-2.0>)
@@ -421,7 +433,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-### Apache License 2.0 (applies to Qwen, Kokoro, AOSP LatinIME, and OpenAssistant components above)
+### Apache License 2.0 (applies to Qwen, Gemma, Kokoro, AOSP LatinIME, and OpenAssistant components above)
 
 Apache License
 Version 2.0, January 2004

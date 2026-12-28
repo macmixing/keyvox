@@ -1,0 +1,94 @@
+{
+  "purpose": "finished messages in both styles, stored once each. heard_messages.sh turns them into dictations",
+  "compression": "xz. Rows and SHA-256 are of the unpacked files",
+  "sources": {
+    "messages and rambling talk": "Gemma 4 26B A4B QAT output (Apache License 2.0)",
+    "situations": "Qwen3.6-35B-A3B output (Apache License 2.0)",
+    "sentences": "Common Voice sentence collection (CC0 1.0)"
+  },
+  "left_out": "rows with a blocked word or an email address outside example.com and example.org, and one sentence that was taken out by hand. They were dropped after training",
+  "files": {
+    "messages-1.jsonl": {
+      "rows": 2311,
+      "left_out": 2,
+      "sha256": "f6c6066b629ab10c3641158c7ae96914d9214a59430a076e8ddb64584fbfa255",
+      "holds": "messages",
+      "made_by": "message_round.sh",
+      "seed": 101,
+      "requested": 2400,
+      "polished_version_for": "all",
+      "slips_for": "two in five"
+    },
+    "messages-2.jsonl": {
+      "rows": 2340,
+      "left_out": 1,
+      "sha256": "4a150aaa408a02b2b6376fdc6a763493cba6193aa5f208618a0bbee902a47279",
+      "holds": "messages",
+      "made_by": "message_round.sh",
+      "seed": 102,
+      "requested": 2400,
+      "polished_version_for": "2112 of them",
+      "slips_for": "one in three"
+    },
+    "messages-3.jsonl": {
+      "rows": 2326,
+      "left_out": 2,
+      "sha256": "dbe53681e8732d9907852cf30f99bd6e4c2cad507ce77a69880265a8e9a5caa3",
+      "holds": "messages",
+      "made_by": "message_round.sh",
+      "seed": 103,
+      "requested": 2400,
+      "polished_version_for": "two in five",
+      "slips_for": "one in three"
+    },
+    "messages-4.jsonl": {
+      "rows": 2340,
+      "left_out": 0,
+      "sha256": "5ba63294c573d56d55bfec55c7d2326f61079a0dbfee0bc7cd953f552c2e2328",
+      "holds": "messages",
+      "made_by": "message_round.sh",
+      "seed": 104,
+      "requested": 2400,
+      "polished_version_for": "two in five",
+      "slips_for": "one in three"
+    },
+    "rambles-41.jsonl": {
+      "rows": 1163,
+      "left_out": 0,
+      "sha256": "c9a904283e68febc39a65574373b5d662a3392b92394b28b4c5fe8f1bb0ba6a2",
+      "holds": "rambling talk",
+      "made_by": "message_round.sh",
+      "seed": 141,
+      "requested": 1500,
+      "polished_version_for": "three in five",
+      "slips_for": "one in three"
+    },
+    "rambles-42.jsonl": {
+      "rows": 1158,
+      "left_out": 0,
+      "sha256": "16ff8c7c41f2405a73b90e39504f71d9ecf77812f6ade1c9dc1f973a6ad5ae90",
+      "holds": "rambling talk",
+      "made_by": "message_round.sh",
+      "seed": 142,
+      "requested": 1500,
+      "polished_version_for": "three in five",
+      "slips_for": "one in three"
+    },
+    "sentences.jsonl": {
+      "rows": 14998,
+      "left_out": 2,
+      "sha256": "725ddea40b3b36513637babe7fc5f3fa317ddb38beafd11a31345b7c15f54480",
+      "holds": "sentences that are right as they stand",
+      "made_by": "collected_sentences.py",
+      "seed": 12
+    },
+    "situations.jsonl": {
+      "rows": 13532,
+      "left_out": 0,
+      "sha256": "21efe093b33b34d84870133e3348962dccfa0cd1c51eda8a4fc0e7da4b6aef58",
+      "holds": "situations, names and places for the requests",
+      "made_by": "gen_situations.py",
+      "seed": 5
+    }
+  }
+}

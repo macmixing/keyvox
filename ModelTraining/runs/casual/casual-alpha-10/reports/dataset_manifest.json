@@ -13,7 +13,8 @@
     "rounds c and d, the top-up and the nudge: written email domains were replaced with example.com",
     "every part: rows with another written or spoken email address outside example.com and example.org were dropped",
     "rounds n to z: a few rows where the teacher wrote about its own rules or used a blocked word were dropped",
-    "round p: the set was made again after training, so its rows can differ from the ones trained on"
+    "round p: the set was made again after training, so its rows can differ from the ones trained on",
+    "rounds-sample: 68 of the 21000 rows that were trained on held an address and were dropped. The rows are in the order of the pool, because practice_set.py shuffles them"
   ],
   "different_rows": {
     "rows": 66844,
@@ -123,6 +124,13 @@
         "earlier_round_rows": 6254,
         "split_hundred_thousand_amounts": 632,
         "new_or_changed_rows": 190
+      }
+    },
+    "rounds-sample/train.jsonl": {
+      "rows": 20932,
+      "sha256": "45140e995234e1917c20ce9e213235f60e4354e50d91729cc37b1467cb07546d",
+      "contents": {
+        "rows_of_rounds_c_to_z": 20932
       }
     },
     "topup/train.jsonl": {
