@@ -15,6 +15,7 @@ Faster rewrites on Apple silicon Macs that run the model on the GPU, with unchan
 - Added whole-reply drafting. The reply is guessed from the user prompt and checked in a few wide passes, and close choices are made again with exactly the numbers one token at a time gives.
 - Added a check that compares both ways of reading on the Mac's own GPU, once per launch while a model is prepared. Replies are written token by token until it has passed.
 - Rebuilt the Apple silicon Mac code in `llama.xcframework` from the llama.cpp `b9093` release source with a switch for the single-token GPU kernels. It is off by default.
+- Functions that only the rebuilt binary has are looked up in that binary, also when an app links another library with the same ggml names.
 - Added `Artifacts/build-llama-mac.sh` and `Artifacts/llama-patches/mac`, which rebuild the binary from the pinned source commit.
 
 ### Notes
