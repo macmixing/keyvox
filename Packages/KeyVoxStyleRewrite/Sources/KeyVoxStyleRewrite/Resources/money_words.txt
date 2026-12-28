@@ -1,390 +1,468 @@
-absorb verb
-agio noun
-agiotage noun
-airfare noun
-alimony noun
-amends noun
-amercement noun
-anchorage noun
-annuity noun
-apanage noun
-appanage noun
-appropriation noun
-arrears noun
-atonement noun
-backsheesh noun
-baksheesh noun
-bakshis noun
-bakshish noun
-banknote noun
+absorb
+agio
+agiotage
+airfare
+alimony
+amends
+amercement
+anchorage
+annuity
+apanage
+appanage
+appraisal
+appropriation
+arrears
+assess
+assessment
+atonement
+backsheesh
+baksheesh
+bakshis
+bakshish
+balance noun
+balance verb
+banknote
 bankroll noun
 barter noun
 barter verb
-bawbee noun
-bezant noun
-bezzant noun
+bawbee
+bearish
+bezant
+bezzant
 bid noun
 bid verb
 bill noun
 bill verb
-billing noun
-bonus noun
-boodle noun
-bounty noun
-breakage noun
+billing
+bonus
+boodle
+bootlegging
+bounty
+breakage
 bribe noun
 bribe verb
 budget noun
 budget verb
-bursary noun
+bull verb
+bullish
+bung verb
+bursary
 buy noun
 buy verb
-byzant noun
-capitalise verb
-capitation noun
-carfare noun
+byzant
+capitalise
+capitation
+carfare
 cash noun
 cash verb
-cashcard noun
-cellarage noun
-cent noun
-centime noun
-certify verb
-chaffer verb
+cashcard
+cellarage
+cent
+centime
+certify
+chaffer
 charge noun
 charge verb
+cheap
 cheque noun
 cheque verb
-chickenfeed noun
-clams noun
-cleanup noun
+chickenfeed
+clams
+cleanup
 coin noun
 coin verb
-coinage noun
+coinage
+collateral noun
 collect verb
-compensate verb
-compensation noun
-corkage noun
+commission noun
+compensate
+compensation
+complimentary
+corkage
 cost noun
 cost verb
-costs noun
+costless
+costly
+costs
 credit noun
-customs noun
-damages noun
-deaccession verb
-debt noun
-deduct verb
+credit verb
+customs
+damages
+deaccession
+debit noun
+debit verb
+debt
+deduct
 deductible noun
-deduction noun
-defalcation noun
+deduction
+defalcation
 default noun
 default verb
-delinquency noun
-demurrage noun
-denier noun
+deflationary
+delinquency
+demurrage
+denier
 deposit noun
 deposit verb
-depreciation noun
-dime noun
-dinero noun
-disbursal noun
-disbursement noun
+depreciation
+dime
+dinero
+disbursal
+disbursement
 discount noun
 discount verb
-distrain verb
-dividend noun
-divvy noun
-dockage noun
-dollar noun
-doubloon noun
-dough noun
-ducat noun
-earn verb
-earnings noun
-ebitda noun
-eightpence noun
-emolument noun
-etf noun
-eurocurrency noun
-exchequer noun
+distrain
+dividend
+divvy
+dockage
+dollar
+donate
+doubloon
+dough
+ducat
+due noun
+dumping
+earn
+earnings
+ebitda
+eightpence
+emolument
+encumbrance
+estimate noun
+estimation
+etf
+eurocurrency
+exchequer
 excise noun
 excise verb
-expend verb
-expenditure noun
+expend
+expenditure
 expense noun
-expiation noun
-extortion noun
-farthing noun
+expensive
+expiation
+extortion
+fare noun
+farthing
+faustian
 fee noun
-fica noun
+fee verb
+fetch verb
+fica
 finance noun
 finance verb
-finances noun
+finances
 fine noun
 fine verb
-fisc noun
-fivepence noun
-fiver noun
+fisc
+fivepence
+fiver
 fleece verb
-footage noun
+foot verb
+footage
 forfeit noun
 forfeit verb
-forfeiture noun
-fortunetelling noun
-fourpence noun
-freightage noun
+forfeiture
+fortunetelling
+found noun
+fourpence
+freightage
 fund noun
 fund verb
-fundraise verb
-funds noun
+fundraise
+funds
 garnish verb
 garnishee verb
-gazump verb
-gelt noun
-gratuity noun
-greenback noun
-groat noun
+gazump
+gelt
+grant noun
+gratis adjective
+gratuity
+greenback
+groat
 gross noun
 gross verb
-guerdon noun
-guinea noun
+guerdon
+guinea
 haggle noun
 haggle verb
-halfpenny noun
-higgle verb
+halfpenny
+hawking
+higgle
 hoard noun
 hoard verb
 hock noun
 hock verb
-honorarium noun
-impost noun
-incentive noun
+honorarium
+hook verb
+huckster verb
+impost
+incentive
 incidental noun
-income noun
-incumbrance noun
-indemnification noun
-indemnify verb
-indemnity noun
-installment noun
+income
+incumbrance
+indemnification
+indemnify
+indemnity
+inexpensive
+initialise
+initialize
+installment
 invoice noun
 invoice verb
-kale noun
-kickback noun
+kale
+kickback
 kite noun
 kite verb
 lease noun
 lease verb
-lettuce noun
+lettuce
 levy noun
 levy verb
-liabilities noun
-lighterage noun
-linage noun
-liquidate verb
+liabilities
+lighterage
+linage
+liquidate
 loan noun
 loan verb
-lockage noun
-lolly noun
+lockage
+lolly
 loot noun
-losings noun
-losses noun
-lucre noun
-markup noun
-medallion noun
-meed noun
-mintage noun
-misspend verb
-money noun
-moolah noun
-moorage noun
+losings
+losses
+lucre
+markup
+medallion
+meed
+mintage
+misspend
+money
+moolah
+moorage
+mortgage noun
+mortgage verb
 mulct noun
 mulct verb
 nickel noun
-ninepence noun
-nonpayment noun
-nonremittal noun
-octroi noun
+ninepence
+nonpayment
+nonremittal
+octroi
 outgo noun
-outlay noun
+outlay
 overcharge noun
 overcharge verb
-overcompensation noun
-overdraw verb
+overcompensation
+overdraw
+overestimate verb
 overhead noun
-overpay verb
-overpayment noun
-overprice verb
-owe verb
-palimony noun
+overpay
+overpayment
+overprice
+overvalue
+owe
+palimony
 panhandle verb
-pavage noun
+pavage
 pawn noun
 pawn verb
 pay noun
 pay verb
-payables noun
-payback noun
-paye noun
-payment noun
-payoff noun
-payola noun
-paysheet noun
-peanuts noun
-pelf noun
-penny noun
+payables
+payback
+paye
+payment
+payoff
+payola
+paysheet
+peanuts
+peddling
+pelf
+penny
 pension noun
 pension verb
 perk noun
-perquisite noun
-pipage noun
-pittance noun
-portage noun
-porterage noun
-postage noun
-postdoc noun
+perquisite
+pipage
+pittance
+plume verb
+portage
+porterage
+postage
+postdoc
 postdoctoral noun
-poundage noun
-pourboire noun
-prebend noun
+poundage
+pourboire
+prebend
+precious adjective
 premium noun
-prepay verb
+prepay
 price noun
 price verb
+pricey
+pricy
 principal noun
-proceeds noun
+proceeds
 profit noun
 profit verb
-profits noun
+profits
+prohibitive
+prohibitory
 prostitute noun
 prostitute verb
 purchase noun
 purchase verb
 purse noun
-quayage noun
-quid noun
-quittance noun
+quayage
+quid
+quittance
+quote verb
+raise noun
 ransom noun
 ransom verb
-rates noun
+rates
 real noun
-realise verb
+realise
 rebate noun
 rebate verb
 receipt noun
 receipt verb
-receipts noun
+receipts
 recompense noun
 recompense verb
 redress noun
 redress verb
-refresher noun
+reduced
+refresher
 refund noun
 refund verb
-reimburse verb
-reimbursement noun
-relief noun
+reimburse
+reimbursement
+relief
 remit verb
-remitment noun
-remittal noun
-remittance noun
-remunerate verb
-remuneration noun
+remitment
+remittal
+remittance
+remunerate
+remuneration
 rent noun
 rent verb
-rente noun
-reparation noun
-repay verb
-repayment noun
-requital noun
+rente
+reparation
+repay
+repayment
+requital
+resale
 residual noun
-restitution noun
-retainer noun
-retribution noun
-revenue noun
+restitution
+retail noun
+retail verb
+retailing
+retainer
+retribution
+revenue
 reward noun
-rob verb
-royalty noun
-salary noun
-sales noun
-satisfaction noun
-savings noun
-scholarship noun
-seigniorage noun
+rob
+royalty
+salary
+sale
+sales
+satisfaction
+savings
+scholarship
+seigniorage
 sell noun
 sell verb
-shekels noun
-shinplaster noun
-simoleons noun
-sixpence noun
-smuggle verb
+shekels
+shelter verb
+shinplaster
+simoleons
+sixpence
+smuggle
 soak verb
-solidus noun
-sou noun
-specie noun
-spend verb
-spending noun
+solidus
+sou
+specie
+spend
+spending
 stash noun
 stash verb
-stater noun
+stater
 sterling noun
-stipend noun
+stipend
 stockpile noun
 stockpile verb
-stowage noun
-subscription noun
-subsidisation noun
-subsidization noun
-subsidy noun
-subtreasury noun
+stowage
+subscription
+subsidisation
+subsidization
+subsidy
+subtreasury
 subvention noun
 subvention verb
 sum noun
-superannuation noun
-supertax noun
+superannuation
+supertax
 surcharge noun
 surcharge verb
 surtax noun
 surtax verb
-takings noun
-tankage noun
-tanner noun
-tare noun
+syndication
+take noun
+takings
+tankage
+tanner
+tare
 tariff noun
 tariff verb
 tax noun
 tax verb
-taxation noun
+taxation
+telecommerce
+telemarketing
+teleselling
 tender noun
-tenner noun
-tenpence noun
-terms noun
-threepence noun
+tenner
+tenpence
+terms
+threepence
 till noun
+tip noun
+tip verb
 tithe noun
 tithe verb
-tonnage noun
-tontine noun
+tonnage
+tontine
 trade noun
 trade verb
-traineeship noun
-treasury noun
-truckage noun
-tuition noun
-tunnage noun
-tuppence noun
-twopence noun
+traineeship
+treasury
+truckage
+tuition
+tunnage
+tuppence
+twopence
 undercharge noun
 undercharge verb
-underpay verb
-underpayment noun
-underprice verb
-underquote verb
-usury noun
-vat noun
-vigorish noun
+underestimate noun
+underestimate verb
+underpay
+underpayment
+underprice
+underquote
+undervalue
+usury
+valuable adjective
+valuation
+value verb
+vat
+vending
+vendition
+vigorish
 wage noun
-wampum noun
-wharfage noun
-winnings noun
-withhold verb
-withholding noun
+wampum
+wharfage
+wholesale noun
+winnings
+withhold
+withholding
+worth adjective

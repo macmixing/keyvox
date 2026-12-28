@@ -50,7 +50,7 @@ Pronunciation data notices are in
 - Bundled subset: unchanged noun, verb, adjective, and adverb index files retained
   in `Tools/Models/wordnet-3.0` for portable lexical-role resolution.
 - Derived list: `KeyVoxStyleRewrite` bundles `Resources/money_words.txt`, single
-  words about money chosen by WordNet's noun and verb definitions and relations,
+  words about money chosen by WordNet's definitions and relations,
   written by `Tools/Models/wordnet-3.0/write_money_words.py`.
 
 WordNet Release 3.0

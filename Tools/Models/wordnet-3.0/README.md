@@ -11,8 +11,9 @@ without a fee or royalty when its copyright notice and disclaimer are retained
 on all copies. Princeton's name may not be used in advertising or publicity.
 
 `write_money_words.py` writes the word list `KeyVoxStyleRewrite` bundles as
-`money_words.txt`: words mostly used about money, chosen by the noun and verb
-definitions, relations, and use counts of the same archive.
+`money_words.txt`: words mostly used about money, cost, and worth, chosen by
+the noun, verb, and adjective definitions, relations, and use counts of the same
+archive.
 
 The full WordNet data files, examples, glosses, and binaries are not distributed.
 Only `index.noun`, `index.verb`, `index.adj`, and `index.adv` are included because

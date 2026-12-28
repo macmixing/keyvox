@@ -173,6 +173,18 @@ final class UnsupportedCurrencyEvidenceRepairTests: LinguisticAnalyzerTestCase {
         ])
     }
 
+    func testWordsAboutWorthAndCostKeepACurrency() {
+        assertRepairs([
+            ("It's valued at 4100.", "It's valued at $4,100.", "It's valued at $4,100."),
+            ("It's worth about 900.", "It's worth about $900.", "It's worth about $900."),
+            ("The estimate is 18000.", "The estimate is $18,000.", "The estimate is $18,000."),
+            ("The mortgage is 2100.", "The mortgage is $2,100.", "The mortgage is $2,100."),
+            ("The fare was 45.", "The fare was $45.", "The fare was $45."),
+            ("He left a tip of 20.", "He left a tip of $20.", "He left a tip of $20."),
+            ("The lab gave me a stipend of 1500.", "The lab gave me a stipend of $1,500.", "The lab gave me a stipend of $1,500."),
+        ])
+    }
+
     func testSentenceBeforeOnlyCountsWithoutAnotherSubject() {
         assertRepairs([
             ("The deposit was paid. My flight is 204.", "The deposit was paid. My flight is $204.", "The deposit was paid. My flight is 204."),
