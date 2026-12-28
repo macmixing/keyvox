@@ -1850,6 +1850,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
 - on iPhone and iPad, `GuessedReplyWriter` writes the same reply in less time. It guesses the next tokens from the source text with `SourceTextDraft` and lets the model check up to 15 guesses in one pass. `ggml_backend_cpu_set_exact_small_batches` gives every token the scores it gets when read alone, so a guess stays only if the model would have written it. The rest is taken out of the model's memory again, and passes get smaller while guesses fail. Processors without dotprod, the simulator, and the Mac write one token at a time.
+- `LlamaBackendFunction` finds functions that only the patched llama library has. Whisper exports the same ggml names, so a direct ggml call can reach whisper's copy instead.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
 

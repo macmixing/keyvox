@@ -13,7 +13,7 @@ extension LlamaLocalLanguageModel {
         guard sysctlbyname("hw.optional.arm.FEAT_DotProd", &hasDotprod, &size, nil, 0) == 0, hasDotprod != 0 else {
             return nil
         }
-        let address = ggml_backend_reg_get_proc_address(ggml_backend_cpu_reg(), "ggml_backend_cpu_set_exact_small_batches")
+        let address = LlamaBackendFunction.address(of: "ggml_backend_cpu_set_exact_small_batches", backend: "CPU")
         return address.map { unsafeBitCast($0, to: ExactSmallBatchesSetter.self) }
     }()
 
