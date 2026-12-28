@@ -74,7 +74,7 @@ Settings:
 
 - `gen_situations.py`: seed 5. `message_round.sh`: rounds 1 to 4 of `messages`, and 41 and 42 of `rambles`. A round's number gives its seeds.
 - `collected_sentences.py`: seed 12, 15,000 sentences. Its result depends on the order of the source files.
-- Rounds 1 to 4 were asked for slips with a shorter text, without the examples of single slips and without given correcting words. Round 1 has a Polished version of every message and slips for two in five, and round 2 has 2,112 Polished versions.
+- Rounds 1 to 4 were asked for slips with a shorter text, without the examples of single slips and without given correcting words. In round 1, a Polished version was asked for every message and slips for two in five, and in round 2 a Polished version for 2,112. The checks dropped some, so 2,274 of the 2,311 messages of round 1 and 2,039 of the 2,340 of round 2 have a Polished version. The manifest has the counts of every round.
 - The six rows that `pack_messages.py` left out, and one sentence that was taken out by hand, were still there when the practice sets were made. The address check was narrower then: it now drops 13 more Casual and 6 more Polished rows.
 
 ### Settings
@@ -141,6 +141,17 @@ The option does not cover words that come in later, from the transcriptions, `ga
 `mix.py`, `topup.py` and the tools of the later rounds leave out new rows that share a run of five words with a message in `--test-files`. With `--loose-test-files` it takes seven, for test messages made of everyday phrases. The test files are not in the repository.
 
 Round c was made before two of the three test files existed, and it holds many of the messages that `hold.py` later set aside. The top-up set draws on round c. Results on the recorded test are therefore not results on unseen messages.
+
+### Corrected after training
+
+Both adapters were trained on data from before these corrections. The tracked rows with such a fault are corrected or dropped, but sets that are made again with the tools differ a little from the ones trained on:
+
+- `sentence_breaks.py` could replace the first letter of a word with a quotation mark. One answer of Polished round `t` had this.
+- `write_as_heard.py` could take a word out of the dictation and the Casual text but leave it in the Polished one, when the two wrote it with different capitals. Nine of the rows it wrote for the last step had this. They are not stored.
+- `kept_feelings.py` could put a feeling word back without the space after it, or leave the wrong capital behind it. One Polished version of the stored messages had this.
+- `drop_addresses.py` did not see an address whose domain has no dot. Three different Polished rows of rounds `n` to `z` held one, and were dropped.
+- `balance_family.py` could change "in" and a longer word that starts with "law", and "in law school". No tracked row has this.
+- `contractions.py` could shorten a verb after a question word that needs its full form. No tracked row has this.
 
 ## Training
 

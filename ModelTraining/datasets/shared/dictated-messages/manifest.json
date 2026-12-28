@@ -6,7 +6,7 @@
     "situations": "Qwen3.6-35B-A3B output (Apache License 2.0)",
     "sentences": "Common Voice sentence collection (CC0 1.0)"
   },
-  "left_out": "rows with a blocked word or an email address outside example.com and example.org, and one sentence that was taken out by hand. They were dropped after training",
+  "left_out": "rows with a blocked word or an email address outside example.com and example.org, and one sentence that was taken out by hand. They were dropped after training. In messages-4, one letter of a Polished version was made a capital after training",
   "files": {
     "messages-1.jsonl": {
       "rows": 2311,
@@ -16,8 +16,8 @@
       "made_by": "message_round.sh",
       "seed": 101,
       "requested": 2400,
-      "polished_version_for": "all",
-      "slips_for": "two in five"
+      "polished_versions": 2274,
+      "with_slips": 653
     },
     "messages-2.jsonl": {
       "rows": 2340,
@@ -27,8 +27,8 @@
       "made_by": "message_round.sh",
       "seed": 102,
       "requested": 2400,
-      "polished_version_for": "2112 of them",
-      "slips_for": "one in three"
+      "polished_versions": 2039,
+      "with_slips": 563
     },
     "messages-3.jsonl": {
       "rows": 2326,
@@ -38,19 +38,19 @@
       "made_by": "message_round.sh",
       "seed": 103,
       "requested": 2400,
-      "polished_version_for": "two in five",
-      "slips_for": "one in three"
+      "polished_versions": 924,
+      "with_slips": 574
     },
     "messages-4.jsonl": {
       "rows": 2340,
       "left_out": 0,
-      "sha256": "5ba63294c573d56d55bfec55c7d2326f61079a0dbfee0bc7cd953f552c2e2328",
+      "sha256": "2b30524e3be967a269c8c5a114e445ba772bebdedfdf15f615cbbc42d47668f9",
       "holds": "messages",
       "made_by": "message_round.sh",
       "seed": 104,
       "requested": 2400,
-      "polished_version_for": "two in five",
-      "slips_for": "one in three"
+      "polished_versions": 927,
+      "with_slips": 570
     },
     "rambles-41.jsonl": {
       "rows": 1163,
@@ -60,8 +60,8 @@
       "made_by": "message_round.sh",
       "seed": 141,
       "requested": 1500,
-      "polished_version_for": "three in five",
-      "slips_for": "one in three"
+      "polished_versions": 682,
+      "with_slips": 227
     },
     "rambles-42.jsonl": {
       "rows": 1158,
@@ -71,8 +71,8 @@
       "made_by": "message_round.sh",
       "seed": 142,
       "requested": 1500,
-      "polished_version_for": "three in five",
-      "slips_for": "one in three"
+      "polished_versions": 690,
+      "with_slips": 213
     },
     "sentences.jsonl": {
       "rows": 14998,

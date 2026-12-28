@@ -11,17 +11,17 @@ Polished alpha-029 is trained from the base model instead of continuing alpha-02
 | `round-c` | 22,932 | 374 |
 | `round-d` | 15,690 | 255 |
 | `topup` | 9,165 | uses `round-d` |
-| `round-n` | 15,972 | 222 |
-| `round-p` | 15,372 | uses `round-n` |
-| `round-t` | 16,615 | 200 |
+| `round-n` | 15,970 | 222 |
+| `round-p` | 15,371 | uses `round-n` |
+| `round-t` | 16,613 | 200 |
 | `round-v` | 6,577 | uses `round-t` |
 | `round-w` | 7,471 | uses `round-t` |
-| `round-y` | 8,791 | uses `round-t` |
-| `round-z` | 9,190 | uses `round-t` |
-| `round-r` | 12,331 | uses `round-t` |
-| `rounds-sample` | 20,929 | none |
+| `round-y` | 8,790 | uses `round-t` |
+| `round-z` | 9,189 | uses `round-t` |
+| `round-r` | 12,330 | uses `round-t` |
+| `rounds-sample` | 20,927 | none |
 
-The parts hold 162,086 rows, and 54,727 of them are different.
+The parts hold 162,076 rows, and 54,723 of them are different.
 
 The last step also uses `ModelTraining/datasets/shared/dictated-messages`, which both styles share: 11,638 finished messages and 14,998 short sentences. They are stored once each. As dictations, and together with `rounds-sample`, they were 68,401 practice rows:
 
@@ -34,10 +34,10 @@ The last step also uses `ModelTraining/datasets/shared/dictated-messages`, which
 - `round-n` holds finished dictations, sound-alike words, long dictations and older rows. `round-p` and `round-t` add swearing that is repeated on purpose and amounts in lists and rates. `round-v`, `round-w`, `round-y` and `round-z` are short sets for a few forms. `round-y` also keeps contractions, and `round-z` evens out family words.
 - `round-r` holds amounts, sound-alike words, swearing and answers that stay close to what was said.
 - After training, written email domains in the first three parts were replaced with `example.com`. In every part, rows with another written or spoken address were dropped. In the later ones, so were a few rows where the teacher wrote about its own rules or used a blocked word.
-- `round-p` was made again after training, so its rows can differ from the ones trained on. The other tracked rows are otherwise the ones trained on.
+- `round-p` was made again after training, so its rows can differ from the ones trained on. One answer of `round-t` was trained on without the first letter of a word, and has been corrected. The other tracked rows are otherwise the ones trained on.
 - Validation loss is a result on unseen messages only for `pol-c` and `pol-d`, and not quite there: longer training answers hold 3 of the 374 validation answers of `round-c` and 17 of the 255 of `round-d`. From `pol-e` on it is not: `round-c`, which is part of `pol-m7`, practiced 138 of the 255 answers. `pol-n` starts over from the base model, but `round-n` practices 23 of its own 222, and `round-t` is checked on 200 answers of which `round-n` practiced 199.
 - The new messages are output of a second teacher, Gemma 4 26B A4B, and sentences of the Common Voice sentence collection. Nobody dictated them.
-- `rounds-sample` lists 20,929 rows. The other 71 of the 21,000 held an address and were dropped after training. So were five of the new messages and two sentences. Dropping them moves the random damage of the messages after them, so a practice set made from the tracked files is like the one trained on, but not the same. It also holds rows that overlap a test message, which were 161, because the test files are not in the repository.
+- `rounds-sample` lists 20,927 rows. The other 73 of the 21,000 held an address and were dropped after training. So were five of the new messages and two sentences. Dropping them moves the random damage of the messages after them, so a practice set made from the tracked files is like the one trained on, but not the same. It also holds rows that overlap a test message, which were 161, because the test files are not in the repository.
 - `practice_set.py` holds a message out in every version of it, and `pol-k3` was checked on 200 of the held-out rows. One of their answers is also part of a longer training answer.
 - `reports/dataset_manifest.json` holds the row counts, the SHA-256 of every unpacked file, and what each part is made of.
 
