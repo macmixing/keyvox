@@ -34,10 +34,12 @@ struct KeyVoxVibesSceneCView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 24)
 
-                    Image("vibes-circle-fill")
+                    Image("vibes-logo")
                         .resizable()
+                        .renderingMode(.template)
                         .scaledToFit()
-                        .frame(width: 64, height: 64)
+                        .foregroundStyle(.yellow)
+                        .frame(width: 72, height: 72)
                         .opacity(logoOpacity)
                         .scaleEffect(logoScale)
                         .padding(.bottom, 12)
@@ -82,13 +84,6 @@ struct KeyVoxVibesSceneCView: View {
 
     private var invitation: some View {
         VStack(spacing: 4) {
-            Image("vibes-logo")
-                .resizable()
-                .renderingMode(.template)
-                .scaledToFit()
-                .foregroundStyle(.yellow)
-                .frame(width: 18, height: 18)
-
             Text("Try it now", comment: "Detail title on the KeyVox Vibes setup page.")
                 .font(.appFont(16, variant: .medium))
                 .foregroundStyle(.white)
