@@ -11,23 +11,15 @@ struct VersionNumberEvidenceRepair {
         var edits: [NumberEvidenceRepairSupport.Edit] = []
         var index = tokens.startIndex
         while index < tokens.endIndex {
-            var matchedEndIndex: Int?
-            for candidate in evidence {
-                guard let match = match(candidate, in: tokens, sourceText: rewritten, startingAt: index),
-                      String(rewritten[match.range]) != candidate.canonicalText else {
-                    continue
-                }
-
-                edits.append((match.range, candidate.canonicalText))
-                matchedEndIndex = match.endIndex
-                break
-            }
-
-            if let matchedEndIndex {
-                index = matchedEndIndex
-            } else {
+            guard let (match, version) = match(evidence, in: tokens, sourceText: rewritten, startingAt: index) else {
                 index += 1
+                continue
             }
+            // A version that is already right is passed over whole, so its end is not taken for a shortened one.
+            if String(rewritten[match.range]) != version.canonicalText {
+                edits.append((match.range, version.canonicalText))
+            }
+            index = match.endIndex
         }
 
         return NumberEvidenceRepairSupport.applying(edits, to: rewritten)
@@ -106,17 +98,19 @@ struct VersionNumberEvidenceRepair {
         return (VersionEvidence(segments: segments, separatorTokens: separatorTokens), index)
     }
 
+    /// A version written in full counts before one that would have to be completed.
     private func match(
-        _ evidence: VersionEvidence,
+        _ evidence: [VersionEvidence],
         in tokens: [RepairWordToken],
         sourceText: String,
         startingAt startIndex: Int
-    ) -> (range: Range<String.Index>, endIndex: Int)? {
-        if let exactMatch = exactMatch(evidence, in: tokens, sourceText: sourceText, startingAt: startIndex) {
-            return exactMatch
+    ) -> (match: (range: Range<String.Index>, endIndex: Int), version: VersionEvidence)? {
+        for matching in [exactMatch, shortenedMatch] {
+            for version in evidence {
+                if let match = matching(version, tokens, sourceText, startIndex) { return (match, version) }
+            }
         }
-
-        return shortenedMatch(evidence, in: tokens, sourceText: sourceText, startingAt: startIndex)
+        return nil
     }
 
     private func exactMatch(

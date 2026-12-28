@@ -73,4 +73,18 @@ final class VersionNumberEvidenceRepairTests: LinguisticAnalyzerTestCase {
             XCTAssertEqual(OutputRepair.repairModelOutput(original: text, rewritten: text), text)
         }
     }
+
+    func testKeepsVersionsThatRepeatTheirFirstNumber() {
+        let cases = [
+            ("Upgrade to two dot two dot one before Friday.", "Upgrade to 2.2.1 before Friday."),
+            ("Upgrade to one point one point four before Friday.", "Upgrade to 1.1.4 before Friday."),
+            ("Use ten dot ten dot zero dot five here.", "Use 10.10.0.5 here."),
+            ("Go from one point one point four to six dot one dot nine.", "Go from 1.1.4 to 6.1.9."),
+            ("Upgrade to twenty six point two point one.", "Upgrade to 26.2.1."),
+        ]
+
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
 }
