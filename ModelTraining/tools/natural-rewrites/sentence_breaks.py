@@ -29,6 +29,13 @@ def ends_sentence(punctuation):
     return punctuation[-1:] in (".", "?", "!")
 
 
+def with_case_of(word, other):
+    """The word with its first letter as large or small as the first letter of the other one."""
+    letter = re.search(r"[^\W\d_]", other)
+    change = str.upper if letter and letter[0].isupper() else str.lower
+    return re.sub(r"[^\W\d_]", lambda match: change(match[0]), word, count=1)
+
+
 def seams(text):
     """What stands between two words that follow each other only once, and the second word."""
     words = re.findall(r"\S+", text)
@@ -57,7 +64,7 @@ def fix(text, reference, join_only):
             continue
         if breaks:
             parts[i] = ENDING.sub("", first) + punctuation
-            parts[i + 2] = meant_second[:1] + second[1:]
+            parts[i + 2] = with_case_of(second, meant_second)
             joined += 1
         elif not join_only:
             parts[i] = ENDING.sub("", first) + punctuation

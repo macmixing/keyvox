@@ -10,8 +10,11 @@ import re
 
 from jsonl import dictated_and_answer, read_jsonl, write_jsonl
 
+# A relative can also be "in law school".
 IN_LAW = re.compile(
-    r"\b(mother|father|sister|brother|son|daughter|parents?)(s?)([- ])in\3?[- ]?law(s?)", re.I
+    r"\b(mother|father|sister|brother|son|daughter|parents?)(s?)([- ])in\3?[- ]?law(s?)\b"
+    r"(?![- ]school)",
+    re.I,
 )
 PLAIN_SHARE = 0.67
 

@@ -18,16 +18,21 @@ def with_feelings(message, polished):
     """The Polished text, with the feeling words that were cut from the message."""
     before, after = TOKEN.findall(message), TOKEN.findall(polished)
     keys = [[token.strip().lower() for token in tokens] for tokens in (before, after)]
-    kept, restored = [], False
+    kept, restored, follows = [], False, False
     for change, start, end, new_start, new_end in difflib.SequenceMatcher(
         None, *keys, autojunk=False
     ).get_opcodes():
         cut = [token for token in keys[0][start:end] if re.search(r"\w", token)]
         if change == "delete" and cut and FEELING_WORDS.issuperset(cut):
             kept += before[start:end]
-            restored = True
-        else:
-            kept += after[new_start:new_end]
+            restored = follows = True
+            continue
+        tokens = after[new_start:new_end]
+        if follows and change == "equal":
+            # The word after a feeling word is no longer the first one, so it is written as said.
+            tokens[0] = before[start]
+        kept += tokens
+        follows = False
     text = "".join(kept)
     if not restored:
         return text

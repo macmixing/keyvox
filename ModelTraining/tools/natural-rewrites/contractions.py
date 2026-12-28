@@ -19,8 +19,12 @@ WITH_PRONOUN = {
     "what is": "what's", "let us": "let's",
 }
 NOT_PATTERN = re.compile(r"\b(" + "|".join(WITH_NOT) + r") ?not\b(?! only)", re.I)
-# Nothing is shortened before punctuation.
-PRONOUN_PATTERN = re.compile(r"\b(" + "|".join(WITH_PRONOUN) + r")(?= [a-z0-9$])", re.I)
+# Nothing is shortened before punctuation, or after a question word, where the verb can be stressed.
+PRONOUN_PATTERN = re.compile(
+    r"(?<!\bwhat )(?<!\bwhere )(?<!\bhow )(?<!\bwho )"
+    r"\b(" + "|".join(WITH_PRONOUN) + r")(?= [a-z0-9$])",
+    re.I,
+)
 
 
 def with_capital_of(new, old):

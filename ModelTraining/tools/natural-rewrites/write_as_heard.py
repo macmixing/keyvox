@@ -14,17 +14,15 @@ from collections import Counter
 import corrupt
 import repairs
 from answer_facts import SWEARING
+from garble import swap_word, swappable_words
 from jsonl import read_jsonl, write_jsonl
 from message_sentences import each_line, line_sentences, message_sentences
 from sound_alikes import read_names, sound_alikes, word_ranks
 from swap_sound_alikes import SENTENCE_BREAKS, UNRANKED, swaps_for
 
 SWAPPABLE_WORD = re.compile(r"(?<![\w'])[A-Za-z]+(?:'[a-z]+)?(?![\w'])")
-WHOLE_WORD = r"(?<![\w'$.-]){}(?![\w'-])"
 # How often a word has to be in the messages before it can replace another one.
 OFTEN = 4
-# Losing one of these would turn the meaning around.
-NEGATIONS = ("not", "no", "never")
 
 # How likely every kind of damage is: over a whole message, and for parts of a long one.
 WHOLE_DAMAGE = {
@@ -93,25 +91,12 @@ class SoundAlikes:
 def lose_words(texts, common_words, rng):
     """The same words misheard or missing in every text, where nobody could put them right."""
     for _ in range(rng.choice([1, 2, 3, 5])):
-        candidates = [
-            word
-            for word in set(re.findall(r"(?<= )[a-z']{2,}(?=[ ,.?!])", texts[0]))
-            if word not in NEGATIONS
-            and not word.endswith("n't")
-            and all(
-                len(re.findall(WHOLE_WORD.format(re.escape(word)), text, re.I)) == 1
-                for text in texts
-            )
-        ]
+        candidates = swappable_words(texts)
         if not candidates:
             break
         word = rng.choice(sorted(candidates))
         other = "" if rng.random() < 0.35 else rng.choice(common_words)
-        if other:
-            pattern = WHOLE_WORD.format(re.escape(word))
-        else:
-            pattern = " " + re.escape(word) + r"(?![\w'-])"
-        texts = [re.sub(pattern, other, text) for text in texts]
+        texts = [swap_word(text, word, other) for text in texts]
     return texts
 
 

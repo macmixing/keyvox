@@ -9,7 +9,8 @@ import re
 
 from jsonl import read_jsonl, write_jsonl
 
-WRITTEN = re.compile(r"[\w.+%-]+@([\w-]+(?:\.[\w-]+)+)")
+# A dictation can lose the dots of the domain.
+WRITTEN = re.compile(r"[\w.+%-]+@([\w-]+(?:\.[\w-]+)*)")
 FILLER = re.compile(r"\b(?:um|uh|er)\b[.,]?\s*", re.I)
 # A dictation can also break an address before its ending, or lose the last dot.
 SPOKEN = re.compile(
