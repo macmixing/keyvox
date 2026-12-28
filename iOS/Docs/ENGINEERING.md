@@ -436,6 +436,8 @@ The supported runtime flags are:
 - `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE`
 - `KEYVOX_FORCE_TTS_REGENERATION`
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO`
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE`
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED`
 - `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST`
 - `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID`
 - `KEYVOX_PROMOTION_SHOW_USED`
@@ -565,7 +567,8 @@ Accepted truthy values:
 Behavior:
 
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO` forces the full A/B/C KeyVox Vibes intro flow for development and design work
-- the forced intro still uses the normal app-owned Vibes sheet surface
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE` forces the one-time Vibes update sheet as people who did not buy Vibes see it, and `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED` as people who bought it do; the intro flag wins over both
+- the forced sheets still use the normal app-owned Vibes sheet surface
 
 ### Onboarding Screen Order
 
@@ -871,6 +874,10 @@ Keyboard onboarding detection is deliberately split across three signals:
   - the clipboard's change count when its contents last changed while KeyVox was away; a Speak read counts as text copied in another app while the clipboard still has that count, after a relaunch too
 - `KeyVox.App.HasSeenKeyVoxVibesIntro`
 - `KeyVox.App.HasInteractedWithKeyVoxVibes`
+- `KeyVox.App.HasSeenKeyVoxVibesUpdate`
+  - settled at the first launch of the version that adds the Vibes update sheet (set already for anyone who has not met Vibes), then set when that sheet is finished or dismissed
+- `KeyVox.App.IsVibesUnlocked` and `KeyVox.App.VibesTrialStartedAt.v2`
+  - written only by versions that sold Vibes; read only to decide who gets the update sheet and which last row it has
 - `KeyVox.App.ShouldShowKeyVoxVibesIntroOnNextEligibleLaunch`
 - `KeyVox.App.HasCompletedScratchClipsDiscovery`
   - set when the Scratch and Clips introduction is closed on purpose or Scratch is opened
@@ -1901,6 +1908,8 @@ Vibes is free: it has no trial, purchase, unlock, or restore path.
 - Vibes follows the same delayed cold-launch philosophy as KeyVox Speak
 - Vibes never presents over onboarding, return-to-host, or recording launch flows
 - when KeyVox Speak and KeyVox Vibes both want the same eligible launch, Vibes presents first and Speak is deferred to the next eligible launch
+- the one-time update sheet uses the same slot, delay, and guards, ahead of the intro; `AppServiceRegistry` settles its audience as soon as the Vibes AI install state is known: anyone who saw the intro, started with Vibes, had a trial, bought it, or has Vibes AI installed
+- closing a Vibes sheet the user opened marks the intro seen and leaves the update sheet waiting for a later visit
 - a usage-only Scene B presentation path is kept available for future help/info entry points
 
 `KeyVoxVibesSheetView` owns the shared Vibes sheet shell.
@@ -1908,6 +1917,7 @@ Vibes is free: it has no trial, purchase, unlock, or restore path.
 - intro mode shows scenes A, B, and C
 - when Vibes AI is installed, each intro scene shows `Try Now`, which closes the sheet
 - when Vibes AI is missing, scene A advances with `Get Started`, scene B advances with `Next`, and scene C keeps `Try Now` disabled until install readiness arrives
+- the update presentation opens on the update page, whose last row says Vibes is free, or thanks people who bought it; Scene C follows only when Vibes AI is missing
 - info mode shows the usage refresher with a `Vibe Now` CTA that dismisses the sheet for users who have started with Vibes
 - Scene C owns the inline Vibes AI install card and routes user-started downloads through the sheet-level confirmation overlay
 - the missing-model presentation shows the same scenes and starts on Scene C
@@ -2103,7 +2113,7 @@ Excluded from iCloud sync:
 - emoji Frequently Used ranking and chosen skin tones
 - microphone preference
 - KeyVox Vibes selected style
-- KeyVox Vibes intro/interacted state
+- KeyVox Vibes intro/interacted/update state
 - latest KeyVox Vibes utterance artifact
 - onboarding state
 - pending keyboard-tour handoff
@@ -2854,7 +2864,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - the one-time paste sheet: due only after KeyVox goes to the background following a Speak read iOS asked to paste for, held back while onboarding or the return-to-host screen shows, left open when Speak starts, shown once; and `SpeakClipboardReader` reporting only reads the paste pop-up held, never a read of text copied in another app that returns without it, and telling text copied in another app, before launch included, after a relaunch, and with a read that comes before the activation, from text copied in KeyVox, before a relaunch included, or a clipboard without text
 - Speak playback loudness: silence, full level, the window measured, and positions outside the audio
 - model manager validation and repair behavior
-- KeyVox Vibes intro scheduling, access matrix semantics, and sheet routing
+- KeyVox Vibes intro scheduling, the update sheet's audience and pages, access matrix semantics, and sheet routing
 - the Scratch and Clips introduction: showing once a visit settles, waiting on the launch and the update check, visits passed over for a route, a tab change, or something else going on, closing for a later visit, retiring on Close or when Scratch opens, and holding the later introductions
 - the Toolbar screen's guided add: a full toolbar waiting through every tap that is not a replaceable button, Cancel and leaving the screen, an empty space taking the button, and layouts arriving from another device
 - PocketTTS engine runtime preparation, unload, and prepared-runtime compute-mode behavior
