@@ -50,6 +50,12 @@ struct SpelledNumberGrammar {
         return value
     }
 
+    /// Whether the word multiplies what is said before it, so on its own it is no number yet.
+    static func isScale(_ word: String) -> Bool {
+        if case .scale = words[word] { return true }
+        return false
+    }
+
     /// The one form of a lowercased text the formatter could read as a number.
     static func readableForm(of text: String) -> String? {
         let spelledWords = text.split { $0.isWhitespace || $0 == "-" }.map(String.init)
