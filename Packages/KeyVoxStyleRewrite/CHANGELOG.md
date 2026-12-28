@@ -16,6 +16,7 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Rewrote only the skipped stretch once more in the same style, and put back the dictated words when that attempt fails or skips again.
 - Joined the restored stretch with the dictated punctuation, capitals, spacing, and paragraph breaks.
 - Kept a restored stretch from starting or ending inside an amount, and kept the currency symbol or list marker of the words after it.
+- Kept the day of a date next to a restored stretch, and the first words of a stretch when the sentence after it was rewritten too.
 - Kept dates, heights, clock times, and room or road numbers in digits, and large amounts with their scale word when one was dictated.
 - Read times said by their distance to the hour, noon, or midnight, and stopped mixing those words with the rewritten time.
 - Read an amount said with an article, such as one that starts with a hundred, as one number.
@@ -27,7 +28,8 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Kept the comma the model wrote next to removed words unless the sentence clearly runs on without it.
 - Joined a dictated price the model split into two prices.
 - Kept the digits of a decimal said without its zero, and the numbered list the model made from spoken numbers.
-- Stopped joining numbers into a version unless a spoken point or dot separates them.
+- Stopped joining numbers into a version unless a spoken point or dot separates them, and left versions alone that are already right.
+- Read a spoken decimal with every word of its whole part, so numbers above twenty stay in one piece.
 - Kept a dictated sentence end after a percentage.
 - Stopped a crash when a rewrite keeps none of the dictated words, and one with very large numbers.
 - Looked up the word roles of a text once per repair instead of once per rule.
