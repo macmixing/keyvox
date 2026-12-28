@@ -2,8 +2,8 @@ import Foundation
 import KeyVoxLinguistics
 import KeyVoxTTS
 
-/// Runs PocketTTS in the app's own process, with the CPU-only model set for the background. It
-/// never keeps speed in the background, so it has none to lose partway.
+/// Runs PocketTTS in the app's own process. Playback never counts on its speed in the background,
+/// so it has none to lose partway.
 final class InProcessPocketTTSEngineRuntime: PocketTTSEngineRuntime {
     private let runtime: KeyVoxPocketTTSRuntime
 

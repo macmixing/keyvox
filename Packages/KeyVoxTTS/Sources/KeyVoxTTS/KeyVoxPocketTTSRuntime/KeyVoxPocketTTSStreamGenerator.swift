@@ -57,12 +57,9 @@ actor KeyVoxPocketTTSStreamGenerator {
     private let startingChunkIndex: Int
     private let fastModeEnabled: Bool
     private let constants: PocketTTSConstantsBundle
-    private let voiceConditioning: PocketTTSVoiceConditioning
-    private let foregroundModels: KeyVoxPocketTTSRuntime.ModelSet
-    private let backgroundModels: KeyVoxPocketTTSRuntime.ModelSet
+    private let models: KeyVoxPocketTTSRuntime.ModelSet
     private var mimiState: PocketTTSInferenceTypes.MimiState
-    private let beginningOfSequenceEmbedding: MLMultiArray
-    private let voiceKVSnapshot: PocketTTSInferenceTypes.KVCacheState
+    private let voiceSnapshot: PocketTTSTransformer.State
     private let computeModeController: ComputeModeController
     private var randomNumberGenerator: SeededRandomNumberGenerator
     private let outputGain: Float
@@ -72,12 +69,9 @@ actor KeyVoxPocketTTSStreamGenerator {
         startingChunkIndex: Int,
         fastModeEnabled: Bool,
         constants: PocketTTSConstantsBundle,
-        voiceConditioning: PocketTTSVoiceConditioning,
-        foregroundModels: KeyVoxPocketTTSRuntime.ModelSet,
-        backgroundModels: KeyVoxPocketTTSRuntime.ModelSet,
+        models: KeyVoxPocketTTSRuntime.ModelSet,
         initialMimiState: PocketTTSInferenceTypes.MimiState,
-        beginningOfSequenceEmbedding: MLMultiArray,
-        voiceKVSnapshot: PocketTTSInferenceTypes.KVCacheState,
+        voiceSnapshot: PocketTTSTransformer.State,
         computeModeController: ComputeModeController,
         seed: UInt64,
         outputGain: Float
@@ -110,12 +104,9 @@ actor KeyVoxPocketTTSStreamGenerator {
         self.startingChunkIndex = min(max(0, startingChunkIndex), chunkPlans.count)
         self.fastModeEnabled = fastModeEnabled
         self.constants = constants
-        self.voiceConditioning = voiceConditioning
-        self.foregroundModels = foregroundModels
-        self.backgroundModels = backgroundModels
+        self.models = models
         self.mimiState = initialMimiState
-        self.beginningOfSequenceEmbedding = beginningOfSequenceEmbedding
-        self.voiceKVSnapshot = voiceKVSnapshot
+        self.voiceSnapshot = voiceSnapshot
         self.computeModeController = computeModeController
         self.randomNumberGenerator = SeededRandomNumberGenerator(seed: seed)
         self.outputGain = outputGain
@@ -138,14 +129,9 @@ actor KeyVoxPocketTTSStreamGenerator {
                 let normalizedChunk = PocketTTSChunkPlanner.normalize(chunkPlan.rawText)
                 let tokenIDs = constants.tokenizer.encode(normalizedChunk.text)
                 let embeddings = PocketTTSInferenceUtilities.embed(tokenIDs: tokenIDs, constants: constants)
-                var kvState = try PocketTTSKVCacheInference.cloneState(voiceKVSnapshot)
+                var transformerState = voiceSnapshot
                 let textPrefillStart = CFAbsoluteTimeGetCurrent()
-                let prefillModels = await activeModelSet()
-                try await PocketTTSKVCacheInference.prefillText(
-                    embeddings: embeddings,
-                    state: &kvState,
-                    model: prefillModels.condStepModel
-                )
+                models.transformer.prefill(embeddings: embeddings, state: &transformerState)
                 let computeClock = ChunkComputeClock(
                     chunkStart: chunkStart,
                     prefillStepCount: tokenIDs.count,
@@ -163,7 +149,7 @@ actor KeyVoxPocketTTSStreamGenerator {
                 let maximumFrameCount = chunkPlan.maximumFrameCount
                 let minimumFramesAfterEOS = normalizedChunk.framesAfterEOS + PocketTTSConstants.extraFramesAfterDetection
                 var detectedEOSFrame: Int?
-                var sequence = try PocketTTSInferenceUtilities.createNaNSequence()
+                var previousLatent = constants.beginningOfSequenceEmbedding
                 var batchedSamples: [Float] = []
                 batchedSamples.reserveCapacity(
                     PocketTTSConstants.samplesPerFrame * batchedFrameCount(for: chunkIndex)
@@ -174,19 +160,12 @@ actor KeyVoxPocketTTSStreamGenerator {
 
                 for frameIndex in 0..<maximumFrameCount {
                     if Task.isCancelled { break }
-                    let activeModels = await activeModelSet()
+                    let step = models.transformer.generationStep(latent: previousLatent, state: &transformerState)
 
-                    let step = try await PocketTTSKVCacheInference.generationStep(
-                        sequence: sequence,
-                        beginningOfSequenceEmbedding: beginningOfSequenceEmbedding,
-                        state: &kvState,
-                        model: activeModels.flowLanguageModel
-                    )
-
-                    if step.eosLogit > PocketTTSConstants.eosThreshold, detectedEOSFrame == nil {
+                    if step.endOfSpeechLogit > PocketTTSConstants.eosThreshold, detectedEOSFrame == nil {
                         detectedEOSFrame = frameIndex
                         Self.log(
-                            "Chunk \(chunkIndex + 1)/\(chunkPlans.count) detected EOS id=\(chunkPlan.debugID) frame=\(frameIndex) eosLogit=\(String(format: "%.3f", step.eosLogit)) minimumFramesAfterEOS=\(minimumFramesAfterEOS)"
+                            "Chunk \(chunkIndex + 1)/\(chunkPlans.count) detected EOS id=\(chunkPlan.debugID) frame=\(frameIndex) eosLogit=\(String(format: "%.3f", step.endOfSpeechLogit)) minimumFramesAfterEOS=\(minimumFramesAfterEOS)"
                         )
                     }
                     if let detectedEOSFrame, frameIndex >= detectedEOSFrame + minimumFramesAfterEOS {
@@ -197,12 +176,12 @@ actor KeyVoxPocketTTSStreamGenerator {
                     }
 
                     let latent = try await decodeLatent(
-                        transformerOut: step.transformerOut,
-                        model: activeModels.flowDecoderModel
+                        transformerOut: step.output,
+                        model: models.flowDecoderModel
                     )
                     let samples = try await decodeSamples(
                         from: latent,
-                        model: activeModels.mimiDecoderModel
+                        model: models.mimiDecoderModel
                     )
                     if batchedSamples.isEmpty {
                         batchStartFrameIndex = frameIndex
@@ -232,7 +211,7 @@ actor KeyVoxPocketTTSStreamGenerator {
                             continuation: continuation
                         )
                     }
-                    sequence = try PocketTTSInferenceUtilities.createSequence(from: latent)
+                    previousLatent = latent
                 }
 
                 if batchedSamples.isEmpty == false {
@@ -285,7 +264,7 @@ actor KeyVoxPocketTTSStreamGenerator {
         }
     }
 
-    private func decodeLatent(transformerOut: MLMultiArray, model: MLModel) async throws -> [Float] {
+    private func decodeLatent(transformerOut: [Float], model: MLModel) async throws -> [Float] {
         var localGenerator = randomNumberGenerator
         let latent = try await PocketTTSFlowInference.decodeLatent(
             transformerOut: transformerOut,
@@ -306,15 +285,6 @@ actor KeyVoxPocketTTSStreamGenerator {
         )
         mimiState = localState
         return samples
-    }
-
-    private func activeModelSet() async -> KeyVoxPocketTTSRuntime.ModelSet {
-        switch computeModeController.mode() {
-        case .foreground:
-            return foregroundModels
-        case .backgroundSafe:
-            return backgroundModels
-        }
     }
 
     private func flushBatch(

@@ -4,7 +4,6 @@ import Foundation
 extension KeyVoxPocketTTSRuntime {
     func validateAssetLayout() throws {
         let requiredModelNames = [
-            PocketTTSConstants.ModelName.condStep,
             PocketTTSConstants.ModelName.flowLMStep,
             PocketTTSConstants.ModelName.flowDecoder,
             PocketTTSConstants.ModelName.mimiDecoder,
@@ -39,44 +38,45 @@ extension KeyVoxPocketTTSRuntime {
         return loaded
     }
 
-    func loadVoiceKVSnapshot(
+    /// The transformer's state after reading the voice, kept so each voice is read only once.
+    func loadVoiceSnapshot(
         for voice: KeyVoxTTSVoice,
-        voiceConditioning: PocketTTSVoiceConditioning,
-        model: MLModel
-    ) async throws -> PocketTTSInferenceTypes.KVCacheState {
-        if let cachedSnapshot = cachedVoiceKVSnapshots[voice] {
+        voiceConditioning: PocketTTSVoiceConditioning
+    ) throws -> PocketTTSTransformer.State {
+        if let cachedSnapshot = cachedVoiceSnapshots[voice] {
             Self.log("Reusing cached voice prefill for \(voice.rawValue).")
-            return try PocketTTSKVCacheInference.cloneState(cachedSnapshot)
+            return cachedSnapshot
         }
 
-        let snapshot = try await PocketTTSKVCacheInference.prefillVoice(
-            voice: voiceConditioning,
-            model: model
-        )
-        cachedVoiceKVSnapshots[voice] = snapshot
+        var snapshot = PocketTTSTransformer.State()
+        try loadedModels().transformer.prefill(embeddings: voiceConditioning.audioPrompt, state: &snapshot)
+        cachedVoiceSnapshots[voice] = snapshot
         Self.log("Cached voice prefill for \(voice.rawValue).")
-        return try PocketTTSKVCacheInference.cloneState(snapshot)
+        return snapshot
     }
 
-    /// Loads the four models of one compute mode at the same time.
-    static func loadModelSet(from layout: KeyVoxTTSAssetLayout, computeUnits: MLComputeUnits) async throws -> ModelSet {
+    /// Loads the models at the same time. They all run on the CPU: Core ML's GPU engine writes a
+    /// copy of a model's weights to storage on every load.
+    static func loadModelSet(from layout: KeyVoxTTSAssetLayout) async throws -> ModelSet {
         let configuration = MLModelConfiguration()
-        configuration.computeUnits = computeUnits
+        configuration.computeUnits = .cpuOnly
         let start = CFAbsoluteTimeGetCurrent()
 
-        async let condStepModel = loadModel(PocketTTSConstants.ModelName.condStep, from: layout, configuration: configuration)
-        async let flowLanguageModel = loadModel(PocketTTSConstants.ModelName.flowLMStep, from: layout, configuration: configuration)
+        async let transformer = loadTransformer(from: layout)
         async let flowDecoderModel = loadModel(PocketTTSConstants.ModelName.flowDecoder, from: layout, configuration: configuration)
         async let mimiDecoderModel = loadModel(PocketTTSConstants.ModelName.mimiDecoder, from: layout, configuration: configuration)
 
         let modelSet = ModelSet(
-            condStepModel: try await condStepModel,
-            flowLanguageModel: try await flowLanguageModel,
+            transformer: try await transformer,
             flowDecoderModel: try await flowDecoderModel,
             mimiDecoderModel: try await mimiDecoderModel
         )
-        log("Loaded \(computeUnits == .cpuOnly ? "cpuOnly" : "cpuAndGPU") model set in \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - start))s")
+        log("Loaded models in \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - start))s")
         return modelSet
+    }
+
+    private static func loadTransformer(from layout: KeyVoxTTSAssetLayout) async throws -> PocketTTSTransformer {
+        try PocketTTSTransformer(modelURL: layout.compiledModelURL(named: PocketTTSConstants.ModelName.flowLMStep))
     }
 
     private static func loadModel(
@@ -95,10 +95,10 @@ extension KeyVoxPocketTTSRuntime {
         try PocketTTSMimiInference.initialState(from: layout)
     }
 
-    func modelSet(_ modelSet: ModelSet?, modeName: String) throws -> ModelSet {
-        guard let modelSet else {
-            throw KeyVoxTTSError.missingModel(String(format: NSLocalizedString("PocketTTS %@ model set is not loaded.", bundle: .module, comment: "Error shown when reading copied text aloud fails: speech engine models were not loaded. %@ is an internal mode name and stays as written. PocketTTS and Mimi are technical engine names and stay in English."), modeName))
+    func loadedModels() throws -> ModelSet {
+        guard let models else {
+            throw KeyVoxTTSError.missingAsset(NSLocalizedString("PocketTTS constants are not loaded.", bundle: .module, comment: "Error shown when reading copied text aloud fails: speech engine data was not loaded. PocketTTS and Mimi are technical engine names and stay in English."))
         }
-        return modelSet
+        return models
     }
 }

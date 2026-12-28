@@ -47,7 +47,7 @@ extension TTSPlaybackCoordinator {
 
     func shouldDelayResumeUntilBuffered() -> Bool {
         guard !isReplayingCachedAudio else { return false }
-        // A pause only adds to the buffer of a synthesis that keeps the GPU in the background, so
+        // A pause only adds to the buffer of a synthesis that keeps its speed in the background, so
         // the runway playback started on still holds.
         guard synthesisKeepsSpeedInBackground == false else { return false }
         return queuedSampleCount < deterministicBufferedSampleCount(
@@ -196,7 +196,7 @@ extension TTSPlaybackCoordinator {
             isBackgroundSafeState = false
             return
         }
-        // Leaving the app does not slow a synthesis that keeps the GPU in the background, so the
+        // Leaving the app does not slow a synthesis that keeps its speed in the background, so the
         // compute runway playback started on carries on unchanged there.
         guard synthesisKeepsSpeedInBackground == false else {
             isBackgroundSafeState = true
@@ -283,7 +283,7 @@ extension TTSPlaybackCoordinator {
         TTSPlaybackCoordinatorBufferingPolicy.minimumCompletedSegmentLead(for: chunkCount)
     }
 
-    /// A synthesis that keeps the GPU in the background runs there on the same models as in the
+    /// A synthesis that keeps its speed in the background runs there on the same models as in the
     /// foreground, so the background runway counts on the foreground factor.
     func backgroundRealtimeFactor(for chunkCount: Int) -> Double {
         TTSPlaybackCoordinatorBufferingPolicy.backgroundRealtimeFactor(

@@ -3,12 +3,12 @@ import Foundation
 
 enum PocketTTSFlowInference {
     static func decodeLatent(
-        transformerOut: MLMultiArray,
+        transformerOut: [Float],
         model: MLModel,
         randomNumberGenerator: inout SeededRandomNumberGenerator,
         temperature: Float
     ) async throws -> [Float] {
-        let flattened = try flattenedTransformerOutput(transformerOut)
+        let transformerOutput = try transformerOutputArray(transformerOut)
         let stepSize: Float = 1 / Float(PocketTTSConstants.flowDecoderSteps)
 
         var latent = [Float](repeating: 0, count: PocketTTSConstants.latentDimension)
@@ -21,7 +21,7 @@ enum PocketTTSFlowInference {
             let startTime = Float(step) * stepSize
             let endTime = Float(step + 1) * stepSize
             let velocity = try await flowStep(
-                transformerOut: flattened,
+                transformerOut: transformerOutput,
                 latent: latent,
                 startTime: startTime,
                 endTime: endTime,
@@ -35,15 +35,14 @@ enum PocketTTSFlowInference {
         return latent
     }
 
-    private static func flattenedTransformerOutput(_ array: MLMultiArray) throws -> MLMultiArray {
-        let flattened = try MLMultiArray(
+    private static func transformerOutputArray(_ values: [Float]) throws -> MLMultiArray {
+        let transformerOutput = try MLMultiArray(
             shape: [1, NSNumber(value: PocketTTSConstants.transformerDimension)],
             dataType: .float32
         )
-        let source = array.dataPointer.bindMemory(to: Float.self, capacity: PocketTTSConstants.transformerDimension)
-        let destination = flattened.dataPointer.bindMemory(to: Float.self, capacity: PocketTTSConstants.transformerDimension)
-        destination.update(from: source, count: PocketTTSConstants.transformerDimension)
-        return flattened
+        let destination = transformerOutput.dataPointer.bindMemory(to: Float.self, capacity: PocketTTSConstants.transformerDimension)
+        destination.update(from: values, count: PocketTTSConstants.transformerDimension)
+        return transformerOutput
     }
 
     private static func flowStep(

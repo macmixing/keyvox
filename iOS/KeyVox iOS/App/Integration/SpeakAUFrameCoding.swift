@@ -49,7 +49,7 @@ nonisolated enum SpeakAUFrameCoding {
         return encoded
     }
 
-    /// The extension always synthesizes on the GPU, in the background too.
+    /// The extension synthesizes the same way in the background.
     static func decode(_ encoded: [String: Any]) -> KeyVoxTTSAudioFrame? {
         guard let samples = encoded[Key.samples] as? Data,
               let frameIndex = encoded[Key.frameIndex] as? Int,

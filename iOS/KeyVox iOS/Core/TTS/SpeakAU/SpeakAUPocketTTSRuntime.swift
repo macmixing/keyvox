@@ -1,9 +1,9 @@
 import Foundation
 import KeyVoxTTS
 
-/// Synthesizes in the Speak AU extension, which keeps the GPU in the background, and streams
-/// its frames back for the app's own playback. The extension loads only the GPU model set, so
-/// compute-mode requests have nothing to switch. A request that cannot go on fails instead of
+/// Synthesizes in the Speak AU extension, which keeps its speed in the background, and streams
+/// its frames back for the app's own playback. The extension runs the same models in every
+/// compute mode, so compute-mode requests have nothing to switch. A request that cannot go on fails instead of
 /// losing speed, so its fallback is the one to report a loss.
 final class SpeakAUPocketTTSRuntime: PocketTTSEngineRuntime {
     private typealias Key = SpeakAUContract.Key

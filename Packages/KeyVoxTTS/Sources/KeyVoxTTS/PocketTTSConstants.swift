@@ -31,7 +31,6 @@ enum PocketTTSConstants {
     static let maxVoicePromptFrames = 250
 
     enum ModelName {
-        static let condStep = "cond_step"
         static let flowLMStep = "flowlm_step"
         static let flowDecoder = "flow_decoder"
         static let mimiDecoder = "mimi_decoder_v2"

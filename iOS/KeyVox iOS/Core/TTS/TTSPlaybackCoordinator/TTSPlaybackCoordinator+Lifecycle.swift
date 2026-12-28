@@ -99,8 +99,8 @@ extension TTSPlaybackCoordinator {
         replayPausedSampleOffset = 0
         hasHandedOffPausedPlaybackSession = false
         isBackgroundSafeState = false
-        // A synthesis that keeps the GPU in the background never hands off to the CPU-only
-        // models, so there is no handoff to wait to see.
+        // A synthesis that keeps its speed in the background never hands off to background-safe
+        // compute, so there is no handoff to wait to see.
         hasObservedBackgroundSafeCompute = synthesisKeepsSpeedInBackground
         self.synthesisKeepsSpeedInBackground = synthesisKeepsSpeedInBackground
         notifyBackgroundSafetyChanged()

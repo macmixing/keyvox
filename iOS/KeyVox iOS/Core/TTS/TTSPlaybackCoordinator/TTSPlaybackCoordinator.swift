@@ -109,7 +109,7 @@ final class TTSPlaybackCoordinator {
     var playbackSessionID = UUID()
     var isBackgroundSafeState = false
     var hasObservedBackgroundSafeCompute = false
-    /// The synthesis keeps the GPU in the background, so it never slows to the CPU-only models.
+    /// The synthesis never slows down in the background.
     var synthesisKeepsSpeedInBackground = false
     /// The compute costs this request's frames have reported, which decide when playback of such
     /// a synthesis may start.

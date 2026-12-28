@@ -2,55 +2,8 @@
 import Foundation
 
 enum PocketTTSInferenceTypes {
-    struct KVCacheState {
-        var caches: [MLMultiArray]
-        var positions: [MLMultiArray]
-    }
-
     struct MimiState {
         var tensors: [String: MLMultiArray]
-    }
-
-    enum CondStepOutput {
-        static let cacheKeys = [
-            "new_cache_1_internal_tensor_assign_2",
-            "new_cache_3_internal_tensor_assign_2",
-            "new_cache_5_internal_tensor_assign_2",
-            "new_cache_7_internal_tensor_assign_2",
-            "new_cache_9_internal_tensor_assign_2",
-            "new_cache_internal_tensor_assign_2",
-        ]
-
-        static let positionKeys = [
-            "var_445",
-            "var_864",
-            "var_1283",
-            "var_1702",
-            "var_2121",
-            "var_2365",
-        ]
-    }
-
-    enum FlowLMOutput {
-        static let transformerOut = "input"
-        static let eosLogit = "var_2582"
-        static let cacheKeys = [
-            "new_cache_1_internal_tensor_assign_2",
-            "new_cache_3_internal_tensor_assign_2",
-            "new_cache_5_internal_tensor_assign_2",
-            "new_cache_7_internal_tensor_assign_2",
-            "new_cache_9_internal_tensor_assign_2",
-            "new_cache_internal_tensor_assign_2",
-        ]
-
-        static let positionKeys = [
-            "var_458",
-            "var_877",
-            "var_1296",
-            "var_1715",
-            "var_2134",
-            "var_2553",
-        ]
     }
 
     enum MimiOutput {

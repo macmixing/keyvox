@@ -3,8 +3,8 @@ import KeyVoxTTS
 import UIKit
 
 extension TTSManager {
-    /// The Speak AU's synthesis fell back partway to the app's own runtime, which slows to the
-    /// CPU-only models in the background, so playback follows the in-process rules from
+    /// The Speak AU's synthesis fell back partway to the app's own runtime, whose speed in
+    /// the background playback never counts on, so playback follows the in-process rules from
     /// here. Already in the background, it hands off the way leaving the app does: playback that
     /// is not safe to leave pauses, and playback that has not started waits for the app.
     /// Returns the compute mode the rest of the request runs in.
