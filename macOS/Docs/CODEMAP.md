@@ -266,10 +266,12 @@ KeyVox/
 │   │       │   │   ├── NumberSeparatorEvidenceRepair.swift
 │   │       │   │   ├── PunctuationRepair.swift
 │   │       │   │   ├── SplitPriceRepair.swift
+│   │       │   │   ├── SpokenCentsAgreement.swift
 │   │       │   │   └── TerminalPunctuationBoundaryRepair.swift
 │   │       │   └── Support/
 │   │       │       ├── CalendarNames.swift
 │   │       │       ├── CurrencyUnits.swift
+│   │       │       ├── DictatedAmountPhrase.swift
 │   │       │       ├── DictatedLowNumbers.swift
 │   │       │       ├── DictatedMoney.swift
 │   │       │       ├── MeasureUnits.swift
@@ -290,6 +292,7 @@ KeyVox/
 │   │       │       ├── SpokenDecimal.swift
 │   │       │       ├── SpokenMagnitude.swift
 │   │       │       ├── SpokenNumber.swift
+│   │       │       ├── SpokenNumberValue.swift
 │   │       │       ├── SpokenWholeNumber.swift
 │   │       │       ├── WrittenNumberForm.swift
 │   │       │       └── WrittenPrice.swift
