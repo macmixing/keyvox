@@ -75,6 +75,30 @@ final class DeletedPhraseCommaRepairTests: LinguisticAnalyzerTestCase {
         assertRepairs(cases.map { (original: $0.0, rewritten: $0.1, repaired: $0.1) })
     }
 
+    func testKeepsTheCommaAfterAnOpeningThatEndsLikeAPhrase() {
+        for opening in ["After that", "Because of that", "Other than that", "Once the power is back on", "If so", "The next day"] {
+            for rest in ["sales went up.", "people stay home.", "John called me."] {
+                assertRepairs([(
+                    original: "\(opening), um, \(rest)",
+                    rewritten: "\(opening), \(rest)",
+                    repaired: "\(opening), \(rest)"
+                )])
+            }
+        }
+    }
+
+    func testRemovesCommasThatSplitAClause() {
+        assertRepairs([
+            (original: "I met, um, John yesterday.", rewritten: "I met, John yesterday.", repaired: "I met John yesterday."),
+            (original: "The price, um, went up.", rewritten: "The price, went up.", repaired: "The price went up."),
+            (
+                original: "The meeting is on, um, Tuesday.",
+                rewritten: "The meeting is on, Tuesday.",
+                repaired: "The meeting is on Tuesday."
+            ),
+        ])
+    }
+
     private func assertRepairs(
         _ cases: [(original: String, rewritten: String, repaired: String)],
         file: StaticString = #filePath,
