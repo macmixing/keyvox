@@ -267,6 +267,7 @@ KeyVox/
 │   │       │   │   ├── SplitPriceRepair.swift
 │   │       │   │   └── TerminalPunctuationBoundaryRepair.swift
 │   │       │   └── Support/
+│   │       │       ├── CalendarNames.swift
 │   │       │       ├── CurrencyUnits.swift
 │   │       │       ├── DictatedLowNumbers.swift
 │   │       │       ├── MoneyFormatting.swift
@@ -280,6 +281,7 @@ KeyVox/
 │   │       │       ├── SpelledNumberGrammar.swift
 │   │       │       ├── SpokenCardinal.swift
 │   │       │       ├── SpokenClockTime.swift
+│   │       │       ├── SpokenDecimal.swift
 │   │       │       ├── SpokenMagnitude.swift
 │   │       │       ├── SpokenNumber.swift
 │   │       │       ├── SpokenWholeNumber.swift
