@@ -91,4 +91,100 @@ struct KeyboardViewControllerTests {
         #expect(releasedController == nil)
         #expect(root.superview === hostView)
     }
+
+    @Test func theNextKeyboardOnScreenReleasesTheOneItsAppLeftBehind() throws {
+        let leftBehind = KeyboardViewController(nibName: nil, bundle: nil)
+        weak var root: UIView?
+        weak var overlay: UIView?
+        autoreleasepool {
+            appear(leftBehind)
+            root = leftBehind.rootContainerView
+            overlay = leftBehind.popupOverlayView
+            NotificationCenter.default.post(name: NSNotification.Name.NSExtensionHostWillResignActive, object: nil)
+            leftBehind.viewWillDisappear(false)
+            leftBehind.viewDidDisappear(false)
+        }
+        #expect(root != nil)
+        #expect(overlay != nil)
+
+        let next = KeyboardViewController(nibName: nil, bundle: nil)
+        autoreleasepool { appear(next) }
+
+        #expect(leftBehind.rootContainerView == nil)
+        #expect(leftBehind.popupOverlayView == nil)
+        #expect(root == nil)
+        #expect(overlay == nil)
+        #expect(leftBehind.debugIPCObserverRegistrationActive == false)
+        #expect(next.rootContainerView?.isHidden == false)
+        #expect(next.debugIPCObserverRegistrationActive)
+    }
+
+    @Test func aKeyboardThatLeavesAfterTheNextOneAppearedIsReleased() async {
+        let leaving = KeyboardViewController(nibName: nil, bundle: nil)
+        let next = KeyboardViewController(nibName: nil, bundle: nil)
+        appear(leaving)
+        appear(next)
+
+        leaving.viewWillDisappear(false)
+        leaving.viewDidDisappear(false)
+        #expect(leaving.rootContainerView != nil)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+
+        #expect(leaving.rootContainerView == nil)
+        #expect(next.rootContainerView?.isHidden == false)
+        #expect(next.debugIPCObserverRegistrationActive)
+    }
+
+    @Test func aReleasedKeyboardShownAgainIsSetUpAnew() throws {
+        let leftBehind = KeyboardViewController(nibName: nil, bundle: nil)
+        appear(leftBehind)
+        leftBehind.viewWillDisappear(false)
+        leftBehind.viewDidDisappear(false)
+        appear(KeyboardViewController(nibName: nil, bundle: nil))
+        #expect(leftBehind.rootContainerView == nil)
+
+        appear(leftBehind)
+
+        let root = try #require(leftBehind.rootContainerView)
+        #expect(root.superview === leftBehind.view)
+        #expect(root.isHidden == false)
+        #expect(leftBehind.debugIPCObserverRegistrationActive)
+    }
+
+    @Test func keyboardsOnScreenTogetherKeepTheirViews() throws {
+        let first = KeyboardViewController(nibName: nil, bundle: nil)
+        let second = KeyboardViewController(nibName: nil, bundle: nil)
+        appear(first)
+        let root = try #require(first.rootContainerView)
+
+        appear(second)
+
+        #expect(first.rootContainerView === root)
+        #expect(first.debugIPCObserverRegistrationActive)
+        #expect(second.debugIPCObserverRegistrationActive)
+    }
+
+    @Test func anotherAppsActivityLeavesAKeyboardAsItIs() {
+        let anotherApp = NSObject()
+        let keyboard = KeyboardViewController(nibName: nil, bundle: nil)
+        appear(keyboard)
+
+        NotificationCenter.default.post(name: NSNotification.Name.NSExtensionHostWillResignActive, object: anotherApp)
+        #expect(keyboard.extensionHostIsActive)
+
+        keyboard.viewWillDisappear(false)
+        keyboard.viewDidDisappear(false)
+        NotificationCenter.default.post(name: NSNotification.Name.NSExtensionHostDidBecomeActive, object: anotherApp)
+
+        #expect(keyboard.debugIPCObserverRegistrationActive == false)
+        #expect(keyboard.rootContainerView?.isHidden == true)
+    }
+
+    private func appear(_ keyboard: KeyboardViewController) {
+        keyboard.loadViewIfNeeded()
+        keyboard.viewWillAppear(false)
+        keyboard.viewDidAppear(false)
+    }
 }

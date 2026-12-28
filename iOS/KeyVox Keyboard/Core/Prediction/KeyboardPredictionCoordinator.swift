@@ -138,6 +138,18 @@ final class KeyboardPredictionCoordinator {
         }
     }
 
+    /// Lets both engines go with the user's words, for a keyboard no longer on screen. They load
+    /// again when next needed, once the keys' frames and the words are handed over again.
+    func releaseEngines() {
+        dropPendingSwipe()
+        latestResult = nil
+        for engine in [engine, tapCheckEngine] {
+            engine.queue.async {
+                engine.release()
+            }
+        }
+    }
+
     /// Hands both engines the letter keys' frames and the space bars' frames.
     func updateGeometry(
         _ geometry: [KeyboardCharacterKeyGeometry],

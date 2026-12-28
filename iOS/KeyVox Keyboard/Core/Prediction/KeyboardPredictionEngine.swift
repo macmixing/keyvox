@@ -34,6 +34,14 @@ final class KeyboardPredictionEngine {
         isUnavailable = false
     }
 
+    /// Lets go of the engine, the letter keys' frames, and the user's words. Call on `queue`.
+    func release() {
+        computer = nil
+        pendingGeometry = nil
+        vocabulary = nil
+        learnedWords = nil
+    }
+
     /// The engine, created the first time it is needed. Call on `queue`.
     func resolvedComputer() -> PredictionComputer? {
         if let computer { return computer }
