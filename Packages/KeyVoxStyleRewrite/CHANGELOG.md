@@ -36,11 +36,15 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Fixed money repair adding separate numbers together, such as a time followed by a price.
 - Kept a currency the model added only on a number the dictation shows is money, and left a number that counts or names something plain.
 - Added a list of words mostly used about money, cost, and worth, chosen by the definitions of WordNet 3.0, which tells whether a number said without its currency is a price.
-- Put back every dictated word and digit of a number that loses its currency, along with any country letters the model put in front of the symbol.
-- Wrote the dictated currency, said by its name, code, or sign, when the rewrite shows another one.
+- Wrote a number that loses its currency the way it was dictated, including a point in front of its digits and parts such as two thirds, and removed any country letters in front of the symbol.
+- Left an amount the way the model wrote it when the dictated one can only be partly read.
+- Wrote the dictated currency, said by its name, code, or sign, when the rewrite shows another one, without passing it on to an amount said with its own.
+- Kept a currency code on the side of the amount it was dictated on, and stopped writing an amount twice when the model moved it to the other side.
+- Read cents said after a currency code, and a smaller unit said with the name of its currency.
 - Recognized dictated currency codes, more currency names, grand as thousands, and amounts that start with a point.
 - Left a number said after a price separate from its cents when the rewrite shows both.
-- Kept both prices of a range that says its scale once.
+- Kept the prices of a range that says its scale once when the model wrote the scale out for both.
+- Stopped taking digits of a dictated amount for a number the model invented.
 - Put the dictated amount back in a price that keeps its currency.
 - Read cents said right after a whole amount of money, and prices said the short way beside one with cents, unless the rewrite shows them as hundreds and keeps the other cents.
 - Replaced only prices that were not dictated, after matching every other number in the rewrite.

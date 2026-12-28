@@ -262,6 +262,7 @@ KeyVox/
 │   │       │   │   ├── MoneyDriftRepair.swift
 │   │       │   │   ├── MoneyFactRepair.swift
 │   │       │   │   ├── NumberEvidenceRepair/
+│   │       │   │   │   ├── MovedNumber.swift
 │   │       │   │   │   ├── NumberEvidenceRepair.swift
 │   │       │   │   │   └── UnsupportedCurrencyEvidenceRepair.swift
 │   │       │   │   ├── NumberSeparatorEvidenceRepair.swift
@@ -292,9 +293,11 @@ KeyVox/
 │   │       │       ├── SpokenCents.swift
 │   │       │       ├── SpokenClockTime.swift
 │   │       │       ├── SpokenDecimal.swift
+│   │       │       ├── SpokenFraction.swift
 │   │       │       ├── SpokenMagnitude.swift
 │   │       │       ├── SpokenNumber.swift
 │   │       │       ├── SpokenNumberValue.swift
+│   │       │       ├── SpokenUnit.swift
 │   │       │       ├── SpokenWholeNumber.swift
 │   │       │       ├── WrittenNumberForm.swift
 │   │       │       └── WrittenPrice.swift
