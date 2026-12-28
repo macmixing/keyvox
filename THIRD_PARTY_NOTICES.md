@@ -47,8 +47,9 @@ Pronunciation data notices are in
 
 - Source: <https://wordnet.princeton.edu/>
 - License: WordNet 3.0 License
-- Bundled subset: unchanged noun, verb, adjective, and adverb index files retained
-  in `Tools/Models/wordnet-3.0` for portable lexical-role resolution.
+- Bundled subset: unchanged noun, verb, adjective, and adverb index files and the
+  lists of irregular nouns and verbs, less 3 filtered entries, retained in `Tools/Models/wordnet-3.0` for
+  portable lexical-role and base-form resolution.
 - Derived list: `KeyVoxStyleRewrite` bundles `Resources/money_words.txt`, single
   words about money chosen by WordNet's definitions and relations,
   written by `Tools/Models/wordnet-3.0/write_money_words.py`.

@@ -1,9 +1,11 @@
 # WordNet lexical indexes
 
-This directory contains the four unchanged lexical index files consumed by the
-portable KeyVox analyzer from the official WordNet 3.0 distribution. The data
-is English-only and supplies lexical part-of-speech membership; it does not
-replace KeyVox's pronunciation lexicon or user dictionary.
+This directory contains the four unchanged lexical index files and the irregular
+noun and verb forms consumed by the portable KeyVox analyzer from the official
+WordNet 3.0 distribution. The irregular forms leave out the 3 entries that match
+the typing models' pinned English exclusion list. The data is English-only and supplies lexical
+part-of-speech membership and the base forms of words; it does not replace
+KeyVox's pronunciation lexicon or user dictionary.
 
 `sources.lock.json` pins the official archive and every distributed file. The
 WordNet license permits commercial use, copying, modification, and distribution
@@ -16,5 +18,5 @@ the noun, verb, and adjective definitions, relations, and use counts of the same
 archive.
 
 The full WordNet data files, examples, glosses, and binaries are not distributed.
-Only `index.noun`, `index.verb`, `index.adj`, and `index.adv` are included because
-those are the only assets read by KeyVox.
+Only `index.noun`, `index.verb`, `index.adj`, `index.adv`, `noun.exc`, and `verb.exc`
+are included because those are the only assets read by KeyVox.
