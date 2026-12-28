@@ -6,6 +6,21 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.0] - 2026-12-27
+
+The portable analyzer now gives the base forms of words, as the Apple analyzer does.
+
+### Includes
+
+- Read the base forms of nouns and verbs from WordNet's irregular forms and the word endings its own lookup takes off.
+- Reported lemmas as available when the host supplies the WordNet files. Without them, nothing changes.
+
+### Notes
+
+- `1.3.0` adds lemmas to the portable analyzer; the public API is the same.
+
+---
+
 ## [1.2.0] - 2026-12-20
 
 English pronunciation now lives here as its own library product, `KeyVoxPronunciation`, instead of inside KeyVoxCore.
