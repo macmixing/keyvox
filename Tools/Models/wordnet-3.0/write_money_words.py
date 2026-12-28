@@ -3,7 +3,7 @@
 
 WordNet files everything anyone can have or give under possession, so only the parts of it that are money count:
 what is spent, sums, debts, credit, funds, financial aid, and money itself. Any other word counts when its definition
-says that something is paid, sold, or owed, or what it is worth or costs. A word is listed under a part of speech when a
+says that it is money, that something is paid, sold, or owed, or what it is worth or costs. A word is listed under a part of speech when a
 sense like that is one it is really used in, and then also as the noun or verb WordNet derives from that sense.
 
 A line is a word and its part of speech, or the word alone when WordNet knows it as only one.
@@ -37,14 +37,15 @@ def words(pattern):
 
 # What the definition of a noun or an adjective about money says, by the file it is in.
 NOUN_DEFINITIONS = {
-    POSSESSION: words("repayment of a loan|credit and debit|accounting entry"),
+    # What only takes the form of money is wealth of any kind.
+    POSSESSION: words("(?<!form of )money|wages|reimbursement|repayment of a loan|credit and debit|accounting entry"),
     COMMUNICATION: words("owed|payments?|value of something|likely cost|market price"),
     ATTRIBUTES: words("salary"),
 }
 ADJECTIVE_DEFINITION = words("prices?|cost|costing|specified value|monetary value")
 # The same for verbs.
 PAYING = words(
-    "money|monetary|prices?|priced|costs?|payments?|pays?|paid|paying|financially|purchase|bank|bills?|owed|debts?"
+    "money|monetary|investment|prices?|priced|costs?|payments?|pays?|paid|paying|financially|purchase|bank|bills?|owed|debts?"
     "|salary|wages?|gratuity|charity|credits and debits"
 )
 VERB_DEFINITIONS = {
@@ -116,7 +117,9 @@ def money_senses(senses, entries):
         if pos == "a":
             return ADJECTIVE_DEFINITION.search(sense.definition)
         definition = {"n": NOUN_DEFINITIONS, "v": VERB_DEFINITIONS}.get(pos, {}).get(sense.file)
-        if definition and definition.search(sense.definition):
+        # What the definition of a noun adds after its first part only explains more.
+        main = sense.definition.split(";")[0] if pos == "n" else sense.definition
+        if definition and definition.search(main):
             return True
         return pos == "n" and (
             sense.file == POSSESSION and is_below_root(key)

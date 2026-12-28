@@ -11,11 +11,14 @@ apanage
 appanage
 appraisal
 appropriation
+arles
 arrears
 assess
 assessment
 atonement
 backsheesh
+bail noun
+bail verb
 baksheesh
 bakshis
 bakshish
@@ -27,6 +30,8 @@ barter noun
 barter verb
 bawbee
 bearish
+benefaction
+bet noun
 bezant
 bezzant
 bid noun
@@ -34,9 +39,12 @@ bid verb
 bill noun
 bill verb
 billing
+bond noun
+bond verb
 bonus
 boodle
 bootlegging
+booty
 bounty
 breakage
 bribe noun
@@ -64,6 +72,7 @@ chaffer
 charge noun
 charge verb
 cheap
+check noun
 cheque noun
 cheque verb
 chickenfeed
@@ -78,6 +87,7 @@ commission noun
 compensate
 compensation
 complimentary
+contribution
 corkage
 cost noun
 cost verb
@@ -111,14 +121,21 @@ disbursal
 disbursement
 discount noun
 discount verb
+disinvest
 distrain
 dividend
 divvy
 dockage
+dole
 dollar
 donate
+donation
 doubloon
 dough
+dower noun
+dower verb
+dowery
+dowry
 ducat
 due noun
 dumping
@@ -128,6 +145,7 @@ ebitda
 eightpence
 emolument
 encumbrance
+escrow
 estimate noun
 estimation
 etf
@@ -170,6 +188,8 @@ fund noun
 fund verb
 fundraise
 funds
+gamble noun
+gamble verb
 garnish verb
 garnishee verb
 gazump
@@ -207,12 +227,17 @@ inexpensive
 initialise
 initialize
 installment
+insurance
+invest
+investment
 invoice noun
 invoice verb
 kale
 kickback
 kite noun
 kite verb
+largess
+largesse
 lease noun
 lease verb
 lettuce
@@ -227,12 +252,14 @@ loan verb
 lockage
 lolly
 loot noun
+loot verb
 losings
 losses
 lucre
 markup
 medallion
 meed
+megabucks
 mintage
 misspend
 money
@@ -249,6 +276,7 @@ nonremittal
 octroi
 outgo noun
 outlay
+overage noun
 overcharge noun
 overcharge verb
 overcompensation
@@ -269,11 +297,13 @@ pay noun
 pay verb
 payables
 payback
+paycheck
 paye
 payment
 payoff
 payola
 paysheet
+payslip
 peanuts
 peddling
 pelf
@@ -282,9 +312,13 @@ pension noun
 pension verb
 perk noun
 perquisite
+pillage noun
+pillage verb
 pipage
 pittance
 plume verb
+plunder noun
+plunder verb
 portage
 porterage
 postage
@@ -327,6 +361,7 @@ rebate verb
 receipt noun
 receipt verb
 receipts
+receivables
 recompense noun
 recompense verb
 redress noun
@@ -384,6 +419,7 @@ sou
 specie
 spend
 spending
+stakes
 stash noun
 stash verb
 stater
@@ -406,6 +442,7 @@ surcharge noun
 surcharge verb
 surtax noun
 surtax verb
+swag noun
 syndication
 take noun
 takings
@@ -435,6 +472,7 @@ tontine
 trade noun
 trade verb
 traineeship
+tranche
 treasury
 truckage
 tuition
@@ -459,6 +497,7 @@ vending
 vendition
 vigorish
 wage noun
+wager noun
 wampum
 wharfage
 wholesale noun
