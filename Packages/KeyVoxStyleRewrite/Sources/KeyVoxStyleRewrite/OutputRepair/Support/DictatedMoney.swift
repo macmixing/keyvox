@@ -7,6 +7,9 @@ struct DictatedMoney {
     private static let rangeWords: Set<String> = ["to", "or"]
     private static let changeWords: Set<String> = ["from", "to", "by"]
     private static let countedGroups: Set<String> = ["them", "us", "you", "these", "those"]
+    private static let singlePersons: Set<String> = ["i", "he", "she"]
+    private static let contractedForms: Set<String> = ["i'm", "he's", "she's"]
+    private static let approximations: Set<String> = ["about", "around", "over", "under"]
     private static let maximumParallelWords = 3
     private static let maximumWordsBeforeCounted = 3
     /// How far apart two amounts of the same kind can be, so that a thousand said with one is meant for both.
@@ -54,7 +57,7 @@ struct DictatedMoney {
     func isMoney(_ index: Int) -> Bool {
         let group = group(of: index)
         if group.contains(where: hasCurrency) { return true }
-        if group.contains(where: { countsNextWord($0) || isCountedByVerb($0) || measuresNoun($0) || namesNoun($0) }) { return false }
+        if group.contains(where: { countsNextWord($0) || isCountedByVerb($0) || measuresNoun($0) || namesNoun($0) || describesPerson($0) }) { return false }
 
         let sentence = sentence(of: index)
         if let counted = countedNumber(in: sentence, besides: index) {
@@ -109,12 +112,24 @@ struct DictatedMoney {
 
     /// The currency said with the number, when its words do not leave open which one it is.
     func currency(of index: Int) -> DictatedCurrency? {
-        DictatedCurrency(of: numbers[index], at: words[index], in: tokens, isSpaced: isSpaced)
+        DictatedCurrency(of: numbers[index], at: words[index], in: tokens, text: text, isSpaced: isSpaced)
     }
 
-    private func hasCurrency(_ index: Int) -> Bool {
+    /// The currency said with the number, or with the only other one of its range or list that has one.
+    func sharedCurrency(of index: Int) -> DictatedCurrency? {
+        if hasCurrency(index) { return currency(of: index) }
+        let others = group(of: index).filter(hasCurrency)
+        return others.count == 1 ? currency(of: others[0]) : nil
+    }
+
+    func hasCurrency(_ index: Int) -> Bool {
         if numbers[index].symbol != nil || currency(of: index) != nil { return true }
         let next = words[index].upperBound
+        // A part can be one of a whole amount of money, as in two thirds of a dollar.
+        if next + 3 < tokens.count, tokens[next + 1].token.normalized == "of", CurrencyUnits.unit(for: tokens[next + 3]) != nil,
+           (next...next + 3).allSatisfy(isSpaced), SpokenFraction.isPart(tokens[next].token) {
+            return true
+        }
         // The name of a country can stand before its currency.
         return next + 1 < tokens.count && isSpaced(next) && isSpaced(next + 1)
             && [.adjective, .noun].contains(tokens[next].tag) && CurrencyUnits.unit(for: tokens[next + 1]) != nil
@@ -190,12 +205,25 @@ struct DictatedMoney {
             && !words.contains { $0.upperBound == noun }
     }
 
+    /// Whether the number says what a person is, such as their age. What follows it can still make it an amount, as in
+    /// a person who is so much behind on something.
+    private func describesPerson(_ index: Int) -> Bool {
+        let next = words[index].upperBound
+        guard !isSpaced(next) || ![.adjective, .preposition, .particle].contains(tokens[next].tag) else { return false }
+        var verb = words[index].lowerBound - 1
+        while verb > 0, isSpaced(verb + 1),
+              tokens[verb].tag == .adverb || Self.approximations.contains(tokens[verb].token.normalized) { verb -= 1 }
+        guard verb >= 0, isSpaced(verb + 1) else { return false }
+        if Self.contractedForms.contains(tokens[verb].token.text.lowercased().replacingOccurrences(of: "’", with: "'")) { return true }
+        return tokens[verb].lemma == "be" && isSpaced(verb) && Self.singlePersons.contains(tokens[verb - 1].token.normalized)
+    }
+
     /// Whether the number tells which one of its kind the noun before it is, as in page 5. Such a noun has no article.
     private func namesNoun(_ index: Int) -> Bool {
         let noun = words[index].lowerBound - 1
-        guard noun > 0, isSpaced(noun + 1), isSpaced(noun), tokens[noun].tag == .noun, !isPlural(noun), !isAboutMoney(noun) else {
-            return false
-        }
+        guard noun >= 0, isSpaced(noun + 1), tokens[noun].tag == .noun, !isPlural(noun), !isAboutMoney(noun) else { return false }
+        // It then starts what is said, or follows a preposition.
+        guard isSpaced(noun), tokens[noun - 1].tag != .conjunction else { return true }
         // The noun can also belong to a word about money, as in the cost of something.
         return tokens[noun - 1].tag == .preposition && !(noun > 1 && isAboutMoney(noun - 2))
     }

@@ -463,7 +463,8 @@ struct MoneyFactRepair {
                       impliesOne: impliesOne
                   ),
                   let majorUnit = CurrencyUnits.unit(for: tokens[majorRun.endIndex]),
-                  majorUnit.scale == .major else {
+                  majorUnit.scale == .major,
+                  !(majorRun.endIndex + 1 < tokens.endIndex && CurrencyUnits.unit(for: tokens[majorRun.endIndex + 1])?.scale == .minor) else {
                 // Repairing without an amount that could not be read would replace a price that may be right.
                 if CurrencyUnits.unit(for: tokens[index])?.scale == .major,
                    continuesNumber(at: index, in: tokens, sourceText: text) {

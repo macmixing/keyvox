@@ -33,4 +33,34 @@ final class DictatedCurrencyRepairTests: LinguisticAnalyzerTestCase {
         assertRepair("It cost 20 pounds.", "It cost $20.", "It cost $20.")
         assertRepair("It's 80 cents.", "It's €0.80.", "It's €0.80.")
     }
+
+    func testSmallerUnitBelongsToTheAmountBeforeIt() {
+        assertRepair("I paid 5 USD and 50 cents for it.", "I paid $5.50 for it.", "I paid $5.50 for it.")
+        assertRepair("I paid 5 GBP and 50 pence for it.", "I paid £5.50 for it.", "I paid £5.50 for it.")
+        assertRepair("It's 80 euro cents.", "It's €0.80.", "It's €0.80.")
+        assertRepair("It's 80 euro cents.", "It's $0.80.", "It's €0.80.")
+        assertRepair("Stamps are 80 euro cents each.", "Stamps are 80 euro cents each.", "Stamps are 80 euro cents each.")
+    }
+
+    func testAmountWithItsOwnCurrencyDoesNotTakeTheOneOfAnother() {
+        assertRepair("I paid 20 pounds and she paid 25 euros.", "I paid $20 and she paid $25.", "I paid $20 and she paid €25.")
+        assertRepair("It's 20 Canadian dollars and 15 euros.", "It's $20 and $15.", "It's $20 and €15.")
+        assertRepair("It's 20 Swiss francs and 25 euros.", "It's $20 and $25.", "It's 20 Swiss francs and €25.")
+    }
+
+    func testCurrencyOfARangeIsMeantForBothOfItsAmounts() {
+        assertRepair("It's 20 to 30 euros.", "It's $20-30.", "It's €20-30.")
+        assertRepair("It's two or three hundred euros.", "It's $200 or $300.", "It's €200 or €300.")
+    }
+
+    func testCodeStaysOnTheSideOfTheAmountItWasSaidOn() {
+        assertRepair("Please wire CHF 1500 to Anna.", "Please wire $1,500 to Anna.", "Please wire CHF 1,500 to Anna.")
+        assertRepair("Please wire CHF 1500 to Anna.", "Please wire CHF $1,500 to Anna.", "Please wire CHF 1,500 to Anna.")
+    }
+
+    func testAmountOnTheOtherSideOfItsCodeIsNotWrittenTwice() {
+        assertRepair("The total is 90 USD.", "The total is USD 90.", "The total is USD 90.")
+        assertRepair("The total is 90 euros.", "The total is USD 90.", "The total is €90.")
+        assertRepair("I paid 12 USD and 50 cents to Tom.", "I paid USD 12.50 to Tom.", "I paid USD 12.50 to Tom.")
+    }
 }

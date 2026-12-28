@@ -125,6 +125,14 @@ enum CurrencyUnits {
         codes.contains(word)
     }
 
+    /// The sign of a code, or its letters when it has none.
+    /// - Parameter isNarrow: Whether to leave out what tells the sign from the same one of another country.
+    static func sign(of code: String, isNarrow: Bool) -> String {
+        let style = Decimal.FormatStyle.Currency(code: code, locale: Locale(identifier: "en_US"))
+        return Decimal.zero.formatted(style.precision(.fractionLength(0)).presentation(isNarrow ? .narrow : .standard))
+            .filter { !$0.isNumber && !$0.isWhitespace }
+    }
+
     static func isSingular(_ word: String) -> Bool {
         unitsByLemma[word] != nil
     }

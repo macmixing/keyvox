@@ -3,6 +3,7 @@ import Foundation
 /// What the words of one number mean, as a value or as the digits they would be written with.
 enum SpokenNumberValue {
     static func value(of words: [String], impliesOne: Bool) -> Decimal? {
+        if words.count == 1, let value = SpokenFraction.value(ofDigits: words[0]) { return value }
         if words.count == 1, let value = RepairNumberParsing.parsedSpellOutInteger(words[0]) { return Decimal(value) }
 
         let wordsBeforeScale = words.prefix { SpokenCardinal.scale(of: $0) == nil }

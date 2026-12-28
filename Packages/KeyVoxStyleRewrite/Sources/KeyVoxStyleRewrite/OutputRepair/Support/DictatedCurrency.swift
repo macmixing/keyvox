@@ -10,29 +10,38 @@ struct DictatedCurrency {
     private let kind: Kind
     /// The name or code as it was said, or nil when the text already has a sign.
     let word: RepairWordToken?
+    /// Whether it was said before the amount.
+    let isBefore: Bool
+    private let hasCountry: Bool
 
     /// - Parameters:
     ///   - number: The tokens of the amount, with its unit when one was said.
     ///   - isSpaced: Whether only a space separates a token from the one before it.
-    init?(of number: SpokenNumber, at words: Range<Int>, in tokens: [RepairTaggedToken], isSpaced: (Int) -> Bool) {
-        let (previous, next) = (words.lowerBound - 1, words.upperBound)
-        for (neighbor, gap) in [(previous, previous + 1), (next, next)]
-        where tokens.indices.contains(neighbor) && isSpaced(gap) && CurrencyUnits.isCode(tokens[neighbor].token.text) {
-            kind = .code(tokens[neighbor].token.text)
-            word = tokens[neighbor].token
-            return
-        }
+    init?(of number: SpokenNumber, at words: Range<Int>, in tokens: [RepairTaggedToken], text: String, isSpaced: (Int) -> Bool) {
         // Every amount without a unit of its own has its symbol from a written price.
-        let units = words.filter { CurrencyUnits.unit(for: tokens[$0]) != nil }
-        if let index = units.first(where: { CurrencyUnits.unit(for: tokens[$0])?.scale == .major }) ?? units.first,
-           let unit = CurrencyUnits.unit(for: tokens[index]) {
-            let name = tokens[index].token.normalized
-            guard !CurrencyUnits.hasOtherMeaning(name), !CurrencyUnits.isSharedMinorUnit(name) else { return nil }
-            kind = .symbol(unit.symbol)
-            word = tokens[index].token
+        let units = words.compactMap { SpokenUnit(at: $0, in: tokens, isSpaced: isSpaced) }
+        let previous = words.lowerBound - 1
+        if let unit = units.first(where: { $0.unit.scale == .major }) ?? units.first {
+            let (first, last) = (tokens[unit.tokens.lowerBound].token, tokens[unit.tokens.upperBound - 1].token)
+            guard unit.hasCountry
+                || !CurrencyUnits.hasOtherMeaning(first.normalized) && !CurrencyUnits.isSharedMinorUnit(first.normalized) else {
+                return nil
+            }
+            let range = first.range.lowerBound..<last.range.upperBound
+            kind = CurrencyUnits.isCode(first.text) ? .code(first.text) : .symbol(unit.unit.symbol)
+            word = RepairWordToken(text: String(text[range]), normalized: text[range].lowercased(), range: range)
+            isBefore = false
+            hasCountry = unit.hasCountry
+        } else if previous >= 0, isSpaced(words.lowerBound), CurrencyUnits.isCode(tokens[previous].token.text) {
+            kind = .code(tokens[previous].token.text)
+            word = tokens[previous].token
+            isBefore = true
+            hasCountry = false
         } else if let symbol = number.symbol, !words.contains(where: { tokens[$0].token.normalized == CurrencyUnits.wordForThousand.word }) {
             kind = .symbol(symbol)
             word = nil
+            isBefore = false
+            hasCountry = false
         } else {
             return nil
         }
@@ -41,7 +50,7 @@ struct DictatedCurrency {
     /// Whether a written symbol, with any country letters in front of it, stands for this currency.
     func isWritten(as symbol: String, country: Substring = "") -> Bool {
         switch kind {
-        case let .code(code): Self.sign(of: code, isNarrow: true) == symbol && code.hasPrefix(country)
+        case let .code(code): CurrencyUnits.sign(of: code, isNarrow: true) == symbol && code.hasPrefix(country)
         case let .symbol(own): own == symbol
         }
     }
@@ -54,18 +63,13 @@ struct DictatedCurrency {
         }
     }
 
-    /// The sign to write in front of an amount, or nil for a currency that is only written as a word.
+    /// The sign to write in front of an amount, or nil for a currency that is only written in words.
     var sign: String? {
+        guard !hasCountry else { return nil }
         let sign = switch kind {
-        case let .code(code): Self.sign(of: code, isNarrow: false)
+        case let .code(code): CurrencyUnits.sign(of: code, isNarrow: false)
         case let .symbol(symbol): symbol
         }
         return sign.unicodeScalars.contains { $0.properties.generalCategory == .currencySymbol } ? sign : nil
-    }
-
-    private static func sign(of code: String, isNarrow: Bool) -> String {
-        let style = Decimal.FormatStyle.Currency(code: code, locale: Locale(identifier: "en_US"))
-        return Decimal.zero.formatted(style.precision(.fractionLength(0)).presentation(isNarrow ? .narrow : .standard))
-            .filter { !$0.isNumber && !$0.isWhitespace }
     }
 }

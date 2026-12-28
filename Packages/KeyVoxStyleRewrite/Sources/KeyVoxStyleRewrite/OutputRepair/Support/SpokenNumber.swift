@@ -68,13 +68,12 @@ struct SpokenNumber {
 
 private struct SpokenNumberScanner {
     private static let rangeWords: Set<String> = ["to", "or", "and"]
-    private static let parts: [String: Decimal] = ["half": 0.5, "quarter": 0.25]
     private static let maximumWordsBeforeCents = 3
 
     private struct Scanned {
         var number: SpokenNumber
         let tokens: Range<Int>
-        let unit: CurrencyUnits.Unit?
+        let unit: SpokenUnit?
         let trailingScale: Decimal?
         var hasCents = false
     }
@@ -127,7 +126,8 @@ private struct SpokenNumberScanner {
         let whole = startsNumber ? scan(from: index) : nil
         let unitIndex = whole?.tokens.upperBound ?? index + 1
         guard unitIndex < tokens.endIndex, isSpaced(unitIndex),
-              let unit = CurrencyUnits.unit(for: tokens[unitIndex]), unit.scale == .major,
+              CurrencyUnits.unit(for: tokens[unitIndex])?.scale == .major,
+              let unit = SpokenUnit(at: unitIndex, in: tokens, isSpaced: isSpaced),
               let amount = whole.map({ $0.number.values.first }) ?? 1,
               let cents = SpokenCents.following(unitIndex, in: tokens, text: text) else {
             return nil
@@ -136,7 +136,7 @@ private struct SpokenNumberScanner {
         var number = SpokenNumber(
             values: [value],
             digits: "\(value)".filter(\.isNumber),
-            symbol: unit.symbol,
+            symbol: unit.unit.symbol,
             range: tokens[index].token.range.lowerBound..<tokens[cents.end - 1].token.range.upperBound
         )
         number.cents = (Decimal(cents.value), tokens[unitIndex].token.range.upperBound)
@@ -189,11 +189,12 @@ private struct SpokenNumberScanner {
         if end + 2 < tokens.endIndex,
            (end...(end + 2)).allSatisfy(isSpaced),
            SpokenCardinal.isConnector(tokens[end].token),
-           let part = Self.parts[tokens[end + 2].token.normalized] {
+           let count = tokens[end + 1].token.normalized == "a" ? 1 : RepairNumberParsing.numericValue(for: tokens[end + 1].token),
+           SpokenFraction.isPart(tokens[end + 2].token) {
             let scaleIndex = end + 3
-            if let whole = value, scaleIndex < tokens.endIndex, isSpaced(scaleIndex),
+            if let whole = value, let part = SpokenFraction.value(of: tokens[end + 2].token), scaleIndex < tokens.endIndex, isSpaced(scaleIndex),
                let scale = SpokenCardinal.scale(of: tokens[scaleIndex].token.normalized) {
-                value = (whole + part) * Decimal(scale)
+                value = (whole + Decimal(count) * part) * Decimal(scale)
                 digits = value.map { "\($0)" } ?? ""
                 end = scaleIndex + 1
             } else {
@@ -202,10 +203,16 @@ private struct SpokenNumberScanner {
             }
         }
 
+        // Digits that go on in a word that is not a number are only the start of an amount.
+        if continuesUnread(end) {
+            value = nil
+            digits = ""
+        }
+
         if let value, isSaidInThousands(end) { return inThousands(value, tokens: start..<end) }
 
-        let unit = end < tokens.endIndex && isSpaced(end) ? CurrencyUnits.unit(for: tokens[end]) : nil
-        if unit?.scale == .minor { value = value.map { $0 / 100 } }
+        let unit = SpokenUnit(at: end, in: tokens, isSpaced: isSpaced)
+        if unit?.unit.scale == .minor { value = value.map { $0 / 100 } }
         let lowerBound = startsWithPoint(start)
             ? text.index(before: tokens[start].token.range.lowerBound)
             : tokens[impliesOne ? start - 1 : start].token.range.lowerBound
@@ -213,9 +220,9 @@ private struct SpokenNumberScanner {
             number: SpokenNumber(
                 values: value.map { [$0] } ?? [],
                 digits: digits,
-                symbol: unit?.symbol,
+                symbol: unit?.unit.symbol,
                 countsThings: unit == nil && countsThings(before: end),
-                range: lowerBound..<tokens[unit == nil ? end - 1 : end].token.range.upperBound
+                range: lowerBound..<tokens[(unit?.tokens.upperBound ?? end) - 1].token.range.upperBound
             ),
             tokens: start..<end,
             unit: unit,
@@ -303,6 +310,11 @@ private struct SpokenNumberScanner {
         return before.dropLast().last.map { !$0.isNumber && !$0.isLetter } ?? true
     }
 
+    private func continuesUnread(_ index: Int) -> Bool {
+        guard index < tokens.endIndex, isDigits(index - 1), !isNumber(index) else { return false }
+        return [".", ","].contains(separator(before: index)) && tokens[index].token.text.first?.isNumber == true
+    }
+
     private func isDigitGroup(_ index: Int) -> Bool {
         separator(before: index) == "," && tokens[index].token.text.count == 3
     }
@@ -364,13 +376,15 @@ private struct SpokenNumberScanner {
     }
 
     private func addsCents(_ cents: Scanned, to price: Scanned) -> Bool {
-        guard price.unit?.scale == .major,
-              cents.unit?.scale == .minor,
-              cents.unit?.symbol == price.unit?.symbol,
+        guard let major = price.unit, major.unit.scale == .major,
+              let minor = cents.unit, minor.unit.scale == .minor,
+              minor.unit.symbol == major.unit.symbol
+                || CurrencyUnits.isCode(tokens[major.tokens.lowerBound].token.text)
+                && CurrencyUnits.isSharedMinorUnit(tokens[minor.tokens.lowerBound].token.normalized),
               let cent = cents.number.values.first, cent < 1 else {
             return false
         }
-        let words = tokens[(price.tokens.upperBound + 1)..<cents.tokens.lowerBound]
+        let words = tokens[major.tokens.upperBound..<cents.tokens.lowerBound]
         return (1...Self.maximumWordsBeforeCents).contains(words.count) && words.first?.tag == .conjunction
     }
 

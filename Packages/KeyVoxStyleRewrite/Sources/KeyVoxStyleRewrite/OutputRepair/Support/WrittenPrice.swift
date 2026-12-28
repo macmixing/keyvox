@@ -13,7 +13,7 @@ struct WrittenPrice {
 
     private static let regex = try? NSRegularExpression(
         // A symbol made of letters does not start in the middle of a word or a currency code.
-        pattern: "(?<!\\p{L}(?=\\p{L}))(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+|(?=\\.\\d))(\\.\\d+)?(?!\\d|,\\d)"
+        pattern: "(?<!\\p{L}(?=\\p{L}))(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+|(?=\\.\\d))(\\.\\d+|\(SpokenFraction.characterPattern))?(?!\\d|,\\d)"
             + "(?:(\(magnitudeLetters.keys.sorted().joined(separator: "|")))(?!\\p{L})"
             + "|[\\s-]+(\(SpokenCardinal.scalePattern))(?!\\p{L}))?",
         options: [.caseInsensitive]
@@ -50,7 +50,7 @@ struct WrittenPrice {
                 return nil
             }
             let number = whole.replacingOccurrences(of: ",", with: "") + (group(3) ?? "")
-            guard let amount = Decimal(string: number) else { return nil }
+            guard let amount = SpokenFraction.value(ofDigits: number) ?? Decimal(string: number) else { return nil }
             let magnitude = group(4).flatMap { magnitudeLetters[$0.lowercased()] }
                 ?? group(5).flatMap { SpokenCardinal.scale(of: $0.lowercased()) }
             return WrittenPrice(
