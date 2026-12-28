@@ -28,7 +28,11 @@ struct DeletedNumberEvidenceRepair {
 
             guard let previousRewrittenIndex = matches[runStart - 1],
                   let nextRewrittenIndex = matches[runEnd],
-                  nextRewrittenIndex == previousRewrittenIndex + 1 else {
+                  nextRewrittenIndex == previousRewrittenIndex + 1,
+                  !MovedNumber.isBeside(
+                      [previousRewrittenIndex, nextRewrittenIndex], originalTokens[runStart..<runEnd],
+                      in: rewrittenTokens, taken: Set(matches.values)
+                  ) else {
                 index = runEnd
                 continue
             }
