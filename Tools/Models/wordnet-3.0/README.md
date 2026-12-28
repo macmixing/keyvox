@@ -17,6 +17,12 @@ on all copies. Princeton's name may not be used in advertising or publicity.
 the noun, verb, and adjective definitions, relations, and use counts of the same
 archive.
 
+`write_quantity_words.py` writes the lists `KeyVoxLinguistics` bundles as
+`quantity_nouns.txt`, `unit_names.txt`, and `setting_verbs.txt`: nouns for things
+with a value, units, and verbs that set or keep a value. They are chosen by the
+categories, definitions, relations, and use counts of the same archive, without
+the words on the typing models' pinned English exclusion list.
+
 The full WordNet data files, examples, glosses, and binaries are not distributed.
 Only `index.noun`, `index.verb`, `index.adj`, `index.adv`, `noun.exc`, and `verb.exc`
 are included because those are the only assets read by KeyVox.

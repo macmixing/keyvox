@@ -13,6 +13,10 @@ restores that context on its processing queue, including dictionary indexing.
 Independent hosts can supply a `LinguisticAnalyzing` implementation; language and
 model selection belong to that implementation and its caller.
 
+`NumberMeaning` reads those roles and lemmas to tell whether a number is the value
+of something, such as a measurement, or may be a clock time. Its word lists come
+from WordNet's own categories and definitions.
+
 ## English pronunciation
 
 `KeyVoxPronunciation` is a separate library product. `PronunciationLexicon`
