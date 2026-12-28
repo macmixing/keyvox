@@ -54,6 +54,29 @@ Two steps run KeyVox itself and have no script here:
 - Transcribing: one file per dictation model, with a row `{"id", "text"}` for each recording.
 - The cleanup: `TranscriptionPostProcessor` in `KeyVoxCore`, in English, with paragraphs and lists on and an empty dictionary. Its result is added to each row as `base`.
 
+### The last step
+
+Both styles end with one long run on messages that a second teacher wrote. The finished messages are stored in `ModelTraining/datasets/shared/dictated-messages`, and `unpack_messages.py` turns them back and checks them.
+
+1. **Situations.** The first teacher lists everyday situations, first names, places and brands (`gen_situations.py`), so the messages do not sound alike.
+2. **Messages.** The second teacher, [Gemma 4 26B A4B](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit) in 4-bit QAT form, does one small job at a time (`gen_messages.py`, with the texts of `message_prompts.py`): it writes a message, marks the slips a speaker would make, and writes the Polished version. `message_round.sh` runs a round of them.
+3. **Rambling talk.** A teacher that punctuates while it writes falls back into written sentences. These rounds are written as one stream without punctuation, and get it in a second job.
+4. **Checks.** `join_messages.py` drops messages with a wrong form (`message_faults.py`), slips that do not give the message back when they are taken out (`slip_marks.py`), and Polished versions that change a fact, a name or the voice.
+5. **Punctuation.** The teacher goes over the punctuation of the finished texts once more. `punctuation_edits.py` uses its edits only where every word came back unchanged, and gives Polished the words back that show a feeling, such as "honestly" (`kept_feelings.py`).
+6. **Short texts.** `cut_messages.py` cuts one to three sentences out of longer messages. `collected_sentences.py` picks sentences of the [Common Voice sentence collection](https://github.com/common-voice/common-voice/tree/main/server/data/en) that are right as they stand, so both styles learn to leave them alone.
+7. **Dictations.** `write_as_heard.py` writes every message down as a recognizer would: two versions of a message and one more of a long one, one of a cut or a sentence, and some that are already right. The damage changes along a long message. `heard_messages.sh` does this for all rounds, with the seeds that were used.
+8. **The app's cleanup.** It runs over `messages.jsonl` and `sentences.jsonl` as described above, and gives `messages.base.jsonl` and `sentences.base.jsonl`.
+9. **Practice sets.** `practice_set.py` leaves out rows with a blocked word, an address, or seven words in a row of a test message, and adds rows of the earlier rounds. The run scripts call it with `rounds-sample`, the 21,000 rows that were drawn from the rounds.
+
+`pack_messages.py` stores the finished messages, and leaves out rows with a blocked word or an address.
+
+Settings:
+
+- `gen_situations.py`: seed 5. `message_round.sh`: rounds 1 to 4 of `messages`, and 41 and 42 of `rambles`. A round's number gives its seeds.
+- `collected_sentences.py`: seed 12, 15,000 sentences. Its result depends on the order of the source files.
+- Rounds 1 to 4 were asked for slips with a shorter text, without the examples of single slips and without given correcting words. Round 1 has a Polished version of every message and slips for two in five, and round 2 has 2,112 Polished versions.
+- The six rows that `pack_messages.py` left out, and one sentence that was taken out by hand, were still there when the practice sets were made. The address check was narrower then: it now drops 13 more Casual and 6 more Polished rows.
+
 ### Settings
 
 | Messages | `gen_clean.py` seed and focus | Rows for round c: seed, copies, unchanged share | Rows for round d |
@@ -126,6 +149,9 @@ The run scripts do every step from the tracked data to the app's file:
 1. `unpack_dataset.py` unpacks and checks the data.
 2. `dequant.py` writes the weights of the app's Q4_K_M file as a model folder, and `to_bfloat16.py` converts it to the precision training runs in. The adapter then learns against the model it runs with.
 3. MLX LoRA trains each round with the configs of the run. `blend.py` averages the effect of two adapters and fits the result back into rank 16.
-4. `export_adapter.sh` writes the f32 GGUF file with `runs/polished/alpha-028/scripts/export_runtime_adapter.py`. Its strength is set to 384, three quarters of the trained 512.
+4. `practice_set.py` makes the practice set of the last step from the cleaned dictations.
+5. `widen_adapter.py` gives the adapter of the rounds a rank of 32 at three quarters of its strength, without changing what it does. `train_adapter.py` trains it on the practice set in one run. Its batches hold texts of like length (`training_batches.py`), and it saves a running average of the weights.
+6. `squeeze_adapters.py` averages that run with the adapter it started from, and fits the result into rank 24.
+7. `export_adapter.sh` writes the f16 GGUF file with `runs/polished/alpha-028/scripts/export_runtime_adapter.py`. Its strength is 384, rank times scale, as trained.
 
 Install `requirements.txt` first. `say.py` also needs `mlx-audio`, `misaki`, `num2words`, `spacy` and its `en_core_web_sm` model.

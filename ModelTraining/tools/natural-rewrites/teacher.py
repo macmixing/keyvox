@@ -12,8 +12,11 @@ class Teacher:
         self.model, self.tokenizer = load(path)
 
     def chat(self, system, user, examples=()):
-        """The tokens of a chat. Each example is a user message and the answer it should get."""
-        messages = [{"role": "system", "content": system}]
+        """The tokens of a chat. Each example is a user message and the answer it should get.
+
+        A chat without a system text starts with the first message.
+        """
+        messages = [{"role": "system", "content": system}] if system else []
         for question, answer in examples:
             messages.append({"role": "user", "content": question})
             messages.append({"role": "assistant", "content": answer})

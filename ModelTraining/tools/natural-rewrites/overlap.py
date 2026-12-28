@@ -60,24 +60,25 @@ def holds_answer(text, keys):
     return any(answer in key for answer in keys)
 
 
-def swift_string_keys(paths):
+def swift_string_keys(paths, length=RUN_LENGTH):
     """The overlap keys of the longer string literals in Swift test files."""
     keys = set()
     for path in paths:
         with open(path, encoding="utf-8") as handle:
             source = handle.read()
         for literal in re.findall(r'"((?:[^"\\]|\\.){12,})"', source):
-            keys |= overlap_keys(literal.replace("\\n", " "))
+            keys |= overlap_keys(literal.replace("\\n", " "), length)
     return keys
 
 
-def app_check_keys(model_training):
+def app_check_keys(model_training, length=RUN_LENGTH):
     """The overlap keys of the app's own checks of the adapters."""
     return swift_string_keys(
         glob.glob(
             model_training
             + "/../Packages/KeyVoxLocalInference/Tests/KeyVoxLocalInferenceTests/*LiveTests.swift"
-        )
+        ),
+        length,
     )
 
 

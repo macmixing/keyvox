@@ -31,8 +31,11 @@ NAMES, NOUNS, OPENINGS = [], [], []
 _names, _nouns = set(), set()
 
 
-def init(texts, common_words):
-    """Collects names, nouns and unfinished openings from the source texts."""
+def init(texts, common_words, unusable=None):
+    """Collects names, nouns and unfinished openings from the source texts.
+
+    Nouns that the unusable expression matches are never the wrong word a speaker takes back.
+    """
     names, openings, nouns = Counter(), Counter(), Counter()
     for text in texts:
         for sentence in re.split(r"(?<=[.!?])\s+", text):
@@ -57,7 +60,11 @@ def init(texts, common_words):
             ):
                 openings[" ".join(words[: 1 + hanging[0]])] += 1
     NAMES.extend(names)
-    NOUNS.extend(noun for noun, count in nouns.items() if count >= 2)
+    NOUNS.extend(
+        noun
+        for noun, count in nouns.items()
+        if count >= 2 and not (unusable and unusable.fullmatch(noun))
+    )
     OPENINGS.extend(openings)
     _names.update(NAMES)
     _nouns.update(NOUNS)

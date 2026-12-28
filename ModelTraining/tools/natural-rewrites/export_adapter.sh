@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Writes an adapter as the app's f32 GGUF file, with its strength in the file.
+# Writes an adapter as the app's half precision GGUF file, with its strength in the file.
 #
 # usage: export_adapter.sh <adapter folder> <lora alpha> <released name> <base model folder> <llama.cpp folder>
 #
-# llama.cpp applies an adapter at alpha divided by rank. The adapters are trained at a scale of 32
-# with rank 16, so an alpha of 512 is the trained strength and 384 is three quarters of it.
+# llama.cpp applies an adapter at alpha divided by rank, so an alpha of rank times scale is the
+# trained strength.
 # The file goes to <released name>/<released name>-lora.gguf beside the adapter folder. llama.cpp
 # reads the name it writes inside the file, such as "Casual Alpha 10", from that folder.
 set -euo pipefail
@@ -42,4 +42,5 @@ python3 "$MODEL_TRAINING_ROOT/runs/polished/alpha-028/scripts/export_runtime_ada
     --adapter-dir "$OUTPUT_DIR" \
     --base-model-dir "$BASE_MODEL_DIR" \
     --llama-cpp-dir "$LLAMA_CPP_DIR" \
+    --outtype f16 \
     --outfile "$OUTPUT_DIR/$RELEASED_NAME-lora.gguf"
