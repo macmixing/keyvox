@@ -56,6 +56,7 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Looked for addresses and clock times only in the words around a number, so long dictations with many times stay fast.
 - Limited the readings tried for a long run of spoken numbers.
 - Reduced the memory and time needed to match rewritten words with the original ones.
+- Showed a longer example of each style with fillers, a correction, a repeated start, and a price.
 
 ### Notes
 
