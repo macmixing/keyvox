@@ -35,6 +35,8 @@ struct SkippedPassageComparison: Sendable {
     }
 
     init(dictated: String, rewritten: String) {
+        // A date the rewrite turned around would otherwise lose its day to a passage next to it.
+        let dictated = DictatedNumberAgreement.settlingDates(original: dictated, rewritten: rewritten)
         self.dictated = dictated
         self.rewritten = rewritten
         dictatedWords = RepairTokenization.wordTokens(in: dictated)
@@ -55,8 +57,10 @@ struct SkippedPassageComparison: Sendable {
     ) -> [Passage] {
         let source = dictatedWords.map(\.normalized)
         let result = rewrittenWords.map(\.normalized)
-        let changes = WordRunAlignment(source: source, result: result).changes()
         let boundaries = DictatedPassageBoundaries(text: dictated, words: dictatedWords)
+        let changes = realigned(WordRunAlignment(source: source, result: result).changes(), source: source, boundaries: boundaries) {
+            isSkipped($0, dictatedWords: dictatedWords, source: source, result: result)
+        }
         let rewrittenItems = RewrittenListItems(text: rewritten, words: rewrittenWords)
         lazy var amounts = boundaries.amounts()
 
@@ -90,6 +94,29 @@ struct SkippedPassageComparison: Sendable {
             passages.append(passage)
         }
         return passages
+    }
+
+    /// The words the rewrite went on with can also be found inside the passage, which cuts its first words off when the
+    /// next word was rewritten too. They belong to the sentence that starts with them after the passage.
+    private static func realigned(
+        _ changes: [WordRunAlignment.Change],
+        source: [String],
+        boundaries: DictatedPassageBoundaries,
+        isSkipped: (WordRunAlignment.Change) -> Bool
+    ) -> [WordRunAlignment.Change] {
+        changes.reduce(into: []) { realigned, change in
+            guard let opening = realigned.last, opening.result.isEmpty, !change.result.isEmpty,
+                  boundaries.startsSentence(opening.source.lowerBound), isSkipped(change),
+                  case let kept = opening.source.upperBound..<change.source.lowerBound,
+                  let start = change.source.dropLast(kept.count).last(where: {
+                      boundaries.startsSentence($0) && source[$0..<$0 + kept.count] == source[kept]
+                  }) else {
+                realigned.append(change)
+                return
+            }
+            realigned[realigned.count - 1] = .init(source: opening.source.lowerBound..<start, result: opening.result)
+            realigned.append(.init(source: start + kept.count..<change.source.upperBound, result: change.result))
+        }
     }
 
     private static func keepsListMarker(

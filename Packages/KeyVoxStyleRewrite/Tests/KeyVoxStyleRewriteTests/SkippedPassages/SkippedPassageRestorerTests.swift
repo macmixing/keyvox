@@ -153,6 +153,30 @@ final class SkippedPassageRestorerTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testDateNextToAPassageKeepsItsDay() async throws {
+        let passage = "Please ask the garage to send the invoice by email and tell them we need the van back Monday."
+        for (dictatedBefore, dictatedAfter, before, after) in [
+            ("The party is on the fifth of May.", "See you there.", "The party is on May 5.", "See you there."),
+            ("The party is on the fifth of May.", "See you there.", "The party is on May 5th.", "See you there."),
+            ("The party is great.", "The fifth of May works.", "The party is great.", "May 5 works."),
+        ] {
+            let output = await repaired(
+                "\(dictatedBefore) \(passage) \(dictatedAfter)",
+                modelReply: "\(before) \(after)"
+            )
+            XCTAssertEqual(output, "\(before) \(passage) \(after)")
+        }
+    }
+
+    func testPassageKeepsItsFirstWordsWhenTheNextSentenceWasRewrittenToo() async throws {
+        let passage = "Please ask the garage to send the invoice by email and tell them we need the van back Monday."
+        let output = await repaired(
+            "The party is great. \(passage) The twenty people came.",
+            modelReply: "The party is great. The 20 people came."
+        )
+        XCTAssertEqual(output, "The party is great. \(passage) The 20 people came.")
+    }
+
     /// The final text when the second attempt changes nothing.
     private func repaired(_ dictated: String, modelReply: String) async -> String {
         let responder = StyleRewriteTestRecordingResponder { $0 == dictated ? modelReply : $0 }

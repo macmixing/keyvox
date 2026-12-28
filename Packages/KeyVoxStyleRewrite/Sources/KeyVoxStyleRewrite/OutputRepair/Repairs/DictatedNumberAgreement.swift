@@ -9,12 +9,6 @@ struct DictatedNumberAgreement {
         let value: Int
     }
 
-    private static let monthNames: Set<String> = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        return Set((formatter.monthSymbols + formatter.shortMonthSymbols).map { $0.lowercased() })
-    }()
-
     /// Words that keep the first number and turn the second one down.
     private static let negations: Set<String> = ["not", "never"]
 
@@ -26,12 +20,12 @@ struct DictatedNumberAgreement {
             tokens = RepairTokenization.wordTokens(in: original)
         }
         // Reading a number is slow, so most dictations are ruled out by their words alone.
-        guard tokens.contains(where: { Self.monthNames.contains($0.normalized) })
+        guard tokens.contains(where: { CalendarNames.months.contains($0.normalized) })
                 || tokens.lazy.filter(mayBeNumber).prefix(2).count == 2 else {
             return original
         }
         let rewrittenTokens = RepairTokenization.wordTokens(in: rewritten)
-        for settling in [settlingDates, settlingSharedScales, settlingCorrections] {
+        for settling in [settlingWrittenDates, settlingSharedScales, settlingCorrections] {
             let settled = settling(original, tokens, rewritten, rewrittenTokens)
             guard settled != original else { continue }
             original = settled
@@ -76,33 +70,57 @@ struct DictatedNumberAgreement {
 
     // MARK: Dates
 
-    private func settlingDates(
+    /// Every dictated date that the rewrite writes with its month first, in that form.
+    static func settlingDates(original: String, rewritten: String) -> String {
+        let tokens = RepairTokenization.wordTokens(in: original)
+        guard tokens.contains(where: { CalendarNames.months.contains($0.normalized) }) else { return original }
+        return DictatedNumberAgreement().settlingDates(
+            original: original,
+            tokens: tokens,
+            rewrittenTokens: RepairTokenization.wordTokens(in: rewritten),
+            repeated: true
+        )
+    }
+
+    private func settlingWrittenDates(
         original: String,
         tokens: [RepairWordToken],
         rewritten: String,
         rewrittenTokens: [RepairWordToken]
     ) -> String {
-        let writtenDays = rewrittenTokens.indices.dropLast().compactMap { index -> (month: String, day: String)? in
+        settlingDates(original: original, tokens: tokens, rewrittenTokens: rewrittenTokens, repeated: false)
+    }
+
+    /// - Parameter repeated: Whether one written date stands for every time it was dictated.
+    private func settlingDates(
+        original: String,
+        tokens: [RepairWordToken],
+        rewrittenTokens: [RepairWordToken],
+        repeated: Bool
+    ) -> String {
+        let writtenDays = rewrittenTokens.indices.dropLast().compactMap { index -> (month: String, day: String, value: Int)? in
             let day = rewrittenTokens[index + 1].text
-            guard Self.monthNames.contains(rewrittenTokens[index].normalized), day.count <= 2, day.allSatisfy(\.isNumber) else {
+            guard CalendarNames.months.contains(rewrittenTokens[index].normalized), day.prefix(while: \.isNumber).count <= 2,
+                  day.first?.isNumber == true, let value = Int(day) ?? RepairNumberParsing.parsedOrdinalInteger(day) else {
                 return nil
             }
-            return (rewrittenTokens[index].normalized, day)
+            return (rewrittenTokens[index].normalized, day, value)
         }
         guard !writtenDays.isEmpty else { return original }
 
         var edits: [NumberEvidenceRepairSupport.Edit] = []
-        for (month, day) in writtenDays {
+        for (month, day, value) in writtenDays {
             for index in tokens.indices where tokens[index].normalized == month {
                 let candidates = [index + 1..<index + 2, index + 1..<index + 3, index - 2..<index - 1, index - 3..<index - 1]
-                guard let ordinal = candidates.first(where: { isOrdinal($0, in: tokens, value: Int(day)) }) else { continue }
-                // A day said before the month moves behind it, where the model wrote it.
+                guard let ordinal = candidates.first(where: { isOrdinal($0, in: tokens, value: value) }) else { continue }
+                // A day said before the month moves behind it, where the model wrote it, and loses its article.
                 let isBefore = ordinal.lowerBound < index
-                let dictatedDate = isBefore ? ordinal.lowerBound..<index + 1 : ordinal
+                let hasArticle = isBefore && ordinal.lowerBound > 0 && tokens[ordinal.lowerBound - 1].normalized == "the"
+                let dictatedDate = isBefore ? ordinal.lowerBound - (hasArticle ? 1 : 0)..<index + 1 : ordinal
                 let range = range(of: dictatedDate, in: tokens)
                 guard !edits.contains(where: { $0.0.overlaps(range) }) else { continue }
                 edits.append((range, isBefore ? "\(tokens[index].text) \(day)" : day))
-                break
+                if !repeated { break }
             }
         }
         return NumberEvidenceRepairSupport.applying(edits, to: original)
