@@ -249,7 +249,8 @@ extension KeyboardViewController {
         applyPersonalVocabulary(dictionaryPhrases: dictionaryPhrases, lexicon: supplementaryLexicon)
         requestSupplementaryLexicon { [weak self] lexicon in
             DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
+                // The answer can come after the keyboard was released, which no longer suggests.
+                guard let self, self.rootContainerView != nil else { return }
                 self.supplementaryLexicon = lexicon
                 self.applyPersonalVocabulary(dictionaryPhrases: dictionaryPhrases, lexicon: lexicon)
             }

@@ -137,6 +137,30 @@ struct KeyboardViewControllerTests {
         #expect(next.debugIPCObserverRegistrationActive)
     }
 
+    @Test func releasingAKeyboardKeepsTheDictationTheNextOneOffers() {
+        let store = KeyboardRescuedDictationStore()
+        let previous = store.dictation
+        defer {
+            store.clear()
+            if let previous { store.save(previous) }
+        }
+        let leftBehind = KeyboardViewController(nibName: nil, bundle: nil)
+        appear(leftBehind)
+        let dictation = KeyboardRescuedDictationStore.Dictation(text: "kept", artifactID: nil, styleIdentifier: nil)
+        store.save(dictation)
+        leftBehind.hasShownRescuedDictation = true
+        NotificationCenter.default.post(name: NSNotification.Name.NSExtensionHostWillResignActive, object: nil)
+        leftBehind.viewWillDisappear(false)
+        leftBehind.viewDidDisappear(false)
+
+        let next = KeyboardViewController(nibName: nil, bundle: nil)
+        appear(next)
+
+        #expect(leftBehind.rootContainerView == nil)
+        #expect(store.dictation == dictation)
+        #expect(next.isShowingRescuedDictation)
+    }
+
     @Test func aReleasedKeyboardShownAgainIsSetUpAnew() throws {
         let leftBehind = KeyboardViewController(nibName: nil, bundle: nil)
         appear(leftBehind)

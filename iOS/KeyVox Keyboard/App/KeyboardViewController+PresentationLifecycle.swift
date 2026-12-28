@@ -245,6 +245,8 @@ extension KeyboardViewController {
     /// Lets go of the views, the microphone's web view, the prediction engines, and the vocabulary
     /// of a keyboard that is off screen. Should the system show it again, it is set up as a new one.
     func releasePresentation() {
+        // The keyboard now on screen may be offering the kept dictation, which stays its to clear.
+        hasShownRescuedDictation = false
         deactivatePresentationBindings()
         for presentationView in [rootContainerView, popupOverlayView, fullAccessView] {
             presentationView?.removeFromSuperview()
