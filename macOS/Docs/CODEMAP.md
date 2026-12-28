@@ -261,7 +261,8 @@ KeyVox/
 │   │       │   │   ├── MoneyDriftRepair.swift
 │   │       │   │   ├── MoneyFactRepair.swift
 │   │       │   │   ├── NumberEvidenceRepair/
-│   │       │   │   │   └── NumberEvidenceRepair.swift
+│   │       │   │   │   ├── NumberEvidenceRepair.swift
+│   │       │   │   │   └── UnsupportedCurrencyEvidenceRepair.swift
 │   │       │   │   ├── NumberSeparatorEvidenceRepair.swift
 │   │       │   │   ├── PunctuationRepair.swift
 │   │       │   │   ├── SplitPriceRepair.swift
@@ -270,7 +271,11 @@ KeyVox/
 │   │       │       ├── CalendarNames.swift
 │   │       │       ├── CurrencyUnits.swift
 │   │       │       ├── DictatedLowNumbers.swift
+│   │       │       ├── DictatedMoney.swift
+│   │       │       ├── MeasureUnits.swift
 │   │       │       ├── MoneyFormatting.swift
+│   │       │       ├── MoneyWords.swift
+│   │       │       ├── NumberAlignment.swift
 │   │       │       ├── NumberEvidence.swift
 │   │       │       ├── NumeralContext.swift
 │   │       │       ├── OrdinalValueCache.swift
@@ -280,6 +285,7 @@ KeyVox/
 │   │       │       ├── RepairTokenization.swift
 │   │       │       ├── SpelledNumberGrammar.swift
 │   │       │       ├── SpokenCardinal.swift
+│   │       │       ├── SpokenCents.swift
 │   │       │       ├── SpokenClockTime.swift
 │   │       │       ├── SpokenDecimal.swift
 │   │       │       ├── SpokenMagnitude.swift
@@ -287,7 +293,9 @@ KeyVox/
 │   │       │       ├── SpokenWholeNumber.swift
 │   │       │       ├── WrittenNumberForm.swift
 │   │       │       └── WrittenPrice.swift
-│   │       ├── Resources/Localizable.xcstrings
+│   │       ├── Resources/
+│   │       │   ├── Localizable.xcstrings
+│   │       │   └── money_words.txt
 │   │       ├── SkippedPassages/
 │   │       │   ├── DictatedPassageBoundaries.swift
 │   │       │   ├── RewrittenListItems.swift
