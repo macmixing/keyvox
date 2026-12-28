@@ -488,6 +488,9 @@ struct MoneyFactRepair {
                minorUnit.scale == .minor {
                 minorValue = parsedMinorValue
                 nextIndex = minorRun.endIndex + 1
+            } else if minorValue == nil, let cents = SpokenCents.following(majorRun.endIndex, in: taggedTokens, text: text) {
+                minorValue = cents.value
+                nextIndex = cents.end
             }
 
             let spanStartIndex: Int
@@ -497,7 +500,7 @@ struct MoneyFactRepair {
                RepairNumberParsing.parsedSpellOutNumberPhraseWithImpliedUnit(
                    tokens[majorRun.range.lowerBound].token.text
                ) != nil,
-               !describesNextWord(unitAt: nextIndex - 1, in: tokens, sourceText: text) {
+               !describesNextWord(unitAt: nextIndex - 1, in: taggedTokens, sourceText: text) {
                 spanStartIndex = majorRun.range.lowerBound - 1
             } else {
                 spanStartIndex = majorRun.range.lowerBound
@@ -507,7 +510,7 @@ struct MoneyFactRepair {
                 majorValue: moneyValues.majorValue,
                 minorValue: minorValue,
                 symbol: majorUnit.symbol,
-                range: tokens[spanStartIndex].token.range.lowerBound..<tokens[nextIndex - 1].token.range.upperBound,
+                range: tokens[spanStartIndex].token.range.lowerBound..<taggedTokens[nextIndex - 1].token.range.upperBound,
                 supportsSplitMajorRepair: isMixedAmount,
                 isArticleAmount: impliesOne && majorRun.range.count == 1
             ))

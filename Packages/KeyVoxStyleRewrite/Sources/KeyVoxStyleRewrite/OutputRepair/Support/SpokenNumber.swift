@@ -17,6 +17,12 @@ struct SpokenNumber {
         return !digits.isEmpty && digits == otherDigits
     }
 
+    func matches(_ other: SpokenNumber) -> Bool {
+        other.values.isEmpty
+            ? matches(value: nil, digits: other.digits)
+            : other.values.contains { matches(value: $0, digits: other.digits) }
+    }
+
     static func all(in text: String, outside excluded: [Range<String.Index>] = []) -> [SpokenNumber] {
         SpokenNumberScanner(text: text, excluded: excluded).numbers()
     }
@@ -39,6 +45,10 @@ struct SpokenNumber {
         values += values.map { $0 * scale }
     }
 
+    fileprivate mutating func settle(on value: Decimal) {
+        values = [value]
+    }
+
     fileprivate mutating func add(cents: SpokenNumber) {
         guard let major = values.first, let minor = cents.values.first else { return }
         values = [major + minor]
@@ -48,7 +58,7 @@ struct SpokenNumber {
 
 private struct SpokenNumberScanner {
     private static let rangeWords: Set<String> = ["to", "or", "and"]
-    private static let partWords: Set<String> = ["half", "quarter"]
+    private static let parts: [String: Decimal] = ["half": 0.5, "quarter": 0.25]
     private static let maximumWordsBeforeCents = 3
 
     private struct Scanned {
@@ -56,6 +66,7 @@ private struct SpokenNumberScanner {
         let tokens: Range<Int>
         let unit: CurrencyUnits.Unit?
         let trailingScale: Decimal?
+        var hasCents = false
     }
 
     let text: String
@@ -72,6 +83,11 @@ private struct SpokenNumberScanner {
         var scanned: [Scanned] = []
         var index = tokens.startIndex
         while index < tokens.endIndex {
+            if let price = priceWithCents(from: index) {
+                scanned.append(price)
+                index = price.tokens.upperBound
+                continue
+            }
             guard isNumber(index) else {
                 index += 1
                 continue
@@ -81,6 +97,7 @@ private struct SpokenNumberScanner {
             if let last = scanned.last {
                 if addsCents(number, to: last) {
                     scanned[scanned.count - 1].number.add(cents: number.number)
+                    scanned[scanned.count - 1].hasCents = true
                     continue
                 }
                 if let scale = number.trailingScale, joinsRange(last, number) {
@@ -89,7 +106,55 @@ private struct SpokenNumberScanner {
             }
             scanned.append(number)
         }
+        settleShortPrices(in: &scanned)
         return scanned.map(\.number)
+    }
+
+    /// Reads an amount and the cents said after its unit as one price. The amount can also be an article.
+    private func priceWithCents(from index: Int) -> Scanned? {
+        let startsNumber = isNumber(index)
+        guard startsNumber || tokens[index].token.normalized == "a" else { return nil }
+        let whole = startsNumber ? scan(from: index) : nil
+        let unitIndex = whole?.tokens.upperBound ?? index + 1
+        guard unitIndex < tokens.endIndex, isSpaced(unitIndex),
+              let unit = CurrencyUnits.unit(for: tokens[unitIndex]), unit.scale == .major,
+              let amount = whole.map({ $0.number.values.first }) ?? 1,
+              let cents = SpokenCents.following(unitIndex, in: tokens, text: text) else {
+            return nil
+        }
+        let value = amount + Decimal(cents.value) / 100
+        return Scanned(
+            number: SpokenNumber(
+                values: [value],
+                digits: "\(value)".filter(\.isNumber),
+                symbol: unit.symbol,
+                range: tokens[index].token.range.lowerBound..<tokens[cents.end - 1].token.range.upperBound
+            ),
+            tokens: index..<cents.end,
+            unit: unit,
+            trailingScale: nil,
+            hasCents: true
+        )
+    }
+
+    /// An amount said the short way can mean dollars and cents or hundreds. Another price with cents in the same
+    /// sentence settles it.
+    private func settleShortPrices(in scanned: inout [Scanned]) {
+        for index in scanned.indices
+        where scanned[index].number.values.isEmpty && !scanned[index].number.countsThings && !scanned[index].hasCents {
+            guard (3...4).contains(scanned[index].number.digits.count), let digits = Decimal(string: scanned[index].number.digits),
+                  scanned.contains(where: { $0.hasCents && isSameSentence($0.number.range, scanned[index].number.range) }) else {
+                continue
+            }
+            scanned[index].number.settle(on: digits / 100)
+        }
+    }
+
+    private func isSameSentence(_ first: Range<String.Index>, _ second: Range<String.Index>) -> Bool {
+        let gap = first.lowerBound < second.lowerBound
+            ? text[first.upperBound..<second.lowerBound]
+            : text[second.upperBound..<first.lowerBound]
+        return !SentencePunctuation.endsSentence(in: gap)
     }
 
     private func scan(from start: Int) -> Scanned {
@@ -101,18 +166,28 @@ private struct SpokenNumberScanner {
         }
 
         let impliesOne = followsArticle(start)
+        if isSettled { end = endOfFirstAmount(in: start..<end, impliesOne: impliesOne) }
         let words = mergedDigits(in: start..<end)
         var value = isSettled ? words.flatMap { self.value(of: $0, impliesOne: impliesOne) } : nil
         var digits = value.map { "\($0)".filter(\.isNumber) }
             ?? self.digits(of: tokens[start..<end].map(\.token), impliesOne: impliesOne)
 
-        // A part added after the number, as in two and a half, changes a value that is not worth guessing.
+        // A part added after the number, as in two and a half, changes a value that is not worth guessing unless a
+        // scale follows.
         if end + 2 < tokens.endIndex,
            (end...(end + 2)).allSatisfy(isSpaced),
            SpokenCardinal.isConnector(tokens[end].token),
-           Self.partWords.contains(tokens[end + 2].token.normalized) {
-            value = nil
-            digits = ""
+           let part = Self.parts[tokens[end + 2].token.normalized] {
+            let scaleIndex = end + 3
+            if let whole = value, scaleIndex < tokens.endIndex, isSpaced(scaleIndex),
+               let scale = SpokenCardinal.scale(of: tokens[scaleIndex].token.normalized) {
+                value = (whole + part) * Decimal(scale)
+                digits = value.map { "\($0)" } ?? ""
+                end = scaleIndex + 1
+            } else {
+                value = nil
+                digits = ""
+            }
         }
 
         let unit = end < tokens.endIndex && isSpaced(end) ? CurrencyUnits.unit(for: tokens[end]) : nil
@@ -133,6 +208,19 @@ private struct SpokenNumberScanner {
     }
 
     // MARK: Where a number ends
+
+    /// A connector also joins two whole amounts, as in five hundred and two hundred.
+    private func endOfFirstAmount(in range: Range<Int>, impliesOne: Bool) -> Int {
+        func value(of range: Range<Int>, impliesOne: Bool) -> Decimal? {
+            mergedDigits(in: range).flatMap { self.value(of: $0, impliesOne: impliesOne) }
+        }
+        guard value(of: range, impliesOne: impliesOne) == nil else { return range.upperBound }
+        return range.last { index in
+            SpokenCardinal.isConnector(tokens[index].token)
+                && value(of: range.lowerBound..<index, impliesOne: impliesOne) != nil
+                && value(of: index + 1..<range.upperBound, impliesOne: false) != nil
+        } ?? range.upperBound
+    }
 
     /// The index after the next word of the number, or nil when the number ends before `index`.
     private func continuation(at index: Int) -> Int? {

@@ -60,11 +60,12 @@ struct MoneyDriftRepair {
         }
     }
 
-    static func formatted(_ value: Decimal, like price: WrittenPrice) -> String? {
+    static func formatted(_ value: Decimal, like price: WrittenPrice, isGrouped: Bool = false) -> String? {
         guard value * 100 < Decimal(Int.max) else { return nil }
         let cents = NSDecimalNumber(decimal: value * 100).intValue
         let whole = cents / 100
-        let digits = price.isGrouped ? MoneyFormatting.grouped(whole) : String(whole)
+        if price.digits.isEmpty, cents % 100 == 0, let text = SpokenMagnitude.text(for: whole) { return price.symbol + text }
+        let digits = price.isGrouped || isGrouped ? MoneyFormatting.grouped(whole) : String(whole)
         return price.symbol + digits + (cents % 100 == 0 ? "" : String(format: ".%02d", cents % 100))
     }
 }
@@ -72,11 +73,5 @@ struct MoneyDriftRepair {
 private extension SpokenNumber {
     init(price: WrittenPrice) {
         self.init(values: [price.value], digits: price.digits, symbol: price.symbol, range: price.range)
-    }
-
-    func matches(_ other: SpokenNumber) -> Bool {
-        other.values.isEmpty
-            ? matches(value: nil, digits: other.digits)
-            : other.values.contains { matches(value: $0, digits: other.digits) }
     }
 }

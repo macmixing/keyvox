@@ -30,6 +30,10 @@ enum SpokenCardinal {
         scales[token.normalized] != nil
     }
 
+    static func isScale(_ value: Decimal) -> Bool {
+        scales.values.contains { Decimal($0) == value }
+    }
+
     static func isConnector(_ token: RepairWordToken) -> Bool {
         token.normalized == connector
     }
