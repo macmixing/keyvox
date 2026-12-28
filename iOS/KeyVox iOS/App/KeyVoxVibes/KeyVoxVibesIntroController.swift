@@ -11,6 +11,7 @@ final class KeyVoxVibesIntroController: ObservableObject {
     private let forceUpdatePresentation: Bool
     private let forcePurchasedUpdatePresentation: Bool
     private let isVibesAIInstalled: () -> Bool
+    private let isSavedStateReadable: () -> Bool
     private let presentationDelayNanoseconds: UInt64
     private var pendingPresentationTask: Task<Void, Never>?
 
@@ -20,6 +21,7 @@ final class KeyVoxVibesIntroController: ObservableObject {
         forceUpdatePresentation: Bool = false,
         forcePurchasedUpdatePresentation: Bool = false,
         isVibesAIInstalled: @escaping () -> Bool = { false },
+        isSavedStateReadable: @escaping () -> Bool = { true },
         presentationDelayNanoseconds: UInt64 = 1_500_000_000
     ) {
         self.defaults = defaults
@@ -27,6 +29,7 @@ final class KeyVoxVibesIntroController: ObservableObject {
         self.forceUpdatePresentation = forceUpdatePresentation
         self.forcePurchasedUpdatePresentation = forcePurchasedUpdatePresentation
         self.isVibesAIInstalled = isVibesAIInstalled
+        self.isSavedStateReadable = isSavedStateReadable
         self.presentationDelayNanoseconds = presentationDelayNanoseconds
         self.isPresented = false
         self.introPresentation = .full
@@ -137,7 +140,9 @@ final class KeyVoxVibesIntroController: ObservableObject {
     /// Settles who the one-time update sheet is for, as the app launches, so the answer comes
     /// from what someone had before this version and never from what they set up after it.
     /// Anyone who has not met Vibes yet, a new install included, gets the introduction instead.
+    /// A launch before the device's first unlock can't read that history, so it settles nothing.
     func settleUpdateAudience() {
+        guard isSavedStateReadable() else { return }
         guard defaults.object(forKey: UserDefaultsKeys.App.hasSeenKeyVoxVibesUpdate) == nil else { return }
         let alreadyKnowsVibes = hasSeenIntro
             || hasInteractedWithKeyVoxVibes
@@ -149,7 +154,7 @@ final class KeyVoxVibesIntroController: ObservableObject {
 
     private var isUpdateEligible: Bool {
         settleUpdateAudience()
-        return defaults.bool(forKey: UserDefaultsKeys.App.hasSeenKeyVoxVibesUpdate) == false
+        return defaults.object(forKey: UserDefaultsKeys.App.hasSeenKeyVoxVibesUpdate) as? Bool == false
     }
 
     private var automaticPresentation: KeyVoxVibesSheetView.IntroPresentation? {

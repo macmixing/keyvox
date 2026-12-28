@@ -138,7 +138,8 @@ final class AppServiceRegistry {
             forcePurchasedUpdatePresentation: runtimeFlags.forceKeyVoxVibesUpdatePurchased,
             isVibesAIInstalled: {
                 localRewriteModelManagerReference?.isModelReady() ?? false
-            }
+            },
+            isSavedStateReadable: { onboardingStore.hasResolvedPersistentState }
         )
         let linguisticAnalyzer = DictationLinguisticAnalyzer.make(
             portableResourceDirectory: { Bundle.main.resourceURL }

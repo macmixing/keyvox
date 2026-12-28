@@ -1899,7 +1899,7 @@ Vibes is free: it has no trial, purchase, unlock, or restore path.
 
 `KeyVoxVibesSheetController` owns which Vibes sheet the Style tab, help button, and URL routes open.
 
-- `HasInteractedWithKeyVoxVibes` is set when the user taps `Try Now` or picks a Vibe in the Style tab or with the keyboard key, and is an app-local default, not an iCloud-synced setting
+- `HasInteractedWithKeyVoxVibes` is set when the user taps `Try Now`, taps `Let's go!` on the update page with Vibes AI installed, or picks a Vibe in the Style tab or with the keyboard key, and is an app-local default, not an iCloud-synced setting
 - before that, the card and the help button open the whole intro
 - after that, help shows only the usage refresher, and a missing model opens the intro on Scene C, its download page
 
@@ -1908,7 +1908,7 @@ Vibes is free: it has no trial, purchase, unlock, or restore path.
 - Vibes follows the same delayed cold-launch philosophy as KeyVox Speak
 - Vibes never presents over onboarding, return-to-host, or recording launch flows
 - when KeyVox Speak and KeyVox Vibes both want the same eligible launch, Vibes presents first and Speak is deferred to the next eligible launch
-- the one-time update sheet uses the same slot, delay, and guards, ahead of the intro; `AppServiceRegistry` settles its audience as soon as the Vibes AI install state is known: anyone who saw the intro, started with Vibes, had a trial, bought it, or has Vibes AI installed
+- the one-time update sheet uses the same slot, delay, and guards, ahead of the intro; `AppServiceRegistry` settles its audience as soon as the Vibes AI install state is known, or once saved state is readable when a launch comes before the first unlock: anyone who saw the intro, started with Vibes, had a trial, bought it, or has Vibes AI installed
 - closing a Vibes sheet the user opened marks the intro seen and leaves the update sheet waiting for a later visit
 - a usage-only Scene B presentation path is kept available for future help/info entry points
 

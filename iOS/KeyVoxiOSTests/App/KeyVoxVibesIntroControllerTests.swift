@@ -123,6 +123,25 @@ struct KeyVoxVibesIntroControllerTests {
         #expect(laterLaunch.schedulePresentationIfEligible() == nil)
     }
 
+    @Test func launchingBeforeSavedStateIsReadableDoesNotDecideWhoGetsTheUpdate() {
+        let harness = makeHarness(hasCompletedOnboarding: true)
+        defer { harness.cleanup() }
+        var isSavedStateReadable = false
+        let controller = KeyVoxVibesIntroController(
+            defaults: harness.defaults,
+            isSavedStateReadable: { isSavedStateReadable },
+            presentationDelayNanoseconds: 0
+        )
+
+        controller.settleUpdateAudience()
+        #expect(harness.defaults.object(forKey: UserDefaultsKeys.App.hasSeenKeyVoxVibesUpdate) == nil)
+
+        harness.defaults.set(true, forKey: UserDefaultsKeys.App.hasSeenKeyVoxVibesIntro)
+        #expect(controller.wantsPresentationOnEligibleLaunch == false)
+        isSavedStateReadable = true
+        #expect(controller.wantsPresentationOnEligibleLaunch)
+    }
+
     @Test func updateShowsOnce() async throws {
         let harness = makeHarness(hasCompletedOnboarding: true)
         defer { harness.cleanup() }
