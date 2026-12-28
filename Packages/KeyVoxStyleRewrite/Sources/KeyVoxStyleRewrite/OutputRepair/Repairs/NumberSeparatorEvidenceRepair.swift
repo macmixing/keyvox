@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxLinguistics
 
 struct NumberSeparatorEvidenceRepair {
     private enum CandidateKind {
@@ -12,6 +13,9 @@ struct NumberSeparatorEvidenceRepair {
         let text: String
         private let tagged: (String) -> [RepairTaggedToken]
         private(set) lazy var taggedWords = tagged(text)
+        private(set) lazy var linguisticTokens = taggedWords.map {
+            LinguisticToken(range: NSRange($0.token.range, in: text), role: $0.tag, lemma: $0.lemma)
+        }
 
         init(_ text: String, tagged: @escaping (String) -> [RepairTaggedToken]) {
             self.text = text
@@ -35,7 +39,6 @@ struct NumberSeparatorEvidenceRepair {
 
     func repair(original: String, rewritten: String) -> String {
         let separatorEvidence = numericSeparatorEvidence(in: original)
-        let candidateText = CandidateText(rewritten, tagged: taggedTokens)
         let colonSeparatedRepaired = RepairMatching.replacingMatches(
             in: rewritten,
             pattern: #"(?<![\w:])([1-9]|1[0-2]):([0-5][0-9])(?![\w:])"#,
@@ -48,13 +51,7 @@ struct NumberSeparatorEvidenceRepair {
             let hour = nsText.substring(with: match.range(at: 1))
             let minute = nsText.substring(with: match.range(at: 2))
             let decimal = "\(hour).\(minute)"
-            guard separatorEvidence.decimalSeparatedRuns.contains(decimal),
-                  let candidateRange = Range(match.range, in: rewritten),
-                  !isStrongSentenceTerminatingCandidate(candidateRange: candidateRange, in: candidateText) else {
-                return nil
-            }
-
-            return decimal
+            return separatorEvidence.decimalSeparatedRuns.contains(decimal) ? decimal : nil
         }
 
         let dotSeparatedRepaired = RepairMatching.replacingMatches(
@@ -128,17 +125,23 @@ struct NumberSeparatorEvidenceRepair {
         if text.text[candidateRange.upperBound...].hasPrefix("%") || next.map(isMeasureOrMoney) == true {
             return .decimal
         }
-        if next.map({ MeasureUnits.followsHour($0.token.normalized) }) == true
-            || isStrongSentenceTerminatingCandidate(candidateRange: candidateRange, in: text) {
+        if next.map({ MeasureUnits.followsHour($0.token.normalized) }) == true {
+            return .time
+        }
+        let meaning = NumberMeaning(ofNumberAt: match.range, in: text.text, tokens: text.linguisticTokens)
+        if meaning == .value {
+            return .decimal
+        }
+        if isStrongSentenceTerminatingCandidate(candidateRange: candidateRange, in: text) {
             return .time
         }
 
         let preceding = text.taggedWords.prefix { $0.token.range.upperBound <= candidateRange.lowerBound }
-        if isClockTime(after: preceding) {
+        if meaning == nil, isClockTime(after: preceding) {
             return .time
         }
         // The object of a verb with a day behind it is what happened that day, not when.
-        if preceding.last?.tag == .verb, next.map({ CalendarNames.relativeDays.contains($0.token.normalized) }) == true {
+        if preceding.last?.tag == .verb, preceding.last?.lemma != "be", next.map({ RelativeDayNames.days.contains($0.token.normalized) }) == true {
             return .decimal
         }
         // Without a sign of either, the model read the whole sentence and knows best.
@@ -148,7 +151,7 @@ struct NumberSeparatorEvidenceRepair {
     /// Whether the words say the hour something happens at. What only is at a number, such as a rate, can be anything.
     private func isClockTime(after words: ArraySlice<RepairTaggedToken>) -> Bool {
         guard let preposition = words.suffix(Self.maximumInterveningWordTokenCount + 1).lastIndex(where: {
-            $0.token.normalized == CalendarNames.clockPreposition
+            $0.token.normalized == RelativeDayNames.clockPreposition
         }) else {
             return false
         }

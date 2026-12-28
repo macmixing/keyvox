@@ -137,6 +137,33 @@ final class NumberSeparatorEvidenceRepairTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(output, "The river is at 6.15 feet.")
     }
 
+    func testRestoresValueTheModelChangedToTimeShape() {
+        let cases = [
+            "The measurement is 5.30.",
+            "Is the measurement 5.30?",
+            "The width of the door is 3.45.",
+            "The temperature is at 5.20 now.",
+            "The tank holds 4.15 liters.",
+        ]
+
+        for text in cases {
+            let rewritten = text.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1:$2", options: .regularExpression)
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: text, rewritten: rewritten), text)
+        }
+    }
+
+    func testKeepsTimeNextToAValue() {
+        let cases = [
+            ("The meeting was 4.45 yesterday.", "The meeting was 4:45 yesterday."),
+            ("The meeting about the temperature is 5.30.", "The meeting about the temperature is 5:30."),
+            ("Can you check the pressure at 5.30?", "Can you check the pressure at 5:30?"),
+        ]
+
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
+
     func testRewriteRepairPreservesObservedWhisperVersion() {
         let output = OutputRepair.repairModelOutput(
             original: "Please install version 5.30.",
