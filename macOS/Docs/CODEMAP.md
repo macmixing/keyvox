@@ -257,6 +257,7 @@ KeyVox/
 │   │       │   │   ├── APStyleNumberRepair.swift
 │   │       │   │   ├── AddressFactRepair.swift
 │   │       │   │   ├── DeletedPhraseCommas.swift
+│   │       │   │   ├── DictatedCurrencyRepair.swift
 │   │       │   │   ├── DictatedNumberAgreement.swift
 │   │       │   │   ├── MoneyDriftRepair.swift
 │   │       │   │   ├── MoneyFactRepair.swift
@@ -272,6 +273,7 @@ KeyVox/
 │   │       │       ├── CalendarNames.swift
 │   │       │       ├── CurrencyUnits.swift
 │   │       │       ├── DictatedAmountPhrase.swift
+│   │       │       ├── DictatedCurrency.swift
 │   │       │       ├── DictatedLowNumbers.swift
 │   │       │       ├── DictatedMoney.swift
 │   │       │       ├── MeasureUnits.swift
