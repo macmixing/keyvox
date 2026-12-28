@@ -3,9 +3,6 @@ import Foundation
 /// Checks every amount that has a currency nobody dictated. It keeps the currency when the words near it are about
 /// money, with the dictated amount, and loses it otherwise.
 struct UnsupportedCurrencyEvidenceRepair {
-    /// The letters of a country in front of a currency symbol.
-    private static let maximumCountryLetters = 3
-
     func repair(original: String, rewritten: String) -> String {
         let numbers = MoneyDriftRepair.dictatedNumbers(in: rewritten)
         guard numbers.contains(where: { $0.symbol != nil }) else { return rewritten }
@@ -16,7 +13,7 @@ struct UnsupportedCurrencyEvidenceRepair {
         let edits = zip(numbers, pairs).compactMap { number, pair -> NumberEvidenceRepairSupport.Edit? in
             guard let symbol = number.symbol, !symbol.allSatisfy(\.isLetter) else { return nil }
             let plain = Self.withoutCurrency(rewritten[number.range], symbol: symbol)
-            let plainRange = Self.withCountry(number.range, in: rewritten)
+            let plainRange = WrittenPrice.countryStart(before: number.range.lowerBound, in: rewritten)..<number.range.upperBound
             let rest = rewritten[number.range.upperBound...]
             let ending = rest.prefix(while: \.isLetter)
             if !ending.isEmpty, RepairNumberParsing.parsedOrdinalInteger(plain + ending) != nil {
@@ -52,12 +49,6 @@ struct UnsupportedCurrencyEvidenceRepair {
         }
         guard let unit = RepairTokenization.wordTokens(in: String(price)).last else { return String(price) }
         return String(String(price)[..<unit.range.lowerBound]).trimmingCharacters(in: .whitespaces)
-    }
-
-    private static func withCountry(_ price: Range<String.Index>, in text: String) -> Range<String.Index> {
-        let country = text[..<price.lowerBound].reversed().prefix(while: \.isLetter)
-        guard country.count <= maximumCountryLetters, country.allSatisfy(\.isUppercase) else { return price }
-        return text.index(price.lowerBound, offsetBy: -country.count)..<price.upperBound
     }
 }
 

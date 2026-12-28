@@ -39,7 +39,8 @@ enum OutputRepair {
             rewritten: terminalPunctuationRepaired
         )
         let addressRepaired = AddressFactRepair().repair(original: settledOriginal, rewritten: terminalPunctuationRepaired)
-        let moneyRepaired = MoneyFactRepair().repair(original: settledOriginal, rewritten: addressRepaired)
+        let currencyRepaired = DictatedCurrencyRepair().repair(original: settledOriginal, rewritten: addressRepaired)
+        let moneyRepaired = MoneyFactRepair().repair(original: settledOriginal, rewritten: currencyRepaired)
         let numberEvidenceRepaired = NumberEvidenceRepair().repair(original: settledOriginal, rewritten: moneyRepaired)
         let apStyleRepaired = APStyleNumberRepair().repair(original: settledOriginal, rewritten: numberEvidenceRepaired)
         return apStyleRepaired

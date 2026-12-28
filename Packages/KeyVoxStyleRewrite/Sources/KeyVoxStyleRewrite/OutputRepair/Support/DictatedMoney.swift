@@ -107,11 +107,14 @@ struct DictatedMoney {
 
     // MARK: Currency
 
+    /// The currency said with the number, when its words do not leave open which one it is.
+    func currency(of index: Int) -> DictatedCurrency? {
+        DictatedCurrency(of: numbers[index], at: words[index], in: tokens, isSpaced: isSpaced)
+    }
+
     private func hasCurrency(_ index: Int) -> Bool {
-        if numbers[index].symbol != nil { return true }
-        let (previous, next) = (words[index].lowerBound - 1, words[index].upperBound)
-        if previous >= 0, isSpaced(previous + 1), CurrencyUnits.isCode(tokens[previous].token.text) { return true }
-        if next < tokens.count, isSpaced(next), CurrencyUnits.isCode(tokens[next].token.text) { return true }
+        if numbers[index].symbol != nil || currency(of: index) != nil { return true }
+        let next = words[index].upperBound
         // The name of a country can stand before its currency.
         return next + 1 < tokens.count && isSpaced(next) && isSpaced(next + 1)
             && [.adjective, .noun].contains(tokens[next].tag) && CurrencyUnits.unit(for: tokens[next + 1]) != nil

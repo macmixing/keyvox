@@ -72,6 +72,13 @@ enum CurrencyUnits {
             || word.hasSuffix("s") && lemmasWithOtherMeanings.contains(String(word.dropLast()))
     }
 
+    /// Units below a whole one whose word several currencies share, so it does not tell which one is meant.
+    private static let sharedMinorUnits: Set<String> = ["cent", "centavo", "centime", "fil", "fils", "penny", "pennies", "sen"]
+
+    static func isSharedMinorUnit(_ word: String) -> Bool {
+        sharedMinorUnits.contains(word) || word.hasSuffix("s") && sharedMinorUnits.contains(String(word.dropLast()))
+    }
+
     static let symbolPattern: String = Array(Set(unitsByLemma.values.map(\.symbol)))
         .sorted { left, right in
             if left.count == right.count {

@@ -12,11 +12,30 @@ struct WrittenPrice {
     private static let magnitudeLetters: [String: Int] = ["k": 1_000, "m": 1_000_000, "b": 1_000_000_000]
 
     private static let regex = try? NSRegularExpression(
-        pattern: "(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+|(?=\\.\\d))(\\.\\d+)?(?!\\d|,\\d)"
+        // A symbol made of letters does not start in the middle of a word or a currency code.
+        pattern: "(?<!\\p{L}(?=\\p{L}))(\(CurrencyUnits.symbolPattern))\\s*(\\d{1,3}(?:,\\d{3})+|\\d+|(?=\\.\\d))(\\.\\d+)?(?!\\d|,\\d)"
             + "(?:(\(magnitudeLetters.keys.sorted().joined(separator: "|")))(?!\\p{L})"
             + "|[\\s-]+(\(SpokenCardinal.scalePattern))(?!\\p{L}))?",
         options: [.caseInsensitive]
     )
+
+    /// The letters of a country in front of a currency symbol.
+    private static let maximumCountryLetters = 3
+
+    /// The letters of a country in front of the symbol, as in US$ or CA$.
+    func country(in text: String) -> Substring {
+        text[Self.countryStart(before: range.lowerBound, in: text)..<range.lowerBound]
+    }
+
+    func rangeWithCountry(in text: String) -> Range<String.Index> {
+        Self.countryStart(before: range.lowerBound, in: text)..<range.upperBound
+    }
+
+    static func countryStart(before symbol: String.Index, in text: String) -> String.Index {
+        let country = text[..<symbol].reversed().prefix(while: \.isLetter)
+        guard country.count <= maximumCountryLetters, country.allSatisfy(\.isUppercase) else { return symbol }
+        return text.index(symbol, offsetBy: -country.count)
+    }
 
     static func all(in text: String) -> [WrittenPrice] {
         let matches = regex?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? []
