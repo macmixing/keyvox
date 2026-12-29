@@ -102,6 +102,7 @@ class TranscriptionManager: ObservableObject {
     var stopRequestedAt: Date?
     var activeStopRequestID: UUID?
     var activeStopRequestPurpose: StopRequestPurpose?
+    var transcribingRequestID: UUID?
 
     convenience init() {
         self.init(

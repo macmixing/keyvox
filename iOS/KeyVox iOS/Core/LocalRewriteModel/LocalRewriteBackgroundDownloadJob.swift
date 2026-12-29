@@ -27,9 +27,12 @@ struct LocalRewriteBackgroundDownloadJob: Codable, Equatable, Sendable {
     var expectedBytes: Int64?
     var finalizationState: LocalRewriteBackgroundFinalizationState
     var lastErrorMessage: String?
+    /// Whether an install that fails its integrity check downloads everything again on its own. Set once a file
+    /// was continued, as its parts may not belong together, and never for the download that replaces a damaged one.
+    var redownloadsWhenDamaged: Bool?
     var updatedAt: Date
 
-    init(id: UUID = UUID(), descriptor: LocalRewriteModelDescriptor) {
+    init(id: UUID = UUID(), descriptor: LocalRewriteModelDescriptor, redownloadsWhenDamaged: Bool? = nil) {
         self.id = id
         self.modelID = descriptor.id
         self.artifactFilename = descriptor.artifact.filename
@@ -42,6 +45,7 @@ struct LocalRewriteBackgroundDownloadJob: Codable, Equatable, Sendable {
         self.expectedBytes = descriptor.artifact.progressTotalBytes
         self.finalizationState = .awaitingDownload
         self.lastErrorMessage = nil
+        self.redownloadsWhenDamaged = redownloadsWhenDamaged
         self.updatedAt = .now
     }
 

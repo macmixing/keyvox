@@ -6,6 +6,12 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
 
     static let initializeCoreRuntime: Void = {
         llama_log_set({ _, _, _ in }, nil)
+        #if os(iOS)
+        // ggml compiles its Metal kernels for every Metal device it registers, even when nothing is offloaded.
+        // It reads this count once, here, so the variable does not stay behind for other ggml copies in the process.
+        setenv("GGML_METAL_DEVICES", "0", 1)
+        defer { unsetenv("GGML_METAL_DEVICES") }
+        #endif
         llama_backend_init()
     }()
 
@@ -21,6 +27,7 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
     let adapterScale: Float
     let gpuOffloadMode: LocalLanguageModelGPUOffloadMode
     let diagnosticLog: DiagnosticLogHandler
+    var contextFactory = LlamaContextFactory()
     var loadedModel: LlamaLoadedModel?
 
     private static let defaultDiagnosticLog: DiagnosticLogHandler = { message in
@@ -114,6 +121,7 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
             Int32(max(configuration.threadCount, 1)),
             Int32(max(configuration.batchThreadCount, 1))
         )
+        runDraftingCheckIfNeeded(loaded)
         llama_memory_clear(llama_get_memory(loaded.context), true)
         return LocalLanguageModelPreparationResult(loadDuration: loadDuration)
     }
@@ -126,62 +134,93 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
         try cancellation.checkCancellation()
 
         let totalStart = Date()
-        let loaded = try loadModelIfNeeded(configuration: configuration)
+        let promptTokens = try promptTokens(for: request, configuration: configuration)
+        let outputTokenRoom = min(
+            max(request.maximumTokenCount, 1),
+            configuration.contextTokenLimit - promptTokens.count
+        )
+        let loaded = try loadModelIfNeeded(
+            configuration: configuration,
+            holding: promptTokens.count + outputTokenRoom
+        )
+        guard let context = loaded.context else {
+            throw LocalLanguageModelError.contextCreateFailed
+        }
         let loadDuration = loaded.lastLoadDuration
         loaded.lastLoadDuration = nil
         llama_set_n_threads(
-            loaded.context,
+            context,
             Int32(max(configuration.threadCount, 1)),
             Int32(max(configuration.batchThreadCount, 1))
         )
-        llama_memory_clear(llama_get_memory(loaded.context), true)
+        llama_memory_clear(llama_get_memory(context), true)
 
-        let prompt = try formattedPrompt(for: request, loadedModel: loaded)
-        let promptTokens = try tokenize(
-            prompt,
-            loadedModel: loaded,
-            addSpecial: request.addsSpecialTokens,
-            parseSpecial: true
-        )
-
-        guard promptTokens.count < configuration.contextTokenLimit else {
-            throw LocalLanguageModelError.promptTooLong(
-                inputTokenCount: promptTokens.count,
-                contextTokenLimit: configuration.contextTokenLimit
-            )
-        }
-
-        let prefillStart = Date()
-        var currentPosition = try decodePrefill(tokens: promptTokens, context: loaded.context)
-        let prefillDuration = Date().timeIntervalSince(prefillStart)
-
-        let sampler = llama_sampler_init_greedy()
-        defer {
-            if let sampler {
-                llama_sampler_free(sampler)
-            }
-        }
-
-        guard let sampler else {
-            throw LocalLanguageModelError.contextCreateFailed
-        }
-
+        let prefillDuration: TimeInterval
+        let decodeStart: Date
         var generatedText = ""
         var outputTokenCount = 0
-        let decodeStart = Date()
 
-        for _ in 0..<max(request.maximumTokenCount, 1) {
-            try cancellation.checkCancellation()
+        if loaded.canDraft, Self.passedDraftingCheck, let sourceText = request.userPrompt {
+            // The prompt is read together with the first guesses, so its time counts as decoding.
+            prefillDuration = 0
+            decodeStart = Date()
+            let reply = try draftedReply(
+                promptTokens: promptTokens,
+                sourceText: sourceText,
+                maximumTokenCount: max(request.maximumTokenCount, 1),
+                loadedModel: loaded,
+                context: context,
+                cancellation: cancellation
+            )
+            generatedText = reply.map { tokenText($0, vocab: loaded.vocab) }.joined()
+            outputTokenCount = reply.count
+        } else {
+            let prefillStart = Date()
+            var currentPosition = try decodePrefill(tokens: promptTokens, context: context)
+            prefillDuration = Date().timeIntervalSince(prefillStart)
 
-            let token = llama_sampler_sample(sampler, loaded.context, -1)
-            if llama_vocab_is_eog(loaded.vocab, token) {
-                break
+            let sampler = llama_sampler_init_greedy()
+            defer {
+                if let sampler {
+                    llama_sampler_free(sampler)
+                }
             }
 
-            llama_sampler_accept(sampler, token)
-            generatedText += tokenText(token, vocab: loaded.vocab)
-            outputTokenCount += 1
-            currentPosition = try decode(tokens: [token], startingAt: currentPosition, context: loaded.context, needsLogits: true)
+            guard let sampler else {
+                throw LocalLanguageModelError.contextCreateFailed
+            }
+
+            decodeStart = Date()
+
+            // Tokens read together only score as single ones do when both use the same number of threads.
+            if gpuOffloadMode == .disabled,
+               configuration.threadCount == configuration.batchThreadCount,
+               let setExactSmallBatches = Self.setExactSmallBatches {
+                let reply = try guessedReply(
+                    sourceText: request.prompt,
+                    startingAt: currentPosition,
+                    maximumTokenCount: max(request.maximumTokenCount, 1),
+                    loadedModel: loaded,
+                    setExactSmallBatches: setExactSmallBatches,
+                    cancellation: cancellation
+                )
+                generatedText = reply.map { tokenText($0, vocab: loaded.vocab) }.joined()
+                outputTokenCount = reply.count
+            } else {
+                for _ in 0..<max(request.maximumTokenCount, 1) {
+                    try cancellation.checkCancellation()
+
+                    let token = llama_sampler_sample(sampler, context, -1)
+                    if llama_vocab_is_eog(loaded.vocab, token) {
+                        break
+                    }
+
+                    llama_sampler_accept(sampler, token)
+                    generatedText += tokenText(token, vocab: loaded.vocab)
+                    outputTokenCount += 1
+                    currentPosition = try decode(tokens: [token], startingAt: currentPosition, context: context, needsLogits: true)
+                }
+            }
         }
 
         let decodeDuration = Date().timeIntervalSince(decodeStart)

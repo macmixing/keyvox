@@ -46,30 +46,27 @@ extension TranscriptionManager {
             }
             .store(in: &cancellables)
 
-        modelDownloader.$modelReady
+        $state
             .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] isReady in
-                guard let self else { return }
-                if isReady {
-                    self.whisperService.warmup()
-                } else {
-                    self.whisperService.unloadModel()
-                }
+            .dropFirst()
+            .filter { $0 == .idle }
+            .sink { [weak self] _ in
+                self?.vibesCoordinator.endDictation()
             }
             .store(in: &cancellables)
 
-        modelDownloader.$parakeetModelReady
-            .removeDuplicates()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] isReady in
-                guard let self else { return }
-                if isReady {
-                    self.parakeetService.warmup()
-                } else {
-                    self.parakeetService.unloadModel()
-                }
-            }
-            .store(in: &cancellables)
+        SpeechModelReadinessBinding.bind(
+            modelDownloader.$modelReady,
+            provider: whisperService,
+            activeProvider: provider
+        )
+        .store(in: &cancellables)
+
+        SpeechModelReadinessBinding.bind(
+            modelDownloader.$parakeetModelReady,
+            provider: parakeetService,
+            activeProvider: provider
+        )
+        .store(in: &cancellables)
     }
 }

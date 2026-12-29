@@ -10,6 +10,7 @@ final class LocalRewriteModelManager: ObservableObject {
 
     let fileManager: FileManager
     let descriptor: LocalRewriteModelDescriptor
+    let freeSpaceProvider: ModelManager.FreeSpaceProvider
     let backgroundDownloadCoordinator: LocalRewriteBackgroundDownloadCoordinator
     var installTask: Task<Void, Never>?
     var activationRecoveryTask: Task<Void, Never>?
@@ -20,10 +21,12 @@ final class LocalRewriteModelManager: ObservableObject {
     init(
         fileManager: FileManager = .default,
         descriptor: LocalRewriteModelDescriptor? = nil,
+        freeSpaceProvider: @escaping ModelManager.FreeSpaceProvider = ModelManager.defaultFreeSpaceProvider(at:),
         backgroundDownloadCoordinator: LocalRewriteBackgroundDownloadCoordinator
     ) {
         self.fileManager = fileManager
         self.descriptor = descriptor ?? LocalRewriteModelCatalog.descriptor
+        self.freeSpaceProvider = freeSpaceProvider
         self.backgroundDownloadCoordinator = backgroundDownloadCoordinator
         self.backgroundDownloadCoordinator.stateDidChange = { [weak self] job in
             Task { @MainActor [weak self] in
@@ -104,6 +107,22 @@ final class LocalRewriteModelManager: ObservableObject {
             try fileManager.removeItem(at: url)
         }
         try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+
+    func ensureEnoughDiskSpace(forDownloadInto stagingRootURL: URL) throws {
+        try fileManager.createDirectory(at: stagingRootURL, withIntermediateDirectories: true)
+        guard let freeBytes = freeSpaceProvider(stagingRootURL) else { return }
+
+        // A fresh download clears staging first, so space held by an earlier staged artifact is available to it.
+        let stagedBytes = stagingArtifactURL().flatMap { try? fileSize(at: $0) } ?? 0
+        let availableBytes = freeBytes + stagedBytes
+        let requiredBytes = descriptor.artifact.progressTotalBytes
+        guard availableBytes >= requiredBytes else {
+            throw ModelInstallError.insufficientDiskSpace(
+                requiredBytes: requiredBytes,
+                availableBytes: availableBytes
+            )
+        }
     }
 
     func writeManifest(_ manifest: LocalRewriteModelInstallManifest, to url: URL) throws {

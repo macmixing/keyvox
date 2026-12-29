@@ -18,8 +18,10 @@ final class MacLocalRewriteModelManager: ObservableObject {
     let fileManager: FileManager
     let appSupportRootURL: URL
     let descriptor: MacLocalRewriteModelDescriptor
+    let freeSpaceProvider: ModelDownloader.FreeSpaceProvider
     let download: DownloadClosure
     var installTask: Task<Void, Never>?
+    var onWillDownloadModel: (() -> Void)?
     var onDidInvalidateInstalledModel: (() -> Void)?
     private var pendingDownloadProgress: Double?
     private var downloadProgressPublishTask: Task<Void, Never>?
@@ -28,12 +30,14 @@ final class MacLocalRewriteModelManager: ObservableObject {
         fileManager: FileManager = .default,
         appSupportRootURL: URL? = nil,
         descriptor: MacLocalRewriteModelDescriptor? = nil,
+        freeSpaceProvider: @escaping ModelDownloader.FreeSpaceProvider = ModelDownloader.defaultFreeSpaceProvider(at:),
         download: DownloadClosure? = nil,
         refreshOnInit: Bool = true
     ) {
         self.fileManager = fileManager
         self.appSupportRootURL = appSupportRootURL ?? Self.defaultAppSupportRootURL(fileManager: fileManager)
         self.descriptor = descriptor ?? MacLocalRewriteModelCatalog.descriptor
+        self.freeSpaceProvider = freeSpaceProvider
         self.download = download ?? Self.resumableDownload(
             of: Self.resumableFile(appSupportRootURL: self.appSupportRootURL, descriptor: self.descriptor)
         )
@@ -88,6 +92,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
 
     func downloadModel() {
         guard installTask == nil else { return }
+        onWillDownloadModel?()
         installTask = Task { [weak self] in
             await self?.performDownloadModel()
         }
@@ -122,6 +127,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
             resetDownloadProgressPublishing()
             setState(.downloading(progress: 0))
             try fileManager.createDirectory(at: stagingRootURL(), withIntermediateDirectories: true)
+            try ensureEnoughDiskSpace()
 
             let temporaryURL = try await download(descriptor.artifact.remoteURL) { [weak self] snapshot in
                 Task { @MainActor [weak self] in
@@ -179,6 +185,21 @@ final class MacLocalRewriteModelManager: ObservableObject {
             }
             setFailure(Self.userFacingErrorMessage(for: error))
         }
+    }
+
+    private func ensureEnoughDiskSpace() throws {
+        // Bytes kept from an interrupted download already take up their share of the space.
+        let partialURL = Self.resumableFile(appSupportRootURL: appSupportRootURL, descriptor: descriptor).partialURL
+        let downloadedBytes = (try? fileSize(at: partialURL)) ?? 0
+        let requiredBytes = max(descriptor.artifact.progressTotalBytes - downloadedBytes, 0)
+        guard let availableBytes = freeSpaceProvider(stagingRootURL()),
+              availableBytes < requiredBytes else {
+            return
+        }
+        throw MacLocalRewriteModelInstallError.insufficientDiskSpace(
+            requiredBytes: requiredBytes,
+            availableBytes: availableBytes
+        )
     }
 
     private func finalRootURL() -> URL {
@@ -379,10 +400,16 @@ final class MacLocalRewriteModelManager: ObservableObject {
 }
 
 enum MacLocalRewriteModelInstallError: LocalizedError {
+    case insufficientDiskSpace(requiredBytes: Int64, availableBytes: Int64)
     case integrityCheckFailed
 
     var errorDescription: String? {
         switch self {
+        case let .insufficientDiskSpace(requiredBytes, availableBytes):
+            return ModelDownloader.insufficientDiskSpaceMessage(
+                requiredBytes: requiredBytes,
+                availableBytes: availableBytes
+            )
         case .integrityCheckFailed:
             return MacLocalRewriteModelManagerCopy.integrityCheckFailed
         }

@@ -51,6 +51,16 @@ extension LlamaLocalLanguageModel {
         context: OpaquePointer,
         needsLogits: Bool
     ) throws -> Int32 {
+        try decode(tokens: tokens, startingAt: startPosition, context: context, scoredCount: needsLogits ? 1 : 0)
+    }
+
+    /// Reads `tokens` in one pass and keeps the scores after the last `scoredCount` of them.
+    func decode(
+        tokens: [llama_token],
+        startingAt startPosition: Int32,
+        context: OpaquePointer,
+        scoredCount: Int
+    ) throws -> Int32 {
         guard !tokens.isEmpty else { return startPosition }
 
         var batch = llama_batch_init(Int32(tokens.count), 0, 1)
@@ -64,10 +74,7 @@ extension LlamaLocalLanguageModel {
             batch.pos[index] = startPosition + Int32(index)
             batch.n_seq_id[index] = 1
             batch.seq_id[index]?[0] = 0
-            batch.logits[index] = 0
-        }
-        if needsLogits {
-            batch.logits[tokens.count - 1] = 1
+            batch.logits[index] = index >= tokens.count - scoredCount ? 1 : 0
         }
 
         let status = llama_decode(context, batch)

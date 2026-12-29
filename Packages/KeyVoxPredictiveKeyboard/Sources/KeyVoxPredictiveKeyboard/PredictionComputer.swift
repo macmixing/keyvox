@@ -56,6 +56,12 @@ public final class PredictionComputer: @unchecked Sendable {
         lock.unlock()
     }
 
+    /// Goes back to the language's default letter keys, which a new computer starts on. Call when a
+    /// keyboard that has yet to report its own keys takes over the computer of another.
+    public func resetKeyboardGeometry() {
+        updateKeyboardGeometry(engine.language.letterLayout.defaultGeometry, keyboardSize: PredictiveEngine.defaultKeyboardSize)
+    }
+
     /// The letter keys and the user's words as suggestions use them right now.
     func personalState() -> (keys: KeyCenterMap, vocabulary: PersonalVocabulary, forms: PersonalWordForms, learned: LearnedVocabulary) {
         lock.lock()

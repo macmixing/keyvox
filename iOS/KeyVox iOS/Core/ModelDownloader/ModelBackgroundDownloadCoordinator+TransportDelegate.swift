@@ -3,6 +3,20 @@ import Foundation
 extension ModelBackgroundDownloadCoordinator {
     func resumableDownloadTransport(
         _ transport: ResumableDownloadTransport,
+        didStartFromBeginning descriptor: ResumableDownloadTaskDescriptor,
+        totalBytesWritten: Int64
+    ) {
+        guard let job = loadJob(), job.id == descriptor.jobID,
+              job.artifactState(for: descriptor.artifactID).completedBytes > totalBytesWritten else {
+            return
+        }
+        updateLoadedJob(matching: descriptor.jobID) { job in
+            job.restartProgress(for: descriptor.artifactID, completedBytes: totalBytesWritten)
+        }
+    }
+
+    func resumableDownloadTransport(
+        _ transport: ResumableDownloadTransport,
         didWriteDataFor descriptor: ResumableDownloadTaskDescriptor,
         taskIdentifier: Int,
         totalBytesWritten: Int64,
@@ -55,6 +69,9 @@ extension ModelBackgroundDownloadCoordinator {
                 artifactState.expectedBytes = max(artifactState.expectedBytes ?? 0, fileSize)
                 artifactState.errorMessage = nil
                 artifactState.updatedAt = .now
+                if ResumableDownloadTransport.isContinuation(response) {
+                    job.redownloadsWhenDamaged = job.redownloadsWhenDamaged ?? true
+                }
                 if job.isReadyForFinalization {
                     job.finalizationState = .pending
                     job.lastErrorMessage = nil

@@ -38,9 +38,10 @@ public actor VoiceActivityDetector: VoiceActivityAnalyzing {
         self.init(modelURL: modelURL)
     }
 
+    /// The model is small enough that extra threads cost more in coordination than they save.
     public init?(
         modelURL: URL,
-        threadCount: Int32 = 4
+        threadCount: Int32 = 1
     ) {
         var params = whisper_vad_default_context_params()
         params.n_threads = threadCount
