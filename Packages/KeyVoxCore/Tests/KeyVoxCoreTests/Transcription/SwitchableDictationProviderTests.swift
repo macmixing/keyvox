@@ -15,6 +15,7 @@ final class SwitchableDictationProviderTests: LinguisticAnalyzerTestCase {
         provider.replaceActiveProvider(with: parakeet)
         provider.updateDictionaryHintPrompt("second")
         provider.warmup()
+        provider.prepareForDictation()
         provider.cancelTranscription()
 
         XCTAssertEqual(whisper.recordedPrompts, ["first"])
@@ -22,6 +23,7 @@ final class SwitchableDictationProviderTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(whisper.cancelCalls, 1)
         XCTAssertEqual(whisper.unloadCalls, 1)
         XCTAssertEqual(parakeet.warmupCalls, 2)
+        XCTAssertEqual(parakeet.preparationCalls, 1)
         XCTAssertEqual(parakeet.cancelCalls, 1)
     }
 
@@ -71,6 +73,7 @@ private final class RecordingDictationProvider: DictationProvider {
     var isModelReadyValue = false
     var recordedPrompts: [String] = []
     var warmupCalls = 0
+    var preparationCalls = 0
     var unloadCalls = 0
     var cancelCalls = 0
 
@@ -101,6 +104,10 @@ private final class RecordingDictationProvider: DictationProvider {
 
     func warmup() {
         warmupCalls += 1
+    }
+
+    func prepareForDictation() {
+        preparationCalls += 1
     }
 
     func unloadModel() {

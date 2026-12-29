@@ -1,0 +1,507 @@
+absorb
+agio
+agiotage
+airfare
+alimony
+amends
+amercement
+anchorage
+annuity
+apanage
+appanage
+appraisal
+appropriation
+arles
+arrears
+assess
+assessment
+atonement
+backsheesh
+bail noun
+bail verb
+baksheesh
+bakshis
+bakshish
+balance noun
+balance verb
+banknote
+bankroll noun
+barter noun
+barter verb
+bawbee
+bearish
+benefaction
+bet noun
+bezant
+bezzant
+bid noun
+bid verb
+bill noun
+bill verb
+billing
+bond noun
+bond verb
+bonus
+boodle
+bootlegging
+booty
+bounty
+breakage
+bribe noun
+bribe verb
+budget noun
+budget verb
+bull verb
+bullish
+bung verb
+bursary
+buy noun
+buy verb
+byzant
+capitalise
+capitation
+carfare
+cash noun
+cash verb
+cashcard
+cellarage
+cent
+centime
+certify
+chaffer
+charge noun
+charge verb
+cheap
+check noun
+cheque noun
+cheque verb
+chickenfeed
+clams
+cleanup
+coin noun
+coin verb
+coinage
+collateral noun
+collect verb
+commission noun
+compensate
+compensation
+complimentary
+contribution
+corkage
+cost noun
+cost verb
+costless
+costly
+costs
+credit noun
+credit verb
+customs
+damages
+deaccession
+debit noun
+debit verb
+debt
+deduct
+deductible noun
+deduction
+defalcation
+default noun
+default verb
+deflationary
+delinquency
+demurrage
+denier
+deposit noun
+deposit verb
+depreciation
+dime
+dinero
+disbursal
+disbursement
+discount noun
+discount verb
+disinvest
+distrain
+dividend
+divvy
+dockage
+dole
+dollar
+donate
+donation
+doubloon
+dough
+dower noun
+dower verb
+dowery
+dowry
+ducat
+due noun
+dumping
+earn
+earnings
+ebitda
+eightpence
+emolument
+encumbrance
+escrow
+estimate noun
+estimation
+etf
+eurocurrency
+exchequer
+excise noun
+excise verb
+expend
+expenditure
+expense noun
+expensive
+expiation
+extortion
+fare noun
+farthing
+faustian
+fee noun
+fee verb
+fetch verb
+fica
+finance noun
+finance verb
+finances
+fine noun
+fine verb
+fisc
+fivepence
+fiver
+fleece verb
+foot verb
+footage
+forfeit noun
+forfeit verb
+forfeiture
+fortunetelling
+found noun
+fourpence
+freightage
+fund noun
+fund verb
+fundraise
+funds
+gamble noun
+gamble verb
+garnish verb
+garnishee verb
+gazump
+gelt
+grant noun
+gratis adjective
+gratuity
+greenback
+groat
+gross noun
+gross verb
+guerdon
+guinea
+haggle noun
+haggle verb
+halfpenny
+hawking
+higgle
+hoard noun
+hoard verb
+hock noun
+hock verb
+honorarium
+hook verb
+huckster verb
+impost
+incentive
+incidental noun
+income
+incumbrance
+indemnification
+indemnify
+indemnity
+inexpensive
+initialise
+initialize
+installment
+insurance
+invest
+investment
+invoice noun
+invoice verb
+kale
+kickback
+kite noun
+kite verb
+largess
+largesse
+lease noun
+lease verb
+lettuce
+levy noun
+levy verb
+liabilities
+lighterage
+linage
+liquidate
+loan noun
+loan verb
+lockage
+lolly
+loot noun
+loot verb
+losings
+losses
+lucre
+markup
+medallion
+meed
+megabucks
+mintage
+misspend
+money
+moolah
+moorage
+mortgage noun
+mortgage verb
+mulct noun
+mulct verb
+nickel noun
+ninepence
+nonpayment
+nonremittal
+octroi
+outgo noun
+outlay
+overage noun
+overcharge noun
+overcharge verb
+overcompensation
+overdraw
+overestimate verb
+overhead noun
+overpay
+overpayment
+overprice
+overvalue
+owe
+palimony
+panhandle verb
+pavage
+pawn noun
+pawn verb
+pay noun
+pay verb
+payables
+payback
+paycheck
+paye
+payment
+payoff
+payola
+paysheet
+payslip
+peanuts
+peddling
+pelf
+penny
+pension noun
+pension verb
+perk noun
+perquisite
+pillage noun
+pillage verb
+pipage
+pittance
+plume verb
+plunder noun
+plunder verb
+portage
+porterage
+postage
+postdoc
+postdoctoral noun
+poundage
+pourboire
+prebend
+precious adjective
+premium noun
+prepay
+price noun
+price verb
+pricey
+pricy
+principal noun
+proceeds
+profit noun
+profit verb
+profits
+prohibitive
+prohibitory
+prostitute noun
+prostitute verb
+purchase noun
+purchase verb
+purse noun
+quayage
+quid
+quittance
+quote verb
+raise noun
+ransom noun
+ransom verb
+rates
+real noun
+realise
+rebate noun
+rebate verb
+receipt noun
+receipt verb
+receipts
+receivables
+recompense noun
+recompense verb
+redress noun
+redress verb
+reduced
+refresher
+refund noun
+refund verb
+reimburse
+reimbursement
+relief
+remit verb
+remitment
+remittal
+remittance
+remunerate
+remuneration
+rent noun
+rent verb
+rente
+reparation
+repay
+repayment
+requital
+resale
+residual noun
+restitution
+retail noun
+retail verb
+retailing
+retainer
+retribution
+revenue
+reward noun
+rob
+royalty
+salary
+sale
+sales
+satisfaction
+savings
+scholarship
+seigniorage
+sell noun
+sell verb
+shekels
+shelter verb
+shinplaster
+simoleons
+sixpence
+smuggle
+soak verb
+solidus
+sou
+specie
+spend
+spending
+stakes
+stash noun
+stash verb
+stater
+sterling noun
+stipend
+stockpile noun
+stockpile verb
+stowage
+subscription
+subsidisation
+subsidization
+subsidy
+subtreasury
+subvention noun
+subvention verb
+sum noun
+superannuation
+supertax
+surcharge noun
+surcharge verb
+surtax noun
+surtax verb
+swag noun
+syndication
+take noun
+takings
+tankage
+tanner
+tare
+tariff noun
+tariff verb
+tax noun
+tax verb
+taxation
+telecommerce
+telemarketing
+teleselling
+tender noun
+tenner
+tenpence
+terms
+threepence
+till noun
+tip noun
+tip verb
+tithe noun
+tithe verb
+tonnage
+tontine
+trade noun
+trade verb
+traineeship
+tranche
+treasury
+truckage
+tuition
+tunnage
+tuppence
+twopence
+undercharge noun
+undercharge verb
+underestimate noun
+underestimate verb
+underpay
+underpayment
+underprice
+underquote
+undervalue
+usury
+valuable adjective
+valuation
+value verb
+vat
+vending
+vendition
+vigorish
+wage noun
+wager noun
+wampum
+wharfage
+wholesale noun
+winnings
+withhold
+withholding
+worth adjective

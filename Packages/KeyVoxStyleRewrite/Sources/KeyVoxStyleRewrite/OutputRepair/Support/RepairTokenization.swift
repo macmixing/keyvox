@@ -11,6 +11,11 @@ struct RepairTaggedToken {
     let token: RepairWordToken
     let tag: LexicalRole?
     let lemma: String?
+
+    /// Whether the word is not known in the role it was given, so it is likely another one.
+    var hasUnknownRole: Bool {
+        lemma == nil && [.noun, .verb, .adjective, .adverb].contains(tag)
+    }
 }
 
 enum RepairTokenization {
@@ -43,19 +48,21 @@ enum RepairTokenization {
         let wordTokens = wordTokens(in: text)
         guard !wordTokens.isEmpty else { return [] }
 
+        let words = RepairAnalysisCache.current?.words(in: text) { analyzedWords(wordTokens, in: text) }
+            ?? analyzedWords(wordTokens, in: text)
+        return zip(wordTokens, words).map { RepairTaggedToken(token: $0, tag: $1.role, lemma: $1.lemma) }
+    }
+
+    private static func analyzedWords(_ tokens: [RepairWordToken], in text: String) -> [RepairAnalysisCache.Word] {
         let analysis = TextLinguistics.analyze(
             text,
             features: [.roles, .lemmas, .wordBoundaries]
         )
 
-        return wordTokens.map { token in
+        return tokens.map { token in
             let offset = NSRange(token.range, in: text).location
             let linguisticToken = analysis.token(atUTF16Offset: offset)
-            return RepairTaggedToken(
-                token: token,
-                tag: linguisticToken?.role,
-                lemma: linguisticToken?.lemma
-            )
+            return (linguisticToken?.role, linguisticToken?.lemma)
         }
     }
 

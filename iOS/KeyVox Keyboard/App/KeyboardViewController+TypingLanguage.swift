@@ -8,11 +8,8 @@ extension KeyboardViewController {
     /// judges the user's known names against them again when they changed, and shows the language
     /// they give when it changed.
     func adoptTypingLanguageSettings() {
-        let previousLanguages = KeyboardTypingLanguage.selection.identifiers
         let changed = KeyboardTypingLanguage.adoptSettings(appSettingsStore)
-        if KeyboardTypingLanguage.selection.identifiers != previousLanguages {
-            applyUserVocabulary()
-        }
+        predictionCoordinator?.updateVocabulary { $0.typingLanguages = KeyboardTypingLanguage.selection.identifiers }
         rootContainerView?.keyGridView.allowsSpaceLanguageSlide = KeyboardTypingLanguage.selection.switchesLanguages
         showLanguageCode()
         guard changed else { return }
@@ -52,7 +49,7 @@ extension KeyboardViewController {
         dropPendingSwipes()
         let memory = KeyboardTypingMemory.current
         memory.adoptResetIfNeeded()
-        predictionCoordinator.setLanguage(KeyboardTypingLanguage.current, memory: memory.memory)
+        predictionCoordinator?.setLanguage(KeyboardTypingLanguage.current, memory: memory.memory)
         applyLearnedVocabulary()
         rootContainerView?.keyGridView.showCurrentLetterLayout(flipDirection: keyFlipDirection)
         // Until the host hands over the field, it is read only once it does.

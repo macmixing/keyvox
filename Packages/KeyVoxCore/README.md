@@ -125,6 +125,8 @@ Its staged pipeline currently covers:
 - terminal punctuation finishing
 - optional all-caps override
 
+The pipeline cleans up each dictation in every combination of paragraph and list formatting. Those runs share a `TranscriptionCleanupContext`, so a group of stages runs once for each distinct input. The context belongs to one dictation and nothing in it outlives that dictation.
+
 The ordering is deliberate. Earlier stages stabilize structure, while later stages clean up residual model output without fighting the structural passes that came before them.
 
 ### `DictionaryStore`
@@ -149,6 +151,7 @@ This store is intentionally conservative. Invalid sync snapshots are rejected, c
 Internally it uses:
 
 - normalized tokenization
+- an entry index that limits scoring to entries able to match
 - phonetic and textual scoring
 - overlap resolution
 - split-join evaluation

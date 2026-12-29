@@ -8,6 +8,12 @@ extension WhisperService {
         _ = scheduleWarmupIfNeeded()
     }
 
+    /// Loads a model that is not in memory, then runs it once on silence while the user is still speaking.
+    /// The first run after a load is slower than every later one, so the dictation itself should not be that run.
+    public func prepareForDictation() {
+        _ = scheduleDictationPreparationIfNeeded()
+    }
+
     /// Unloads the currently cached model instance.
     /// Used when model files are deleted so re-download can warm from disk again.
     public func unloadModel() {
@@ -65,6 +71,20 @@ extension WhisperService {
             await self?.installWarmupResultIfCurrent(handle)
         }
         return handle
+    }
+
+    /// The task returns whether the silent run took place.
+    func scheduleDictationPreparationIfNeeded() -> Task<Bool, Never>? {
+        guard whisper == nil, let handle = scheduleWarmupIfNeeded() else { return nil }
+        return Task { [weak self] in
+            await self?.installWarmupResultIfCurrent(handle)
+            // A recording that ended during the load is transcribed right away instead.
+            guard let self, !self.isTranscribing, let whisper = self.whisper else { return false }
+            // Any fixed language skips detection, which halves the run. Every dictation applies its own language first.
+            whisper.params.language = .english
+            _ = try? await whisper.transcribe(audioFrames: [0])
+            return true
+        }
     }
 
     func installWarmupResultIfCurrent(_ handle: WarmupHandle) async {

@@ -21,9 +21,29 @@ protocol PasteAXInspecting {
         maxNodes: Int,
         maxCandidates: Int
     ) -> [AXUIElement]
+    func availableCandidateVerificationElements(
+        for pid: pid_t,
+        maxDepth: Int,
+        maxNodes: Int,
+        maxCandidates: Int
+    ) -> [AXUIElement]
 }
 
 extension PasteAXInspecting {
+    func availableCandidateVerificationElements(
+        for pid: pid_t,
+        maxDepth: Int,
+        maxNodes: Int,
+        maxCandidates: Int
+    ) -> [AXUIElement] {
+        candidateVerificationElements(
+            for: pid,
+            maxDepth: maxDepth,
+            maxNodes: maxNodes,
+            maxCandidates: maxCandidates
+        )
+    }
+
     func prepareApplicationAccessibility(for pid: pid_t) {
         _ = pid
     }
@@ -235,8 +255,7 @@ final class PasteAXInspector: PasteAXInspecting {
         element: AXUIElement
     ) -> String? {
         if let value = valueString(for: element) {
-            let safeLocation = min(max(0, location), value.utf16.count)
-            return String(decoding: value.utf16.dropFirst(safeLocation), as: UTF16.self)
+            return PasteCaretText.followingText(in: value, after: location)
         }
 
         var longestText: String?
@@ -448,11 +467,7 @@ final class PasteAXInspector: PasteAXInspecting {
         if let rangeText,
            let value,
            let caretLocation,
-           valueConfirmsNewlineFollowsCaret(
-               rangeText: rangeText,
-               value: value,
-               caretLocation: caretLocation
-           ) {
+           PasteCaretText.isTextBeforeNewline(rangeText, in: value, at: caretLocation) {
             return false
         }
         return insertionLine == caretIndexLine
@@ -486,29 +501,6 @@ final class PasteAXInspector: PasteAXInspecting {
         } ?? false)
     }
 
-    private static func valueConfirmsNewlineFollowsCaret(
-        rangeText: String,
-        value: String,
-        caretLocation: Int
-    ) -> Bool {
-        guard rangeText.isEmpty == false,
-              caretLocation >= 0,
-              caretLocation < value.utf16.count else {
-            return false
-        }
-
-        let valueBeforeCaret = String(
-            decoding: value.utf16.prefix(caretLocation),
-            as: UTF16.self
-        )
-        let valueAfterCaret = String(
-            decoding: value.utf16.dropFirst(caretLocation),
-            as: UTF16.self
-        )
-        return valueBeforeCaret.hasSuffix(rangeText)
-            && valueAfterCaret.first?.unicodeScalars.allSatisfy(CharacterSet.newlines.contains) == true
-    }
-
     static func shouldTreatTrailingValueNewlineAsPrecedingCaret(
         rangeText: String,
         value: String,
@@ -521,12 +513,7 @@ final class PasteAXInspector: PasteAXInspecting {
             return false
         }
 
-        let valueLengthWithoutNewlines = value.reduce(into: 0) { length, character in
-            if character.unicodeScalars.allSatisfy(CharacterSet.newlines.contains) == false {
-                length += String(character).utf16.count
-            }
-        }
-        return caretLocation == valueLengthWithoutNewlines
+        return PasteCaretText.hasLength(caretLocation, withoutNewlinesIn: value)
     }
 
     private func textBeforeCaretFromValueAttribute(
@@ -538,8 +525,7 @@ final class PasteAXInspector: PasteAXInspecting {
             return nil
         }
 
-        let safeCaretLocation = min(caretLocation, value.utf16.count)
-        return String(decoding: value.utf16.prefix(safeCaretLocation), as: UTF16.self)
+        return PasteCaretText.precedingText(in: value, before: caretLocation)
     }
 
     private func valueString(for element: AXUIElement) -> String? {
@@ -655,6 +641,21 @@ final class PasteAXInspector: PasteAXInspecting {
         return []
     }
 
+    /// Looks once, without waiting for elements that may appear late.
+    func availableCandidateVerificationElements(
+        for pid: pid_t,
+        maxDepth: Int,
+        maxNodes: Int,
+        maxCandidates: Int
+    ) -> [AXUIElement] {
+        scanCandidateVerificationElements(
+            app: AXUIElementCreateApplication(pid),
+            maxDepth: maxDepth,
+            maxNodes: maxNodes,
+            maxCandidates: maxCandidates
+        )
+    }
+
     private func scanCandidateVerificationElements(
         app: AXUIElement,
         maxDepth: Int,
@@ -673,32 +674,15 @@ final class PasteAXInspector: PasteAXInspecting {
             roots.append(contentsOf: windows)
         }
 
-        var queue: [(element: AXUIElement, depth: Int)] = roots.map { ($0, 0) }
-        var visited = Set<UInt>()
-        var scanned = 0
         var out: [AXUIElement] = []
-
-        while !queue.isEmpty && scanned < maxNodes && out.count < maxCandidates {
-            let item = queue.removeFirst()
-            let element = item.element
-            let depth = item.depth
-
-            let key = elementHash(element)
-            if visited.contains(key) { continue }
-            visited.insert(key)
-            scanned += 1
-
+        PasteAXTreeWalk(maxDepth: maxDepth, maxNodes: maxNodes).visit(from: roots, children: children(of:)) { element in
+            // Menus hold no text to paste into, and an app can have thousands of menu items.
+            guard roleString(for: element) != kAXMenuBarRole as String else { return .skipChildren }
             if isVerifiableTextTarget(element) {
                 out.append(element)
-                if out.count >= maxCandidates { break }
             }
-
-            guard depth < maxDepth else { continue }
-            for child in children(of: element) {
-                queue.append((child, depth + 1))
-            }
+            return out.count >= maxCandidates ? .stop : .descend
         }
-
         return out
     }
 
@@ -779,9 +763,5 @@ final class PasteAXInspector: PasteAXInspecting {
             return nil
         }
         return settable.boolValue
-    }
-
-    private func elementHash(_ element: AXUIElement) -> UInt {
-        return UInt(bitPattern: Unmanaged.passUnretained(element).toOpaque())
     }
 }

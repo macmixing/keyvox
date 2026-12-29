@@ -133,8 +133,10 @@ public struct StarredClipOrder: Codable, Equatable, Hashable, Sendable {
     /// left out.
     public func arranged(as clipIDs: [UUID]) -> StarredClipOrder {
         let current = withScratch
-        let named = Self.deduplicated(clipIDs.filter(current.contains))
-        return settled(named + current.filter { !named.contains($0) })
+        let currentIDs = Set(current)
+        let named = Self.deduplicated(clipIDs.filter(currentIDs.contains))
+        let namedIDs = Set(named)
+        return settled(named + current.filter { !namedIDs.contains($0) })
     }
 
     public func orderedClips(from clips: [Clip]) -> [Clip] {

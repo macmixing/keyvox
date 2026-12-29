@@ -32,15 +32,18 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
         commonWords.contains(normalizedWord)
     }
 
-    private static func loadPronunciations() -> PronunciationLookup {
-        guard let url = KeyVoxPronunciationResources.url(
-            named: "lexicon-v1",
-            extension: "tsv"
-        ) else {
+    static func loadPronunciations(
+        from url: URL? = KeyVoxPronunciationResources.url(named: "lexicon-v1", extension: "tsv")
+    ) -> PronunciationLookup {
+        guard let url else {
             #if DEBUG
             print("[PronunciationLexicon] Missing lexicon-v1.tsv resource")
             #endif
             return PronunciationLookup(pronunciationsByWord: [:])
+        }
+
+        if let table = PronunciationTable(contentsOf: url) {
+            return PronunciationLookup(table: table)
         }
 
         do {
