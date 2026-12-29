@@ -9,6 +9,7 @@ struct LogoBarView: View {
         static let staticBaseSize: CGFloat = 44
         static let staticPhaseStep: Double = 0.1
         static let staticPhaseWrapPeriod: Double = .pi * 2
+        static let staticStepInterval: TimeInterval = 0.016
 
         static var overlayCircleSize: CGFloat {
             isDevModeOversized ? 300 : 50
@@ -33,9 +34,6 @@ struct LogoBarView: View {
     }
 
     private let presentation: Presentation
-
-    @State private var ripplePhase: Double = 0
-    @State private var rippleTimer: Timer?
 
     init(size: CGFloat = Metrics.staticBaseSize) {
         self.presentation = .logo(size: size)
@@ -66,9 +64,7 @@ struct LogoBarView: View {
     var body: some View {
         switch presentation {
         case .logo(let size):
-            StaticLogoView(size: size, ripplePhase: ripplePhase)
-                .onAppear(perform: startRippleAnimation)
-                .onDisappear(perform: stopRippleAnimation)
+            StaticLogoView(size: size)
         case .indicator(let phase, let timelineState, let ringColor):
             IndicatorLogoView(
                 phase: phase,
@@ -77,32 +73,15 @@ struct LogoBarView: View {
             )
         }
     }
-
-    private func startRippleAnimation() {
-        guard rippleTimer == nil else { return }
-
-        rippleTimer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { _ in
-            ripplePhase += Metrics.staticPhaseStep
-            if ripplePhase >= Metrics.staticPhaseWrapPeriod {
-                ripplePhase -= Metrics.staticPhaseWrapPeriod
-            }
-        }
-    }
-
-    private func stopRippleAnimation() {
-        rippleTimer?.invalidate()
-        rippleTimer = nil
-    }
 }
 
 private struct StaticLogoView: View {
     let size: CGFloat
-    let ripplePhase: Double
+
+    private var scale: CGFloat { size / 44.0 }
 
     var body: some View {
-        let scale = size / 44.0
-
-        return ZStack {
+        ZStack {
             Circle()
                 .fill(Color.black)
                 .overlay(
@@ -112,12 +91,39 @@ private struct StaticLogoView: View {
                 .frame(width: size, height: size)
                 .shadow(color: .yellow.opacity(0.3), radius: 4 * scale)
 
-            HStack(spacing: 3 * scale) {
-                ForEach(0..<5) { index in
-                    StaticLogoSegmentView(index: index, ripplePhase: ripplePhase, scale: scale)
-                }
+            GeometryReader { geometry in
+                let frame = geometry.frame(in: .global)
+                WaveBarsView(
+                    style: barStyle,
+                    wave: barWave,
+                    center: CGPoint(x: frame.midX, y: frame.midY)
+                )
             }
+            .frame(width: size, height: size)
         }
+    }
+
+    private var barStyle: WaveBarsView.Style {
+        WaveBarsView.Style(
+            barWidth: 3.5 * scale,
+            spacing: 3 * scale,
+            cornerRadius: 2 * scale,
+            gradient: [MacAppTheme.accent, MacAppTheme.accent.opacity(0.7)],
+            glowColor: .yellow.opacity(0.5),
+            glowRadius: 2 * scale
+        )
+    }
+
+    private var barWave: WaveBarsView.Wave {
+        WaveBarsView.Wave(
+            barCount: 5,
+            minimumHeight: 8 * scale,
+            heightRange: 10 * scale,
+            phaseOffsetPerBar: 0.8,
+            phaseStep: LogoBarView.Metrics.staticPhaseStep,
+            phaseWrapPeriod: LogoBarView.Metrics.staticPhaseWrapPeriod,
+            stepInterval: LogoBarView.Metrics.staticStepInterval
+        )
     }
 }
 
@@ -256,33 +262,6 @@ private struct TimelineIndicatorBarsView: View {
             }
         }
         .frame(width: LogoBarView.Metrics.overlayCircleSize, height: LogoBarView.Metrics.overlayCircleSize)
-    }
-}
-
-private struct StaticLogoSegmentView: View {
-    let index: Int
-    let ripplePhase: Double
-    let scale: CGFloat
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 2 * scale)
-            .fill(
-                LinearGradient(
-                    colors: [MacAppTheme.accent, MacAppTheme.accent.opacity(0.7)],
-                    startPoint: .bottom,
-                    endPoint: .top
-                )
-            )
-            .shadow(color: .yellow.opacity(0.5), radius: 2 * scale, x: 0, y: 0)
-            .frame(width: 3.5 * scale, height: height)
-    }
-
-    private var height: CGFloat {
-        let waveOffset = ripplePhase + Double(index) * 0.8
-        let rippleHeight = sin(waveOffset) * 0.5 + 0.5
-        let baseHeight = 8.0 * scale
-        let maxHeight = 10.0 * scale
-        return baseHeight + (CGFloat(rippleHeight) * maxHeight)
     }
 }
 
