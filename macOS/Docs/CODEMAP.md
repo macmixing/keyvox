@@ -196,6 +196,7 @@ KeyVox/
 │   │   │   ├── PhoneticEncoder.swift
 │   │   │   ├── PronunciationLexicon.swift
 │   │   │   ├── PronunciationLookup.swift
+│   │   │   ├── PronunciationTable.swift
 │   │   │   └── Resources/Pronunciation/
 │   │   ├── Tests/KeyVoxLinguisticsTests/
 │   │   └── Tests/KeyVoxPronunciationTests/
@@ -905,8 +906,11 @@ KeyVox/
   - Canonical dictionary entry model.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
   - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
+  - Reads the signatures through `PronunciationTable`, and parses the file line by line only when a line is not already in lookup form.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationTable.swift`
+  - Indexes the mapped signature file by word, holding only line offsets in memory, and declines files with lines that need parsing.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
