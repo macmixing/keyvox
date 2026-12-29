@@ -53,6 +53,15 @@ enum PocketTTSModelCatalog {
         )
     }
 
+    static func descriptor(for target: PocketTTSInstallTarget) -> PocketTTSDescriptor {
+        switch target {
+        case .sharedModel:
+            return sharedModelDescriptor
+        case .voice(let voice):
+            return voiceDescriptor(for: voice)
+        }
+    }
+
     static func repositoryID(for target: PocketTTSInstallTarget) -> String {
         switch target {
         case .sharedModel:

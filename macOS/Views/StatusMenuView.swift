@@ -59,8 +59,7 @@ struct StatusMenuView: View {
                         
                         if !AXIsProcessTrusted() {
                             WarningRow(icon: "accessibility", title: String(localized: "Accessibility Required", comment: "Warning row in the KeyVox menu bar menu shown when macOS Accessibility access is missing. Use the name macOS uses for Accessibility in this language.")) {
-                                let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-                                AXIsProcessTrustedWithOptions(options as CFDictionary)
+                                WindowManager.shared.requestAccessibilityAccess()
                             }
                         }
                     }

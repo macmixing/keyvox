@@ -92,8 +92,7 @@ struct SpeakVoicesScreen: View {
         return hasInstalledVoice ? SpeakVoicesCopy.chooseAdvice : SpeakVoicesCopy.previewAdvice
     }
 
-    /// Starts the download a confirmed prompt asked for. A failed install is cleared away first,
-    /// so the download starts over.
+    /// Starts the download a confirmed prompt asked for, or repairs a failed install.
     private func performDownloadConfirmation(_ confirmation: PendingDownloadConfirmation) {
         switch confirmation {
         case .dictationModel, .keyVoxVibesAI, .ttsVoiceWithSharedModel:
