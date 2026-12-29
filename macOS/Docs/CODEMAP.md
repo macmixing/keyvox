@@ -273,6 +273,8 @@ KeyVox/
 │   │       └── LocalInferenceCancellationToken.swift
 │   ├── KeyVoxStyleRewrite/
 │   │   └── Sources/KeyVoxStyleRewrite/
+│   │       ├── FirstLetterCase.swift
+│   │       ├── HalfFinishedCorrectionFinisher.swift
 │   │       ├── OutputRepair/
 │   │       │   ├── OutputRepair.swift
 │   │       │   ├── Repairs/
@@ -299,6 +301,7 @@ KeyVox/
 │   │       │       ├── DictatedCurrency.swift
 │   │       │       ├── DictatedLowNumbers.swift
 │   │       │       ├── DictatedMoney.swift
+│   │       │       ├── DictatedNumber.swift
 │   │       │       ├── MeasureUnits.swift
 │   │       │       ├── MoneyFormatting.swift
 │   │       │       ├── MoneyWords.swift
@@ -314,6 +317,7 @@ KeyVox/
 │   │       │       ├── SpokenCardinal.swift
 │   │       │       ├── SpokenCents.swift
 │   │       │       ├── SpokenClockTime.swift
+│   │       │       ├── SpokenCorrections.swift
 │   │       │       ├── SpokenDecimal.swift
 │   │       │       ├── SpokenFraction.swift
 │   │       │       ├── SpokenMagnitude.swift
@@ -323,6 +327,7 @@ KeyVox/
 │   │       │       ├── SpokenWholeNumber.swift
 │   │       │       ├── WrittenNumberForm.swift
 │   │       │       └── WrittenPrice.swift
+│   │       ├── PassageRewriter.swift
 │   │       ├── Resources/
 │   │       │   ├── Localizable.xcstrings
 │   │       │   └── money_words.txt
@@ -336,7 +341,8 @@ KeyVox/
 │   │       │   └── WordRunAlignment.swift
 │   │       ├── StyleRewriteDictationConfiguration.swift
 │   │       ├── StyleRewritePromptLeakGuard.swift
-│   │       └── StyleRewriteTextTransformer.swift
+│   │       ├── StyleRewriteTextTransformer.swift
+│   │       └── WholeHourTimes.swift
 │   └── KeyVoxVibesAdapters/
 ├── Tools/
 ├── build/
