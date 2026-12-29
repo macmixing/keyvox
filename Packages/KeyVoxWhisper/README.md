@@ -1,6 +1,6 @@
 # KeyVoxWhisper
 
-`KeyVoxWhisper` is KeyVox's local Swift wrapper around a [`whisper.cpp`](https://github.com/ggml-org/whisper.cpp) XCFramework built from an official release's source.
+`KeyVoxWhisper` is KeyVox's local Swift wrapper around a [`whisper.cpp`](https://github.com/ggml-org/whisper.cpp) XCFramework built from an official release's source with a small patch.
 
 ## Why This Package Exists
 
@@ -30,9 +30,10 @@
 ## Updating whisper.cpp
 
 1. Update the release tag and source commit in `../KeyVoxVoiceActivity/Artifacts/build-whisper-xcframework.sh`, and the provenance in `../KeyVoxVoiceActivity/Artifacts/README.md`.
-2. Run the script to rebuild `../KeyVoxVoiceActivity/Artifacts/whisper.xcframework`.
-3. Build KeyVox and run transcription regressions (including silence tests).
-4. If upstream C field/function names changed, add compatibility mapping in this package rather than app code.
+2. Check that the patch the script applies from `Tools/Patches` is still needed and still applies to the new source, and update it if not.
+3. Run the script to rebuild `../KeyVoxVoiceActivity/Artifacts/whisper.xcframework`.
+4. Build KeyVox and run transcription regressions (including silence tests).
+5. If upstream C field/function names changed, add compatibility mapping in this package rather than app code.
 
 ## Compatibility Policy
 
