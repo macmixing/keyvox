@@ -1869,6 +1869,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 `Packages/KeyVoxLocalInference` owns reusable local model mechanics:
 
 - `LlamaLocalLanguageModel` wraps llama.cpp local inference for GGUF chat models and optional LoRA adapters.
+- the iPhone and iPad binary in `llama.xcframework` is rebuilt from the llama.cpp release source with the CPU kernels in `Artifacts/llama-patches`. They use dotprod where the processor has it and round exactly as the released binary. `Artifacts/check-llama-ios-rounding.sh` checks that.
 - generation requests can use either a raw prompt or a system/user chat prompt.
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
 - `LlamaContextSize` owns the context size: a load creates a small context that fits an ordinary dictation, and a generation whose prompt plus maximum output needs more recreates only the context, up to `contextTokenLimit`, and re-attaches the adapter. The limit still decides chunking and the prompt-too-long check.

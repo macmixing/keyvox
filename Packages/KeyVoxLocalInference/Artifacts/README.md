@@ -15,6 +15,8 @@
 
 KeyVox uses this framework through `KeyVoxLocalInference` for local Vibes rewrite inference. The `b9093` artifact includes the Metal backend needed for Mac Vibes GPU offload. The Swift runtime gates GPU layer offload to macOS 15 and newer; older macOS releases and all iOS builds intentionally stay CPU-only.
 
+The iPhone and iPad binary is rebuilt from the same release source with faster CPU kernels. `llama-patches/README.md` describes the patch and how to rebuild. Run `build-llama-ios.sh` again whenever the framework is replaced with a release artifact.
+
 ## Retained Slices
 
 The upstream release zip includes additional Apple platforms. KeyVox trims the vendored artifact to the platform surface used by this package:
