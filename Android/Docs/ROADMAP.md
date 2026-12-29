@@ -50,7 +50,7 @@ link detailed records and limitations rather than duplicating them here.
 | iOS Whisper Base baseline | FUNCTIONAL | Exact iOS GGML artifact/revision/checksum; existing microphone audio passed through shared service, automatic language metadata, VAD, and dictionary/Core processing |
 | Language-specific text groundwork | FUNCTIONAL | Shared Spanish/French list formatting is available; speech-recognition accuracy remains outside this experiment |
 | Complete spoken-number parsing | FUNCTIONAL | The shared parser rejects partial candidates and handles math equations, compound exponents, and spoken years |
-| Names and lemmas outside Apple | FUNCTIONAL | Portable name identity and noun inflection cover the behavior Core consumes. General lemmas remain explicitly unavailable; Apple retains its native lemma capability |
+| Names and lemmas outside Apple | FUNCTIONAL | Portable name identity and noun inflection cover the behavior Core consumes. Base forms of nouns and verbs come from WordNet; Apple retains its native lemma capability |
 | Semantic date/address protection | FUNCTIONAL | Apple retains native detection; Android uses portable numeric protection with shared year, date, address, quantity, Unicode, and missing-language expectations |
 | Foreground model download transport | FUNCTIONAL | Swift downloaded exact Base on the phone; KeyVoxModels verified SHA-256 before publication; independent device checksum matched and verified weights ran through real inference/Core |
 | Shared model file integrity | FUNCTIONAL | KeyVoxModels owns streaming SHA-256, progress, and error behavior; existing iOS file hashing delegates to it, while installation readiness remains a separate concern |

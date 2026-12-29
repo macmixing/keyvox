@@ -2,7 +2,7 @@
 
 This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-12-12**
+**Last Updated: 2026-12-25**
 
 ## Design Philosophy
 
@@ -285,7 +285,7 @@ Service ownership rules:
 Rules:
 
 - The app and the extension run one implementation. The extension target compiles the app's own source files for capture accumulation, stop-time processing, model lookup, settings resolution, style rewrite, latest-artifact storage, weekly word stats, and review-request state; nothing is copied.
-- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder` and the extension.
+- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder`, the keyboard, and the extension.
 - Saved dictation settings are read through `AppSettingsStore`'s static resolvers. The extension never creates an `AppSettingsStore`, whose initializer normalizes and writes settings.
 - The Vibe for a dictation is the style the keyboard sends with it, which `KeyboardAppSettingsStore` already resolved against the purchase, the trial, and the installed model. The extension holds no copy of that gate. The keyboard sends it at `begin`, where it warms up the Vibes model, and again at `finish`, where it replaces the first one for the rewrite, so a Vibe changed during the dictation applies as it does in the containing app, which reads the Vibe when it processes the text.
 - Building `TranscriptionPostProcessor` loads its language data, which is slow, so the registry builds it off the main thread while the user speaks and the pipeline waits for it.
@@ -929,7 +929,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 ### App Group File Transport
 
 - `live-meter-state.bin`
-  - written atomically by the containing app
+  - overwritten in place by the containing app through `KeyVoxLiveMeterFileWriter`, which keeps it open until the meter is cleared or the session ends and creates it again, atomically, when it has been deleted
   - read by the keyboard extension only
   - ephemeral transport, not durable storage
 - `TTS/request.json`
@@ -957,11 +957,18 @@ Keyboard onboarding detection is deliberately split across three signals:
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
+- `appendAudio` adds mono Float32 audio at the sample rate sent with it, one or more capture chunks in order, and answers with the live meter after the last
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
-- `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
+- `cancel` abandons the dictation; `releaseModels` also unloads the dictation and Vibes models and drops a running restyle; before a first dictation or restyle there is nothing to free or report, and neither it nor `poll` builds anything
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
-- an empty answer means the extension's process is gone, which the keyboard treats as a failure
+- each connection the keyboard makes is its own Audio Unit in the extension, with its own dictation session and models, and every answer comes back from the call that asked, so one connection's audio, outcomes, cancels, and model release never reach another's
+- an empty answer means the extension's process is gone. The keyboard treats it as a failure at once and does not keep that connection when it disconnects, so its next dictation starts the extension again
+
+The system can keep a hosted Audio Unit alive in both processes after its host lets go of it, so `KeyboardTranscriptionAUConnectionPool` keeps the keyboard process's connections between keyboard appearances:
+
+- a keyboard has a connection to itself from preparing until it goes away, or until its dictation finishing in the background is done; its models are then freed and the next keyboard takes the connection over
+- a keyboard shown while an earlier dictation is still finishing gets another connection, which is kept the same way
+- a kept connection is asked for its outcome with `poll`, which starts nothing, before it is handed out; when it does not answer in time a new one replaces it, which starts the extension again. Only one kept connection is asked each time, so a stopped extension holds up a new connection for one check at most
 
 The extension publishes a finished dictation with `KeyVoxIPCBridge.setTranscription`, with its utterance ID and style identifier, so the keyboard inserts it and records its latest-insertion session exactly as it does for an app transcript. The extension does not write the shared recording state or the heartbeat and posts no Darwin notifications; those describe the containing app's session.
 
@@ -1067,6 +1074,7 @@ The App Group container is the stable cross-process boundary:
 - `Models/.staging/parakeet-tdt-v3/` during staged Parakeet download only
 - `Models/model-download-job.json`
 - `InterruptedCapture/pending-interrupted-capture.plist`
+- `InterruptedCapture/pending-interrupted-capture.audio/<id>.pcm`
 - `KeyVoxCore/` for dictionary persistence
 - `TTS/request.json`
 - `TTS/last-replay.json`
@@ -1112,8 +1120,8 @@ Warm path:
 
 Cold path in the keyboard, taken when the app is not warm, is not in front, and the keyboard has Full Access:
 
-1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is instantiated, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
-2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, instantiated out of process if preparing has not already done so, is sent `begin`
+1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is connected, on the connection kept from an earlier appearance when there is one, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
+2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, connected if preparing has not already done so, is sent `begin`
 3. while `startingDictation` shows, the mic button shows a spinner in place of the microphone and is disabled, further mic taps are ignored, Speak is disabled, and no cancel button shows
 4. once both are ready the spinner fades into the recording indicator
 5. captured audio goes to the extension as it arrives, and each answer carries the live meter for the indicator
@@ -1121,7 +1129,7 @@ Cold path in the keyboard, taken when the app is not warm, is not in front, and 
 7. no app switch and no Live Activity happen on this path, and the shared recording state stays untouched; `KeyboardDictationController` ignores shared-state sync while such a dictation is active
 8. cancel abandons the dictation in the extension, also while it is being transcribed: the cancel does not wait for the transcript, nothing is published, and the next dictation starts without waiting for it; the extension host leaving the front cancels a dictation that is still starting and finishes one that is recording or being transcribed in the background (see Rescued Dictation below), so its transcript is never inserted into a host that is not in front
 9. a call or another app's audio cutting the recording off ends it there, and what was said before then is transcribed and inserted, as the app does for a recording it has cut off; the next dictation starts a new capture
-10. dismissing the keyboard cancels a dictation that is still starting, finishes one that is recording or being transcribed in the background (see Rescued Dictation below), and has the extension unload its dictation models, once that transcript arrives; the models are shared, so a dictation that finishes after another keyboard has been prepared lets go of the extension without unloading them
+10. dismissing the keyboard cancels a dictation that is still starting, finishes one that is recording or being transcribed in the background (see Rescued Dictation below), and has the extension unload that keyboard's dictation models, once that transcript arrives; another keyboard's dictation has its own connection and models
 
 Rescued dictation, for a keyboard dictation cut off while recording or being transcribed: by its host app leaving the front, such as a swipe to the app switcher or the host app being closed, or by the keyboard being dismissed:
 
@@ -1252,7 +1260,8 @@ Recorder file split:
 - `AudioRecorder+Streaming.swift` owns buffer conversion, accumulation, and live metering
 - `AudioRecorder+StopPipeline.swift` owns stop-time and interruption-time capture finalization
 - `StoppedCaptureProcessor.swift` owns the stop-time processing itself, including silence rejection, for the recorder and the Transcription AU extension
-- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder and the Transcription AU extension
+- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder, the keyboard, and the Transcription AU extension
+- `CaptureAudioConverter.swift` owns converting capture chunks to that format, for the recorder, the keyboard, and the Transcription AU extension
 
 Bluetooth routing rule:
 
@@ -1302,9 +1311,10 @@ Interrupted captures follow the same post-stop processing rules before they are 
 A keyboard extension cannot open the microphone itself, but a web view in its view tree can. `KeyboardMicrophoneCapture` owns that web view and `MicrophoneCapture.html`, the page that records.
 
 - the page is served from the keyboard's bundle through `KeyboardMicrophoneCaptureSchemeHandler`'s custom scheme
-- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted for the keyboard's view controller, registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
+- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted until the keyboard's view controller is released or its presentation is (`releasePresentation()`), registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
 - capture needs Full Access, the keyboard's `NSMicrophoneUsageDescription`, and the containing app's microphone permission; the web view's permission request is granted for the microphone only
-- the page sends mono Float32 audio at the microphone's sample rate, and the Transcription AU extension converts it to the recorder's output format with the same accumulator the recorder uses
+- the page sends mono Float32 audio at the microphone's sample rate, and `KeyboardStandaloneDictation` converts each chunk to the recorder's output format with `CaptureAudioConverter`, the converter the recorder's accumulator uses, so audio waiting for the extension is small and the extension's accumulator passes it through unchanged
+- audio waiting while the extension is slow to answer goes in messages of about a second, in order, since a message exists several times over while it is sent; a cancel drops audio still waiting, and `finish` follows all of it
 - the page asks for the microphone the containing app's Prefer Built-In Microphone setting picks: with it on, `KeyboardMicrophoneSelection` passes the built-in microphone's WebKit ID, and the page requires that device; with it off, or before the keyboard has that ID, WebKit picks the microphone
 - a page sees its microphones' names and IDs only once it has recorded, and the keyboard builds a fresh page each time it appears, so after each capture the page lists its microphones and `KeyboardMicrophoneSelection` keeps the ID of the one named like the built-in microphone, in the keyboard's own defaults
 - the ID is required rather than preferred because WebKit does not always honor it as a preference
@@ -1339,6 +1349,14 @@ Interrupted capture recovery is now a first-class iOS runtime feature.
 - delivering the partial transcript to the keyboard right after an audio interruption
 - resuming recovery on app activation
 - marking failed recovery attempts
+
+`InterruptedCaptureRecoveryStore` owns the files:
+
+- a small record holds the status and names its audio file; `InterruptedCaptureAudioFiles` keeps the audio as raw samples, written once under a new ID
+- the audio is written before the record, each atomically, and the record is removed before the audio, so a record on disk never names another recording's audio
+- a recovery counts as present only when its audio file has the length the record states; presence and status are read without reading the audio
+- audio no record names is removed at launch and after the next save; a record that exists but cannot be read keeps its audio
+- `InterruptedCaptureLegacyFile` reads the earlier single-file format, and the store rewrites it in the current one on first read
 
 Rules:
 
@@ -1774,7 +1792,7 @@ Current order:
 
 Model ellipsis artifact removal runs after continuation casing has been resolved, leaves spoken ellipses intact, and keeps a single space where removing an artifact would otherwise join two words.
 
-`TimeExpressionNormalizer` is the single owner of compact numeric time shaping. Meridiem matches that continue an already colon-separated number must be ignored so compact inputs such as `810 PM` normalize once to `8:10 PM`, never a second time to `8:10:00 PM`.
+`TimeExpressionNormalizer` is the single owner of compact numeric time shaping. Meridiem matches that continue an already colon-separated number must be ignored so compact inputs such as `810 PM` normalize once to `8:10 PM`, never a second time to `8:10:00 PM`. A dotted number before a part of the day becomes a time unless `NumberMeaning` reads it as the value of something.
 
 ### Style Rules
 
@@ -1831,14 +1849,20 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `StyleRewriteTextTransformTokenCounter` uses conservative approximate token counting for local model chunk planning.
 - `StyleRewriteTextTransformer` owns chunk execution through an injected chunk responder, full fallback policy, style-specific processing modes, Casual cleanup metadata, deterministic output repair, prompt-leak fallback, and the Chill cleanup-plus-heuristic path.
 - `StyleRewritePromptLeakGuard` falls back to the original base text when generated output leaks significant prompt/instruction text.
+- `SkippedPassageRestorer` compares every model reply with its dictated chunk before `OutputRepair`. A long stretch that is missing and not said again near by is rewritten once more by itself and joined back in; the dictated words go back when that fails or skips again. A stretch never starts or ends inside an amount. A spoken number or spelled code the reply wrote out in its place is not missing. A complete rewrite makes no second model call.
 - `OutputRepair` runs deterministic post-model repair after the local model touches text.
-- `PunctuationRepair` preserves punctuation facts before more specific fact repair runs.
+- `PunctuationRepair` preserves punctuation facts before more specific fact repair runs. `DeletedPhraseCommas` removes a comma next to words the model removed only when word roles show the sentence runs on without it.
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
+- `DictatedNumberAgreement` puts the dates, clock times, shared scales, and self-corrected numbers the model wrote correctly into the dictated text, so the address, money, and number repairs after it leave them alone. `SpokenCentsAgreement` lets the rewrite decide whether a number said after an amount is its cents.
 - `AddressFactRepair` preserves source-backed address facts before money and number repair.
 - `NumberEvidence` is the shared factual number evidence source used by general number repair and money repair.
-- `NumberEvidenceRepair.repair` coordinates factual number preservation in changed -> deleted -> separator order, with `NumberSeparatorEvidenceRepair` owning decimal-vs-time separator evidence after changed/deleted number repair runs and rejecting ambiguous detector output split into whitespace-separated adjacent detections.
-- `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback.
-- `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired.
+- `SpokenDecimal` reads a decimal said in words with every word of its whole part.
+- `SpelledNumberGrammar` limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the slower number formatter about phrases it may accept; the formatter still decides the value.
+- `NumberEvidenceRepair.repair` coordinates factual number preservation in unsupported currency -> changed -> deleted -> separator order, with `NumberSeparatorEvidenceRepair` owning decimal-vs-time separator evidence after changed/deleted number repair runs. It keeps the separator the model chose unless the dictation shows a decimal, such as the value of something (`NumberMeaning` in `KeyVoxLinguistics`) or a unit, a percent, or a word about money behind the number, or a time, such as the hour something happens at. It uses the shared linguistic analyzer and no system date detector.
+- `UnsupportedCurrencyEvidenceRepair` checks every number that has a currency nobody dictated. It keeps the currency, with the dictated amount, only when `DictatedMoney` finds the number is money: it does not count or name something, and a word about money (`MoneyWords`) or a dictated price is in its sentence, or in the one before when the sentence of the number has no subject of its own. Any other number stays as said, with the words of a part (`SpokenFraction`) that belong to it. It leaves an amount alone when the dictated one can only be partly read, such as digits with a letter behind them.
+- `DictatedCurrencyRepair` runs before the money repair and writes the dictated currency (`DictatedCurrency`) when the rewrite shows another one. `SpokenUnit` reads every word of a currency, such as the name of its country. A word that several currencies share, such as cents, does not decide it, and an amount said with its own currency never takes the one of another.
+- `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback. `SplitPriceRepair` joins a dictated price the model wrote as two. `MoneyDriftRepair` matches every number the rewrite shows with the dictated number it stands for (`SpokenNumber`, `WrittenPrice`) and replaces only prices that were not dictated. It changes nothing when a dictated number without a match has no single value.
+- `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired. `NumeralContext` keeps the model's digits for clock times, room and road numbers, measurements, and parts of longer figures.
 - `ChillHeuristicFormatter` owns deterministic Chill casing and punctuation after optional local-model cleanup.
 - `DictationUtteranceArtifact` and `DictationTextVariantArtifact` are package-owned serializable models so the app can cache the latest utterance without inventing iOS-only artifact shapes.
 
@@ -1847,7 +1871,10 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `LlamaLocalLanguageModel` wraps llama.cpp local inference for GGUF chat models and optional LoRA adapters.
 - generation requests can use either a raw prompt or a system/user chat prompt.
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
+- `LlamaContextSize` owns the context size: a load creates a small context that fits an ordinary dictation, and a generation whose prompt plus maximum output needs more recreates only the context, up to `contextTokenLimit`, and re-attaches the adapter. The limit still decides chunking and the prompt-too-long check.
+- a failed growth releases the model, so the next request loads it again; on the GPU it first reloads on the CPU, as a failed load does.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
+- on iOS the runtime starts with no Metal device registered, because ggml compiles its Metal kernels for every registered device and inference there runs only on the CPU.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
 
@@ -1888,7 +1915,7 @@ It owns:
 - translating `TextTransformResult` into `DictationPipelineTextProcessingResult`
 - writing latest-utterance artifacts through `StyleRewriteLatestArtifactStore`
 - answering keyboard restyle requests through the same transformer path, from the app's IPC request or from the Transcription AU extension's restyle message
-- forwarding prewarm and release calls through the transformer contract
+- forwarding prewarm calls through the transformer contract, and release calls once neither a dictation nor a keyboard restyle needs the model
 
 `LocalRewriteModelManager` is the containing-app owner for the local Vibes rewrite base model.
 
@@ -1904,8 +1931,8 @@ It owns:
 LoRA adapter ownership:
 
 - adapters are resources in `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters`
-- Polished uses `polished-alpha-028-lora.gguf`
-- Casual and Chill share `casual-alpha-9-lora.gguf`
+- Polished uses `polished-alpha-029-lora.gguf`
+- Casual and Chill share `casual-alpha-10-lora.gguf`
 - adapter URLs resolve from `KeyVoxVibesAdapters` first, with installed-directory fallback for development/repair paths
 - a missing required adapter is a model-load failure for that Vibe, not permission to silently run a different prompt path
 
@@ -1913,7 +1940,7 @@ LoRA adapter ownership:
 
 - it builds `LlamaLocalLanguageModel` with the installed base model URL and requested adapter URL
 - it keeps one cached model identity at a time, keyed by base model URL plus adapter URL
-- it unloads when the local rewrite model is invalidated or when the utterance-scoped Vibes rewrite lifecycle is released
+- it unloads when the local rewrite model is invalidated or when the Vibes model is released after a dictation or a keyboard restyle
 
 `LocalStyleRewriteTextTransformer` maps style requests into local inference:
 
@@ -2076,7 +2103,7 @@ For Vibes AI it only checks the App Group rooted install manifest and GGUF artif
 
 - while the containing app's session is running (`KeyVoxIPCBridge.isSessionWarm()`), it writes `KeyVoxStyleRewriteIPCRequest` through `KeyVoxIPCBridge`, waits for the matching `KeyVoxStyleRewriteIPCResponse`, and reports processing mode `app-ipc`
 - otherwise it sends the same request to the Transcription AU extension through the keyboard's one `KeyboardTranscriptionAUClient`, starting the extension if it is not running, and reports processing mode `transcription-au`
-- both paths give up 30 seconds after the request, and the extension answers with the same `StyleRewritePipelineCoordinator.keyboardStyleRewriteResponse(for:)` the app uses
+- both paths give up 30 seconds after the request, and the extension answers with the same `StyleRewritePipelineCoordinator.answerKeyboardStyleRewriteRequest(_:deliver:)` the app uses
 - it falls back to the request base text on timeout, cancellation, empty response, or error
 - it does not load the local rewrite model or adapters inside the keyboard extension
 
@@ -2115,6 +2142,9 @@ Prewarm is best-effort and utterance-scoped at the transformer contract level:
 - model invalidation still explicitly unloads the local model cache
 - repeated prewarm/release calls must remain harmless because `TranscriptionManager` owns the lifecycle hooks
 - the Transcription AU extension follows the same utterance-scoped lifecycle through `TranscriptionAUSession`: prewarm when a dictation begins, release when it is published, cancelled, or abandoned
+- a keyboard restyle loads the model on demand and releases it once its response is delivered, whether the rewrite succeeded, failed, or was cancelled, in the containing app and in the Transcription AU extension alike
+- the end of a dictation or restyle leaves the model loaded while other such work still needs it; that work releases the model when it ends
+- when the keyboard goes away, the Transcription AU extension releases the model at once through `StyleRewritePipelineCoordinator.releaseModel(reason:)`, without waiting for a cancelled restyle to finish
 
 ### KeyVox Vibes Instrumentation
 
@@ -2263,16 +2293,18 @@ The extension is a transport and insertion surface, not the transcription owner.
 
 ### Keyboard Presentation Lifecycle Rules
 
-Each keyboard controller builds its presentation tree once and keeps it mounted while the controller lives. Dismissal unbinds and hides the tree; it never removes it.
+Each keyboard controller builds its presentation tree when it appears and keeps it mounted until another keyboard is on screen after it left. Dismissal unbinds and hides the tree; it never removes it.
 
 Rules:
 
 - `KeyboardViewController` may be preloaded before the keyboard is actually shown, so it must **not** build the presentation tree in `viewDidLoad`
-- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller
+- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller unless it was released
 - dismissal while the extension host is active (`viewWillDisappear` and `viewDidDisappear`) deactivates the presentation: it removes IPC observers, indicator callbacks, key-grid and suggestion-bar callbacks, the prediction bar callback, toolbar button targets, and emoji page and search bindings, and hides the presentation tree, popup overlay, and full-access overlay
 - the presentation views must not be removed during dismissal: removing them there crashed inside Auto Layout
 - UIKit can keep a dismissed keyboard's input view after releasing its controller, which leaves that controller's presentation views mounted and in memory; `KeyboardPresentationViewRegistry` records the views each controller mounts, and every appearance removes the ones whose controller has been released and that are off screen
 - every view that stays mounted in the input view after dismissal must be registered with `KeyboardPresentationViewRegistry`
+- the system runs every app's keyboard in one process and keeps the controller each app was left with for as long as that app is open in the background, yet makes a new controller when the user comes back; `KeyboardLeftBehindKeyboards` records each controller as it goes off screen, and once another keyboard is on screen, which can happen before the last one has gone, has them let go of their views, capture web view, prediction engines, vocabulary, and Transcription AU connection (`releasePresentation()`), so memory does not grow with the number of apps typed in; a released controller that does appear again is set up as a new one, and releasing one never clears a rescued dictation, which the keyboard on screen may be offering
+- extension-host notifications reach every controller in the process; each acts only on those carrying its own extension context, so one app coming forward never sets up another app's hidden keyboard
 - extension-host resign-active notifications must pause the active presentation without deactivating it so host app background/foreground does not blank the keyboard
 - an extension-host resign-active notification also cancels a dictation the keyboard is still recording itself, which cannot continue in the background
 - deactivating the presentation ends any dictation made in the keyboard and has the Transcription AU extension unload its models, so no model stays loaded for a dismissed keyboard
@@ -2291,6 +2323,7 @@ Implementation split:
 
 - `KeyboardViewController.swift` owns the controller-facing event and state surface
 - `KeyboardViewController+PresentationLifecycle.swift` owns presentation-tree creation, binding, teardown, and host-lifecycle observation
+- `KeyboardLeftBehindKeyboards.swift` owns which off-screen controllers are still to let go of their presentation
 - `KeyboardViewController+Debug.swift` owns debug-only lifecycle counters and testing hooks
 - `KeyboardViewController+RescuedDictation.swift` owns offering a rescued dictation in the suggestion bar
 - `KeyboardViewController+Split.swift` owns the split state the keyboard lays out in, and saving a split or join made with two fingers and playing its haptic
@@ -2315,7 +2348,7 @@ Implementation split:
 - `KeyVoxCore.DictationDeterministicTextFormatter` owns paragraph collapse, ordered-list line preservation, and post-rewrite layout adjustment
 - keyboard `Core` is grouped by domain:
   - `Dictation/` owns recording-state handoff, generic startup-failure feedback, live indicator driving, and latest-insertion long-press changes
-  - `Dictation/Standalone/` owns a dictation made without the containing app: `KeyboardStandaloneDictation` coordinates one dictation, `KeyboardMicrophoneCapture` with its page and scheme handler records, and `KeyboardTranscriptionAUClient` hosts the Transcription AU extension and exchanges messages with it on its own queue; `KeyboardDictationController` sees them only through `KeyboardStandaloneDictating`
+  - `Dictation/Standalone/` owns a dictation made without the containing app: `KeyboardStandaloneDictation` coordinates one dictation, `KeyboardMicrophoneCapture` with its page and scheme handler records, `KeyboardTranscriptionAUClient` exchanges messages with the Transcription AU extension on its own queue, `KeyboardTranscriptionAUConnection` hosts one of the extension's Audio Units, and `KeyboardTranscriptionAUConnectionPool` keeps those connections for the process; `KeyboardDictationController` sees them only through `KeyboardStandaloneDictating`
   - `Emoji/` owns emoji indexes, drawability checks, the shared emoji renderer, Frequently Used and skin-tone persistence, panel state, and emoji layout math
   - `Feedback/` owns extension-local haptics configuration and dispatch, including the Core Haptics text-input tap
   - `Input/` owns text insertion, key activation values, letter-case shift state, held-key popups, delete repeat and word deletion, symbol-page return, touch routing, special-key interaction, cursor trackpad behavior, and telling the two-finger split gesture from typing
@@ -2652,7 +2685,9 @@ Word around the cursor:
 Vocabulary:
 
 - personal vocabulary combines KeyVox Dictionary phrases with the system supplementary lexicon's known names and text replacements; the dictionary is applied at once and the lexicon again on the main thread whenever the system answers
-- a known name, such as a contact's, that is an everyday word of any selected typing language is only kept as typed in every one of them, as its own language keeps it, and one that is such a word written without its apostrophe is left out, so it never comes up in another language's suggestions or swipes or draws corrections toward its capitals; a name a language spells only with capitals is no everyday word of that language. `KeyboardEverydayKnownNames` works this out on the suggestion engine's queue (`EverydayKnownNames`), opening each selected language's dictionary on its own (`TypingLanguageDictionary`) and letting it go once the names are checked, and hands the answer to both engines with the vocabulary; it is worked out again only when the known names or the selected languages change (`adoptTypingLanguageSettings()` hands the vocabulary over again when the selection changes), so a change of language reuses it
+- every appearance of the keyboard has a controller of its own, while its process lives on: its predictions go once it is off screen, since the system keeps the controller until the next one has appeared, and their engines, with the vocabulary they were last handed, wait for the next one (`KeyboardSpareEngines`), which starts them with its own language and learned words and that language's default keys until it reports its own; keyboards on screen at once, as in two apps, each have engines of their own, engines wait only while no keyboard is on screen, and ones that failed to load or to take something in are not kept
+- each field reads the dictionary when its file changed and asks the system for its entries again, and the vocabulary is built and handed over only when the dictionary's phrases, the known names and text replacements, or the selected languages changed (`KeyboardVocabularySources`), whatever order the system lists its entries in, which differs between answers. Learned words handed over again unchanged cost nothing either
+- a known name, such as a contact's, that is an everyday word of any selected typing language is only kept as typed in every one of them, as its own language keeps it, and one that is such a word written without its apostrophe is left out, so it never comes up in another language's suggestions or swipes or draws corrections toward its capitals; a name a language spells only with capitals is no everyday word of that language. `KeyboardEverydayKnownNames` works this out on the suggestion engine's queue (`EverydayKnownNames`), opening each selected language's dictionary on its own (`TypingLanguageDictionary`) and letting it go once the names are checked, and hands the answer to both engines with the vocabulary; it is worked out again only when the known names or the selected languages change (the selected languages are among the vocabulary's sources, so a changed selection hands it over again), so a change of language reuses it
 - learned vocabulary from the active language's typing memory is handed to suggestions whenever it changes and when the language changes
 - pressing and holding a suggestion forgets a learned word or learned capitals; holding a word of one of the user's KeyVox Dictionary entries also forgets that the user turned down the entry's way of writing it, so the entry's capitals apply again after the user kept a typing of it in other capitals; the user's own vocabulary itself is never forgotten this way
 - corrections, predictions, and swipes come from the typing language the keyboard types in, `KeyboardTypingLanguage.current`, aimed at the keys of its layout; the bundled languages are English, German, Spanish, Latin American Spanish, French (France), and French (Canada), each with a swipe model, the regional variants their shared folder's
