@@ -132,6 +132,41 @@ struct ClipStoreTests {
         #expect(reopened.starredOrder == StarredClipOrder(clipIDs: [kept.id]))
     }
 
+    @Test func everyKindOfChangeIsPublishedAsItIsSaved() throws {
+        let file = try StoreFile()
+        defer { file.remove() }
+        let store = file.openStore()
+        var clip = try storeClip("First", in: store)
+        let second = try storeClip("Second", in: store)
+        let third = try storeClip("Third", in: store)
+        let otherShape = try #require(ClipShape.allCases.first { $0 != clip.shape })
+        let otherColor = try #require(ClipColor.allCases.first { $0 != clip.color })
+
+        let changes: [() -> Void] = [
+            { clip.text += "Edited"; store.save(clip) },
+            { clip.text += "Typed"; store.edit(clip); store.load() },
+            { clip.shape = otherShape; store.save(clip) },
+            { clip.color = otherColor; store.save(clip) },
+            { store.moveStarredClip(third.id, toIndex: 0) },
+            { store.unstar(clip.id) },
+            { store.unstar(second.id) },
+            { store.star(clip.id) },
+            { store.delete(second.id) },
+            { store.delete(third.id) },
+        ]
+        for change in changes {
+            // Coming back to the app with nothing left unsaved, so only the change itself can publish.
+            store.load()
+            let before = (store.clips, store.starredOrder, store.unstarredClips)
+            change()
+            let reopened = file.openStore()
+            #expect(before != (store.clips, store.starredOrder, store.unstarredClips))
+            #expect(store.clips == reopened.clips)
+            #expect(store.starredOrder == reopened.starredOrder)
+            #expect(store.unstarredClips == reopened.unstarredClips)
+        }
+    }
+
     @Test func orderLeftByTheKeyboardIsSavedWhenTheStoreLoads() throws {
         let file = try StoreFile()
         defer { file.remove() }
