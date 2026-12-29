@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.2.2] - 2026-12-24
 
-The Apple speech runtime now does far less work between dictations and goes quiet when it is not in use, and Whisper no longer encodes the first window twice when it detects the language.
+The Apple speech runtime now does far less work between dictations and goes quiet when it is not in use, and Whisper no longer encodes the first window twice when it detects the language. Speech detection takes less time and energy, with the same results.
 
 ### Includes
 
@@ -17,10 +17,12 @@ The Apple speech runtime now does far less work between dictations and goes quie
 - Made the same thread wait once its three-minute window has run out, until the next GPU computation wakes it. It used to poll until the process exited, even after only a voice activity detection.
 - Made Whisper transcribe the first window from the encoder output that automatic language detection already produced, instead of encoding it again.
 - Kept the build machine's paths out of the framework binaries and their debug symbols.
+- Changed the default `threadCount` of `VoiceActivityDetector` from `4` to `1`. The model is small enough that extra threads spent more time coordinating than detecting; probabilities and speech segments are identical.
 
 ### Notes
 
 - `1.2.2` is a patch-level runtime update and does not change the public `KeyVoxVoiceActivity` API. Transcripts, timestamps, detected languages, and speech probabilities are unchanged.
+- `1.2.2` is a patch release because only a default value changes; the public `KeyVoxVoiceActivity` API is unchanged. The Android engine passes its existing thread count explicitly and keeps its current behavior.
 
 ---
 
