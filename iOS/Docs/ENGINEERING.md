@@ -285,7 +285,7 @@ Service ownership rules:
 Rules:
 
 - The app and the extension run one implementation. The extension target compiles the app's own source files for capture accumulation, stop-time processing, model lookup, settings resolution, style rewrite, latest-artifact storage, weekly word stats, and review-request state; nothing is copied.
-- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder` and the extension.
+- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder`, the keyboard, and the extension.
 - Saved dictation settings are read through `AppSettingsStore`'s static resolvers. The extension never creates an `AppSettingsStore`, whose initializer normalizes and writes settings.
 - The Vibe for a dictation is the style the keyboard sends with it, which `KeyboardAppSettingsStore` already resolved against the purchase, the trial, and the installed model. The extension holds no copy of that gate. The keyboard sends it at `begin`, where it warms up the Vibes model, and again at `finish`, where it replaces the first one for the rewrite, so a Vibe changed during the dictation applies as it does in the containing app, which reads the Vibe when it processes the text.
 - Building `TranscriptionPostProcessor` loads its language data, which is slow, so the registry builds it off the main thread while the user speaks and the pipeline waits for it.
@@ -957,11 +957,18 @@ Keyboard onboarding detection is deliberately split across three signals:
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
+- `appendAudio` adds mono Float32 audio at the sample rate sent with it, one or more capture chunks in order, and answers with the live meter after the last
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
-- `cancel` abandons the dictation; `releaseModels` also unloads the dictation and Vibes models and drops a running restyle
+- `cancel` abandons the dictation; `releaseModels` also unloads the dictation and Vibes models and drops a running restyle; before a first dictation or restyle there is nothing to free or report, and neither it nor `poll` builds anything
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
-- an empty answer means the extension's process is gone, which the keyboard treats as a failure
+- each connection the keyboard makes is its own Audio Unit in the extension, with its own dictation session and models, and every answer comes back from the call that asked, so one connection's audio, outcomes, cancels, and model release never reach another's
+- an empty answer means the extension's process is gone. The keyboard treats it as a failure at once and does not keep that connection when it disconnects, so its next dictation starts the extension again
+
+The system can keep a hosted Audio Unit alive in both processes after its host lets go of it, so `KeyboardTranscriptionAUConnectionPool` keeps the keyboard process's connections between keyboard appearances:
+
+- a keyboard has a connection to itself from preparing until it goes away, or until its dictation finishing in the background is done; its models are then freed and the next keyboard takes the connection over
+- a keyboard shown while an earlier dictation is still finishing gets another connection, which is kept the same way
+- a kept connection is asked for its outcome with `poll`, which starts nothing, before it is handed out; when it does not answer in time a new one replaces it, which starts the extension again. Only one kept connection is asked each time, so a stopped extension holds up a new connection for one check at most
 
 The extension publishes a finished dictation with `KeyVoxIPCBridge.setTranscription`, with its utterance ID and style identifier, so the keyboard inserts it and records its latest-insertion session exactly as it does for an app transcript. The extension does not write the shared recording state or the heartbeat and posts no Darwin notifications; those describe the containing app's session.
 
@@ -1112,8 +1119,8 @@ Warm path:
 
 Cold path in the keyboard, taken when the app is not warm, is not in front, and the keyboard has Full Access:
 
-1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is instantiated, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
-2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, instantiated out of process if preparing has not already done so, is sent `begin`
+1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is connected, on the connection kept from an earlier appearance when there is one, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
+2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, connected if preparing has not already done so, is sent `begin`
 3. while `startingDictation` shows, the mic button shows a spinner in place of the microphone and is disabled, further mic taps are ignored, Speak is disabled, and no cancel button shows
 4. once both are ready the spinner fades into the recording indicator
 5. captured audio goes to the extension as it arrives, and each answer carries the live meter for the indicator
@@ -1121,7 +1128,7 @@ Cold path in the keyboard, taken when the app is not warm, is not in front, and 
 7. no app switch and no Live Activity happen on this path, and the shared recording state stays untouched; `KeyboardDictationController` ignores shared-state sync while such a dictation is active
 8. cancel abandons the dictation in the extension, also while it is being transcribed: the cancel does not wait for the transcript, nothing is published, and the next dictation starts without waiting for it; the extension host leaving the front cancels a dictation that is still starting and finishes one that is recording or being transcribed in the background (see Rescued Dictation below), so its transcript is never inserted into a host that is not in front
 9. a call or another app's audio cutting the recording off ends it there, and what was said before then is transcribed and inserted, as the app does for a recording it has cut off; the next dictation starts a new capture
-10. dismissing the keyboard cancels a dictation that is still starting, finishes one that is recording or being transcribed in the background (see Rescued Dictation below), and has the extension unload its dictation models, once that transcript arrives; the models are shared, so a dictation that finishes after another keyboard has been prepared lets go of the extension without unloading them
+10. dismissing the keyboard cancels a dictation that is still starting, finishes one that is recording or being transcribed in the background (see Rescued Dictation below), and has the extension unload that keyboard's dictation models, once that transcript arrives; another keyboard's dictation has its own connection and models
 
 Rescued dictation, for a keyboard dictation cut off while recording or being transcribed: by its host app leaving the front, such as a swipe to the app switcher or the host app being closed, or by the keyboard being dismissed:
 
@@ -1252,7 +1259,8 @@ Recorder file split:
 - `AudioRecorder+Streaming.swift` owns buffer conversion, accumulation, and live metering
 - `AudioRecorder+StopPipeline.swift` owns stop-time and interruption-time capture finalization
 - `StoppedCaptureProcessor.swift` owns the stop-time processing itself, including silence rejection, for the recorder and the Transcription AU extension
-- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder and the Transcription AU extension
+- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder, the keyboard, and the Transcription AU extension
+- `CaptureAudioConverter.swift` owns converting capture chunks to that format, for the recorder, the keyboard, and the Transcription AU extension
 
 Bluetooth routing rule:
 
@@ -1302,9 +1310,10 @@ Interrupted captures follow the same post-stop processing rules before they are 
 A keyboard extension cannot open the microphone itself, but a web view in its view tree can. `KeyboardMicrophoneCapture` owns that web view and `MicrophoneCapture.html`, the page that records.
 
 - the page is served from the keyboard's bundle through `KeyboardMicrophoneCaptureSchemeHandler`'s custom scheme
-- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted for the keyboard's view controller, registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
+- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted until the keyboard's view controller is released or its presentation is (`releasePresentation()`), registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
 - capture needs Full Access, the keyboard's `NSMicrophoneUsageDescription`, and the containing app's microphone permission; the web view's permission request is granted for the microphone only
-- the page sends mono Float32 audio at the microphone's sample rate, and the Transcription AU extension converts it to the recorder's output format with the same accumulator the recorder uses
+- the page sends mono Float32 audio at the microphone's sample rate, and `KeyboardStandaloneDictation` converts each chunk to the recorder's output format with `CaptureAudioConverter`, the converter the recorder's accumulator uses, so audio waiting for the extension is small and the extension's accumulator passes it through unchanged
+- audio waiting while the extension is slow to answer goes in messages of about a second, in order, since a message exists several times over while it is sent; a cancel drops audio still waiting, and `finish` follows all of it
 - the page asks for the microphone the containing app's Prefer Built-In Microphone setting picks: with it on, `KeyboardMicrophoneSelection` passes the built-in microphone's WebKit ID, and the page requires that device; with it off, or before the keyboard has that ID, WebKit picks the microphone
 - a page sees its microphones' names and IDs only once it has recorded, and the keyboard builds a fresh page each time it appears, so after each capture the page lists its microphones and `KeyboardMicrophoneSelection` keeps the ID of the one named like the built-in microphone, in the keyboard's own defaults
 - the ID is required rather than preferred because WebKit does not always honor it as a preference
@@ -2266,16 +2275,18 @@ The extension is a transport and insertion surface, not the transcription owner.
 
 ### Keyboard Presentation Lifecycle Rules
 
-Each keyboard controller builds its presentation tree once and keeps it mounted while the controller lives. Dismissal unbinds and hides the tree; it never removes it.
+Each keyboard controller builds its presentation tree when it appears and keeps it mounted until another keyboard is on screen after it left. Dismissal unbinds and hides the tree; it never removes it.
 
 Rules:
 
 - `KeyboardViewController` may be preloaded before the keyboard is actually shown, so it must **not** build the presentation tree in `viewDidLoad`
-- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller
+- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller unless it was released
 - dismissal while the extension host is active (`viewWillDisappear` and `viewDidDisappear`) deactivates the presentation: it removes IPC observers, indicator callbacks, key-grid and suggestion-bar callbacks, the prediction bar callback, toolbar button targets, and emoji page and search bindings, and hides the presentation tree, popup overlay, and full-access overlay
 - the presentation views must not be removed during dismissal: removing them there crashed inside Auto Layout
 - UIKit can keep a dismissed keyboard's input view after releasing its controller, which leaves that controller's presentation views mounted and in memory; `KeyboardPresentationViewRegistry` records the views each controller mounts, and every appearance removes the ones whose controller has been released and that are off screen
 - every view that stays mounted in the input view after dismissal must be registered with `KeyboardPresentationViewRegistry`
+- the system runs every app's keyboard in one process and keeps the controller each app was left with for as long as that app is open in the background, yet makes a new controller when the user comes back; `KeyboardLeftBehindKeyboards` records each controller as it goes off screen, and once another keyboard is on screen, which can happen before the last one has gone, has them let go of their views, capture web view, prediction engines, vocabulary, and Transcription AU connection (`releasePresentation()`), so memory does not grow with the number of apps typed in; a released controller that does appear again is set up as a new one, and releasing one never clears a rescued dictation, which the keyboard on screen may be offering
+- extension-host notifications reach every controller in the process; each acts only on those carrying its own extension context, so one app coming forward never sets up another app's hidden keyboard
 - extension-host resign-active notifications must pause the active presentation without deactivating it so host app background/foreground does not blank the keyboard
 - an extension-host resign-active notification also cancels a dictation the keyboard is still recording itself, which cannot continue in the background
 - deactivating the presentation ends any dictation made in the keyboard and has the Transcription AU extension unload its models, so no model stays loaded for a dismissed keyboard
@@ -2294,6 +2305,7 @@ Implementation split:
 
 - `KeyboardViewController.swift` owns the controller-facing event and state surface
 - `KeyboardViewController+PresentationLifecycle.swift` owns presentation-tree creation, binding, teardown, and host-lifecycle observation
+- `KeyboardLeftBehindKeyboards.swift` owns which off-screen controllers are still to let go of their presentation
 - `KeyboardViewController+Debug.swift` owns debug-only lifecycle counters and testing hooks
 - `KeyboardViewController+RescuedDictation.swift` owns offering a rescued dictation in the suggestion bar
 - `KeyboardViewController+Split.swift` owns the split state the keyboard lays out in, and saving a split or join made with two fingers and playing its haptic
@@ -2318,7 +2330,7 @@ Implementation split:
 - `KeyVoxCore.DictationDeterministicTextFormatter` owns paragraph collapse, ordered-list line preservation, and post-rewrite layout adjustment
 - keyboard `Core` is grouped by domain:
   - `Dictation/` owns recording-state handoff, generic startup-failure feedback, live indicator driving, and latest-insertion long-press changes
-  - `Dictation/Standalone/` owns a dictation made without the containing app: `KeyboardStandaloneDictation` coordinates one dictation, `KeyboardMicrophoneCapture` with its page and scheme handler records, and `KeyboardTranscriptionAUClient` hosts the Transcription AU extension and exchanges messages with it on its own queue; `KeyboardDictationController` sees them only through `KeyboardStandaloneDictating`
+  - `Dictation/Standalone/` owns a dictation made without the containing app: `KeyboardStandaloneDictation` coordinates one dictation, `KeyboardMicrophoneCapture` with its page and scheme handler records, `KeyboardTranscriptionAUClient` exchanges messages with the Transcription AU extension on its own queue, `KeyboardTranscriptionAUConnection` hosts one of the extension's Audio Units, and `KeyboardTranscriptionAUConnectionPool` keeps those connections for the process; `KeyboardDictationController` sees them only through `KeyboardStandaloneDictating`
   - `Emoji/` owns emoji indexes, drawability checks, the shared emoji renderer, Frequently Used and skin-tone persistence, panel state, and emoji layout math
   - `Feedback/` owns extension-local haptics configuration and dispatch, including the Core Haptics text-input tap
   - `Input/` owns text insertion, key activation values, letter-case shift state, held-key popups, delete repeat and word deletion, symbol-page return, touch routing, special-key interaction, cursor trackpad behavior, and telling the two-finger split gesture from typing

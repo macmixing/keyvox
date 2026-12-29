@@ -40,24 +40,7 @@ final class TranscriptionAUSession {
 
     /// Adds microphone audio in its capture format and returns the live meter for it.
     func append(audio: Data, sampleRate: Double) -> CaptureMeterUpdate? {
-        let frameCount = audio.count / MemoryLayout<Float>.size
-        guard frameCount > 0,
-              let format = AVAudioFormat(
-                  commonFormat: .pcmFormatFloat32,
-                  sampleRate: sampleRate,
-                  channels: 1,
-                  interleaved: false
-              ),
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frameCount)),
-              let channel = buffer.floatChannelData?[0] else {
-            return nil
-        }
-
-        audio.withUnsafeBytes { bytes in
-            guard let samples = bytes.bindMemory(to: Float.self).baseAddress else { return }
-            channel.update(from: samples, count: frameCount)
-        }
-        buffer.frameLength = AVAudioFrameCount(frameCount)
+        guard let buffer = AVAudioPCMBuffer(monoSamples: audio, sampleRate: sampleRate) else { return nil }
 
         return captureAccumulator.process(
             inputBuffer: buffer,
