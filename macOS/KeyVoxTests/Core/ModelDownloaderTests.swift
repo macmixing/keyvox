@@ -329,6 +329,14 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertTrue(downloader.errorMessage?.contains("Not enough free disk space") == true)
     }
 
+    func testDefaultFreeSpaceProviderReportsSpaceOutsideTheStartupDataVolume() throws {
+        let volumeURL = URL(fileURLWithPath: "/System/Volumes/Preboot", isDirectory: true)
+
+        let availableBytes = try XCTUnwrap(ModelDownloader.defaultFreeSpaceProvider(at: volumeURL))
+
+        XCTAssertGreaterThan(availableBytes, 0)
+    }
+
     func testHandleDownloadFailureResetsDownloadStateAndShowsLowDiskMessage() async throws {
         let dir = makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
