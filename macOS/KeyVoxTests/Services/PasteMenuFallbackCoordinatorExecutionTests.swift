@@ -417,6 +417,128 @@ final class PasteMenuFallbackCoordinatorExecutionTests: XCTestCase {
         XCTAssertEqual(executor.verifyInsertionCalls, 0)
     }
 
+    func testTextTakenByUnreadableContentIsSuccessWithoutFurtherVerification() {
+        let coordinator = PasteMenuFallbackCoordinator(electronFrameworkDetector: { _ in true })
+        let executor = MockPasteMenuFallbackExecutor()
+        executor.pasteResult = .actionSucceeded
+        executor.verificationContext = sampleVerificationContext()
+        let check = MockPasteDeliveryCheck()
+        check.unreadableContentTookText = true
+        executor.deliveryCheck = check
+
+        let result = coordinator.executeMenuFallback(
+            insertionText: "hello",
+            didAccessibilityInsertText: false,
+            targetAppIdentity: identity("com.example.app", 1),
+            menuFallbackExecutor: executor,
+            shouldTrustMenuSuccessWithoutAXVerification: { false },
+            setClipboardStringOnMainThread: { _ in },
+            executeLeadingSpacePasteOnMainThread: { _ in true },
+            typeTrailingSpacesOnMainThread: { _ in true }
+        )
+
+        XCTAssertTrue(result.didMenuFallbackInsert)
+        XCTAssertEqual(result.completionEvidence, .textTakenByTarget)
+        XCTAssertEqual(executor.verifyInsertionCalls, 0)
+        XCTAssertTrue(check.isFinished)
+    }
+
+    func testTextFoundAtFocusAfterVerificationMissedItIsSuccess() {
+        let coordinator = PasteMenuFallbackCoordinator(electronFrameworkDetector: { _ in true })
+        let executor = MockPasteMenuFallbackExecutor()
+        executor.pasteResult = .actionSucceeded
+        executor.verificationContext = sampleVerificationContext()
+        let check = MockPasteDeliveryCheck()
+        check.textArrivedAtFocus = true
+        executor.deliveryCheck = check
+
+        let result = coordinator.executeMenuFallback(
+            insertionText: "hello",
+            didAccessibilityInsertText: false,
+            targetAppIdentity: identity("com.example.app", 1),
+            menuFallbackExecutor: executor,
+            shouldTrustMenuSuccessWithoutAXVerification: { false },
+            setClipboardStringOnMainThread: { _ in },
+            executeLeadingSpacePasteOnMainThread: { _ in true },
+            typeTrailingSpacesOnMainThread: { _ in true }
+        )
+
+        XCTAssertTrue(result.didMenuFallbackInsert)
+        XCTAssertEqual(result.completionEvidence, .textTakenByTarget)
+        XCTAssertEqual(executor.verifyInsertionCalls, 1)
+    }
+
+    func testRuledOutInsertionFailsEvenForTrustedTargets() {
+        let coordinator = PasteMenuFallbackCoordinator(electronFrameworkDetector: { _ in true })
+        let executor = MockPasteMenuFallbackExecutor()
+        executor.pasteResult = .actionSucceeded
+        executor.verificationContext = sampleVerificationContext()
+        let check = MockPasteDeliveryCheck()
+        check.insertionIsRuledOut = true
+        executor.deliveryCheck = check
+
+        let result = coordinator.executeMenuFallback(
+            insertionText: "hello",
+            didAccessibilityInsertText: false,
+            targetAppIdentity: identity("com.example.app", 1),
+            menuFallbackExecutor: executor,
+            shouldTrustMenuSuccessWithoutAXVerification: { true },
+            setClipboardStringOnMainThread: { _ in },
+            executeLeadingSpacePasteOnMainThread: { _ in true },
+            typeTrailingSpacesOnMainThread: { _ in true }
+        )
+
+        XCTAssertFalse(result.didMenuFallbackInsert)
+        XCTAssertEqual(result.completionEvidence, .none)
+    }
+
+    func testRuledOutInsertionFailsDespiteObservedChange() {
+        let coordinator = PasteMenuFallbackCoordinator(electronFrameworkDetector: { _ in true })
+        let executor = MockPasteMenuFallbackExecutor()
+        executor.pasteResult = .actionSucceeded
+        executor.verificationContext = sampleVerificationContext()
+        executor.verifyInsertionOutcomeResult = .structuralInsertionObserved
+        let check = MockPasteDeliveryCheck()
+        check.insertionIsRuledOut = true
+        executor.deliveryCheck = check
+
+        let result = coordinator.executeMenuFallback(
+            insertionText: "hello",
+            didAccessibilityInsertText: false,
+            targetAppIdentity: identity("com.example.app", 1),
+            menuFallbackExecutor: executor,
+            shouldTrustMenuSuccessWithoutAXVerification: { false },
+            setClipboardStringOnMainThread: { _ in },
+            executeLeadingSpacePasteOnMainThread: { _ in true },
+            typeTrailingSpacesOnMainThread: { _ in true }
+        )
+
+        XCTAssertFalse(result.didMenuFallbackInsert)
+        XCTAssertEqual(result.completionEvidence, .none)
+    }
+
+    func testFirstFailureIsNotSuppressedWhenDeliveryWasChecked() {
+        let coordinator = PasteMenuFallbackCoordinator(electronFrameworkDetector: { _ in true })
+        let executor = MockPasteMenuFallbackExecutor()
+        executor.pasteResult = .actionSucceeded
+        executor.verificationContext = sampleVerificationContext()
+        executor.deliveryCheck = MockPasteDeliveryCheck()
+
+        let result = coordinator.executeMenuFallback(
+            insertionText: "hello",
+            didAccessibilityInsertText: false,
+            targetAppIdentity: identity("com.example.app", 1),
+            menuFallbackExecutor: executor,
+            shouldTrustMenuSuccessWithoutAXVerification: { false },
+            setClipboardStringOnMainThread: { _ in },
+            executeLeadingSpacePasteOnMainThread: { _ in true },
+            typeTrailingSpacesOnMainThread: { _ in true }
+        )
+
+        XCTAssertFalse(result.didMenuFallbackInsert)
+        XCTAssertFalse(result.suppressFirstWarmupFailureWarning)
+    }
+
     func testFirstMenuSuccessWarmupSuppressionOnlyAppliesToFirstAttemptWhenVerificationContextExists() {
         let coordinator = PasteMenuFallbackCoordinator(electronFrameworkDetector: { _ in true })
         let identity = identity("com.example.app", 999)
@@ -506,6 +628,7 @@ private final class MockPasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
     var verifyLiveResult = false
     var liveSessions: [PasteAXLiveSessioning] = []
     var liveVerificationProcessIDs: [pid_t] = []
+    var deliveryCheck: PasteDeliveryChecking?
     var onPaste: (() -> Void)?
     var onVerifyInsertion: (() -> Void)?
     private(set) var lastLiveSessionProcessIDs: [pid_t] = []
@@ -515,7 +638,7 @@ private final class MockPasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
     private(set) var verifyInsertionWithoutAXCalls = 0
     private(set) var verifyLiveSessionCalls = 0
 
-    func pasteViaMenuBarOnMainThread() -> PasteMenuFallbackAttemptResult {
+    func pasteViaMenuBar() -> PasteMenuFallbackAttemptResult {
         pasteViaMenuBarCalls += 1
         onPaste?()
         return pasteResult
@@ -550,16 +673,22 @@ private final class MockPasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
         return verifyInsertionResult ? .structuralInsertionObserved : .none
     }
 
-    func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState? {
+    func captureUndoState() -> PasteMenuFallbackUndoState? {
         undoState
     }
 
-    func verifyInsertionWithoutAXContextOnMainThread(
+    func verifyInsertionWithoutAXContext(
         initialUndoState: PasteMenuFallbackUndoState?
     ) -> Bool {
         _ = initialUndoState
         verifyInsertionWithoutAXCalls += 1
         return verifyInsertionWithoutAXResult
+    }
+
+    func startDeliveryCheck(expectedText: String, targetProcessID: pid_t?) -> PasteDeliveryChecking? {
+        _ = expectedText
+        _ = targetProcessID
+        return deliveryCheck
     }
 
     func startLiveValueChangeVerificationSessions(processIDs: [pid_t]) -> [PasteAXLiveSessioning] {
@@ -575,6 +704,25 @@ private final class MockPasteMenuFallbackExecutor: PasteMenuFallbackExecuting {
 
     func finishLiveValueChangeVerificationSession(_ sessions: [PasteAXLiveSessioning]) {
         sessions.forEach { $0.close() }
+    }
+}
+
+private final class MockPasteDeliveryCheck: PasteDeliveryChecking {
+    var unreadableContentTookText = false
+    var textArrivedAtFocus = false
+    var insertionIsRuledOut = false
+    private(set) var isFinished = false
+
+    func didUnreadableContentTakeText() -> Bool { unreadableContentTookText }
+    func didTextArriveAtFocus() -> Bool { textArrivedAtFocus }
+
+    func rulesOutInsertion(observedAs outcome: PasteMenuFallbackVerificationOutcome) -> Bool {
+        _ = outcome
+        return insertionIsRuledOut
+    }
+
+    func finish() {
+        isFinished = true
     }
 }
 

@@ -16,7 +16,13 @@ struct InterruptedCaptureRecovery: Codable, Equatable {
     var failureReason: String?
 }
 
-struct InterruptedCaptureRecoveryPayload: Codable, Equatable {
+struct InterruptedCaptureRecoveryPayload: Equatable {
     var recovery: InterruptedCaptureRecovery
     var audioFrames: [Float]
+}
+
+/// What is stored for a recovery: its status, and which audio file belongs to it.
+struct InterruptedCaptureRecoveryRecord: Codable, Equatable {
+    var recovery: InterruptedCaptureRecovery
+    let audioID: UUID
 }

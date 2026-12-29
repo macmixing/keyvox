@@ -6,6 +6,57 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.10.0] - 2026-12-21
+
+Adds Scratch, a page to write or dictate anything, and Clips, saved text you can insert from your keyboard.
+
+### Added
+
+- Added Scratch, a full-screen page for writing or dictating anything that saves as you type and shows word and character counts.
+- Added Clips: save the Scratch page as a clip with its own shape and color, then star, reorder, edit, and delete clips from the Clips drawer.
+- Added a Clips button for the keyboard toolbar that opens your starred clips and Scratch in place of the keys. Tap one to insert its text, or press and hold the button to insert the first one.
+- Added Clips filters for color and shape, plus Scratch on the keyboard.
+- Added iCloud sync for Scratch and Clips, with their text stored encrypted.
+- Added a one-time introduction to Scratch and Clips that guides you through saving a first clip and adding Clips to your keyboard.
+- Added German, Spanish (Spain and Latin America), and French (France and Canada) translations for Scratch and Clips.
+
+### Changed
+
+- Changed the Speak reader to open in the Sepia theme until you pick another.
+- Changed the session button on Home to have no color tint while it is off.
+
+### Fixed
+
+- Fixed the Vibes key stretching across the gap of the split keyboard.
+- Fixed Home expanding out of the corner of the screen when KeyVox launches.
+- Fixed the Speak transcript overlapping the latest transcription and the progress bar jumping when Speak stops.
+- Fixed toolbar and tab bar buttons responding to taps behind an app or model update prompt.
+- Fixed introduction sheets leaving no space under their buttons on iPhones with a Home button.
+
+### Package versions
+
+KeyVox iOS 1.10.0
+  KeyVoxClips              1.0.0
+  KeyVoxCore               1.3.18
+  KeyVoxEmoji              2.0.0
+  KeyVoxKeyboardThemes     2.0.0
+  KeyVoxLinguistics        1.2.0
+  KeyVoxLocalInference     1.0.5
+  KeyVoxModels             1.0.0
+  KeyVoxParakeet           1.1.1
+  KeyVoxPredictiveKeyboard 2.1.0
+  KeyVoxPromotions         2.0.0
+  KeyVoxState              1.0.0
+  KeyVoxStyleRewrite       1.2.0
+  KeyVoxSync               1.0.0
+  KeyVoxTTS                2.0.0
+  KeyVoxTextComposition    1.1.0
+  KeyVoxVibesAdapters      1.0.5
+  KeyVoxVoiceActivity      1.2.1
+  KeyVoxWhisper            1.2.1
+
+---
+
 ## [1.9.1] - 2026-12-09
 
 Starts dictation on the first mic tap when Bluetooth audio is connected.

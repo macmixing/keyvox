@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.1] - 2026-12-24
+
+The English pronunciation lexicon loads about 60 times faster on first use and holds about 39 MB less memory. Every lookup returns what it did before.
+
+### Includes
+
+- Added `PronunciationTable`, which indexes the mapped lexicon file by word and keeps only line offsets in memory. A file with a line that is not already in lookup form is parsed as before.
+- `DictionaryTextNormalization.normalizedToken` returns a token that is already normalized as it is, which also speeds up loading the common words.
+- Added coverage for repeated words, partial matches, files that need parsing, incomplete or missing files, and every bundled pronunciation.
+
+### Notes
+
+- `1.2.1` changes no public API or bundled data.
+
+---
+
 ## [1.2.0] - 2026-12-20
 
 English pronunciation now lives here as its own library product, `KeyVoxPronunciation`, instead of inside KeyVoxCore.
