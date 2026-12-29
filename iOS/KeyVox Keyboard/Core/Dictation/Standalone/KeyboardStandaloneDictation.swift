@@ -121,6 +121,12 @@ final class KeyboardStandaloneDictation: KeyboardStandaloneDictating {
         audioUnitClient.disconnect()
     }
 
+    /// Lets go of the capture's web view once the keyboard is off screen; the next `prepare` or
+    /// `start` makes another.
+    func releaseCapture() {
+        capture.unload()
+    }
+
     private func bindCapture() {
         capture.onStarted = { [weak self] in
             guard let self, self.phase == .starting else { return }

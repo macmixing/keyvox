@@ -959,7 +959,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
 - `appendAudio` adds mono Float32 audio at the sample rate sent with it, one or more capture chunks in order, and answers with the live meter after the last
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
-- `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
+- `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle; before a first dictation or restyle there is nothing to free or report, and neither it nor `poll` builds anything
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
 - each connection the keyboard makes is its own Audio Unit in the extension, with its own dictation session and models, and every answer comes back from the call that asked, so one connection's audio, outcomes, cancels, and model release never reach another's
 - an empty answer means the extension's process is gone. The keyboard treats it as a failure at once and does not keep that connection when it disconnects, so its next dictation starts the extension again
@@ -1310,7 +1310,7 @@ Interrupted captures follow the same post-stop processing rules before they are 
 A keyboard extension cannot open the microphone itself, but a web view in its view tree can. `KeyboardMicrophoneCapture` owns that web view and `MicrophoneCapture.html`, the page that records.
 
 - the page is served from the keyboard's bundle through `KeyboardMicrophoneCaptureSchemeHandler`'s custom scheme
-- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted for the keyboard's view controller, registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
+- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted until the keyboard's view controller is released or its presentation is (`releasePresentation()`), registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
 - capture needs Full Access, the keyboard's `NSMicrophoneUsageDescription`, and the containing app's microphone permission; the web view's permission request is granted for the microphone only
 - the page sends mono Float32 audio at the microphone's sample rate, and `KeyboardStandaloneDictation` converts each chunk to the recorder's output format with `CaptureAudioConverter`, the converter the recorder's accumulator uses, so audio waiting for the extension is small and the extension's accumulator passes it through unchanged
 - audio waiting while the extension is slow to answer goes in messages of about a second, in order, since a message exists several times over while it is sent; a cancel drops audio still waiting, and `finish` follows all of it
@@ -2272,16 +2272,18 @@ The extension is a transport and insertion surface, not the transcription owner.
 
 ### Keyboard Presentation Lifecycle Rules
 
-Each keyboard controller builds its presentation tree once and keeps it mounted while the controller lives. Dismissal unbinds and hides the tree; it never removes it.
+Each keyboard controller builds its presentation tree when it appears and keeps it mounted until another keyboard is on screen after it left. Dismissal unbinds and hides the tree; it never removes it.
 
 Rules:
 
 - `KeyboardViewController` may be preloaded before the keyboard is actually shown, so it must **not** build the presentation tree in `viewDidLoad`
-- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller
+- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller unless it was released
 - dismissal while the extension host is active (`viewWillDisappear` and `viewDidDisappear`) deactivates the presentation: it removes IPC observers, indicator callbacks, key-grid and suggestion-bar callbacks, the prediction bar callback, toolbar button targets, and emoji page and search bindings, and hides the presentation tree, popup overlay, and full-access overlay
 - the presentation views must not be removed during dismissal: removing them there crashed inside Auto Layout
 - UIKit can keep a dismissed keyboard's input view after releasing its controller, which leaves that controller's presentation views mounted and in memory; `KeyboardPresentationViewRegistry` records the views each controller mounts, and every appearance removes the ones whose controller has been released and that are off screen
 - every view that stays mounted in the input view after dismissal must be registered with `KeyboardPresentationViewRegistry`
+- the system runs every app's keyboard in one process and keeps the controller each app was left with for as long as that app is open in the background, yet makes a new controller when the user comes back; `KeyboardLeftBehindKeyboards` records each controller as it goes off screen, and once another keyboard is on screen, which can happen before the last one has gone, has them let go of their views, capture web view, prediction engines, vocabulary, and Transcription AU connection (`releasePresentation()`), so memory does not grow with the number of apps typed in; a released controller that does appear again is set up as a new one, and releasing one never clears a rescued dictation, which the keyboard on screen may be offering
+- extension-host notifications reach every controller in the process; each acts only on those carrying its own extension context, so one app coming forward never sets up another app's hidden keyboard
 - extension-host resign-active notifications must pause the active presentation without deactivating it so host app background/foreground does not blank the keyboard
 - an extension-host resign-active notification also cancels a dictation the keyboard is still recording itself, which cannot continue in the background
 - deactivating the presentation ends any dictation made in the keyboard and has the Transcription AU extension unload its models, so no model stays loaded for a dismissed keyboard
@@ -2300,6 +2302,7 @@ Implementation split:
 
 - `KeyboardViewController.swift` owns the controller-facing event and state surface
 - `KeyboardViewController+PresentationLifecycle.swift` owns presentation-tree creation, binding, teardown, and host-lifecycle observation
+- `KeyboardLeftBehindKeyboards.swift` owns which off-screen controllers are still to let go of their presentation
 - `KeyboardViewController+Debug.swift` owns debug-only lifecycle counters and testing hooks
 - `KeyboardViewController+RescuedDictation.swift` owns offering a rescued dictation in the suggestion bar
 - `KeyboardViewController+Split.swift` owns the split state the keyboard lays out in, and saving a split or join made with two fingers and playing its haptic

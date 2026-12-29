@@ -128,22 +128,11 @@ struct ScratchStoreTests {
         #expect(store.text == "Typed")
         #expect(store.savedText.isEmpty)
 
-        try await waitUntil(timeout: TypingPauseSave.pause + 5) { store.savedText == "Typed" }
+        try await waitUntil { store.savedText == "Typed" }
         #expect(!store.saveFailed)
 
         let reopened = ScratchStore(database: AppDatabase(storeURL: { url }, syncsWithICloud: false))
         reopened.load()
         #expect(reopened.text == "Typed")
-    }
-
-    private func waitUntil(timeout: TimeInterval = 5.0, condition: @escaping @MainActor () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while !condition() {
-            if Date() >= deadline {
-                Issue.record("Timed out waiting for condition.")
-                return
-            }
-            try await Task.sleep(for: .milliseconds(10))
-        }
     }
 }

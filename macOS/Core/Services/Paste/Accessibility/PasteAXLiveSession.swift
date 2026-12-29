@@ -50,20 +50,20 @@ final class PasteAXLiveSession: PasteAXLiveSessioning {
     }
 
     func hasSignal() -> Bool {
-        state.hasSignal()
+        observePendingChanges()
     }
 
     func waitForSignal(timeout: TimeInterval, pollInterval: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            if state.hasSignal() {
+            if hasSignal() {
                 return true
             }
             let until = Date().addingTimeInterval(max(0.01, pollInterval))
             RunLoop.current.run(mode: .default, before: until)
         }
 
-        return state.hasSignal()
+        return hasSignal()
     }
 
     func close() {
@@ -105,11 +105,18 @@ final class PasteAXLiveSession: PasteAXLiveSessioning {
 
     private func handle(notification: String, element: AXUIElement) {
         guard notification == kAXValueChangedNotification as String ||
-                notification == kAXSelectedTextChangedNotification as String,
-              boolAttribute(element, attribute: kAXFocusedAttribute as String) == true,
-              isTextTarget(element) else { return }
+                notification == kAXSelectedTextChangedNotification as String else { return }
 
-        state.markSignal()
+        state.addChange(in: element)
+    }
+
+    // The app is not asked from the main thread, where it may be waiting for the pasted text itself.
+    private func observePendingChanges() -> Bool {
+        for element in state.takePendingChanges()
+        where boolAttribute(element, attribute: kAXFocusedAttribute as String) == true && isTextTarget(element) {
+            state.markSignal()
+        }
+        return state.hasSignal()
     }
 
     private func isTextTarget(_ element: AXUIElement) -> Bool {
@@ -143,6 +150,21 @@ final class PasteAXLiveSession: PasteAXLiveSessioning {
     private final class State {
         private let lock = NSLock()
         private var observedSignal = false
+        private var pendingElements: [AXUIElement] = []
+
+        func addChange(in element: AXUIElement) {
+            lock.lock()
+            if !pendingElements.contains(element) { pendingElements.append(element) }
+            lock.unlock()
+        }
+
+        func takePendingChanges() -> [AXUIElement] {
+            lock.lock()
+            defer { lock.unlock() }
+            let elements = pendingElements
+            pendingElements = []
+            return elements
+        }
 
         func markSignal() {
             lock.lock()
