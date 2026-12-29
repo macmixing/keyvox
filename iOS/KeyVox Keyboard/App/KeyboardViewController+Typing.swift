@@ -274,7 +274,9 @@ extension KeyboardViewController {
         requestSupplementaryLexicon { [weak self] lexicon in
             let entries = KeyboardVocabularySources.entries(of: lexicon)
             DispatchQueue.main.async { [weak self] in
-                self?.updatePersonalVocabulary { $0.lexiconEntries = entries }
+                // The answer can come after the keyboard was released, which no longer suggests.
+                guard let self, self.rootContainerView != nil else { return }
+                self.updatePersonalVocabulary { $0.lexiconEntries = entries }
             }
         }
     }

@@ -1312,6 +1312,41 @@
         }
       }
     },
+    "Choose KeyVox under “Recently Requested”." : {
+      "comment" : "Second step in the panel shown beside macOS System Settings. The quoted text is a heading in a macOS menu; use the name macOS uses in this language. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle KeyVox unter „Zuletzt angefordert“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige KeyVox en “Solicitudes recientes”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige KeyVox en “Solicitudes recientes”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez KeyVox sous « Demande récente »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez KeyVox sous « Demandes récentes »."
+          }
+        }
+      }
+    },
     "Choose Mic" : {
       "comment" : "Button on the Microphone Access onboarding step that opens the microphone picker.",
       "localizations" : {
@@ -1487,6 +1522,41 @@
         }
       }
     },
+    "Click “Override System Protections”." : {
+      "comment" : "Step in the panel shown beside macOS System Settings. The quoted text is a macOS button; use the name macOS uses in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Klicke auf „Schutzfunktionen des Systems umgehen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en “Anular protecciones del sistema”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en “Anular protecciones del sistema”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur « Ignorer les protections système »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur « Contourner les protections système »."
+          }
+        }
+      }
+    },
     "Click a textbox and use ⌘ Cmd + V to paste" : {
       "comment" : "Instruction on the panel shown when KeyVox could not paste the dictated text. ⌘ Cmd + V is the macOS paste keyboard shortcut and stays as written.",
       "localizations" : {
@@ -1557,6 +1627,111 @@
         }
       }
     },
+    "Click OK on each item, then “Allow System & App Protection Override”." : {
+      "comment" : "Step in the panel shown beside macOS System Settings. OK and the quoted text are macOS buttons; use the names macOS uses in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Klicke bei jedem Eintrag auf „OK“ und dann auf „Umgehen der Schutzfunktionen für System und Apps erlauben“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en Aceptar en cada elemento y luego en “Permitir anular las protecciones del sistema y las apps”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en OK en cada elemento y luego en “Permitir anular la protección del sistema y de las apps”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur OK pour chaque élément, puis sur « Permettre d’ignorer les protections du système et des apps »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur OK pour chaque élément, puis sur « Autoriser le contournement des protections système et des apps »."
+          }
+        }
+      }
+    },
+    "Click the + button below the list, then “Choose App…”." : {
+      "comment" : "First step in the panel shown beside the System & App Protection Override page in macOS System Settings. The quoted text is a macOS menu item; use the name macOS uses in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Klicke unter der Liste auf die Taste „+“ und wähle dann „App auswählen …“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en el botón + debajo de la lista y elige “Seleccionar app…”."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en el botón + debajo de la lista y elige “Seleccionar app…”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur le bouton + sous la liste, puis choisissez « Choisir une app… »."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur le bouton + sous la liste, puis choisissez « Choisir l’app… »."
+          }
+        }
+      }
+    },
+    "Click the + button below the list." : {
+      "comment" : "First step in the panel shown beside the System & App Protection Override page in macOS System Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Klicke unter der Liste auf die Taste „+“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en el botón + debajo de la lista."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en el botón + debajo de la lista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur le bouton + sous la liste."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cliquez sur le bouton + sous la liste."
+          }
+        }
+      }
+    },
     "Click to resolve" : {
       "comment" : "Text shown on a warning row in the KeyVox menu bar menu while the pointer hovers over it.",
       "localizations" : {
@@ -1593,7 +1768,7 @@
       }
     },
     "Close" : {
-      "comment" : "Secondary button in the KeyVox update window that closes the window while an update runs.\nVoiceOver label for the button that closes a promotion card in Settings for good.\nVoiceOver label for the close button in the KeyVox Vibes introduction window.",
+      "comment" : "Secondary button in the KeyVox update window that closes the window while an update runs.\nVoiceOver label for the button that closes a promotion card in Settings for good.\nVoiceOver label for the close button in the KeyVox Vibes introduction window.\nVoiceOver label for the close button on the panel that guides people through allowing KeyVox in macOS System Settings.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2568,6 +2743,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Téléchargement..."
+          }
+        }
+      }
+    },
+    "Drag this icon into the window that opens, then click Add." : {
+      "comment" : "Second step in the panel shown beside macOS System Settings. The window is the macOS app picker and Add is its button; use the name macOS uses in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ziehe dieses Symbol in das Fenster, das sich öffnet, und klicke auf „Hinzufügen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra este icono a la ventana que se abre y haz clic en Añadir."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastra este ícono a la ventana que se abre y haz clic en Agregar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser cette icône dans la fenêtre qui s’ouvre, puis cliquez sur Ajouter."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faites glisser cette icône dans la fenêtre qui s’ouvre, puis cliquez sur Ajouter."
           }
         }
       }
@@ -7143,6 +7353,41 @@
         }
       }
     },
+    "Recently Requested" : {
+      "comment" : "Heading in the add menu on the System & App Protection Override page in macOS System Settings. Use the name macOS uses in this language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zuletzt angefordert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solicitudes recientes"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solicitudes recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Demande récente"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Demandes récentes"
+          }
+        }
+      }
+    },
     "Recording..." : {
       "comment" : "Status text in the KeyVox menu bar menu while recording dictation.",
       "localizations" : {
@@ -9099,6 +9344,41 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Essayez votre première dictée"
+          }
+        }
+      }
+    },
+    "Turn on KeyVox" : {
+      "comment" : "Title of the panel that guides people through allowing KeyVox in macOS System Settings. KeyVox is a brand name and stays in English.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "KeyVox aktivieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activar KeyVox"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activar KeyVox"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activer KeyVox"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activer KeyVox"
           }
         }
       }

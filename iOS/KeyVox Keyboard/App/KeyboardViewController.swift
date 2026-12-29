@@ -314,6 +314,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         extensionHostIsActive = true
+        KeyboardLeftBehindKeyboards.keyboardWillAppear(self)
         KeyboardTypingMemory.current.adoptResetIfNeeded()
         // Opens as the user's settings say until the field is read, which can still ask for 123.
         applyOpeningLayout(prefersNumberPage: appSettingsStore.opensOnNumberPage)
@@ -341,6 +342,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        KeyboardLeftBehindKeyboards.keyboardDidAppear(self)
         KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()
     }
 
@@ -376,6 +378,7 @@ final class KeyboardViewController: UIInputViewController {
             resetCapsLockStateIfNeeded()
             deactivatePresentationBindings()
         }
+        KeyboardLeftBehindKeyboards.keyboardDidDisappear(self)
     }
 
     deinit {
