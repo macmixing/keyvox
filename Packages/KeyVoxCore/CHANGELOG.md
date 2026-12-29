@@ -6,9 +6,9 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.3.19] - 2026-12-24
+## [1.3.19] - 2026-12-25
 
-Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged.
+Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged.
 
 ### Includes
 
@@ -22,12 +22,16 @@ Dictionary correction does far less work, most of all with a large dictionary, a
 - Stopped checking whether the text between two number words is one spelled-out number once it is longer than any spelled-out integer can be. The limit sits above the longest spelling the system's rules can produce in any locale, and spacing does not count toward it.
 - Looked for a list number attached to a web address only in words that run into one, instead of trying every beginning of every word.
 - Added regression coverage for the longest spelled integers in every locale, stretched spacing, markers far apart, and a marker attached to a domain.
+- Shared the cleanup stages between the runs that make one dictation's paragraph and list versions. A stage's output is reused only when its input is exactly the same, including how accents are encoded.
+- Kept the shared outputs with the dictation they belong to, so they are dropped when it is done and dictations that overlap never see each other's.
+- Added regression coverage for shared runs against separate runs, repeated analysis, and overlapping dictations with different dictionaries.
 
 ### Notes
 
 - `1.3.19` tracks the dictionary matching index. Rebuilding it after a dictionary edit takes slightly longer, and it holds more memory per entry than before.
 - `1.3.19` tracks the faster spoken colon lookup in large dictionaries.
 - `1.3.19` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
+- `1.3.19` tracks the shared cleanup of one dictation's paragraph and list versions.
 
 ---
 
