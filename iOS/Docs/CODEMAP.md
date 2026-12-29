@@ -227,7 +227,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 ### Shared State, IPC, and Settings
 
-- `KeyVox iOS/App/Integration/`: `KeyVoxIPCBridge` (and `+Clips`) is the source of truth for App Group keys, files, and Darwin notifications between the app, keyboard, extensions, and widget; `KeyVoxKeyboardBridge` is the app's command endpoint; `TranscriptionAUContract`, `SpeakAUContract`, and `SpeakAUFrameCoding` are the Audio Unit extension message contracts; `KeyVoxTTSRequest` is the share-extension playback handoff; keyboard warm-start policy and typing-memory location and reset live here too.
+- `KeyVox iOS/App/Integration/`: `KeyVoxIPCBridge` (and `+Clips`) is the source of truth for App Group keys, files, and Darwin notifications between the app, keyboard, extensions, and widget; `KeyVoxLiveMeterFileWriter` writes the live meter file for it; `KeyVoxKeyboardBridge` is the app's command endpoint; `TranscriptionAUContract`, `SpeakAUContract`, and `SpeakAUFrameCoding` are the Audio Unit extension message contracts; `KeyVoxTTSRequest` is the share-extension playback handoff; keyboard warm-start policy and typing-memory location and reset live here too.
 - `KeyVox iOS/App/iCloud/`: `AppSettingsStore` (app settings), `PageLookStore` (shared page look), `UserDefaultsKeys`, `KeyVoxPlaybackVoice`, and `CloudSyncCoordinator` and `WeeklyWordStatsCloudSync`, which sync settings and weekly stats through iCloud key-value storage.
 - `KeyVox iOS/App/KeyboardLanguages/`: the app's view of the keyboard's typing languages and layouts, read from the typing package's catalog inside the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/`: the toolbar layout model, its storage, the button catalog, the gallery's search and filters, New marks, and `KeyboardToolbarEditor`.
@@ -267,7 +267,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 ### Audio and Transcription Runtime
 
 - `../Packages/KeyVoxCore/`: `DictationPipeline`, `TranscriptionPostProcessor`, the Whisper and Parakeet services, and language normalization; `../Packages/KeyVoxWhisper/`, `KeyVoxParakeet/`, and `KeyVoxVoiceActivity/` sit under it.
-- `KeyVox iOS/Core/Audio/`: `AudioRecorder` and its session, streaming, and stop pipeline; `StoppedCaptureProcessor`; `AudioCaptureTuning`.
+- `KeyVox iOS/Core/Audio/`: `AudioRecorder` and its session, streaming, and stop pipeline; `StoppedCaptureProcessor`; `AudioCaptureTuning`; `CaptureAudioConverter`, which the keyboard and the Transcription AU extension also convert with.
 - `KeyVox iOS/Core/Transcription/`: `TranscriptionManager`, the app's dictation owner, with its session lifecycle, interrupted-capture recovery, `SessionPolicy`, and typed command results.
 - `KeyVox Transcription AU/`: `TranscriptionAUServiceRegistry` (the extension's composition root), the message channel, and `TranscriptionAUSession`, which runs one keyboard dictation; `TranscriptionAURestyle` runs keyboard restyles there.
 
@@ -295,7 +295,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 ### Keyboard Typing and Predictions
 
 - `../Packages/KeyVoxPredictiveKeyboard/`: `PredictiveTypingSession`, `PredictionComputer`, the typing languages and letter layouts, correction, suggestions, swipe decoding (`Swipe/`), personal vocabulary, typing memory, held-key characters, smart quotes, and web endings.
-- `KeyVox Keyboard/Core/Prediction/`: `KeyboardPredictionCoordinator` and `KeyboardPredictionEngine` run the package on the keyboard's threads; typing language, typing traits, personal vocabulary, and typing memory adapters.
+- `KeyVox Keyboard/Core/Prediction/`: `KeyboardPredictionCoordinator` and `KeyboardPredictionEngine` run the package on the keyboard's threads, and `KeyboardSpareEngines` keeps the engines between appearances; typing language, typing traits, personal vocabulary, and typing memory adapters.
 
 ### Keyboard Emoji and Clips
 

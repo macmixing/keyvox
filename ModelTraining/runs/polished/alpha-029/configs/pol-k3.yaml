@@ -1,0 +1,12 @@
+# For train_adapter.py. Paths are relative to the work folder.
+model: base-q4b
+data: data-k-polished
+adapter_path: runs/pol-k3
+resume_adapter_file: runs/pol-y5-wide/adapters.safetensors
+lora_parameters: {rank: 32, scale: 16.0, dropout: 0.0}
+learning_rate: 7.0e-5
+tokens_per_step: 4096
+max_seq_length: 1400
+max_grad_norm: 1.0
+average_decay: 0.998
+seed: 7

@@ -199,6 +199,7 @@ KeyVox/
 │   │   │   ├── PhoneticEncoder.swift
 │   │   │   ├── PronunciationLexicon.swift
 │   │   │   ├── PronunciationLookup.swift
+│   │   │   ├── PronunciationTable.swift
 │   │   │   └── Resources/Pronunciation/
 │   │   ├── Tests/KeyVoxLinguisticsTests/
 │   │   └── Tests/KeyVoxPronunciationTests/
@@ -398,7 +399,7 @@ KeyVox/
 - `Packages/KeyVoxVoiceActivity/Package.swift`
   - Owns the single `whisper.cpp` XCFramework binary target, vendored under `Artifacts/`; `KeyVoxWhisper` consumes it only through the `KeyVoxSpeechRuntime` product.
 - `Packages/KeyVoxVoiceActivity/Artifacts/`
-  - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels by `build-whisper-xcframework.sh`, and its provenance README.
+  - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels and the Apple whisper.cpp patches in `Tools/Patches/` by `build-whisper-xcframework.sh`, and its provenance README.
 
 ### App Layer
 
@@ -622,12 +623,15 @@ KeyVox/
   - Boundary helper for transcribe -> post-process -> paste orchestration with injected dependencies for smoke/integration tests.
   - Carries the provider-reported language into text-processing context and the final result so downstream consumers do not infer language from text.
   - Treats the host-provided dictionary-hint flag as an audio/silence eligibility signal and enables prompting only when the supplied user dictionary is nonempty.
-  - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, and all variants are in the result before completion.
+  - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, the others share one `TranscriptionCleanupContext` with it, and all variants are in the result before completion.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPromptEchoGuard.swift`
   - Post-transcription guard that suppresses likely dictionary-prompt echo output by treating repetitive prompt-like text as no-speech.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift`
   - Post-transcription orchestration using the injected shared linguistic analyzer (email pre-normalization, dictionary correction, idiom/colon/spoken-quantity/math/list passes, laughter/spam/model-artifact/time/date/email/website/numeric grouping cleanup, then whitespace, spoken terminal punctuation, sentence capitalization, ellipsis continuation casing, terminal-time and terminal-period completion, model ellipsis artifact removal, and all-caps finishing).
   - Rebuilds and applies matching from the supplied persisted dictionary entries without adding hidden app or product entries.
+  - Runs its stages in four groups (before lists, lists, after lists, finishing) that runs of the same dictation can share.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionCleanupContext.swift`
+  - Holds one dictation's dictionary, language, and stage outputs. A stage group's output is reused only for exactly the same input, and the context is dropped with the dictation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/AudioParagraphChunker.swift`
   - Shared conservative silence/fallback chunking used by both Whisper and Parakeet services.
   - Accepts VAD speech segments and places forced fallback boundaries outside them when the allowed window has a gap, falling back to the RMS-based search otherwise.
@@ -839,6 +843,10 @@ KeyVox/
   - Orchestrates dictionary matching flow and delegates tokenizer/candidate/split-join/overlap helpers.
   - Compiles only the supplied dictionary entries into the deterministic matching index.
   - Maintains a domain-indexed email dictionary for spoken/literal email recovery.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryIndex.swift`
+  - Holds the compiled entries of one token count and finds them by phrase, sound, stylized fallback sound, first token, or last token, always in dictionary order.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryPositions.swift`
+  - Compact storage for the entry positions that share a lookup key.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryInitialEntries.swift`
   - Defines `KeyVox` as the single ordinary entry available for platform-owned fresh-install seeding.
   - Does not participate automatically in matching or prompts; the entry must exist in the supplied user dictionary.
@@ -891,6 +899,8 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardEvaluation.swift`
   - Orchestrates standard 1-4 token evaluation, final ambiguity checks, suffix resolution, and replacement construction.
   - Rejects non-exact single-token replacements for tokens tagged as pronouns.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateShortlist.swift`
+  - Picks the entries standard scoring can accept for a window, using the same `ReplacementScorer` similarity and `minimumPhoneticSimilarity` that scoring requires, so entries that could never be scored are skipped without changing the result.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateScoring.swift`
   - Selects and scores standard dictionary candidates, including candidate-relative trailing forms and direct-exact preference.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardSingleTokenEvaluation.swift`
@@ -935,6 +945,7 @@ KeyVox/
   - Defers dotted-domain protection to the shared split-join domain guard before proposing a replacement.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/SplitJoin/DictionaryMatcher+SplitJoinScoring.swift`
   - Split-token to single-entry scoring and acceptance path with plural/possessive handling.
+  - Scores every one-token entry, because no minimum similarity limits a joined score and the runner-up decides ambiguity.
   - Promotes plural-tail split joins to possessive output when guarded possessive context is present.
   - Rejects fuzzy joins across sentence or clause punctuation unless an exact joined dictionary form exists, skips candidates already matched exactly by either token, requires minimum phonetic length before anchored stylized tails pass on phonetic similarity alone, and exempts exact joined forms from fuzzy stylized plural rejection.
   - Requires the spoken letter's pronunciation evidence before a letter-and-word pair may join into an entry.
@@ -958,13 +969,18 @@ KeyVox/
   - Canonical dictionary entry model.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
   - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
+  - Reads the signatures through `PronunciationTable`, and parses the file line by line only when a line is not already in lookup form.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationTable.swift`
+  - Indexes the mapped signature file by word, holding only line offsets in memory, and declines files with lines that need parsing.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ReplacementScorer.swift`
   - Centralizes score weights, thresholds, ambiguity margin, and similarity math, including a transposition-aware spelling similarity.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ShortASCIIEditDistance.swift`
+  - Bit-parallel Levenshtein distance for short ASCII texts, used by `ReplacementScorer`; any other text uses the scorer's general calculation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListFormattingEngine.swift`
   - Applies conservative numeric list formatting only when reliable list patterns are detected.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternDetector.swift`
@@ -979,6 +995,7 @@ KeyVox/
   - Parses spoken/typed marker tokens into canonical marker metadata used by list detection.
   - Handles markers attached to domains, spoken `to` as list marker 2 in email-list shapes, and time-component false-positive suppression.
   - Caches localized number parsing results, including non-number results, by locale and token in a bounded cache that is cleared when it reaches its entry limit.
+  - Checks whether the text between two markers is one spelled-out number only while it is short enough to be one (`maximumSpelledIntegerLength`), so long dictations neither parse nor cache long passages.
   - Uses `WebsiteNormalizer` for domain-token heuristics to avoid duplicated website regex logic.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternRunSelector.swift`
   - Selects best monotonic list run and enforces confidence guards before formatting.
