@@ -20,10 +20,9 @@ struct KeyVoxURLRouterTests {
         )
 
         router.handle(route: .startRecording, shouldPresentReturnToHost: false)
-        await settleAsyncWork()
+        try await waitUntil { harness.manager.state == .recording }
 
         #expect(harness.manager.isReturnToHostViewPresented == false)
-        #expect(harness.manager.state == .recording)
     }
 
     @Test func startRecordingRouteCanPresentReturnToHostWhenRequested() async throws {
@@ -40,10 +39,9 @@ struct KeyVoxURLRouterTests {
         )
 
         router.handle(route: .startRecording, shouldPresentReturnToHost: true)
-        await settleAsyncWork()
+        try await waitUntil { harness.manager.state == .recording }
 
         #expect(harness.manager.isReturnToHostViewPresented == true)
-        #expect(harness.manager.state == .recording)
     }
 
     @Test func startTTSRoutePresentsUnlockWhenDailyLimitIsExhausted() async throws {
@@ -60,7 +58,7 @@ struct KeyVoxURLRouterTests {
         )
 
         router.handle(route: .startTTS, shouldPresentReturnToHost: false)
-        await settleAsyncWork()
+        try await waitUntil { harness.purchaseGate.presentUnlockSheetCallCount > 0 }
 
         #expect(harness.purchaseGate.presentUnlockSheetCallCount == 1)
         #expect(harness.ttsManager.state == .idle)
@@ -115,7 +113,8 @@ struct KeyVoxURLRouterTests {
         harness.appTabRouter.selectedTab = .settings
 
         start(harness, makeRouter(harness))
-        await settleAsyncWork()
+        // Speak chooses the tab right after it checks that it may start.
+        try await waitUntil { harness.purchaseGate.startCheckCount > 0 }
 
         return harness.appTabRouter.selectedTab
     }
@@ -288,12 +287,6 @@ struct KeyVoxURLRouterTests {
             tempRootURL: tempRootURL,
             defaultsSuiteName: defaultsSuiteName
         )
-    }
-
-    private func settleAsyncWork() async {
-        for _ in 0..<5 {
-            await Task.yield()
-        }
     }
 }
 
@@ -475,6 +468,7 @@ private final class StubTTSPurchaseGate: TTSPurchaseGating {
     let isTTSUnlocked: Bool
     let remainingFreeTTSSpeaksToday: Int
     private(set) var presentUnlockSheetCallCount = 0
+    private(set) var startCheckCount = 0
 
     init(isTTSUnlocked: Bool, remainingFreeTTSSpeaksToday: Int) {
         self.isTTSUnlocked = isTTSUnlocked
@@ -482,7 +476,8 @@ private final class StubTTSPurchaseGate: TTSPurchaseGating {
     }
 
     var canStartNewTTSSpeak: Bool {
-        isTTSUnlocked || remainingFreeTTSSpeaksToday > 0
+        startCheckCount += 1
+        return isTTSUnlocked || remainingFreeTTSSpeaksToday > 0
     }
 
     func refreshUsageIfNeeded() {}

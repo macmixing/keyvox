@@ -50,12 +50,14 @@ public struct PerceptronLinguisticAnalyzer: LinguisticAnalyzing {
             return LinguisticToken(
                 range: token.range,
                 role: role,
+                lemma: features.contains(.lemmas) ? lexicalDatabase?.baseForm(of: taggingWords[index], as: role) : nil,
                 identity: identity,
                 inflection: features.contains(.roles) ? PennLexicalRole.inflection(for: tag) : .unknown
             )
         }
         var available: LinguisticFeatures = [.roles, .wordBoundaries]
         if features.contains(.names) { available.insert(.names) }
+        if lexicalDatabase != nil, features.contains(.roles) { available.insert(.lemmas) }
         return LinguisticAnalysis(tokens: tokens, availableFeatures: features.intersection(available))
     }
 

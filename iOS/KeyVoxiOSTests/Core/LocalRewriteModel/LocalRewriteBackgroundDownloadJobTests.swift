@@ -54,6 +54,14 @@ struct LocalRewriteBackgroundDownloadJobTests {
         )
 
         #expect(store.load()?.completedBytes == 200_000_000)
+
+        coordinator.resumableDownloadTransport(
+            coordinator.transport,
+            didStartFromBeginning: descriptor,
+            totalBytesWritten: 10_000
+        )
+
+        #expect(store.load()?.completedBytes == 10_000)
     }
 
     @Test func completedTransportFileMovesIntoExistingVibesStagingLocation() throws {

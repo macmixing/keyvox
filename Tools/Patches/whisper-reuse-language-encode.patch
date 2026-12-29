@@ -1,0 +1,40 @@
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -6934,6 +6934,9 @@ int whisper_full_with_state(
+         }
+     }
+ 
++    // mel offset whose encoder output the language detection left in the state, or -1
++    int seek_encoded = -1;
++
+     // auto-detect language if not specified
+     if (params.language == nullptr || strlen(params.language) == 0 || strcmp(params.language, "auto") == 0 || params.detect_language) {
+         std::vector<float> probs(whisper_lang_max_id() + 1, 0.0f);
+@@ -6957,6 +6960,11 @@ int whisper_full_with_state(
+         if (params.detect_language) {
+             return 0;
+         }
++
++        // the detection encodes with the audio context of the previous call on this state
++        if (state->exp_n_audio_ctx == params.audio_ctx) {
++            seek_encoded = 0;
++        }
+     }
+ 
+     if (params.token_timestamps) {
+@@ -7156,8 +7164,13 @@ int whisper_full_with_state(
+             }
+         }
+ 
+-        // encode audio features starting at offset seek
+-        if (!whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data)) {
++        // encode audio features starting at offset seek, unless the language detection already did
++        const bool is_encoded = seek == seek_encoded
++            ? !(params.abort_callback && params.abort_callback(params.abort_callback_user_data))
++            : whisper_encode_internal(*ctx, *state, seek, params.n_threads, params.abort_callback, params.abort_callback_user_data);
++        seek_encoded = -1;
++
++        if (!is_encoded) {
+             WHISPER_LOG_ERROR("%s: failed to encode\n", __func__);
+             return -6;
+         }

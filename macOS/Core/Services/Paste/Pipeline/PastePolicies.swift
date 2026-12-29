@@ -94,7 +94,8 @@ struct PasteServiceExecutionPlan {
         switch menuFallbackCompletionEvidence {
         case .noClipboardPayload, .confirmedMenuPasteObserved:
             return .immediate
-        case .expectedPayloadObserved, .structuralInsertionObserved, .trustedWithoutVerification, .none:
+        case .expectedPayloadObserved, .structuralInsertionObserved, .textTakenByTarget,
+             .trustedWithoutVerification, .none:
             return .afterDelay(restoreDelayAfterMenuFallback)
         }
     }

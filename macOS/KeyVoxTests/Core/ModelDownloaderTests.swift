@@ -277,7 +277,7 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertEqual(downloader.progress, 0, accuracy: 0.0001)
         XCTAssertNil(downloader.errorMessage)
         XCTAssertEqual(sessionFactory.makeCount, 1)
-        XCTAssertEqual(sessionFactory.createdSession.downloadURLs.count, 2)
+        XCTAssertEqual(sessionFactory.createdSession.files.count, 2)
         XCTAssertEqual(sessionFactory.createdSession.tasks[0].resumeCalls, 1)
         XCTAssertEqual(sessionFactory.createdSession.tasks[1].resumeCalls, 1)
 
@@ -303,7 +303,7 @@ final class ModelDownloaderTests: XCTestCase {
         downloader.downloadBaseModel()
 
         XCTAssertEqual(sessionFactory.makeCount, 1)
-        XCTAssertEqual(sessionFactory.createdSession.downloadURLs.count, 2)
+        XCTAssertEqual(sessionFactory.createdSession.files.count, 2)
     }
 
     func testDownloadBaseModelStopsBeforeStartingWhenDiskSpaceIsInsufficient() {
@@ -329,6 +329,14 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertTrue(downloader.errorMessage?.contains("Not enough free disk space") == true)
     }
 
+    func testDefaultFreeSpaceProviderReportsSpaceOutsideTheStartupDataVolume() throws {
+        let volumeURL = URL(fileURLWithPath: "/System/Volumes/Preboot", isDirectory: true)
+
+        let availableBytes = try XCTUnwrap(ModelDownloader.defaultFreeSpaceProvider(at: volumeURL))
+
+        XCTAssertGreaterThan(availableBytes, 0)
+    }
+
     func testHandleDownloadFailureResetsDownloadStateAndShowsLowDiskMessage() async throws {
         let dir = makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -345,10 +353,8 @@ final class ModelDownloaderTests: XCTestCase {
         downloader.updateTaskProgress(id: 502, written: 20, total: 100)
         try await waitForCondition { downloader.progress >= 0.30 }
 
-        let task = URLSession(configuration: .ephemeral).dataTask(with: URL(string: "https://example.com")!)
         let error = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
-        downloader.taskTokensByID[task.taskIdentifier] = downloader.activeDownload?.token
-        downloader.handleDownloadFailure(task: task, error: error)
+        downloader.handleDownloadFailure(taskIdentifier: 501, error: error)
 
         try await waitForCondition {
             !downloader.isDownloading &&
@@ -358,6 +364,148 @@ final class ModelDownloaderTests: XCTestCase {
         }
 
         XCTAssertTrue(downloader.errorMessage?.contains("low disk space") == true)
+        XCTAssertEqual(sessionFactory.createdSession.cancelCalls, 1)
+    }
+
+    func testRetryAfterFailureOnlyDownloadsFilesThatAreMissing() async throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sessionFactory = RecordingSessionFactory(taskIDs: [901, 902])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+
+        downloader.downloadBaseModel()
+        let finishedFile = sessionFactory.createdSession.files[0]
+        let interruptedFile = sessionFactory.createdSession.files[1]
+        try writeBytes(count: 12, to: finishedFile.destinationURL)
+        downloader.handleDownloadCompletion(taskIdentifier: 901)
+        downloader.handleDownloadFailure(taskIdentifier: 902, error: URLError(.networkConnectionLost))
+        try await waitForCondition { !downloader.isDownloading }
+
+        XCTAssertFalse(downloader.modelReady)
+        downloader.downloadBaseModel()
+
+        XCTAssertEqual(sessionFactory.makeCount, 2)
+        XCTAssertEqual(sessionFactory.createdSession.files, [interruptedFile])
+        XCTAssertGreaterThan(downloader.progress, 0)
+        XCTAssertTrue(downloader.isDownloading)
+    }
+
+    func testDiskSpaceCheckOnlyCountsWhatIsStillNeeded() throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let required = DictationModelCatalog.descriptor(for: .whisperBase).requiredDownloadBytes
+        let sessionFactory = RecordingSessionFactory(taskIDs: [1, 2])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            freeSpaceProvider: { _ in required - 10 },
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+
+        downloader.downloadBaseModel()
+        XCTAssertEqual(sessionFactory.makeCount, 0)
+
+        let artifact = try XCTUnwrap(DictationModelCatalog.descriptor(for: .whisperBase).artifacts.first)
+        try writeBytes(count: 10, to: downloader.resumableFile(for: artifact, modelID: .whisperBase).partialURL)
+        downloader.downloadBaseModel()
+
+        XCTAssertEqual(sessionFactory.makeCount, 1)
+        XCTAssertTrue(downloader.isDownloading)
+    }
+
+    func testDeleteModelStopsItsDownloadAndRemovesPartialData() throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sessionFactory = RecordingSessionFactory(taskIDs: [1, 2])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+        downloader.downloadBaseModel()
+        let partialURL = sessionFactory.createdSession.files[0].partialURL
+        try writeBytes(count: 12, to: partialURL)
+
+        downloader.deleteModel()
+
+        XCTAssertEqual(sessionFactory.createdSession.cancelCalls, 1)
+        XCTAssertNil(downloader.activeDownload)
+        XCTAssertFalse(downloader.isDownloading)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: partialURL.path))
+    }
+
+    func testDeleteDuringInstallKeepsANewDownloadOutUntilTheInstallEnds() async throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let sessionFactory = RecordingSessionFactory(taskIDs: [1, 2])
+        let downloader = makeDownloader(
+            in: dir,
+            minBytes: 10,
+            makeDownloadSession: sessionFactory.makeSession(delegate:)
+        )
+        for artifact in DictationModelCatalog.descriptor(for: .whisperBase).artifacts {
+            let file = downloader.resumableFile(for: artifact, modelID: .whisperBase)
+            try writeBytes(count: 12, to: file.destinationURL)
+        }
+        downloader.downloadBaseModel()
+        XCTAssertTrue(sessionFactory.createdSession.files.isEmpty)
+
+        downloader.deleteModel()
+        downloader.downloadBaseModel()
+
+        XCTAssertEqual(sessionFactory.makeCount, 1)
+        try await waitForCondition { downloader.activeDownload == nil }
+        XCTAssertFalse(downloader.isModelReady(for: .whisperBase))
+    }
+
+    func testTaskIdentifiersAreNotReusedByALaterAttempt() throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let delegate = DownloadDelegate(downloader: makeDownloader(in: dir, minBytes: 10))
+        let file = ResumableFile(
+            remoteURL: URL(string: "https://example.com/model.bin")!,
+            destinationURL: dir.appendingPathComponent("model.bin"),
+            expectedSHA256: ""
+        )
+
+        let identifiers = (0..<2).map { _ in
+            ResumableModelDownloadSession(delegate: delegate).downloadTask(for: file).taskIdentifier
+        }
+
+        XCTAssertNotEqual(identifiers[0], identifiers[1])
+    }
+
+    func testLaunchDiscardsInterruptedDownloads() throws {
+        try withTemporaryDirectory { dir in
+            let locator = InstalledDictationModelLocator(fileManager: .default, appSupportRootURL: dir)
+            let stagingRootURLs = DictationModelID.allCases.map(locator.stagingRootURL(for:))
+            for url in stagingRootURLs {
+                try writeBytes(count: 1, to: url.appendingPathComponent("file.partial"))
+            }
+
+            _ = makeDownloader(in: dir, minBytes: 10)
+
+            for url in stagingRootURLs {
+                XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+            }
+        }
+    }
+
+    func testEveryModelFileHasAChecksum() {
+        for modelID in DictationModelID.allCases {
+            for artifact in DictationModelCatalog.descriptor(for: modelID).artifacts {
+                XCTAssertEqual(artifact.expectedSHA256.count, 64, artifact.relativePath)
+            }
+        }
     }
 
     func testDownloadBaseModelPreviewLowDiskErrorFromEnvironmentSkipsNetwork() {
@@ -425,7 +573,7 @@ final class ModelDownloaderTests: XCTestCase {
         XCTAssertTrue(downloader.isDownloading(for: .parakeetTdtV3))
         XCTAssertEqual(sessionFactory.makeCount, 1)
         XCTAssertEqual(
-            sessionFactory.createdSession.downloadURLs.count,
+            sessionFactory.createdSession.files.count,
             DictationModelCatalog.descriptor(for: .parakeetTdtV3).artifacts.count
         )
     }
@@ -468,6 +616,114 @@ final class ModelDownloaderTests: XCTestCase {
             downloader.refreshModelStatus()
 
             XCTAssertFalse(downloader.requiresArtifactUpdate(for: .parakeetTdtV3))
+        }
+    }
+
+    func testRefreshNoticesParakeetFilesRemovedAndRestoredBetweenChecks() throws {
+        try withTemporaryDirectory { dir in
+            let downloader = ParakeetInstallFixture.makeDownloader(in: dir)
+            let installRootURL = downloader.modelLocator.installRootURL(for: .parakeetTdtV3)
+
+            for artifacts in [ParakeetInstallFixture.currentArtifacts, ParakeetInstallFixture.legacyArtifacts] {
+                try ParakeetInstallFixture.writeInstall(artifacts, at: installRootURL)
+                downloader.refreshModelStatus()
+                XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3))
+
+                for artifact in artifacts {
+                    let artifactURL = downloader.modelLocator.installedArtifactURL(
+                        for: .parakeetTdtV3,
+                        relativePath: artifact.relativePath
+                    )
+                    let removedURL = dir.appendingPathComponent("removed", isDirectory: false)
+
+                    try FileManager.default.moveItem(at: artifactURL, to: removedURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertFalse(downloader.isModelReady(for: .parakeetTdtV3), artifact.relativePath)
+                    XCTAssertNil(downloader.modelLocator.resolvedParakeetModelDirectoryURL(), artifact.relativePath)
+
+                    try FileManager.default.moveItem(at: removedURL, to: artifactURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3), artifact.relativePath)
+                    XCTAssertNotNil(downloader.modelLocator.resolvedParakeetModelDirectoryURL(), artifact.relativePath)
+                }
+
+                try FileManager.default.removeItem(at: installRootURL)
+                downloader.refreshModelStatus()
+                XCTAssertFalse(downloader.isModelReady(for: .parakeetTdtV3))
+                XCTAssertNil(downloader.modelLocator.resolvedParakeetModelDirectoryURL())
+            }
+        }
+    }
+
+    func testParakeetFolderLinkedOutsideInstallIsNotReady() throws {
+        try withTemporaryDirectory { dir in
+            let downloader = ParakeetInstallFixture.makeDownloader(in: dir)
+            let installRootURL = downloader.modelLocator.installRootURL(for: .parakeetTdtV3)
+            try ParakeetInstallFixture.writeInstall(ParakeetInstallFixture.currentArtifacts, at: installRootURL)
+            downloader.refreshModelStatus()
+            XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3))
+
+            let folderNames = Set(ParakeetInstallFixture.currentArtifacts.compactMap { artifact -> String? in
+                let components = artifact.relativePath.split(separator: "/")
+                return components.count > 1 ? components.first.map(String.init) : nil
+            })
+            XCTAssertFalse(folderNames.isEmpty)
+
+            // One location is shallower than the install folder and one is deeper, so neither
+            // path depth nor path contents alone can be what rejects the link.
+            let outsideRootURLs = [
+                dir,
+                installRootURL.pathComponents.indices.reduce(dir) { url, index in
+                    url.appendingPathComponent("outside-\(index)", isDirectory: true)
+                }
+            ]
+
+            for outsideRootURL in outsideRootURLs {
+                try FileManager.default.createDirectory(at: outsideRootURL, withIntermediateDirectories: true)
+
+                for folderName in folderNames {
+                    let folderURL = installRootURL.appendingPathComponent(folderName, isDirectory: true)
+                    let outsideURL = outsideRootURL.appendingPathComponent(folderName, isDirectory: true)
+
+                    try FileManager.default.moveItem(at: folderURL, to: outsideURL)
+                    try FileManager.default.createSymbolicLink(at: folderURL, withDestinationURL: outsideURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertFalse(downloader.isModelReady(for: .parakeetTdtV3), outsideURL.path)
+
+                    try FileManager.default.removeItem(at: folderURL)
+                    try FileManager.default.moveItem(at: outsideURL, to: folderURL)
+                    downloader.refreshModelStatus()
+                    XCTAssertTrue(downloader.isModelReady(for: .parakeetTdtV3), folderName)
+                }
+            }
+        }
+    }
+
+    func testRefreshFollowsRelinkedParakeetInstallFolder() throws {
+        try withTemporaryDirectory { dir in
+            let downloader = ParakeetInstallFixture.makeDownloader(in: dir)
+            let installRootURL = downloader.modelLocator.installRootURL(for: .parakeetTdtV3)
+            let firstURL = dir.appendingPathComponent("first", isDirectory: true)
+            let secondURL = dir.appendingPathComponent("second", isDirectory: true)
+            let emptyURL = dir.appendingPathComponent("empty", isDirectory: true)
+            try ParakeetInstallFixture.writeInstall(ParakeetInstallFixture.currentArtifacts, at: firstURL)
+            try ParakeetInstallFixture.writeInstall(ParakeetInstallFixture.currentArtifacts, at: secondURL)
+            try FileManager.default.createDirectory(at: emptyURL, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: installRootURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+
+            for (destinationURL, isReady) in [(firstURL, true), (secondURL, true), (emptyURL, false), (firstURL, true)] {
+                try? FileManager.default.removeItem(at: installRootURL)
+                try FileManager.default.createSymbolicLink(at: installRootURL, withDestinationURL: destinationURL)
+                downloader.refreshModelStatus()
+                XCTAssertEqual(
+                    downloader.isModelReady(for: .parakeetTdtV3),
+                    isReady,
+                    destinationURL.lastPathComponent
+                )
+            }
         }
     }
 
@@ -709,7 +965,7 @@ private final class RecordingSessionFactory {
         self.taskIDs = taskIDs
     }
 
-    func makeSession(delegate: URLSessionDownloadDelegate) -> ModelDownloadSessioning {
+    func makeSession(delegate: DownloadDelegate) -> ModelDownloadSessioning {
         _ = delegate
         makeCount += 1
         createdSession = RecordingDownloadSession(taskIDs: taskIDs)
@@ -720,15 +976,20 @@ private final class RecordingSessionFactory {
 private final class RecordingDownloadSession: ModelDownloadSessioning {
     private let taskIDs: [Int]
     private var nextIndex = 0
-    private(set) var downloadURLs: [URL] = []
+    private(set) var files: [ResumableFile] = []
+    private(set) var cancelCalls = 0
     private(set) var tasks: [RecordingDownloadTask] = []
 
     init(taskIDs: [Int]) {
         self.taskIDs = taskIDs
     }
 
-    func downloadTask(with url: URL) -> ModelDownloadTasking {
-        downloadURLs.append(url)
+    func cancel() {
+        cancelCalls += 1
+    }
+
+    func downloadTask(for file: ResumableFile) -> ModelDownloadTasking {
+        files.append(file)
         let task = RecordingDownloadTask(taskIdentifier: taskIDs[nextIndex])
         nextIndex += 1
         tasks.append(task)

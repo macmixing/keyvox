@@ -67,9 +67,8 @@ struct DecimalNumberEvidenceRepair {
     }
 
     private func repairDecimalFractionWidthEvidence(original: String, rewritten: String) -> String {
-        let sourceDecimals = NumberEvidenceRunAnalysis.sourceDecimalTexts(in: original).filter { decimal in
-            decimal.minor.hasPrefix("0")
-        }
+        let sourceDecimals = SpokenDecimal.all(in: RepairTokenization.wordTokens(in: original), text: original)
+            .filter { $0.minor.hasPrefix("0") }
         guard !sourceDecimals.isEmpty else { return rewritten }
 
         return RepairMatching.replacingMatches(
