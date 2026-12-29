@@ -54,6 +54,9 @@ struct ModelBackgroundDownloadJob: Codable, Sendable {
     var highestObservedDownloadProgressFraction: Double
     var finalizationState: ModelBackgroundFinalizationState
     var lastErrorMessage: String?
+    /// Whether an install that fails its integrity check downloads everything again on its own. Set once a file
+    /// was continued, as its parts may not belong together, and never for the download that replaces a damaged one.
+    var redownloadsWhenDamaged: Bool?
     var updatedAt: Date
 
     init(
@@ -63,6 +66,7 @@ struct ModelBackgroundDownloadJob: Codable, Sendable {
         highestObservedDownloadProgressFraction: Double = 0,
         finalizationState: ModelBackgroundFinalizationState = .awaitingDownloads,
         lastErrorMessage: String? = nil,
+        redownloadsWhenDamaged: Bool? = nil,
         updatedAt: Date = .now
     ) {
         self.id = id
@@ -79,6 +83,7 @@ struct ModelBackgroundDownloadJob: Codable, Sendable {
         self.highestObservedDownloadProgressFraction = highestObservedDownloadProgressFraction
         self.finalizationState = finalizationState
         self.lastErrorMessage = lastErrorMessage
+        self.redownloadsWhenDamaged = redownloadsWhenDamaged
         self.updatedAt = updatedAt
     }
 
@@ -100,6 +105,13 @@ struct ModelBackgroundDownloadJob: Codable, Sendable {
             highestObservedDownloadProgressFraction,
             max(previousProgress, calculatedDownloadProgressFraction)
         )
+        touch()
+    }
+
+    /// Bytes recorded for an artifact that starts from its beginning again are gone, and so is the progress they made.
+    mutating func restartProgress(for relativePath: String, completedBytes: Int64) {
+        artifactStatesByRelativePath[relativePath, default: .init()].completedBytes = completedBytes
+        highestObservedDownloadProgressFraction = calculatedDownloadProgressFraction
         touch()
     }
 

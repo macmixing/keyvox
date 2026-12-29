@@ -34,10 +34,13 @@ extension PocketTTSBackgroundDownloadCoordinator {
             }
 
             var state = job.artifactState(for: descriptor.artifactID)
-            guard state.phase == .pending, state.retryNotBefore != nil else { return nil }
+            guard state.phase == .pending, state.retryNotBefore != nil,
+                  let task = transport.makeDownloadTask(
+                      for: descriptor,
+                      from: artifact.remoteURL,
+                      in: transport.session(for: .background)
+                  ) else { return nil }
 
-            let task = transport.session(for: .background).downloadTask(with: artifact.remoteURL)
-            task.taskDescription = descriptor.encoded
             task.earliestBeginDate = state.retryNotBefore
             state.phase = .downloading
             state.taskIdentifier = task.taskIdentifier

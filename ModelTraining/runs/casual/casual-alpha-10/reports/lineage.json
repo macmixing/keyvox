@@ -1,0 +1,189 @@
+{
+  "run": "casual-alpha-10",
+  "status": "candidate",
+  "base": {
+    "id": "Qwen2.5-0.5B-Instruct",
+    "weights": "dequantized from qwen2.5-0.5b-instruct-q4_k_m.gguf"
+  },
+  "replaces": "casual-alpha-9",
+  "dataset": "ModelTraining/datasets/casual/casual-alpha-10-base",
+  "shared_dataset": "ModelTraining/datasets/shared/dictated-messages",
+  "steps": [
+    {
+      "run": "cas-c",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-c.yaml",
+      "train": "round-c/train.jsonl",
+      "valid": "round-c/valid.jsonl",
+      "iterations": 4500,
+      "continued_from": "Qwen2.5-0.5B-Instruct"
+    },
+    {
+      "run": "cas-d",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-d.yaml",
+      "train": "round-d/train.jsonl",
+      "valid": "round-d/valid.jsonl",
+      "iterations": 6000,
+      "continued_from": "Qwen2.5-0.5B-Instruct"
+    },
+    {
+      "run": "cas-m7",
+      "step": "blend",
+      "of": {
+        "cas-c": 0.3,
+        "cas-d": 0.7
+      }
+    },
+    {
+      "run": "cas-e",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-e.yaml",
+      "train": "topup/train.jsonl",
+      "valid": "round-d/valid.jsonl",
+      "iterations": 1200,
+      "continued_from": "cas-m7"
+    },
+    {
+      "run": "cas-f",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-f.yaml",
+      "train": "nudge/train.jsonl",
+      "valid": "round-d/valid.jsonl",
+      "iterations": 450,
+      "continued_from": "cas-e"
+    },
+    {
+      "run": "cas-g",
+      "step": "blend",
+      "of": {
+        "cas-e": 0.5,
+        "cas-f": 0.5
+      }
+    },
+    {
+      "run": "cas-n",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-n.yaml",
+      "train": "round-n/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 6600,
+      "continued_from": "Qwen2.5-0.5B-Instruct"
+    },
+    {
+      "run": "cas-h",
+      "step": "blend",
+      "of": {
+        "cas-n": 0.5,
+        "cas-g": 0.5
+      }
+    },
+    {
+      "run": "cas-p",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-p.yaml",
+      "train": "round-p/train.jsonl",
+      "valid": "round-n/valid.jsonl",
+      "iterations": 3900,
+      "continued_from": "cas-h"
+    },
+    {
+      "run": "cas-t",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-t.yaml",
+      "train": "round-t/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 3600,
+      "continued_from": "cas-p"
+    },
+    {
+      "run": "cas-v",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-v.yaml",
+      "train": "round-v/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 450,
+      "continued_from": "cas-t"
+    },
+    {
+      "run": "cas-x",
+      "step": "blend",
+      "of": {
+        "cas-v": 0.85,
+        "cas-g": 0.15
+      }
+    },
+    {
+      "run": "cas-w",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-w.yaml",
+      "train": "round-w/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 700,
+      "continued_from": "cas-x"
+    },
+    {
+      "run": "cas-z",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-z.yaml",
+      "train": "round-z/train.jsonl",
+      "valid": "round-t/valid.jsonl",
+      "iterations": 600,
+      "continued_from": "cas-w"
+    },
+    {
+      "run": "cas-z-wide",
+      "step": "widen",
+      "of": "cas-z",
+      "strength_kept": 0.75,
+      "rank": 32,
+      "scale": 16
+    },
+    {
+      "run": "cas-k3",
+      "step": "train",
+      "config": "ModelTraining/runs/casual/casual-alpha-10/configs/cas-k3.yaml",
+      "train": "data-k-casual/train.jsonl",
+      "valid": "data-k-casual/valid.jsonl",
+      "made_by": "practice_set.py",
+      "rows": {
+        "new": 59000,
+        "rounds-sample": 21000
+      },
+      "iterations": 4974,
+      "validation_loss": {
+        "start": 0.1067,
+        "end": 0.0245
+      },
+      "continued_from": "cas-z-wide"
+    },
+    {
+      "run": "cas-h3",
+      "step": "blend",
+      "of": {
+        "cas-z-wide": 0.5,
+        "cas-k3": 0.5
+      },
+      "rank": 32,
+      "effect_kept": 0.9979
+    },
+    {
+      "run": "cas-f3",
+      "step": "squeeze",
+      "of": "cas-h3",
+      "rank": 24,
+      "effect_kept": 0.8948
+    }
+  ],
+  "export": {
+    "from": "cas-f3",
+    "rank": 24,
+    "trained_strength_alpha": 384,
+    "runtime_alpha": 384,
+    "precision": "f16",
+    "bytes": 26417792,
+    "sha256": "544cf1b38e06557bd3a864e09b906052b62afba614203799c0f462bc9001cfce"
+  },
+  "checkpoint": "ModelTraining/artifacts/current/casual-lora-alpha-10/runs/cas-f3/adapters.safetensors",
+  "runtime_gguf": "ModelTraining/artifacts/current/casual-lora-alpha-10/casual-alpha-10-lora.gguf"
+}

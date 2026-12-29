@@ -32,7 +32,7 @@ extension TranscriptionManager {
     @discardableResult
     func stageInterruptedCaptureIfNeeded(_ stoppedCapture: StoppedCapture) -> Bool {
         guard let payload = interruptedCaptureRecoveryPayload(for: stoppedCapture) else {
-            setInterruptedCaptureRecoveryPresence(interruptedCaptureRecoveryStore.load() != nil)
+            setInterruptedCaptureRecoveryPresence(interruptedCaptureRecoveryStore.recovery() != nil)
             return false
         }
 
@@ -52,28 +52,19 @@ extension TranscriptionManager {
         refreshModelAvailability()
         guard isModelAvailable else { return }
 
-        guard var payload = interruptedCaptureRecoveryStore.load() else {
+        if interruptedCaptureRecoveryStore.recovery()?.status == .failed {
+            setInterruptedCaptureRecoveryPresence(true)
+            return
+        }
+
+        guard let payload = interruptedCaptureRecoveryStore.load() else {
             setInterruptedCaptureRecoveryPresence(false)
             isRecoveringInterruptedCapture = false
             return
         }
 
-        switch payload.recovery.status {
-        case .pending:
-            break
-        case .transcribing:
-            payload.recovery.status = .pending
-            payload.recovery.failureReason = nil
-        case .failed:
-            setInterruptedCaptureRecoveryPresence(true)
-            return
-        }
-
-        payload.recovery.status = .transcribing
-        payload.recovery.failureReason = nil
-
         do {
-            try interruptedCaptureRecoveryStore.save(payload)
+            try interruptedCaptureRecoveryStore.updateStatus(.transcribing)
             setInterruptedCaptureRecoveryPresence(true)
         } catch {
             isRecoveringInterruptedCapture = false
@@ -177,16 +168,13 @@ extension TranscriptionManager {
     }
 
     private func markInterruptedCaptureRecoveryFailed(_ reason: String) {
-        guard var payload = interruptedCaptureRecoveryStore.load() else {
+        guard interruptedCaptureRecoveryStore.recovery() != nil else {
             setInterruptedCaptureRecoveryPresence(false)
             return
         }
 
-        payload.recovery.status = .failed
-        payload.recovery.failureReason = reason
-
         do {
-            try interruptedCaptureRecoveryStore.save(payload)
+            try interruptedCaptureRecoveryStore.updateStatus(.failed, failureReason: reason)
             setInterruptedCaptureRecoveryPresence(true)
             isRecoveringInterruptedCapture = false
             activeInterruptedCaptureRecoveryID = nil

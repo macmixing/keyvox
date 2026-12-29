@@ -8,9 +8,15 @@ enum ResumableDownloadSessionKind: Sendable, Equatable {
 protocol ResumableDownloadTransportDelegate: AnyObject {
     func resumableDownloadTransport(
         _ transport: ResumableDownloadTransport,
-        prepareDownloadsFor sessionKind: ResumableDownloadSessionKind,
-        resumeDataByArtifactID: [String: Data]
-    ) async -> [String: Data]
+        prepareDownloadsFor sessionKind: ResumableDownloadSessionKind
+    ) async
+
+    /// The artifact's bytes are arriving from its start, so any recorded before no longer count.
+    func resumableDownloadTransport(
+        _ transport: ResumableDownloadTransport,
+        didStartFromBeginning descriptor: ResumableDownloadTaskDescriptor,
+        totalBytesWritten: Int64
+    )
 
     func resumableDownloadTransport(
         _ transport: ResumableDownloadTransport,
@@ -38,15 +44,19 @@ protocol ResumableDownloadTransportDelegate: AnyObject {
 final class ResumableDownloadTransport: NSObject {
     private let sessionIdentifier: String
     private let sharedContainerIdentifier: String
+    private let foregroundConfiguration: URLSessionConfiguration
     private let lifecycleLock = NSLock()
     private let completionHandlerLock = NSLock()
     private let sessionLock = NSLock()
 
+    let resumeDataStore: ResumableDownloadResumeDataStore
     weak var delegate: ResumableDownloadTransportDelegate?
     var appIsActive = false
     var isTransitioning = false
     var lifecycleStabilityWaiters: [CheckedContinuation<Void, Never>] = []
-    private var pendingResumeDataByArtifactID: [String: Data] = [:]
+    var latestTasksByKey: [String: URLSessionDownloadTask] = [:]
+    /// Whether a job may have tasks and resume data. Any may, until this launch starts or cancels one.
+    var isLiveJob: (UUID) -> Bool = { _ in true }
     private var backgroundSessionCompletionHandler: (() -> Void)?
 
     private var storedBackgroundSession: URLSession?
@@ -55,10 +65,14 @@ final class ResumableDownloadTransport: NSObject {
     init(
         sessionIdentifier: String,
         sharedContainerIdentifier: String,
+        foregroundConfiguration: URLSessionConfiguration = .default,
+        resumeDataStore: ResumableDownloadResumeDataStore,
         delegate: ResumableDownloadTransportDelegate?
     ) {
         self.sessionIdentifier = sessionIdentifier
         self.sharedContainerIdentifier = sharedContainerIdentifier
+        self.foregroundConfiguration = foregroundConfiguration
+        self.resumeDataStore = resumeDataStore
         self.delegate = delegate
         super.init()
     }
@@ -78,7 +92,7 @@ final class ResumableDownloadTransport: NSObject {
             if let storedForegroundSession {
                 return storedForegroundSession
             }
-            let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+            let session = URLSession(configuration: foregroundConfiguration, delegate: self, delegateQueue: nil)
             storedForegroundSession = session
             return session
         case .background:
@@ -148,37 +162,6 @@ final class ResumableDownloadTransport: NSObject {
         withLifecycleLock {
             appIsActive && !isTransitioning
         }
-    }
-
-    func takePendingResumeData() -> [String: Data] {
-        withLifecycleLock {
-            let resumeData = pendingResumeDataByArtifactID
-            pendingResumeDataByArtifactID.removeAll()
-            return resumeData
-        }
-    }
-
-    func storePendingResumeData(_ resumeData: [String: Data]) {
-        withLifecycleLock {
-            pendingResumeDataByArtifactID = resumeData
-        }
-    }
-
-    func cancelAllTasks() async {
-        let backgroundTasks = await downloadTasks(in: .background)
-        let foregroundTasks = await downloadTasks(in: .foreground)
-        (backgroundTasks + foregroundTasks).forEach { $0.cancel() }
-        storePendingResumeData([:])
-    }
-
-    func cancelAllTasksWithoutWaiting() {
-        session(for: .background).getAllTasks { tasks in
-            tasks.forEach { $0.cancel() }
-        }
-        session(for: .foreground).getAllTasks { tasks in
-            tasks.forEach { $0.cancel() }
-        }
-        storePendingResumeData([:])
     }
 
     func finishBackgroundSessionEventsIfNeeded() {

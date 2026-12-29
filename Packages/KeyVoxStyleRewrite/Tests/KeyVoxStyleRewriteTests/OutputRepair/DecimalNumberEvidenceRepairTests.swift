@@ -129,4 +129,63 @@ final class DecimalNumberEvidenceRepairTests: LinguisticAnalyzerTestCase {
 
         XCTAssertEqual(output, "The meeting starts at two thirty.")
     }
+
+    func testKeepsDecimalSaidWithoutItsZero() {
+        let cases = [
+            ("Take point five milligrams before bed.", "Take 0.5 milligrams before bed."),
+            ("The rate rose by point twenty five percent.", "The rate rose by 0.25%."),
+            ("The rate rose by point two five percent.", "The rate rose by 0.25%."),
+            ("The rate rose by point 25 percent this year.", "The rate rose by 0.25% this year."),
+            ("Use point oh five grams.", "Use 0.05 grams."),
+        ]
+
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
+
+    func testReadsEveryWordOfTheWholePart() {
+        for whole in ["twenty six", "twenty-six", "ninety nine", "one hundred and four", "one thousand and twenty six"] {
+            let digits = ["twenty six": "26", "twenty-six": "26", "ninety nine": "99", "one hundred and four": "104"][whole] ?? "1,026"
+            for (fraction, minor) in [("six", "6"), ("two five", "25"), ("twenty five", "25"), ("oh five", "05")] {
+                for (start, end) in [("It took ", " seconds to load."), ("The answer was ", "."), ("Between two and ", " miles.")] {
+                    let rewritten = "\(start)\(digits).\(minor)\(end)"
+                    XCTAssertEqual(
+                        OutputRepair.repairModelOutput(original: "\(start)\(whole) point \(fraction)\(end)", rewritten: rewritten),
+                        rewritten
+                    )
+                }
+            }
+        }
+    }
+
+    func testWritesDecimalsLeftInWordsAsOneNumber() {
+        for (words, digits) in [("twenty six point five", "26.5"), ("one hundred and four point five", "104.5")] {
+            let dictated = "It took \(words) seconds to load."
+            XCTAssertEqual(
+                OutputRepair.repairModelOutput(original: dictated, rewritten: dictated),
+                "It took \(digits) seconds to load."
+            )
+        }
+    }
+
+    func testCorrectsADecimalWithSeveralWordsInItsWholePart() {
+        XCTAssertEqual(
+            OutputRepair.repairModelOutput(
+                original: "It took twenty six point six seconds to load.",
+                rewritten: "It took 25.6 seconds to load."
+            ),
+            "It took 26.6 seconds to load."
+        )
+    }
+
+    func testKeepsADecimalWithASpokenZeroAtTheEnd() {
+        for (original, rewritten) in [
+            ("The rate was point oh three.", "The rate was 0.03."),
+            ("The rate was point oh three percent.", "The rate was 0.03%."),
+            ("The answer was twenty three point oh.", "The answer was 23.0."),
+        ] {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
 }

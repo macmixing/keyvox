@@ -141,6 +141,31 @@ final class PasteMenuFallbackExecutorTests: XCTestCase {
         XCTAssertFalse(executor.verifyInsertion(using: context))
     }
 
+    func testVerifyInsertionOutcomeIgnoresSameWordsThatWereAlreadyBeforeCaret() {
+        let inspector = MockPasteAXInspector()
+        let element = makeRetainedElement()
+        inspector.setRange(
+            for: element,
+            values: [CFRange(location: 5, length: 0)]
+        )
+        inspector.setStringForRange("hello", location: 0, length: 5, element: element)
+
+        let executor = makeExecutor(inspector: inspector)
+
+        let context = PasteMenuFallbackVerificationContext(
+            snapshots: [
+                PasteMenuFallbackVerificationSnapshot(
+                    element: element,
+                    selectedRange: CFRange(location: 5, length: 0),
+                    valueLength: nil
+                )
+            ]
+        )
+
+        let outcome = executor.verifyInsertionOutcome(using: context, expectedText: "hello")
+        XCTAssertFalse(outcome.didObserveInsertion)
+    }
+
     func testCaptureVerificationContextIgnoresDegenerateFocusedElementAndUsesCandidateSignal() {
         let inspector = MockPasteAXInspector()
         let focusedElement = makeRetainedElement()
@@ -175,6 +200,13 @@ final class PasteMenuFallbackExecutorTests: XCTestCase {
         XCTAssertTrue(context?.snapshots.first?.element === focusedElement)
         XCTAssertEqual(context?.snapshots.first?.selectedRange?.location, 3)
         XCTAssertTrue(inspector.candidateVerificationProcessIDs.isEmpty)
+    }
+
+    func testDeliveryToThisAppItselfIsNotCheckedByClipboardReads() {
+        let executor = makeExecutor(inspector: MockPasteAXInspector())
+
+        XCTAssertNil(executor.startDeliveryCheck(expectedText: "hello", targetProcessID: getpid()))
+        XCTAssertNil(executor.startDeliveryCheck(expectedText: "hello", targetProcessID: nil))
     }
 
     private func makeRetainedElement() -> AXUIElement {
