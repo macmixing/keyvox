@@ -28,7 +28,7 @@ final class AppServiceRegistry {
     let ttsPurchaseController: TTSPurchaseController
     let keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     let speakClipboardReader: SpeakClipboardReader
-    let keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
+    let keyVoxVibesSheetController: KeyVoxVibesSheetController
     let keyVoxVibesIntroController: KeyVoxVibesIntroController
     let scratchClipsGuidanceStore: ScratchClipsGuidanceStore
     let scratchClipsIntroController: ScratchClipsIntroController
@@ -128,24 +128,18 @@ final class AppServiceRegistry {
                 keyVoxSpeakIntroController?.markPasteSetupDue()
             }
         )
-        var settingsStoreReference: AppSettingsStore?
-        let keyVoxVibesPurchaseController = KeyVoxVibesPurchaseController(
-            defaults: settingsDefaults,
-            bypassTrial: runtimeFlags.bypassVibesTrial,
-            trialDurationOverride: runtimeFlags.vibesTrialDurationOverride,
-            resetTrial: runtimeFlags.resetVibesTrial,
-            setSelectedVibe: { style in
-                settingsStoreReference?.selectedVibe = style
-            }
-        )
-        let settingsStore = AppSettingsStore(
-            defaults: settingsDefaults,
-            canUseVibesProvider: { keyVoxVibesPurchaseController.canUseVibes }
-        )
-        settingsStoreReference = settingsStore
+        let settingsStore = AppSettingsStore(defaults: settingsDefaults)
+        let keyVoxVibesSheetController = KeyVoxVibesSheetController(defaults: settingsDefaults)
+        weak var localRewriteModelManagerReference: LocalRewriteModelManager?
         let keyVoxVibesIntroController = KeyVoxVibesIntroController(
             defaults: settingsDefaults,
-            forcePresentation: runtimeFlags.forceKeyVoxVibesIntro
+            forcePresentation: runtimeFlags.forceKeyVoxVibesIntro,
+            forceUpdatePresentation: runtimeFlags.forceKeyVoxVibesUpdate,
+            forcePurchasedUpdatePresentation: runtimeFlags.forceKeyVoxVibesUpdatePurchased,
+            isVibesAIInstalled: {
+                localRewriteModelManagerReference?.isModelReady() ?? false
+            },
+            isSavedStateReadable: { onboardingStore.hasResolvedPersistentState }
         )
         let linguisticAnalyzer = DictationLinguisticAnalyzer.make(
             portableResourceDirectory: { Bundle.main.resourceURL }
@@ -197,6 +191,8 @@ final class AppServiceRegistry {
             fileManager: fileManager,
             backgroundDownloadCoordinator: localRewriteBackgroundDownloadCoordinator
         )
+        localRewriteModelManagerReference = localRewriteModelManager
+        keyVoxVibesIntroController.settleUpdateAudience()
         let localRewriteInferenceService = LocalRewriteInferenceService(
             modelURLProvider: { [weak localRewriteModelManager] in
                 localRewriteModelManager?.installedModelURL()
@@ -216,10 +212,8 @@ final class AppServiceRegistry {
         )
         let styleRewritePipelineCoordinator = StyleRewritePipelineCoordinator(
             selectedStyleProvider: {
-                AppSettingsStore.resolvedSelectedVibe(
-                    from: settingsDefaults,
-                    canUseVibes: keyVoxVibesPurchaseController.canUseVibes && localRewriteModelManager.isModelReady()
-                )
+                guard localRewriteModelManager.isModelReady() else { return .none }
+                return AppSettingsStore.resolvedSelectedVibe(from: settingsDefaults)
             },
             artifactStore: styleRewriteArtifactStore,
             textTransformer: localStyleRewriteTextTransformer,
@@ -547,7 +541,7 @@ final class AppServiceRegistry {
         self.ttsPurchaseController = ttsPurchaseController
         self.keyVoxSpeakIntroController = keyVoxSpeakIntroController
         self.speakClipboardReader = speakClipboardReader
-        self.keyVoxVibesPurchaseController = keyVoxVibesPurchaseController
+        self.keyVoxVibesSheetController = keyVoxVibesSheetController
         self.keyVoxVibesIntroController = keyVoxVibesIntroController
         let scratchClipsGuidanceStore = ScratchClipsGuidanceStore(
             defaults: scratchClipsOnboardingPreview?.makeGuidanceDefaults() ?? settingsDefaults
@@ -583,7 +577,7 @@ final class AppServiceRegistry {
             transcriptionManager: transcriptionManager,
             audioModeCoordinator: audioModeCoordinator,
             appTabRouter: appTabRouter,
-            vibesPurchaseController: keyVoxVibesPurchaseController,
+            vibesSheetController: keyVoxVibesSheetController,
             keyVoxSpeakIntroController: keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: {
                 pocketTTSModelManager.hasInstalledSpeakAssets(preferredVoice: settingsStore.ttsVoice)

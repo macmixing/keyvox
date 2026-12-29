@@ -5,7 +5,6 @@ struct SettingsTabView: View {
     @Environment(\.openURL) var openURL
     @EnvironmentObject var localRewriteModelManager: LocalRewriteModelManager
     @EnvironmentObject var ttsPurchaseController: TTSPurchaseController
-    @EnvironmentObject var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject var settingsStore: AppSettingsStore
     @EnvironmentObject private var appTabRouter: AppTabRouter
     @Binding var pendingDeletionConfirmation: MainTabDeletionConfirmation?
@@ -118,7 +117,6 @@ struct SettingsTabView: View {
         .environmentObject(AppServiceRegistry.shared.pocketTTSModelManager)
         .environmentObject(AppServiceRegistry.shared.localRewriteModelManager)
         .environmentObject(AppServiceRegistry.shared.ttsPurchaseController)
-        .environmentObject(AppServiceRegistry.shared.keyVoxVibesPurchaseController)
         .environmentObject(AppServiceRegistry.shared.ttsPreviewPlayer)
         .environmentObject(AppServiceRegistry.shared.settingsStore)
         .environmentObject(AppServiceRegistry.shared.dictationShortcutSetupIntroController)

@@ -222,31 +222,4 @@ struct AppSettingsStoreTests {
 
         #expect(store.selectedVibe == .polished)
     }
-
-    @Test func selectedVibeResolvesNoneWhenVibesAccessIsUnavailable() {
-        let defaults = UserDefaults(suiteName: #function)!
-        defaults.removePersistentDomain(forName: #function)
-        defaults.set(StyleRewriteStyle.chill.rawValue, forKey: UserDefaultsKeys.selectedVibe)
-
-        let style = AppSettingsStore.resolvedSelectedVibe(
-            from: defaults,
-            canUseVibes: false
-        )
-
-        #expect(style == .none)
-    }
-
-    @Test func selectedVibeRestoresNoneWhenVibesAccessIsUnavailable() {
-        let defaults = UserDefaults(suiteName: #function)!
-        defaults.removePersistentDomain(forName: #function)
-        defaults.set(StyleRewriteStyle.chill.rawValue, forKey: UserDefaultsKeys.selectedVibe)
-
-        let store = AppSettingsStore(
-            defaults: defaults,
-            canUseVibesProvider: { false }
-        )
-
-        #expect(store.selectedVibe == .none)
-        #expect(defaults.string(forKey: UserDefaultsKeys.selectedVibe) == StyleRewriteStyle.none.rawValue)
-    }
 }

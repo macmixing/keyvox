@@ -1,70 +1,31 @@
 import KeyVoxStyleRewrite
 
 struct KeyVoxVibesAccessMatrix: Equatable {
-    enum AccessState: Equatable {
-        case noTrialStartedNotUnlocked
-        case trialActive
-        case trialExpiredNotUnlocked
-        case unlocked
-    }
-
     enum ModelState: Equatable {
         case missing
         case installed
     }
 
     enum MainCardContent: Equatable {
-        case trialOffer
         case downloadRequired
         case selectedVibe(StyleRewriteStyle)
-        case unlockOffer
     }
 
     enum CardControl: Equatable {
         case tryNow
         case download
         case change
-        case unlock
     }
 
     enum CardAction: Equatable {
         case openIntroFlow
-        case openSceneCRecovery
+        case openModelSetup
         case openVibeSelector
-        case openUnlockScene
-        case openUnlockFlow
-        case openUnlockedModelRecovery
-    }
-
-    enum DestinationStart: Equatable {
-        case sceneA
-        case sceneC
-        case vibeSelector
-        case unlockScene
-        case featureUnlockFlow
-    }
-
-    enum DynamicText: Equatable {
-        case none
-        case mainCardTrialRemaining
-        case sceneCTrialRemaining
-        case unlockSubtitle
-    }
-
-    enum DestinationCTA: Equatable {
-        case introModelMissing
-        case tryNow
-        case none
-        case unlockPurchase
-        case continueWhenVibesAIReady
     }
 
     let mainCardContent: MainCardContent
     let cardControl: CardControl
     let cardAction: CardAction
-    let destinationStart: DestinationStart
-    let dynamicText: DynamicText
-    let destinationCTA: DestinationCTA
 
     var showsVibeSelector: Bool {
         cardControl == .change
@@ -78,105 +39,33 @@ struct KeyVoxVibesAccessMatrix: Equatable {
         return .none
     }
 
+    /// Someone who has not started with Vibes gets the whole introduction before the download;
+    /// anyone else goes straight to the download.
     static func resolve(
-        accessState: AccessState,
         modelState: ModelState,
+        hasInteractedWithVibes: Bool,
         selectedVibe: StyleRewriteStyle
     ) -> KeyVoxVibesAccessMatrix {
-        switch (accessState, modelState) {
-        case (.noTrialStartedNotUnlocked, .missing):
+        switch (modelState, hasInteractedWithVibes) {
+        case (.missing, false):
             return KeyVoxVibesAccessMatrix(
-                mainCardContent: .trialOffer,
+                mainCardContent: .downloadRequired,
                 cardControl: .tryNow,
-                cardAction: .openIntroFlow,
-                destinationStart: .sceneA,
-                dynamicText: .none,
-                destinationCTA: .introModelMissing
+                cardAction: .openIntroFlow
             )
-        case (.noTrialStartedNotUnlocked, .installed):
-            return KeyVoxVibesAccessMatrix(
-                mainCardContent: .trialOffer,
-                cardControl: .tryNow,
-                cardAction: .openIntroFlow,
-                destinationStart: .sceneA,
-                dynamicText: .none,
-                destinationCTA: .tryNow
-            )
-        case (.trialActive, .missing):
+        case (.missing, true):
             return KeyVoxVibesAccessMatrix(
                 mainCardContent: .downloadRequired,
                 cardControl: .download,
-                cardAction: .openSceneCRecovery,
-                destinationStart: .sceneC,
-                dynamicText: .sceneCTrialRemaining,
-                destinationCTA: .introModelMissing
+                cardAction: .openModelSetup
             )
-        case (.trialActive, .installed):
+        case (.installed, _):
             return KeyVoxVibesAccessMatrix(
                 mainCardContent: .selectedVibe(selectedVibe),
                 cardControl: .change,
-                cardAction: .openVibeSelector,
-                destinationStart: .vibeSelector,
-                dynamicText: .mainCardTrialRemaining,
-                destinationCTA: .none
-            )
-        case (.trialExpiredNotUnlocked, .missing):
-            return KeyVoxVibesAccessMatrix(
-                mainCardContent: .unlockOffer,
-                cardControl: .unlock,
-                cardAction: .openUnlockScene,
-                destinationStart: .unlockScene,
-                dynamicText: .unlockSubtitle,
-                destinationCTA: .unlockPurchase
-            )
-        case (.trialExpiredNotUnlocked, .installed):
-            return KeyVoxVibesAccessMatrix(
-                mainCardContent: .unlockOffer,
-                cardControl: .unlock,
-                cardAction: .openUnlockFlow,
-                destinationStart: .featureUnlockFlow,
-                dynamicText: .unlockSubtitle,
-                destinationCTA: .unlockPurchase
-            )
-        case (.unlocked, .missing):
-            return KeyVoxVibesAccessMatrix(
-                mainCardContent: .downloadRequired,
-                cardControl: .download,
-                cardAction: .openUnlockedModelRecovery,
-                destinationStart: .unlockScene,
-                dynamicText: .unlockSubtitle,
-                destinationCTA: .continueWhenVibesAIReady
-            )
-        case (.unlocked, .installed):
-            return KeyVoxVibesAccessMatrix(
-                mainCardContent: .selectedVibe(selectedVibe),
-                cardControl: .change,
-                cardAction: .openVibeSelector,
-                destinationStart: .vibeSelector,
-                dynamicText: .none,
-                destinationCTA: .none
+                cardAction: .openVibeSelector
             )
         }
-    }
-
-    static func accessState(
-        isVibesUnlocked: Bool,
-        hasTrialStarted: Bool,
-        isTrialActive: Bool
-    ) -> AccessState {
-        if isVibesUnlocked {
-            return .unlocked
-        }
-
-        if isTrialActive {
-            return .trialActive
-        }
-
-        if hasTrialStarted {
-            return .trialExpiredNotUnlocked
-        }
-
-        return .noTrialStartedNotUnlocked
     }
 
     static func modelState(isVibesAIInstalled: Bool) -> ModelState {

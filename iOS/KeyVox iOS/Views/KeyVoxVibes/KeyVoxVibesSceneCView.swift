@@ -3,7 +3,6 @@ import SwiftUI
 
 struct KeyVoxVibesSceneCView: View {
     @Environment(\.appHaptics) private var appHaptics
-    @EnvironmentObject private var vibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject private var localRewriteModelManager: LocalRewriteModelManager
 
     private static var installCardAnimation: Animation {
@@ -14,27 +13,13 @@ struct KeyVoxVibesSceneCView: View {
         700_000_000
     }
 
-    private struct Detail: Identifiable {
-        let id: Int
-        let icon: String
-        let title: String
-        let subtitle: String
-    }
-
-    private static let details: [Detail] = [
-        Detail(id: 0, icon: "clock.fill", title: String(localized: "Try it now", comment: "Detail title on the KeyVox Vibes trial page."), subtitle: String(localized: "Why not vibe out for a while? You deserve it.", comment: "Detail description on the KeyVox Vibes trial page; a playful invitation to try Vibes.")),
-        Detail(id: 1, icon: "infinity", title: String(localized: "No Subscription", comment: "Detail title on the KeyVox Vibes trial page."), subtitle: String(localized: "Pay once and keep the Vibes going.", comment: "Detail description on the KeyVox Vibes trial page. Vibes is a brand name and stays in English.")),
-    ]
-
     let isVisible: Bool
-    let variant: KeyVoxVibesSheetView.SceneCVariant
     let onDownloadRequested: (PendingDownloadConfirmation) -> Void
 
     @State private var logoOpacity: Double = 0
     @State private var logoScale: CGFloat = 0.7
     @State private var titleOpacity: Double = 0
-    @State private var subtitleOpacity: Double = 0
-    @State private var rowRevealProgress: Int = 0
+    @State private var isInvitationVisible = false
     @State private var footerOpacity: Double = 0
     @State private var animationTask: Task<Void, Never>?
     @State private var displayedInstallState: LocalRewriteModelInstallState?
@@ -49,56 +34,31 @@ struct KeyVoxVibesSceneCView: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 24)
 
-                    Image("vibes-circle-fill")
+                    Image("vibes-logo")
                         .resizable()
+                        .renderingMode(.template)
                         .scaledToFit()
-                        .frame(width: 64, height: 64)
+                        .foregroundStyle(.yellow)
+                        .frame(width: 72, height: 72)
                         .opacity(logoOpacity)
                         .scaleEffect(logoScale)
                         .padding(.bottom, 12)
 
-                    Text("Catch the Vibes", comment: "Title of the KeyVox Vibes trial page. Vibes is a brand name and stays in English.")
+                    Text("Catch the Vibes", comment: "Title of the KeyVox Vibes setup page. Vibes is a brand name and stays in English.")
                         .font(.appFont(31, variant: .medium))
                         .keyVoxVibesPageTitleTextSize()
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .opacity(titleOpacity)
-                        .padding(.bottom, 6)
-
-                    Text("Vibe now. Unlock it later.", comment: "Subtitle of the KeyVox Vibes trial page; to Vibe means to restyle text with Vibes. Vibe is a brand name and stays in English.")
-                        .font(.appFont(17, variant: .light))
-                        .foregroundStyle(.white.opacity(0.78))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .opacity(subtitleOpacity)
                         .padding(.bottom, 18)
 
-                    VStack(spacing: 0) {
-                        ForEach(Self.details) { detail in
-                            detailSpotlight(detail)
-                                .opacity(detail.id < rowRevealProgress ? 1 : 0)
-                                .offset(y: detail.id < rowRevealProgress ? 0 : 12)
-
-                            if detail.id < Self.details.count - 1 {
-                                Rectangle()
-                                    .fill(Color.white.opacity(0.12))
-                                    .frame(height: 1)
-                                    .padding(.horizontal, 32)
-                                    .opacity(detail.id + 1 < rowRevealProgress ? 1 : 0)
-                            }
-                        }
-                    }
-                    .padding(.bottom, 14)
+                    invitation
+                        .opacity(isInvitationVisible ? 1 : 0)
+                        .offset(y: isInvitationVisible ? 0 : 12)
+                        .padding(.bottom, 14)
 
                     installCardSlot
-
-                    Text("\(KeyVoxVibesTrialRemainingTimeFormatter.fullDayCount(for: KeyVoxVibesTrialPolicy.duration))-day trial. One-time purchase.", comment: "Footer on the KeyVox Vibes trial page. %lld is the number of trial days; use plural forms if the language needs them.")
-                        .font(.appFont(15, variant: .light))
-                        .foregroundStyle(.yellow.opacity(0.72))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .opacity(footerOpacity)
 
                     Spacer(minLength: 48)
                 }
@@ -122,47 +82,22 @@ struct KeyVoxVibesSceneCView: View {
         }
     }
 
-    private func detailSpotlight(_ detail: Detail) -> some View {
+    private var invitation: some View {
         VStack(spacing: 4) {
-            Image(systemName: detail.icon)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.yellow)
-
-            Text(detail.title)
+            Text("Try it now", comment: "Detail title on the KeyVox Vibes setup page.")
                 .font(.appFont(16, variant: .medium))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(subtitle(for: detail))
+            Text("Why not vibe out for a while? You deserve it.", comment: "Detail description on the KeyVox Vibes setup page; a playful invitation to try Vibes.")
                 .font(.appFont(15, variant: .light))
-                .foregroundStyle(subtitleStyle(for: detail))
+                .foregroundStyle(.white.opacity(0.55))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-    }
-
-    private func subtitle(for detail: Detail) -> String {
-        guard variant == .activeTrialRecovery,
-              detail.id == 0 else {
-            return detail.subtitle
-        }
-
-        let remainingText = KeyVoxVibesTrialRemainingTimeFormatter.remainingText(
-            for: vibesPurchaseController.trialRemaining
-        )
-        return String(localized: "You’re trying Vibes, you have \(remainingText) left.", comment: "Trial status on the KeyVox Vibes trial page. Vibes is a brand name and stays in English. The placeholder is the remaining trial time, such as days and hours.")
-    }
-
-    private func subtitleStyle(for detail: Detail) -> Color {
-        guard variant == .activeTrialRecovery,
-              detail.id == 0 else {
-            return .white.opacity(0.55)
-        }
-
-        return .yellow
     }
 
     private var installCardSlot: some View {
@@ -329,8 +264,7 @@ struct KeyVoxVibesSceneCView: View {
         logoOpacity = 0
         logoScale = 0.7
         titleOpacity = 0
-        subtitleOpacity = 0
-        rowRevealProgress = 0
+        isInvitationVisible = false
         footerOpacity = 0
 
         animationTask = Task { @MainActor in
@@ -352,17 +286,8 @@ struct KeyVoxVibesSceneCView: View {
             try? await Task.sleep(for: .seconds(0.15))
             guard !Task.isCancelled else { return }
 
-            withAnimation(.easeOut(duration: 0.4)) {
-                subtitleOpacity = 1
-            }
-
-            for index in Self.details.indices {
-                try? await Task.sleep(for: .seconds(0.12))
-                guard !Task.isCancelled else { return }
-
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) {
-                    rowRevealProgress = index + 1
-                }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) {
+                isInvitationVisible = true
             }
 
             try? await Task.sleep(for: .seconds(0.18))

@@ -20,7 +20,6 @@ final class KeyboardViewController: UIInputViewController {
     let startTTSURL = URL(string: "keyvoxios://tts/start")
     let openDictionaryURL = URL(string: "keyvoxios://tab/dictionary")
     let openSettingsURL = URL(string: "keyvoxios://tab/settings")
-    let openVibesURL = URL(string: "keyvoxios://vibes/open")
     let openVibesModelRecoveryURL = URL(string: "keyvoxios://vibes/model-recovery")
     let openSpeakSetupURL = URL(string: "keyvoxios://tts/setup")
     let delayedTranscriptionLandingHapticThreshold: TimeInterval = 1
@@ -648,12 +647,6 @@ final class KeyboardViewController: UIInputViewController {
             interactionHaptics.emitMediumIfEnabled()
             containingAppLauncher.open(openVibesModelRecoveryURL)
             updateUI()
-            return
-        }
-
-        guard appSettingsStore.canUseVibes else {
-            interactionHaptics.emitMediumIfEnabled()
-            containingAppLauncher.open(openVibesURL)
             return
         }
 

@@ -105,7 +105,7 @@ The Transcription AU extension does **not** own:
 
 - microphone capture; the keyboard sends it the audio
 - model installation, validation, or repair
-- settings, the KeyVox Vibes purchase and trial gate, or iCloud sync
+- settings, the KeyVox Vibes sheets, or iCloud sync
 - Live Activities; iOS refuses to start one from an extension
 - any interface, although it is the UI kind of Audio Unit extension
 
@@ -242,7 +242,7 @@ It builds and wires:
 - `PocketTTSModelManager`
 - `TTSPurchaseController`
 - `KeyVoxSpeakIntroController`
-- `KeyVoxVibesPurchaseController`
+- `KeyVoxVibesSheetController`
 - `KeyVoxVibesIntroController`
 - `TTSPlaybackCoordinator`
 - `TTSManager`
@@ -287,7 +287,7 @@ Rules:
 - The app and the extension run one implementation. The extension target compiles the app's own source files for capture accumulation, stop-time processing, model lookup, settings resolution, style rewrite, latest-artifact storage, weekly word stats, and review-request state; nothing is copied.
 - Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder`, the keyboard, and the extension.
 - Saved dictation settings are read through `AppSettingsStore`'s static resolvers. The extension never creates an `AppSettingsStore`, whose initializer normalizes and writes settings.
-- The Vibe for a dictation is the style the keyboard sends with it, which `KeyboardAppSettingsStore` already resolved against the purchase, the trial, and the installed model. The extension holds no copy of that gate. The keyboard sends it at `begin`, where it warms up the Vibes model, and again at `finish`, where it replaces the first one for the rewrite, so a Vibe changed during the dictation applies as it does in the containing app, which reads the Vibe when it processes the text.
+- The Vibe for a dictation is the style the keyboard sends with it, which `KeyboardAppSettingsStore` already resolved against the installed model. The extension holds no copy of that gate. The keyboard sends it at `begin`, where it warms up the Vibes model, and again at `finish`, where it replaces the first one for the rewrite, so a Vibe changed during the dictation applies as it does in the containing app, which reads the Vibe when it processes the text.
 - Building `TranscriptionPostProcessor` loads its language data, which is slow, so the registry builds it off the main thread while the user speaks and the pipeline waits for it.
 - `TranscriptionAUSession` mirrors `TranscriptionManager`'s stop sequence: empty capture, model availability, provider warmup, dictionary hint gate, `DictationPipeline.run`, latest-artifact recording, Vibes release, transcript publishing.
 - The active provider is replaced only when the saved selection changes; replacing it unloads the loaded model.
@@ -328,7 +328,7 @@ Rules:
 - `Feedback/` owns app-scoped haptics and copy-feedback interaction state.
 - `LiveActivity/` owns the ActivityKit mirror layer.
 - `KeyVoxSpeak/` owns the post-onboarding intro controller and copied-text playback purchase gate.
-- `KeyVoxVibes/` owns the post-onboarding intro controller, shared local trial policy, trial time formatting, local trial state, and purchase gate for KeyVox Vibes.
+- `KeyVoxVibes/` owns the post-onboarding intro controller, sheet routing, and Style tab card matrix for KeyVox Vibes, which is free.
 - `Purchases/` owns shared StoreKit non-consumable plumbing used by app-owned purchase controllers.
 - `Stats/` owns app-local weekly usage aggregation.
 - `Onboarding/` owns full onboarding route state and prerequisites.
@@ -435,10 +435,9 @@ The supported runtime flags are:
 - `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED`
 - `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE`
 - `KEYVOX_FORCE_TTS_REGENERATION`
-- `KEYVOX_BYPASS_VIBES_TRIAL`
-- `KEYVOX_VIBES_TRIAL_DURATION_SECONDS`
-- `KEYVOX_RESET_VIBES_TRIAL`
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO`
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE`
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED`
 - `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST`
 - `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID`
 - `KEYVOX_PROMOTION_SHOW_USED`
@@ -557,38 +556,6 @@ Behavior:
 - the flag is for development and debugging only
 - the flag must not change entitlement, free-speak consumption, replay-cache persistence, pause/resume, or playback ownership rules
 
-### KeyVox Vibes Trial Bypass Runtime Flag
-
-Accepted truthy values:
-
-- `1`
-- `true`
-- `yes`
-
-Behavior:
-
-- `KEYVOX_BYPASS_VIBES_TRIAL` bypasses the Vibes trial/unlock gate in debug builds
-- the flag allows the app and keyboard extension to use Vibes without starting the local 72-hour trial
-- the flag must not change production monetization policy
-- local rewrite model availability still gates whether model-backed Vibes can run
-
-### KeyVox Vibes Trial Duration Runtime Flag
-
-Behavior:
-
-- `KEYVOX_VIBES_TRIAL_DURATION_SECONDS` overrides the local Vibes trial duration in debug builds
-- the value is parsed as a positive number of seconds
-- when the user starts a trial while the flag is active, the debug duration is persisted so restarts keep evaluating the same short test window
-- production builds ignore the override and use the duration from `KeyVoxVibesTrialPolicy`
-
-### KeyVox Vibes Trial Reset Runtime Flag
-
-Behavior:
-
-- `KEYVOX_RESET_VIBES_TRIAL` removes only `KeyVox.App.VibesTrialStartedAt.v2` and the debug Vibes trial duration override in debug builds
-- the flag does not clear purchase state, intro state, selected Vibe, or other Vibes defaults
-- production builds ignore the reset flag
-
 ### KeyVox Vibes Intro Runtime Flag
 
 Accepted truthy values:
@@ -600,8 +567,8 @@ Accepted truthy values:
 Behavior:
 
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO` forces the full A/B/C KeyVox Vibes intro flow for development and design work
-- the flag does not start the trial or unlock Vibes
-- the forced intro still uses the normal app-owned Vibes sheet surface
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE` forces the one-time Vibes update sheet as people who did not buy Vibes see it, and `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED` as people who bought it do; the intro flag wins over both
+- the forced sheets still use the normal app-owned Vibes sheet surface
 
 ### Onboarding Screen Order
 
@@ -905,13 +872,12 @@ Keyboard onboarding detection is deliberately split across three signals:
   - the clipboard's change count when KeyVox last went to the background, which `SpeakClipboardReader` compares when KeyVox comes back (on the activation or the first read, whichever comes first) to tell text copied in another app from text copied in KeyVox
 - `KeyVox.App.SpeakClipboardChangeCountCopiedInAnotherApp`
   - the clipboard's change count when its contents last changed while KeyVox was away; a Speak read counts as text copied in another app while the clipboard still has that count, after a relaunch too
-- `KeyVox.App.IsVibesUnlocked`
-- `KeyVox.App.VibesTrialStartedAt.v2`
-  - stores the versioned Vibes trial start date; bumping this key grants a fresh local trial without changing intro, interaction, unlock, model, or selected-Vibe state
-- `KeyVox.Debug.VibesTrialDuration`
-  - stores the debug Vibes trial duration used by the Vibes controller and is cleared when the debug trial is reset
 - `KeyVox.App.HasSeenKeyVoxVibesIntro`
 - `KeyVox.App.HasInteractedWithKeyVoxVibes`
+- `KeyVox.App.HasSeenKeyVoxVibesUpdate`
+  - settled at the first launch of the version that adds the Vibes update sheet (set already for anyone who has not met Vibes), then set when that sheet is finished or dismissed
+- `KeyVox.App.IsVibesUnlocked` and `KeyVox.App.VibesTrialStartedAt.v2`
+  - written only by versions that sold Vibes; read only to decide who gets the update sheet and which last row it has
 - `KeyVox.App.ShouldShowKeyVoxVibesIntroOnNextEligibleLaunch`
 - `KeyVox.App.HasCompletedScratchClipsDiscovery`
   - set when the Scratch and Clips introduction is closed on purpose or Scratch is opened
@@ -1838,13 +1804,10 @@ That selector must use `StyleRewriteStyle` from `KeyVoxStyleRewrite` for orderin
 The keyboard writes `KeyVox.SelectedVibe` in the App Group defaults and posts the shared Vibes selection-change Darwin notification.
 The containing app observes that notification and refreshes `AppSettingsStore.selectedVibe` from shared defaults so the Style tab reflects keyboard-side changes.
 Tap changes only the selected Vibe.
-Before the local trial starts or the unlock is owned, selecting a paid Vibe from the Style tab must leave the selected Vibe as `None` and present the app-owned KeyVox Vibes intro sheet.
-Before access is active, tapping the keyboard Vibes key emits the keyboard's medium no-op haptic and opens `keyvoxios://vibes/open`; the keyboard does not cycle to a paid Vibe.
 Before the local Vibes model is installed, tapping the keyboard Vibes key keeps the selected Vibe resolved to `None`, emits the medium no-op haptic, and opens `keyvoxios://vibes/model-recovery`.
 
-The containing app owns access-aware recovery routing for that URL: unlocked users receive the model-gated continue recovery, active-trial users receive the Scene C install recovery with remaining-trial context, and users without active access enter the trial-start intro path. The keyboard must not choose those scenes itself.
-Vibes access requires `KeyVoxVibesPurchaseController.canUseVibes`; model-backed rewrites also require a ready local rewrite model and the required adapter.
-When access is unavailable or an active local trial expires, the resolved selected Vibe is forced to `None`.
+The containing app opens the Vibes sheet on its download page for that URL. The keyboard must not choose scenes itself.
+Vibes is free. Model-backed rewrites need a ready local rewrite model and the required adapter; without the model, the selected Vibe resolves to `None`.
 Long press may change the latest untouched KeyVox dictation insertion by reading the latest artifact, asking the containing app to regenerate from the original base text when a model-backed Vibe is needed, and replacing the active insertion.
 The keyboard does not transform arbitrary selected host-app text because the iOS text proxy can provide incomplete selected/context text.
 The keyboard still does not own prompt configuration, general rewrite policy, local rewrite model loading, recording, or app-level artifact creation.
@@ -1979,61 +1942,44 @@ The artifact includes the utterance ID, raw provider text, post-processed base t
 When providers supply audio-derived paragraph and inline text, deterministic paragraph variants preserve those forms so the keyboard can apply paragraph changes later without inferring sentence breaks locally.
 The keyboard consumes this artifact for long-press Vibes revert/restyle, paragraph/list deterministic swaps, and Caps Lock reversal on the latest untouched KeyVox dictation insertion, and only when the artifact's ID matches the utterance ID published with that insertion's transcript.
 
-### KeyVox Vibes Purchase Ownership
+### KeyVox Vibes Presentation Ownership
 
-`KeyVoxVibesTrialPolicy` is the shared source of truth for the local Vibes trial duration.
+Vibes is free: it has no trial, purchase, unlock, or restore path.
 
-- the policy is compiled into the containing app, keyboard extension, and iOS tests
-- app and keyboard trial gates must read the policy instead of duplicating duration constants
-- UI copy that displays the total trial length derives from this policy
+`KeyVoxVibesSheetController` owns which Vibes sheet the Style tab, help button, and URL routes open.
 
-`KeyVoxVibesTrialRemainingTimeFormatter` owns display formatting for Vibes trial durations.
-
-- remaining time uses adaptive units: days and hours while days remain, hours and minutes below one day, and minutes below one hour
-- zero-value units are omitted
-- units are written by `DateComponentsFormatter` in its abbreviated style, so each language gets its own unit abbreviations
-- the total trial length is returned as a day count (`fullDayCount(for:)`) so the surrounding sentence can use plural forms
-- views own their own surrounding sentence copy and call the formatter only for the formatted time value
-
-`KeyVoxVibesPurchaseController` is the containing-app owner for Vibes access.
-
-- the unlocked product identifier is `com.cueit.keyvox.vibes.unlocked`
-- the product is a non-consumable unlock named `KeyVox Vibes Unlock`
-- the local trial starts only when the user taps `Try Now`
-- trial resets are handled by versioning the trial-start defaults key, not by clearing intro, interaction, unlock, model, or selected-Vibe defaults
-- `canUseVibes` is true only while the unlock is owned or the local trial is active
-- trial expiration immediately resolves selected Vibe to `None`
-- unlock state, trial start date, intro state, and interacted state are app-local defaults, not iCloud-synced settings
-- model-recovery presentation differs by access state: an active trial with missing Vibes AI opens Scene C directly with the install card and remaining-trial context, while an unlocked user with missing Vibes AI opens the unlock scene directly with a model-gated continue CTA
+- `HasInteractedWithKeyVoxVibes` is set when the user taps `Try Now`, taps `Let's go!` on the update page with Vibes AI installed, or picks a Vibe in the Style tab or with the keyboard key, and is an app-local default, not an iCloud-synced setting
+- before that, the card and the help button open the whole intro
+- after that, help shows only the usage refresher, and a missing model opens the intro on Scene C, its download page
 
 `KeyVoxVibesIntroController` owns cold-launch intro scheduling.
 
 - Vibes follows the same delayed cold-launch philosophy as KeyVox Speak
 - Vibes never presents over onboarding, return-to-host, or recording launch flows
 - when KeyVox Speak and KeyVox Vibes both want the same eligible launch, Vibes presents first and Speak is deferred to the next eligible launch
+- the one-time update sheet uses the same slot, delay, and guards, ahead of the intro; `AppServiceRegistry` settles its audience as soon as the Vibes AI install state is known, or once saved state is readable when a launch comes before the first unlock: anyone who saw the intro, started with Vibes, had a trial, bought it, or has Vibes AI installed
+- closing a Vibes sheet the user opened marks the intro seen and leaves the update sheet waiting for a later visit
 - a usage-only Scene B presentation path is kept available for future help/info entry points
 
 `KeyVoxVibesSheetView` owns the shared Vibes sheet shell.
 
 - intro mode shows scenes A, B, and C
-- when Vibes AI is installed, each intro scene shows `Try Now` and starts the local trial as before
+- when Vibes AI is installed, each intro scene shows `Try Now`, which closes the sheet
 - when Vibes AI is missing, scene A advances with `Get Started`, scene B advances with `Next`, and scene C keeps `Try Now` disabled until install readiness arrives
-- info mode shows the usage refresher with a `Vibe Now` CTA that dismisses the sheet for already-unlocked users
+- the update presentation opens on the update page, whose last row says Vibes is free, or thanks people who bought it; Scene C follows only when Vibes AI is missing
+- info mode shows the usage refresher with a `Vibe Now` CTA that dismisses the sheet for users who have started with Vibes
 - Scene C owns the inline Vibes AI install card and routes user-started downloads through the sheet-level confirmation overlay
-- active-trial missing-model recovery starts on Scene C and swaps the first detail subtitle to the same remaining-trial semantic used by the Style tab card
-- unlock mode normally shows the usage refresher scene and the unlock scene with a dynamic App Store price button
-- direct unlock-scene recovery is reserved for missing-model paths that should skip the refresher page: expired trials without the model still purchase from the unlock scene, while already-unlocked users get a `Continue` CTA that stays disabled until Vibes AI is ready
-- per-sheet restore checks the Vibes entitlement
+- the missing-model presentation shows the same scenes and starts on Scene C
 - when a mode shows more than one scene, the sheet shows the app's `AppPageIndicator` above the bottom actions instead of the system page dots; tapping a dot moves straight to its scene with the same animation as the CTA's scene changes, and the dots fade in with the bottom actions, the last step of the sheet's entrance
 - sheet text wraps instead of truncating at every text size, and the large page titles stop growing at the largest standard text size, where the longest translated title word still fits on its own line, so no word breaks across lines
 
-Settings restore is shared across KeyVox Speak and KeyVox Vibes.
-The restore card remains visible until both unlocks are owned.
+Settings restore covers KeyVox Speak, and its card remains visible until that unlock is owned.
 
 `KeyVoxVibesAccessMatrix` is the semantic source of truth for the Style tab Vibes card.
 
-- inputs are Vibes access state, local Vibes AI install state, and the selected Vibe
-- outputs are main-card content, visible card control, card action, destination start, destination dynamic text class, and destination CTA class
+- inputs are local Vibes AI install state, whether the user has started with Vibes, and the selected Vibe
+- outputs are main-card content, visible card control, and card action
+- an installed model always shows the Vibe selector
 - tests assert the matrix semantics instead of raw UI copy so copy edits do not break behavior coverage
 - the Style tab maps the matrix output back to user-facing copy and controller calls
 
@@ -2056,10 +2002,9 @@ The restore card remains visible until both unlocks are owned.
 
 - reads and writes `KeyVox.SelectedVibe` from App Group defaults
 - derives display text from `StyleRewriteStyle`
-- cycles through `None`, `Casual`, `Polished`, `Chill` only when Vibes access and local Vibes AI readiness are both available
+- cycles through `None`, `Casual`, `Polished`, `Chill` only when local Vibes AI is ready
 - posts the shared Vibes selection-change Darwin notification
 - exposes Vibes platform availability as always true now that the Foundation-only gate is gone
-- exposes Vibes access state from app-local unlock/trial defaults and the shared Vibes trial duration policy so locked keyboard taps open the containing-app Vibes sheet instead of changing selection
 - checks local Vibes AI install readiness from the rooted model artifact and manifest so missing-model taps open the dedicated model-recovery route instead of cycling
 - reads and writes `KeyVox.ListFormattingEnabled` from App Group defaults
 - posts the shared list-formatting Darwin notification so the containing app refreshes its settings UI
@@ -2102,7 +2047,7 @@ The shared language list (`LanguageListScreen`) is the dictation language picker
 - delegates deterministic paragraph/list state transitions and source selection to `KeyVoxCore.DictationDeterministicVariantResolver`
 - delegates paragraph collapse, ordered-list line preservation, and post-rewrite layout adjustment to `KeyVoxCore.DictationDeterministicTextFormatter`
 - regenerates Vibe variants from the current deterministic base text through `KeyboardLocalStyleRewriteTextTransformer` rather than morphing from the currently displayed style
-- applies paragraph/list long-press changes from deterministic artifact variants outside the KeyVox Vibes entitlement boundary, including persisted paragraph variants captured even when Paragraphs was disabled during recording
+- applies paragraph/list long-press changes from deterministic artifact variants independently of KeyVox Vibes, including persisted paragraph variants captured even when Paragraphs was disabled during recording
 - applies Caps Lock long-press changes locally from the current untouched insertion and the artifact's selected pre-Caps text, preserving Caps display state across Vibes and deterministic paragraph/list changes
 - accepts a transformer result as usable replacement text even when `applied == false`, because `applied` only means “different from the base request,” not “different from the currently displayed style”
 - replaces only when the active insertion still matches the untouched session
@@ -2220,9 +2165,7 @@ Excluded from iCloud sync:
 - emoji Frequently Used ranking and chosen skin tones
 - microphone preference
 - KeyVox Vibes selected style
-- KeyVox Vibes unlock cache
-- KeyVox Vibes local trial state
-- KeyVox Vibes intro/interacted state
+- KeyVox Vibes intro/interacted/update state
 - latest KeyVox Vibes utterance artifact
 - onboarding state
 - pending keyboard-tour handoff
@@ -2380,7 +2323,7 @@ Implementation split:
   - `Text/` owns casing and spacing heuristics for inserted text
   - `Theme/` owns the UIKit side of keyboard themes: the theme trait and palette-to-`UIColor` resolution
   - `Transport/` owns shared playback IPC plus non-visual keyboard transport state
-  - Vibes-specific keyboard UI lives in the top-row button component, while latest-insertion long-press behavior lives with dictation because paragraph/list undo is not part of the Vibes entitlement boundary
+  - Vibes-specific keyboard UI lives in the top-row button component, while latest-insertion long-press behavior lives with dictation because paragraph/list undo does not depend on Vibes
   - cross-cutting layout, style, typography, and high-level keyboard state primitives stay at the `Core/` root
 - `KeyboardLayoutGeometry.swift`, `KeyboardTopRowAccessoryLayout.swift`, and `KeyboardToolbarSlotPlan.swift` belong in `Core/`, not `Views/`, because they are shared layout math rather than renderable views
 
@@ -2463,7 +2406,7 @@ Current key grid layout rules:
 - the Settings slot is derived from the live geometry of the top-row key the toolbar layout puts Settings over (`1` in the default layout) and swaps statically between Settings and Cancel
 - in the default toolbar layout, top-row Speak aligns over `2`, Dictionary aligns over `3`, Paragraphs aligns over `4`, Lists aligns over `5`, Caps Lock aligns over `6`, the Vibes selector spans `7` and `8`, and the logo bar sits over the far-right `9`/`0` area; a customized layout follows the toolbar rules above
 - with the Vibes feature unavailable, or Vibes off the toolbar, the Vibes key is hidden and every other top-row accessory keeps its own space
-- with Vibes available but Vibes AI not installed, the Vibes key stays visible and taps route to the app-owned, access-aware model-recovery flow instead of cycling styles
+- with Vibes available but Vibes AI not installed, the Vibes key stays visible and taps route to the app-owned model-recovery flow instead of cycling styles
 - the left-handed number pad setting moves only the split number pad; it never mirrors the toolbar or changes typed symbol order
 - a top-row accessory sits over exactly the slots the toolbar layout gives it, and a space the layout leaves empty stays empty
 - top-row accessory buttons use normal key palette/pressed outline behavior unless their dedicated component intentionally says otherwise
@@ -2980,7 +2923,7 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - Speak playback loudness: silence, full level, the window measured, and positions outside the audio
 - model manager validation and repair behavior
 - Speak install Retry: an unfinished download continued, a failed installation or a changed catalog starting from scratch with the installed voices left alone, and a damaged continued download replaced once
-- KeyVox Vibes intro scheduling, access matrix semantics, and purchase/trial behavior
+- KeyVox Vibes intro scheduling, the update sheet's audience and pages, access matrix semantics, and sheet routing
 - the Scratch and Clips introduction: showing once a visit settles, waiting on the launch and the update check, visits passed over for a route, a tab change, or something else going on, closing for a later visit, retiring on Close or when Scratch opens, and holding the later introductions
 - the Toolbar screen's guided add: a full toolbar waiting through every tap that is not a replaceable button, Cancel and leaving the screen, an empty space taking the button, and layouts arriving from another device
 - PocketTTS engine runtime preparation, unload, and prepared-runtime compute-mode behavior

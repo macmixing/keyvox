@@ -38,6 +38,13 @@ struct KeyVoxVibesSceneAView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .opacity(subtitleOpacity)
+
+                    Text("Totally free.", comment: "Line under the tagline on the first KeyVox Vibes intro page. Free of charge.")
+                        .font(.appFont(15, variant: .light))
+                        .foregroundStyle(.yellow.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .opacity(subtitleOpacity)
                         .padding(.bottom, 10)
 
                     VStack(spacing: 4) {

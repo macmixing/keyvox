@@ -5,16 +5,16 @@ import KeyVoxStyleRewrite
 struct KeyVoxVibesSceneBView: View {
     private struct Flow: Identifiable {
         let id: Int
-        let icon: String
+        let icon: KeyVoxVibesRowView.Icon
         let title: String
         let subtitle: String
     }
 
     private static let flows: [Flow] = [
-        Flow(id: 0, icon: "keyboard.fill", title: String(localized: "Choose Before Dictation", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes."), subtitle: String(localized: "Tap the Vibes key before you stop recording and KeyVox applies that Vibe.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes. KeyVox and Vibes are brand names and stay in English; a Vibe is one writing style.")),
-        Flow(id: 1, icon: "hand.tap.fill", title: String(localized: "Long Press to Vibe", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes; to Vibe means to restyle text with a Vibe. Vibes is a brand name and stays in English."), subtitle: String(localized: "Change the latest untouched dictation in the text box.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes.")),
-        Flow(id: 2, icon: "arrow.uturn.backward.circle.fill", title: String(localized: "Undo the Last Change", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes."), subtitle: String(localized: "Long press again to return to the previous Vibe.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes. Vibe is a brand name for one writing style and stays in English.")),
-        Flow(id: 3, icon: "lock.fill", title: String(localized: "Local First", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes about on-device processing."), subtitle: String(localized: "Vibes AI doesn't rely on the cloud. Your words stay on your device.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes. Vibes AI is a brand name and stays in English."))
+        Flow(id: 0, icon: .vibesLogo, title: String(localized: "Choose Before Dictation", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes."), subtitle: String(localized: "Tap the Vibes key before you stop recording and KeyVox applies that Vibe.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes. KeyVox and Vibes are brand names and stay in English; a Vibe is one writing style.")),
+        Flow(id: 1, icon: .system("hand.tap.fill"), title: String(localized: "Long Press to Vibe", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes; to Vibe means to restyle text with a Vibe. Vibes is a brand name and stays in English."), subtitle: String(localized: "Change the latest untouched dictation in the text box.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes.")),
+        Flow(id: 2, icon: .system("arrow.uturn.backward.circle.fill"), title: String(localized: "Undo the Last Change", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes."), subtitle: String(localized: "Long press again to return to the previous Vibe.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes. Vibe is a brand name for one writing style and stays in English.")),
+        Flow(id: 3, icon: .system("lock.fill"), title: String(localized: "Local First", comment: "Row title on the KeyVox Vibes intro page explaining how to use Vibes about on-device processing."), subtitle: String(localized: "Vibes AI doesn't rely on the cloud. Your words stay on your device.", comment: "Row description on the KeyVox Vibes intro page explaining how to use Vibes. Vibes AI is a brand name and stays in English."))
     ]
 
     let isVisible: Bool
@@ -52,7 +52,7 @@ struct KeyVoxVibesSceneBView: View {
 
                     VStack(spacing: 12) {
                         ForEach(Self.flows) { flow in
-                            flowRow(flow)
+                            KeyVoxVibesRowView(icon: flow.icon, title: flow.title, subtitle: flow.subtitle)
                                 .opacity(flow.id < rowRevealProgress ? 1 : 0)
                                 .offset(y: flow.id < rowRevealProgress ? 0 : 10)
                         }
@@ -106,53 +106,6 @@ struct KeyVoxVibesSceneBView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func flowRow(_ flow: Flow) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(AppTheme.accent.opacity(0.4))
-                    .frame(width: 34, height: 34)
-
-                if flow.id == 0 {
-                    Image("vibes-logo")
-                        .resizable()
-                        .renderingMode(.template)
-                        .scaledToFit()
-                        .foregroundStyle(.yellow)
-                        .frame(width: 18, height: 18)
-                } else {
-                    Image(systemName: flow.icon)
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(.yellow)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(flow.title)
-                    .font(.appFont(17, variant: .medium))
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(flow.subtitle)
-                    .font(.appFont(15, variant: .light))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: AppTheme.rowCornerRadius)
-                .fill(AppTheme.rowFill)
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.rowCornerRadius)
-                        .stroke(AppTheme.rowStroke, lineWidth: 1)
-            )
-        )
     }
 
     private func startEntranceIfNeeded() {

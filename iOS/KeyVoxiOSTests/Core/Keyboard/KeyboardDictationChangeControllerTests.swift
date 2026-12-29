@@ -457,10 +457,6 @@ struct KeyboardDictationChangeControllerTests {
     }
 
     @Test func deterministicNoOpDoesNotStartProcessingForVibeInsertion() async throws {
-        setenv("KEYVOX_BYPASS_VIBES_TRIAL", "1", 1)
-        defer {
-            unsetenv("KEYVOX_BYPASS_VIBES_TRIAL")
-        }
         let suiteName = "KeyboardDictationChangeControllerTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer {
@@ -537,10 +533,6 @@ struct KeyboardDictationChangeControllerTests {
     }
 
     @Test func reapplyingVibeAfterListReapplyUsesRenderedDeterministicCache() async throws {
-        setenv("KEYVOX_BYPASS_VIBES_TRIAL", "1", 1)
-        defer {
-            unsetenv("KEYVOX_BYPASS_VIBES_TRIAL")
-        }
         let suiteName = "KeyboardDictationChangeControllerTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer {
@@ -648,7 +640,6 @@ struct KeyboardDictationChangeControllerTests {
         defer {
             defaults.removePersistentDomain(forName: suiteName)
         }
-        defaults.set(true, forKey: UserDefaultsKeys.App.isVibesUnlocked)
         defaults.set(StyleRewriteStyle.polished.rawValue, forKey: UserDefaultsKeys.selectedVibe)
 
         let previousText = "Previous dictation."
