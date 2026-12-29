@@ -49,12 +49,14 @@ KeyVox/
 │   │   ├── WindowManager+Updates.swift
 │   │   ├── WindowManager+VibesIntro.swift
 │   │   ├── WindowManager+FirstDictationOnboarding.swift
+│   │   ├── WindowManager+AccessibilityGuide.swift
 │   │   ├── AppSettingsStore.swift
 │   │   ├── AppServiceRegistry.swift
 │   │   ├── LoginItemController.swift
 │   │   ├── DockIconVisibilityController.swift
 │   │   ├── WeeklyWordStatsStore.swift
 │   │   ├── UserDefaultsKeys.swift
+│   │   ├── AccessibilityGuide/
 │   │   └── iCloud/
 │   ├── Core/
 │   │   ├── KeyboardMonitor.swift
@@ -90,6 +92,8 @@ KeyVox/
 │   │   │   ├── MacTriggerTapClassifier.swift
 │   │   │   └── MacVibesTriggerActionController.swift
 │   │   ├── Services/
+│   │   │   ├── AccessibilityAccessRequester.swift
+│   │   │   ├── AccessibilityRecentRequests.swift
 │   │   │   ├── AppProcessTerminator.swift
 │   │   │   ├── Paste/
 │   │   │   │   ├── Accessibility/
@@ -139,6 +143,7 @@ KeyVox/
 │   │   │   ├── OnboardingSetupScreen.swift
 │   │   │   ├── OnboardingMicrophoneStepController.swift
 │   │   │   └── OnboardingMicrophonePickerView.swift
+│   │   ├── AccessibilityGuide/
 │   │   ├── FirstDictation/
 │   │   ├── RecordingOverlay.swift
 │   │   ├── VibePillOverlay.swift
@@ -191,6 +196,7 @@ KeyVox/
 │   │   │   ├── PhoneticEncoder.swift
 │   │   │   ├── PronunciationLexicon.swift
 │   │   │   ├── PronunciationLookup.swift
+│   │   │   ├── PronunciationTable.swift
 │   │   │   └── Resources/Pronunciation/
 │   │   ├── Tests/KeyVoxLinguisticsTests/
 │   │   └── Tests/KeyVoxPronunciationTests/
@@ -364,6 +370,10 @@ KeyVox/
 - `App/WindowManager+FirstDictationOnboarding.swift`
   - Dedicated post-setup first-dictation window lifecycle.
   - Hosts the separate first-dictation flow after setup onboarding completes, animates intro-to-practice resizing from a centered frame, and opens Settings when the user completes or skips the flow.
+- `App/WindowManager+AccessibilityGuide.swift`
+  - Single entry point for asking for Accessibility access and opening its System Settings page, used by onboarding, the menu bar warning row, and the Accessibility warning panel.
+- `App/AccessibilityGuide/*`
+  - `AccessibilityGuidePanelController` owns the guide panel's lifetime, position, and layering beside System Settings, `SystemSettingsWindowLocator` finds the area System Settings covers, `AccessibilityGuidePlacement` picks the side with room, and `AccessibilityGuideModel` holds which steps apply.
 - `App/MacRuntimeFlags.swift`
   - Centralized macOS environment flag parser for forcing setup onboarding, first-dictation onboarding, the debug microphone picker, debug model-download preview errors, raw-text debug logs, and the KeyVox Vibes intro without clearing persisted defaults.
   - Also parses the debug-only bundled promotion manifest, promotion preview campaign, used-promotion show and reset, and forced fresh-dictionary-install flags.
@@ -686,6 +696,10 @@ KeyVox/
   - Defines the tracked GitHub release feed plus the optional local override resolver used by update checks.
 - `Core/Services/UpdatePromptPresenting.swift`
   - Small UI presentation seam used so update-check behavior stays testable and decoupled from prompt-window ownership.
+- `Core/Services/AccessibilityAccessRequester.swift`
+  - Single owner of the macOS Accessibility request, the all-apps access check that completes the onboarding step, and the System Settings link.
+- `Core/Services/AccessibilityRecentRequests.swift`
+  - Reads the macOS Recently Requested list so the Accessibility guide knows whether KeyVox is in the System Settings add menu.
 - `Core/Services/AppProcessTerminator.swift`
   - Centralized immediate-termination helper used only after updater install handoff or self-move relaunch handoff has been confirmed.
 - `Core/Services/Paste/PasteService.swift`
@@ -693,9 +707,9 @@ KeyVox/
 - `Core/Services/Paste/Accessibility/*`
   - Focused AX inspection/live-session/injection helpers plus exact-target authorization for direct insertion and latest-insertion replacement.
 - `Core/Services/Paste/MenuFallback/*`
-  - Menu-driven paste execution, scanning, verification, and warmup/fallback coordination.
+  - Menu-driven paste execution, scanning, verification, delivery checks, and warmup/fallback coordination.
 - `Core/Services/Paste/Clipboard/*`
-  - Clipboard snapshot and failure-recovery helpers that preserve clipboard fidelity during paste attempts.
+  - Clipboard snapshot, read-tracking, and failure-recovery helpers that preserve clipboard fidelity during paste attempts.
 - `Core/Services/Paste/Heuristics/*`
   - Leading-capitalization, spacing, and dictionary-casing helpers that keep insertion behavior deterministic across targets.
 - `Core/Services/Paste/Pipeline/*`
@@ -773,6 +787,10 @@ KeyVox/
   - Orchestrates dictionary matching flow and delegates tokenizer/candidate/split-join/overlap helpers.
   - Compiles only the supplied dictionary entries into the deterministic matching index.
   - Maintains a domain-indexed email dictionary for spoken/literal email recovery.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryIndex.swift`
+  - Holds the compiled entries of one token count and finds them by phrase, sound, stylized fallback sound, first token, or last token, always in dictionary order.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryPositions.swift`
+  - Compact storage for the entry positions that share a lookup key.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryInitialEntries.swift`
   - Defines `KeyVox` as the single ordinary entry available for platform-owned fresh-install seeding.
   - Does not participate automatically in matching or prompts; the entry must exist in the supplied user dictionary.
@@ -825,6 +843,8 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardEvaluation.swift`
   - Orchestrates standard 1-4 token evaluation, final ambiguity checks, suffix resolution, and replacement construction.
   - Rejects non-exact single-token replacements for tokens tagged as pronouns.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateShortlist.swift`
+  - Picks the entries standard scoring can accept for a window, using the same `ReplacementScorer` similarity and `minimumPhoneticSimilarity` that scoring requires, so entries that could never be scored are skipped without changing the result.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateScoring.swift`
   - Selects and scores standard dictionary candidates, including candidate-relative trailing forms and direct-exact preference.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardSingleTokenEvaluation.swift`
@@ -869,6 +889,7 @@ KeyVox/
   - Defers dotted-domain protection to the shared split-join domain guard before proposing a replacement.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/SplitJoin/DictionaryMatcher+SplitJoinScoring.swift`
   - Split-token to single-entry scoring and acceptance path with plural/possessive handling.
+  - Scores every one-token entry, because no minimum similarity limits a joined score and the runner-up decides ambiguity.
   - Promotes plural-tail split joins to possessive output when guarded possessive context is present.
   - Rejects fuzzy joins across sentence or clause punctuation unless an exact joined dictionary form exists, skips candidates already matched exactly by either token, requires minimum phonetic length before anchored stylized tails pass on phonetic similarity alone, and exempts exact joined forms from fuzzy stylized plural rejection.
   - Requires the spoken letter's pronunciation evidence before a letter-and-word pair may join into an entry.
@@ -892,13 +913,18 @@ KeyVox/
   - Canonical dictionary entry model.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
   - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
+  - Reads the signatures through `PronunciationTable`, and parses the file line by line only when a line is not already in lookup form.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationTable.swift`
+  - Indexes the mapped signature file by word, holding only line offsets in memory, and declines files with lines that need parsing.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ReplacementScorer.swift`
   - Centralizes score weights, thresholds, ambiguity margin, and similarity math, including a transposition-aware spelling similarity.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ShortASCIIEditDistance.swift`
+  - Bit-parallel Levenshtein distance for short ASCII texts, used by `ReplacementScorer`; any other text uses the scorer's general calculation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListFormattingEngine.swift`
   - Applies conservative numeric list formatting only when reliable list patterns are detected.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternDetector.swift`
@@ -1011,10 +1037,20 @@ KeyVox/
   - Invalidates replacement eligibility when the current app, focus target, replacement range, or selection no longer matches.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackExecutor.swift`
   - Orchestrates menu fallback execution and verification decisions.
-  - Coordinates AX snapshot verification, undo-state fallback checks, and live AX session verification.
+  - Coordinates AX snapshot verification, undo-state fallback checks, live AX session verification, and the delivery check.
+- `Core/Services/Paste/MenuFallback/PasteDeliveryCheck.swift`
+  - Decides from clipboard reads and keyboard focus whether a paste arrived in content that shows no readable text, and rules out insertions that cannot have happened.
+- `Core/Services/Paste/MenuFallback/PasteInsertionComparator.swift`
+  - Compares a text element before and after a paste for the expected payload or a structural change, and recognizes a field that dropped most of the text.
+- `Core/Services/Paste/MenuFallback/PasteTerminalInputMonitor.swift`
+  - Watches during a paste whether a terminal app passes the text on to one of its sessions.
+- `Core/Services/Paste/MenuFallback/PasteTerminalSessionReader.swift`
+  - Finds the pseudoterminals a terminal app or its helpers hold and reads how much passes through them.
+- `Core/Services/Paste/MenuFallback/PasteTerminalSessionState.swift`
+  - One look at a terminal session: bytes handled by the app and when a program last read or wrote.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackCoordinator.swift`
   - Coordinates menu-fallback decision flow from `PasteService` and computes fallback result flags.
-  - Owns first-success warmup suppression bookkeeping and menu fallback transport normalization.
+  - Owns first-success warmup suppression bookkeeping, which applies only when no delivery check could run, and menu fallback transport normalization.
   - Separates leading and trailing spaces from the clipboard payload; leading spaces share the ordered keyboard-event paste sequence, while trailing spaces are typed only after verified paste completion, retried once on delivery failure, and withheld for unverified trusted results.
   - Binds live AX value-change verification to runtime frontmost PID with captured target fallback.
 - `Core/Services/Paste/MenuFallback/PasteMenuScanner.swift`
@@ -1022,6 +1058,14 @@ KeyVox/
   - Keeps AX identifier/shortcut/title matching and menu-item attribute readers.
 - `Core/Services/Paste/Accessibility/PasteAXLiveSession.swift`
   - Encapsulates AXObserver lifecycle used for live mutation verification during menu fallback.
+- `Core/Services/Paste/Accessibility/PasteAXTreeWalk.swift`
+  - Bounded breadth-first walk over an accessibility tree that visits each element once, shared by the text element search and the focus reader.
+- `Core/Services/Paste/Accessibility/PasteTargetFocusReader.swift`
+  - Classifies the focused target as readable text, a hidden input field, a page with visible text fields, or a drawn surface, and knows how many clipboard reads its paste takes.
+- `Core/Services/Paste/Accessibility/PasteFieldVisibility.swift`
+  - Tells a field that shows its own text from the hidden one an editor uses to collect keyboard input.
+- `Core/Services/Paste/Clipboard/PasteClipboardReadSession.swift`
+  - Offers the text already on the clipboard as a promise to count reads by the target app and by others, then puts the plain text back.
 - `Core/Services/Paste/Clipboard/PasteClipboardSnapshot.swift`
   - Full-fidelity clipboard snapshot capture/restore utilities.
 - `Core/Services/Paste/Composition/PasteCapitalizationCoordinator.swift`
@@ -1069,6 +1113,12 @@ KeyVox/
   - Enforces allowlisted core-file coverage threshold from `.xcresult` using `xccov`.
 - `Tools/Quality/coverage_summary.sh`
   - Emits markdown coverage summaries for CI job step output.
+- `Tools/Quality/run_package_tests.sh`
+  - Runs the tests of every package under `Packages/` that has any.
+- `Tools/Quality/start_test_simulator.sh`
+  - Starts the iOS test simulator without the system services the tests never use.
+- `Tools/Quality/changed_areas.sh`
+  - Maps changed file paths to the CI test suites they can affect.
 
 ### UI Layer
 
@@ -1078,6 +1128,8 @@ KeyVox/
 - `Views/Onboarding/*`
   - First-run welcome, language selection, model download, and permission setup inside the shared onboarding window.
   - `OnboardingView` owns routing, while each screen owns its presentation and `WindowManager` callbacks retain authorization-window behavior.
+- `Views/AccessibilityGuide/*`
+  - Panel content that walks people through allowing KeyVox: the numbered steps, a picture of the add menu, and the draggable app icon used when KeyVox is not in that menu.
 - `Views/FirstDictation/*`
   - Optional first-dictation practice surfaces shown only after setup onboarding, with skip and completion reported back to `WindowManager+FirstDictationOnboarding`.
 - `Views/Settings/*`

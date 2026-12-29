@@ -15,7 +15,9 @@ model selection belong to that implementation and its caller.
 ## English pronunciation
 
 `KeyVoxPronunciation` is a separate library product. `PronunciationLexicon`
-loads the English signatures and common-word list. `PhoneticEncoder` uses the
+loads the English signatures and common-word list. The signatures stay in the
+mapped file, indexed by word, as long as every line is a normalized word, a tab
+and a signature; any other file is parsed into memory. `PhoneticEncoder` uses the
 same token normalization and number spellings as Core’s dictionary matcher.
 Clients of the analyzer product alone do not bundle the pronunciation data.
 
