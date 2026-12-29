@@ -82,14 +82,11 @@ class TranscriptionManager: ObservableObject {
         listRenderModeProvider: {
             PasteService.shared.preferredListRenderModeForFocusedElement()
         },
-        recordSpokenWords: { [weak self] text in
-            self?.weeklyWordStatsStore.recordSpokenWords(from: text)
-        },
-        pasteText: { [weak self] text in
-            PasteService.shared.pasteText(text) { [weak self] in
-                guard let self, self.state == .transcribing else { return }
-                OverlayManager.shared.hide()
-            }
+        // Both happen on delivery, which knows which dictation the text belongs to.
+        recordSpokenWords: { _ in },
+        pasteText: { _ in },
+        outputDeliveryHandler: { [weak self] delivery in
+            self?.deliver(delivery)
         },
         processOutputTextWithContext: { [weak self] context in
             guard let self else { return .unchanged(context.baseText) }
@@ -111,7 +108,7 @@ class TranscriptionManager: ObservableObject {
     var stopRequestedAt: Date?
     var activeStopRequestID: UUID?
     var activeStopRequestPurpose: StopRequestPurpose?
-    var transcribingRequestID: UUID?
+    var deliveryGate = DictationDeliveryGate()
 
     convenience init() {
         self.init(
@@ -205,6 +202,10 @@ extension TranscriptionManager: DictationTriggerControllerDelegate {
 
     func triggerStopRecordingAndTranscribe() {
         stopRecordingAndTranscribe()
+    }
+
+    func triggerCancelDictationDelivery() {
+        deliveryGate.cancel()
     }
 
     func triggerCancelQuickTapRecording() {

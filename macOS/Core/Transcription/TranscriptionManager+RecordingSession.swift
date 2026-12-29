@@ -172,7 +172,7 @@ extension TranscriptionManager {
             }
 
             self.state = .transcribing
-            self.transcribingRequestID = stopRequestID
+            self.deliveryGate.begin(stopRequestID)
 
             // Transition overlay to transcription ripples only when we have frames to process.
             OverlayManager.shared.show(
@@ -192,7 +192,8 @@ extension TranscriptionManager {
             )
             self.dictationPipeline.run(
                 audioFrames: frames,
-                useDictionaryHintPrompt: useDictionaryHintPrompt
+                useDictionaryHintPrompt: useDictionaryHintPrompt,
+                utteranceID: stopRequestID
             ) { pipelineResult in
                 let transcribeDuration = pipelineResult.inferenceDuration
                 #if DEBUG
@@ -201,6 +202,7 @@ extension TranscriptionManager {
                 #endif
 
                 DispatchQueue.main.async {
+                    guard self.deliveryGate.acceptResult(stopRequestID) else { return }
                     if pipelineResult.wasLikelyNoSpeech {
                         self.finishTranscription(requestID: stopRequestID)
                         if self.audioRecorder.lastCaptureDuration >= self.noSpeechWarningMinimumCaptureDuration {
@@ -246,9 +248,17 @@ extension TranscriptionManager {
         }
     }
 
+    func deliver(_ delivery: DictationPipelineOutputDelivery) {
+        guard deliveryGate.claimDelivery(delivery.id) else { return }
+        weeklyWordStatsStore.recordSpokenWords(from: delivery.text)
+        PasteService.shared.pasteText(delivery.text) { [weak self] in
+            guard let self, self.deliveryGate.isActive(delivery.id) else { return }
+            OverlayManager.shared.hide()
+        }
+    }
+
     private func finishTranscription(requestID: UUID) {
-        // An aborted dictation can still finish its rewrite after a newer dictation has started.
-        guard state == .transcribing, transcribingRequestID == requestID else { return }
+        guard deliveryGate.end(requestID) else { return }
         OverlayManager.shared.hide()
         state = .idle
     }

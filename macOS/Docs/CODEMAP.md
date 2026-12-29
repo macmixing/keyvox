@@ -69,6 +69,7 @@ KeyVox/
 │   │   │   └── ResumableFileDownload.swift
 │   │   ├── ModelDownloader/
 │   │   ├── Transcription/
+│   │   │   ├── DictationDeliveryGate.swift
 │   │   │   ├── SpeechModelIdleRelease.swift
 │   │   │   ├── SpeechModelReadinessBinding.swift
 │   │   │   └── TranscriptionManager*.swift
@@ -585,6 +586,8 @@ KeyVox/
   - Stops and discards an in-progress ordinary recording when a consumed formatting chord takes ownership, then runs the latest-insertion change after recorder shutdown.
 - `Core/Transcription/TranscriptionManager+OverlayAndDebug.swift`
   - Keeps overlay hands-free visual updates, playback sound effects, and debug-only transformation-speed logging out of recording-session flow.
+- `Core/Transcription/DictationDeliveryGate.swift`
+  - Decides which dictation may still insert its text, so one cancelled with Esc is dropped even when its rewrite finishes later.
 - `Core/Transcription/SpeechModelIdleRelease.swift`
   - Unloads the Whisper model once dictation has been idle for its delay, and waits another delay while the app is busy. `TranscriptionManager` supplies the busy check and the activity that restarts the delay.
 - `Core/DictationTriggerController.swift`
