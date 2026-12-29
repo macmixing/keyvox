@@ -1874,6 +1874,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `LlamaContextSize` owns the context size: a load creates a small context that fits an ordinary dictation, and a generation whose prompt plus maximum output needs more recreates only the context, up to `contextTokenLimit`, and re-attaches the adapter. The limit still decides chunking and the prompt-too-long check.
 - a failed growth releases the model, so the next request loads it again; on the GPU it first reloads on the CPU, as a failed load does.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
+- on iOS the runtime starts with no Metal device registered, because ggml compiles its Metal kernels for every registered device and inference there runs only on the CPU.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
 

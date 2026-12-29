@@ -6,9 +6,9 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.0.6] - 2026-12-24
+## [1.0.6] - 2026-12-25
 
-Smaller memory footprint while a rewrite model is loaded.
+Smaller memory footprint while a rewrite model is loaded. iOS runtime startup without unused Metal work.
 
 ### Includes
 
@@ -16,6 +16,7 @@ Smaller memory footprint while a rewrite model is loaded.
 - Kept the loaded model and re-attached its adapter when the context grows.
 - Fell back to the CPU when a larger context cannot be created on the GPU, and released the model when it cannot be created at all so the next request loads it again.
 - Waited for unfinished GPU work before freeing a context, so a request that ended early cannot affect the next one.
+- Started the iOS runtime without a Metal device, so it no longer compiles and keeps Metal kernels that CPU-only inference never runs.
 
 ### Notes
 
