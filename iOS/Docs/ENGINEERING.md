@@ -929,7 +929,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 ### App Group File Transport
 
 - `live-meter-state.bin`
-  - written atomically by the containing app
+  - overwritten in place by the containing app through `KeyVoxLiveMeterFileWriter`, which keeps it open until the meter is cleared or the session ends and creates it again, atomically, when it has been deleted
   - read by the keyboard extension only
   - ephemeral transport, not durable storage
 - `TTS/request.json`
