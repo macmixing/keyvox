@@ -29,12 +29,8 @@ public enum PocketTTSModelSource {
         HuggingFaceFileURL.make(repositoryID: repositoryID, revision: revision, path: path)
     }
 
-    /// The shared engine: the four compiled models and their constants.
+    /// The shared engine: the compiled models and their constants.
     public static let engineFiles: [PocketTTSModelFile] = [
-        file("cond_step.mlmodelc/analytics/coremldata.bin", "8e41425950df48be80e3dfd4cff9dc33b0fcd05b1bc97a3dcaa10bbcc86d8c86", 243),
-        file("cond_step.mlmodelc/coremldata.bin", "fa2a2c08fd199a50bb5762f9ea0cdd0e5b38673634062c1c955d5b376cb0bfe3", 1_125),
-        file("cond_step.mlmodelc/model.mil", "f7ec2e6bcd293aa5aa05a532441c718ebdf6cbaeb08b657438c0f8a46e3416d6", 193_409),
-        file("cond_step.mlmodelc/weights/weight.bin", "6378675f49d0e93b9e0536a455c6e43ccd2ca94f63d5e3ebab79af4412f76741", 266_467_520),
         file("constants_bin/bos_emb.bin", "e66fe9dfbbb7d543ed6271144191112364481e1f8e1507e6ab51f412b5348bd4", 128),
         file("constants_bin/manifest.json", "8d37ae6341e0a1b3d11e5a79168bd0f4e224a8ff8f385187ddd13356121ef19b", 5_641),
         file("constants_bin/mimi_init_state/attn0_cache.bin", "30e14955ebf1352266dc2ff8067e68104607e750abb9d3b36582b8af909fcb58", 1_048_576),

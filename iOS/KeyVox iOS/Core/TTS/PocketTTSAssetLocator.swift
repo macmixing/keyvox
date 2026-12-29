@@ -51,7 +51,6 @@ struct PocketTTSAssetLocator {
         }
 
         let requiredModelURLs = [
-            layout.modelDirectoryURL.appendingPathComponent("cond_step.mlmodelc", isDirectory: true),
             layout.modelDirectoryURL.appendingPathComponent("flowlm_step.mlmodelc", isDirectory: true),
             layout.modelDirectoryURL.appendingPathComponent("flow_decoder.mlmodelc", isDirectory: true),
             layout.modelDirectoryURL.appendingPathComponent("mimi_decoder_v2.mlmodelc", isDirectory: true),
@@ -150,7 +149,7 @@ struct PocketTTSAssetLocator {
         isSharedModelInstalled() && isVoiceInstalled(voice)
     }
 
-    private func readManifest(from url: URL) -> PocketTTSInstallManifest? {
+    func readManifest(from url: URL) -> PocketTTSInstallManifest? {
         guard let data = try? Data(contentsOf: url) else {
             return nil
         }
