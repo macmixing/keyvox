@@ -8,12 +8,39 @@ struct NumberSeparatorEvidenceRepair {
         case ambiguous
     }
 
-    private static let dotSeparatedCandidatePattern = #"(?<![\w.])([1-9]|1[0-2])\.([0-5][0-9])(?![\w]|\.[\w])"#
+    /// A text with everything a candidate is judged by, found once for all candidates in it.
+    private final class CandidateText {
+        let text: String
+        private let tagged: (String) -> [RepairTaggedToken]
+        private(set) lazy var words = RepairTokenization.wordTokens(in: text)
+        private(set) lazy var taggedWords = tagged(text)
+        private(set) lazy var detectedDates = NumberSeparatorEvidenceRepair.dateDetector
+            .map { NumberSeparatorEvidenceRepair.detectedRanges(in: text, using: $0) } ?? []
+        private lazy var sentenceTokenizer: NLTokenizer = {
+            let tokenizer = NLTokenizer(unit: .sentence)
+            tokenizer.string = text
+            return tokenizer
+        }()
+
+        init(_ text: String, tagged: @escaping (String) -> [RepairTaggedToken]) {
+            self.text = text
+            self.tagged = tagged
+        }
+
+        func sentence(at index: String.Index) -> Range<String.Index> {
+            sentenceTokenizer.tokenRange(at: index)
+        }
+    }
+
+    /// An amount after a currency symbol is a price, never a time.
+    private static let dotSeparatedCandidatePattern = "(?<!\(CurrencyUnits.symbolPattern))" + #"(?<![\w.])([1-9]|1[0-2])\.([0-5][0-9])(?![\w]|\.[\w])"#
     private static let strongSentenceTerminalExpression = try? NSRegularExpression(
         pattern: #"^\p{Sentence_Break=STerm}"#
     )
 
     private static let maximumInterveningWordTokenCount = 4
+    /// Words around a candidate that the date detector gets to see when others are left out next to it.
+    private static let detectionReach = 12
     private static let maximumTrailingWordTokenCount = 1
 
     private static let dateDetector: NSDataDetector? = try? NSDataDetector(
@@ -28,6 +55,7 @@ struct NumberSeparatorEvidenceRepair {
 
     func repair(original: String, rewritten: String) -> String {
         let separatorEvidence = numericSeparatorEvidence(in: original)
+        let candidateText = CandidateText(rewritten, tagged: taggedTokens)
         let colonSeparatedRepaired = RepairMatching.replacingMatches(
             in: rewritten,
             pattern: #"(?<![\w:])([1-9]|1[0-2]):([0-5][0-9])(?![\w:])"#,
@@ -41,7 +69,8 @@ struct NumberSeparatorEvidenceRepair {
             let minute = nsText.substring(with: match.range(at: 2))
             let decimal = "\(hour).\(minute)"
             guard separatorEvidence.decimalSeparatedRuns.contains(decimal),
-                  !isStrongSentenceTerminatingCandidate(match: match, in: nsText as String) else {
+                  let candidateRange = Range(match.range, in: rewritten),
+                  !isStrongSentenceTerminatingCandidate(candidateRange: candidateRange, in: candidateText) else {
                 return nil
             }
 
@@ -66,55 +95,20 @@ struct NumberSeparatorEvidenceRepair {
 
         let text = dotSeparatedRepaired
         let tokens = RepairTokenization.wordTokens(in: text)
-        guard tokens.count >= 3 else { return text }
-
-        var edits: [(Range<String.Index>, String)] = []
-        var index = 0
-        while index + 2 < tokens.count {
-            guard let major = RepairNumberParsing.numericValue(for: tokens[index]),
-                  RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text) else {
-                index += 1
-                continue
-            }
-
-            var minorDigits: [Int] = []
-            var endIndex = index + 2
-            while endIndex < tokens.count,
-                  let digit = RepairNumberParsing.numericValue(for: tokens[endIndex]),
-                  digit >= 0,
-                  digit < RepairNumberParsing.apStyleNumeralLowerBound,
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[endIndex - 1], and: tokens[endIndex], in: text) {
-                minorDigits.append(digit)
-                endIndex += 1
-            }
-
-            guard !minorDigits.isEmpty else {
-                index += 1
-                continue
-            }
-
-            let range = tokens[index].range.lowerBound..<tokens[endIndex - 1].range.upperBound
-            let minor = minorDigits.map(String.init).joined()
-            edits.append((range, "\(major).\(minor)"))
-            index = endIndex
+        let edits = SpokenDecimal.all(in: tokens, text: text).map { decimal -> NumberEvidenceRepairSupport.Edit in
+            let words = tokens[decimal.tokens]
+            return (words[words.startIndex].range.lowerBound..<words[words.endIndex - 1].range.upperBound, decimal.text)
         }
-
-        guard !edits.isEmpty else { return text }
-
-        var repaired = text
-        for edit in edits.sorted(by: { $0.0.lowerBound > $1.0.lowerBound }) {
-            repaired.replaceSubrange(edit.0, with: edit.1)
-        }
-        return repaired
+        return NumberEvidenceRepairSupport.applying(edits, to: text)
     }
 
     private func numericSeparatorEvidence(in text: String) -> (
         decimalSeparatedRuns: Set<String>,
         timeSeparatedRuns: Set<String>
     ) {
-        var decimalSeparatedRuns = spokenDecimalRuns(in: text)
+        var decimalSeparatedRuns = Set(SpokenDecimal.all(in: RepairTokenization.wordTokens(in: text), text: text).map(\.text))
         var timeSeparatedRuns: Set<String> = []
+        let candidateText = CandidateText(text, tagged: taggedTokens)
 
         RepairMatching.inspectingMatches(
             in: text,
@@ -123,7 +117,7 @@ struct NumberSeparatorEvidenceRepair {
         ) { match, nsText in
             guard match.numberOfRanges == 3 else { return }
             let separatorRun = nsText.substring(with: match.range)
-            switch candidateKind(match: match, in: nsText as String) {
+            switch candidateKind(match: match, in: candidateText) {
             case .time:
                 timeSeparatedRuns.insert(separatorRun)
             case .decimal:
@@ -147,49 +141,12 @@ struct NumberSeparatorEvidenceRepair {
         return (decimalSeparatedRuns, timeSeparatedRuns)
     }
 
-    private func spokenDecimalRuns(in text: String) -> Set<String> {
-        let tokens = RepairTokenization.wordTokens(in: text)
-        guard tokens.count >= 3 else { return [] }
-
-        var decimalRuns: Set<String> = []
-        var index = 0
-        while index + 2 < tokens.count {
-            guard let major = RepairNumberParsing.numericValue(for: tokens[index]),
-                  RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: text) else {
-                index += 1
-                continue
-            }
-
-            var minorDigits: [Int] = []
-            var endIndex = index + 2
-            while endIndex < tokens.count,
-                  let digit = RepairNumberParsing.numericValue(for: tokens[endIndex]),
-                  digit >= 0,
-                  digit < RepairNumberParsing.apStyleNumeralLowerBound,
-                  RepairNumberParsing.isNumberRunSeparator(between: tokens[endIndex - 1], and: tokens[endIndex], in: text) {
-                minorDigits.append(digit)
-                endIndex += 1
-            }
-
-            if minorDigits.isEmpty {
-                index += 1
-            } else {
-                decimalRuns.insert("\(major).\(minorDigits.map(String.init).joined())")
-                index = endIndex
-            }
-        }
-
-        return decimalRuns
-    }
-
-    private func candidateKind(match: NSTextCheckingResult, in text: String) -> CandidateKind {
-        guard let candidateRange = Range(match.range, in: text) else {
+    private func candidateKind(match: NSTextCheckingResult, in text: CandidateText) -> CandidateKind {
+        guard let candidateRange = Range(match.range, in: text.text) else {
             return .decimal
         }
 
-        if let dateDetector = Self.dateDetector,
-           isDetectedTime(candidateRange: candidateRange, in: text, using: dateDetector) {
+        if isDetectedTime(candidateRange: candidateRange, among: text.detectedDates, in: text.text) {
             return .time
         }
 
@@ -218,25 +175,13 @@ struct NumberSeparatorEvidenceRepair {
     }
 
     private func isStrongSentenceTerminatingCandidate(
-        match: NSTextCheckingResult,
-        in text: String
-    ) -> Bool {
-        guard let candidateRange = Range(match.range, in: text) else {
-            return false
-        }
-
-        return isStrongSentenceTerminatingCandidate(candidateRange: candidateRange, in: text)
-    }
-
-    private func isStrongSentenceTerminatingCandidate(
         candidateRange: Range<String.Index>,
-        in text: String
+        in candidateText: CandidateText
     ) -> Bool {
-        let sentenceTokenizer = NLTokenizer(unit: .sentence)
-        sentenceTokenizer.string = text
-        let sentenceRange = sentenceTokenizer.tokenRange(at: candidateRange.lowerBound)
+        let text = candidateText.text
+        let sentenceRange = candidateText.sentence(at: candidateRange.lowerBound)
 
-        let trailingTokens = RepairTokenization.wordTokens(in: text).filter {
+        let trailingTokens = candidateText.words.filter {
             $0.range.lowerBound >= candidateRange.upperBound
                 && $0.range.lowerBound < sentenceRange.upperBound
         }
@@ -268,12 +213,11 @@ struct NumberSeparatorEvidenceRepair {
 
     private func isPrepositionBoundTerminatingCandidate(
         candidateRange: Range<String.Index>,
-        in text: String
+        in candidateText: CandidateText
     ) -> Bool? {
-        let sentenceTokenizer = NLTokenizer(unit: .sentence)
-        sentenceTokenizer.string = text
-        let sentenceRange = sentenceTokenizer.tokenRange(at: candidateRange.lowerBound)
-        let tokens = taggedTokens(text)
+        let text = candidateText.text
+        let sentenceRange = candidateText.sentence(at: candidateRange.lowerBound)
+        let tokens = candidateText.taggedWords
         guard tokens.contains(where: {
             ($0.tag != nil && $0.tag != .otherWord) || $0.lemma != nil
         }) else {
@@ -299,12 +243,18 @@ struct NumberSeparatorEvidenceRepair {
 
     private func isDetectedTimeAfterElidingInterveningWords(
         candidateRange: Range<String.Index>,
-        in text: String,
+        in candidateText: CandidateText,
         using dateDetector: NSDataDetector
     ) -> Bool {
-        let tokens = RepairTokenization.wordTokens(in: text)
+        let text = candidateText.text
+        let tokens = candidateText.words
         let precedingTokens = tokens.filter { $0.range.upperBound <= candidateRange.lowerBound }
         guard !precedingTokens.isEmpty else { return false }
+
+        let firstVisibleIndex = max(0, precedingTokens.count - Self.maximumInterveningWordTokenCount - Self.detectionReach)
+        let followingToken = tokens.filter { $0.range.lowerBound >= candidateRange.upperBound }.prefix(Self.detectionReach).last
+        let visibleText = text[precedingTokens[firstVisibleIndex].range.lowerBound
+            ..< (followingToken?.range.upperBound ?? text.endIndex)]
 
         var suffixStartIndex = precedingTokens.count
         var currentBoundary = candidateRange.lowerBound
@@ -325,7 +275,7 @@ struct NumberSeparatorEvidenceRepair {
             if isDetectedTimeAfterEliding(
                 removalRange: removalRange,
                 candidateRange: candidateRange,
-                in: text,
+                in: visibleText,
                 using: dateDetector
             ) {
                 return true
@@ -338,7 +288,7 @@ struct NumberSeparatorEvidenceRepair {
     private func isDetectedTimeAfterEliding(
         removalRange: Range<String.Index>,
         candidateRange: Range<String.Index>,
-        in text: String,
+        in text: Substring,
         using dateDetector: NSDataDetector
     ) -> Bool {
         let prefix = String(text[..<removalRange.lowerBound])
@@ -349,27 +299,25 @@ struct NumberSeparatorEvidenceRepair {
         let probeCandidateEnd = probe.index(probeCandidateStart, offsetBy: candidateText.count)
         return isDetectedTime(
             candidateRange: probeCandidateStart..<probeCandidateEnd,
-            in: probe,
-            using: dateDetector
+            among: Self.detectedRanges(in: probe, using: dateDetector),
+            in: probe
         )
+    }
+
+    private static func detectedRanges(in text: String, using dateDetector: NSDataDetector) -> [Range<String.Index>] {
+        let nsRange = NSRange(text.startIndex..<text.endIndex, in: text)
+        return dateDetector.matches(in: text, options: [], range: nsRange).compactMap { dateMatch in
+            guard dateMatch.date != nil else { return nil }
+            return Range(dateMatch.range, in: text)
+        }
     }
 
     private func isDetectedTime(
         candidateRange: Range<String.Index>,
-        in text: String,
-        using dateDetector: NSDataDetector
+        among detectedRanges: [Range<String.Index>],
+        in text: String
     ) -> Bool {
-        let nsRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        let detectedRanges: [Range<String.Index>] = dateDetector.matches(
-            in: text,
-            options: [],
-            range: nsRange
-        ).compactMap { dateMatch in
-            guard dateMatch.date != nil else { return nil }
-            return Range(dateMatch.range, in: text)
-        }
-
-        return detectedRanges.contains { detectedRange in
+        detectedRanges.contains { detectedRange in
             if detectedRange == candidateRange,
                hasWhitespaceSeparatedFollowingDetection(
                    after: detectedRange,

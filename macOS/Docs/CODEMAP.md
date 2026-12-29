@@ -257,19 +257,62 @@ KeyVox/
 │   │       │   ├── Repairs/
 │   │       │   │   ├── APStyleNumberRepair.swift
 │   │       │   │   ├── AddressFactRepair.swift
+│   │       │   │   ├── DeletedPhraseCommas.swift
+│   │       │   │   ├── DictatedCurrencyRepair.swift
+│   │       │   │   ├── DictatedNumberAgreement.swift
+│   │       │   │   ├── MoneyDriftRepair.swift
 │   │       │   │   ├── MoneyFactRepair.swift
 │   │       │   │   ├── NumberEvidenceRepair/
-│   │       │   │   │   └── NumberEvidenceRepair.swift
+│   │       │   │   │   ├── MovedNumber.swift
+│   │       │   │   │   ├── NumberEvidenceRepair.swift
+│   │       │   │   │   └── UnsupportedCurrencyEvidenceRepair.swift
 │   │       │   │   ├── NumberSeparatorEvidenceRepair.swift
 │   │       │   │   ├── PunctuationRepair.swift
+│   │       │   │   ├── SplitPriceRepair.swift
+│   │       │   │   ├── SpokenCentsAgreement.swift
 │   │       │   │   └── TerminalPunctuationBoundaryRepair.swift
 │   │       │   └── Support/
+│   │       │       ├── CalendarNames.swift
 │   │       │       ├── CurrencyUnits.swift
+│   │       │       ├── DictatedAmountPhrase.swift
+│   │       │       ├── DictatedCurrency.swift
+│   │       │       ├── DictatedLowNumbers.swift
+│   │       │       ├── DictatedMoney.swift
+│   │       │       ├── MeasureUnits.swift
+│   │       │       ├── MoneyFormatting.swift
+│   │       │       ├── MoneyWords.swift
+│   │       │       ├── NumberAlignment.swift
 │   │       │       ├── NumberEvidence.swift
+│   │       │       ├── NumeralContext.swift
+│   │       │       ├── OrdinalValueCache.swift
+│   │       │       ├── RepairAnalysisCache.swift
 │   │       │       ├── RepairMatching.swift
 │   │       │       ├── RepairNumberParsing.swift
-│   │       │       └── RepairTokenization.swift
-│   │       ├── Resources/Localizable.xcstrings
+│   │       │       ├── RepairTokenization.swift
+│   │       │       ├── SpelledNumberGrammar.swift
+│   │       │       ├── SpokenCardinal.swift
+│   │       │       ├── SpokenCents.swift
+│   │       │       ├── SpokenClockTime.swift
+│   │       │       ├── SpokenDecimal.swift
+│   │       │       ├── SpokenFraction.swift
+│   │       │       ├── SpokenMagnitude.swift
+│   │       │       ├── SpokenNumber.swift
+│   │       │       ├── SpokenNumberValue.swift
+│   │       │       ├── SpokenUnit.swift
+│   │       │       ├── SpokenWholeNumber.swift
+│   │       │       ├── WrittenNumberForm.swift
+│   │       │       └── WrittenPrice.swift
+│   │       ├── Resources/
+│   │       │   ├── Localizable.xcstrings
+│   │       │   └── money_words.txt
+│   │       ├── SkippedPassages/
+│   │       │   ├── DictatedPassageBoundaries.swift
+│   │       │   ├── RewrittenListItems.swift
+│   │       │   ├── SentencePunctuation.swift
+│   │       │   ├── SkippedPassageComparison.swift
+│   │       │   ├── SkippedPassageJoiner.swift
+│   │       │   ├── SkippedPassageRestorer.swift
+│   │       │   └── WordRunAlignment.swift
 │   │       ├── StyleRewriteDictationConfiguration.swift
 │   │       ├── StyleRewritePromptLeakGuard.swift
 │   │       └── StyleRewriteTextTransformer.swift
@@ -318,10 +361,14 @@ KeyVox/
 
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/DictationTextTransforming.swift`
   - Owns language-aware transform requests and language-preserving latest-utterance artifacts.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/SkippedPassages/SkippedPassageRestorer.swift`
+  - Puts back stretches of dictation the model skipped, before output repair runs.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/OutputRepair.swift`
   - Runs deterministic repair with the injected linguistic analyzer and explicit request language.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/RepairTokenization.swift`
   - Maps word tokens to shared lexical roles and lemmas without constructing a second system tagger.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/SpelledNumberGrammar.swift`
+  - Limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the number formatter about phrases it may accept.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/NumberSeparatorEvidenceRepair.swift`
   - Preserves decimal-versus-time separator facts while rejecting ambiguous date-detector output split into whitespace-separated adjacent detections.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/TerminalPunctuationBoundaryRepair.swift`

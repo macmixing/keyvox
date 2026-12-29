@@ -1,32 +1,6 @@
 import Foundation
 
 enum NumberEvidenceRunAnalysis {
-    static func sourceDecimalTexts(in text: String) -> [(text: String, major: String, minor: String)] {
-        let tokens = RepairTokenization.wordTokens(in: text)
-        guard tokens.count >= 3 else { return [] }
-
-        var decimals: [(text: String, major: String, minor: String)] = []
-        for index in tokens.indices {
-            guard let decimalRun = decimalRunStarting(at: index, in: tokens, sourceText: text),
-                  let evidence = NumberEvidence.components(in: Array(tokens[decimalRun])),
-                  let decimalText = NumberEvidence.decimalReplacementText(
-                    evidence: evidence,
-                    tokens: Array(tokens[decimalRun])
-                  ),
-                  let separatorIndex = decimalText.firstIndex(of: ".") else {
-                continue
-            }
-
-            decimals.append((
-                text: decimalText,
-                major: String(decimalText[..<separatorIndex]),
-                minor: String(decimalText[decimalText.index(after: separatorIndex)...])
-            ))
-        }
-
-        return decimals
-    }
-
     static func decimalRunStarting(
         at index: Int,
         in tokens: [RepairWordToken],
@@ -35,7 +9,8 @@ enum NumberEvidenceRunAnalysis {
         guard index + 2 < tokens.count,
               RepairNumberParsing.numericValue(for: tokens[index]) != nil,
               RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index + 1]),
-              RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: sourceText) else {
+              RepairNumberParsing.isNumberRunSeparator(between: tokens[index], and: tokens[index + 1], in: sourceText),
+              !isRepeatedCount(at: index, in: tokens) else {
             return nil
         }
 
@@ -47,6 +22,14 @@ enum NumberEvidenceRunAnalysis {
         }
 
         return index..<endIndex
+    }
+
+    /// Whether a number and the word after it are said twice for emphasis. The first of the words is
+    /// then what is counted, not the separator of a decimal.
+    static func isRepeatedCount(at index: Int, in tokens: [RepairWordToken]) -> Bool {
+        let maximumWordsBetween = 2
+        guard index + 3 < tokens.count, tokens[index].normalized == tokens[index + 2].normalized else { return false }
+        return tokens[(index + 3)...].prefix(maximumWordsBetween + 1).contains { $0.normalized == tokens[index + 1].normalized }
     }
 
     static func nextMatchedOriginalIndex(after index: Int, matches: [Int: Int]) -> Int? {
@@ -127,17 +110,39 @@ enum NumberEvidenceRunAnalysis {
             return inferred
         }
 
+        if let decimal = spokenDecimalRun(in: tokens, sourceText: sourceText) { return decimal }
         let runs = contiguousNumberRuns(in: tokens, sourceText: sourceText)
-        guard runs.count == 1,
-              let evidence = NumberEvidence.components(in: runs[0]) else {
+        guard runs.count == 1 else { return nil }
+        return NumberEvidence.components(in: runs[0]).map { (runs[0], $0) }
+    }
+
+    /// The only number in the tokens when it is said with a decimal separator, with or without a whole part.
+    private static func spokenDecimalRun(
+        in tokens: [RepairWordToken],
+        sourceText: String
+    ) -> (tokens: [RepairWordToken], evidence: [NumberEvidence.Component])? {
+        func isDigitWord(_ token: RepairWordToken) -> Bool {
+            RepairNumberParsing.numericValue(for: token) != nil || SpokenCardinal.isScale(token)
+                || isDroppedZeroPlaceholderCandidate(token)
+        }
+        guard let first = tokens.firstIndex(where: { isDigitWord($0) || RepairNumberParsing.isSpellOutDecimalSeparator($0) }),
+              let last = tokens.lastIndex(where: isDigitWord), first < last else {
             return nil
         }
-        return (runs[0], evidence)
+        let run = Array(tokens[first...last])
+        guard run.contains(where: RepairNumberParsing.isSpellOutDecimalSeparator),
+              zip(run, run.dropFirst()).allSatisfy({
+                  RepairNumberParsing.isNumberRunSeparator(between: $0, and: $1, in: sourceText)
+              }) else {
+            return nil
+        }
+        return NumberEvidence.components(in: run).map { (run, $0) }
     }
 
     static func containsNumberEvidence(in tokens: [RepairWordToken], sourceText: String) -> Bool {
         NumberEvidence.components(in: tokens) != nil
             || contiguousNumberRuns(in: tokens, sourceText: sourceText).isEmpty == false
+            || spokenDecimalRun(in: tokens, sourceText: sourceText) != nil
     }
 
     static func shouldPreserveOriginalSurface(tokens: [RepairWordToken], fullRun: [RepairWordToken], in text: String) -> Bool {
@@ -166,7 +171,7 @@ enum NumberEvidenceRunAnalysis {
     }
 
     private static func isPunctuationTerminatedNumberCue(token: RepairWordToken, in text: String) -> Bool {
-        guard !isOrderedListMarker(token: token, in: text),
+        guard !isOrderedListMarker(range: token.range, in: text),
               token.range.upperBound < text.endIndex else {
             return false
         }
@@ -175,15 +180,15 @@ enum NumberEvidenceRunAnalysis {
         return next == "." || next == ","
     }
 
-    private static func isOrderedListMarker(token: RepairWordToken, in text: String) -> Bool {
-        guard isStartOfLine(token.range.lowerBound, in: text),
-              token.range.upperBound < text.endIndex,
-              text[token.range.upperBound] == "." else {
+    static func isOrderedListMarker(range: Range<String.Index>, in text: String) -> Bool {
+        guard isStartOfLine(range.lowerBound, in: text),
+              range.upperBound < text.endIndex,
+              text[range.upperBound] == "." || text[range.upperBound] == ")" else {
             return false
         }
 
-        let afterPeriod = text.index(after: token.range.upperBound)
-        return afterPeriod == text.endIndex || text[afterPeriod].isWhitespace
+        let afterMark = text.index(after: range.upperBound)
+        return afterMark == text.endIndex || text[afterMark].isWhitespace
     }
 
     private static func isStartOfLine(_ index: String.Index, in text: String) -> Bool {
@@ -247,7 +252,7 @@ enum NumberEvidenceRunAnalysis {
         return value
     }
 
-    private static func isDroppedZeroPlaceholderCandidate(_ token: RepairWordToken) -> Bool {
+    static func isDroppedZeroPlaceholderCandidate(_ token: RepairWordToken) -> Bool {
         token.normalized == "oh" || token.normalized == "o"
     }
 }

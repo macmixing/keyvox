@@ -6,6 +6,64 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.1] - 2026-12-27
+
+Rewrites keep every passage of the dictation, and repairing a rewrite takes a small fraction of the time and leaves numbers, prices, and commas alone when the model already wrote them correctly.
+
+### Includes
+
+- Compared every rewrite with the dictation to find long stretches the model skipped, without mistaking removed fillers, stutters, corrections, or a spoken number written as digits for a loss.
+- Rewrote only the skipped stretch once more in the same style, and put back the dictated words when that attempt fails or skips again.
+- Joined the restored stretch with the dictated punctuation, capitals, spacing, and paragraph breaks.
+- Kept a restored stretch from starting or ending inside an amount, and kept the currency symbol or list marker of the words after it.
+- Kept the day of a date next to a restored stretch, and the first words of a stretch when the sentence after it was rewritten too.
+- Kept dates, heights, clock times, and room or road numbers in digits, and large amounts with their scale word when one was dictated.
+- Read times said by their distance to the hour, noon, or midnight, and stopped mixing those words with the rewritten time.
+- Read an amount said with an article, such as one that starts with a hundred, as one number.
+- Kept the corrected number when the speaker replaced one number with another, and the first one when the speaker turned the second down.
+- Left whole pound amounts the way the model wrote them, since the text cannot tell a price from a weight; pounds with pence still become a price.
+- Stopped turning prices into times, adding up two amounts below a hundred that a conjunction joins, and mixing up a price with an address in the same sentence.
+- Left the prices of a rewrite alone when one of them uses a scale word.
+- Applied a scale said once for two amounts to both.
+- Kept the comma the model wrote next to removed words unless the sentence clearly runs on without it.
+- Joined a dictated price the model split into two prices.
+- Kept the digits of a decimal said without its zero, and the numbered list the model made from spoken numbers.
+- Stopped joining numbers into a version unless a spoken point or dot separates them, and left versions alone that are already right.
+- Read a spoken decimal with every word of its whole part, so numbers above twenty stay in one piece.
+- Kept a dictated sentence end after a percentage.
+- Stopped a crash when a rewrite keeps none of the dictated words, and one with very large numbers.
+- Looked up the word roles of a text once per repair instead of once per rule.
+- Fixed money repair adding separate numbers together, such as a time followed by a price.
+- Kept a currency the model added only on a number the dictation shows is money, and left a number that counts or names something plain.
+- Added a list of words mostly used about money, cost, and worth, chosen by the definitions of WordNet 3.0, which tells whether a number said without its currency is a price.
+- Wrote a number that loses its currency the way it was dictated, including a point in front of its digits and parts such as two thirds, and removed any country letters in front of the symbol.
+- Left an amount the way the model wrote it when the dictated one can only be partly read.
+- Wrote the dictated currency, said by its name, code, or sign, when the rewrite shows another one, without passing it on to an amount said with its own.
+- Kept a currency code on the side of the amount it was dictated on, and stopped writing an amount twice when the model moved it to the other side.
+- Read cents said after a currency code, and a smaller unit said with the name of its currency.
+- Recognized dictated currency codes, more currency names, grand as thousands, and amounts that start with a point.
+- Left a number said after a price separate from its cents when the rewrite shows both.
+- Kept the prices of a range that says its scale once when the model wrote the scale out for both.
+- Stopped taking digits of a dictated amount for a number the model invented.
+- Put the dictated amount back in a price that keeps its currency.
+- Read cents said right after a whole amount of money, and prices said the short way beside one with cents, unless the rewrite shows them as hundreds and keeps the other cents.
+- Replaced only prices that were not dictated, after matching every other number in the rewrite.
+- Recognized prices written with a magnitude, price ranges, fractions, and amounts said the short way.
+- Read composite spoken amounts, including ones that start with an article, as one number.
+- Fixed misplaced commas and currency symbols in repaired and grouped amounts.
+- Added a grammar of spelled-out numbers, so the slow number formatter is only asked about phrases it may accept.
+- Limited money repair to the text up to the last currency unit, and address repair to the places that follow an address number.
+- Looked for addresses and clock times only in the words around a number, so long dictations with many times stay fast.
+- Limited the readings tried for a long run of spoken numbers.
+- Reduced the memory and time needed to match rewritten words with the original ones.
+- Showed a longer example of each style with fillers, a correction, a repeated start, and a price.
+
+### Notes
+
+- `1.2.1` tracks restoring skipped passages, and faster rewrite repair that keeps correct edits and prices.
+
+---
+
 ## [1.2.0] - 2026-11-11
 
 The `None` style name, the style descriptions, and the English-only note are now translatable.

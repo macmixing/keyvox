@@ -8,30 +8,51 @@ struct PunctuationRepair {
             return rewritten
         }
 
+        // Taking out a comma changes no word, so the matches hold for both comma passes.
+        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let commaRemoved = removeCommaSeparatorsIntroducedByDeletion(
             originalTokens: originalTokens,
             rewrittenTokens: rewrittenTokens,
+            matches: matches,
             original: original,
             rewritten: rewritten
         )
+        let commaRemovedTokens = commaRemoved == rewritten ? rewrittenTokens : RepairTokenization.wordTokens(in: commaRemoved)
         let sentenceCommaRepaired = restoreSentenceOpeningCommasRemovedWithDeletedTokens(
             originalTokens: originalTokens,
-            rewrittenTokens: RepairTokenization.wordTokens(in: commaRemoved),
+            rewrittenTokens: commaRemovedTokens,
+            matches: matches,
             original: original,
             rewritten: commaRemoved
         )
-        return repairPercentSentenceSplit(sentenceCommaRepaired)
+        return repairPercentSentenceSplit(sentenceCommaRepaired, original: original, originalTokens: originalTokens, matches: matches)
     }
 
-    private func repairPercentSentenceSplit(_ text: String) -> String {
-        RepairMatching.replacingMatches(
+    /// Joins a sentence the model ended after a percentage, when the dictation went on there.
+    private func repairPercentSentenceSplit(
+        _ text: String,
+        original: String,
+        originalTokens: [RepairWordToken],
+        matches: [Int: Int]
+    ) -> String {
+        lazy var tokens = RepairTokenization.wordTokens(in: text)
+        return RepairMatching.replacingMatches(
             in: text,
             pattern: #"(\d+)%\.\s+(?=[a-z])"#,
             options: []
         ) { match, nsText in
             guard match.numberOfRanges == 2 else { return nil }
             let percentRange = match.range(at: 1)
-            guard percentRange.location != NSNotFound else { return nil }
+            guard percentRange.location != NSNotFound,
+                  let sentenceStart = Range(match.range, in: text)?.upperBound,
+                  let nextIndex = tokens.firstIndex(where: { $0.range.lowerBound == sentenceStart }),
+                  let nextOriginalIndex = matches.first(where: { $0.value == nextIndex })?.key,
+                  nextOriginalIndex > originalTokens.startIndex else {
+                return nil
+            }
+            let gap = original[originalTokens[nextOriginalIndex - 1].range.upperBound
+                ..< originalTokens[nextOriginalIndex].range.lowerBound]
+            guard !SentencePunctuation.endsSentence(in: gap) else { return nil }
             return "\(nsText.substring(with: percentRange))% "
         }
     }
@@ -39,6 +60,7 @@ struct PunctuationRepair {
     private func removeCommaSeparatorsIntroducedByDeletion(
         originalTokens: [RepairWordToken],
         rewrittenTokens: [RepairWordToken],
+        matches: [Int: Int],
         original: String,
         rewritten: String
     ) -> String {
@@ -46,11 +68,11 @@ struct PunctuationRepair {
             return rewritten
         }
 
-        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let originalIndexByRewrittenIndex = Dictionary(
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )
         var edits: [Range<String.Index>] = []
+        let phraseCommas = DeletedPhraseCommas(original: original, rewritten: rewritten)
 
         for rewrittenIndex in rewrittenTokens.indices.dropLast() {
             let nextRewrittenIndex = rewrittenIndex + 1
@@ -71,7 +93,8 @@ struct PunctuationRepair {
             let originalGapRange = originalTokens[originalIndex].range.upperBound
                 ..< originalTokens[nextOriginalIndex].range.lowerBound
             let originalGap = String(original[originalGapRange])
-            guard originalGap.contains(","), !RepairTokenization.wordTokens(in: originalGap).isEmpty else {
+            guard originalGap.contains(","), !RepairTokenization.wordTokens(in: originalGap).isEmpty,
+                  !phraseCommas.keepsComma(after: rewrittenIndex, deleted: originalIndex + 1..<nextOriginalIndex) else {
                 continue
             }
 
@@ -92,6 +115,7 @@ struct PunctuationRepair {
     private func restoreSentenceOpeningCommasRemovedWithDeletedTokens(
         originalTokens: [RepairWordToken],
         rewrittenTokens: [RepairWordToken],
+        matches: [Int: Int],
         original: String,
         rewritten: String
     ) -> String {
@@ -99,18 +123,19 @@ struct PunctuationRepair {
             return rewritten
         }
 
-        let matches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
         let originalIndexByRewrittenIndex = Dictionary(
             uniqueKeysWithValues: matches.map { ($0.value, $0.key) }
         )
         var edits: [Range<String.Index>] = []
+        let phraseCommas = DeletedPhraseCommas(original: original, rewritten: rewritten)
 
         for rewrittenIndex in rewrittenTokens.indices.dropLast() {
             let nextRewrittenIndex = rewrittenIndex + 1
             guard let originalIndex = originalIndexByRewrittenIndex[rewrittenIndex],
                   let nextOriginalIndex = originalIndexByRewrittenIndex[nextRewrittenIndex],
                   nextOriginalIndex > originalIndex + 1,
-                  isSentenceOpeningToken(originalTokens[originalIndex], in: original) else {
+                  isSentenceOpeningToken(originalTokens[originalIndex], in: original),
+                  isSentenceOpeningToken(rewrittenTokens[rewrittenIndex], in: rewritten) else {
                 continue
             }
 
@@ -123,7 +148,8 @@ struct PunctuationRepair {
             let originalGapRange = originalTokens[originalIndex].range.upperBound
                 ..< originalTokens[nextOriginalIndex].range.lowerBound
             guard startsWithComma(String(original[originalGapRange])),
-                  !RepairTokenization.wordTokens(in: String(original[originalGapRange])).isEmpty else {
+                  !RepairTokenization.wordTokens(in: String(original[originalGapRange])).isEmpty,
+                  phraseCommas.restoresOpeningComma(after: rewrittenIndex, deleted: originalIndex + 1..<nextOriginalIndex) else {
                 continue
             }
 
