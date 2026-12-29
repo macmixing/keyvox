@@ -15,6 +15,7 @@
 		8E4B085F2F45407E00C5DB85 /* TranscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */; };
 		8E4B08612FD0000100C5DB85 /* MacAppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */; };
 		8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */; };
+		8E4B086B2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B086A2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift */; };
 		8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */; };
 		8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */; };
 		8E4B08692FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */; };
@@ -71,13 +72,23 @@
 		8F7702022F49010000117701 /* PasteFailureRecoveryOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7701022F49010000117701 /* PasteFailureRecoveryOverlayView.swift */; };
 		9A1000122F4B000100AA0001 /* PasteModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000022F4B000100AA0001 /* PasteModels.swift */; };
 		9A1000132F4B000100AA0001 /* PasteAXInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000032F4B000100AA0001 /* PasteAXInspector.swift */; };
+		9A1000602F4B000100AA0001 /* PasteCaretText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000502F4B000100AA0001 /* PasteCaretText.swift */; };
 		9A1000142F4B000100AA0001 /* PasteAccessibilityInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000042F4B000100AA0001 /* PasteAccessibilityInjector.swift */; };
 		9A1000152F4B000100AA0001 /* PasteMenuFallbackExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000052F4B000100AA0001 /* PasteMenuFallbackExecutor.swift */; };
 		9A1000162F4B000100AA0001 /* PasteClipboardSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000062F4B000100AA0001 /* PasteClipboardSnapshot.swift */; };
+		9A2004192F9C000100AA0001 /* PasteClipboardReadSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2004092F9C000100AA0001 /* PasteClipboardReadSession.swift */; };
 		9A1000172F4B000100AA0001 /* PasteSpacingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000072F4B000100AA0001 /* PasteSpacingCoordinator.swift */; };
 		9A1000182F4B000100AA0001 /* PastePolicies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000082F4B000100AA0001 /* PastePolicies.swift */; };
 		9A1000192F4B000100AA0001 /* PasteMenuScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000092F4B000100AA0001 /* PasteMenuScanner.swift */; };
+		9A2002192F9C000100AA0001 /* PasteTerminalSessionReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2002092F9C000100AA0001 /* PasteTerminalSessionReader.swift */; };
+		9A200C192F9C000100AA0001 /* PasteTerminalInputMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A200C092F9C000100AA0001 /* PasteTerminalInputMonitor.swift */; };
+		9A200D192F9C000100AA0001 /* PasteTerminalSessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A200D092F9C000100AA0001 /* PasteTerminalSessionState.swift */; };
+		9A2001192F9C000100AA0001 /* PasteInsertionComparator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2001092F9C000100AA0001 /* PasteInsertionComparator.swift */; };
+		9A2000192F9C000100AA0001 /* PasteDeliveryCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2000092F9C000100AA0001 /* PasteDeliveryCheck.swift */; };
 		9A1000202F4B000100AA0001 /* PasteAXLiveSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000102F4B000100AA0001 /* PasteAXLiveSession.swift */; };
+		9A2008192F9C000100AA0001 /* PasteAXTreeWalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2008092F9C000100AA0001 /* PasteAXTreeWalk.swift */; };
+		9A2003192F9C000100AA0001 /* PasteTargetFocusReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2003092F9C000100AA0001 /* PasteTargetFocusReader.swift */; };
+		9A200A192F9C000100AA0001 /* PasteFieldVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A200A092F9C000100AA0001 /* PasteFieldVisibility.swift */; };
 		9A1000212F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000112F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift */; };
 		9A1000222F4B000100AA0001 /* PasteCapitalizationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000232F4B000100AA0001 /* PasteCapitalizationCoordinator.swift */; };
 		9A1000242F4B000100AA0001 /* PasteDictionaryCasingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1000252F4B000100AA0001 /* PasteDictionaryCasingStore.swift */; };
@@ -103,6 +114,7 @@
 		A7E100032FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */; };
 		AA1000112F50000100AA0001 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = AA1000012F50000100AA0001 /* OFL.txt */; };
 		AB3000012F60000100AA0001 /* TestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000012F60000100AA0001 /* TestHelpers.swift */; };
+		F2F286B095EB4CDE8ADADA5C /* InterruptingFileServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */; };
 		155B736EB6234CB090A4F3CD /* ParakeetInstallFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */; };
 		AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */; };
 		AB3000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */; };
@@ -122,6 +134,12 @@
 		AB3000252F60000100AA0001 /* PastePoliciesStabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000252F60000100AA0001 /* PastePoliciesStabilityTests.swift */; };
 		AB3000262F60000100AA0001 /* PasteDecisionMatrixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000262F60000100AA0001 /* PasteDecisionMatrixTests.swift */; };
 		AB3000272F60000100AA0001 /* PasteMenuFallbackExecutorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000272F60000100AA0001 /* PasteMenuFallbackExecutorTests.swift */; };
+		9A2009192F9C000100AA0001 /* PasteAXTreeWalkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2009092F9C000100AA0001 /* PasteAXTreeWalkTests.swift */; };
+		9A2007192F9C000100AA0001 /* PasteTerminalSessionReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2007092F9C000100AA0001 /* PasteTerminalSessionReaderTests.swift */; };
+		9A200B192F9C000100AA0001 /* PasteTerminalInputMonitorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A200B092F9C000100AA0001 /* PasteTerminalInputMonitorTests.swift */; };
+		9A200E192F9C000100AA0001 /* PasteFieldVisibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A200E092F9C000100AA0001 /* PasteFieldVisibilityTests.swift */; };
+		9A2006192F9C000100AA0001 /* PasteClipboardReadSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2006092F9C000100AA0001 /* PasteClipboardReadSessionTests.swift */; };
+		9A2005192F9C000100AA0001 /* PasteDeliveryCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2005092F9C000100AA0001 /* PasteDeliveryCheckTests.swift */; };
 		AB3000282F60000100AA0001 /* PasteWarningGuardrailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000282F60000100AA0001 /* PasteWarningGuardrailTests.swift */; };
 		AB3000302F60000100AA0001 /* ModelDownloaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000302F60000100AA0001 /* ModelDownloaderTests.swift */; };
 		AB3000312F60000100AA0001 /* PasteSpacingCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000312F60000100AA0001 /* PasteSpacingCoordinatorTests.swift */; };
@@ -134,6 +152,7 @@
 		AB3000382F60000100AA0001 /* SpeechModelIdleReleaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000382F60000100AA0001 /* SpeechModelIdleReleaseTests.swift */; };
 		AB3000392F60000100AA0001 /* DictationPipelineSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000392F60000100AA0001 /* DictationPipelineSmokeTests.swift */; };
 		AB3000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift */; };
+		AB3000502F60000100AA0001 /* PasteCaretTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000502F60000100AA0001 /* PasteCaretTextTests.swift */; };
 		AB3000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift */; };
 		B12000012FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B12000022FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift */; };
 		B4C100012FF1000100AA0001 /* KeyVoxTextComposition in Frameworks */ = {isa = PBXBuildFile; productRef = B4C100022FF1000100AA0001 /* KeyVoxTextComposition */; };
@@ -142,6 +161,9 @@
 		C11000122F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000022F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift */; };
 		C11000132F90000100AA0001 /* ModelDownloader+Validation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000032F90000100AA0001 /* ModelDownloader+Validation.swift */; };
 		1EBD8602BFFB4976AE30C6DA /* StagedModelInstallSwap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4810BA9C3554DEDB5B38CD0 /* StagedModelInstallSwap.swift */; };
+		93E25D71A6AF072661C4B855 /* ResumableFileDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D4B3FB889AE43EE211AD2EB /* ResumableFileDownloadTests.swift */; };
+		79AFCD229757EF5488A47EB9 /* ModelDownloader+StagedFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7943AA519341E063882D1A96 /* ModelDownloader+StagedFiles.swift */; };
+		F7F948BBA8D46F14ADA25F9D /* ResumableFileDownload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06913CD0905FC00975189DC8 /* ResumableFileDownload.swift */; };
 		3B5B21740C234B818340F1DE /* DictationModelInstallPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61DE259412984073AE1A4F1D /* DictationModelInstallPhase.swift */; };
 		C11000142F90000100AA0001 /* ModelDownloadTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000042F90000100AA0001 /* ModelDownloadTransport.swift */; };
 		C11000152FD4000100AA0001 /* InstalledDictationModelLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11000052FD4000100AA0001 /* InstalledDictationModelLocator.swift */; };
@@ -166,6 +188,7 @@
 		C20002112FF2000100AA0001 /* MacFormattingShortcutStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001112FF2000100AA0001 /* MacFormattingShortcutStateMachine.swift */; };
 		C20002122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift */; };
 		C20002132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift */; };
+		C200021A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C200011A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift */; };
 		C20002142FF2000100AA0001 /* OverlayPillProcessingIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001142FF2000100AA0001 /* OverlayPillProcessingIcon.swift */; };
 		C20002152FF2000100AA0001 /* PasteUntouchedInsertionToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001152FF2000100AA0001 /* PasteUntouchedInsertionToken.swift */; };
 		C20002162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20001162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift */; };
@@ -304,6 +327,7 @@
 		8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionManager.swift; sourceTree = "<group>"; };
 		8E4B08602FD0000100C5DB85 /* MacAppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAppTheme.swift; sourceTree = "<group>"; };
 		8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+Bindings.swift"; sourceTree = "<group>"; };
+		8E4B086A2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechModelReadinessBinding.swift; sourceTree = "<group>"; };
 		8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationTriggerController.swift; sourceTree = "<group>"; };
 		8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+RecordingSession.swift"; sourceTree = "<group>"; };
 		8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TranscriptionManager+OverlayAndDebug.swift"; sourceTree = "<group>"; };
@@ -360,13 +384,23 @@
 		8F7701022F49010000117701 /* PasteFailureRecoveryOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteFailureRecoveryOverlayView.swift; sourceTree = "<group>"; };
 		9A1000022F4B000100AA0001 /* PasteModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteModels.swift; sourceTree = "<group>"; };
 		9A1000032F4B000100AA0001 /* PasteAXInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAXInspector.swift; sourceTree = "<group>"; };
+		9A1000502F4B000100AA0001 /* PasteCaretText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCaretText.swift; sourceTree = "<group>"; };
 		9A1000042F4B000100AA0001 /* PasteAccessibilityInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAccessibilityInjector.swift; sourceTree = "<group>"; };
 		9A1000052F4B000100AA0001 /* PasteMenuFallbackExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteMenuFallbackExecutor.swift; sourceTree = "<group>"; };
 		9A1000062F4B000100AA0001 /* PasteClipboardSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteClipboardSnapshot.swift; sourceTree = "<group>"; };
+		9A2004092F9C000100AA0001 /* PasteClipboardReadSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteClipboardReadSession.swift; sourceTree = "<group>"; };
 		9A1000072F4B000100AA0001 /* PasteSpacingCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteSpacingCoordinator.swift; sourceTree = "<group>"; };
 		9A1000082F4B000100AA0001 /* PastePolicies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastePolicies.swift; sourceTree = "<group>"; };
 		9A1000092F4B000100AA0001 /* PasteMenuScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteMenuScanner.swift; sourceTree = "<group>"; };
+		9A2002092F9C000100AA0001 /* PasteTerminalSessionReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalSessionReader.swift; sourceTree = "<group>"; };
+		9A200C092F9C000100AA0001 /* PasteTerminalInputMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalInputMonitor.swift; sourceTree = "<group>"; };
+		9A200D092F9C000100AA0001 /* PasteTerminalSessionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalSessionState.swift; sourceTree = "<group>"; };
+		9A2001092F9C000100AA0001 /* PasteInsertionComparator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteInsertionComparator.swift; sourceTree = "<group>"; };
+		9A2000092F9C000100AA0001 /* PasteDeliveryCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteDeliveryCheck.swift; sourceTree = "<group>"; };
 		9A1000102F4B000100AA0001 /* PasteAXLiveSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAXLiveSession.swift; sourceTree = "<group>"; };
+		9A2008092F9C000100AA0001 /* PasteAXTreeWalk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAXTreeWalk.swift; sourceTree = "<group>"; };
+		9A2003092F9C000100AA0001 /* PasteTargetFocusReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTargetFocusReader.swift; sourceTree = "<group>"; };
+		9A200A092F9C000100AA0001 /* PasteFieldVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteFieldVisibility.swift; sourceTree = "<group>"; };
 		9A1000112F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteMenuFallbackCoordinator.swift; sourceTree = "<group>"; };
 		9A1000232F4B000100AA0001 /* PasteCapitalizationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCapitalizationCoordinator.swift; sourceTree = "<group>"; };
 		9A1000252F4B000100AA0001 /* PasteDictionaryCasingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteDictionaryCasingStore.swift; sourceTree = "<group>"; };
@@ -392,6 +426,7 @@
 		A7E100042FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalPunctuationCoordinatorTests.swift; sourceTree = "<group>"; };
 		AA1000012F50000100AA0001 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		AB2000012F60000100AA0001 /* TestHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHelpers.swift; sourceTree = "<group>"; };
+		1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterruptingFileServer.swift; sourceTree = "<group>"; };
 		DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetInstallFixture.swift; sourceTree = "<group>"; };
 		AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayScreenPersistenceTests.swift; sourceTree = "<group>"; };
 		AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayFlingPhysicsTests.swift; sourceTree = "<group>"; };
@@ -411,6 +446,12 @@
 		AB2000252F60000100AA0001 /* PastePoliciesStabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PastePoliciesStabilityTests.swift; sourceTree = "<group>"; };
 		AB2000262F60000100AA0001 /* PasteDecisionMatrixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteDecisionMatrixTests.swift; sourceTree = "<group>"; };
 		AB2000272F60000100AA0001 /* PasteMenuFallbackExecutorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteMenuFallbackExecutorTests.swift; sourceTree = "<group>"; };
+		9A2009092F9C000100AA0001 /* PasteAXTreeWalkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteAXTreeWalkTests.swift; sourceTree = "<group>"; };
+		9A2007092F9C000100AA0001 /* PasteTerminalSessionReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalSessionReaderTests.swift; sourceTree = "<group>"; };
+		9A200B092F9C000100AA0001 /* PasteTerminalInputMonitorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTerminalInputMonitorTests.swift; sourceTree = "<group>"; };
+		9A200E092F9C000100AA0001 /* PasteFieldVisibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteFieldVisibilityTests.swift; sourceTree = "<group>"; };
+		9A2006092F9C000100AA0001 /* PasteClipboardReadSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteClipboardReadSessionTests.swift; sourceTree = "<group>"; };
+		9A2005092F9C000100AA0001 /* PasteDeliveryCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteDeliveryCheckTests.swift; sourceTree = "<group>"; };
 		AB2000282F60000100AA0001 /* PasteWarningGuardrailTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteWarningGuardrailTests.swift; sourceTree = "<group>"; };
 		AB2000302F60000100AA0001 /* ModelDownloaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloaderTests.swift; sourceTree = "<group>"; };
 		AB2000312F60000100AA0001 /* PasteSpacingCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteSpacingCoordinatorTests.swift; sourceTree = "<group>"; };
@@ -423,6 +464,7 @@
 		AB2000382F60000100AA0001 /* SpeechModelIdleReleaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechModelIdleReleaseTests.swift; sourceTree = "<group>"; };
 		AB2000392F60000100AA0001 /* DictationPipelineSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationPipelineSmokeTests.swift; sourceTree = "<group>"; };
 		AB2000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCapitalizationCoordinatorTests.swift; sourceTree = "<group>"; };
+		AB2000502F60000100AA0001 /* PasteCaretTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteCaretTextTests.swift; sourceTree = "<group>"; };
 		AB2000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteUntouchedInsertionReplacerTests.swift; sourceTree = "<group>"; };
 		B12000022FD4000100AA0001 /* InstalledDictationModelLocatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledDictationModelLocatorTests.swift; sourceTree = "<group>"; };
 		BF2000012F70000100AA0001 /* OnboardingMicrophoneStepController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingMicrophoneStepController.swift; sourceTree = "<group>"; };
@@ -430,6 +472,9 @@
 		C11000022F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDownloader+DownloadLifecycle.swift"; sourceTree = "<group>"; };
 		C11000032F90000100AA0001 /* ModelDownloader+Validation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDownloader+Validation.swift"; sourceTree = "<group>"; };
 		D4810BA9C3554DEDB5B38CD0 /* StagedModelInstallSwap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagedModelInstallSwap.swift; sourceTree = "<group>"; };
+		7D4B3FB889AE43EE211AD2EB /* ResumableFileDownloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumableFileDownloadTests.swift; sourceTree = "<group>"; };
+		7943AA519341E063882D1A96 /* ModelDownloader+StagedFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDownloader+StagedFiles.swift"; sourceTree = "<group>"; };
+		06913CD0905FC00975189DC8 /* ResumableFileDownload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResumableFileDownload.swift; sourceTree = "<group>"; };
 		61DE259412984073AE1A4F1D /* DictationModelInstallPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationModelInstallPhase.swift; sourceTree = "<group>"; };
 		C11000042F90000100AA0001 /* ModelDownloadTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloadTransport.swift; sourceTree = "<group>"; };
 		C11000052FD4000100AA0001 /* InstalledDictationModelLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledDictationModelLocator.swift; sourceTree = "<group>"; };
@@ -454,6 +499,7 @@
 		C20001112FF2000100AA0001 /* MacFormattingShortcutStateMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFormattingShortcutStateMachine.swift; sourceTree = "<group>"; };
 		C20001122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFormattingShortcutStateMachineTests.swift; sourceTree = "<group>"; };
 		C20001132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationTriggerControllerFormattingTests.swift; sourceTree = "<group>"; };
+		C200011A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechModelReadinessBindingTests.swift; sourceTree = "<group>"; };
 		C20001142FF2000100AA0001 /* OverlayPillProcessingIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayPillProcessingIcon.swift; sourceTree = "<group>"; };
 		C20001152FF2000100AA0001 /* PasteUntouchedInsertionToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteUntouchedInsertionToken.swift; sourceTree = "<group>"; };
 		C20001162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteUntouchedInsertionAuthorizer.swift; sourceTree = "<group>"; };
@@ -669,6 +715,7 @@
 				C13000002F92000100AA0001 /* Transcription */,
 				E90000102FE1000100AA0001 /* Vibes */,
 				9D4000012F4E000100AA0001 /* Audio */,
+				C20C35EF53BF1B70789CE94E /* Downloads */,
 				8E6D05CA2F3C51D6003BD458 /* Services */,
 				8EA1C1012F3D111100A1B2C3 /* AudioDeviceManager.swift */,
 				8E4B08642FD0000300C5DB85 /* DictationTriggerController.swift */,
@@ -863,6 +910,7 @@
 			isa = PBXGroup;
 			children = (
 				C20001132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift */,
+				C200011A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift */,
 				C20001102FF2000100AA0001 /* MacDictationChangeControllerFormattingTests.swift */,
 				C20001122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift */,
 				F20000052FB0000100AA0001 /* AudioIndicatorDriverTests.swift */,
@@ -880,6 +928,7 @@
 				AB2000302F60000100AA0001 /* ModelDownloaderTests.swift */,
 				AB2000042F60000100AA0001 /* OverlayFlingPhysicsTests.swift */,
 				AB2000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift */,
+				7D4B3FB889AE43EE211AD2EB /* ResumableFileDownloadTests.swift */,
 				E92000112FE3000100AA0001 /* VibePillPresentationControllerTests.swift */,
 			);
 			path = Core;
@@ -917,7 +966,14 @@
 				AB2000172F60000100AA0001 /* PasteFailureRecoveryPolicyTests.swift */,
 				AB2000322F60000100AA0001 /* PasteMenuFallbackCoordinatorExecutionTests.swift */,
 				AB2000272F60000100AA0001 /* PasteMenuFallbackExecutorTests.swift */,
+				9A2009092F9C000100AA0001 /* PasteAXTreeWalkTests.swift */,
+				9A2007092F9C000100AA0001 /* PasteTerminalSessionReaderTests.swift */,
+				9A200B092F9C000100AA0001 /* PasteTerminalInputMonitorTests.swift */,
+				9A200E092F9C000100AA0001 /* PasteFieldVisibilityTests.swift */,
+				9A2006092F9C000100AA0001 /* PasteClipboardReadSessionTests.swift */,
+				9A2005092F9C000100AA0001 /* PasteDeliveryCheckTests.swift */,
 				AB2000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift */,
+				AB2000502F60000100AA0001 /* PasteCaretTextTests.swift */,
 				AB2000252F60000100AA0001 /* PastePoliciesStabilityTests.swift */,
 				AB2000352F60000100AA0001 /* PasteServiceExecutionTests.swift */,
 				AB2000162F60000100AA0001 /* PasteServiceListRenderModeTests.swift */,
@@ -935,6 +991,7 @@
 			isa = PBXGroup;
 			children = (
 				AB2000012F60000100AA0001 /* TestHelpers.swift */,
+				1B2F1B87002E43099F6E498B /* InterruptingFileServer.swift */,
 				DFE65681E46D4C6AAF32104F /* ParakeetInstallFixture.swift */,
 			);
 			path = TestSupport;
@@ -965,6 +1022,14 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		C20C35EF53BF1B70789CE94E /* Downloads */ = {
+			isa = PBXGroup;
+			children = (
+				06913CD0905FC00975189DC8 /* ResumableFileDownload.swift */,
+			);
+			path = Downloads;
+			sourceTree = "<group>";
+		};
 		C11000002F90000100AA0001 /* ModelDownloader */ = {
 			isa = PBXGroup;
 			children = (
@@ -974,6 +1039,7 @@
 				C11000052FD4000100AA0001 /* InstalledDictationModelLocator.swift */,
 				C11000022F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift */,
 				C11000032F90000100AA0001 /* ModelDownloader+Validation.swift */,
+				7943AA519341E063882D1A96 /* ModelDownloader+StagedFiles.swift */,
 				D4810BA9C3554DEDB5B38CD0 /* StagedModelInstallSwap.swift */,
 				61DE259412984073AE1A4F1D /* DictationModelInstallPhase.swift */,
 				C11000042F90000100AA0001 /* ModelDownloadTransport.swift */,
@@ -994,7 +1060,11 @@
 			isa = PBXGroup;
 			children = (
 				9A1000102F4B000100AA0001 /* PasteAXLiveSession.swift */,
+				9A2008092F9C000100AA0001 /* PasteAXTreeWalk.swift */,
+				9A2003092F9C000100AA0001 /* PasteTargetFocusReader.swift */,
+				9A200A092F9C000100AA0001 /* PasteFieldVisibility.swift */,
 				9A1000032F4B000100AA0001 /* PasteAXInspector.swift */,
+				9A1000502F4B000100AA0001 /* PasteCaretText.swift */,
 				9A1000042F4B000100AA0001 /* PasteAccessibilityInjector.swift */,
 				9A1000912F4B000100AA0001 /* PasteUntouchedInsertionReplacer.swift */,
 				C20001162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift */,
@@ -1009,6 +1079,11 @@
 				9A1000052F4B000100AA0001 /* PasteMenuFallbackExecutor.swift */,
 				9A1000112F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift */,
 				9A1000092F4B000100AA0001 /* PasteMenuScanner.swift */,
+				9A2002092F9C000100AA0001 /* PasteTerminalSessionReader.swift */,
+				9A200C092F9C000100AA0001 /* PasteTerminalInputMonitor.swift */,
+				9A200D092F9C000100AA0001 /* PasteTerminalSessionState.swift */,
+				9A2001092F9C000100AA0001 /* PasteInsertionComparator.swift */,
+				9A2000092F9C000100AA0001 /* PasteDeliveryCheck.swift */,
 			);
 			path = MenuFallback;
 			sourceTree = "<group>";
@@ -1017,6 +1092,7 @@
 			isa = PBXGroup;
 			children = (
 				9A1000062F4B000100AA0001 /* PasteClipboardSnapshot.swift */,
+				9A2004092F9C000100AA0001 /* PasteClipboardReadSession.swift */,
 				8F7701012F49010000117701 /* PasteFailureRecoveryCoordinator.swift */,
 			);
 			path = Clipboard;
@@ -1045,6 +1121,7 @@
 			children = (
 				8E4B085E2F45407E00C5DB85 /* TranscriptionManager.swift */,
 				8E4B08622FD0000200C5DB85 /* TranscriptionManager+Bindings.swift */,
+				8E4B086A2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift */,
 				8E4B08662FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift */,
 				8E4B08682FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift */,
 				8E4B086C2FD0000700C5DB85 /* SpeechModelIdleRelease.swift */,
@@ -1374,6 +1451,7 @@
 				A7D9F0012FFF000100AA0001 /* WindowDragGestureModifier.swift in Sources */,
 				8E4B085F2F45407E00C5DB85 /* TranscriptionManager.swift in Sources */,
 				8E4B08632FD0000200C5DB85 /* TranscriptionManager+Bindings.swift in Sources */,
+				8E4B086B2FD0000600C5DB85 /* SpeechModelReadinessBinding.swift in Sources */,
 				8E4B08652FD0000300C5DB85 /* DictationTriggerController.swift in Sources */,
 				8E4B08672FD0000400C5DB85 /* TranscriptionManager+RecordingSession.swift in Sources */,
 				8E4B08692FD0000500C5DB85 /* TranscriptionManager+OverlayAndDebug.swift in Sources */,
@@ -1451,6 +1529,8 @@
 				C11000122F90000100AA0001 /* ModelDownloader+DownloadLifecycle.swift in Sources */,
 				C11000132F90000100AA0001 /* ModelDownloader+Validation.swift in Sources */,
 				1EBD8602BFFB4976AE30C6DA /* StagedModelInstallSwap.swift in Sources */,
+				F7F948BBA8D46F14ADA25F9D /* ResumableFileDownload.swift in Sources */,
+				79AFCD229757EF5488A47EB9 /* ModelDownloader+StagedFiles.swift in Sources */,
 				3B5B21740C234B818340F1DE /* DictationModelInstallPhase.swift in Sources */,
 				C11000142F90000100AA0001 /* ModelDownloadTransport.swift in Sources */,
 				8E6D05E12F3C5246003BD458 /* KeyboardMonitor.swift in Sources */,
@@ -1494,15 +1574,25 @@
 				8F7702022F49010000117701 /* PasteFailureRecoveryOverlayView.swift in Sources */,
 				9A1000122F4B000100AA0001 /* PasteModels.swift in Sources */,
 				9A1000132F4B000100AA0001 /* PasteAXInspector.swift in Sources */,
+				9A1000602F4B000100AA0001 /* PasteCaretText.swift in Sources */,
 				9A1000142F4B000100AA0001 /* PasteAccessibilityInjector.swift in Sources */,
 				9A1000902F4B000100AA0001 /* PasteUntouchedInsertionReplacer.swift in Sources */,
 				C20002162FF2000100AA0001 /* PasteUntouchedInsertionAuthorizer.swift in Sources */,
 				C20002152FF2000100AA0001 /* PasteUntouchedInsertionToken.swift in Sources */,
 				9A1000202F4B000100AA0001 /* PasteAXLiveSession.swift in Sources */,
+				9A2008192F9C000100AA0001 /* PasteAXTreeWalk.swift in Sources */,
+				9A2003192F9C000100AA0001 /* PasteTargetFocusReader.swift in Sources */,
+				9A200A192F9C000100AA0001 /* PasteFieldVisibility.swift in Sources */,
 				9A1000152F4B000100AA0001 /* PasteMenuFallbackExecutor.swift in Sources */,
 				9A1000212F4B000100AA0001 /* PasteMenuFallbackCoordinator.swift in Sources */,
 				9A1000192F4B000100AA0001 /* PasteMenuScanner.swift in Sources */,
+				9A2002192F9C000100AA0001 /* PasteTerminalSessionReader.swift in Sources */,
+				9A200C192F9C000100AA0001 /* PasteTerminalInputMonitor.swift in Sources */,
+				9A200D192F9C000100AA0001 /* PasteTerminalSessionState.swift in Sources */,
+				9A2001192F9C000100AA0001 /* PasteInsertionComparator.swift in Sources */,
+				9A2000192F9C000100AA0001 /* PasteDeliveryCheck.swift in Sources */,
 				9A1000162F4B000100AA0001 /* PasteClipboardSnapshot.swift in Sources */,
+				9A2004192F9C000100AA0001 /* PasteClipboardReadSession.swift in Sources */,
 				9A1000222F4B000100AA0001 /* PasteCapitalizationCoordinator.swift in Sources */,
 				9A1000242F4B000100AA0001 /* PasteDictionaryCasingStore.swift in Sources */,
 				9A1000172F4B000100AA0001 /* PasteSpacingCoordinator.swift in Sources */,
@@ -1524,6 +1614,7 @@
 				F30000342FC2000100AA0001 /* AppUpdateLaunchNoticeServiceTests.swift in Sources */,
 				AB3000232F60000100AA0001 /* KeyVoxAppActivationPolicyTests.swift in Sources */,
 				AB3000012F60000100AA0001 /* TestHelpers.swift in Sources */,
+				F2F286B095EB4CDE8ADADA5C /* InterruptingFileServer.swift in Sources */,
 				155B736EB6234CB090A4F3CD /* ParakeetInstallFixture.swift in Sources */,
 				AB3000242F60000100AA0001 /* AudioDeviceManagerCompatibilityTests.swift in Sources */,
 				AB3000032F60000100AA0001 /* OverlayScreenPersistenceTests.swift in Sources */,
@@ -1546,8 +1637,15 @@
 				AB3000262F60000100AA0001 /* PasteDecisionMatrixTests.swift in Sources */,
 				AB3000322F60000100AA0001 /* PasteMenuFallbackCoordinatorExecutionTests.swift in Sources */,
 				AB3000272F60000100AA0001 /* PasteMenuFallbackExecutorTests.swift in Sources */,
+				9A2009192F9C000100AA0001 /* PasteAXTreeWalkTests.swift in Sources */,
+				9A2007192F9C000100AA0001 /* PasteTerminalSessionReaderTests.swift in Sources */,
+				9A200B192F9C000100AA0001 /* PasteTerminalInputMonitorTests.swift in Sources */,
+				9A200E192F9C000100AA0001 /* PasteFieldVisibilityTests.swift in Sources */,
+				9A2006192F9C000100AA0001 /* PasteClipboardReadSessionTests.swift in Sources */,
+				9A2005192F9C000100AA0001 /* PasteDeliveryCheckTests.swift in Sources */,
 				AB3000352F60000100AA0001 /* PasteServiceExecutionTests.swift in Sources */,
 				AB3000402F60000100AA0001 /* PasteCapitalizationCoordinatorTests.swift in Sources */,
+				AB3000502F60000100AA0001 /* PasteCaretTextTests.swift in Sources */,
 				AB3000312F60000100AA0001 /* PasteSpacingCoordinatorTests.swift in Sources */,
 				A7E100032FFD000100AA0001 /* PasteTerminalPunctuationCoordinatorTests.swift in Sources */,
 				AB3000412F60000100AA0001 /* PasteUntouchedInsertionReplacerTests.swift in Sources */,
@@ -1558,6 +1656,7 @@
 				CD07A00AAD51448D8773AEF8 /* ParakeetUpdatePromptControllerTests.swift in Sources */,
 				AB3000172F60000100AA0001 /* UpdateFeedResolverTests.swift in Sources */,
 				AB3000302F60000100AA0001 /* ModelDownloaderTests.swift in Sources */,
+				93E25D71A6AF072661C4B855 /* ResumableFileDownloadTests.swift in Sources */,
 				AB3000362F60000100AA0001 /* AudioDeviceManagerTests.swift in Sources */,
 				8E9E38262F5BBA5400EAFA72 /* AudioRecorderStopRecordingTests.swift in Sources */,
 				E910000A2FE2000100AA0001 /* MacLocalRewriteModelManagerTests.swift in Sources */,
@@ -1569,6 +1668,7 @@
 				C20002102FF2000100AA0001 /* MacDictationChangeControllerFormattingTests.swift in Sources */,
 				C20002122FF2000100AA0001 /* MacFormattingShortcutStateMachineTests.swift in Sources */,
 				C20002132FF2000100AA0001 /* DictationTriggerControllerFormattingTests.swift in Sources */,
+				C200021A2FF2000100AA0001 /* SpeechModelReadinessBindingTests.swift in Sources */,
 				AB3000372F60000100AA0001 /* KeyboardMonitorStateTests.swift in Sources */,
 				AB3000382F60000100AA0001 /* SpeechModelIdleReleaseTests.swift in Sources */,
 			);

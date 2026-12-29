@@ -200,7 +200,7 @@ struct TTSSystemPlaybackTests {
         #expect(coordinator.audioEngine.isRunning == false)
     }
 
-    @Test func repeatedBufferedResumeRequestsEmitSingleResumeCallback() async {
+    @Test func repeatedBufferedResumeRequestsEmitSingleResumeCallback() async throws {
         let audioSession = SpyPlaybackAudioSession()
         let coordinator = TTSPlaybackCoordinator(audioSession: audioSession)
         var resumedCallCount = 0
@@ -216,8 +216,7 @@ struct TTSSystemPlaybackTests {
 
         coordinator.resumeIfBufferedEnough()
         coordinator.resumeIfBufferedEnough()
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { resumedCallCount > 0 }
 
         #expect(resumedCallCount == 1)
     }
@@ -261,7 +260,7 @@ struct TTSSystemPlaybackTests {
         #expect(audioSession.portOverrides.isEmpty)
     }
 
-    @Test func finishingWhilePreservingRecordingClearsSystemPlaybackAndKeepsWarmSessionAlive() async {
+    @Test func finishingWhilePreservingRecordingClearsSystemPlaybackAndKeepsWarmSessionAlive() async throws {
         let audioSession = SpyPlaybackAudioSession()
         let harness = makeHarness(
             includeSystemPlaybackController: true,
@@ -286,8 +285,7 @@ struct TTSSystemPlaybackTests {
         }
 
         harness.manager.finishPlayback()
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { harness.manager.activeRequest == nil }
 
         let info = MPNowPlayingInfoCenter.default().nowPlayingInfo
         #expect(harness.manager.state == .finished)

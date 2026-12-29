@@ -1,0 +1,107 @@
+--- a/ggml/src/ggml-metal/ggml-metal-device.m
++++ b/ggml/src/ggml-metal/ggml-metal-device.m
+@@ -905,7 +905,8 @@ struct ggml_metal_device {
+ //
+ 
+ struct ggml_metal_rsets {
+-    NSLock * lock;
++    // guards data, and wakes the heartbeat thread from its waits
++    NSCondition * lock;
+ 
+     NSMutableArray * data;
+ 
+@@ -950,7 +951,7 @@ static void ggml_metal_dummy_work(ggml_metal_device_t dev) {
+ ggml_metal_rsets_t ggml_metal_rsets_init(ggml_metal_device_t dev) {
+     ggml_metal_rsets_t res = calloc(1, sizeof(struct ggml_metal_rsets));
+ 
+-    res->lock = [[NSLock alloc] init];
++    res->lock = [[NSCondition alloc] init];
+     res->data = [[NSMutableArray alloc] init];
+ 
+     // by default keep the memory wired for 3 minutes
+@@ -965,7 +966,7 @@ ggml_metal_rsets_t ggml_metal_rsets_init(ggml_metal_device_t dev) {
+         res->keep_alive_s = 3*60;
+     }
+ 
+-    res->time_per_loop_ms = 5;
++    res->time_per_loop_ms = 500;
+     res->loops_per_s = 1000/res->time_per_loop_ms;
+ 
+     GGML_LOG_INFO("%s: creating a residency set collection (keep_alive = %d s)\n", __func__, res->keep_alive_s);
+@@ -976,25 +977,39 @@ ggml_metal_rsets_t ggml_metal_rsets_init(ggml_metal_device_t dev) {
+     res->d_group = dispatch_group_create();
+ 
+     // start a background thread that periodically requests residency for all the currently active sets in the collection
+-    // the requests stop after a certain amount of time (keep_alive_s) of inactivity
++    // the requests stop after a certain amount of time (keep_alive_s) of inactivity, and the thread then
++    // blocks until the next graph computation instead of polling for it
+     dispatch_queue_t d_queue = dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0);
+     dispatch_group_async(res->d_group, d_queue, ^{
+ #if defined(GGML_METAL_HAS_RESIDENCY_SETS)
+         if (@available(macOS 15.0, iOS 18.0, tvOS 18.0, visionOS 2.0, *)) {
+               while (!atomic_load_explicit(&res->d_stop, memory_order_relaxed)) {
+-                  if (atomic_load_explicit(&res->d_loop, memory_order_relaxed) > 0) {
+-                      [res->lock lock];
+-
+-                      for (int i = 0; i < (int) res->data.count; ++i) {
+-                          [res->data[i] requestResidency];
+-                      }
++                  [res->lock lock];
+ 
+-                      atomic_fetch_sub_explicit(&res->d_loop, 1, memory_order_relaxed);
++                  while (atomic_load_explicit(&res->d_loop, memory_order_relaxed) <= 0 &&
++                        !atomic_load_explicit(&res->d_stop, memory_order_relaxed)) {
++                      [res->lock wait];
++                  }
+ 
++                  if (atomic_load_explicit(&res->d_stop, memory_order_relaxed)) {
+                       [res->lock unlock];
++                      break;
++                  }
++
++                  for (int i = 0; i < (int) res->data.count; ++i) {
++                      [res->data[i] requestResidency];
+                   }
+ 
+-                  usleep(res->time_per_loop_ms * 1000);
++                  atomic_fetch_sub_explicit(&res->d_loop, 1, memory_order_relaxed);
++
++                  // wait for the next request on the condition instead of sleeping, so that freeing the
++                  // collection does not have to sit out the rest of the interval
++                  NSDate * next = [[NSDate alloc] initWithTimeIntervalSinceNow:res->time_per_loop_ms/1000.0];
++                  while (!atomic_load_explicit(&res->d_stop, memory_order_relaxed) && [res->lock waitUntilDate:next]) {
++                  }
++                  [next release];
++
++                  [res->lock unlock];
+               }
+         }
+ #endif
+@@ -1020,7 +1035,11 @@ void ggml_metal_rsets_free(ggml_metal_rsets_t rsets) {
+     // note: if you hit this assert, most likely you haven't deallocated all Metal resources before exiting
+     GGML_ASSERT([rsets->data count] == 0);
+ 
++    // the store happens under the lock so that it cannot fall between the thread's check and its wait
++    [rsets->lock lock];
+     atomic_store_explicit(&rsets->d_stop, true, memory_order_relaxed);
++    [rsets->lock signal];
++    [rsets->lock unlock];
+ 
+     dispatch_group_wait(rsets->d_group, DISPATCH_TIME_FOREVER);
+     dispatch_release(rsets->d_group);
+@@ -1412,7 +1431,14 @@ void ggml_metal_device_rsets_keep_alive(ggml_metal_device_t dev) {
+         return;
+     }
+ 
+-    atomic_store_explicit(&dev->rsets->d_loop, dev->rsets->loops_per_s*dev->rsets->keep_alive_s, memory_order_relaxed);
++    const int n_loops = dev->rsets->loops_per_s*dev->rsets->keep_alive_s;
++
++    // inside the window the heartbeat thread wakes by itself, so it needs a signal only once that has run out
++    if (atomic_exchange_explicit(&dev->rsets->d_loop, n_loops, memory_order_relaxed) <= 0) {
++        [dev->rsets->lock lock];
++        [dev->rsets->lock signal];
++        [dev->rsets->lock unlock];
++    }
+ }
+ 
+ struct ggml_metal_event {

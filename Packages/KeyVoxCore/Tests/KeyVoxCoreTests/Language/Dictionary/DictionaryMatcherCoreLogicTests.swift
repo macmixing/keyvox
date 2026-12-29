@@ -175,7 +175,7 @@ final class DictionaryMatcherCoreLogicTests: LinguisticAnalyzerTestCase {
 
         let tokens = matcher.tokenize(observed)
         let token = try XCTUnwrap(tokens.first)
-        let candidates = try XCTUnwrap(matcher.entriesByTokenCount[1])
+        let candidates = try XCTUnwrap(matcher.entryIndexesByTokenCount[1]).entries
         let selection = matcher.selectBestStandardCandidate(
             start: 0,
             tokenCount: 1,
@@ -184,7 +184,12 @@ final class DictionaryMatcherCoreLogicTests: LinguisticAnalyzerTestCase {
             candidates: candidates,
             window: [token],
             observedNormalized: token.normalized,
-            observedPhonetic: token.phonetic
+            observedForms: matcher.observedFormsForWindow(
+                tokenCount: 1,
+                window: [token],
+                observedNormalized: token.normalized,
+                observedPhonetic: token.phonetic
+            )
         )
 
         XCTAssertEqual(selection?.candidate.entry.normalizedPhrase, eligibleCandidate)

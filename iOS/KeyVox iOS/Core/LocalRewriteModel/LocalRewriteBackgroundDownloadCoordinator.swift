@@ -2,7 +2,6 @@ import Foundation
 
 final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTransportDelegate {
     static let sessionIdentifier = "com.cueit.keyvox.vibes-download.background-session"
-    static let minimumProgressPersistenceFraction = 0.01
     static let downloadFailureMessage = String(localized: "Vibes model download failed. Check your network/storage and retry.", comment: "Error shown when the Vibes AI model download fails. Vibes is a brand name and stays in English.")
 
     var stateDidChange: (@Sendable (LocalRewriteBackgroundDownloadJob?) -> Void)?
@@ -24,6 +23,10 @@ final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTranspor
         self.transport = ResumableDownloadTransport(
             sessionIdentifier: Self.sessionIdentifier,
             sharedContainerIdentifier: SharedPaths.appGroupID,
+            resumeDataStore: ResumableDownloadResumeDataStore(
+                fileManager: fileManager,
+                jobURLProvider: jobStore.jobURLProvider
+            ),
             delegate: nil
         )
         self.transport.delegate = self
@@ -59,13 +62,11 @@ final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTranspor
             return job
         }
         stateDidChange?(initialJob)
+        transport.startJob(requestedJob.id)
 
         let backgroundTasks = await transport.downloadTasks(in: .background)
         let foregroundTasks = await transport.downloadTasks(in: .foreground)
-        let allTasks = backgroundTasks + foregroundTasks
-        allTasks
-            .filter { transport.taskDescriptor(for: $0)?.jobID != requestedJob.id }
-            .forEach { $0.cancel() }
+        transport.cancelAbandonedTasks(among: backgroundTasks + foregroundTasks)
 
         let useBackgroundSession = transport.shouldUseBackgroundSession(
             jobID: requestedJob.id,
@@ -82,22 +83,17 @@ final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTranspor
             jobID: requestedJob.id
         )
         let sessionKind: ResumableDownloadSessionKind = useBackgroundSession ? .background : .foreground
-        var resumeDataByArtifactID = useBackgroundSession ? [:] : transport.takePendingResumeData()
         let job = try withJobStoreLock { () -> LocalRewriteBackgroundDownloadJob? in
             guard var job = jobStore.load(), job.id == requestedJob.id else { return nil }
             prepareDownload(
                 in: &job,
                 existingTask: existingTasks[job.artifactFilename],
-                session: transport.session(for: sessionKind),
-                resumeDataByArtifactID: &resumeDataByArtifactID
+                session: transport.session(for: sessionKind)
             )
             try jobStore.save(job)
             return job
         }
 
-        if !useBackgroundSession {
-            transport.storePendingResumeData(resumeDataByArtifactID)
-        }
         guard let job else { return }
         stateDidChange?(job)
     }
@@ -174,17 +170,12 @@ final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTranspor
     func prepareDownload(
         in job: inout LocalRewriteBackgroundDownloadJob,
         existingTask: URLSessionDownloadTask?,
-        session: URLSession,
-        resumeDataByArtifactID: inout [String: Data]
+        session: URLSession
     ) {
-        guard job.phase != .downloaded else {
-            resumeDataByArtifactID.removeValue(forKey: job.artifactFilename)
-            return
-        }
+        guard job.phase != .downloaded else { return }
 
         let task: URLSessionDownloadTask
         if let existingTask {
-            resumeDataByArtifactID.removeValue(forKey: job.artifactFilename)
             task = existingTask
             job.completedBytes = max(job.completedBytes, max(existingTask.countOfBytesReceived, 0))
             if existingTask.countOfBytesExpectedToReceive > 0 {
@@ -193,16 +184,16 @@ final class LocalRewriteBackgroundDownloadCoordinator: ResumableDownloadTranspor
                     existingTask.countOfBytesExpectedToReceive
                 )
             }
-        } else if let resumeData = resumeDataByArtifactID.removeValue(forKey: job.artifactFilename) {
-            task = session.downloadTask(withResumeData: resumeData)
+        } else if let newTask = transport.makeDownloadTask(
+            for: ResumableDownloadTaskDescriptor(jobID: job.id, artifactID: job.artifactFilename),
+            from: job.remoteURL,
+            in: session
+        ) {
+            task = newTask
         } else {
-            task = session.downloadTask(with: job.remoteURL)
+            return
         }
 
-        task.taskDescription = ResumableDownloadTaskDescriptor(
-            jobID: job.id,
-            artifactID: job.artifactFilename
-        ).encoded
         job.phase = .downloading
         job.taskIdentifier = task.taskIdentifier
         job.finalizationState = .awaitingDownload

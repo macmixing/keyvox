@@ -1,119 +1,91 @@
 import Foundation
 
+/// Checks every amount that has a currency nobody dictated. It keeps the currency when the words near it are about
+/// money, with the dictated amount, and loses it otherwise.
 struct UnsupportedCurrencyEvidenceRepair {
-    private struct AlignedRun {
-        let originalTokens: [RepairWordToken]
-        let rewrittenTokens: [RepairWordToken]
-        let sourceRange: Range<String.Index>
-        let replacementRange: Range<String.Index>
-    }
-
     func repair(original: String, rewritten: String) -> String {
-        let originalTokens = RepairTokenization.wordTokens(in: original)
-        let rewrittenTokens = RepairTokenization.wordTokens(in: rewritten)
-        guard !originalTokens.isEmpty, !rewrittenTokens.isEmpty else { return rewritten }
+        let numbers = MoneyDriftRepair.dictatedNumbers(in: rewritten)
+        guard numbers.contains(where: { $0.symbol != nil }) else { return rewritten }
 
-        let orderedMatches = RepairMatching.matchOriginalTokens(originalTokens, to: rewrittenTokens)
-            .map { (originalIndex: $0.key, rewrittenIndex: $0.value) }
-            .sorted { $0.originalIndex < $1.originalIndex }
-        guard !orderedMatches.isEmpty else { return rewritten }
-
-        let runs = alignedRuns(
-            original: original,
-            rewritten: rewritten,
-            originalTokens: originalTokens,
-            rewrittenTokens: rewrittenTokens,
-            orderedMatches: orderedMatches
-        )
-        var edits: [NumberEvidenceRepairSupport.Edit] = []
-        for run in runs {
-            guard isUnsupportedMagnitudeRun(run.originalTokens),
-                  NumberEvidenceRunAnalysis.containsNumberEvidence(
-                      in: run.rewrittenTokens,
-                      sourceText: rewritten
-                  ),
-                  containsCurrencyEvidence(in: run.originalTokens, text: original) == false,
-                  NumberEvidenceRepairSupport.containsCurrencySymbol(
-                      in: run.rewrittenTokens,
-                      text: rewritten
-                  ) else {
-                continue
+        let dictated = DictatedMoney(text: original)
+        let pairs = NumberAlignment(dictated: dictated.numbers, rewritten: numbers).pairs
+        let prices = WrittenPrice.all(in: rewritten)
+        let edits = zip(numbers, pairs).compactMap { number, pair -> NumberEvidenceRepairSupport.Edit? in
+            guard let symbol = number.symbol, !symbol.allSatisfy(\.isLetter) else { return nil }
+            let plain = Self.withoutCurrency(rewritten[number.range], symbol: symbol)
+            let plainRange = WrittenPrice.countryStart(before: number.range.lowerBound, in: rewritten)..<number.range.upperBound
+            let rest = rewritten[number.range.upperBound...]
+            let ending = rest.prefix(while: \.isLetter)
+            if !ending.isEmpty, RepairNumberParsing.parsedOrdinalInteger(plain + ending) != nil {
+                return (plainRange, plain)
             }
+            // Nothing is known about an amount that is only partly read on either side.
+            guard let pair, !Self.continues(rest),
+                  !Self.continues(original[dictated.numbers[pair.dictated.upperBound].range.upperBound...]),
+                  dictated.areSaidTogether(pair.dictated) else {
+                return nil
+            }
+            let price = prices.first { $0.range == number.range }
+            let isScaled = price.map { dictated.isScaled(pair.dictated, in: $0) } ?? false
+            let phrase = dictated.phrase(of: pair.dictated, writtenAt: number.range, in: rewritten, isScaled: isScaled)
 
-            let replacementText = String(original[run.sourceRange])
-            NumberEvidenceRepairSupport.log(
-                "removedUnsupportedCurrency originalRun=\(run.originalTokens.map(\.text)) "
-                    + "rewrittenRun=\(run.rewrittenTokens.map(\.text)) replacement=\(NumberEvidenceRepairSupport.debugText(replacementText))"
-            )
-            edits.append((run.replacementRange, replacementText))
+            if !(pair.isSameAmount && dictated.leavesOutScale(pair.dictated.lowerBound)),
+               dictated.isMoney(pair.dictated.lowerBound) {
+                // An amount said with words that are not numbers cannot be read better than the model did.
+                guard !pair.isSameAmount, !phrase.hasMoreWords, !isScaled, let price else { return nil }
+                return dictated.prices(for: pair.dictated, like: price).map { (number.range, $0) }
+            }
+            return (plainRange, dictated.keepsFigure(plain, for: pair) && !phrase.hasMoreWords ? plain : String(original[phrase.range]))
         }
-
         return NumberEvidenceRepairSupport.applying(edits, to: rewritten)
     }
 
-    private func alignedRuns(
-        original: String,
-        rewritten: String,
-        originalTokens: [RepairWordToken],
-        rewrittenTokens: [RepairWordToken],
-        orderedMatches: [(originalIndex: Int, rewrittenIndex: Int)]
-    ) -> [AlignedRun] {
-        var runs: [AlignedRun] = []
+    /// Whether the number is only the start of what is written there.
+    private static func continues(_ rest: Substring) -> Bool {
+        rest.first?.isLetter == true || rest.first == "." && rest.dropFirst().first?.isNumber == true
+    }
 
-        if let first = orderedMatches.first,
-           first.originalIndex > originalTokens.startIndex,
-           first.rewrittenIndex > rewrittenTokens.startIndex {
-            runs.append(AlignedRun(
-                originalTokens: Array(originalTokens[..<first.originalIndex]),
-                rewrittenTokens: Array(rewrittenTokens[..<first.rewrittenIndex]),
-                sourceRange: original.startIndex..<originalTokens[first.originalIndex].range.lowerBound,
-                replacementRange: rewritten.startIndex..<rewrittenTokens[first.rewrittenIndex].range.lowerBound
-            ))
+    private static func withoutCurrency(_ price: Substring, symbol: String) -> String {
+        if let range = price.range(of: symbol, options: .caseInsensitive) {
+            return price.replacingCharacters(in: range, with: "").trimmingCharacters(in: .whitespaces)
         }
+        guard let unit = RepairTokenization.wordTokens(in: String(price)).last else { return String(price) }
+        return String(String(price)[..<unit.range.lowerBound]).trimmingCharacters(in: .whitespaces)
+    }
+}
 
-        if orderedMatches.count >= 2 {
-            for pairIndex in 0..<(orderedMatches.count - 1) {
-                let left = orderedMatches[pairIndex]
-                let right = orderedMatches[pairIndex + 1]
-                guard right.originalIndex > left.originalIndex + 1,
-                      right.rewrittenIndex > left.rewrittenIndex + 1 else {
-                    continue
-                }
+private extension DictatedMoney {
+    /// Whether the rewrite has the dictated number in hundreds or thousands, as when only the scale was not read.
+    func isScaled(_ range: ClosedRange<Int>, in price: WrittenPrice) -> Bool {
+        guard range.count == 1, let value = numbers[range.lowerBound].values.first else { return false }
+        return SpokenCardinal.isScale(price.value / max(value, 1))
+    }
 
-                runs.append(AlignedRun(
-                    originalTokens: Array(originalTokens[(left.originalIndex + 1)..<right.originalIndex]),
-                    rewrittenTokens: Array(rewrittenTokens[(left.rewrittenIndex + 1)..<right.rewrittenIndex]),
-                    sourceRange: originalTokens[left.originalIndex].range.upperBound
-                        ..< originalTokens[right.originalIndex].range.lowerBound,
-                    replacementRange: rewrittenTokens[left.rewrittenIndex].range.upperBound
-                        ..< rewrittenTokens[right.rewrittenIndex].range.lowerBound
-                ))
+    /// Whether the figure of the rewrite says the number the way it was dictated.
+    func keepsFigure(_ figure: String, for pair: NumberAlignment.Pair) -> Bool {
+        let number = numbers[pair.dictated.lowerBound]
+        guard pair.isSameAmount, !(number.values.isEmpty && figure.contains(".")) else { return false }
+        // A scale said with another number is only written out by the model.
+        if number.values.count > 1 { return true }
+        // Only a price has its thousands grouped by the model, or a zero before its point.
+        return text[number.range].first != "." && !text[number.range].allSatisfy(\.isNumber)
+    }
+
+    /// The dictated words with a price for each number, or nil when one of the numbers can mean several amounts or
+    /// was already dictated as money.
+    func prices(for range: ClosedRange<Int>, like price: WrittenPrice) -> String? {
+        var result = ""
+        var end = numbers[range.lowerBound].range.lowerBound
+        for number in numbers[range] {
+            guard number.symbol == nil, number.values.count == 1, let value = number.values.first,
+                  let amount = MoneyDriftRepair.formatted(
+                      value, like: price, isGrouped: text[number.range].contains(",")
+                  ) else {
+                return nil
             }
+            result += text[end..<number.range.lowerBound] + amount
+            end = number.range.upperBound
         }
-
-        if let last = orderedMatches.last,
-           last.originalIndex < originalTokens.index(before: originalTokens.endIndex),
-           last.rewrittenIndex < rewrittenTokens.index(before: rewrittenTokens.endIndex) {
-            runs.append(AlignedRun(
-                originalTokens: Array(originalTokens[(last.originalIndex + 1)...]),
-                rewrittenTokens: Array(rewrittenTokens[(last.rewrittenIndex + 1)...]),
-                sourceRange: originalTokens[last.originalIndex].range.upperBound..<original.endIndex,
-                replacementRange: rewrittenTokens[last.rewrittenIndex].range.upperBound..<rewritten.endIndex
-            ))
-        }
-
-        return runs
-    }
-
-    private func isUnsupportedMagnitudeRun(_ tokens: [RepairWordToken]) -> Bool {
-        guard tokens.count == 1, let token = tokens.first else { return false }
-        return RepairNumberParsing.numericValue(for: token) == nil
-            && RepairNumberParsing.canStartSpellOutIntegerParsing(token.text)
-            && RepairNumberParsing.parsedSpellOutNumberPhraseWithImpliedUnit(token.text) != nil
-    }
-
-    private func containsCurrencyEvidence(in tokens: [RepairWordToken], text: String) -> Bool {
-        NumberEvidenceRepairSupport.containsCurrencySymbol(in: tokens, text: text)
-            || tokens.contains { CurrencyUnits.unit(for: $0.normalized) != nil }
+        return result
     }
 }
