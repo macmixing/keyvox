@@ -11,6 +11,11 @@ struct RepairTaggedToken {
     let token: RepairWordToken
     let tag: LexicalRole?
     let lemma: String?
+
+    /// Whether the word is not known in the role it was given, so it is likely another one.
+    var hasUnknownRole: Bool {
+        lemma == nil && [.noun, .verb, .adjective, .adverb].contains(tag)
+    }
 }
 
 enum RepairTokenization {

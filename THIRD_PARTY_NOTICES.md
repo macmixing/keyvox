@@ -23,7 +23,7 @@ Notable third-party items include:
 - Pronunciation data derived from SCOWL (custom permissive notice text)
 - Swift perceptron inference adapted from NLTK 3.9.1 and its optional English
   model assets (MIT)
-- Princeton WordNet 3.0 lexical indexes and a word list derived from WordNet 3.0 (WordNet 3.0 License)
+- Princeton WordNet 3.0 lexical indexes and word lists derived from WordNet 3.0 (WordNet 3.0 License)
 - Wiktionary-derived dictation phrase lists bundled in `Packages/KeyVoxLinguistics` (CC BY-SA 4.0); these three data files are excluded from this repository's MIT source-code license
 - Medical Subject Headings (MeSH) 2026 terms in a dictation phrase list, courtesy of the U.S. National Library of Medicine (NLM terms and conditions)
 - Kanit font (`OFL-1.1`)
@@ -47,11 +47,16 @@ Pronunciation data notices are in
 
 - Source: <https://wordnet.princeton.edu/>
 - License: WordNet 3.0 License
-- Bundled subset: unchanged noun, verb, adjective, and adverb index files retained
-  in `Tools/Models/wordnet-3.0` for portable lexical-role resolution.
+- Bundled subset: unchanged noun, verb, adjective, and adverb index files and the
+  lists of irregular nouns and verbs, less 3 filtered entries, retained in `Tools/Models/wordnet-3.0` for
+  portable lexical-role and base-form resolution.
 - Derived list: `KeyVoxStyleRewrite` bundles `Resources/money_words.txt`, single
   words about money chosen by WordNet's definitions and relations,
   written by `Tools/Models/wordnet-3.0/write_money_words.py`.
+- Derived lists: `KeyVoxLinguistics` bundles `Resources/quantity_nouns.txt`,
+  `Resources/unit_names.txt`, and `Resources/setting_verbs.txt`, words about
+  values and units chosen by WordNet's categories, definitions, and relations,
+  written by `Tools/Models/wordnet-3.0/write_quantity_words.py`.
 
 WordNet Release 3.0
 

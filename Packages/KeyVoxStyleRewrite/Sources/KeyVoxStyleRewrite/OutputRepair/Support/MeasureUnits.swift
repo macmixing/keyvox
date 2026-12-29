@@ -25,13 +25,23 @@ enum MeasureUnits {
             [DateComponents(day: count), DateComponents(weekOfMonth: count), DateComponents(month: count), DateComponents(year: count)]
                 .compactMap(calendar.string(from:))
         }
+        return Set(names.compactMap { $0.split(separator: " ").dropFirst().first.map(String.init) }).union(["percent"])
+    }()
+    private static let clockWords: Set<String> = {
         let clock = DateFormatter()
         clock.locale = locale
-        return Set(names.compactMap { $0.split(separator: " ").dropFirst().first.map(String.init) })
-            .union([clock.amSymbol.lowercased(), clock.pmSymbol.lowercased(), "oclock", "percent"])
+        return [clock.amSymbol.lowercased(), clock.pmSymbol.lowercased(), "oclock"]
     }()
 
     static func contains(_ word: String) -> Bool {
+        measures(word) || followsHour(word)
+    }
+
+    static func measures(_ word: String) -> Bool {
         names.contains(word)
+    }
+
+    static func followsHour(_ word: String) -> Bool {
+        clockWords.contains(word)
     }
 }

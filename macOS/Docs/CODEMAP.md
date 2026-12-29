@@ -187,7 +187,10 @@ KeyVox/
 │   │   │   ├── HealthRoutingLinguisticAnalyzer.swift
 │   │   │   ├── LinguisticAnalysisHealth.swift
 │   │   │   ├── LinguisticAnalyzerFactory.swift
+│   │   │   ├── NumberMeaning.swift
 │   │   │   ├── PerceptronLinguisticAnalyzer.swift
+│   │   │   ├── QuantityWords.swift
+│   │   │   ├── RelativeDayNames.swift
 │   │   │   └── WordNetLexicalDatabase.swift
 │   │   ├── Sources/KeyVoxPronunciation/
 │   │   │   ├── DictionaryNumericTokens.swift
@@ -354,6 +357,8 @@ KeyVox/
   - Composes the analyzer and loads the perceptron and WordNet resources only for a request whose normalized language matches the configured portable language.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxLinguistics/PerceptronLinguisticAnalyzer.swift`
   - Supplies portable token boundaries and grammatical roles with WordNet-backed lexical resolution where requested.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxLinguistics/NumberMeaning.swift`
+  - Reads from the roles and lemmas around a number whether it is the value of something, for time cleanup and Vibes repair.
 - `macOS/KeyVox.xcodeproj/project.pbxproj`
   - Copies `averaged-perceptron-tagger-eng` and `wordnet-3.0` into the application bundle for lazy fallback resolution.
 
@@ -370,7 +375,7 @@ KeyVox/
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/SpelledNumberGrammar.swift`
   - Limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the number formatter about phrases it may accept.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/NumberSeparatorEvidenceRepair.swift`
-  - Preserves decimal-versus-time separator facts while rejecting ambiguous date-detector output split into whitespace-separated adjacent detections.
+  - Preserves decimal-versus-time separator facts and keeps the separator the model chose when the dictation does not show which one it is.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/TerminalPunctuationBoundaryRepair.swift`
   - Restores source-backed punctuation clusters containing `!` or an ellipsis between matched words and at the end of rewritten text.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/MoneyFactRepair.swift`
@@ -641,6 +646,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/TimeExpressionNormalizer.swift`
   - Isolated time-shape and meridiem normalization helper used by post-processing.
   - Rejects meridiem matches that continue an already colon-separated number so compact times such as `810 PM` normalize exactly once to `8:10 PM`.
+  - Leaves a value before a part of the day as the number it is.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/Math/MathExpressionNormalizer.swift`
   - Deterministic math phrase/operator normalization (`plus/minus/times/divided by`, exponents, percent, chained expressions) with protected URL/email/code/time/date/version spans.
   - Strips terminal punctuation only for standalone math utterances while preserving sentence punctuation.

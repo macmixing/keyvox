@@ -192,6 +192,7 @@ enum RepairNumberParsing {
     static func isNumericToken(_ token: RepairTaggedToken) -> Bool {
         token.tag == .number
             || token.token.text.allSatisfy(\.isNumber)
+            || SpelledNumberGrammar.isScale(token.token.normalized)
             || parsedSpellOutInteger(token.token.text) != nil
     }
 

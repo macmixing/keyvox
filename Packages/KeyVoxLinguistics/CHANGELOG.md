@@ -6,19 +6,23 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.2.1] - 2026-12-24
+## [1.3.0] - 2026-12-27
 
-The English pronunciation lexicon loads about 60 times faster on first use and holds about 39 MB less memory. Every lookup returns what it did before.
+The portable analyzer now gives the base forms of words, as the Apple analyzer does, and hosts can tell the value of something from a clock time. The English pronunciation lexicon loads about 60 times faster on first use and holds about 39 MB less memory. Every lookup returns what it did before.
 
 ### Includes
 
 - Added `PronunciationTable`, which indexes the mapped lexicon file by word and keeps only line offsets in memory. A file with a line that is not already in lookup form is parsed as before.
 - `DictionaryTextNormalization.normalizedToken` returns a token that is already normalized as it is, which also speeds up loading the common words.
 - Added coverage for repeated words, partial matches, files that need parsing, incomplete or missing files, and every bundled pronunciation.
+- Read the base forms of nouns and verbs from WordNet's irregular forms and the word endings its own lookup takes off.
+- Added `NumberMeaning`, which reads from the roles and base forms around a number whether it is the value of something. It uses lists of nouns with a value, units, and verbs that set a value, chosen by the definitions and categories of WordNet 3.0.
+- Added `RelativeDayNames`, the system's words for the days around a date and for the time on them.
+- Reported lemmas as available when the host supplies the WordNet files. Without them, nothing changes.
 
 ### Notes
 
-- `1.2.1` changes no public API or bundled data.
+- `1.3.0` adds lemmas to the portable analyzer and new public API; existing callers work unchanged.
 
 ---
 

@@ -6,11 +6,16 @@ their resolved language supports. A missing classification is not manufactured
 from capitalization, suffixes or a bundled vocabulary.
 
 Apple's adapter retains its word tokenizer, lexical/name/lemma analysis and
-named-phrase grouping. Core consumes these semantic values without importing
+named-phrase grouping. The portable analyzer looks up lemmas in the WordNet files
+its host supplies and leaves out a word they do not list. Core consumes these semantic values without importing
 NaturalLanguage. The postprocessor owns its selected analyzer for its lifetime and
 restores that context on its processing queue, including dictionary indexing.
 Independent hosts can supply a `LinguisticAnalyzing` implementation; language and
 model selection belong to that implementation and its caller.
+
+`NumberMeaning` reads those roles and lemmas to tell whether a number is the value
+of something, such as a measurement, or may be a clock time. Its word lists come
+from WordNet's own categories and definitions.
 
 ## English pronunciation
 

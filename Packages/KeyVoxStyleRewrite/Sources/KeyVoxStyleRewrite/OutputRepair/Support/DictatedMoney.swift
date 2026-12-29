@@ -221,7 +221,8 @@ struct DictatedMoney {
     /// Whether the number tells which one of its kind the noun before it is, as in page 5. Such a noun has no article.
     private func namesNoun(_ index: Int) -> Bool {
         let noun = words[index].lowerBound - 1
-        guard noun >= 0, isSpaced(noun + 1), tokens[noun].tag == .noun, !isPlural(noun), !isAboutMoney(noun) else { return false }
+        guard noun >= 0, isSpaced(noun + 1), tokens[noun].tag == .noun || tokens[noun].hasUnknownRole,
+              !isPlural(noun), !isAboutMoney(noun) else { return false }
         // It then starts what is said, or follows a preposition.
         guard isSpaced(noun), tokens[noun - 1].tag != .conjunction else { return true }
         // The noun can also belong to a word about money, as in the cost of something.
