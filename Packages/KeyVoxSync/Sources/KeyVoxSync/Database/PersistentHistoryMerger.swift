@@ -12,7 +12,8 @@ import OSLog
 /// nothing to merge and only the token moves on. Its own saves mixed with another writer's are
 /// merged along with them, in the order they were saved.
 /// It merges only while the view context has no unsaved edits, so a refresh never throws one
-/// away; changes that arrive during an edit merge on the next save. The merge runs on the main
+/// away; changes that arrive during an edit merge on the next save. A merge leaves the context with
+/// nothing to save, so the changes after it can merge too. The merge runs on the main
 /// actor and is complete when it returns, so the token is saved right after it with no delay.
 @MainActor
 final class PersistentHistoryMerger {
@@ -65,6 +66,12 @@ final class PersistentHistoryMerger {
                 }
             }
             hasPendingChanges = false
+            if viewContext.hasChanges {
+                // Core Data merges another writer's delete as an unsaved delete here, which would
+                // hold back later merges and be saved again. The context was clean before the
+                // merge, so nothing else is discarded.
+                viewContext.rollback()
+            }
             if let token = transactions.last?.token {
                 save(token)
                 mergedSubject.send()

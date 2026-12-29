@@ -22,7 +22,7 @@ Sync logs to the unified log under the subsystem `com.cueit.keyvox.sync`: the ac
 
 ## Why Two Containers
 
-When the app's own context sits on an `NSPersistentCloudKitContainer`, sync work shares that container's store coordinator with the app, so the main thread blocks behind it and the app works poorly offline. The app therefore always uses the plain `KeyVoxDatabase` container, and `ICloudSync` runs beside it on the same file. Changes pass between the two through persistent history: the iCloud container exports what the app saved, and the main container merges what the iCloud container imported.
+When the app's own context sits on an `NSPersistentCloudKitContainer`, sync work shares that container's store coordinator with the app, so the main thread blocks behind it and the app works poorly offline. The app therefore always uses the plain `KeyVoxDatabase` container, and `ICloudSync` runs beside it on the same file. Changes pass between the two through persistent history: the iCloud container exports what the app saved, and the main container merges what the iCloud container imported. A merge leaves the context with nothing to save: Core Data merges another writer's delete as an unsaved delete, which is discarded, so later changes keep merging and the delete is not saved a second time.
 
 ## Layout Rules
 

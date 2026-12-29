@@ -8,15 +8,17 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ## [1.1.0] - 2026-12-25
 
-The database no longer merges its own saves back into itself, and listeners can wait for another writer's changes only.
+Changes from another writer keep arriving after it deletes a record. The database no longer merges its own saves back into itself, and listeners can wait for another writer's changes only.
 
 ### Includes
 
+- Fixed another writer's delete staying unsaved in the view context after a merge, which held back every later change until the next save and then saved the delete a second time.
 - Added `KeyVoxDatabase.otherWritersChangesMerged`, which sends only when changes from another writer, such as an iCloud import, were merged. `changesMerged` still sends after the database's own saves too.
 - The view context's saves carry a transaction author that is new each time the database opens, and history holding nothing but those saves moves the token on without a merge. Any other save, an unsigned one or one from an earlier run included, is merged as before.
 
 ### Notes
 
+- `1.1.0` tracks the merged delete fix.
 - `1.1.0` tracks telling the database's own saves apart from another writer's.
 
 ---
