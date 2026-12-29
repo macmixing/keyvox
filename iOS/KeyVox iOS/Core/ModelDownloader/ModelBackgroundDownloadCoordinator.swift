@@ -13,11 +13,15 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
     static let sessionIdentifier = "com.cueit.keyvox.model-download.background-session"
 
     var stateDidChange: StateChangeHandler?
+    /// Progress moved without a change to the saved job.
+    var liveProgressDidChange: (@Sendable () -> Void)?
 
     let fileManager: FileManager
     let jobStore: ModelBackgroundDownloadJobStore
     let modelLocator: InstalledDictationModelLocator
     let jobStoreLock = NSLock()
+    /// Read and written under `jobStoreLock`.
+    var liveProgress: ModelBackgroundLiveDownloadProgress?
     let transport: ResumableDownloadTransport
     private let taskSnapshotProvider: TaskSnapshotProvider?
 
@@ -45,7 +49,13 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
 
     func loadJob() -> ModelBackgroundDownloadJob? {
         withJobStoreLock {
-            jobStore.load()
+            loadCurrentJob()
+        }
+    }
+
+    func currentLiveProgress() -> (modelID: DictationModelID, fraction: Double)? {
+        withJobStoreLock {
+            liveProgress.map { ($0.modelID, $0.fraction) }
         }
     }
 
@@ -89,13 +99,13 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
         )
         let sessionKind: ResumableDownloadSessionKind = useBackgroundSession ? .background : .foreground
         let job = try withJobStoreLock { () -> ModelBackgroundDownloadJob? in
-            guard var job = jobStore.load(), job.id == initialJob.id else { return nil }
+            guard var job = loadCurrentJob(), job.id == initialJob.id else { return nil }
             prepareDownloads(
                 in: &job,
                 existingTasks: existingTasks,
                 session: transport.session(for: sessionKind)
             )
-            try jobStore.save(job)
+            try saveCurrentJob(job)
             return job
         }
 
@@ -109,7 +119,7 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
 
         let taskSnapshotsByRelativePath = await taskSnapshots(for: existingJob.id)
         let job = withJobStoreLock { () -> ModelBackgroundDownloadJob? in
-            guard var job = jobStore.load(), job.id == existingJob.id else { return nil }
+            guard var job = loadCurrentJob(), job.id == existingJob.id else { return nil }
             let descriptor = DictationModelCatalog.descriptor(for: job.modelID)
 
             for artifact in descriptor.artifacts {
@@ -149,7 +159,7 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
                 job.finalizationState = .pending
             }
 
-            try? jobStore.save(job)
+            try? saveCurrentJob(job)
             return job
         }
         stateDidChange?(job)
@@ -214,6 +224,7 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
     func clearStoredJob() {
         withJobStoreLock {
             try? jobStore.clear()
+            liveProgress = nil
         }
     }
 

@@ -2,7 +2,6 @@ import Foundation
 
 final class PocketTTSBackgroundDownloadCoordinator: ResumableDownloadTransportDelegate {
     static let sessionIdentifier = "com.cueit.keyvox.speak-download.background-session"
-    static let minimumProgressPersistenceFraction = 0.01
 
     var stateDidChange: (@Sendable (PocketTTSBackgroundDownloadJob?) -> Void)?
 
