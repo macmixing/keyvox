@@ -3,15 +3,22 @@ import Foundation
 /// A number or a clock time in a text, whichever way it is written.
 struct DictatedNumber {
     private static let clockSeparator = ":"
+    private static let hours = 1...12
+    /// Fewer minutes are never said right after the hour without a word between them.
+    private static let spokenMinutes = 10...59
 
     let tokens: Range<Int>
     let value: Int
     /// The minutes of a clock time, whose value is its hour.
     var minutes: Int?
 
-    /// Whether both are the same number, or the same time with the minutes of a full hour left out.
+    /// Whether both are the same number, or the same time with its colon or the minutes of a full hour left out.
     func agrees(with other: DictatedNumber) -> Bool {
-        value == other.value && (minutes ?? 0) == (other.minutes ?? 0)
+        value == other.value && (minutes ?? 0) == (other.minutes ?? 0) || digits == other.digits
+    }
+
+    private var digits: Int {
+        minutes.map { value * 100 + $0 } ?? value
     }
 
     static func mayStart(with token: RepairWordToken) -> Bool {
@@ -49,13 +56,24 @@ struct DictatedNumber {
             return DictatedNumber(tokens: index..<index + 1, value: parts[0], minutes: parts[1])
         }
         for run in NumberEvidenceRunAnalysis.contiguousNumberRuns(in: tokens, sourceText: text) {
-            guard let start = tokens.firstIndex(where: { $0.range == run[0].range }),
-                  let evidence = NumberEvidence.components(in: run),
-                  evidence.count == 1, case let .value(value) = evidence[0] else {
-                continue
+            guard let start = tokens.firstIndex(where: { $0.range == run[0].range }) else { continue }
+            let range = start..<start + run.count
+            if let (hour, minutes) = spokenClockTime(in: run) {
+                numbers.append(DictatedNumber(tokens: range, value: hour, minutes: minutes))
+            } else if let evidence = NumberEvidence.components(in: run), evidence.count == 1, case let .value(value) = evidence[0] {
+                numbers.append(DictatedNumber(tokens: range, value: value))
             }
-            numbers.append(DictatedNumber(tokens: start..<start + run.count, value: value))
         }
         return numbers.sorted { $0.tokens.lowerBound < $1.tokens.lowerBound }
+    }
+
+    /// An hour said together with its minutes, each as a number word.
+    private static func spokenClockTime(in run: [RepairWordToken]) -> (hour: Int, minutes: Int)? {
+        guard run.count == 2 || run.count == 3, !run.contains(where: { $0.text.contains(where: \.isNumber) }),
+              let hour = RepairNumberParsing.numericValue(for: run[0]), hours.contains(hour),
+              let minutes = SpokenWholeNumber.value(of: run.dropFirst().map(\.text)), spokenMinutes.contains(minutes) else {
+            return nil
+        }
+        return (hour, minutes)
     }
 }

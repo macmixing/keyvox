@@ -17,6 +17,9 @@ final class WholeHourTimesTests: LinguisticAnalyzerTestCase {
 
         let mixed = WholeHourTimes(dictated: "From 5 PM to 6:00 PM.")
         XCTAssertEqual(mixed.restored(in: mixed.shortened), "From 5 PM to 6:00 PM.")
+
+        let bothHalves = WholeHourTimes(dictated: "From 8:00 AM to 8 PM.")
+        XCTAssertEqual(bothHalves.restored(in: bothHalves.shortened), "From 8:00 AM to 8 PM.")
     }
 
     func testCorrectedHourKeepsTheDictatedForm() async throws {

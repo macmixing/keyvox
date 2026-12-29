@@ -15,12 +15,22 @@ final class HalfFinishedCorrectionFinisherTests: LinguisticAnalyzerTestCase {
         )
     }
 
-    func testKeepsTheRewriteWhenTheSecondNumberIsNoCorrection() async {
+    func testKeepsWhatWasSaidAfterTheCorrection() async {
+        let dictated = "The ferry leaves at 7 PM. Actually, I mean 8, and tell Martin to bring the tent."
+        let halfFinished = "The ferry leaves at 8 PM. Actually, I mean 8, and tell Martin to bring the tent."
+        let joined = "The ferry leaves at 7 PM, actually, I mean 8, and tell Martin to bring the tent."
+        let finished = "The ferry leaves at 8, and tell Martin to bring the tent."
+
+        await assertRewrite(of: dictated, answers: [halfFinished, finished], requests: joined, result: finished)
+        await assertRewrite(of: dictated, answers: [halfFinished, "The ferry leaves at 8 PM."], requests: joined, result: halfFinished)
+    }
+
+    func testKeepsTheRestOfASentenceAfterAnAbbreviation() async {
         await assertRewrite(
-            of: "Table 7 is ready. Table 8 is next.",
-            answers: ["Table 8 is ready. Table 8 is next.", "Table 7 is ready, and table 8 is next."],
-            requests: "Table 7 is ready, table 8 is next.",
-            result: "Table 8 is ready. Table 8 is next."
+            of: "The ferry leaves at 7 PM. Actually, I mean 8 p.m. on Friday.",
+            answers: ["The ferry leaves at 8 PM. Actually, I mean 8 p.m. on Friday.", "The ferry leaves at 8 PM."],
+            requests: "The ferry leaves at 7 PM, actually, I mean 8 p.m. on Friday.",
+            result: "The ferry leaves at 8 PM. Actually, I mean 8 p.m. on Friday."
         )
     }
 
@@ -28,6 +38,7 @@ final class HalfFinishedCorrectionFinisherTests: LinguisticAnalyzerTestCase {
         for (dictated, rewritten) in [
             ("The ferry leaves at 7 PM. Actually, I mean 8.", "The ferry leaves at 8 PM."),
             ("The ferry leaves at 7 PM. The train leaves at 8.", "The ferry leaves at 7 PM. The train leaves at 8."),
+            ("Table 7 is ready. Table 8 is next.", "Table 8 is ready. Table 8 is next."),
             ("Order 30 lamps. Not 60.", "Order 60 lamps. Not 60."),
         ] {
             await assertRewrite(of: dictated, answers: [rewritten], requests: nil, result: rewritten)

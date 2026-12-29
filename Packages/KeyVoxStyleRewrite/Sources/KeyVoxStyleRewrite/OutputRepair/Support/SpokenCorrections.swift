@@ -11,12 +11,15 @@ struct SpokenCorrections {
         let rewritten: Range<String.Index>
         /// The numbers the sentences have without the replaced one.
         fileprivate let remainingNumbers: [DictatedNumber]
+        /// What the rewrite says in these sentences besides the correction and the numbers.
+        fileprivate let remainingWords: [RepairWordToken]
 
-        /// Runs off the main actor, like finding the correction does.
+        /// Whether only the correction is gone. Runs off the main actor, like finding it does.
         func isFinished(by replacement: String) async -> Bool {
             let tokens = DictatedNumber.joiningClockTimes(RepairTokenization.wordTokens(in: replacement), in: replacement)
             let numbers = DictatedNumber.all(in: tokens, text: replacement)
             return numbers.count == remainingNumbers.count && zip(numbers, remainingNumbers).allSatisfy { $0.agrees(with: $1) }
+                && RepairMatching.matchOriginalTokens(remainingWords, to: tokens).count == remainingWords.count
         }
     }
 
@@ -54,17 +57,19 @@ struct SpokenCorrections {
         for (first, second) in corrections {
             guard let firstGap = gap(around: first.tokens, matches: matches),
                   let secondGap = gap(around: second.tokens, matches: matches),
-                  firstGap.dictated.upperBound <= secondGap.dictated.lowerBound,
+                  // One gap holds both when the rewrite kept no word between them.
+                  case let isOneGap = firstGap.dictated == secondGap.dictated,
+                  isOneGap || firstGap.dictated.upperBound <= secondGap.dictated.lowerBound,
                   case let replacements = numbers(writtenIn: firstGap.written),
                   replacements.count == 1, replacements[0].agrees(with: second),
-                  numbers(writtenIn: secondGap.written).isEmpty,
+                  isOneGap || numbers(writtenIn: secondGap.written).isEmpty,
                   !turnsDown(second, after: first, roles: roles) else {
                 continue
             }
             let unitIndex = second.tokens.upperBound
             let hasUnit = unitIndex < tokens.count && CurrencyUnits.unit(for: tokens[unitIndex].normalized) != nil
             let number = replacements[0].minutes == nil
-                ? String(second.value)
+                ? String(replacements[0].value)
                 : String(rewritten[range(of: replacements[0].tokens, in: rewrittenTokens)])
             edits.append((range(of: first.tokens, in: tokens), number + (hasUnit ? " " + tokens[unitIndex].text : "")))
             edits.append((range(of: second.tokens.lowerBound..<(hasUnit ? unitIndex + 1 : unitIndex), in: tokens), ""))
@@ -99,6 +104,8 @@ struct SpokenCorrections {
                   // Its minutes can be a mix of both times.
                   replacement.value == second.value, !replacement.agrees(with: first), repeated.agrees(with: second),
                   let joined = joinedSentences(from: first, to: second),
+                  // A sentence about something else is no correction.
+                  !(joined.secondSentence..<second.tokens.lowerBound).contains(where: { roles[tokens[$0].range.lowerBound] == .noun }),
                   case let writtenSentences = sentences(from: replacement, to: repeated, tokens: rewrittenTokens, text: rewritten),
                   isSameStretch(joined.tokens, writtenSentences, matches: matches),
                   !turnsDown(second, after: first, roles: roles) else {
@@ -109,14 +116,33 @@ struct SpokenCorrections {
             found.append(HalfFinished(
                 joinedSentences: joined.text,
                 rewritten: range,
-                remainingNumbers: numbers.filter { joined.tokens.contains($0.tokens.lowerBound) && $0.tokens != first.tokens }
+                remainingNumbers: numbers.filter { joined.tokens.contains($0.tokens.lowerBound) && $0.tokens != first.tokens },
+                remainingWords: remainingWords(in: writtenSentences, from: replacement, to: repeated)
             ))
         }
         return found
     }
 
+    /// The words around a correction, without what it says again about the number.
+    private func remainingWords(in sentences: Range<Int>, from replacement: DictatedNumber, to repeated: DictatedNumber) -> [RepairWordToken] {
+        func words(_ range: Range<Int>) -> [RepairWordToken] {
+            range.filter { index in
+                !written.contains { $0.tokens.contains(index) } && !MeasureUnits.followsHour(rewrittenTokens[index].normalized)
+            }.map { rewrittenTokens[$0] }
+        }
+        let correction = (replacement.tokens.upperBound..<repeated.tokens.lowerBound).last {
+            startsSentence($0, tokens: rewrittenTokens, text: rewritten)
+        } ?? repeated.tokens.lowerBound
+        let corrected = words(sentences.lowerBound..<correction)
+        let said = Set(corrected.map(\.normalized))
+        return corrected + words(repeated.tokens.upperBound..<sentences.upperBound).filter { !said.contains($0.normalized) }
+    }
+
     /// The sentences of two numbers in one, when the second number is in the sentence after the first.
-    private func joinedSentences(from first: DictatedNumber, to second: DictatedNumber) -> (tokens: Range<Int>, text: String)? {
+    private func joinedSentences(
+        from first: DictatedNumber,
+        to second: DictatedNumber
+    ) -> (tokens: Range<Int>, secondSentence: Int, text: String)? {
         let starts = (first.tokens.upperBound...second.tokens.lowerBound).filter { startsSentence($0, tokens: tokens, text: original) }
         guard starts.count == 1, let start = starts.first else { return nil }
         let between = tokens[start - 1].range.upperBound..<tokens[start].range.lowerBound
@@ -128,6 +154,7 @@ struct SpokenCorrections {
         let opening = word.text.isCapitalizedAnywhere ? word.text : word.text.lowercasingFirstLetter()
         return (
             sentences,
+            start,
             original[range.lowerBound..<between.lowerBound] + ", " + opening + original[word.range.upperBound..<range.upperBound]
         )
     }
@@ -152,7 +179,9 @@ struct SpokenCorrections {
     private func startsSentence(_ index: Int, tokens: [RepairWordToken], text: String) -> Bool {
         guard index > 0 else { return true }
         let gap = text[tokens[index - 1].range.upperBound..<tokens[index].range.lowerBound]
+        // An abbreviation such as the one after an hour has a point too.
         return SentencePunctuation.endsSentence(in: gap) && gap.contains(where: \.isWhitespace)
+            && tokens[index].text.first?.isLowercase == false
     }
 
     /// The text of these words with the marks attached to its first and last one.
@@ -186,11 +215,9 @@ struct SpokenCorrections {
 
     /// The unmatched words around a number, and the unmatched words the model wrote in their place.
     private func gap(around run: Range<Int>, matches: [Int: Int]) -> (dictated: Range<Int>, written: Range<Int>)? {
-        guard run.allSatisfy({ matches[$0] == nil }),
-              let left = (0..<run.lowerBound).last(where: { matches[$0] != nil }),
-              let writtenLeft = matches[left] else {
-            return nil
-        }
+        guard run.allSatisfy({ matches[$0] == nil }) else { return nil }
+        let left = (0..<run.lowerBound).last { matches[$0] != nil } ?? -1
+        let writtenLeft = matches[left] ?? -1
         let right = (run.upperBound..<tokens.count).first { matches[$0] != nil }
         return (left + 1..<(right ?? tokens.count), writtenLeft + 1..<(right.flatMap { matches[$0] } ?? rewrittenTokens.count))
     }

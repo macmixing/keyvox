@@ -140,6 +140,16 @@ final class NumberPresentationRepairTests: LinguisticAnalyzerTestCase {
                 rewritten: "The bakery opens at 8:30 AM.",
                 repaired: "The bakery opens at 8:30 AM."
             ),
+            (
+                original: "The bakery opens at 7 AM, actually seven thirty.",
+                rewritten: "The bakery opens at 7:30.",
+                repaired: "The bakery opens at 7:30."
+            ),
+            (
+                original: "7:30 AM works for me, actually I mean 8.",
+                rewritten: "8:00 AM works for me.",
+                repaired: "8:00 AM works for me."
+            ),
         ])
     }
 

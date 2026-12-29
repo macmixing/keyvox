@@ -5,7 +5,8 @@ import Foundation
 struct WholeHourTimes {
     private static let minutes = ":00"
     private static let hour = #"(?<![\p{L}\p{N}:.,])(?:1[0-2]|[1-9])"#
-    private static let meridiem = #"(?=\s?[ap]\.?m\b)"#
+    private static let meridiem = #"(?=\s?([ap])\.?m\b)"#
+    private static let shortHour = hour + meridiem
     private static let options: NSRegularExpression.Options = [.caseInsensitive]
 
     let shortened: String
@@ -23,9 +24,9 @@ struct WholeHourTimes {
         var shortHours: Set<String> = []
         RepairMatching.inspectingMatches(
             in: dictated,
-            pattern: Self.hour + Self.meridiem,
+            pattern: Self.shortHour,
             options: Self.options
-        ) { match, text in shortHours.insert(text.substring(with: match.range)) }
+        ) { match, text in shortHours.insert(Self.name(of: match, in: text)) }
         self.shortHours = shortHours
         isShortened = shortened != dictated
     }
@@ -34,11 +35,15 @@ struct WholeHourTimes {
         guard isShortened else { return rewritten }
         return RepairMatching.replacingMatches(
             in: rewritten,
-            pattern: Self.hour + Self.meridiem,
+            pattern: Self.shortHour,
             options: Self.options
         ) { match, text in
-            let hour = text.substring(with: match.range)
-            return shortHours.contains(hour) ? nil : hour + Self.minutes
+            shortHours.contains(Self.name(of: match, in: text)) ? nil : text.substring(with: match.range) + Self.minutes
         }
+    }
+
+    /// The hour and the half of the day it is in, however they are written.
+    private static func name(of match: NSTextCheckingResult, in text: NSString) -> String {
+        (text.substring(with: match.range) + text.substring(with: match.range(at: 1))).lowercased()
     }
 }
