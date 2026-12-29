@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.3.19] - 2026-12-24
 
-Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large.
+Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged.
 
 ### Includes
 
@@ -19,11 +19,15 @@ Dictionary correction does far less work, most of all with a large dictionary, a
 - Added regression coverage that compares every lookup with a pass over the whole dictionary.
 - Searched the dictated text only for the dictionary entries that contain the word heard as a spoken colon, instead of for every entry each time such a word was heard. The same words become a colon and the same words stay as spoken.
 - Added regression coverage for entries around the word written in another case, with or without accents, with several words, or with punctuation, for entries that cover only part of the word, and for several such words in one text.
+- Stopped checking whether the text between two number words is one spelled-out number once it is longer than any spelled-out integer can be. The limit sits above the longest spelling the system's rules can produce in any locale, and spacing does not count toward it.
+- Looked for a list number attached to a web address only in words that run into one, instead of trying every beginning of every word.
+- Added regression coverage for the longest spelled integers in every locale, stretched spacing, markers far apart, and a marker attached to a domain.
 
 ### Notes
 
 - `1.3.19` tracks the dictionary matching index. Rebuilding it after a dictionary edit takes slightly longer, and it holds more memory per entry than before.
 - `1.3.19` tracks the faster spoken colon lookup in large dictionaries.
+- `1.3.19` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
 
 ---
 
