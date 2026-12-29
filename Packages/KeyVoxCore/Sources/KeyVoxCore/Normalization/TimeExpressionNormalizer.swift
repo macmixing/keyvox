@@ -1,4 +1,5 @@
 import Foundation
+import KeyVoxLinguistics
 
 public struct TimeExpressionNormalizer {
     private static let spokenUnitValues: [String: Int] = [
@@ -137,10 +138,14 @@ public struct TimeExpressionNormalizer {
         }
 
         // Preserve spoken daypart phrases and only normalize malformed numeric time shape.
+        // A value of something can have a daypart after it too, and stays the number it is.
         output = replacingMatches(
             pattern: #"\b([1-9]|1[0-2])\s*[\.-]\s*([0-5][0-9])(?=\s+\#(daypartPattern)\b)"#,
             in: output
         ) { match, nsText in
+            let text = nsText as String
+            let tokens = TextLinguistics.analyze(text, features: [.roles, .lemmas, .wordBoundaries]).tokens
+            guard NumberMeaning(ofNumberAt: match.range, in: text, tokens: tokens) != .value else { return nil }
             let hour = nsText.substring(with: match.range(at: 1))
             let minute = nsText.substring(with: match.range(at: 2))
             return "\(hour):\(minute)"

@@ -8,10 +8,16 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.0.6] - 2026-12-25
 
-Faster CPU rewrites on iPhone and iPad with unchanged output.
+Smaller memory footprint while a rewrite model is loaded. iOS runtime startup without unused Metal work. Runtime start ahead of the first model load on macOS. Faster CPU rewrites on iPhone and iPad with unchanged output.
 
 ### Includes
 
+- Sized the llama context for each request instead of the full context limit. Loading creates a small context, and a request whose prompt plus maximum output needs more recreates only the context, up to the same limit.
+- Kept the loaded model and re-attached its adapter when the context grows.
+- Fell back to the CPU when a larger context cannot be created on the GPU, and released the model when it cannot be created at all so the next request loads it again.
+- Waited for unfinished GPU work before freeing a context, so a request that ended early cannot affect the next one.
+- Started the iOS runtime without a Metal device, so it no longer compiles and keeps Metal kernels that CPU-only inference never runs.
+- Added a way for the Mac app to start the runtime in the background without loading a model, so the one-time Metal kernel compile no longer delays the first rewrite after an install.
 - Rebuilt the iPhone and iPad binary in `llama.xcframework` from the llama.cpp `b9093` release source with new CPU kernels for quantized weights and prompt reading.
 - Added `ggml_backend_cpu_set_exact_small_batches` to that binary. It is off by default. While on, batches of up to 31 tokens score exactly as the same tokens decoded one at a time.
 - On iPhone and iPad, rewrites now guess the next tokens from the source text and check up to 15 guesses in one pass, which writes the same reply in less time.
@@ -21,6 +27,8 @@ Faster CPU rewrites on iPhone and iPad with unchanged output.
 
 ### Notes
 
+- `contextTokenLimit` keeps its meaning for chunking and for `promptTooLong`.
+- `1.0.6` bumps the tracked local inference package version for the context sizing change.
 - The iPhone and iPad binary is smaller, because private symbol names moved to its dSYM.
 - Processors without dotprod, the simulator, and the Mac still write one token at a time.
 - The simulator and Mac binaries, the Swift API, the public headers, and the Metal backend are unchanged.

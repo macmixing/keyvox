@@ -26,7 +26,9 @@ extension LlamaLocalLanguageModel {
         setExactSmallBatches: ExactSmallBatchesSetter,
         cancellation: LocalInferenceCancellationToken
     ) throws -> [llama_token] {
-        let context = loadedModel.context
+        guard let context = loadedModel.context else {
+            throw LocalLanguageModelError.contextCreateFailed
+        }
         let writer = GuessedReplyWriter(
             startPosition: startPosition,
             positionLimit: Int32(llama_n_ctx(context)),
