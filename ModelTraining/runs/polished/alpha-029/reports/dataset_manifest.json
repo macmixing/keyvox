@@ -1,0 +1,161 @@
+{
+  "version": "polished-alpha-029",
+  "purpose": "train Polished from the base model on new messages in the form a dictation gives them back",
+  "dataset": "ModelTraining/datasets/polished/alpha-029-base",
+  "continued_from": null,
+  "compression": "xz; rows.jsonl.xz holds every different row once, and each .rows.xz lists the rows of a file in order. Rows and SHA-256 are of the unpacked files",
+  "sources": [
+    "teacher output",
+    "code output",
+    "ModelTraining/datasets/polished"
+  ],
+  "changed_after_training": [
+    "rounds c and d and the top-up: written email domains were replaced with example.com",
+    "every part: rows with another written or spoken email address outside example.com and example.org were dropped",
+    "rounds n to z: a few rows where the teacher wrote about its own rules or used a blocked word were dropped",
+    "round t: one answer had lost the first letter of a word. It was replaced with the answer of rounds n and p",
+    "round p: the set was made again after training, so its rows can differ from the ones trained on",
+    "rounds-sample: 73 of the 21000 rows that were trained on held an address and were dropped. The rows are in the order of the pool, because practice_set.py shuffles them"
+  ],
+  "different_rows": {
+    "rows": 54723,
+    "sha256": "f8c58c39ef0f8828a06c5d9d297f285e78559abeb27759334fc07b143403f788"
+  },
+  "files": {
+    "round-c/train.jsonl": {
+      "rows": 22932,
+      "sha256": "20e92c78d0dd1d56e0e36cc5398878c2de35e422b806c43f081dba0ec993610c",
+      "contents": {
+        "new_messages": 18544,
+        "long_dictations": 1320,
+        "existing_dataset_rows_twice_each": 3068
+      }
+    },
+    "round-c/valid.jsonl": {
+      "rows": 374,
+      "sha256": "1c53fd1e1444bc01eec997c69f4486f0f77b574ba7a6d39bdd336b9ab28e9b2d"
+    },
+    "round-d/train.jsonl": {
+      "rows": 15690,
+      "sha256": "1dca911b7d4051969a396b16fb6b6c3da97318794c9137f07a86c6ca7636112c",
+      "contents": {
+        "new_messages": 12752,
+        "long_dictations": 1404,
+        "existing_dataset_rows": 1534
+      }
+    },
+    "round-d/valid.jsonl": {
+      "rows": 255,
+      "sha256": "bddc9d5c8b1c03a2bfd78775a76dc050abc24dbea4c5e3818f105f346c92217f"
+    },
+    "round-n/train.jsonl": {
+      "rows": 15970,
+      "sha256": "781a14f2ecf3c379852b06cea36b96379cc9fac9743c6b4b2fa84e64289c82df",
+      "made_by": "mix_answers.py",
+      "contents": {
+        "finished_dictations": 6239,
+        "older_round_rows": 4170,
+        "sound_alikes": 2440,
+        "existing_dataset_rows": 1836,
+        "made_forms": 686,
+        "long_dictations": 599
+      }
+    },
+    "round-n/valid.jsonl": {
+      "rows": 222,
+      "sha256": "c158959acb0d4413fbd41fcd5bd60175a5904f2ae33b9cd462b9da61c4b2e5d6"
+    },
+    "round-p/train.jsonl": {
+      "rows": 15371,
+      "sha256": "56bbd9ec732ec5b1092d204d952113aa8a0f3f7be0e58d4a939fed4a6b90a2d8",
+      "made_by": "topup_answers.py",
+      "contents": {
+        "earlier_round_rows": 10950,
+        "sound_alikes": 2341,
+        "swearing_and_amounts": 2080
+      }
+    },
+    "round-r/train.jsonl": {
+      "rows": 12330,
+      "sha256": "c0b96eada74635dcc81e5df07b23c8796d806470462ba9941f44efd3bc991b6a",
+      "made_by": "careful_set.py and balance_family.py",
+      "contents": {
+        "earlier_round_rows": 11507,
+        "split_hundred_thousand_amounts": 629,
+        "new_or_changed_rows": 194
+      }
+    },
+    "round-t/train.jsonl": {
+      "rows": 16613,
+      "sha256": "db47b512a9f0080e84391b4888697582110a9e369ea08ad1417c018d4fbeadb2",
+      "made_by": "topup_answers.py",
+      "contents": {
+        "earlier_round_rows": 10953,
+        "swearing_and_amounts": 3318,
+        "sound_alikes": 2342
+      }
+    },
+    "round-t/valid.jsonl": {
+      "rows": 200,
+      "sha256": "87d6843f2a5fa7b589911419ca66b881b053e610014cdb499bc5c079855a33e8"
+    },
+    "round-v/train.jsonl": {
+      "rows": 6577,
+      "sha256": "a220491fc3357bf2d3fcadcb8d6554b79b0d4b6e95bcc0762779c0e31e64de28",
+      "made_by": "last_forms.py, before it also opened questions and used spoken forms",
+      "contents": {
+        "earlier_round_rows": 4955,
+        "new_or_changed_rows": 995,
+        "split_hundred_thousand_amounts": 627
+      }
+    },
+    "round-w/train.jsonl": {
+      "rows": 7471,
+      "sha256": "b19812797cce34e47789c5cfe4683df7c28b2eaf03c1fdb13682add5dfe0d829",
+      "made_by": "last_forms.py",
+      "contents": {
+        "earlier_round_rows": 5854,
+        "new_or_changed_rows": 986,
+        "split_hundred_thousand_amounts": 631
+      }
+    },
+    "round-y/train.jsonl": {
+      "rows": 8790,
+      "sha256": "01da5ad08775df289a3477e70feef489efa5a7a249943972bcfdc8377922ad3e",
+      "made_by": "last_forms.py, contractions.py and drop_refusals.py",
+      "contents": {
+        "earlier_round_rows": 6574,
+        "new_or_changed_rows": 1594,
+        "split_hundred_thousand_amounts": 622
+      }
+    },
+    "round-z/train.jsonl": {
+      "rows": 9189,
+      "sha256": "3b769c75e6e866162fcca58873b4995e542e1191e3394a42c10f184f2f224562",
+      "made_by": "balance_family.py on the round before",
+      "contents": {
+        "earlier_round_rows": 8363,
+        "split_hundred_thousand_amounts": 623,
+        "new_or_changed_rows": 203
+      }
+    },
+    "rounds-sample/train.jsonl": {
+      "rows": 20927,
+      "sha256": "0a9d11f9b0c90f702b33103323592cc133810373e9e6ab6243391c3cd462190f",
+      "contents": {
+        "rows_of_rounds_c_to_z": 20927
+      }
+    },
+    "topup/train.jsonl": {
+      "rows": 9165,
+      "sha256": "07c1c613a29578525c3d419ce395b010e4212119f65c5fe5df42c61dff75bc9b",
+      "contents": {
+        "round_d_rows": 5992,
+        "round_c_rows": 2499,
+        "split_hundred_thousand_amounts": 107,
+        "two_short_sentences": 450,
+        "habitual_be_three_times_each": 117
+      }
+    }
+  }
+}

@@ -45,6 +45,17 @@ final class DictationTriggerControllerFormattingTests: XCTestCase {
         XCTAssertEqual(delegate.performedFormattingKinds, [.paragraphs])
     }
 
+    func testAbortWhileTranscribingCancelsDelivery() {
+        let delegate = TriggerFormattingFakeDelegate()
+        delegate.triggerState = .transcribing
+        let controller = DictationTriggerController(delegate: delegate)
+
+        controller.abortRecording()
+
+        XCTAssertEqual(delegate.deliveryCancellationCount, 1)
+        XCTAssertEqual(delegate.triggerState, .idle)
+    }
+
     func testFormattingIsIgnoredDuringLockedRecording() async {
         let delegate = TriggerFormattingFakeDelegate()
         delegate.triggerState = .recording
@@ -76,6 +87,7 @@ private final class TriggerFormattingFakeDelegate: DictationTriggerControllerDel
 
     private(set) var startRecordingCount = 0
     private(set) var stopAndTranscribeCount = 0
+    private(set) var deliveryCancellationCount = 0
     private(set) var quickTapCancellationCount = 0
     private(set) var cancelFormattingRecordingCount = 0
     private(set) var presentedFormattingKinds: [DictationDeterministicControlKind] = []
@@ -123,6 +135,10 @@ private final class TriggerFormattingFakeDelegate: DictationTriggerControllerDel
 
     func triggerStopRecordingAndTranscribe() {
         stopAndTranscribeCount += 1
+    }
+
+    func triggerCancelDictationDelivery() {
+        deliveryCancellationCount += 1
     }
 
     func triggerCancelQuickTapRecording() {

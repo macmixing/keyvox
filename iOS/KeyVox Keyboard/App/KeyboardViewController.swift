@@ -23,7 +23,7 @@ final class KeyboardViewController: UIInputViewController {
     let openVibesModelRecoveryURL = URL(string: "keyvoxios://vibes/model-recovery")
     let openSpeakSetupURL = URL(string: "keyvoxios://tts/setup")
     let delayedTranscriptionLandingHapticThreshold: TimeInterval = 1
-    let dictionaryCasingStore = KeyboardDictionaryCasingStore()
+    let dictionaryCasingStore = KeyboardDictionaryCasingStore.shared
     lazy var containingAppLauncher = KeyboardContainingAppLauncher(responderProvider: { [weak self] in
         self
     })
@@ -45,7 +45,7 @@ final class KeyboardViewController: UIInputViewController {
             self?.finishPendingSwipe()
         },
         didEdit: { [weak self] in
-            self?.predictionCoordinator.textWasEdited()
+            self?.predictionCoordinator?.textWasEdited()
         }
     )
     /// The one connection to the Transcription AU extension, shared by dictation and by restyles
@@ -113,24 +113,12 @@ final class KeyboardViewController: UIInputViewController {
     var holdsOpeningNumberPage = false
     /// Checked when the keyboard comes on screen; see `KeyboardInstalledModels`.
     var installedModels = KeyboardInstalledModels.check()
-    lazy var predictionCoordinator = KeyboardPredictionCoordinator(
-        memory: KeyboardTypingMemory.current.memory,
-        textBeforeCursor: { [weak self] in self?.textDocumentProxy.documentContextBeforeInput },
-        selectedText: { [weak self] in self?.textDocumentProxy.selectedText },
-        textAfterCursor: { [weak self] in self?.textDocumentProxy.documentContextAfterInput },
-        documentIdentifier: { [weak self] in
-            self.flatMap { KeyboardDocumentIdentifier.read(from: $0.textDocumentProxy) }
-        }
-    )
+    /// Only while the keyboard is on screen (`startPredictionsIfNeeded()`).
+    var predictionCoordinator: KeyboardPredictionCoordinator?
     var typingTraits = KeyboardTypingTraits.standard
     /// Whether the keyboard appeared and has yet to read the field, which waits for the system to
     /// hand over the field's document state.
     var awaitsFieldState = false
-    /// The user's KeyVox Dictionary, contact names, and text replacements, without what the
-    /// keyboard learned from their typing.
-    var userVocabulary = PersonalVocabulary.empty
-    /// The system's names and text replacements, as last sent (`loadPersonalVocabulary`).
-    var supplementaryLexicon: UILexicon?
     var primaryHeightConstraint: NSLayoutConstraint?
     var keyboardState: KeyboardState = .idle {
         didSet {
@@ -325,6 +313,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         extensionHostIsActive = true
+        KeyboardLeftBehindKeyboards.keyboardWillAppear(self)
         KeyboardTypingMemory.current.adoptResetIfNeeded()
         // Opens as the user's settings say until the field is read, which can still ask for 123.
         applyOpeningLayout(prefersNumberPage: appSettingsStore.opensOnNumberPage)
@@ -334,8 +323,9 @@ final class KeyboardViewController: UIInputViewController {
         // new one, so a read before then, even on a later main-thread turn, can reach freed
         // memory.
         awaitsFieldState = true
-        predictionCoordinator.leaveField()
+        predictionCoordinator?.leaveField()
         preparePresentationIfNeeded()
+        startPredictionsIfNeeded()
         adoptTypingLanguageSettings()
         installedModels = KeyboardInstalledModels.check()
         KeyVoxIPCBridge.reportKeyboardOnboardingState(hasFullAccess: hasFullAccess)
@@ -351,6 +341,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        KeyboardLeftBehindKeyboards.keyboardDidAppear(self)
         KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()
     }
 
@@ -374,9 +365,8 @@ final class KeyboardViewController: UIInputViewController {
         // The system keyboard ends its emoji search when it goes away.
         leaveEmojiSearch()
         leaveClipsDrawer()
+        predictionCoordinator = nil
         guard extensionHostIsActive else { return }
-        // The field is read again only once the next appearance's field state is handed over.
-        predictionCoordinator.leaveField()
         deactivatePresentationBindings()
     }
 
@@ -387,6 +377,7 @@ final class KeyboardViewController: UIInputViewController {
             resetCapsLockStateIfNeeded()
             deactivatePresentationBindings()
         }
+        KeyboardLeftBehindKeyboards.keyboardDidDisappear(self)
     }
 
     deinit {

@@ -9,40 +9,31 @@ public enum KeyVoxTTSComputeMode: Sendable {
 
 public actor KeyVoxPocketTTSRuntime {
     struct ModelSet {
-        let condStepModel: MLModel
-        let flowLanguageModel: MLModel
+        let transformer: PocketTTSTransformer
         let flowDecoderModel: MLModel
         let mimiDecoderModel: MLModel
     }
 
     let assetLayout: KeyVoxTTSAssetLayout
     let linguisticAnalyzer: any LinguisticAnalyzing
-    /// Whether the CPU-only model set is loaded beside the GPU one. A host whose synthesis keeps
-    /// the GPU in the background has no use for it.
-    let loadsBackgroundSafeModels: Bool
-    var foregroundModels: ModelSet?
-    var backgroundModels: ModelSet?
+    var models: ModelSet?
     var constantsBundle: PocketTTSConstantsBundle?
     var initialMimiState: PocketTTSInferenceTypes.MimiState?
     var cachedVoices: [KeyVoxTTSVoice: PocketTTSVoiceConditioning] = [:]
-    var cachedVoiceKVSnapshots: [KeyVoxTTSVoice: PocketTTSInferenceTypes.KVCacheState] = [:]
+    var cachedVoiceSnapshots: [KeyVoxTTSVoice: PocketTTSTransformer.State] = [:]
     var preparationTask: Task<Void, Error>?
     nonisolated let computeModeController = ComputeModeController()
 
     public init(
         assetLayout: KeyVoxTTSAssetLayout,
-        linguisticAnalyzer: any LinguisticAnalyzing = TextLinguistics.provider,
-        loadsBackgroundSafeModels: Bool = true
+        linguisticAnalyzer: any LinguisticAnalyzing = TextLinguistics.provider
     ) {
         self.assetLayout = assetLayout
         self.linguisticAnalyzer = linguisticAnalyzer
-        self.loadsBackgroundSafeModels = loadsBackgroundSafeModels
     }
 
     public func prepareIfNeeded() async throws {
-        let needsForegroundModels = foregroundModels == nil
-        let needsBackgroundModels = loadsBackgroundSafeModels && backgroundModels == nil
-        guard needsForegroundModels || needsBackgroundModels || constantsBundle == nil || initialMimiState == nil else {
+        guard models == nil || constantsBundle == nil || initialMimiState == nil else {
             return
         }
 
@@ -53,42 +44,28 @@ public actor KeyVoxPocketTTSRuntime {
         }
 
         let task = Task {
-            try await loadPreparedAssets(
-                needsForegroundModels: needsForegroundModels,
-                needsBackgroundModels: needsBackgroundModels
-            )
+            try await loadPreparedAssets()
         }
         preparationTask = task
         defer { preparationTask = nil }
         try await task.value
     }
 
-    /// Loads the model sets, the constants, and the decoder's initial state at the same time.
-    private func loadPreparedAssets(needsForegroundModels: Bool, needsBackgroundModels: Bool) async throws {
+    /// Loads the models, the constants, and the decoder's initial state at the same time.
+    private func loadPreparedAssets() async throws {
         try validateAssetLayout()
         let layout = assetLayout
         let loadStart = CFAbsoluteTimeGetCurrent()
 
-        async let loadedForegroundModels = needsForegroundModels
-            ? Self.loadModelSet(from: layout, computeUnits: .cpuAndGPU)
-            : nil
-        async let loadedBackgroundModels = needsBackgroundModels
-            ? Self.loadModelSet(from: layout, computeUnits: .cpuOnly)
-            : nil
+        async let loadedModels = Self.loadModelSet(from: layout)
         async let loadedConstants = Self.loadConstants(from: layout)
         async let loadedMimiState = Self.loadInitialMimiState(from: layout)
 
-        let newForegroundModels = try await loadedForegroundModels
-        let newBackgroundModels = try await loadedBackgroundModels
+        let newModels = try await loadedModels
         let newConstants = try await loadedConstants
         let newMimiState = try await loadedMimiState
 
-        if let newForegroundModels {
-            foregroundModels = newForegroundModels
-        }
-        if let newBackgroundModels {
-            backgroundModels = newBackgroundModels
-        }
+        models = newModels
         if constantsBundle == nil {
             constantsBundle = newConstants
         }
@@ -96,7 +73,7 @@ public actor KeyVoxPocketTTSRuntime {
             initialMimiState = newMimiState
         }
         Self.log(
-            "Prepared PocketTTS assets foreground=\(needsForegroundModels) background=\(needsBackgroundModels) in \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - loadStart))s"
+            "Prepared PocketTTS assets in \(String(format: "%.3f", CFAbsoluteTimeGetCurrent() - loadStart))s"
         )
     }
 
@@ -114,11 +91,7 @@ public actor KeyVoxPocketTTSRuntime {
         try await prepareIfNeeded()
 
         let voiceConditioning = try loadVoiceConditioning(voice)
-        _ = try await loadVoiceKVSnapshot(
-            for: voice,
-            voiceConditioning: voiceConditioning,
-            model: try activeModelSet().condStepModel
-        )
+        _ = try loadVoiceSnapshot(for: voice, voiceConditioning: voiceConditioning)
     }
 
     /// Streams the text's speech. `startingChunkIndex` skips the chunks before it, so a host can
@@ -157,13 +130,9 @@ public actor KeyVoxPocketTTSRuntime {
 
         let voiceConditioning = try loadVoiceConditioning(voice)
         let voicePrefillStart = CFAbsoluteTimeGetCurrent()
-        let voiceKVSnapshot: PocketTTSInferenceTypes.KVCacheState
+        let voiceSnapshot: PocketTTSTransformer.State
         do {
-            voiceKVSnapshot = try await loadVoiceKVSnapshot(
-                for: voice,
-                voiceConditioning: voiceConditioning,
-                model: try activeModelSet().condStepModel
-            )
+            voiceSnapshot = try loadVoiceSnapshot(for: voice, voiceConditioning: voiceConditioning)
         } catch {
             chunkPlanning.cancel()
             throw error
@@ -176,18 +145,14 @@ public actor KeyVoxPocketTTSRuntime {
         guard let initialMimiState else {
             throw KeyVoxTTSError.missingAsset(NSLocalizedString("PocketTTS constants are not loaded.", bundle: .module, comment: "Error shown when reading copied text aloud fails: speech engine data was not loaded. PocketTTS and Mimi are technical engine names and stay in English."))
         }
-        let foregroundModels = try modelSet(foregroundModels, modeName: "foreground")
         let generator = try KeyVoxPocketTTSStreamGenerator(
             chunks: chunks,
             startingChunkIndex: startingChunkIndex,
             fastModeEnabled: fastModeEnabled,
             constants: constants,
-            voiceConditioning: voiceConditioning,
-            foregroundModels: foregroundModels,
-            backgroundModels: backgroundModels ?? foregroundModels,
+            models: try loadedModels(),
             initialMimiState: initialMimiState,
-            beginningOfSequenceEmbedding: try PocketTTSInferenceUtilities.createBeginningOfSequenceEmbedding(constants.beginningOfSequenceEmbedding),
-            voiceKVSnapshot: voiceKVSnapshot,
+            voiceSnapshot: voiceSnapshot,
             computeModeController: computeModeController,
             seed: seed ?? UInt64.random(in: 0...UInt64.max),
             outputGain: powf(10, (playbackGainDecibels ?? voice.playbackGainDecibels) / 20)
@@ -200,17 +165,6 @@ public actor KeyVoxPocketTTSRuntime {
             continuation.onTermination = { _ in
                 task.cancel()
             }
-        }
-    }
-
-    /// The model set for the preferred compute mode; the GPU set stands in for the CPU-only set
-    /// when that one is not loaded.
-    func activeModelSet() throws -> ModelSet {
-        switch computeModeController.mode() {
-        case .foreground:
-            return try modelSet(foregroundModels, modeName: "foreground")
-        case .backgroundSafe:
-            return try modelSet(backgroundModels ?? foregroundModels, modeName: "background")
         }
     }
 

@@ -1,8 +1,8 @@
 import Foundation
 import KeyVoxTTS
 
-/// Owns this process's PocketTTS runtime: loads it with the GPU model set only, warms it up,
-/// runs one request at a time, and keeps each request's frames until the app polls for them.
+/// Owns this process's PocketTTS runtime: loads it, warms it up, runs one request at a time, and
+/// keeps each request's frames until the app polls for them.
 /// The app's messages arrive on several threads, so every state change happens under one lock.
 final class SpeakAUSynthesisService: @unchecked Sendable {
     static let shared = SpeakAUSynthesisService()
@@ -207,8 +207,7 @@ final class SpeakAUSynthesisService: @unchecked Sendable {
             assetLayout: KeyVoxTTSAssetLayout(rootDirectoryURL: assetRootURL),
             linguisticAnalyzer: DictationLinguisticAnalyzer.make(
                 portableResourceDirectory: { Self.containingAppBundleURL }
-            ),
-            loadsBackgroundSafeModels: false
+            )
         )
         self.runtime = runtime
         runtimeAssetRootURL = assetRootURL

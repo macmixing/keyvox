@@ -53,6 +53,8 @@ enum ContainingAppTab: Hashable {
 final class AppTabRouter: ObservableObject {
     @Published var selectedTab: ContainingAppTab = .home
     @Published var isScratchPresented = false
+    /// Whether a full-screen cover hides all of Home. Home stays in place under one.
+    @Published var isHomeCovered = false
     @Published private(set) var settingsModelSectionExpansionRequestID: UUID?
     /// A Settings page to show, with the pages before it on the Settings navigation stack.
     @Published private(set) var settingsPathRequest: SettingsPathRequest?

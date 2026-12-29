@@ -8,8 +8,8 @@ The sync setup knows nothing about any one feature. The package also holds the o
 
 - `KeyVoxDataLayout`: the versioned Core Data model (`KeyVoxData.xcdatamodeld`), loaded once and shared by every container, and the layout version this build understands.
 - `LayoutVersionedRecord`, `ScratchRecord`, and `ClipRecord`: the record classes for the layout's `Scratch` and `Clip` entities. Every record stores the layout version it was last written with, and each record's `fetchRequest()` returns only records at or below this build's version, so an older app never sees, and so never overwrites, a record a newer app wrote.
-- `KeyVoxDatabase`: the main `NSPersistentContainer` the app always reads and writes, with persistent history tracking, remote-change notifications, and the object-trump merge policy. `save()` saves the view context, then merges changes from other writers.
-- `PersistentHistoryMerger`: merges other writers' transactions, such as iCloud imports, into the view context as remote saves, only while it has no unsaved edits, and saves the last merged token beside the database (`HistoryTokenFile`).
+- `KeyVoxDatabase`: the main `NSPersistentContainer` the app always reads and writes, with persistent history tracking, remote-change notifications, and the object-trump merge policy. `save()` saves the view context, then merges changes from other writers. `changesMerged` sends after the view context has caught up with the database, its own saves included, and `otherWritersChangesMerged` only when another writer's changes were brought in.
+- `PersistentHistoryMerger`: merges other writers' transactions, such as iCloud imports, into the view context as remote saves, only while it has no unsaved edits, and saves the last merged token beside the database (`HistoryTokenFile`). It signs the view context's saves with a transaction author that is new for each instance, so when every new transaction is the view context's own there is nothing to merge and only the token moves on; anything else, an unsigned save or one from an earlier run included, is another writer's.
 - `HistoryPurge`: deletes history older than 30 days when the database opens.
 - `ICloudSync`: a separate `NSPersistentCloudKitContainer` on the same database file, started while the network is reachable (`NetworkPathWatcher`) and torn down when it drops, on its own queue.
 - `ICloudActivityLog`: logs the iCloud account's status when sync starts and whenever it changes, and every setup, import, and export the sync container reports, with its outcome and full error.
@@ -22,7 +22,7 @@ Sync logs to the unified log under the subsystem `com.cueit.keyvox.sync`: the ac
 
 ## Why Two Containers
 
-When the app's own context sits on an `NSPersistentCloudKitContainer`, sync work shares that container's store coordinator with the app, so the main thread blocks behind it and the app works poorly offline. The app therefore always uses the plain `KeyVoxDatabase` container, and `ICloudSync` runs beside it on the same file. Changes pass between the two through persistent history: the iCloud container exports what the app saved, and the main container merges what the iCloud container imported.
+When the app's own context sits on an `NSPersistentCloudKitContainer`, sync work shares that container's store coordinator with the app, so the main thread blocks behind it and the app works poorly offline. The app therefore always uses the plain `KeyVoxDatabase` container, and `ICloudSync` runs beside it on the same file. Changes pass between the two through persistent history: the iCloud container exports what the app saved, and the main container merges what the iCloud container imported. A merge leaves the context with nothing to save: Core Data merges another writer's delete as an unsaved delete, which is discarded, so later changes keep merging and the delete is not saved a second time.
 
 ## Layout Rules
 

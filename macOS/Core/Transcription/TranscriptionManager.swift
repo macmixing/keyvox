@@ -55,6 +55,15 @@ class TranscriptionManager: ObservableObject {
         self?.triggerController.handleFormattingShortcut(kind)
     }
     lazy var triggerController = DictationTriggerController(delegate: self)
+    lazy var speechModelIdleRelease = SpeechModelIdleRelease(
+        isBusy: { [weak self] in
+            self?.needsLoadedWhisperModel ?? false
+        },
+        release: { [weak self] in
+            // Parakeet stays loaded: letting it go frees little memory and slows down the next dictation.
+            self?.whisperService.unloadModel()
+        }
+    )
     lazy var dictationPipeline = DictationPipeline(
         transcriptionProvider: provider,
         postProcessor: postProcessor,
@@ -73,14 +82,11 @@ class TranscriptionManager: ObservableObject {
         listRenderModeProvider: {
             PasteService.shared.preferredListRenderModeForFocusedElement()
         },
-        recordSpokenWords: { [weak self] text in
-            self?.weeklyWordStatsStore.recordSpokenWords(from: text)
-        },
-        pasteText: { [weak self] text in
-            PasteService.shared.pasteText(text) { [weak self] in
-                guard let self, self.state == .transcribing else { return }
-                OverlayManager.shared.hide()
-            }
+        // Both happen on delivery, which knows which dictation the text belongs to.
+        recordSpokenWords: { _ in },
+        pasteText: { _ in },
+        outputDeliveryHandler: { [weak self] delivery in
+            self?.deliver(delivery)
         },
         processOutputTextWithContext: { [weak self] context in
             guard let self else { return .unchanged(context.baseText) }
@@ -102,6 +108,7 @@ class TranscriptionManager: ObservableObject {
     var stopRequestedAt: Date?
     var activeStopRequestID: UUID?
     var activeStopRequestPurpose: StopRequestPurpose?
+    var deliveryGate = DictationDeliveryGate()
 
     convenience init() {
         self.init(
@@ -135,6 +142,14 @@ class TranscriptionManager: ObservableObject {
         cachedCapsLockIsOn = keyboardMonitor.isCapsLockOn
         setupBindings()
         provider.warmup()
+    }
+
+    /// Unloading cancels a load or transcription in flight, so only a fully idle app may let the model go.
+    private var needsLoadedWhisperModel: Bool {
+        state != .idle
+            || dictationChangeController.isApplyingChange
+            || whisperService.isModelLoading
+            || modelDownloader.modelStates.values.contains(where: \.isDownloading)
     }
 
     // Keep teardown explicit to avoid synthesized deinit runtime issues in test host.
@@ -187,6 +202,10 @@ extension TranscriptionManager: DictationTriggerControllerDelegate {
 
     func triggerStopRecordingAndTranscribe() {
         stopRecordingAndTranscribe()
+    }
+
+    func triggerCancelDictationDelivery() {
+        deliveryGate.cancel()
     }
 
     func triggerCancelQuickTapRecording() {

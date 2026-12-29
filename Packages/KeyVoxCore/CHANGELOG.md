@@ -6,6 +6,40 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.19] - 2026-12-27
+
+Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged. Hosts can unload the Whisper model while dictation is idle and have it ready again by the end of the next recording. A value said with a part of the day behind it stays a number.
+
+### Includes
+
+- Added an index of the compiled dictionary entries by phrase, sound, first token, and last token. Standard, three-token, merged-token, and exact-join matching look up the entries they can use instead of checking every entry.
+- Limited standard scoring to entries that can meet `ReplacementScorer.minimumPhoneticSimilarity`, using the scorer's own similarity.
+- Stopped split-word matching from rebuilding the set of one-word entries and repeating the same sound encoding for each entry.
+- Measured the similarity of short ASCII texts with a bit-parallel edit distance. The values are the same as before.
+- Added regression coverage that compares every lookup with a pass over the whole dictionary.
+- Searched the dictated text only for the dictionary entries that contain the word heard as a spoken colon, instead of for every entry each time such a word was heard. The same words become a colon and the same words stay as spoken.
+- Added regression coverage for entries around the word written in another case, with or without accents, with several words, or with punctuation, for entries that cover only part of the word, and for several such words in one text.
+- Stopped checking whether the text between two number words is one spelled-out number once it is longer than any spelled-out integer can be. The limit sits above the longest spelling the system's rules can produce in any locale, and spacing does not count toward it.
+- Looked for a list number attached to a web address only in words that run into one, instead of trying every beginning of every word.
+- Added regression coverage for the longest spelled integers in every locale, stretched spacing, markers far apart, and a marker attached to a domain.
+- Shared the cleanup stages between the runs that make one dictation's paragraph and list versions. A stage's output is reused only when its input is exactly the same, including how accents are encoded.
+- Kept the shared outputs with the dictation they belong to, so they are dropped when it is done and dictations that overlap never see each other's.
+- Added regression coverage for shared runs against separate runs, repeated analysis, and overlapping dictations with different dictionaries.
+- Added `prepareForDictation()` to `DictationModelLifecycleProviding` for hosts to call as recording starts. It does the same as `warmup()` unless a provider needs more. `WhisperService` loads a model that is not in memory and runs it once on silence, so the dictation is not the slower first run after a load. A recording that ends during the load skips the silent run.
+- Added `isModelLoading` to `WhisperService`. It is true from the moment a load is scheduled until its result is installed or the load is cancelled, and includes the voice activity detector.
+- Kept a decimal in front of a part of the day when `KeyVoxLinguistics` reads it as the value of something, such as a measurement. A dotted time there still gets its colon.
+
+### Notes
+
+- `1.3.19` tracks the dictionary matching index. Rebuilding it after a dictionary edit takes slightly longer, and it holds more memory per entry than before.
+- `1.3.19` tracks the faster spoken colon lookup in large dictionaries.
+- `1.3.19` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
+- `1.3.19` tracks the shared cleanup of one dictation's paragraph and list versions.
+- `1.3.19` tracks the new preparation and loading state. `warmup()`, unloading, and transcription are unchanged.
+- `1.3.19` tracks the change to `TimeExpressionNormalizer`.
+
+---
+
 ## [1.3.18] - 2026-12-20
 
 English pronunciation moved out to KeyVoxLinguistics, and the Whisper speech range fades compile on Android.

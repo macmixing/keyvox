@@ -6,6 +6,26 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [3.0.0] - 2026-12-28
+
+Speak no longer writes a copy of its speech engine to storage every time it loads, and it loads and starts speaking sooner with less memory.
+
+### Includes
+
+- Ran the speech transformer on the CPU from the installed weights, which are read in place, instead of through Core ML's GPU engine, which wrote a copy of them to storage on every load.
+- Used one set of transformer weights for the voice and text prefill and for generation; `cond_step` is no longer loaded.
+- Took `cond_step` out of `PocketTTSModelSource.engineFiles`, so the engine download is 404 MB instead of 670 MB.
+- Read a voice or a text in one pass instead of one token at a time.
+- Ran the Mimi decoder on the CPU, so loading it writes no copy either.
+- Loaded one model set for every compute mode.
+
+### Notes
+
+- The speech keeps the same weights and precision.
+- The major version marks the removal of `loadsBackgroundSafeModels` from the `KeyVoxPocketTTSRuntime` initializer.
+
+---
+
 ## [2.0.0] - 2026-12-06
 
 KeyVox Speak can now run its speech engine in another process and start speaking sooner, and Speak voices can be made from a recording with the same engine version the app runs.
