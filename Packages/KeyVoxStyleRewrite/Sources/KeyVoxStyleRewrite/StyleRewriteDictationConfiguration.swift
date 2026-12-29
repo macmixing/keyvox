@@ -62,26 +62,26 @@ public enum StyleRewriteStyle: String, CaseIterable, Identifiable, Codable, Send
     private var whisperExampleText: String {
         switch self {
         case .none:
-            return "Tell John, uh, like, immediately, the concert is gonna start at 5.30 and it's 10 bucks."
+            return "Hey, um, me and John are gonna be there at 5, no, 530. Can you, uh, can you save us a seat? And, like, I still owe you 10 bucks."
         case .casual:
-            return "Tell John like, immediately, the concert is gonna start at 5:30 and it's $10."
+            return "Hey, me and John are gonna be there at 5:30. Can you save us a seat? And like, I still owe you $10."
         case .polished:
-            return "Tell John immediately, the concert is going to start at 5:30 and it's $10."
+            return "Hey, John and I are going to be there at 5:30. Can you save us a seat? I still owe you $10."
         case .chill:
-            return "tell john like immediately the concert is gonna start at 530 and its $10"
+            return "hey me and john are gonna be there at 530. can you save us a seat? and like i still owe you $10"
         }
     }
 
     private var parakeetExampleText: String {
         switch self {
         case .none:
-            return "Tell John, uh like immediately the concert is gonna start at five thirty and it's ten bucks."
+            return "Hey, um, me and John are gonna be there at five, no, five thirty. Can you, uh, can you save us a seat? And like, I still owe you ten bucks."
         case .casual:
-            return "Tell John like immediately the concert is gonna start at 5:30 and it's $10."
+            return "Hey, me and John are gonna be there at 5:30. Can you save us a seat? And like, I still owe you $10."
         case .polished:
-            return "Tell John immediately, the concert is going to start at 5:30 and it's $10."
+            return "Hey, John and I are going to be there at 5:30. Can you save us a seat? I still owe you $10."
         case .chill:
-            return "tell john like immediately the concert is gonna start at 530 and its $10"
+            return "hey me and john are gonna be there at 530. can you save us a seat? and like i still owe you $10"
         }
     }
 

@@ -119,7 +119,7 @@ extension KeyboardViewController {
             self?.handleInputModeList(from: touchView, with: event)
         }
         rootContainerView.keyGridView.onCharacterGeometryChange = { [weak self] geometry, spaceBars, size in
-            self?.predictionCoordinator.updateGeometry(geometry, spaceBars: spaceBars, keyboardSize: size)
+            self?.predictionCoordinator?.updateGeometry(geometry, spaceBars: spaceBars, keyboardSize: size)
         }
         rootContainerView.keyGridView.onSwipeEnded = { [weak self] path, heldPlace in
             self?.handleSwipe(path, heldSince: heldPlace)
@@ -136,9 +136,6 @@ extension KeyboardViewController {
         }
         rootContainerView.suggestionBarView.onRescuedDictationSelected = { [weak self] in
             self?.handleRescuedDictationSelected()
-        }
-        predictionCoordinator.onBarChange = { [weak self] bar in
-            self?.rootContainerView?.suggestionBarView.apply(bar)
         }
         rootContainerView.keyGridView.onCompactKeysRequested = { [weak self] in
             self?.handleCompactKeysRequest() ?? false
@@ -178,8 +175,6 @@ extension KeyboardViewController {
         stopPresentationUpdates()
         indicatorDriver.sampleProvider = nil
         indicatorDriver.onUpdate = nil
-        predictionCoordinator.onBarChange = nil
-        predictionCoordinator.clearBar()
         rootContainerView?.logoBarView.applyPlaybackProgress(0)
 
         if let rootContainerView {
@@ -242,6 +237,24 @@ extension KeyboardViewController {
         setFullAccessInstructionsPresented(false)
     }
 
+    /// Lets go of the views, the microphone's web view, the predictions, and the dictation connection
+    /// of a keyboard that is off screen. The prediction engines and the connection are its alone until
+    /// then, and go to the next keyboard or away, so the one on screen keeps its own. Should the system
+    /// show it again, it is set up as a new one.
+    func releasePresentation() {
+        // The keyboard now on screen may be offering the kept dictation, which stays its to clear.
+        hasShownRescuedDictation = false
+        deactivatePresentationBindings()
+        for presentationView in [rootContainerView, popupOverlayView, fullAccessView] {
+            presentationView?.removeFromSuperview()
+        }
+        rootContainerView = nil
+        popupOverlayView = nil
+        fullAccessView = nil
+        standaloneDictation.releaseCapture()
+        predictionCoordinator = nil
+    }
+
     func stopPresentationUpdates() {
         guard isPresentationBound else { return }
         indicatorDriver.detach()
@@ -255,19 +268,20 @@ extension KeyboardViewController {
             forName: NSNotification.Name.NSExtensionHostWillResignActive,
             object: nil,
             queue: .main
-        ) { [weak self] _ in
-            self?.extensionHostIsActive = false
-            self?.rootContainerView?.keyGridView.resetInteractionState()
-            self?.dictationController.endStandaloneRecordingForHostLeaving()
+        ) { [weak self] notification in
+            guard let self, self.isAboutOwnHost(notification) else { return }
+            self.extensionHostIsActive = false
+            self.rootContainerView?.keyGridView.resetInteractionState()
+            self.dictationController.endStandaloneRecordingForHostLeaving()
         }
 
         hostDidBecomeActiveObserver = NotificationCenter.default.addObserver(
             forName: NSNotification.Name.NSExtensionHostDidBecomeActive,
             object: nil,
             queue: .main
-        ) { [weak self] _ in
-            self?.extensionHostIsActive = true
-            guard let self else { return }
+        ) { [weak self] notification in
+            guard let self, self.isAboutOwnHost(notification) else { return }
+            self.extensionHostIsActive = true
             KeyboardTypingMemory.current.adoptResetIfNeeded()
             self.preparePresentationIfNeeded()
             self.reloadClipsDrawerIfOpen()
@@ -282,6 +296,12 @@ extension KeyboardViewController {
             KeyVoxIPCBridge.reportKeyboardOnboardingPresentation()
             self.updateUI()
         }
+    }
+
+    /// Every app's keyboard runs in one process, where each hears about every app; the notification
+    /// carries the context of the keyboard whose app it is about.
+    private func isAboutOwnHost(_ notification: Notification) -> Bool {
+        notification.object as AnyObject? === extensionContext
     }
 
     func removeHostLifecycleObservers() {

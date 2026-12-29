@@ -76,6 +76,15 @@ final class KeyboardMicrophoneCapture: NSObject {
         webView?.evaluateJavaScript("release(); 0")
     }
 
+    /// Lets go of the web view, which ends any capture without reporting back.
+    func unload() {
+        startsWhenPageIsReady = false
+        isPageReady = false
+        isLoadingPage = false
+        webView?.removeFromSuperview()
+        webView = nil
+    }
+
     private func loadPageIfNeeded() {
         guard !isLoadingPage else { return }
         isLoadingPage = true

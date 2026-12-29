@@ -86,7 +86,7 @@ final class PasteMenuFallbackCoordinator {
         var keyboardSequenceAttempt: PasteMenuFallbackAttemptResult?
         let verificationContext = menuFallbackExecutor.captureVerificationContext()
         let initialUndoState = (verificationContext == nil)
-            ? menuFallbackExecutor.captureUndoStateOnMainThread()
+            ? menuFallbackExecutor.captureUndoState()
             : nil
 
         if textForMenuPaste != insertionText {
@@ -104,6 +104,14 @@ final class PasteMenuFallbackCoordinator {
         defer {
             menuFallbackExecutor.finishLiveValueChangeVerificationSession(liveValueChangeSessions)
         }
+
+        let deliveryCheck = textForMenuPaste.isEmpty
+            ? nil
+            : menuFallbackExecutor.startDeliveryCheck(
+                expectedText: textForMenuPaste,
+                targetProcessID: targetAppIdentity?.pid
+            )
+        defer { deliveryCheck?.finish() }
 
         // Some apps normalize leading spaces on paste. Send the spaces and Command-V
         // through one keyboard event source so their delivery order is deterministic.
@@ -133,7 +141,7 @@ final class PasteMenuFallbackCoordinator {
                 menuAttemptResult = keyboardSequenceAttempt
             } else {
                 usedMenuBarAttempt = true
-                menuAttemptResult = menuFallbackExecutor.pasteViaMenuBarOnMainThread()
+                menuAttemptResult = menuFallbackExecutor.pasteViaMenuBar()
             }
             menuAttempt = menuAttemptResult
             var trustWithoutAXVerification = false
@@ -141,6 +149,7 @@ final class PasteMenuFallbackCoordinator {
 
             if usedMenuBarAttempt,
                case .actionSucceeded = menuAttemptResult,
+               deliveryCheck == nil,
                shouldAllowFirstMenuSuccessWarmupSuppression(for: targetAppIdentity) {
                 isFirstMenuSuccessAttemptForProcess = !hasSeenMenuSuccessAttempt(for: targetAppIdentity)
                 markMenuSuccessAttemptSeen(for: targetAppIdentity)
@@ -152,7 +161,9 @@ final class PasteMenuFallbackCoordinator {
             case .actionSucceeded:
                 trustWithoutAXVerification = shouldTrustMenuSuccessWithoutAXVerification()
                 if !trustWithoutAXVerification {
-                    if verificationContext != nil {
+                    if deliveryCheck?.didUnreadableContentTakeText() == true {
+                        verificationOutcome = .textTakenByTarget
+                    } else if verificationContext != nil {
                         // Even when AXPress reports success, verify resulting AX state when possible
                         // so we can catch no-op "successful" actions in apps like browser-based editors.
                         verificationOutcome = menuFallbackExecutor.verifyInsertionOutcome(
@@ -160,7 +171,7 @@ final class PasteMenuFallbackCoordinator {
                             expectedText: textForMenuPaste
                         )
                     } else {
-                        if menuFallbackExecutor.verifyInsertionWithoutAXContextOnMainThread(
+                        if menuFallbackExecutor.verifyInsertionWithoutAXContext(
                             initialUndoState: initialUndoState
                         ) {
                             verificationOutcome = .structuralInsertionObserved
@@ -179,11 +190,20 @@ final class PasteMenuFallbackCoordinator {
                         expectedText: textForMenuPaste
                     )
                 } else {
-                    if menuFallbackExecutor.verifyInsertionWithoutAXContextOnMainThread(
+                    if menuFallbackExecutor.verifyInsertionWithoutAXContext(
                         initialUndoState: initialUndoState
                     ) {
                         verificationOutcome = .structuralInsertionObserved
                     }
+                }
+            }
+
+            if let deliveryCheck, menuAttemptResult != .unavailable {
+                if trustWithoutAXVerification {
+                    trustWithoutAXVerification = !deliveryCheck.rulesOutInsertion(observedAs: .none)
+                } else if !verificationOutcome.didObserveInsertion
+                            || deliveryCheck.rulesOutInsertion(observedAs: verificationOutcome) {
+                    verificationOutcome = deliveryCheck.didTextArriveAtFocus() ? .textTakenByTarget : .none
                 }
             }
 

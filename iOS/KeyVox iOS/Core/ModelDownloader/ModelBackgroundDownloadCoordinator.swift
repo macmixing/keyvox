@@ -38,6 +38,10 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
         self.transport = ResumableDownloadTransport(
             sessionIdentifier: Self.sessionIdentifier,
             sharedContainerIdentifier: SharedPaths.appGroupID,
+            resumeDataStore: ResumableDownloadResumeDataStore(
+                fileManager: fileManager,
+                jobURLProvider: jobStore.jobURLProvider
+            ),
             delegate: nil
         )
         self.transport.delegate = self
@@ -72,13 +76,11 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
 
         let initialJob = synchronizedJob(for: modelID)
         try persist(initialJob)
+        transport.startJob(initialJob.id)
 
         let backgroundTasks = await transport.downloadTasks(in: .background)
         let foregroundTasks = await transport.downloadTasks(in: .foreground)
-        let allTasks = backgroundTasks + foregroundTasks
-        allTasks
-            .filter { transport.taskDescriptor(for: $0)?.jobID != initialJob.id }
-            .forEach { $0.cancel() }
+        transport.cancelAbandonedTasks(among: backgroundTasks + foregroundTasks)
 
         let useBackgroundSession = transport.shouldUseBackgroundSession(
             jobID: initialJob.id,
@@ -96,22 +98,18 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
             jobID: initialJob.id
         )
         let sessionKind: ResumableDownloadSessionKind = useBackgroundSession ? .background : .foreground
-        var resumeDataByArtifactID = useBackgroundSession ? [:] : transport.takePendingResumeData()
-        let job = try withJobStoreLock { () -> ModelBackgroundDownloadJob in
-            var job = loadCurrentJob().flatMap { $0.id == initialJob.id ? $0 : nil } ?? initialJob
+        let job = try withJobStoreLock { () -> ModelBackgroundDownloadJob? in
+            guard var job = loadCurrentJob(), job.id == initialJob.id else { return nil }
             prepareDownloads(
                 in: &job,
                 existingTasks: existingTasks,
-                session: transport.session(for: sessionKind),
-                resumeDataByArtifactID: &resumeDataByArtifactID
+                session: transport.session(for: sessionKind)
             )
             try saveCurrentJob(job)
             return job
         }
 
-        if !useBackgroundSession {
-            transport.storePendingResumeData(resumeDataByArtifactID)
-        }
+        guard let job else { return initialJob }
         stateDidChange?(job)
         return job
     }
@@ -218,11 +216,16 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
         if let job = loadJob() {
             clearStagingArtifacts(for: job.modelID)
         }
+        clearStoredJob()
+        notifyStateChange(with: nil)
+    }
+
+    /// Waits for a progress update that is being saved, which would otherwise bring the job back.
+    func clearStoredJob() {
         withJobStoreLock {
             try? jobStore.clear()
             liveProgress = nil
         }
-        notifyStateChange(with: nil)
     }
 
     func cancelJob(for modelID: DictationModelID) async {
@@ -231,7 +234,9 @@ final class ModelBackgroundDownloadCoordinator: ResumableDownloadTransportDelega
     }
 
     private func synchronizedJob(for modelID: DictationModelID) -> ModelBackgroundDownloadJob {
-        if let existingJob = loadJob(), existingJob.modelID == modelID {
+        // A failed install has already taken its files out of staging, so only a new download can replace them.
+        if let existingJob = loadJob(), existingJob.modelID == modelID,
+           !(existingJob.isReadyForFinalization && existingJob.finalizationState == .failed) {
             return existingJob
         }
 

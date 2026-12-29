@@ -31,6 +31,7 @@ def main() -> int:
     parser.add_argument("--base-model-dir", type=Path, required=True)
     parser.add_argument("--llama-cpp-dir", type=Path, required=True)
     parser.add_argument("--outfile", type=Path, required=True)
+    parser.add_argument("--outtype", choices=["f32", "f16"], default="f32")
     args = parser.parse_args()
 
     write_peft_adapter(args.adapter_dir)
@@ -38,7 +39,7 @@ def main() -> int:
         sys.executable,
         str(args.llama_cpp_dir / "convert_lora_to_gguf.py"),
         "--base", str(args.base_model_dir),
-        "--outtype", "f32",
+        "--outtype", args.outtype,
         "--outfile", str(args.outfile),
         str(args.adapter_dir),
     ])
