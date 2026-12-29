@@ -2,7 +2,7 @@
 #
 # Builds the vendored whisper.xcframework from the pinned whisper.cpp release source with its
 # Metal kernels compiled ahead of time into default.metallib, instead of embedded as source that
-# every process compiles on its first load, and with the patch from Tools/Patches applied below.
+# every process compiles on its first load, and with the patches from Tools/Patches applied below.
 #
 # Usage: build-whisper-xcframework.sh <work-directory>
 # The finished framework replaces Artifacts/whisper.xcframework next to this script.
@@ -26,8 +26,9 @@ if [[ "$(git -C "${source_dir}" rev-parse HEAD)" != "${WHISPER_COMMIT}" ]]; then
     echo "error: ${WHISPER_TAG} no longer points at ${WHISPER_COMMIT}" >&2
     exit 1
 fi
-patch --batch --forward -p1 -d "${source_dir}" \
-    < "${patches_dir}/whisper-metal-idle-residency.patch"
+for name in whisper-metal-idle-residency whisper-reuse-language-encode; do
+    patch --batch --forward -p1 -d "${source_dir}" < "${patches_dir}/${name}.patch"
+done
 cd "${source_dir}"
 
 XCODE_VERSION=$(xcodebuild -version 2>/dev/null | head -n1 | awk '{ print $2 }')
