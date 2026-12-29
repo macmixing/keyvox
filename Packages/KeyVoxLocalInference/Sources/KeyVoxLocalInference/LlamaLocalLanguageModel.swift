@@ -21,6 +21,7 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
     let adapterScale: Float
     let gpuOffloadMode: LocalLanguageModelGPUOffloadMode
     let diagnosticLog: DiagnosticLogHandler
+    var contextFactory = LlamaContextFactory()
     var loadedModel: LlamaLoadedModel?
 
     private static let defaultDiagnosticLog: DiagnosticLogHandler = { message in
@@ -126,33 +127,29 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
         try cancellation.checkCancellation()
 
         let totalStart = Date()
-        let loaded = try loadModelIfNeeded(configuration: configuration)
+        let promptTokens = try promptTokens(for: request, configuration: configuration)
+        let outputTokenRoom = min(
+            max(request.maximumTokenCount, 1),
+            configuration.contextTokenLimit - promptTokens.count
+        )
+        let loaded = try loadModelIfNeeded(
+            configuration: configuration,
+            holding: promptTokens.count + outputTokenRoom
+        )
+        guard let context = loaded.context else {
+            throw LocalLanguageModelError.contextCreateFailed
+        }
         let loadDuration = loaded.lastLoadDuration
         loaded.lastLoadDuration = nil
         llama_set_n_threads(
-            loaded.context,
+            context,
             Int32(max(configuration.threadCount, 1)),
             Int32(max(configuration.batchThreadCount, 1))
         )
-        llama_memory_clear(llama_get_memory(loaded.context), true)
-
-        let prompt = try formattedPrompt(for: request, loadedModel: loaded)
-        let promptTokens = try tokenize(
-            prompt,
-            loadedModel: loaded,
-            addSpecial: request.addsSpecialTokens,
-            parseSpecial: true
-        )
-
-        guard promptTokens.count < configuration.contextTokenLimit else {
-            throw LocalLanguageModelError.promptTooLong(
-                inputTokenCount: promptTokens.count,
-                contextTokenLimit: configuration.contextTokenLimit
-            )
-        }
+        llama_memory_clear(llama_get_memory(context), true)
 
         let prefillStart = Date()
-        var currentPosition = try decodePrefill(tokens: promptTokens, context: loaded.context)
+        var currentPosition = try decodePrefill(tokens: promptTokens, context: context)
         let prefillDuration = Date().timeIntervalSince(prefillStart)
 
         let sampler = llama_sampler_init_greedy()
@@ -173,7 +170,7 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
         for _ in 0..<max(request.maximumTokenCount, 1) {
             try cancellation.checkCancellation()
 
-            let token = llama_sampler_sample(sampler, loaded.context, -1)
+            let token = llama_sampler_sample(sampler, context, -1)
             if llama_vocab_is_eog(loaded.vocab, token) {
                 break
             }
@@ -181,7 +178,7 @@ public final class LlamaLocalLanguageModel: LocalLanguageModelGenerating, @unche
             llama_sampler_accept(sampler, token)
             generatedText += tokenText(token, vocab: loaded.vocab)
             outputTokenCount += 1
-            currentPosition = try decode(tokens: [token], startingAt: currentPosition, context: loaded.context, needsLogits: true)
+            currentPosition = try decode(tokens: [token], startingAt: currentPosition, context: context, needsLogits: true)
         }
 
         let decodeDuration = Date().timeIntervalSince(decodeStart)
