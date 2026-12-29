@@ -106,6 +106,8 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
             session.finish(styleIdentifier: styleIdentifier)
             return .accepted(true)
         case .poll:
+            // A kept connection is polled only to see that it answers, which must build nothing.
+            guard hasServices else { return .outcome(.pending, text: nil) }
             switch session.outcome {
             case .pending:
                 return .outcome(.pending, text: nil)
