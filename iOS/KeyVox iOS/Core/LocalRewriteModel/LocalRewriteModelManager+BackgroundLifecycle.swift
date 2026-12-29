@@ -97,7 +97,8 @@ extension LocalRewriteModelManager {
         guard appIsActive,
               !isFinalizationInFlight,
               let job = backgroundDownloadCoordinator.loadJob(),
-              job.isReadyForFinalization else {
+              job.isReadyForFinalization,
+              job.finalizationState != .failed else {
             return
         }
 
@@ -112,11 +113,23 @@ extension LocalRewriteModelManager {
             }
             await backgroundDownloadCoordinator.clearJob()
             refreshStatus()
+        } catch LocalRewriteModelInstallError.integrityCheckFailed where job.redownloadsWhenDamaged == true {
+            replaceDamagedDownload()
         } catch {
             let message = Self.userFacingErrorMessage(for: error)
             backgroundDownloadCoordinator.markFinalizationFailed(message: message)
             setFailure(message)
         }
+    }
+
+    private func replaceDamagedDownload() {
+        if let stagingRootURL = stagingRootURL() {
+            try? fileManager.removeItem(at: stagingRootURL)
+        }
+        let job = LocalRewriteBackgroundDownloadJob(descriptor: descriptor, redownloadsWhenDamaged: false)
+        backgroundDownloadCoordinator.updateLoadedJob { $0 = job }
+        installTask = nil
+        downloadModel()
     }
 
     private func startOrRepairDownload() async {
@@ -125,7 +138,7 @@ extension LocalRewriteModelManager {
         do {
             if let existingJob = backgroundDownloadCoordinator.loadJob(),
                existingJob.matches(descriptor),
-               existingJob.finalizationState != .failed {
+               existingJob.finalizationState != .failed || existingJob.phase == .failed {
                 try await backgroundDownloadCoordinator.startOrResumeJob(existingJob)
                 refreshStatus()
                 return

@@ -45,7 +45,7 @@ extension DictionaryMatcher {
     ) -> ProposedReplacement? {
         let end = start + 2
         guard end <= tokens.count else { return nil }
-        guard let oneTokenCandidates = entriesByTokenCount[1], !oneTokenCandidates.isEmpty else { return nil }
+        guard let oneTokenEntryIndex = entryIndexesByTokenCount[1] else { return nil }
 
         stats.attempted += 1
 
@@ -59,9 +59,8 @@ extension DictionaryMatcher {
             return nil
         }
 
-        let exactJoinedCandidates = Set(oneTokenCandidates.flatMap(\.matchingNormalizedPhrases))
         let hasExactJoinCandidate = forms.contains { form in
-            exactJoinedCandidates.contains(form.normalized)
+            oneTokenEntryIndex.containsPhrase(form.normalized)
         }
 
         // Punctuation between the words marks a real boundary ("mix. Go"), so only an
@@ -89,7 +88,7 @@ extension DictionaryMatcher {
                 && hasNumericShortTokenEvidence(
                     window: window,
                     forms: forms,
-                    candidates: oneTokenCandidates
+                    candidates: oneTokenEntryIndex.entries
                 )
             if !hasExactJoinCandidate, !isDelimitedSingleLetterTailLane, !hasNumericShortTokenMatchEvidence {
                 guard hasShortTokenSplitContext(start: start, end: end, tokens: tokens) else {
@@ -103,32 +102,39 @@ extension DictionaryMatcher {
         var best: Candidate?
         var secondBestScore = 0.0
 
-        for candidate in oneTokenCandidates {
+        // No minimum similarity limits these scores, and the runner-up can still make the best one ambiguous,
+        // so every entry is scored. What depends only on the window is worked out once.
+        let observedPhonetics = forms.map { encoder.scoringSignature(for: $0.normalized, lexicon: lexicon) }
+        let observedFallbacks = forms.map { encoder.fallbackSignature(for: $0.normalized) }
+        let hasSingularizedForm = forms.contains(where: \.singularizedSecondToken)
+
+        for candidate in oneTokenEntryIndex.entries {
             if requiresContextualShortTokenEvidence,
                !isStylizedSingleTokenEntry(candidate) {
                 continue
             }
 
             let candidateToken = candidate.tokens[0]
-            let candidateIsCommonWord = lexicon.isCommonWord(candidateToken)
+            // Only the singularized form asks whether the entry is a common word.
+            let candidateIsCommonWord = hasSingularizedForm && lexicon.isCommonWord(candidateToken)
 
             // If either token already matches the single-token candidate exactly,
             // split-join must not consume its neighboring word.
             if window.contains(where: { $0.normalized == candidateToken }) {
                 continue
             }
+            if shouldRejectFuzzyStylizedSplitJoinPluralForm(window: window, candidate: candidate) {
+                continue
+            }
 
             for candidateText in candidate.matchingNormalizedPhrases {
-                for form in forms {
+                for (formIndex, form) in forms.enumerated() {
                     // Only non-common dictionary entries can use plural-tail singularization.
                     if form.singularizedSecondToken && candidateIsCommonWord {
                         continue
                     }
-                    if shouldRejectFuzzyStylizedSplitJoinPluralForm(window: window, candidate: candidate) {
-                        continue
-                    }
 
-                    let observedPhonetic = encoder.scoringSignature(for: form.normalized, lexicon: lexicon)
+                    let observedPhonetic = observedPhonetics[formIndex]
                     let score = scorer.score(
                         observedText: form.normalized,
                         observedPhonetic: observedPhonetic,
@@ -140,6 +146,7 @@ extension DictionaryMatcher {
                     let fallbackPhoneticSimilarity = splitJoinStylizedFallbackPhoneticSimilarity(
                         observedNormalized: form.normalized,
                         observedPhonetic: observedPhonetic,
+                        observedFallback: observedFallbacks[formIndex],
                         candidate: candidate
                     )
                     let phoneticDelta = max(0, fallbackPhoneticSimilarity - score.phonetic)
@@ -334,15 +341,13 @@ extension DictionaryMatcher {
     private func splitJoinStylizedFallbackPhoneticSimilarity(
         observedNormalized: String,
         observedPhonetic: String,
+        observedFallback: String,
         candidate: CompiledEntry
     ) -> Double {
-        guard candidate.tokens.count == 1 else { return 0 }
-        guard isStylizedSingleTokenEntry(candidate) else { return 0 }
+        guard let candidateFallback = candidate.stylizedFallbackPhonetic else { return 0 }
         let candidateToken = candidate.tokens[0]
         guard observedNormalized.count >= 4, candidateToken.count >= 5 else { return 0 }
 
-        let observedFallback = encoder.fallbackSignature(for: observedNormalized)
-        let candidateFallback = encoder.fallbackSignature(for: candidateToken)
         let fallbackSimilarity = scorer.similarity(lhs: observedFallback, rhs: candidateFallback)
         let runtimeSimilarity = scorer.similarity(lhs: observedPhonetic, rhs: candidate.phoneticPhrase)
         return max(fallbackSimilarity, runtimeSimilarity)

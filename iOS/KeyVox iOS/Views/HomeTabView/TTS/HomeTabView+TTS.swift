@@ -188,6 +188,7 @@ extension HomeTabView {
         }
         .fullScreenCover(isPresented: $isTTSReaderPresented) {
             ttsReader
+                .reportsCoverage(to: $appTabRouter.isHomeCovered)
         }
         .blocksAppReviewRequest(isTTSReaderPresented)
         .onChange(of: currentPlaybackTranscriptText.isEmpty) { _, isEmpty in

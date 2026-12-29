@@ -60,7 +60,7 @@ struct KeyVoxSessionLiveActivityCoordinatorTests {
         #expect(controller.startedOrUpdatedWordCounts == [128, 512])
     }
 
-    @Test func endsExistingActivityOnInitializationWhenSessionIsInactive() async {
+    @Test func endsExistingActivityOnInitializationWhenSessionIsInactive() async throws {
         let controller = MockKeyVoxSessionLiveActivityController(isActivityActive: true)
         _ = makeCoordinator(
             initialIsSessionActive: false,
@@ -70,7 +70,7 @@ struct KeyVoxSessionLiveActivityCoordinatorTests {
             controller: controller
         )
 
-        await Task.yield()
+        try await waitUntil { controller.endCallCount > 0 }
 
         #expect(controller.endCallCount == 1)
     }

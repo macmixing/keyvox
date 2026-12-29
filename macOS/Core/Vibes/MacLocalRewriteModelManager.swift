@@ -21,6 +21,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
     let freeSpaceProvider: ModelDownloader.FreeSpaceProvider
     let download: DownloadClosure
     var installTask: Task<Void, Never>?
+    var onWillDownloadModel: (() -> Void)?
     var onDidInvalidateInstalledModel: (() -> Void)?
     private var pendingDownloadProgress: Double?
     private var downloadProgressPublishTask: Task<Void, Never>?
@@ -86,6 +87,7 @@ final class MacLocalRewriteModelManager: ObservableObject {
 
     func downloadModel() {
         guard installTask == nil else { return }
+        onWillDownloadModel?()
         installTask = Task { [weak self] in
             await self?.performDownloadModel()
         }

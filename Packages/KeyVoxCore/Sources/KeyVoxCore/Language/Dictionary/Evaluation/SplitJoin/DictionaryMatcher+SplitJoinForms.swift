@@ -30,9 +30,7 @@ extension DictionaryMatcher {
         if second.hasSuffix("'s") {
             let stem = String(second.dropLast(2))
             let possessiveJoin = first + stem
-            let exactlyMatchesEntry = entriesByTokenCount[1]?.contains {
-                $0.matchingNormalizedPhrases.contains(possessiveJoin)
-            } == true
+            let exactlyMatchesEntry = entryIndexesByTokenCount[1]?.containsPhrase(possessiveJoin) == true
             if !stem.isEmpty,
                (stem.count >= minimumSplitTokenLength || exactlyMatchesEntry),
                seen.insert(possessiveJoin).inserted {

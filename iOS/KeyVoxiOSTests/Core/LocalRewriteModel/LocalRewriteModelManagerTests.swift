@@ -128,16 +128,3 @@ private struct Harness {
         try? FileManager.default.removeItem(at: rootURL)
     }
 }
-
-private final class StubContainerFileManager: FileManager, @unchecked Sendable {
-    private let stubContainerURL: URL
-
-    init(containerURL: URL) {
-        stubContainerURL = containerURL
-        super.init()
-    }
-
-    override func containerURL(forSecurityApplicationGroupIdentifier groupIdentifier: String) -> URL? {
-        stubContainerURL
-    }
-}

@@ -17,7 +17,7 @@ struct HomeTabView: View {
     @EnvironmentObject private var weeklyWordStatsStore: WeeklyWordStatsStore
     @EnvironmentObject var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     @EnvironmentObject private var promotionCenter: PromotionCenter
-    @EnvironmentObject private var appTabRouter: AppTabRouter
+    @EnvironmentObject var appTabRouter: AppTabRouter
     /// Keeps Home still at the bottom while the promotion carousel gets shorter during a swipe.
     @State private var bottomHold = ScrollBottomHold()
     @State var showsTTSPreparationSlot = false
@@ -59,6 +59,7 @@ struct HomeTabView: View {
         }
         .fullScreenCover(isPresented: $appTabRouter.isScratchPresented) {
             ScratchView { appTabRouter.isScratchPresented = false }
+                .reportsCoverage(to: $appTabRouter.isHomeCovered)
         }
         .blocksAppReviewRequest(appTabRouter.isScratchPresented)
         .onAppear {
