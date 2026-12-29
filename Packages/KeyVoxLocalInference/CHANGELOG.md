@@ -8,21 +8,35 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.0.6] - 2026-12-25
 
-Faster rewrites on Apple silicon Macs that run the model on the GPU, with unchanged text.
+Faster rewrites with unchanged text on iPhone, iPad, and Apple silicon Macs that run the model on the GPU, and a smaller memory footprint while a rewrite model is loaded. iOS runtime startup without unused Metal work. Runtime start ahead of the first model load on macOS.
 
 ### Includes
 
+- Rebuilt the iPhone and iPad binary in `llama.xcframework` from the llama.cpp `b9093` release source with new CPU kernels for quantized weights and prompt reading.
+- Added `ggml_backend_cpu_set_exact_small_batches` to that binary. It is off by default. While on, batches of up to 31 tokens score exactly as the same tokens decoded one at a time.
+- On iPhone and iPad, rewrites now guess the next tokens from the source text and check up to 15 guesses in one pass, which writes the same reply in less time.
+- Functions that only the rebuilt binary has are looked up in that binary, also when an app links another library with the same ggml names.
+- Added `Artifacts/build-llama-ios.sh` and `Artifacts/llama-patches`, which rebuild the binary from the pinned source commit.
+- Added rounding tests that compare the engine's matrix products with the released iPhone binary and small batches with single tokens, and `Artifacts/check-llama-ios-rounding.sh` to run them on a Mac.
+- Sized the llama context for each request instead of the full context limit. Loading creates a small context, and a request whose prompt plus maximum output needs more recreates only the context, up to the same limit.
+- Kept the loaded model and re-attached its adapter when the context grows.
+- Fell back to the CPU when a larger context cannot be created on the GPU, and released the model when it cannot be created at all so the next request loads it again.
+- Waited for unfinished GPU work before freeing a context, so a request that ended early cannot affect the next one.
 - Added whole-reply drafting. The reply is guessed from the user prompt and checked in a few wide passes, and close choices are made again with exactly the numbers one token at a time gives.
 - Added a check that compares both ways of reading on the Mac's own GPU, once per launch while a model is prepared. Replies are written token by token until it has passed.
 - Rebuilt the Apple silicon Mac code in `llama.xcframework` from the llama.cpp `b9093` release source with a switch for the single-token GPU kernels. It is off by default.
-- Functions that only the rebuilt binary has are looked up in that binary, also when an app links another library with the same ggml names.
 - Added `Artifacts/build-llama-mac.sh` and `Artifacts/llama-patches/mac`, which rebuild the binary from the pinned source commit.
+- Started the iOS runtime without a Metal device, so it no longer compiles and keeps Metal kernels that CPU-only inference never runs.
+- Added a way for the Mac app to start the runtime in the background without loading a model, so the one-time Metal kernel compile no longer delays the first rewrite after an install.
 
 ### Notes
 
-- iPhone, iPad, the simulator, Intel Macs, and Macs that run the model on the processor write token by token as before.
+- The iPhone and iPad binary is smaller, because private symbol names moved to its dSYM.
+- iPhone and iPad processors without dotprod, the simulator, Intel Macs, and Macs that run the model on the processor still write one token at a time.
+- The simulator binary, the Swift API, and the public headers are unchanged.
+- `contextTokenLimit` keeps its meaning for chunking and for `promptTooLong`.
 - The Mac binary is smaller, because private symbol names of the Apple silicon code moved to its dSYM.
-- `1.0.6` bumps the tracked local inference package version for drafted GPU rewrites.
+- `1.0.6` bumps the tracked local inference package version for these changes.
 
 ---
 

@@ -23,7 +23,7 @@ Notable third-party items include:
 - Pronunciation data derived from SCOWL (custom permissive notice text)
 - Swift perceptron inference adapted from NLTK 3.9.1 and its optional English
   model assets (MIT)
-- Princeton WordNet 3.0 lexical indexes (WordNet 3.0 License)
+- Princeton WordNet 3.0 lexical indexes and word lists derived from WordNet 3.0 (WordNet 3.0 License)
 - Wiktionary-derived dictation phrase lists bundled in `Packages/KeyVoxLinguistics` (CC BY-SA 4.0); these three data files are excluded from this repository's MIT source-code license
 - Medical Subject Headings (MeSH) 2026 terms in a dictation phrase list, courtesy of the U.S. National Library of Medicine (NLM terms and conditions)
 - Kanit font (`OFL-1.1`)
@@ -47,8 +47,16 @@ Pronunciation data notices are in
 
 - Source: <https://wordnet.princeton.edu/>
 - License: WordNet 3.0 License
-- Bundled subset: unchanged noun, verb, adjective, and adverb index files retained
-  in `Tools/Models/wordnet-3.0` for portable lexical-role resolution.
+- Bundled subset: unchanged noun, verb, adjective, and adverb index files and the
+  lists of irregular nouns and verbs, less 3 filtered entries, retained in `Tools/Models/wordnet-3.0` for
+  portable lexical-role and base-form resolution.
+- Derived list: `KeyVoxStyleRewrite` bundles `Resources/money_words.txt`, single
+  words about money chosen by WordNet's definitions and relations,
+  written by `Tools/Models/wordnet-3.0/write_money_words.py`.
+- Derived lists: `KeyVoxLinguistics` bundles `Resources/quantity_nouns.txt`,
+  `Resources/unit_names.txt`, and `Resources/setting_verbs.txt`, words about
+  values and units chosen by WordNet's categories, definitions, and relations,
+  written by `Tools/Models/wordnet-3.0/write_quantity_words.py`.
 
 WordNet Release 3.0
 
@@ -84,7 +92,7 @@ all times remain with Princeton University and LICENSEE agrees to preserve same.
 - Upstream: <https://github.com/ggml-org/whisper.cpp>
 - License: MIT
 - Note: bundled through `Packages/KeyVoxVoiceActivity` and used by `Packages/KeyVoxWhisper`
-- Apple XCFramework: built from release `b5130` source, commit `927cfce34f31707e17f2bff35c349632fb9e2c3a`, by `Packages/KeyVoxVoiceActivity/Artifacts/build-whisper-xcframework.sh`.
+- Apple XCFramework: built from release `b5130` source, commit `927cfce34f31707e17f2bff35c349632fb9e2c3a`, by `Packages/KeyVoxVoiceActivity/Artifacts/build-whisper-xcframework.sh`, with the modifications in `Tools/Patches/whisper-metal-idle-residency.patch` and `Tools/Patches/whisper-reuse-language-encode.patch`.
 - Portable source version: v1.7.6, archive SHA-256 `166140e9a6d8a36f787a2bd77f8f44dd64874f12dd8359ff7c1f4f9acb86202e`.
 - Bundled CPU code also includes Mozilla Foundation's MIT-licensed llamafile matrix multiplication, MIT-licensed attention code by Jeffrey Quesnelle and Bowen Peng, and adapted Arm optimized routines (MIT OR Apache-2.0 WITH LLVM-exception). Full notices are in `Tools/Licenses/Whisper-CPU-NOTICES.txt` and installed alongside the portable libraries.
 - Arm provenance: the exponential routine's constants and reduction sequence match [this pinned upstream source](https://android.googlesource.com/platform/external/arm-optimized-routines/+/0a6ab6d1f600a2fba6509440f455300a606024e6/math/aarch64/advsimd/v_expf_inline.h). This identifies the routine family, not the exact historical import commit. The full upstream Arm license is retained.
@@ -172,7 +180,7 @@ Recording from Voice-Zero, a selection of LibriVox readings (<https://github.com
 ### llama.cpp / ggml (binary XCFramework)
 - Upstream: <https://github.com/ggml-org/llama.cpp>
 - License: MIT
-- Note: bundled through `Packages/KeyVoxLocalInference` for local Vibes rewrite inference. The vendored XCFramework is sourced from the official llama.cpp `b9093` Apple release artifact and includes the Metal backend used by Mac Vibes GPU offload. Its Apple silicon Mac code is rebuilt from the same release source with the patch in `Packages/KeyVoxLocalInference/Artifacts/llama-patches/mac`.
+- Note: bundled through `Packages/KeyVoxLocalInference` for local Vibes rewrite inference. The vendored XCFramework is sourced from the official llama.cpp `b9093` Apple release artifact and includes the Metal backend used by Mac Vibes GPU offload. Its iPhone and iPad binary is rebuilt from the same release source with the CPU kernel patch in `Packages/KeyVoxLocalInference/Artifacts/llama-patches`. Its Apple silicon Mac code is rebuilt from the same release source with the patch in `Packages/KeyVoxLocalInference/Artifacts/llama-patches/mac`.
 
 Copyright (c) Georgi Gerganov and the llama.cpp contributors
 
@@ -195,12 +203,44 @@ Attribution: Based on Alibaba Cloud's `Qwen2.5-0.5B-Instruct` model.
 ### KeyVox Vibes LoRA adapters (bundled model adapter artifacts)
 - Bundled package: `Packages/KeyVoxVibesAdapters`
 - Bundled files:
-  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-028-lora.gguf`
-  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-9-lora.gguf`
+  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/polished-alpha-029-lora.gguf`
+  - `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters/casual-alpha-10-lora.gguf`
 - Compatible base model: `Qwen2.5-0.5B-Instruct`
 - Upstream base model: <https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct>
 - Base model license: Apache License 2.0
 - Note: These are KeyVox-trained LoRA adapter artifacts for local Vibes rewrite behavior. They are product-specific model adapter assets bundled with the app and are not part of the repository's MIT-licensed source code.
+
+### Qwen3.6-35B-A3B (generated Vibes training data)
+- Upstream model: <https://huggingface.co/Qwen/Qwen3.6-35B-A3B>
+- License: Apache License 2.0
+- License URL: <https://www.apache.org/licenses/LICENSE-2.0>
+- Note: The model wrote messages and answers in the Vibes training datasets `ModelTraining/datasets/casual/casual-alpha-10-base` and `ModelTraining/datasets/polished/alpha-029-base`. It also listed the situations and names in `ModelTraining/datasets/shared/dictated-messages`. The model itself is not bundled or downloaded by the app.
+
+### Gemma 4 26B A4B (generated Vibes training data)
+- Upstream model: <https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-QAT-MLX-4bit>
+- License: Apache License 2.0
+- License URL: <https://www.apache.org/licenses/LICENSE-2.0>
+- Note: The model wrote and edited the messages in the Vibes training dataset `ModelTraining/datasets/shared/dictated-messages`. The model itself is not bundled or downloaded by the app.
+
+### Common Voice sentence collection (Vibes training data)
+- Upstream: <https://github.com/common-voice/common-voice/tree/main/server/data/en>
+- License: CC0 1.0 Universal
+- License URL: <https://creativecommons.org/publicdomain/zero/1.0/>
+- Note: 14,998 short English sentences of the collection are in the Vibes training dataset `ModelTraining/datasets/shared/dictated-messages`. No recordings were used, and nothing of the collection is bundled with the app.
+
+### Kokoro-82M and mlx-audio (generated Vibes training data)
+- Upstream model: <https://huggingface.co/hexgrad/Kokoro-82M> (Apache License 2.0, <https://www.apache.org/licenses/LICENSE-2.0>)
+- Upstream runtime: <https://github.com/Blaizzy/mlx-audio> (MIT)
+- Note: The voice read messages aloud so KeyVox's dictation models could transcribe them for the same training datasets. The datasets hold the transcripts and no recordings. Neither the model nor the runtime is bundled or downloaded by the app, and the GPL eSpeak fallback was not used.
+
+Copyright (c) 2024 Prince Canuma (mlx-audio)
+
+### CMU Pronouncing Dictionary (generated Vibes training data)
+- Upstream: <https://github.com/cmusphinx/cmudict>
+- License: BSD-2-Clause style. The full notice and disclaimer are in `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/CMUDICT-LICENSE.txt`.
+- Note: The dictionary gave the pairs of words that sound the same in the same training datasets. It is not part of the datasets or the adapters.
+
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 
 ### AOSP LatinIME (bundled predictive-keyboard engine source)
 - Upstream: <https://android.googlesource.com/platform/packages/inputmethods/LatinIME/>
@@ -211,11 +251,11 @@ Attribution: Based on Alibaba Cloud's `Qwen2.5-0.5B-Instruct` model.
 
 Copyright (c) 2008, The Android Open Source Project
 
-### English Speller Database / SCOWL (bundled predictive-keyboard data)
+### English Speller Database / SCOWL (bundled predictive-keyboard data and generated Vibes training data)
 - Upstream: <https://github.com/en-wl/wordlist>
 - Upstream revision: `1e5b7d3a72f47a71da5d28686c1dd4b397178485`
 - License: ESDB permissive notice
-- Note: KeyVox generates its word lists from SCOWL at variant level 2: size 60 American (A) for the predictive keyboard's dictionary and its next-word lists; size 60 and size 50 American for the capitalized-spelling list it shares with dictation; size 60 in every spelling (American, British -ise, British -ize, Canadian, and Australian: A, B, Z, C, D) for its accent-suggestion overlay; size 50 in every spelling, with the dictionary's words, for the words it never corrects; and size 80 in every spelling, whose words the swipe-vocabulary list never leaves out as misspellings.
+- Note: KeyVox generates its word lists from SCOWL at variant level 2: size 60 American (A) for the predictive keyboard's dictionary and its next-word lists; size 60 and size 50 American for the capitalized-spelling list it shares with dictation; size 60 in every spelling (American, British -ise, British -ize, Canadian, and Australian: A, B, Z, C, D) for its accent-suggestion overlay; size 50 in every spelling, with the dictionary's words, for the words it never corrects; and size 80 in every spelling, whose words the swipe-vocabulary list never leaves out as misspellings. The size 50 American list also chose which words are swapped for ones that sound the same in the training datasets of `casual-alpha-10` and `polished-alpha-029`.
 
 Copyright 2000-2026 by Kevin Atkinson
 
@@ -381,7 +421,7 @@ Copyright (c) 2021 David Sojevic
 
 Attribution: Based on Multilingual HateCheck by Röttger, Seelawi, Nozza, Talat, and Vidgen, *Multilingual HateCheck: Functional Tests for Multilingual Hate Speech Detection Models* (2022).
 
-### MIT License (applies to `whisper.cpp`, OpenAI Whisper, `llama.cpp`, Hex, swipe.futo.org, and the Profanity List above)
+### MIT License (applies to `whisper.cpp`, OpenAI Whisper, `llama.cpp`, Hex, `mlx-audio`, swipe.futo.org, and the Profanity List above)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -401,7 +441,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-### Apache License 2.0 (applies to Qwen, AOSP LatinIME, and OpenAssistant components above)
+### Apache License 2.0 (applies to Qwen, Gemma, Kokoro, AOSP LatinIME, and OpenAssistant components above)
 
 Apache License
 Version 2.0, January 2004

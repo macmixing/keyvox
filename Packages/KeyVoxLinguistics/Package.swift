@@ -20,6 +20,9 @@ let package = Package(
                 .copy("Resources/example_phrases.txt"),
                 .copy("Resources/greeting_phrases.txt"),
                 .copy("Resources/punctuation_name_phrases.txt"),
+                .copy("Resources/quantity_nouns.txt"),
+                .copy("Resources/setting_verbs.txt"),
+                .copy("Resources/unit_names.txt"),
             ]
         ),
         .target(

@@ -17,15 +17,9 @@ extension DictionaryMatcher {
         candidates: [CompiledEntry],
         window: [Token],
         observedNormalized: String,
-        observedPhonetic: String
+        observedForms: [ObservedForm]
     ) -> StandardCandidateSelection? {
         let end = start + tokenCount
-        let observedForms = observedFormsForWindow(
-            tokenCount: tokenCount,
-            window: window,
-            observedNormalized: observedNormalized,
-            observedPhonetic: observedPhonetic
-        )
         let hasDirectExactCandidate = candidates.contains { candidate in
             candidate.matchingNormalizedPhrases.contains(observedNormalized)
         }

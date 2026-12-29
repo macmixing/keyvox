@@ -39,7 +39,11 @@ extension DictionaryMatcher {
     /// exactly by consecutive window tokens, so only split words are rejoined.
     private func exactSplitJoinCandidate(for window: [Token]) -> CompiledEntry? {
         for entryTokenCount in 1..<window.count {
-            guard let candidates = entriesByTokenCount[entryTokenCount] else { continue }
+            guard let entryIndex = entryIndexesByTokenCount[entryTokenCount] else { continue }
+            let firstTokens = (1...(window.count - entryTokenCount + 1)).map { spokenCount in
+                window.prefix(spokenCount).map(\.normalized).joined()
+            }
+            let candidates = entryIndex.entries(withAnyFirstToken: firstTokens)
             if let candidate = candidates.first(where: { isExactSplit(of: $0.tokens, in: window) }) {
                 return candidate
             }

@@ -23,7 +23,7 @@ extension KeyboardViewController {
         let mark = accentKey.mark(after: text)
         rootContainerView?.keyGridView.setAccentKeyLabel(KeyboardAccentKeyLabel(character: accentKey.character, mark: mark))
         guard typingTraits.allowsPredictions else { return }
-        predictionCoordinator.accentKeyMark(after: text) { [weak self] mark in
+        predictionCoordinator?.accentKeyMark(after: text) { [weak self] mark in
             guard let self, self.accentKeyText == text else { return }
             self.rootContainerView?.keyGridView.setAccentKeyLabel(
                 KeyboardAccentKeyLabel(character: accentKey.character, mark: mark)

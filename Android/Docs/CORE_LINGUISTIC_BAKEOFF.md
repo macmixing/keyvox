@@ -17,8 +17,8 @@ linguistic-capabilities=perceptron+wordnet-3.0 default-language=en
 ```
 
 This implementation does not replace or regenerate KeyVox's pronunciation
-lexicon, common-word resource, or user dictionary. WordNet supplies only lexical
-part-of-speech membership used at ambiguous Core decisions.
+lexicon, common-word resource, or user dictionary. WordNet supplies lexical
+part-of-speech membership used at ambiguous Core decisions, and base forms.
 
 ## Complete-suite comparison
 
@@ -65,10 +65,10 @@ boundaries and explicit unavailable features, plus the structural numeric fallba
 covered by shared tests. Calls with no selected or detected language use the Android
 host's documented English default.
 
-Apple exposes lemmas through its existing implementation. Android deliberately
-reports general lemma support unavailable: Core's observed decisions require
-lexical roles, name identity, and noun inflection, which the portable analyzer
-supplies directly. The green complete suite is Core behavioral parity, not a claim
+Apple exposes lemmas through its existing implementation. The portable analyzer
+reads the base forms of nouns and verbs from WordNet's irregular forms and word
+endings, which the Vibes rewrite repair needs; Core's own decisions require only
+lexical roles, name identity, and noun inflection. The green complete suite is Core behavioral parity, not a claim
 that the portable provider recreates every NaturalLanguage API.
 
 ## Screened alternatives
