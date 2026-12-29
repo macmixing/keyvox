@@ -43,8 +43,7 @@ extension LlamaLocalLanguageModel {
                     tokens: tokens,
                     startingAt: position,
                     context: context,
-                    needsLogits: true,
-                    everyToken: true
+                    scoredCount: tokens.count
                 )
                 return try tokens.indices.map { try self.bestToken(row: Int32($0), loadedModel: loadedModel) }
             },

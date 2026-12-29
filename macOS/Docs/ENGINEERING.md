@@ -176,6 +176,12 @@ For the full file-level map, see [`CODEMAP.md`](CODEMAP.md).
   - macOS Sequoia (15)+: automatic mode may report Metal/GPU backend when available, with CPU fallback on load/context failure, including when a longer rewrite needs a larger context
   - macOS Ventura/Sonoma (13.5-14.x): automatic mode resolves to CPU-only because platform GPU support is disabled before device enumeration
   - non-macOS platforms: CPU-only
+- With every layer on an Apple silicon GPU, `KeyVoxLocalInference` guesses the whole rewrite from the dictated text and checks it in a few wide passes. The text stays the one that token-by-token decoding writes:
+  - `SourceTextDraft` makes the guesses and `DraftedReplyWriter` owns the loop. A wide pass only settles choices with a clear lead. Close ones are made again with exactly the numbers of single tokens, which `SingleTokenKernels` gets from the patched llama.cpp Mac binary.
+  - `LlamaBackendFunction` finds the switch in the llama library itself. Whisper exports the same ggml names, so a direct ggml call can reach whisper's copy instead.
+  - `DraftingCheck` compares wide and exact passes with single tokens on the Mac's own GPU, once per launch during the first prewarm. Decoding stays token by token until it has passed, and for good if they differ more than expected or if the binary lacks the patch.
+  - The prompt is read together with the first guesses, so drafted rewrites report their whole time as decode time.
+  - The CPU path and Intel Macs decode one token at a time.
 
 ## Mac Runtime Flags
 

@@ -246,16 +246,22 @@ KeyVox/
 │   │       └── WhisperParamsSnapshot.swift
 │   ├── KeyVoxParakeet/
 │   ├── KeyVoxLocalInference/
+│   │   ├── Artifacts/
 │   │   └── Sources/KeyVoxLocalInference/
+│   │       ├── DraftedReplyRuntime.swift
+│   │       ├── DraftedReplyWriter.swift
+│   │       ├── DraftingCheck.swift
 │   │       ├── LocalLanguageModel.swift
 │   │       ├── LocalLanguageModelGPUOffloadMode+Logging.swift
 │   │       ├── ProcessInfo+XCTest.swift
 │   │       ├── LlamaContextFactory.swift
 │   │       ├── LlamaContextSize.swift
 │   │       ├── LlamaLocalLanguageModel*.swift
+│   │       ├── GuessedReplyDraft.swift
 │   │       ├── GuessedReplyWriter.swift
 │   │       ├── LlamaBackendFunction.swift
 │   │       ├── LlamaLoadedModel.swift
+│   │       ├── SingleTokenKernels.swift
 │   │       ├── SourceTextDraft.swift
 │   │       └── LocalInferenceCancellationToken.swift
 │   ├── KeyVoxStyleRewrite/
@@ -405,6 +411,8 @@ KeyVox/
   - Owns the single `whisper.cpp` XCFramework binary target, vendored under `Artifacts/`; `KeyVoxWhisper` consumes it only through the `KeyVoxSpeechRuntime` product.
 - `Packages/KeyVoxVoiceActivity/Artifacts/`
   - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels and the Apple whisper.cpp patches in `Tools/Patches/` by `build-whisper-xcframework.sh`, and its provenance README.
+- `Packages/KeyVoxLocalInference/Artifacts/`
+  - Holds the vendored `llama.xcframework`, whose Apple silicon Mac code `build-llama-mac.sh` rebuilds with the patch in `llama-patches/mac`, and its provenance README.
 
 ### App Layer
 

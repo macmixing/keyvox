@@ -7,7 +7,7 @@ final class GuessedReplyWriterTests: XCTestCase {
     func testReplyMatchesTokenByTokenWriting() throws {
         for seed in 0..<100 {
             for passTokenLimit in [1, 3, 512] {
-                let model = SyntheticReplyModel(source: Self.source, seed: seed)
+                let model = SyntheticGuessedReplyModel(source: Self.source, seed: seed)
 
                 XCTAssertEqual(
                     try model.guessedReply(from: Self.source, passTokenLimit: passTokenLimit),
@@ -21,7 +21,7 @@ final class GuessedReplyWriterTests: XCTestCase {
 
     func testReplyMatchesForEveryTokenLimitAndWithoutSource() throws {
         for limit in 1...Self.source.count {
-            let model = SyntheticReplyModel(source: Self.source, seed: 3)
+            let model = SyntheticGuessedReplyModel(source: Self.source, seed: 3)
             let expected = try model.tokenByTokenReply(maximumTokenCount: limit)
 
             XCTAssertEqual(try model.guessedReply(from: Self.source, maximumTokenCount: limit), expected)
@@ -30,7 +30,7 @@ final class GuessedReplyWriterTests: XCTestCase {
     }
 
     func testRepeatedSourceIsWrittenInWidestPasses() throws {
-        let model = SyntheticReplyModel(source: Self.source, seed: nil)
+        let model = SyntheticGuessedReplyModel(source: Self.source, seed: nil)
 
         XCTAssertEqual(try model.guessedReply(from: Self.source), Self.source)
         XCTAssertEqual(model.widestPass, GuessedReplyWriter.maximumPassTokenCount)
@@ -38,7 +38,7 @@ final class GuessedReplyWriterTests: XCTestCase {
     }
 
     func testGuessingGoesOnAfterTheReplyDepartsFromTheSource() throws {
-        let model = SyntheticReplyModel(source: Self.source, seed: nil)
+        let model = SyntheticGuessedReplyModel(source: Self.source, seed: nil)
         // The reply leaves out a few tokens, replaces one, and skips a long stretch.
         let spoken = Self.source.flatMap { token -> [Int32] in
             switch token {
@@ -54,7 +54,7 @@ final class GuessedReplyWriterTests: XCTestCase {
     }
 
     func testPassesShrinkWhileGuessesFail() throws {
-        let model = SyntheticReplyModel(source: Self.source, seed: nil)
+        let model = SyntheticGuessedReplyModel(source: Self.source, seed: nil)
         // Every other token is wrong, so a guess never holds.
         let misleading = Self.source.flatMap { [$0, 500] as [Int32] }
 
@@ -64,7 +64,7 @@ final class GuessedReplyWriterTests: XCTestCase {
 
     func testRunningOutOfRoomFailsAsTokenByTokenWritingDoes() {
         for positionLimit: Int32 in [71, 80, 105, 140] {
-            let model = SyntheticReplyModel(source: Self.source, seed: nil, positionLimit: positionLimit)
+            let model = SyntheticGuessedReplyModel(source: Self.source, seed: nil, positionLimit: positionLimit)
 
             XCTAssertThrowsError(try model.tokenByTokenReply())
             XCTAssertThrowsError(try model.guessedReply(from: Self.source))
@@ -74,7 +74,7 @@ final class GuessedReplyWriterTests: XCTestCase {
 }
 
 /// Mostly repeats its source. Seeded places leave out, replace or add tokens, depending on everything written so far.
-private final class SyntheticReplyModel {
+private final class SyntheticGuessedReplyModel {
     private static let endToken: Int32 = 0
     private static let startPosition: Int32 = 70
 

@@ -15,7 +15,7 @@ struct GuessedReplyWriter {
     func write(firstToken: Int32, source: [Int32]) throws -> [Int32] {
         let widestPass = min(Self.maximumPassTokenCount, passTokenLimit)
         var passTokenCount = widestPass
-        var draft = SourceTextDraft(source: source)
+        var draft = GuessedReplyDraft(source: source)
         var reply: [Int32] = []
         var next = firstToken
 

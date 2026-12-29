@@ -176,6 +176,7 @@ final class LlamaContextGrowthTests: XCTestCase {
             vocab: llama_model_get_vocab(llamaModel),
             adapter: nil,
             gpuLayerCount: -1,
+            canDraft: false,
             lastLoadDuration: nil
         )
     }

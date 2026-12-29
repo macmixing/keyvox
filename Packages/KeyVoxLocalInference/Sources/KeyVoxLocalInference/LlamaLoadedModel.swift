@@ -8,6 +8,7 @@ final class LlamaLoadedModel {
     let vocab: OpaquePointer
     let adapter: OpaquePointer?
     let gpuLayerCount: Int32
+    let canDraft: Bool
     var lastLoadDuration: TimeInterval?
 
     init(
@@ -16,6 +17,7 @@ final class LlamaLoadedModel {
         vocab: OpaquePointer,
         adapter: OpaquePointer?,
         gpuLayerCount: Int32,
+        canDraft: Bool,
         lastLoadDuration: TimeInterval?
     ) {
         self.model = model
@@ -23,6 +25,7 @@ final class LlamaLoadedModel {
         self.vocab = vocab
         self.adapter = adapter
         self.gpuLayerCount = gpuLayerCount
+        self.canDraft = canDraft
         self.lastLoadDuration = lastLoadDuration
     }
 
