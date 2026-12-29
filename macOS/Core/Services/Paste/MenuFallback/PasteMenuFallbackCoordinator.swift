@@ -198,6 +198,15 @@ final class PasteMenuFallbackCoordinator {
                 }
             }
 
+            if verificationContext == nil,
+               menuAttemptResult != .unavailable,
+               !trustWithoutAXVerification,
+               !verificationOutcome.didObserveInsertion {
+                verificationOutcome = menuFallbackExecutor.verifyInsertionOutcomeAfterSkippedWait(
+                    expectedText: textForMenuPaste
+                )
+            }
+
             if let deliveryCheck, menuAttemptResult != .unavailable {
                 if trustWithoutAXVerification {
                     trustWithoutAXVerification = !deliveryCheck.rulesOutInsertion(observedAs: .none)
@@ -308,7 +317,7 @@ final class PasteMenuFallbackCoordinator {
         return false
     }
 
-    static func hasElectronFramework(processID: pid_t) -> Bool {
+    nonisolated static func hasElectronFramework(processID: pid_t) -> Bool {
         guard let app = NSRunningApplication(processIdentifier: processID),
               let bundleURL = app.bundleURL else {
             return false
@@ -317,7 +326,7 @@ final class PasteMenuFallbackCoordinator {
         return hasElectronFramework(bundleURL: bundleURL)
     }
 
-    private static func hasElectronFramework(bundleURL: URL) -> Bool {
+    private nonisolated static func hasElectronFramework(bundleURL: URL) -> Bool {
         let electronFrameworkURL = bundleURL
             .appendingPathComponent("Contents", isDirectory: true)
             .appendingPathComponent("Frameworks", isDirectory: true)
@@ -338,7 +347,7 @@ final class PasteMenuFallbackCoordinator {
         return containsElectronFramework(frameworkNames: frameworkNames)
     }
 
-    static func containsElectronFramework(frameworkNames: [String]) -> Bool {
+    nonisolated static func containsElectronFramework(frameworkNames: [String]) -> Bool {
         frameworkNames.contains { name in
             let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             return normalized == "electron framework.framework" || normalized.contains("electron framework.framework")

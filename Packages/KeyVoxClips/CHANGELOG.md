@@ -6,6 +6,20 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
+## [1.0.1] - 2026-12-24
+
+Arranging a long list of starred clips takes far less work.
+
+### Includes
+
+- Looked identifiers up in sets in `StarredClipOrder.arranged(as:)` instead of scanning the whole order once per clip. The order it gives is unchanged.
+
+### Notes
+
+- `1.0.1` keeps the public API and the starred-clips snapshot format unchanged.
+
+---
+
 ## [1.0.0] - (release date)
 
 Initial portable rules package for KeyVox Clips: the clip model, starring order, how clips are laid out and reordered in a drawer, automatic looks, filtering by color and shape, and the starred-clips snapshot format.

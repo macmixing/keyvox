@@ -71,7 +71,7 @@ extension PocketTTSModelManager {
                 downloadVoice(queuedVoice)
             }
         } catch is CancellationError {
-            Self.log("Background install finalization stopped because its download job was cleared.")
+            Self.log("Background install finalization stopped because its download job was cleared or replaced.")
         } catch {
             Self.log("Background install finalization failed with error: \(error.localizedDescription)")
             backgroundDownloadCoordinator.markFinalizationFailed(message: error.localizedDescription)
@@ -124,6 +124,11 @@ private extension PocketTTSModelManager {
         }
         if let mismatchedArtifact {
             Self.log("Artifact hash mismatch for \(mismatchedArtifact.artifact.relativePath).")
+            if job.redownloadsWhenDamaged == true {
+                try? fileManager.removeItem(at: stagingRootURL)
+                replaceDamagedDownload(job)
+                throw CancellationError()
+            }
             throw NSError(
                 domain: "PocketTTSModelManager",
                 code: 12,

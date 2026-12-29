@@ -27,7 +27,10 @@ extension LocalRewriteBackgroundDownloadCoordinator {
             job.lastErrorMessage = nil
             job.updatedAt = .now
 
-            guard job.downloadProgressFraction - previousProgress >= Self.minimumProgressPersistenceFraction else {
+            guard ResumableDownloadProgressStep.isReached(
+                from: previousProgress,
+                to: job.downloadProgressFraction
+            ) else {
                 return nil
             }
             try? jobStore.save(job)

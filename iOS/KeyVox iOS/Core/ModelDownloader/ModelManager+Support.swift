@@ -258,7 +258,7 @@ enum ModelInstallError: LocalizedError {
         case let .insufficientDiskSpace(requiredBytes, availableBytes):
             let required = AppTypography.fontSupportedSpacing(ByteCountFormatter.string(fromByteCount: requiredBytes, countStyle: .file))
             let available = AppTypography.fontSupportedSpacing(ByteCountFormatter.string(fromByteCount: availableBytes, countStyle: .file))
-            return String(localized: "Not enough free disk space to install the model (\(available) available, \(required) required).", comment: "Error shown when the device lacks storage for a dictation model. The first placeholder is the free space and the second is the space needed, both as file sizes.")
+            return String(localized: "Not enough free disk space to install the model (\(available) available, \(required) required).", comment: "Error shown when the device lacks storage for a dictation or Vibes model. Vibes is a brand name and stays in English. The first placeholder is the free space and the second is the space needed, both as file sizes.")
         case let .unzipFailed(message):
             return message
         case let .integrityCheckFailed(message):
