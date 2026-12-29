@@ -10,7 +10,6 @@ struct KeyVoxVibesSceneAView: View {
     @State private var titleOpacity: Double = 0
     @State private var subtitleOpacity: Double = 0
     @State private var rowRevealProgress: Int = 0
-    @State private var closingLineOpacity: Double = 0
     @State private var animationTask: Task<Void, Never>?
     @State private var hasAnimated = false
 
@@ -39,6 +38,13 @@ struct KeyVoxVibesSceneAView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .opacity(subtitleOpacity)
+
+                    Text("Totally free.", comment: "Line under the tagline on the first KeyVox Vibes intro page. Free of charge.")
+                        .font(.appFont(15, variant: .light))
+                        .foregroundStyle(.yellow.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .opacity(subtitleOpacity)
                         .padding(.bottom, 10)
 
                     VStack(spacing: 4) {
@@ -49,13 +55,6 @@ struct KeyVoxVibesSceneAView: View {
                         }
                     }
                     .padding(.bottom, 10)
-
-                    Text("Totally free.", comment: "Closing line on the first KeyVox Vibes intro page, under the writing style examples. Free of charge.")
-                        .font(.appFont(15, variant: .light))
-                        .foregroundStyle(.yellow.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .opacity(closingLineOpacity)
 
                     Spacer(minLength: 48)
                 }
@@ -108,7 +107,6 @@ struct KeyVoxVibesSceneAView: View {
         titleOpacity = 0
         subtitleOpacity = 0
         rowRevealProgress = 0
-        closingLineOpacity = 0
 
         animationTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.2))
@@ -141,13 +139,6 @@ struct KeyVoxVibesSceneAView: View {
                     rowRevealProgress = index + 1
                 }
             }
-
-            try? await Task.sleep(for: .seconds(0.14))
-            guard !Task.isCancelled else { return }
-
-            withAnimation(.easeOut(duration: 0.3)) {
-                closingLineOpacity = 1
-            }
         }
     }
 
@@ -163,6 +154,5 @@ struct KeyVoxVibesSceneAView: View {
         titleOpacity = 1
         subtitleOpacity = 1
         rowRevealProgress = StyleRewriteStyle.allCases.count
-        closingLineOpacity = 1
     }
 }
