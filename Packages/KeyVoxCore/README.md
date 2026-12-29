@@ -151,6 +151,7 @@ This store is intentionally conservative. Invalid sync snapshots are rejected, c
 Internally it uses:
 
 - normalized tokenization
+- an entry index that limits scoring to entries able to match
 - phonetic and textual scoring
 - overlap resolution
 - split-join evaluation

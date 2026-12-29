@@ -9,8 +9,8 @@ struct KeyVoxVibesIntroControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeController(harness: harness)
-        controller.schedulePresentationIfEligible()
-        await settlePresentationTask()
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        await waitForCompletion()
 
         #expect(controller.isPresented == true)
     }
@@ -18,15 +18,14 @@ struct KeyVoxVibesIntroControllerTests {
     @Test func delayedScheduleStillPresentsWhenEligibilityStaysValid() async throws {
         let harness = makeHarness(hasCompletedOnboarding: true)
         defer { harness.cleanup() }
-        let presentationDelayNanoseconds: UInt64 = 5_000_000
         let controller = KeyVoxVibesIntroController(
             defaults: harness.defaults,
-            presentationDelayNanoseconds: presentationDelayNanoseconds
+            presentationDelayNanoseconds: 5_000_000
         )
 
-        controller.schedulePresentationIfEligible()
-        try? await Task.sleep(nanoseconds: presentationDelayNanoseconds * 2)
-        await settlePresentationTask()
+        let waitForCompletion = try #require(controller.schedulePresentationIfEligible())
+        #expect(controller.isPresented == false)
+        await waitForCompletion()
 
         #expect(controller.isPresented == true)
     }
