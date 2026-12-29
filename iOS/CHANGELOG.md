@@ -6,6 +6,49 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.10.1] - 2026-12-29
+
+Makes KeyVox Vibes free on iPhone and iPad, speeds up rewrites, and improves keyboard, dictation, and download reliability.
+
+### Changed
+
+- KeyVox Vibes is free on iPhone and iPad, with no purchase or trial required.
+- Casual and Polished rewrites finish faster and do a better job correcting misheard words, misplaced punctuation, and stumbles.
+- Speak's engine download is now 404 MB, down from 670 MB.
+- Long dictations and large personal dictionaries take less time to process, and interrupted recordings save faster.
+- The Clips drawer skips unnecessary reloads when you return to KeyVox or save an edit.
+
+### Fixed
+
+- Fixed the keyboard closing after typing in multiple apps.
+- Fixed rewrites dropping passages from long dictations, changing prices, times, decimals, or measurements, and keeping the original time after you corrected it.
+- Fixed interrupted model downloads starting over. KeyVox also checks for enough free space before downloading the Vibes model.
+- Fixed Scratch and Clips changes getting stuck after a deletion on another device.
+
+### Package versions
+
+KeyVox iOS 1.10.1
+  KeyVoxClips              1.0.1
+  KeyVoxCore               1.4.0
+  KeyVoxEmoji              2.0.0
+  KeyVoxKeyboardThemes     2.0.0
+  KeyVoxLinguistics        1.3.0
+  KeyVoxLocalInference     1.0.6
+  KeyVoxModels             1.0.0
+  KeyVoxParakeet           1.1.1
+  KeyVoxPredictiveKeyboard 2.2.0
+  KeyVoxPromotions         2.0.0
+  KeyVoxState              1.0.0
+  KeyVoxStyleRewrite       1.2.1
+  KeyVoxSync               1.1.0
+  KeyVoxTTS                3.0.0
+  KeyVoxTextComposition    1.1.0
+  KeyVoxVibesAdapters      1.0.6
+  KeyVoxVoiceActivity      1.2.2
+  KeyVoxWhisper            1.2.1
+
+---
+
 ## [1.10.0] - 2026-12-21
 
 Adds Scratch, a page to write or dictate anything, and Clips, saved text you can insert from your keyboard.
