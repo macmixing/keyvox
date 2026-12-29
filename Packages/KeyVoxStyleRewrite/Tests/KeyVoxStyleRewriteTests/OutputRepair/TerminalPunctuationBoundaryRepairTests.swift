@@ -70,4 +70,11 @@ final class TerminalPunctuationBoundaryRepairTests: LinguisticAnalyzerTestCase {
 
         XCTAssertEqual(output, "ship it")
     }
+
+    func testRewriteRepairKeepsRewriteThatSharesNoWordWithTheDictation() {
+        let cases = [("See you later", "Goodbye for now"), ("Yeah. Nope.", "Yes. No.")]
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
 }

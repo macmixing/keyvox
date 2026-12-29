@@ -1,5 +1,5 @@
 import Foundation
-import KeyVoxLocalInference
+@_spi(RuntimePreparation) import KeyVoxLocalInference
 
 enum MacLocalRewriteAdapterKind {
     case polished
@@ -22,6 +22,10 @@ final class MacLocalRewriteInferenceService {
     ) {
         self.modelURLProvider = modelURLProvider
         self.adapterURLProvider = adapterURLProvider
+    }
+
+    func prepareRuntime() {
+        LlamaLocalLanguageModel.prepareRuntime()
     }
 
     func model(adapter: MacLocalRewriteAdapterKind? = nil) throws -> LlamaLocalLanguageModel {

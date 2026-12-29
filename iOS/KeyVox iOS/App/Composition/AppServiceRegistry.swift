@@ -343,6 +343,14 @@ final class AppServiceRegistry {
                 try PocketTTSModelManager.makeStagingRootURL(fileManager: fileManager, target: target)
             }
         )
+        ResumableDownloadLeftovers.removeAll(
+            exceptPartialFilesOf: [
+                backgroundDownloadCoordinator.transport,
+                localRewriteBackgroundDownloadCoordinator.transport,
+                pocketTTSBackgroundDownloadCoordinator.transport,
+            ].map(\.resumeDataStore),
+            fileManager: fileManager
+        )
         let pocketTTSModelManager = PocketTTSModelManager(
             fileManager: fileManager,
             backgroundDownloadCoordinator: pocketTTSBackgroundDownloadCoordinator

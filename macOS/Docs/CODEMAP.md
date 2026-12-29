@@ -49,12 +49,14 @@ KeyVox/
 │   │   ├── WindowManager+Updates.swift
 │   │   ├── WindowManager+VibesIntro.swift
 │   │   ├── WindowManager+FirstDictationOnboarding.swift
+│   │   ├── WindowManager+AccessibilityGuide.swift
 │   │   ├── AppSettingsStore.swift
 │   │   ├── AppServiceRegistry.swift
 │   │   ├── LoginItemController.swift
 │   │   ├── DockIconVisibilityController.swift
 │   │   ├── WeeklyWordStatsStore.swift
 │   │   ├── UserDefaultsKeys.swift
+│   │   ├── AccessibilityGuide/
 │   │   └── iCloud/
 │   ├── Core/
 │   │   ├── KeyboardMonitor.swift
@@ -90,6 +92,8 @@ KeyVox/
 │   │   │   ├── MacTriggerTapClassifier.swift
 │   │   │   └── MacVibesTriggerActionController.swift
 │   │   ├── Services/
+│   │   │   ├── AccessibilityAccessRequester.swift
+│   │   │   ├── AccessibilityRecentRequests.swift
 │   │   │   ├── AppProcessTerminator.swift
 │   │   │   ├── Paste/
 │   │   │   │   ├── Accessibility/
@@ -139,6 +143,7 @@ KeyVox/
 │   │   │   ├── OnboardingSetupScreen.swift
 │   │   │   ├── OnboardingMicrophoneStepController.swift
 │   │   │   └── OnboardingMicrophonePickerView.swift
+│   │   ├── AccessibilityGuide/
 │   │   ├── FirstDictation/
 │   │   ├── RecordingOverlay.swift
 │   │   ├── VibePillOverlay.swift
@@ -182,7 +187,10 @@ KeyVox/
 │   │   │   ├── HealthRoutingLinguisticAnalyzer.swift
 │   │   │   ├── LinguisticAnalysisHealth.swift
 │   │   │   ├── LinguisticAnalyzerFactory.swift
+│   │   │   ├── NumberMeaning.swift
 │   │   │   ├── PerceptronLinguisticAnalyzer.swift
+│   │   │   ├── QuantityWords.swift
+│   │   │   ├── RelativeDayNames.swift
 │   │   │   └── WordNetLexicalDatabase.swift
 │   │   ├── Sources/KeyVoxPronunciation/
 │   │   │   ├── DictionaryNumericTokens.swift
@@ -191,6 +199,7 @@ KeyVox/
 │   │   │   ├── PhoneticEncoder.swift
 │   │   │   ├── PronunciationLexicon.swift
 │   │   │   ├── PronunciationLookup.swift
+│   │   │   ├── PronunciationTable.swift
 │   │   │   └── Resources/Pronunciation/
 │   │   ├── Tests/KeyVoxLinguisticsTests/
 │   │   └── Tests/KeyVoxPronunciationTests/
@@ -237,12 +246,23 @@ KeyVox/
 │   │       └── WhisperParamsSnapshot.swift
 │   ├── KeyVoxParakeet/
 │   ├── KeyVoxLocalInference/
+│   │   ├── Artifacts/
 │   │   └── Sources/KeyVoxLocalInference/
+│   │       ├── DraftedReplyRuntime.swift
+│   │       ├── DraftedReplyWriter.swift
+│   │       ├── DraftingCheck.swift
 │   │       ├── LocalLanguageModel.swift
 │   │       ├── LocalLanguageModelGPUOffloadMode+Logging.swift
 │   │       ├── ProcessInfo+XCTest.swift
+│   │       ├── LlamaContextFactory.swift
+│   │       ├── LlamaContextSize.swift
 │   │       ├── LlamaLocalLanguageModel*.swift
+│   │       ├── GuessedReplyDraft.swift
+│   │       ├── GuessedReplyWriter.swift
+│   │       ├── LlamaBackendFunction.swift
 │   │       ├── LlamaLoadedModel.swift
+│   │       ├── SingleTokenKernels.swift
+│   │       ├── SourceTextDraft.swift
 │   │       └── LocalInferenceCancellationToken.swift
 │   ├── KeyVoxStyleRewrite/
 │   │   └── Sources/KeyVoxStyleRewrite/
@@ -251,19 +271,62 @@ KeyVox/
 │   │       │   ├── Repairs/
 │   │       │   │   ├── APStyleNumberRepair.swift
 │   │       │   │   ├── AddressFactRepair.swift
+│   │       │   │   ├── DeletedPhraseCommas.swift
+│   │       │   │   ├── DictatedCurrencyRepair.swift
+│   │       │   │   ├── DictatedNumberAgreement.swift
+│   │       │   │   ├── MoneyDriftRepair.swift
 │   │       │   │   ├── MoneyFactRepair.swift
 │   │       │   │   ├── NumberEvidenceRepair/
-│   │       │   │   │   └── NumberEvidenceRepair.swift
+│   │       │   │   │   ├── MovedNumber.swift
+│   │       │   │   │   ├── NumberEvidenceRepair.swift
+│   │       │   │   │   └── UnsupportedCurrencyEvidenceRepair.swift
 │   │       │   │   ├── NumberSeparatorEvidenceRepair.swift
 │   │       │   │   ├── PunctuationRepair.swift
+│   │       │   │   ├── SplitPriceRepair.swift
+│   │       │   │   ├── SpokenCentsAgreement.swift
 │   │       │   │   └── TerminalPunctuationBoundaryRepair.swift
 │   │       │   └── Support/
+│   │       │       ├── CalendarNames.swift
 │   │       │       ├── CurrencyUnits.swift
+│   │       │       ├── DictatedAmountPhrase.swift
+│   │       │       ├── DictatedCurrency.swift
+│   │       │       ├── DictatedLowNumbers.swift
+│   │       │       ├── DictatedMoney.swift
+│   │       │       ├── MeasureUnits.swift
+│   │       │       ├── MoneyFormatting.swift
+│   │       │       ├── MoneyWords.swift
+│   │       │       ├── NumberAlignment.swift
 │   │       │       ├── NumberEvidence.swift
+│   │       │       ├── NumeralContext.swift
+│   │       │       ├── OrdinalValueCache.swift
+│   │       │       ├── RepairAnalysisCache.swift
 │   │       │       ├── RepairMatching.swift
 │   │       │       ├── RepairNumberParsing.swift
-│   │       │       └── RepairTokenization.swift
-│   │       ├── Resources/Localizable.xcstrings
+│   │       │       ├── RepairTokenization.swift
+│   │       │       ├── SpelledNumberGrammar.swift
+│   │       │       ├── SpokenCardinal.swift
+│   │       │       ├── SpokenCents.swift
+│   │       │       ├── SpokenClockTime.swift
+│   │       │       ├── SpokenDecimal.swift
+│   │       │       ├── SpokenFraction.swift
+│   │       │       ├── SpokenMagnitude.swift
+│   │       │       ├── SpokenNumber.swift
+│   │       │       ├── SpokenNumberValue.swift
+│   │       │       ├── SpokenUnit.swift
+│   │       │       ├── SpokenWholeNumber.swift
+│   │       │       ├── WrittenNumberForm.swift
+│   │       │       └── WrittenPrice.swift
+│   │       ├── Resources/
+│   │       │   ├── Localizable.xcstrings
+│   │       │   └── money_words.txt
+│   │       ├── SkippedPassages/
+│   │       │   ├── DictatedPassageBoundaries.swift
+│   │       │   ├── RewrittenListItems.swift
+│   │       │   ├── SentencePunctuation.swift
+│   │       │   ├── SkippedPassageComparison.swift
+│   │       │   ├── SkippedPassageJoiner.swift
+│   │       │   ├── SkippedPassageRestorer.swift
+│   │       │   └── WordRunAlignment.swift
 │   │       ├── StyleRewriteDictationConfiguration.swift
 │   │       ├── StyleRewritePromptLeakGuard.swift
 │   │       └── StyleRewriteTextTransformer.swift
@@ -305,6 +368,8 @@ KeyVox/
   - Composes the analyzer and loads the perceptron and WordNet resources only for a request whose normalized language matches the configured portable language.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxLinguistics/PerceptronLinguisticAnalyzer.swift`
   - Supplies portable token boundaries and grammatical roles with WordNet-backed lexical resolution where requested.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxLinguistics/NumberMeaning.swift`
+  - Reads from the roles and lemmas around a number whether it is the value of something, for time cleanup and Vibes repair.
 - `macOS/KeyVox.xcodeproj/project.pbxproj`
   - Copies `averaged-perceptron-tagger-eng` and `wordnet-3.0` into the application bundle for lazy fallback resolution.
 
@@ -312,12 +377,16 @@ KeyVox/
 
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/DictationTextTransforming.swift`
   - Owns language-aware transform requests and language-preserving latest-utterance artifacts.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/SkippedPassages/SkippedPassageRestorer.swift`
+  - Puts back stretches of dictation the model skipped, before output repair runs.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/OutputRepair.swift`
   - Runs deterministic repair with the injected linguistic analyzer and explicit request language.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/RepairTokenization.swift`
   - Maps word tokens to shared lexical roles and lemmas without constructing a second system tagger.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/SpelledNumberGrammar.swift`
+  - Limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the number formatter about phrases it may accept.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/NumberSeparatorEvidenceRepair.swift`
-  - Preserves decimal-versus-time separator facts while rejecting ambiguous date-detector output split into whitespace-separated adjacent detections.
+  - Preserves decimal-versus-time separator facts and keeps the separator the model chose when the dictation does not show which one it is.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/TerminalPunctuationBoundaryRepair.swift`
   - Restores source-backed punctuation clusters containing `!` or an ellipsis between matched words and at the end of rewritten text.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Repairs/MoneyFactRepair.swift`
@@ -341,7 +410,9 @@ KeyVox/
 - `Packages/KeyVoxVoiceActivity/Package.swift`
   - Owns the single `whisper.cpp` XCFramework binary target, vendored under `Artifacts/`; `KeyVoxWhisper` consumes it only through the `KeyVoxSpeechRuntime` product.
 - `Packages/KeyVoxVoiceActivity/Artifacts/`
-  - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels by `build-whisper-xcframework.sh`, and its provenance README.
+  - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels and the Apple whisper.cpp patches in `Tools/Patches/` by `build-whisper-xcframework.sh`, and its provenance README.
+- `Packages/KeyVoxLocalInference/Artifacts/`
+  - Holds the vendored `llama.xcframework`, whose Apple silicon Mac code `build-llama-mac.sh` rebuilds with the patch in `llama-patches/mac`, and its provenance README.
 
 ### App Layer
 
@@ -364,6 +435,10 @@ KeyVox/
 - `App/WindowManager+FirstDictationOnboarding.swift`
   - Dedicated post-setup first-dictation window lifecycle.
   - Hosts the separate first-dictation flow after setup onboarding completes, animates intro-to-practice resizing from a centered frame, and opens Settings when the user completes or skips the flow.
+- `App/WindowManager+AccessibilityGuide.swift`
+  - Single entry point for asking for Accessibility access and opening its System Settings page, used by onboarding, the menu bar warning row, and the Accessibility warning panel.
+- `App/AccessibilityGuide/*`
+  - `AccessibilityGuidePanelController` owns the guide panel's lifetime, position, and layering beside System Settings, `SystemSettingsWindowLocator` finds the area System Settings covers, `AccessibilityGuidePlacement` picks the side with room, and `AccessibilityGuideModel` holds which steps apply.
 - `App/MacRuntimeFlags.swift`
   - Centralized macOS environment flag parser for forcing setup onboarding, first-dictation onboarding, the debug microphone picker, debug model-download preview errors, raw-text debug logs, and the KeyVox Vibes intro without clearing persisted defaults.
   - Also parses the debug-only bundled promotion manifest, promotion preview campaign, used-promotion show and reset, and forced fresh-dictionary-install flags.
@@ -516,6 +591,7 @@ KeyVox/
   - Resolves bundled LoRA adapters through `KeyVoxVibesAdapters` before falling back to installed adapter paths.
 - `Core/Vibes/MacLocalRewriteInferenceService.swift`
   - Caches the loaded local rewrite model per model URL and adapter URL.
+  - Starts the llama.cpp runtime in the background, without a model, when a Vibes AI download begins.
   - Unloads the cached model when the installed model is invalidated or the Mac Vibes coordinator releases the transform lifecycle.
   - Requests automatic GPU offload from `KeyVoxLocalInference`; the package runtime gates that to macOS Sequoia (15) and newer, with macOS Ventura/Sonoma (13.5-14.x) remaining CPU-only.
 - `Core/Vibes/MacLocalStyleRewriteTextTransformer.swift`
@@ -561,12 +637,15 @@ KeyVox/
   - Boundary helper for transcribe -> post-process -> paste orchestration with injected dependencies for smoke/integration tests.
   - Carries the provider-reported language into text-processing context and the final result so downstream consumers do not infer language from text.
   - Treats the host-provided dictionary-hint flag as an audio/silence eligibility signal and enables prompting only when the supplied user dictionary is nonempty.
-  - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, and all variants are in the result before completion.
+  - Builds the four deterministic paragraph/list variants before output processing only when the host's variant-requirement provider says so; otherwise it delivers the selected text first and builds the variants afterward. The variant matching the active settings reuses the already processed text, the others share one `TranscriptionCleanupContext` with it, and all variants are in the result before completion.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationPromptEchoGuard.swift`
   - Post-transcription guard that suppresses likely dictionary-prompt echo output by treating repetitive prompt-like text as no-speech.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionPostProcessor.swift`
   - Post-transcription orchestration using the injected shared linguistic analyzer (email pre-normalization, dictionary correction, idiom/colon/spoken-quantity/math/list passes, laughter/spam/model-artifact/time/date/email/website/numeric grouping cleanup, then whitespace, spoken terminal punctuation, sentence capitalization, ellipsis continuation casing, terminal-time and terminal-period completion, model ellipsis artifact removal, and all-caps finishing).
   - Rebuilds and applies matching from the supplied persisted dictionary entries without adding hidden app or product entries.
+  - Runs its stages in four groups (before lists, lists, after lists, finishing) that runs of the same dictation can share.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/TranscriptionCleanupContext.swift`
+  - Holds one dictation's dictionary, language, and stage outputs. A stage group's output is reused only for exactly the same input, and the context is dropped with the dictation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/AudioParagraphChunker.swift`
   - Shared conservative silence/fallback chunking used by both Whisper and Parakeet services.
   - Accepts VAD speech segments and places forced fallback boundaries outside them when the allowed window has a gap, falling back to the RMS-based search otherwise.
@@ -581,6 +660,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/TimeExpressionNormalizer.swift`
   - Isolated time-shape and meridiem normalization helper used by post-processing.
   - Rejects meridiem matches that continue an already colon-separated number so compact times such as `810 PM` normalize exactly once to `8:10 PM`.
+  - Leaves a value before a part of the day as the number it is.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/Math/MathExpressionNormalizer.swift`
   - Deterministic math phrase/operator normalization (`plus/minus/times/divided by`, exponents, percent, chained expressions) with protected URL/email/code/time/date/version spans.
   - Strips terminal punctuation only for standalone math utterances while preserving sentence punctuation.
@@ -686,6 +766,10 @@ KeyVox/
   - Defines the tracked GitHub release feed plus the optional local override resolver used by update checks.
 - `Core/Services/UpdatePromptPresenting.swift`
   - Small UI presentation seam used so update-check behavior stays testable and decoupled from prompt-window ownership.
+- `Core/Services/AccessibilityAccessRequester.swift`
+  - Single owner of the macOS Accessibility request, the all-apps access check that completes the onboarding step, and the System Settings link.
+- `Core/Services/AccessibilityRecentRequests.swift`
+  - Reads the macOS Recently Requested list so the Accessibility guide knows whether KeyVox is in the System Settings add menu.
 - `Core/Services/AppProcessTerminator.swift`
   - Centralized immediate-termination helper used only after updater install handoff or self-move relaunch handoff has been confirmed.
 - `Core/Services/Paste/PasteService.swift`
@@ -693,9 +777,9 @@ KeyVox/
 - `Core/Services/Paste/Accessibility/*`
   - Focused AX inspection/live-session/injection helpers plus exact-target authorization for direct insertion and latest-insertion replacement.
 - `Core/Services/Paste/MenuFallback/*`
-  - Menu-driven paste execution, scanning, verification, and warmup/fallback coordination.
+  - Menu-driven paste execution, scanning, verification, delivery checks, and warmup/fallback coordination.
 - `Core/Services/Paste/Clipboard/*`
-  - Clipboard snapshot and failure-recovery helpers that preserve clipboard fidelity during paste attempts.
+  - Clipboard snapshot, read-tracking, and failure-recovery helpers that preserve clipboard fidelity during paste attempts.
 - `Core/Services/Paste/Heuristics/*`
   - Leading-capitalization, spacing, and dictionary-casing helpers that keep insertion behavior deterministic across targets.
 - `Core/Services/Paste/Pipeline/*`
@@ -773,6 +857,10 @@ KeyVox/
   - Orchestrates dictionary matching flow and delegates tokenizer/candidate/split-join/overlap helpers.
   - Compiles only the supplied dictionary entries into the deterministic matching index.
   - Maintains a domain-indexed email dictionary for spoken/literal email recovery.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryIndex.swift`
+  - Holds the compiled entries of one token count and finds them by phrase, sound, stylized fallback sound, first token, or last token, always in dictionary order.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryPositions.swift`
+  - Compact storage for the entry positions that share a lookup key.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryInitialEntries.swift`
   - Defines `KeyVox` as the single ordinary entry available for platform-owned fresh-install seeding.
   - Does not participate automatically in matching or prompts; the entry must exist in the supplied user dictionary.
@@ -825,6 +913,8 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardEvaluation.swift`
   - Orchestrates standard 1-4 token evaluation, final ambiguity checks, suffix resolution, and replacement construction.
   - Rejects non-exact single-token replacements for tokens tagged as pronouns.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateShortlist.swift`
+  - Picks the entries standard scoring can accept for a window, using the same `ReplacementScorer` similarity and `minimumPhoneticSimilarity` that scoring requires, so entries that could never be scored are skipped without changing the result.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardCandidateScoring.swift`
   - Selects and scores standard dictionary candidates, including candidate-relative trailing forms and direct-exact preference.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardSingleTokenEvaluation.swift`
@@ -869,6 +959,7 @@ KeyVox/
   - Defers dotted-domain protection to the shared split-join domain guard before proposing a replacement.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/SplitJoin/DictionaryMatcher+SplitJoinScoring.swift`
   - Split-token to single-entry scoring and acceptance path with plural/possessive handling.
+  - Scores every one-token entry, because no minimum similarity limits a joined score and the runner-up decides ambiguity.
   - Promotes plural-tail split joins to possessive output when guarded possessive context is present.
   - Rejects fuzzy joins across sentence or clause punctuation unless an exact joined dictionary form exists, skips candidates already matched exactly by either token, requires minimum phonetic length before anchored stylized tails pass on phonetic similarity alone, and exempts exact joined forms from fuzzy stylized plural rejection.
   - Requires the spoken letter's pronunciation evidence before a letter-and-word pair may join into an entry.
@@ -892,13 +983,18 @@ KeyVox/
   - Canonical dictionary entry model.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
   - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
+  - Reads the signatures through `PronunciationTable`, and parses the file line by line only when a line is not already in lookup form.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationTable.swift`
+  - Indexes the mapped signature file by word, holding only line offsets in memory, and declines files with lines that need parsing.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ReplacementScorer.swift`
   - Centralizes score weights, thresholds, ambiguity margin, and similarity math, including a transposition-aware spelling similarity.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/ShortASCIIEditDistance.swift`
+  - Bit-parallel Levenshtein distance for short ASCII texts, used by `ReplacementScorer`; any other text uses the scorer's general calculation.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListFormattingEngine.swift`
   - Applies conservative numeric list formatting only when reliable list patterns are detected.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternDetector.swift`
@@ -913,6 +1009,7 @@ KeyVox/
   - Parses spoken/typed marker tokens into canonical marker metadata used by list detection.
   - Handles markers attached to domains, spoken `to` as list marker 2 in email-list shapes, and time-component false-positive suppression.
   - Caches localized number parsing results, including non-number results, by locale and token in a bounded cache that is cleared when it reaches its entry limit.
+  - Checks whether the text between two markers is one spelled-out number only while it is short enough to be one (`maximumSpelledIntegerLength`), so long dictations neither parse nor cache long passages.
   - Uses `WebsiteNormalizer` for domain-token heuristics to avoid duplicated website regex logic.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListPatternRunSelector.swift`
   - Selects best monotonic list run and enforces confidence guards before formatting.
@@ -1010,10 +1107,20 @@ KeyVox/
   - Invalidates replacement eligibility when the current app, focus target, replacement range, or selection no longer matches.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackExecutor.swift`
   - Orchestrates menu fallback execution and verification decisions.
-  - Coordinates AX snapshot verification, undo-state fallback checks, and live AX session verification.
+  - Coordinates AX snapshot verification, undo-state fallback checks, live AX session verification, and the delivery check.
+- `Core/Services/Paste/MenuFallback/PasteDeliveryCheck.swift`
+  - Decides from clipboard reads and keyboard focus whether a paste arrived in content that shows no readable text, and rules out insertions that cannot have happened.
+- `Core/Services/Paste/MenuFallback/PasteInsertionComparator.swift`
+  - Compares a text element before and after a paste for the expected payload or a structural change, and recognizes a field that dropped most of the text.
+- `Core/Services/Paste/MenuFallback/PasteTerminalInputMonitor.swift`
+  - Watches during a paste whether a terminal app passes the text on to one of its sessions.
+- `Core/Services/Paste/MenuFallback/PasteTerminalSessionReader.swift`
+  - Finds the pseudoterminals a terminal app or its helpers hold and reads how much passes through them.
+- `Core/Services/Paste/MenuFallback/PasteTerminalSessionState.swift`
+  - One look at a terminal session: bytes handled by the app and when a program last read or wrote.
 - `Core/Services/Paste/MenuFallback/PasteMenuFallbackCoordinator.swift`
   - Coordinates menu-fallback decision flow from `PasteService` and computes fallback result flags.
-  - Owns first-success warmup suppression bookkeeping and menu fallback transport normalization.
+  - Owns first-success warmup suppression bookkeeping, which applies only when no delivery check could run, and menu fallback transport normalization.
   - Separates leading and trailing spaces from the clipboard payload; leading spaces share the ordered keyboard-event paste sequence, while trailing spaces are typed only after verified paste completion, retried once on delivery failure, and withheld for unverified trusted results.
   - Binds live AX value-change verification to runtime frontmost PID with captured target fallback.
 - `Core/Services/Paste/MenuFallback/PasteMenuScanner.swift`
@@ -1021,6 +1128,14 @@ KeyVox/
   - Keeps AX identifier/shortcut/title matching and menu-item attribute readers.
 - `Core/Services/Paste/Accessibility/PasteAXLiveSession.swift`
   - Encapsulates AXObserver lifecycle used for live mutation verification during menu fallback.
+- `Core/Services/Paste/Accessibility/PasteAXTreeWalk.swift`
+  - Bounded breadth-first walk over an accessibility tree that visits each element once, shared by the text element search and the focus reader.
+- `Core/Services/Paste/Accessibility/PasteTargetFocusReader.swift`
+  - Classifies the focused target as readable text, a hidden input field, a page with visible text fields, or a drawn surface, and knows how many clipboard reads its paste takes.
+- `Core/Services/Paste/Accessibility/PasteFieldVisibility.swift`
+  - Tells a field that shows its own text from the hidden one an editor uses to collect keyboard input.
+- `Core/Services/Paste/Clipboard/PasteClipboardReadSession.swift`
+  - Offers the text already on the clipboard as a promise to count reads by the target app and by others, then puts the plain text back.
 - `Core/Services/Paste/Clipboard/PasteClipboardSnapshot.swift`
   - Full-fidelity clipboard snapshot capture/restore utilities.
 - `Core/Services/Paste/Composition/PasteCapitalizationCoordinator.swift`
@@ -1068,6 +1183,12 @@ KeyVox/
   - Enforces allowlisted core-file coverage threshold from `.xcresult` using `xccov`.
 - `Tools/Quality/coverage_summary.sh`
   - Emits markdown coverage summaries for CI job step output.
+- `Tools/Quality/run_package_tests.sh`
+  - Runs the tests of every package under `Packages/` that has any.
+- `Tools/Quality/start_test_simulator.sh`
+  - Starts the iOS test simulator without the system services the tests never use.
+- `Tools/Quality/changed_areas.sh`
+  - Maps changed file paths to the CI test suites they can affect.
 
 ### UI Layer
 
@@ -1077,6 +1198,8 @@ KeyVox/
 - `Views/Onboarding/*`
   - First-run welcome, language selection, model download, and permission setup inside the shared onboarding window.
   - `OnboardingView` owns routing, while each screen owns its presentation and `WindowManager` callbacks retain authorization-window behavior.
+- `Views/AccessibilityGuide/*`
+  - Panel content that walks people through allowing KeyVox: the numbered steps, a picture of the add menu, and the draggable app icon used when KeyVox is not in that menu.
 - `Views/FirstDictation/*`
   - Optional first-dictation practice surfaces shown only after setup onboarding, with skip and completion reported back to `WindowManager+FirstDictationOnboarding`.
 - `Views/Settings/*`

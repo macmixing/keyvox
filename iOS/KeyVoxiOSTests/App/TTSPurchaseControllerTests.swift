@@ -9,7 +9,7 @@ struct TTSPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeTTSPurchaseController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         #expect(controller.isTTSUnlocked == false)
         #expect(controller.remainingFreeTTSSpeaksToday == 2)
@@ -21,7 +21,7 @@ struct TTSPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeTTSPurchaseController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.consumeFreeTTSSpeakIfNeeded()
         #expect(controller.remainingFreeTTSSpeaksToday == 1)
@@ -39,7 +39,7 @@ struct TTSPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeTTSPurchaseController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.consumeFreeTTSSpeakIfNeeded()
         #expect(controller.isTTSUnlocked == true)
@@ -51,7 +51,7 @@ struct TTSPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeTTSPurchaseController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         controller.consumeFreeTTSSpeakIfNeeded()
         controller.consumeFreeTTSSpeakIfNeeded()
@@ -69,7 +69,7 @@ struct TTSPurchaseControllerTests {
         defer { harness.cleanup() }
 
         let controller = makeTTSPurchaseController(harness: harness)
-        await settleAsyncWork()
+        await controller.initialStoreRefreshTask?.value
 
         await controller.purchaseTTSUnlock()
         #expect(controller.isTTSUnlocked == true)
@@ -77,7 +77,7 @@ struct TTSPurchaseControllerTests {
         harness.store.isUnlocked = false
         harness.defaults.set(false, forKey: UserDefaultsKeys.App.isTTSUnlocked)
         let secondController = makeTTSPurchaseController(harness: harness)
-        await settleAsyncWork()
+        await secondController.initialStoreRefreshTask?.value
         #expect(secondController.isTTSUnlocked == false)
 
         harness.store.restoreWillUnlock = true
@@ -108,12 +108,6 @@ struct TTSPurchaseControllerTests {
             now: Date(timeIntervalSince1970: 0),
             suiteName: suiteName
         )
-    }
-
-    private func settleAsyncWork() async {
-        for _ in 0..<5 {
-            await Task.yield()
-        }
     }
 }
 
