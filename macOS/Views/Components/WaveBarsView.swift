@@ -28,13 +28,16 @@ struct WaveBarsView: NSViewRepresentable {
     let wave: Wave
     /// The center of the view in its window, before any rounding to pixels.
     let center: CGPoint
+    /// Bars hold their place while this is false and continue from there.
+    let isMoving: Bool
 
     func makeNSView(context: Context) -> WaveBarsNSView {
-        WaveBarsNSView(style: style, wave: wave, center: center)
+        WaveBarsNSView(style: style, wave: wave, center: center, isMoving: isMoving)
     }
 
     func updateNSView(_ nsView: WaveBarsNSView, context: Context) {
         nsView.update(style: style, wave: wave, center: center)
+        nsView.isMoving = isMoving
     }
 }
 
@@ -53,7 +56,15 @@ final class WaveBarsNSView: NSView {
     private var bars: [Bar] = []
     private var timer: Timer?
 
-    init(style: WaveBarsView.Style, wave: WaveBarsView.Wave, center: CGPoint) {
+    var isMoving: Bool {
+        didSet {
+            guard isMoving != oldValue else { return }
+            isMoving ? startTimer() : stopTimer()
+        }
+    }
+
+    init(style: WaveBarsView.Style, wave: WaveBarsView.Wave, center: CGPoint, isMoving: Bool = true) {
+        self.isMoving = isMoving
         self.style = style
         self.wave = wave
         self.center = center
@@ -127,7 +138,7 @@ final class WaveBarsNSView: NSView {
     }
 
     private func startTimer() {
-        guard timer == nil else { return }
+        guard isMoving, window != nil, timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: wave.stepInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.advance() }
         }

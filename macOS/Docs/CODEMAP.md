@@ -69,8 +69,8 @@ KeyVox/
 │   │   │   └── ResumableFileDownload.swift
 │   │   ├── ModelDownloader/
 │   │   ├── Transcription/
-│   │   │   ├── SpeechModelReadinessBinding.swift
 │   │   │   ├── SpeechModelIdleRelease.swift
+│   │   │   ├── SpeechModelReadinessBinding.swift
 │   │   │   └── TranscriptionManager*.swift
 │   │   ├── DictationTriggerController.swift
 │   │   ├── Vibes/
@@ -139,6 +139,7 @@ KeyVox/
 │   │   │   ├── VibePillView.swift
 │   │   │   ├── WaveBarsView.swift
 │   │   │   ├── WindowDragGestureModifier.swift
+│   │   │   ├── WindowVisibilityReader.swift
 │   │   │   └── SettingsLastTranscriptionCard.swift
 │   │   ├── StatusMenuView.swift
 │   │   ├── Onboarding/
@@ -263,7 +264,6 @@ KeyVox/
 │   │       ├── LlamaContextFactory.swift
 │   │       ├── LlamaContextSize.swift
 │   │       ├── LlamaLocalLanguageModel*.swift
-│   │       ├── GuessedReplyDraft.swift
 │   │       ├── GuessedReplyWriter.swift
 │   │       ├── LlamaBackendFunction.swift
 │   │       ├── LlamaLoadedModel.swift
@@ -418,7 +418,7 @@ KeyVox/
 - `Packages/KeyVoxVoiceActivity/Artifacts/`
   - Holds the vendored `whisper.xcframework`, built from release source with prebuilt Metal kernels and the Apple whisper.cpp patches in `Tools/Patches/` by `build-whisper-xcframework.sh`, and its provenance README.
 - `Packages/KeyVoxLocalInference/Artifacts/`
-  - Holds the vendored `llama.xcframework`, whose Apple silicon Mac code `build-llama-mac.sh` rebuilds with the patch in `llama-patches/mac`, and its provenance README.
+  - Holds the vendored `llama.xcframework`, whose iPhone and iPad binary `build-llama-ios.sh` rebuilds with the patch in `llama-patches` and whose Apple silicon Mac code `build-llama-mac.sh` rebuilds with the patch in `llama-patches/mac`, and its provenance README.
 
 ### App Layer
 
@@ -508,15 +508,17 @@ KeyVox/
   - Shared window-dragging surface used by movable macOS windows and overlays.
   - Uses `WindowDragGesture` on supported systems and falls back to AppKit `performDrag(with:)` on earlier supported macOS versions.
   - Lets each caller choose whether dragging can activate a nonactive window.
+- `Views/Components/WindowVisibilityReader.swift`
+  - Reports whether the hosting window is on screen, following it as it is ordered out, minimized, and shown again while keeping its content.
 - `Views/Components/DictionaryFloatingAddButton.swift`
   - Shared floating circular add action used by the dictionary settings surface.
 - `Views/Components/LogoBarView.swift`
   - Single branded Mac logo file.
   - Provides standalone logo presentation (`LogoBarView(size:)`) and recording-indicator presentation (`LogoBarView(phase:timelineState:ringColor:)`).
   - Contains the proprietary ring/glow/bar/ripple visual language and visual tuning.
-  - Gives the standalone logo's bar shape, colors, and ripple values to `WaveBarsView`.
+  - Gives the standalone logo's bar shape, colors, and ripple values to `WaveBarsView`, and moves its bars only while `WindowVisibilityReader` reports its window on screen.
 - `Views/Components/WaveBarsView.swift`
-  - Neutral row of glowing bars whose heights follow a moving wave, stepped by its own timer while it is in a window.
+  - Neutral row of glowing bars whose heights follow a moving wave, stepped by its own timer while it is in a window and allowed to move.
   - Moves existing layers on each step instead of updating SwiftUI views, and rounds bar edges to window pixels like SwiftUI, including while an animation carries the view.
 - `Views/Components/OverlayPillView.swift`
   - Neutral shared temporary-pill renderer for normal, processing, and completed presentation with injected icon content.

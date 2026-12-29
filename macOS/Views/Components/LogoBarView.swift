@@ -35,6 +35,8 @@ struct LogoBarView: View {
 
     private let presentation: Presentation
 
+    @State private var isWindowVisible = false
+
     init(size: CGFloat = Metrics.staticBaseSize) {
         self.presentation = .logo(size: size)
     }
@@ -64,7 +66,8 @@ struct LogoBarView: View {
     var body: some View {
         switch presentation {
         case .logo(let size):
-            StaticLogoView(size: size)
+            StaticLogoView(size: size, isAnimating: isWindowVisible)
+                .background(WindowVisibilityReader { isWindowVisible = $0 })
         case .indicator(let phase, let timelineState, let ringColor):
             IndicatorLogoView(
                 phase: phase,
@@ -77,6 +80,7 @@ struct LogoBarView: View {
 
 private struct StaticLogoView: View {
     let size: CGFloat
+    let isAnimating: Bool
 
     private var scale: CGFloat { size / 44.0 }
 
@@ -96,7 +100,8 @@ private struct StaticLogoView: View {
                 WaveBarsView(
                     style: barStyle,
                     wave: barWave,
-                    center: CGPoint(x: frame.midX, y: frame.midY)
+                    center: CGPoint(x: frame.midX, y: frame.midY),
+                    isMoving: isAnimating
                 )
             }
             .frame(width: size, height: size)
