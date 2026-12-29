@@ -253,7 +253,10 @@ KeyVox/
 │   │       ├── LlamaContextFactory.swift
 │   │       ├── LlamaContextSize.swift
 │   │       ├── LlamaLocalLanguageModel*.swift
+│   │       ├── GuessedReplyWriter.swift
+│   │       ├── LlamaBackendFunction.swift
 │   │       ├── LlamaLoadedModel.swift
+│   │       ├── SourceTextDraft.swift
 │   │       └── LocalInferenceCancellationToken.swift
 │   ├── KeyVoxStyleRewrite/
 │   │   └── Sources/KeyVoxStyleRewrite/

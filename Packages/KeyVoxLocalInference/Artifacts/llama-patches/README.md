@@ -24,7 +24,7 @@ void ggml_backend_cpu_set_exact_small_batches(bool exact);
 
 While it is on, every token in a batch of up to 31 gets exactly the scores it gets when tokens are decoded one at a time. Turn it off for larger batches: it does not make them exact, but it can change them where only a few of their tokens are scored. It is off by default, which keeps the released binary's scores for every batch size.
 
-The setting belongs to the calling thread and applies to the graphs computed from it, so turn it on and off around the decode call on the same thread. The context needs the same number of threads for batches as for single tokens (`n_threads_batch` and `n_threads`), because the attention split depends on it. It is not in the public headers. Look it up with `ggml_backend_reg_get_proc_address(ggml_backend_cpu_reg(), "ggml_backend_cpu_set_exact_small_batches")`, which returns null for a binary without the patch.
+The setting belongs to the calling thread and applies to the graphs computed from it, so turn it on and off around the decode call on the same thread. The context needs the same number of threads for batches as for single tokens (`n_threads_batch` and `n_threads`), because the attention split depends on it. It is not in the public headers. Look it up with `LlamaBackendFunction` on the `CPU` backend, which returns nil for a binary without the patch. A direct ggml call can reach whisper's copy of ggml in the apps, which does not have it.
 
 ## Rebuild
 
