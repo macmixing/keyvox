@@ -104,8 +104,7 @@ struct SpokenCorrections {
                   // Its minutes can be a mix of both times.
                   replacement.value == second.value, !replacement.agrees(with: first), repeated.agrees(with: second),
                   let joined = joinedSentences(from: first, to: second),
-                  // A sentence about something else is no correction.
-                  !(joined.secondSentence..<second.tokens.lowerBound).contains(where: { roles[tokens[$0].range.lowerBound] == .noun }),
+                  !namesSomething(before: second, from: joined.secondSentence, roles: roles),
                   case let writtenSentences = sentences(from: replacement, to: repeated, tokens: rewrittenTokens, text: rewritten),
                   isSameStretch(joined.tokens, writtenSentences, matches: matches),
                   !turnsDown(second, after: first, roles: roles) else {
@@ -121,6 +120,17 @@ struct SpokenCorrections {
             ))
         }
         return found
+    }
+
+    /// Whether the words leading to the number say what it belongs to, which makes them more than a correction.
+    /// A comma ends what was only called out before the number.
+    private func namesSomething(before number: DictatedNumber, from start: Int, roles: [String.Index: LexicalRole]) -> Bool {
+        var index = number.tokens.lowerBound
+        while index > start, !original[tokens[index - 1].range.upperBound..<tokens[index].range.lowerBound].contains(",") {
+            index -= 1
+            if roles[tokens[index].range.lowerBound] == .noun { return true }
+        }
+        return false
     }
 
     /// The words around a correction, without what it says again about the number.

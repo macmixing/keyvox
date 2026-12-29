@@ -15,6 +15,15 @@ final class HalfFinishedCorrectionFinisherTests: LinguisticAnalyzerTestCase {
         )
     }
 
+    func testFinishesACorrectionThatIsOnlyCalledOut() async {
+        await assertRewrite(
+            of: "The ferry leaves at 7 PM. Correction, 8.",
+            answers: ["The ferry leaves at 8 PM. Correction, 8.", "The ferry leaves at 8 PM."],
+            requests: "The ferry leaves at 7 PM, correction, 8.",
+            result: "The ferry leaves at 8 PM."
+        )
+    }
+
     func testKeepsWhatWasSaidAfterTheCorrection() async {
         let dictated = "The ferry leaves at 7 PM. Actually, I mean 8, and tell Martin to bring the tent."
         let halfFinished = "The ferry leaves at 8 PM. Actually, I mean 8, and tell Martin to bring the tent."
