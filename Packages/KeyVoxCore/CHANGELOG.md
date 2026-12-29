@@ -6,7 +6,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
-## [1.3.19] - 2026-12-27
+## [1.4.0] - 2026-12-28
 
 Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged. Hosts can unload the Whisper model while dictation is idle and have it ready again by the end of the next recording. A value said with a part of the day behind it stays a number.
 
@@ -31,12 +31,12 @@ Dictionary correction does far less work, most of all with a large dictionary, a
 
 ### Notes
 
-- `1.3.19` tracks the dictionary matching index. Rebuilding it after a dictionary edit takes slightly longer, and it holds more memory per entry than before.
-- `1.3.19` tracks the faster spoken colon lookup in large dictionaries.
-- `1.3.19` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
-- `1.3.19` tracks the shared cleanup of one dictation's paragraph and list versions.
-- `1.3.19` tracks the new preparation and loading state. `warmup()`, unloading, and transcription are unchanged.
-- `1.3.19` tracks the change to `TimeExpressionNormalizer`.
+- `1.4.0` tracks the dictionary matching index. Rebuilding it after a dictionary edit takes slightly longer, and it holds more memory per entry than before.
+- `1.4.0` tracks the faster spoken colon lookup in large dictionaries.
+- `1.4.0` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
+- `1.4.0` tracks the shared cleanup of one dictation's paragraph and list versions.
+- `1.4.0` tracks the new preparation and loading state. `warmup()`, unloading, and transcription are unchanged.
+- `1.4.0` tracks the change to `TimeExpressionNormalizer`.
 
 ---
 
