@@ -6,6 +6,21 @@ The format loosely follows Keep a Changelog, and the package uses semantic versi
 
 ---
 
+## [1.1.0] - 2026-12-25
+
+The database no longer merges its own saves back into itself, and listeners can wait for another writer's changes only.
+
+### Includes
+
+- Added `KeyVoxDatabase.otherWritersChangesMerged`, which sends only when changes from another writer, such as an iCloud import, were merged. `changesMerged` still sends after the database's own saves too.
+- The view context's saves carry a transaction author that is new each time the database opens, and history holding nothing but those saves moves the token on without a merge. Any other save, an unsigned one or one from an earlier run included, is merged as before.
+
+### Notes
+
+- `1.1.0` tracks telling the database's own saves apart from another writer's.
+
+---
+
 ## [1.0.0] - 2026-12-09
 
 Initial package for the KeyVox database, its storage, and iCloud sync, shared across Apple platforms.
