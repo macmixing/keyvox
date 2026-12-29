@@ -3,7 +3,7 @@ import Combine
 import Darwin
 
 class ModelDownloader: ObservableObject {
-    typealias SessionFactory = (URLSessionDownloadDelegate) -> ModelDownloadSessioning
+    typealias SessionFactory = (DownloadDelegate) -> ModelDownloadSessioning
     typealias FreeSpaceProvider = (URL) -> Int64?
     typealias EnvironmentProvider = () -> [String: String]
     typealias PostInstallPreparation = (DictationModelID) async throws -> Void
@@ -12,6 +12,8 @@ class ModelDownloader: ObservableObject {
         let token: UUID
         let modelID: DictationModelID
         let descriptor: DictationModelDescriptor
+        /// Progress carried over from files an earlier attempt already finished.
+        var stagedProgressBytes: Int64 = 0
     }
 
     static let shared = ModelDownloader()
@@ -74,10 +76,7 @@ class ModelDownloader: ObservableObject {
         freeSpaceProvider: @escaping FreeSpaceProvider = ModelDownloader.defaultFreeSpaceProvider(at:),
         environmentProvider: @escaping EnvironmentProvider = { ProcessInfo.processInfo.environment },
         makeDownloadSession: @escaping SessionFactory = { delegate in
-            URLSessionDownloadSessionAdapter(
-                configuration: .default,
-                delegate: delegate
-            )
+            ResumableModelDownloadSession(delegate: delegate)
         }
     ) {
         self.fileManager = fileManager
@@ -114,6 +113,7 @@ class ModelDownloader: ObservableObject {
         )
         try? self.modelLocator.migrateLegacyWhisperInstallIfNeeded()
         recoverInterruptedInstallSwaps()
+        discardInterruptedDownloads()
 
         if refreshOnInit {
             refreshModelStatus()
@@ -183,15 +183,16 @@ class ModelDownloader: ObservableObject {
             return
         }
 
+        let requiredBytes = remainingRequiredBytes(for: descriptor)
         if let availableBytes = freeSpaceProvider(modelLocator.modelsRootURL),
-           availableBytes < descriptor.requiredDownloadBytes {
+           availableBytes < requiredBytes {
             updateDownloadState(
                 DictationModelInstallState(
                     isReady: isModelReady(for: modelID),
                     isDownloading: false,
                     progress: 0,
                     errorMessage: Self.insufficientDiskSpaceMessage(
-                        requiredBytes: descriptor.requiredDownloadBytes,
+                        requiredBytes: requiredBytes,
                         availableBytes: availableBytes
                     )
                 ),
@@ -202,7 +203,16 @@ class ModelDownloader: ObservableObject {
         }
 
         let downloadToken = UUID()
-        activeDownload = ActiveDownload(token: downloadToken, modelID: modelID, descriptor: descriptor)
+        let files = descriptor.artifacts.map { ($0, resumableFile(for: $0, modelID: modelID)) }
+        let stagedProgressBytes = files
+            .filter { fileManager.fileExists(atPath: $1.destinationURL.path) }
+            .reduce(0) { $0 + max($1.0.progressTotalBytes, 1) }
+        activeDownload = ActiveDownload(
+            token: downloadToken,
+            modelID: modelID,
+            descriptor: descriptor,
+            stagedProgressBytes: stagedProgressBytes
+        )
         taskProgress.removeAll()
         artifactsByTaskID.removeAll()
         taskTokensByID.removeAll()
@@ -222,16 +232,18 @@ class ModelDownloader: ObservableObject {
         activeDownloadSession = session
         debugLog("Starting download for \(modelID.rawValue) with \(descriptor.artifacts.count) artifacts.")
 
-        for artifact in descriptor.artifacts {
-            let task = session.downloadTask(with: artifact.remoteURL)
+        for (artifact, file) in files where !fileManager.fileExists(atPath: file.destinationURL.path) {
+            let task = session.downloadTask(for: file)
             artifactsByTaskID[task.taskIdentifier] = artifact
             taskTokensByID[task.taskIdentifier] = downloadToken
-            taskProgress[task.taskIdentifier] = (0, max(artifact.progressTotalBytes, 1))
+            let total = max(artifact.progressTotalBytes, 1)
+            taskProgress[task.taskIdentifier] = (min(fileSizeBytes(at: file.partialURL) ?? 0, total), total)
             debugLog("Queued task \(task.taskIdentifier) for \(artifact.relativePath)")
             task.resume()
         }
 
-        syncLegacyWhisperState()
+        calculateTotalProgress(for: modelID)
+        finalizeInstallIfAllArtifactsAreStaged()
     }
 
     func deleteModel() {
@@ -240,6 +252,12 @@ class ModelDownloader: ObservableObject {
 
     func deleteModel(withID modelID: DictationModelID) {
         let descriptor = modelLocator.descriptor(for: modelID)
+        // An install that already began cannot be stopped. It stays active until it notices
+        // the missing files, so a new download never shares the staging folder with it.
+        if activeDownload?.modelID == modelID, !hasStagedAllArtifacts {
+            finishActiveDownload()
+        }
+        try? fileManager.removeItem(at: modelLocator.stagingRootURL(for: modelID))
 
         switch descriptor.installLayout {
         case .legacyWhisperBase:
@@ -248,7 +266,6 @@ class ModelDownloader: ObservableObject {
             try? fileManager.removeItem(at: coreMLZipURL)
         case .subdirectory:
             try? fileManager.removeItem(at: modelLocator.installRootURL(for: modelID))
-            try? fileManager.removeItem(at: modelLocator.stagingRootURL(for: modelID))
             try? fileManager.removeItem(at: modelLocator.previousInstallRootURL(for: modelID))
         }
 
