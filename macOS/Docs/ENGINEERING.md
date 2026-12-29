@@ -61,11 +61,12 @@ File-level ownership and locations are intentionally maintained in one place: [`
 
 ### Transcription Manager Ownership
 
-- `TranscriptionManager.swift` owns shared runtime state, dependencies, pipeline composition, initialization, and teardown. Its pipeline paste closure hides the recording overlay from the paste-completion callback while the manager is still transcribing; pipeline completion still hides the overlay as the fallback path.
+- `TranscriptionManager.swift` owns shared runtime state, dependencies, pipeline composition, initialization, and teardown. Its delivery handler hides the recording overlay from the paste-completion callback while that dictation is still the active one; pipeline completion still hides the overlay as the fallback path.
 - `TranscriptionManager+Bindings.swift` owns Combine bindings from keyboard/caps-lock/model readiness into manager state, routes trigger-key events and cancellation into `DictationTriggerController`, and coordinates formatting-monitor runtime eligibility and overlay readiness.
 - `SpeechModelReadinessBinding.swift` loads the active provider's model when installed model files become ready and unloads a provider whose files are gone.
 - `TranscriptionManager+RecordingSession.swift` owns recording start/stop, formatting-chord recorder discard, transcription pipeline execution, paste insertion handoff, weekly word totals, and last-transcription persistence.
 - `TranscriptionManager+OverlayAndDebug.swift` owns overlay hands-free visual updates, playback sound effects, and debug-only transformation-speed logging.
+- `DictationDeliveryGate.swift` owns which dictation may still insert its text.
 - `SpeechModelIdleRelease.swift` owns the idle delay after which the loaded Whisper model is unloaded.
 - `Core/DictationTriggerController.swift` owns trigger-key press/release handling, pending-stop behavior, deferred starts, hands-free toggles, and cancellation, and calls back into `TranscriptionManager` only for recording-session commands.
 
@@ -171,7 +172,7 @@ For the full file-level map, see [`CODEMAP.md`](CODEMAP.md).
 - `MacVibesCoordinator.selectedVibe` resolves to `.none` while the model is missing, but the persisted selected style is not erased just because the model is unavailable.
 - `MacVibesCoordinator.releasePrewarmSession(reason:)` forwards to the local transformer so prewarm work is cancelled and the local rewrite model is unloaded. It does nothing while a dictation or another transform still needs the model; that work releases the model when it finishes.
 - `TranscriptionManager+Bindings` ends the Vibes claim on every return to `.idle`, so a dictation releases the model whether it delivered text, captured no speech, or was cancelled. A recording discarded by a formatting chord is the exception: it keeps the model loaded for the formatting change, which releases it.
-- An aborted dictation whose rewrite finishes late still delivers its text, but only the dictation that owns the current transcription may return `TranscriptionManager` to `.idle`, so it cannot end a newer dictation or release its model.
+- `DictationDeliveryGate` drops an aborted dictation whose rewrite finishes late: its text is not inserted, counted, or saved as the last transcription. Only the dictation that owns the current transcription may return `TranscriptionManager` to `.idle`, so an aborted one cannot end a newer dictation or release its model.
 - The app does not prewarm Vibes AI at launch or immediately after install readiness; model loading must stay tied to user-initiated dictation or Vibe-change work.
 - Starting a Vibes AI download also starts the llama.cpp runtime once in the background, without loading a model. ggml compiles its Metal kernels from source when the runtime starts and macOS keeps the result for later launches, so the first Vibe after the install does not wait for that compile. A Vibe requested meanwhile waits for the same start instead of running a second one. Launching the app with the model already installed never triggers it.
 - The local inference service keeps only one model identity cached during active prewarm or generation work and unloads when that lifecycle is released or the installed model is invalidated/deleted/replaced.

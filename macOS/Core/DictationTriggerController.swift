@@ -18,6 +18,7 @@ protocol DictationTriggerControllerDelegate: AnyObject {
     func triggerUpdateOverlayHandsFreeVisualState()
     func triggerStartRecording()
     func triggerStopRecordingAndTranscribe()
+    func triggerCancelDictationDelivery()
     func triggerCancelQuickTapRecording()
     func triggerCancelRecordingForFormattingShortcut(completion: @escaping () -> Void)
     func triggerPresentFormattingProcessing(_ kind: DictationDeterministicControlKind)
@@ -52,6 +53,7 @@ final class DictationTriggerController {
         delegate.triggerVibeActionController.cancelPendingSingleTap()
         delegate.triggerAudioRecorder.stopRecording { _ in }
         delegate.triggerProvider.cancelTranscription()
+        delegate.triggerCancelDictationDelivery()
         delegate.triggerIsLocked = false
         delegate.triggerUpdateOverlayHandsFreeVisualState()
         OverlayManager.shared.hide()
