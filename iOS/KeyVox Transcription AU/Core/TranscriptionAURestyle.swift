@@ -18,9 +18,10 @@ final class TranscriptionAURestyle {
     func begin(_ request: KeyVoxStyleRewriteIPCRequest) {
         cancel()
         task = Task { [coordinator] in
-            let response = await coordinator.keyboardStyleRewriteResponse(for: request)
-            guard !Task.isCancelled else { return }
-            self.response = response
+            await coordinator.answerKeyboardStyleRewriteRequest(request) { response in
+                guard !Task.isCancelled else { return }
+                self.response = response
+            }
         }
     }
 

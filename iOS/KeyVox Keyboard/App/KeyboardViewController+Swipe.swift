@@ -22,7 +22,7 @@ extension KeyboardViewController {
     /// press haptic, as a typed letter does, and delete no longer deletes the word of the swipe
     /// before whole, even when this swipe types nothing.
     func handleSwipe(_ path: [SwipeTouchSample], heldSince heldPlace: KeyboardSwipePlace?) {
-        guard typingTraits.allowsSwipeTyping else { return }
+        guard typingTraits.allowsSwipeTyping, let predictionCoordinator else { return }
         predictionCoordinator.finishPendingSwipe()
         endSwipedWordDeletion()
         guard let place = predictionCoordinator.swipePlace else { return }
@@ -44,15 +44,15 @@ extension KeyboardViewController {
     /// Where a swipe the key grid holds undecided would put its word: after the word of the swipe
     /// before it, which goes in now.
     func heldSwipePlace() -> KeyboardSwipePlace? {
-        predictionCoordinator.finishPendingSwipe()
-        return predictionCoordinator.recordSwipePlace()
+        predictionCoordinator?.finishPendingSwipe()
+        return predictionCoordinator?.recordSwipePlace()
     }
 
     /// Forgets the swipes held undecided or being decoded, whose words then go nowhere, as when
     /// another field takes the keyboard.
     func dropPendingSwipes() {
         rootContainerView?.keyGridView.dropUndecidedSwipes()
-        predictionCoordinator.dropPendingSwipe()
+        predictionCoordinator?.dropPendingSwipe()
     }
 
     /// Hands over a swipe still being decided or decoded, so what the user does next follows its
@@ -60,14 +60,14 @@ extension KeyboardViewController {
     /// the keys.
     func finishPendingSwipe() {
         rootContainerView?.keyGridView.settleUndecidedSwipes(at: .infinity)
-        predictionCoordinator.finishPendingSwipe()
+        predictionCoordinator?.finishPendingSwipe()
     }
 
     /// Deletes the word just swiped in whole for a press of delete that comes right after the
     /// swipe, keeping the space put before the word, as on the system keyboard. Returns nil
     /// otherwise, for delete to delete as usual.
     func deleteSwipedWord() -> Bool? {
-        guard let edit = predictionCoordinator.swipedWordDeleteEdit() else { return nil }
+        guard let edit = predictionCoordinator?.swipedWordDeleteEdit() else { return nil }
         textInputController.apply(edit)
         handleTypingContextChange()
         return true
@@ -76,7 +76,7 @@ extension KeyboardViewController {
     /// Lets delete delete as usual again after a swipe, once the user does anything but press
     /// delete next.
     func endSwipedWordDeletion() {
-        predictionCoordinator.endSwipedWordDeletion()
+        predictionCoordinator?.endSwipedWordDeletion()
     }
 
     /// The capitals the shift state gives a swiped word.

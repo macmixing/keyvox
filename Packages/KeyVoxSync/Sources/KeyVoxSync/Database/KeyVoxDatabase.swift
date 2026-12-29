@@ -24,9 +24,13 @@ public final class KeyVoxDatabase {
 
     public var viewContext: NSManagedObjectContext { container.viewContext }
 
-    /// Sends after changes from another writer, such as an iCloud import, are merged into
-    /// `viewContext`.
+    /// Sends after `viewContext` has caught up with the changes saved to the database, its own
+    /// saves included.
     public var changesMerged: AnyPublisher<Void, Never> { history.merged }
+
+    /// Sends after changes from another writer, such as an iCloud import, are merged into
+    /// `viewContext`, and after `changesMerged`.
+    public var otherWritersChangesMerged: AnyPublisher<Void, Never> { history.otherWritersMerged }
 
     public init(storeURL: URL) throws {
         guard let model = KeyVoxDataLayout.model else { throw OpenError.layoutUnavailable }

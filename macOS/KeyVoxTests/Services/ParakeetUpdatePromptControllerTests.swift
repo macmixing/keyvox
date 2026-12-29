@@ -178,10 +178,12 @@ final class ParakeetUpdatePromptControllerTests: XCTestCase {
 private final class IdleDownloadSession: ModelDownloadSessioning {
     private var nextTaskIdentifier = 0
 
-    func downloadTask(with url: URL) -> ModelDownloadTasking {
+    func downloadTask(for file: ResumableFile) -> ModelDownloadTasking {
         nextTaskIdentifier += 1
         return IdleDownloadTask(taskIdentifier: nextTaskIdentifier)
     }
+
+    func cancel() {}
 }
 
 private final class IdleDownloadTask: ModelDownloadTasking {

@@ -183,4 +183,47 @@ final class NumberEvidenceRepairTests: LinguisticAnalyzerTestCase {
             XCTAssertEqual(output, testCase.original)
         }
     }
+
+    func testKeepsListTheModelMadeFromSpokenNumbers() {
+        let cases = [
+            (
+                "One, we need money. Two, we need time. Three, we need people.",
+                "1. We need money.\n2. We need time.\n3. We need people."
+            ),
+            (
+                "First, we need money. Second, we need time. Third, we need people.",
+                "1. We need money.\n2. We need time.\n3. We need people."
+            ),
+            ("One, we need money. Two, we need time.", "1) We need money.\n2) We need time."),
+        ]
+
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
+
+    func testReadsNumbersTooLargeToCalculateWith() {
+        for text in [
+            "It could be 10 to 1,000,000,000,000,000,000 atoms.",
+            "It could be 10 to 1,000,000,000,000,000,000,000,000 atoms.",
+            "She lives at 9223372036854775808 North Twelfth Street.",
+        ] {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: text, rewritten: text), text)
+        }
+    }
+
+    func testReadsALongRunOfTensAndUnits() {
+        let tens = ["twenty", "thirty", "forty"]
+        let units = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+        let counted = tens.flatMap { ten in units.map { "\(ten) \($0)" } }.joined(separator: " ")
+        let written = [20, 30, 40].flatMap { ten in (1...9).map { String(ten + $0) } }.joined(separator: ", ")
+        let rewritten = "He counted \(written) out loud."
+
+        let output = OutputRepair.repairModelOutput(
+            original: "He counted \(counted) out loud.",
+            rewritten: rewritten
+        )
+
+        XCTAssertEqual(output, rewritten)
+    }
 }

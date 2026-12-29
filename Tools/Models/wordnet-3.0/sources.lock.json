@@ -21,9 +21,17 @@
       "sha256": "6f5465ed5758fe9c8a2f7ec17b1300f3aa875756c70ff7cba162f7e71bcf88ea"
     },
     {
+      "path": "noun.exc",
+      "sha256": "5460f778b7e64caf3f60dcc6a93b21b88896e22a3b1d510df6fda7f16f8bce63"
+    },
+    {
+      "path": "verb.exc",
+      "sha256": "ae41eb0525efa2ba7e83fbd12b9d8055ae4525db90b84abe3e125b82733593b2"
+    },
+    {
       "path": "LICENSE",
       "sha256": "7731175a77952e259390b496fab905e57118b8d19ad3a8383c67eee724ff443f"
     }
   ],
-  "provenance": "Unmodified lexical index files and license from Princeton University's official WordNet 3.0 source archive. No corpus or generated derivative is included."
+  "provenance": "Unmodified lexical index files and license, and the irregular form lists without 3 entries that match the typing models' pinned English exclusion list, from Princeton University's official WordNet 3.0 source archive. No corpus or generated derivative is included in this folder."
 }

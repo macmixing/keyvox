@@ -1,6 +1,10 @@
 import Foundation
 
 final class KeyboardDictionaryCasingStore {
+    /// The one store of the keyboard's process, so an appearance reads the dictionary only when its
+    /// file changed.
+    static let shared = KeyboardDictionaryCasingStore()
+
     private struct DictionaryPayload: Decodable {
         let version: Int
         let entries: [Entry]
@@ -52,6 +56,8 @@ final class KeyboardDictionaryCasingStore {
         guard let data = try? Data(contentsOf: dictionaryFileURL),
               let payload = try? JSONDecoder().decode(DictionaryPayload.self, from: data) else {
             cachedPhrases = []
+            // A file that could not be read this time is read again the next.
+            cachedModificationDate = nil
             return []
         }
 
