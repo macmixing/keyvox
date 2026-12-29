@@ -194,6 +194,12 @@ final class KeyboardKeyGridView: UIView {
         flipKeys(from: outgoingPage, direction: flipDirection)
     }
 
+    /// Reports the letter key frames again at the next layout, for suggestions that start without them.
+    func reportLetterKeysAgain() {
+        lastReportedCharacterGeometry = []
+        setNeedsLayout()
+    }
+
     func setReturnKeyEnabled(_ enabled: Bool) {
         guard enabled != isReturnKeyEnabled else { return }
         isReturnKeyEnabled = enabled

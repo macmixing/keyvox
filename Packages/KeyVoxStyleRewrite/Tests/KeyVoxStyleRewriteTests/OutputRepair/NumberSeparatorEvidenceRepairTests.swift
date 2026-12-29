@@ -102,6 +102,68 @@ final class NumberSeparatorEvidenceRepairTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testKeepsTimeTheModelCorrectedAnywhereInASentence() {
+        let cases = [
+            ("The concert is at 5. No, 5.30.", "The concert is at 5:30."),
+            ("Be there at 5.30, not 6.", "Be there at 5:30, not 6."),
+            ("I'll be home by 6.30 and then we can eat.", "I'll be home by 6:30 and then we can eat."),
+            ("It's 5.30 already.", "It's 5:30 already."),
+        ]
+
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
+
+    func testKeepsDecimalTheModelLeftBehindAPreposition() {
+        let cases = [
+            "Her average went from 3.25 to 3.50.",
+            "My rating dropped to 4.45.",
+            "Multiply it by 1.15.",
+            "My average at home is 3.45.",
+        ]
+
+        for text in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: text, rewritten: text), text)
+        }
+    }
+
+    func testRestoresDecimalWithAUnitChangedToTimeShape() {
+        let output = OutputRepair.repairModelOutput(
+            original: "The river is at 6.15 feet.",
+            rewritten: "The river is at 6:15 feet."
+        )
+
+        XCTAssertEqual(output, "The river is at 6.15 feet.")
+    }
+
+    func testRestoresValueTheModelChangedToTimeShape() {
+        let cases = [
+            "The measurement is 5.30.",
+            "Is the measurement 5.30?",
+            "The width of the door is 3.45.",
+            "The temperature is at 5.20 now.",
+            "The tank holds 4.15 liters.",
+        ]
+
+        for text in cases {
+            let rewritten = text.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1:$2", options: .regularExpression)
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: text, rewritten: rewritten), text)
+        }
+    }
+
+    func testKeepsTimeNextToAValue() {
+        let cases = [
+            ("The meeting was 4.45 yesterday.", "The meeting was 4:45 yesterday."),
+            ("The meeting about the temperature is 5.30.", "The meeting about the temperature is 5:30."),
+            ("Can you check the pressure at 5.30?", "Can you check the pressure at 5:30?"),
+        ]
+
+        for (original, rewritten) in cases {
+            XCTAssertEqual(OutputRepair.repairModelOutput(original: original, rewritten: rewritten), rewritten)
+        }
+    }
+
     func testRewriteRepairPreservesObservedWhisperVersion() {
         let output = OutputRepair.repairModelOutput(
             original: "Please install version 5.30.",

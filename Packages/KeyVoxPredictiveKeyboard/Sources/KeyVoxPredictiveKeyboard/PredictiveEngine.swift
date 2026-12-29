@@ -18,6 +18,9 @@ public final class PredictiveEngine: @unchecked Sendable {
     public let grammarWords: GrammarWords
     public let wordFollowers: WordFollowers
 
+    /// The size of the area a letter layout's default keys are in (`LetterKeyLayout.defaultGeometry`).
+    static let defaultKeyboardSize = CGSize(width: 1_000, height: 400)
+
     public init(language: TypingLanguage) throws {
         self.language = language
         let resources = language.resources
@@ -59,8 +62,8 @@ public final class PredictiveEngine: @unchecked Sendable {
                                             vowels,
                                             keys.baseAddress,
                                             Int32(keys.count),
-                                            1_000,
-                                            400
+                                            Int32(Self.defaultKeyboardSize.width),
+                                            Int32(Self.defaultKeyboardSize.height)
                                         )
                                     }
                                 }

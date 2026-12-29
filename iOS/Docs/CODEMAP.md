@@ -60,7 +60,7 @@ The current default runtime flow is:
 - **`../Packages/KeyVoxWhisper/`**: local `whisper.cpp` wrapper package consumed through the shared `WhisperService`, including request parameters and snapshots, compute policy, encoder configuration, segments, and iterable language identifiers.
 - **`../Packages/KeyVoxParakeet/`**: local Parakeet runtime package with a public backend seam and the Core ML backend used by the iOS app.
 - **`../Packages/KeyVoxTTS/`**: PocketTTS runtime actor, its warm-up, Core ML inference helpers, tokenizer support, text normalization, chunk planning, audio-frame streaming contract with each frame's chunk compute, and package tests for deterministic text preparation behavior.
-- **`../Packages/KeyVoxLocalInference/`**: llama.cpp-backed local GGUF inference package with chat-template formatting, optional LoRA adapter attachment, quiet llama logging, cancellation, greedy decoding, token accounting, and opt-in live model tests.
+- **`../Packages/KeyVoxLocalInference/`**: llama.cpp-backed local GGUF inference package with chat-template formatting, optional LoRA adapter attachment, a context that grows with the request, quiet llama logging, cancellation, greedy decoding, token accounting, and opt-in live model tests.
 - **`../Packages/KeyVoxVibesAdapters/`**: bundled KeyVox-trained LoRA adapter resources and typed adapter catalog used by the app's local Vibes model manager.
 - **`../Packages/KeyVoxStyleRewrite/`**: reusable dictation style transform package, style request construction, token-aware chunk planning, model-response orchestration, output repair, Chill heuristic formatting, latest-utterance artifact models, and package tests for transform behavior.
 - **`KeyVoxiOSTests/`**: deterministic tests for onboarding state, keyboard-tour routing, settings persistence, KeyVox Vibes artifact persistence, iCloud sync, weekly stats, model lifecycle, copied-text playback policy and lifecycle, the Speak AU fallback and frame coding, model download recovery, microphone permission handling, text input helpers, letter-case shift state, word deletion, typing-memory reset, emoji page and search geometry, cursor-trackpad behavior, and transcription/session orchestration.
@@ -227,7 +227,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 ### Shared State, IPC, and Settings
 
-- `KeyVox iOS/App/Integration/`: `KeyVoxIPCBridge` (and `+Clips`) is the source of truth for App Group keys, files, and Darwin notifications between the app, keyboard, extensions, and widget; `KeyVoxKeyboardBridge` is the app's command endpoint; `TranscriptionAUContract`, `SpeakAUContract`, and `SpeakAUFrameCoding` are the Audio Unit extension message contracts; `KeyVoxTTSRequest` is the share-extension playback handoff; keyboard warm-start policy and typing-memory location and reset live here too.
+- `KeyVox iOS/App/Integration/`: `KeyVoxIPCBridge` (and `+Clips`) is the source of truth for App Group keys, files, and Darwin notifications between the app, keyboard, extensions, and widget; `KeyVoxLiveMeterFileWriter` writes the live meter file for it; `KeyVoxKeyboardBridge` is the app's command endpoint; `TranscriptionAUContract`, `SpeakAUContract`, and `SpeakAUFrameCoding` are the Audio Unit extension message contracts; `KeyVoxTTSRequest` is the share-extension playback handoff; keyboard warm-start policy and typing-memory location and reset live here too.
 - `KeyVox iOS/App/iCloud/`: `AppSettingsStore` (app settings), `PageLookStore` (shared page look), `UserDefaultsKeys`, `KeyVoxPlaybackVoice`, and `CloudSyncCoordinator` and `WeeklyWordStatsCloudSync`, which sync settings and weekly stats through iCloud key-value storage.
 - `KeyVox iOS/App/KeyboardLanguages/`: the app's view of the keyboard's typing languages and layouts, read from the typing package's catalog inside the keyboard extension.
 - `KeyVox iOS/App/KeyboardToolbar/`: the toolbar layout model, its storage, the button catalog, the gallery's search and filters, New marks, and `KeyboardToolbarEditor`.
@@ -267,7 +267,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 ### Audio and Transcription Runtime
 
 - `../Packages/KeyVoxCore/`: `DictationPipeline`, `TranscriptionPostProcessor`, the Whisper and Parakeet services, and language normalization; `../Packages/KeyVoxWhisper/`, `KeyVoxParakeet/`, and `KeyVoxVoiceActivity/` sit under it.
-- `KeyVox iOS/Core/Audio/`: `AudioRecorder` and its session, streaming, and stop pipeline; `StoppedCaptureProcessor`; `AudioCaptureTuning`.
+- `KeyVox iOS/Core/Audio/`: `AudioRecorder` and its session, streaming, and stop pipeline; `StoppedCaptureProcessor`; `AudioCaptureTuning`; `CaptureAudioConverter`, which the keyboard and the Transcription AU extension also convert with.
 - `KeyVox iOS/Core/Transcription/`: `TranscriptionManager`, the app's dictation owner, with its session lifecycle, interrupted-capture recovery, `SessionPolicy`, and typed command results.
 - `KeyVox Transcription AU/`: `TranscriptionAUServiceRegistry` (the extension's composition root), the message channel, and `TranscriptionAUSession`, which runs one keyboard dictation; `TranscriptionAURestyle` runs keyboard restyles there.
 
@@ -295,7 +295,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 ### Keyboard Typing and Predictions
 
 - `../Packages/KeyVoxPredictiveKeyboard/`: `PredictiveTypingSession`, `PredictionComputer`, the typing languages and letter layouts, correction, suggestions, swipe decoding (`Swipe/`), personal vocabulary, typing memory, held-key characters, smart quotes, and web endings.
-- `KeyVox Keyboard/Core/Prediction/`: `KeyboardPredictionCoordinator` and `KeyboardPredictionEngine` run the package on the keyboard's threads; typing language, typing traits, personal vocabulary, and typing memory adapters.
+- `KeyVox Keyboard/Core/Prediction/`: `KeyboardPredictionCoordinator` and `KeyboardPredictionEngine` run the package on the keyboard's threads, and `KeyboardSpareEngines` keeps the engines between appearances; typing language, typing traits, personal vocabulary, and typing memory adapters.
 
 ### Keyboard Emoji and Clips
 
@@ -316,7 +316,7 @@ Each area lists where its code lives and which types own it. File-level behavior
 
 ### Tests
 
-- `KeyVoxiOSTests/App/`, `Core/`, `Views/`: app tests, mirroring the source folders.
+- `KeyVoxiOSTests/App/`, `Core/`, `Views/`: app tests, mirroring the source folders. `Support/` holds what they share, such as `waitUntil`, which waits for scheduled work by the state it leaves.
 - Each package's `Tests/` folder holds its own tests.
 
 ## Change Tracking

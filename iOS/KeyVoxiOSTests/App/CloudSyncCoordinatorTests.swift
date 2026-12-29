@@ -692,17 +692,6 @@ struct CloudSyncCoordinatorTests {
             hour: hour
         ).date!
     }
-
-    private func waitUntil(timeout: TimeInterval = 1.0, condition: @escaping @MainActor () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while !condition() {
-            if Date() >= deadline {
-                Issue.record("Timed out waiting for condition.")
-                return
-            }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-    }
 }
 
 private struct Harness {
