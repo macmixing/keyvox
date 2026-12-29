@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.0.6] - 2026-12-25
 
-Smaller memory footprint while a rewrite model is loaded. iOS runtime startup without unused Metal work.
+Smaller memory footprint while a rewrite model is loaded. iOS runtime startup without unused Metal work. Runtime start ahead of the first model load on macOS.
 
 ### Includes
 
@@ -17,6 +17,7 @@ Smaller memory footprint while a rewrite model is loaded. iOS runtime startup wi
 - Fell back to the CPU when a larger context cannot be created on the GPU, and released the model when it cannot be created at all so the next request loads it again.
 - Waited for unfinished GPU work before freeing a context, so a request that ended early cannot affect the next one.
 - Started the iOS runtime without a Metal device, so it no longer compiles and keeps Metal kernels that CPU-only inference never runs.
+- Added a way for the Mac app to start the runtime in the background without loading a model, so the one-time Metal kernel compile no longer delays the first rewrite after an install.
 
 ### Notes
 
