@@ -8,15 +8,21 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.3.19] - 2026-12-24
 
-A spoken colon no longer slows a dictation down when the dictionary is large.
+Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large.
 
 ### Includes
 
+- Added an index of the compiled dictionary entries by phrase, sound, first token, and last token. Standard, three-token, merged-token, and exact-join matching look up the entries they can use instead of checking every entry.
+- Limited standard scoring to entries that can meet `ReplacementScorer.minimumPhoneticSimilarity`, using the scorer's own similarity.
+- Stopped split-word matching from rebuilding the set of one-word entries and repeating the same sound encoding for each entry.
+- Measured the similarity of short ASCII texts with a bit-parallel edit distance. The values are the same as before.
+- Added regression coverage that compares every lookup with a pass over the whole dictionary.
 - Searched the dictated text only for the dictionary entries that contain the word heard as a spoken colon, instead of for every entry each time such a word was heard. The same words become a colon and the same words stay as spoken.
 - Added regression coverage for entries around the word written in another case, with or without accents, with several words, or with punctuation, for entries that cover only part of the word, and for several such words in one text.
 
 ### Notes
 
+- `1.3.19` tracks the dictionary matching index. Rebuilding it after a dictionary edit takes slightly longer, and it holds more memory per entry than before.
 - `1.3.19` tracks the faster spoken colon lookup in large dictionaries.
 
 ---

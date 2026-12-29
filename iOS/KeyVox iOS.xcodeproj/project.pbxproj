@@ -228,6 +228,7 @@
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
 				"App/Integration/KeyVoxIPCBridge+Clips.swift",
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
@@ -241,6 +242,9 @@
 				App/LiveActivity/KeyVoxSessionLiveActivityAttributes.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityCoordinator.swift,
 				App/Page/PageFont.swift,
+				Core/Audio/AudioCaptureTuning.swift,
+				"Core/Audio/AVAudioPCMBuffer+MonoSamples.swift",
+				Core/Audio/CaptureAudioConverter.swift,
 				Resources/Assets.xcassets,
 				"Resources/Kanit-Light.ttf",
 				"Resources/Kanit-Medium.ttf",
@@ -260,6 +264,7 @@
 				App/Integration/KeyboardTypingMemoryLocation.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
 				"App/Integration/KeyVoxIPCBridge+Clips.swift",
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardLanguages/KeyboardTypingLanguageName.swift,
@@ -271,6 +276,9 @@
 				App/KeyboardToolbar/KeyboardToolbarLayoutStorage.swift,
 				App/KeyVoxVibes/KeyVoxVibesTrialPolicy.swift,
 				App/Page/PageFont.swift,
+				Core/Audio/AudioCaptureTuning.swift,
+				"Core/Audio/AVAudioPCMBuffer+MonoSamples.swift",
+				Core/Audio/CaptureAudioConverter.swift,
 				Resources/Assets.xcassets,
 				"Resources/Kanit-Light.ttf",
 				"Resources/Kanit-Medium.ttf",
@@ -282,6 +290,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				App/Integration/KeyVoxIPCBridge.swift,
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/LiveActivity/KeyVoxSessionLiveActivityAttributes.swift,
 				"Resources/Kanit-Light.ttf",
@@ -343,6 +352,7 @@
 				App/iCloud/KeyVoxPlaybackVoice.swift,
 				App/iCloud/UserDefaultsKeys.swift,
 				App/Integration/KeyVoxIPCBridge.swift,
+				App/Integration/KeyVoxLiveMeterFileWriter.swift,
 				App/Integration/KeyVoxTTSRequest.swift,
 				App/Integration/TranscriptionAUContract.swift,
 				App/KeyboardToolbar/KeyboardToolbarButton.swift,
@@ -352,6 +362,8 @@
 				App/Stats/WeeklyWordStatsStore.swift,
 				Core/Audio/AudioCaptureTuning.swift,
 				"Core/Audio/AudioRecorder+Streaming.swift",
+				"Core/Audio/AVAudioPCMBuffer+MonoSamples.swift",
+				Core/Audio/CaptureAudioConverter.swift,
 				Core/Audio/LiveInputSignalState.swift,
 				"Core/Audio/LiveInputSignalState+IPC.swift",
 				Core/Audio/StoppedCaptureProcessor.swift,
@@ -1064,7 +1076,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.KeyVox-Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1099,7 +1111,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.KeyVox-Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1134,7 +1146,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cueit.keyvox.ios.keyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1169,7 +1181,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cueit.keyvox.ios.keyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1206,7 +1218,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.KeyVox-Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1243,7 +1255,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.KeyVox-Widget";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1410,7 +1422,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cueit.keyvox.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1455,7 +1467,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cueit.keyvox.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1542,7 +1554,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.transcription-au";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1576,7 +1588,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.transcription-au";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1610,7 +1622,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.speak-au";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1644,7 +1656,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.cueit.keyvox.ios.speak-au";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

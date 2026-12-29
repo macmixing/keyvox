@@ -72,7 +72,8 @@ enum KeyboardTypingLanguage {
         }
     }
 
-    private static func isSame(_ language: TypingLanguage, _ other: TypingLanguage) -> Bool {
+    /// Whether both are the same language in the same letter layout.
+    static func isSame(_ language: TypingLanguage, _ other: TypingLanguage) -> Bool {
         language.identifier == other.identifier
             && language.letterLayout.identifier == other.letterLayout.identifier
     }
