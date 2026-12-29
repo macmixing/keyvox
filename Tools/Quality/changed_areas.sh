@@ -13,6 +13,9 @@ mark_areas() {
     # Markdown the packages bundle.
     Packages/*/Sources/*.md | Packages/*/Tests/*.md) ;;
     *.md) return 0 ;;
+    # A package's own version, read by no build or test.
+    Packages/*/*/VERSION) ;;
+    Packages/*/VERSION) return 0 ;;
   esac
 
   case "$1" in
