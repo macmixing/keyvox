@@ -132,10 +132,16 @@ final class AppServiceRegistry {
             forceFreshDictionaryInstall: MacRuntimeFlags.forceFreshDictionaryInstall
         )
         promotionCenter = Self.makePromotionCenter(defaults: .standard)
-        ModelDownloader.shared.postInstallPreparation = { [weak whisperService, weak parakeetService] modelID in
+        canSwitchActiveProvider = { true }
+        currentActiveProviderSelection = .whisper
+        // Every install loads once so a later switch starts quickly, then only the active provider keeps its model.
+        ModelDownloader.shared.postInstallPreparation = { [weak self, weak whisperService, weak parakeetService] modelID in
             switch modelID {
             case .whisperBase:
                 await whisperService?.preloadIfNeeded()
+                if self?.currentActiveProviderSelection != .whisper {
+                    whisperService?.unloadModel()
+                }
             case .parakeetTdtV3:
                 try Task.checkCancellation()
                 guard let parakeetService else { return }
@@ -148,10 +154,11 @@ final class AppServiceRegistry {
                 guard parakeetService.isModelLoaded else {
                     throw NSError(domain: "ModelDownloader", code: 3001)
                 }
+                if self?.currentActiveProviderSelection != .parakeet {
+                    parakeetService.unloadModel()
+                }
             }
         }
-        canSwitchActiveProvider = { true }
-        currentActiveProviderSelection = .whisper
         whisperService.updateLanguage(appSettings.whisperDictationLanguage)
         bindActiveProviderSelection()
         bindWhisperLanguageSelection()
