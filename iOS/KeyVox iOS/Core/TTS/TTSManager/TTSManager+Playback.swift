@@ -81,8 +81,8 @@ extension TTSManager {
         isPlaybackPaused = false
         lastErrorMessage = nil
         resetPreparationState()
-        // A request can start while the app is not in front, where a synthesis that slows in the
-        // background has to run its background-safe models from its first step.
+        // A request can start while the app is not in front, where the app's own runtime has to
+        // run in the background-safe mode from its first step.
         let startsInBackground = applicationStateProvider() != .active
         if startsInBackground == false {
             await engine.prepareForForegroundSynthesis()

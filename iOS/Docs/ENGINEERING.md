@@ -113,7 +113,7 @@ The Transcription AU extension does **not** own:
 
 The Speak AU extension owns:
 
-- running PocketTTS synthesis for the containing app's copied-text playback out of the app's process, on the GPU model set only, so synthesis keeps the GPU while the app is in the background
+- running PocketTTS synthesis for the containing app's copied-text playback out of the app's process, so synthesis keeps its speed while the app is in the background
 - loading the installed Speak engine and voices in place from the App Group container, and warming up the selected voice
 - running one request at a time and keeping its frames until the app polls for them
 - freeing its models under memory pressure when no preparation is running and no request is still waiting for the app to read it to its end
@@ -123,7 +123,7 @@ The Speak AU extension does **not** own:
 - playback, replay caching, or transport state; the app plays the frames it returns
 - Speak engine or voice installation, validation, or repair
 - settings, the copied-text playback gate, or the Speak Timeout; the app tells it when to unload
-- the CPU-only model set; when the extension cannot go on, the app's own runtime synthesizes
+- the fallback; when the extension cannot go on, the app's own runtime synthesizes
 - any interface, although it is the UI kind of Audio Unit extension
 
 ### Widget Extension
@@ -300,7 +300,6 @@ The Speak AU extension has no service registry. `SpeakAUSynthesisService.shared`
 Rules:
 
 - The app and the extension run one implementation. The extension target compiles the app's own `SpeakAUContract`, `SpeakAUFrameCoding`, and `DictationLinguisticAnalyzer`; nothing is copied.
-- The runtime is built with `loadsBackgroundSafeModels: false`, so only the GPU model set loads.
 - The runtime is made for the engine folder the app sends, and made again when that folder changes.
 - Messages arrive on the message channel's own threads and a long poll holds its thread, so every state change happens under one lock. An unload bumps a generation, so a preparation started before it cannot report into the state after it.
 
@@ -975,7 +974,7 @@ The extension publishes a finished dictation with `KeyVoxIPCBridge.setTranscript
 
 ### Speak AU Message Contract
 
-`SpeakAUContract` is the only source of truth for the messages between the containing app and the Speak AU extension: the message channel name, the component description the app instantiates, the commands, the preparation states, the failures, the dictionary keys, and the long-poll wait. `SpeakAUFrameCoding` is the only encoding of a synthesized frame on that channel, its `KeyVoxTTSChunkCompute` included; decoded frames report foreground compute, since the extension always synthesizes on the GPU.
+`SpeakAUContract` is the only source of truth for the messages between the containing app and the Speak AU extension: the message channel name, the component description the app instantiates, the commands, the preparation states, the failures, the dictionary keys, and the long-poll wait. `SpeakAUFrameCoding` is the only encoding of a synthesized frame on that channel, its `KeyVoxTTSChunkCompute` included; decoded frames report foreground compute, since the extension synthesizes the same way in the background.
 
 - `prepare` and `synthesize` carry the installed Speak engine's folder, which the app resolves for both processes
 - `prepare` loads the models, and with a voice also loads the voice and warms them up; it answers `preparing`, `ready`, or `failed` once the state changes or the long poll ends, and the app asks again while it answers `preparing`
@@ -1456,7 +1455,7 @@ That package owns:
 - Core ML inference helpers
 - streamed `KeyVoxTTSAudioFrame` emission, each frame carrying its chunk's `KeyVoxTTSChunkCompute`
 
-Copied-text synthesis runs in the Speak AU extension, which keeps the GPU while the app is in the background, and falls back to the app's own PocketTTS runtime; playback stays in the app either way.
+Copied-text synthesis runs in the Speak AU extension, which keeps its speed while the app is in the background, and falls back to the app's own PocketTTS runtime; playback stays in the app either way.
 
 Primary owners:
 
@@ -1512,7 +1511,7 @@ Primary owners:
   - `PocketTTSBackgroundDownloadCoordinator+RateLimit.swift` owns HTTP 429 retry timing and retry scheduling.
   - `PocketTTSBackgroundDownloadJob.swift` and `PocketTTSBackgroundDownloadJobStore.swift` own the durable Speak job and its atomic JSON persistence.
 - `PocketTTSEngine` reaches synthesis through the `PocketTTSEngineRuntime` protocol, which its runtime factory builds for the installed assets, so tests can verify runtime creation, preparation, compute-mode requests, and unload behavior without instantiating real Core ML assets. The runtimes are:
-  - `InProcessPocketTTSEngineRuntime`, the app's own `KeyVoxPocketTTSRuntime` with the CPU-only model set for the background; it never keeps speed in the background and loads nothing for a prewarm
+  - `InProcessPocketTTSEngineRuntime`, the app's own `KeyVoxPocketTTSRuntime`; playback never counts on its speed in the background, and it loads nothing for a prewarm
   - `SpeakAUPocketTTSRuntime`, synthesis in the Speak AU extension, which keeps speed in the background; compute-mode requests change nothing there
   - `FallbackPocketTTSEngineRuntime`, which `AppServiceRegistry` builds on the other two
 - the Speak AU host side lives in `Core/TTS/SpeakAU/`: `SpeakAUConnection.swift` is the connection to the extension's process, `SpeakAUClient.swift` is the one that hosts the extension and exchanges its messages, `SpeakAUPocketTTSRuntime.swift` is the runtime over it, `SpeakAUStreamCancellation.swift` marks a request's stream as no longer read, `SpeakAUError.swift` says why the extension could not prepare or synthesize, and `FallbackPocketTTSEngineRuntime.swift` falls back from it
@@ -1526,7 +1525,7 @@ Primary owners:
 - `TTSPlaybackCoordinator` is split by concern into `TTSPlaybackCoordinator.swift`, `TTSPlaybackCoordinator+Lifecycle.swift`, `TTSPlaybackCoordinator+Scheduling.swift`, `TTSPlaybackCoordinator+Progress.swift`, `TTSPlaybackCoordinator+AudioSessionActivation.swift`, `TTSPlaybackCoordinator+AudioSessionOrder.swift`, `TTSPlaybackCoordinator+ComputeRunway.swift`, `TTSPlaybackCoordinator+BackgroundSpeedLoss.swift`, `TTSPlaybackCoordinator+FadeOut.swift`, `TTSPlaybackCoordinator+LiveSeek.swift`, `TTSPlaybackCoordinator+LiveSeekPace.swift`, `TTSPlaybackCoordinator+ReplaySeek.swift`, `TTSPlaybackCoordinator+SeekTransition.swift`, and `TTSPlaybackCoordinatorBufferingPolicy.swift`
 - live seek is split into `TTSLiveSeekPolicy.swift` (how far a seek may move live playback), `TTSLiveSeekTimeline.swift` (where live playback stands, for the Home bar), `TTSLiveSeekPaceMeter.swift` (measures the synthesis's pace batch by batch), `TTSPlaybackCoordinator+LiveSeekPace.swift` (turns that pace into the longest wait for audio still ahead), and `TTSPlaybackCoordinator+LiveSeek.swift` (moves playback to the new sample)
 - what keeps a live or replay seek from clicking is split into `TTSSeekTransition.swift` (the crossfade into the audio at the new spot and how far ahead running playback hands over), `TTSSeekHandover.swift` (the sample of the player node's clock the new audio takes over at and where each later buffer goes on that clock), and `TTSPlaybackCoordinator+SeekTransition.swift` (starts a hand-over on the running player node)
-- the compute runway of a synthesis that keeps the GPU in the background is split into `TTSSynthesisComputeMeter.swift` (measures the request's costs from its frames), `TTSSynthesisComputeCosts.swift` (the measured costs), and `TTSComputeRunwayPolicy.swift` (the audio those costs ask playback to hold)
+- the compute runway of a synthesis that keeps its speed in the background is split into `TTSSynthesisComputeMeter.swift` (measures the request's costs from its frames), `TTSSynthesisComputeCosts.swift` (the measured costs), and `TTSComputeRunwayPolicy.swift` (the audio those costs ask playback to hold)
 - `AudioBluetoothRoutePolicy.swift` stays separate from both recorder input preference resolution and TTS playback lifecycle code so Bluetooth route-family mapping remains isolated and testable.
 - `TTSSystemPlaybackController.swift` is the concrete platform integration layer that performs `MediaPlayer` API calls, remote command configuration, and transport / now-playing metadata publication.
 - system playback coordination and metadata assembly belong in `TTSManager` / `TTSPlaybackCoordinator`; platform-specific side effects belong in `TTSSystemPlaybackController.swift`, not in view code or app lifecycle routing
@@ -1555,13 +1554,14 @@ Primary owners:
 - `SpeakAUClient` instantiates the Speak AU extension out of process and every call waits for the extension's answer, so callers run it off the main thread; calls from several threads at once are safe, which lets a cancel through while a long poll waits. A gone process drops the connection, so the next request or preparation starts the extension again.
 - A connection whose process went away since it was made is only found out by sending on it. `SpeakAUPocketTTSRuntime` sends a preparation and a new request through `SpeakAUConnection.sendStartingExtensionIfNeeded`, which connects again and sends once more, so both run in a new extension process instead of falling back. A preparation whose process goes away while it is still preparing starts the extension once more and prepares there. A request already running is not started again: its stream fails and resumes on the fallback.
 - `SpeakAUPocketTTSRuntime` sends each request with its own request ID and long-polls its frames until the request is done or failed; cancelling the stream cancels the request in the extension.
-- The Speak AU extension loads only the GPU model set, so compute-mode requests have nothing to switch there; `FallbackPocketTTSEngineRuntime` keeps the requested mode and hands it to the app's runtime when it makes one.
+- `KeyVoxPocketTTSRuntime` runs the same models on the CPU in every compute mode; the mode is what playback follows and what each frame reports. Never load a PocketTTS model with Core ML GPU compute units: Core ML writes a copy of the weights to storage on every load.
+- Compute-mode requests change nothing in the Speak AU extension; `FallbackPocketTTSEngineRuntime` keeps the requested mode and hands it to the app's runtime when it makes one.
 - `FallbackPocketTTSEngineRuntime` falls back to `InProcessPocketTTSEngineRuntime` when the extension cannot start, prepare, or start a request, and when a request's stream fails partway, as when the extension's process goes away. `SpeakAUError` is never shown to the user.
 - A request cut off partway resumes in the app's runtime from the first chunk it had not finished, through `startingChunkIndex`, leaving out as much of that chunk's audio as already went out, so nothing is skipped or heard twice; that chunk's last batch stays, even empty, so the chunk still ends.
 - A request cut off after every chunk finished just ends, and a request the app cancelled is not resumed.
 - The request's stream holds its runtime until it ends, so the engine releasing the runtime partway does not end the request early.
 - Once fallen back, a `FallbackPocketTTSEngineRuntime` stays on the app's runtime and reports it through `hasFallenBack`. `PocketTTSEngine.prepareIfNeeded()`, which starts every request, lets go of a runtime that fell back and makes a new one, so the fallback lasts for the request it happened in and the next request tries the extension again.
-- A request that starts while the app is not active skips the foreground compute-mode request and asks for background continuation right after `prepareIfNeeded()`, which only loads the models, and before the voice is prepared, the first step that runs them. `FallbackPocketTTSEngineRuntime` hands that mode to a fallback it already made during preparation and keeps it for one it makes later, so a fallback that takes over at the start runs the background-safe models from its voice prefill on; the GPU models cannot run in the background.
+- A request that starts while the app is not active skips the foreground compute-mode request and asks for background continuation right after `prepareIfNeeded()`, which only loads the models, and before the voice is prepared, the first step that runs them. `FallbackPocketTTSEngineRuntime` hands that mode to a fallback it already made during preparation and keeps it for one it makes later, so a fallback that takes over at the start runs background-safe from its voice prefill on.
 - A request that falls back partway reports it through `TTSEngine.makeAudioStream`'s `onBackgroundSpeedLost` before any of its later audio, and the rest of the request runs in the compute mode that returns.
 - `TTSManager.handleSynthesisLostBackgroundSpeed()` handles that report: the coordinator stops treating the synthesis as one that keeps speed in the background and drops its background-safe state, so playback follows the in-app rules from there. In the foreground the rest runs in foreground mode. Already in the background, it hands off the way leaving the app does: started playback whose queued runway is not background safe pauses, playback that has not started waits for the app, and the rest runs background-safe.
 - Under memory pressure the extension frees its models only when no preparation is running and no request is still waiting for the app to read it to its end; the poll that reports a request done lets it go.
@@ -1569,8 +1569,8 @@ Primary owners:
 ### Playback Start and Background Safety Rules
 
 - copied-text playback has one startup behavior, with no user-facing mode switch: it starts early and must use deterministic buffering and deterministic background-safety calculation rather than reactive guessing
-- a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) starts on a compute runway measured from the request itself, never on fixed speed factors or fixed cushions:
-  - every frame reports its chunk's compute through `KeyVoxTTSChunkCompute`: the text prefill steps and their time, the time and audio generated so far, the most prefill steps any later chunk runs, the most generation that can run between two batches, and the most audio the request can still generate, each unfinished chunk counted at its generation limit
+- a synthesis that keeps its speed in the background (`synthesisKeepsSpeedInBackground`) starts on a compute runway measured from the request itself, never on fixed speed factors or fixed cushions:
+  - every frame reports its chunk's compute through `KeyVoxTTSChunkCompute`: the text prefill steps (one for each token) and their time, the time and audio generated so far, the most prefill steps any later chunk runs, the most generation that can run between two batches, and the most audio the request can still generate, each unfinished chunk counted at its generation limit
   - playback has to hold the longest wait for audio still ahead at the measured costs — the largest remaining prefill at the costliest measured prefill step, plus the most generation between two batches at the costliest measured generation — and, when chunks come slower than they play, the extra compute time of the most audio the request can still generate on top
   - playback starts at any batch on the costs of every batch delivered so far, or as a chunk finishes on the costs of whole chunks
   - playback is background safe as soon as it starts, because leaving the app does not change that synthesis's compute
@@ -1607,7 +1607,7 @@ Primary owners:
 - replay transport uses a dedicated scrubber while cached replay is active
 - only a drag that starts on the playback bar's thumb seeks, and the thumb follows the finger from where it was; a tap, or a drag that starts elsewhere on the bar, leaves playback where it is; only the thumb takes touches, so a scroll that starts elsewhere on the bar on the Home card scrolls Home; the reader's dock sits below the reader's page, not over it, so the bar there has no scroll behind it
 - a scrub released at a new position gives one light haptic from the one playback bar, so the Home card and the reader's dock both give it; nothing plays during the drag, and nothing when the scrub is released within the settling tolerance of where it began
-- live playback of a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) shows the playback bar on Home in place of the status row, seekable while generating; the in-app synthesis gets the bar only for replay once its playback has finished
+- live playback of a synthesis that keeps its speed in the background (`synthesisKeepsSpeedInBackground`) shows the playback bar on Home in place of the status row, seekable while generating; the in-app synthesis gets the bar only for replay once its playback has finished
   - the live bar shows the audio played, a lighter fill for the audio generated so far, and a thumb; its length is the coordinator's running total estimate (`totalEstimatedPlaybackSampleCount`) until generation finishes, then the real length, and it eases to a new length instead of jumping
   - a seek back may reach any generated sample; a seek forward stops at the safe edge `generated − max(activeRequiredStartSampleCount, activeSilentStartSampleCount, liveSeekCurrentLongestWaitSampleCount)`. Playback kept up from the start lead with the whole request still to generate, so while the synthesis keeps its pace the audio left ahead of the playhead is exactly that lead
   - every batch of such a synthesis measures its own pace (`TTSLiveSeekPaceMeter`): its generation cost is the compute since the previous batch of its chunk over the audio it made, so a slowdown partway through a chunk shows in the next batch, and its prefill cost is the current chunk's own. The batch that ends a chunk is not measured, since it also carries the step that ends the chunk, which makes no audio. From that pace the coordinator keeps the longest wait for audio still ahead (`liveSeekCurrentLongestWaitSampleCount`: a later chunk's text prefill plus the most generation between two batches, through `TTSComputeRunwayPolicy.longestWaitSampleCount`)

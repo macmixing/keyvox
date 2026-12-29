@@ -4,7 +4,7 @@ import KeyVoxTTS
 /// The synthesis behind `PocketTTSEngine`: the in-process runtime, or the Speak AU extension
 /// with the in-process runtime as its fallback.
 protocol PocketTTSEngineRuntime: AnyObject {
-    /// The synthesis keeps the GPU in the background, so it never slows to the CPU-only models.
+    /// The synthesis never slows down in the background.
     var synthesisKeepsSpeedInBackground: Bool { get }
     /// This runtime gave up on the synthesis it prefers and stays on its fallback. A new runtime
     /// tries the preferred synthesis again.

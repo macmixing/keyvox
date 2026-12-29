@@ -3,7 +3,7 @@ import Foundation
 import KeyVoxTTS
 
 extension TTSPlaybackCoordinator {
-    /// Live playback seeks only while a synthesis that keeps the GPU in the background plays,
+    /// Live playback seeks only while a synthesis that keeps its speed in the background plays,
     /// since only its compute runway is measured as it goes.
     var supportsLiveSeek: Bool {
         didStartPlayback
