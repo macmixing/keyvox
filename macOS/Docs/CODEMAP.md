@@ -563,7 +563,7 @@ KeyVox/
   - Publishes `successfulDictationRevision` as a monotonic in-memory signal for UI that needs to react to every successful dictation, including repeated identical text.
   - Hides the recording overlay from the paste-completion callback while still transcribing and supplies `DictationPipeline` with the Vibes coordinator's deterministic-variant requirement.
 - `Core/Transcription/TranscriptionManager+Bindings.swift`
-  - Binds keyboard/caps-lock/model readiness publishers into runtime availability, trigger orchestration, formatting-shortcut monitor eligibility, and overlay hands-free state.
+  - Binds keyboard/caps-lock/model readiness publishers into runtime availability, trigger orchestration, formatting-shortcut monitor eligibility, overlay hands-free state, and the end of each dictation's Vibes model use.
 - `Core/Transcription/SpeechModelReadinessBinding.swift`
   - Loads the active provider's model when installed model files become ready and unloads a provider whose files are gone.
 - `Core/Transcription/TranscriptionManager+RecordingSession.swift`
@@ -580,7 +580,7 @@ KeyVox/
   - Hands consumed trigger+L/P interactions to `MacFormattingTriggerActionController`, cancels the current Vibe interaction, and prevents trigger release from becoming a recording or Vibe action.
 - `Core/Vibes/MacVibesCoordinator.swift`
   - Mac-owned local style rewrite coordinator for KeyVox Vibes.
-  - Resolves the selected Vibe through local model readiness, prewarms requested styles, transforms pipeline output with its explicit language code, and releases the local rewrite runtime after dictation and Vibe-change transforms complete.
+  - Resolves the selected Vibe through local model readiness, prewarms requested styles, transforms pipeline output with its explicit language code, and releases the local rewrite runtime once no dictation or transform needs it.
   - Reports `requiresDeterministicVariantsForOutputProcessing` only while the resolved Vibe uses a model rewrite, so ordinary dictation delivers text before deterministic variants are built.
 - `Core/Vibes/MacVibesReadinessPrewarmer.swift`
   - Defines the old install-readiness prewarm helper, but the app runtime does not retain it because Vibes AI should not load at app launch or immediately after reinstall.
