@@ -60,6 +60,9 @@ Rewrites keep every passage of the dictation, and repairing a rewrite takes a sm
 - Stopped writing a decimal after a preposition as a time.
 - Restored the value of something, such as a measurement or a rate, and an amount of a unit that the model wrote as a time.
 - Told times and decimals apart without the system date detector, and read number words, money words, and nouns the analyzer gives another role.
+- Kept a clock time the speaker corrected, also when only its new hour was said.
+- Gave the model a full hour without its minutes, which it corrects far more often, and wrote the minutes back afterwards.
+- Rewrote two sentences once more, joined into one, when the model corrected a number in the first and still kept the correction in the second.
 - Showed a longer example of each style with fillers, a correction, a repeated start, and a price.
 
 ### Notes

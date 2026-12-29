@@ -57,6 +57,7 @@ public final class TextTransformChunkRunner {
     private let planner: TextTransformChunkPlanner
     private let responder: any TextTransformChunkResponding
     private let skippedPassageRestorer: SkippedPassageRestorer
+    private let correctionFinisher: HalfFinishedCorrectionFinisher
 
     public init(
         planner: TextTransformChunkPlanner,
@@ -64,7 +65,9 @@ public final class TextTransformChunkRunner {
     ) {
         self.planner = planner
         self.responder = responder
-        skippedPassageRestorer = SkippedPassageRestorer(planner: planner, responder: responder)
+        let passageRewriter = PassageRewriter(planner: planner, responder: responder)
+        skippedPassageRestorer = SkippedPassageRestorer(passageRewriter: passageRewriter)
+        correctionFinisher = HalfFinishedCorrectionFinisher(passageRewriter: passageRewriter)
     }
 
     public func transform(_ request: TextTransformRequest) async -> TextTransformResult {
@@ -96,7 +99,7 @@ public final class TextTransformChunkRunner {
                     of: chunk,
                     request: request
                 )
-                output += completeOutput + chunk.separatorAfter
+                output += await correctionFinisher.finishingCorrections(in: completeOutput, of: chunk, request: request) + chunk.separatorAfter
                 if usedFallbackText {
                     errors.append(TextTransformErrorSummary(
                         chunkIndex: chunk.index,

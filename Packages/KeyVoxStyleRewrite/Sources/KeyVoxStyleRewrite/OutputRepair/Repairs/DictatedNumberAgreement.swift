@@ -4,14 +4,6 @@ import KeyVoxLinguistics
 /// Marks the numbers the model was right to write differently, by putting its form into the dictated text the
 /// number repairs compare with. Covers dates said as ordinals and numbers the speaker corrected.
 struct DictatedNumberAgreement {
-    private struct DictatedNumber {
-        let tokens: Range<Int>
-        let value: Int
-    }
-
-    /// Words that keep the first number and turn the second one down.
-    private static let negations: Set<String> = ["not", "never"]
-
     func settled(original: String, rewritten: String) -> String {
         var original = original
         var tokens = RepairTokenization.wordTokens(in: original)
@@ -21,7 +13,7 @@ struct DictatedNumberAgreement {
         }
         // Reading a number is slow, so most dictations are ruled out by their words alone.
         guard tokens.contains(where: { CalendarNames.months.contains($0.normalized) })
-                || tokens.lazy.filter(mayBeNumber).prefix(2).count == 2 else {
+                || DictatedNumber.mayBeSeveral(in: tokens) else {
             return original
         }
         let rewrittenTokens = RepairTokenization.wordTokens(in: rewritten)
@@ -32,10 +24,6 @@ struct DictatedNumberAgreement {
             tokens = RepairTokenization.wordTokens(in: original)
         }
         return original
-    }
-
-    private func mayBeNumber(_ token: RepairWordToken) -> Bool {
-        token.text.allSatisfy(\.isNumber) || RepairNumberParsing.canStartSpellOutIntegerParsing(token.text)
     }
 
     // MARK: Clock times
@@ -60,10 +48,7 @@ struct DictatedNumberAgreement {
     private func clockTimes(in text: String) -> [String] {
         let tokens = RepairTokenization.wordTokens(in: text)
         return zip(tokens, tokens.dropFirst()).compactMap { hour, minutes in
-            guard minutes.text.count == 2, hour.text.count <= 2, (hour.text + minutes.text).allSatisfy(\.isNumber),
-                  text[hour.range.upperBound..<minutes.range.lowerBound] == ":" else {
-                return nil
-            }
+            guard DictatedNumber.isClockTime(hour: hour, minutes: minutes, in: text) else { return nil }
             return "\(hour.text):\(minutes.text)"
         }
     }
@@ -157,9 +142,9 @@ struct DictatedNumberAgreement {
 
         var edits: [NumberEvidenceRepairSupport.Edit] = []
         for index in tokens.indices.dropLast(2)
-        where NumeralContext.isJoiningWord(tokens[index + 1]) && mayBeNumber(tokens[index]) && mayBeNumber(tokens[index + 2]) {
+        where NumeralContext.isJoiningWord(tokens[index + 1]) && DictatedNumber.mayStart(with: tokens[index]) && DictatedNumber.mayStart(with: tokens[index + 2]) {
             var end = index + 3
-            while end < tokens.count, mayBeNumber(tokens[end]), isOneNumber(tokens[end - 1], tokens[end], in: original) { end += 1 }
+            while end < tokens.count, DictatedNumber.mayStart(with: tokens[end]), isOneNumber(tokens[end - 1], tokens[end], in: original) { end += 1 }
             let second = tokens[(index + 2)..<end]
             guard let low = RepairNumberParsing.numericValue(for: tokens[index]), (1..<1_000).contains(low),
                   let scale = scale(of: second), let high = value(of: second),
@@ -236,75 +221,7 @@ struct DictatedNumberAgreement {
         rewritten: String,
         rewrittenTokens: [RepairWordToken]
     ) -> String {
-        let numbers = dictatedNumbers(in: tokens, text: original)
-        guard numbers.count > 1 else { return original }
-        let written = Set(dictatedNumbers(in: rewrittenTokens, text: rewritten).map(\.value))
-        let corrections = zip(numbers, numbers.dropFirst()).filter { !written.contains($0.value) && written.contains($1.value) }
-        guard !corrections.isEmpty else { return original }
-
-        let matches = RepairMatching.matchOriginalTokens(tokens, to: rewrittenTokens)
-        lazy var roles = RepairTokenization.taggedTokens(in: original).map(\.tag)
-        var edits: [NumberEvidenceRepairSupport.Edit] = []
-        for (first, second) in corrections {
-            guard let firstGap = gap(around: first.tokens, matches: matches, count: tokens.count, writtenCount: rewrittenTokens.count),
-                  let secondGap = gap(around: second.tokens, matches: matches, count: tokens.count, writtenCount: rewrittenTokens.count),
-                  firstGap.dictated.upperBound <= secondGap.dictated.lowerBound,
-                  dictatedNumbers(in: Array(rewrittenTokens[firstGap.written]), text: rewritten).map(\.value) == [second.value],
-                  dictatedNumbers(in: Array(rewrittenTokens[secondGap.written]), text: rewritten).isEmpty,
-                  !turnsDown(second.tokens.lowerBound, after: first.tokens.upperBound, tokens: tokens, roles: roles, in: original) else {
-                continue
-            }
-            let unitIndex = second.tokens.upperBound
-            let hasUnit = unitIndex < tokens.count && CurrencyUnits.unit(for: tokens[unitIndex].normalized) != nil
-            edits.append((range(of: first.tokens, in: tokens), String(second.value) + (hasUnit ? " " + tokens[unitIndex].text : "")))
-            edits.append((range(of: second.tokens.lowerBound..<(hasUnit ? unitIndex + 1 : unitIndex), in: tokens), ""))
-        }
-        return NumberEvidenceRepairSupport.applying(edits, to: original)
-    }
-
-    private func turnsDown(
-        _ index: Int,
-        after start: Int,
-        tokens: [RepairWordToken],
-        roles: [LexicalRole?],
-        in text: String
-    ) -> Bool {
-        if [.conjunction, .preposition].contains(roles[index - 1]) { return true }
-        var position = index - 1
-        while position >= start, text[tokens[position].range.upperBound..<tokens[position + 1].range.lowerBound].allSatisfy(\.isWhitespace) {
-            if Self.negations.contains(tokens[position].normalized) { return true }
-            position -= 1
-        }
-        return false
-    }
-
-    private func dictatedNumbers(in tokens: [RepairWordToken], text: String) -> [DictatedNumber] {
-        var numbers: [DictatedNumber] = []
-        for run in NumberEvidenceRunAnalysis.contiguousNumberRuns(in: tokens, sourceText: text) {
-            guard let start = tokens.firstIndex(where: { $0.range == run[0].range }),
-                  let evidence = NumberEvidence.components(in: run),
-                  evidence.count == 1, case let .value(value) = evidence[0] else {
-                continue
-            }
-            numbers.append(DictatedNumber(tokens: start..<start + run.count, value: value))
-        }
-        return numbers
-    }
-
-    /// The unmatched words around a number, and the unmatched words the model wrote in their place.
-    private func gap(
-        around run: Range<Int>,
-        matches: [Int: Int],
-        count: Int,
-        writtenCount: Int
-    ) -> (dictated: Range<Int>, written: Range<Int>)? {
-        guard run.allSatisfy({ matches[$0] == nil }),
-              let left = (0..<run.lowerBound).last(where: { matches[$0] != nil }),
-              let writtenLeft = matches[left] else {
-            return nil
-        }
-        let right = (run.upperBound..<count).first { matches[$0] != nil }
-        return (left + 1..<(right ?? count), writtenLeft + 1..<(right.flatMap { matches[$0] } ?? writtenCount))
+        SpokenCorrections(original: original, tokens: tokens, rewritten: rewritten, rewrittenTokens: rewrittenTokens).settledOriginal()
     }
 
     private func range(of run: Range<Int>, in tokens: [RepairWordToken]) -> Range<String.Index> {
