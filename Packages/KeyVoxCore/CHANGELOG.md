@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.3.19] - 2026-12-27
 
-Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged. A value said with a part of the day behind it stays a number.
+Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged. Hosts can unload the Whisper model while dictation is idle and have it ready again by the end of the next recording. A value said with a part of the day behind it stays a number.
 
 ### Includes
 
@@ -25,6 +25,8 @@ Dictionary correction does far less work, most of all with a large dictionary, a
 - Shared the cleanup stages between the runs that make one dictation's paragraph and list versions. A stage's output is reused only when its input is exactly the same, including how accents are encoded.
 - Kept the shared outputs with the dictation they belong to, so they are dropped when it is done and dictations that overlap never see each other's.
 - Added regression coverage for shared runs against separate runs, repeated analysis, and overlapping dictations with different dictionaries.
+- Added `prepareForDictation()` to `DictationModelLifecycleProviding` for hosts to call as recording starts. It does the same as `warmup()` unless a provider needs more. `WhisperService` loads a model that is not in memory and runs it once on silence, so the dictation is not the slower first run after a load. A recording that ends during the load skips the silent run.
+- Added `isModelLoading` to `WhisperService`. It is true from the moment a load is scheduled until its result is installed or the load is cancelled, and includes the voice activity detector.
 - Kept a decimal in front of a part of the day when `KeyVoxLinguistics` reads it as the value of something, such as a measurement. A dotted time there still gets its colon.
 
 ### Notes
@@ -33,7 +35,8 @@ Dictionary correction does far less work, most of all with a large dictionary, a
 - `1.3.19` tracks the faster spoken colon lookup in large dictionaries.
 - `1.3.19` tracks the long dictation list detection fix. It also applies with list formatting off, since the final period check uses the same detection.
 - `1.3.19` tracks the shared cleanup of one dictation's paragraph and list versions.
-- `1.3.19` tracks the change to `TimeExpressionNormalizer`; the public API is the same.
+- `1.3.19` tracks the new preparation and loading state. `warmup()`, unloading, and transcription are unchanged.
+- `1.3.19` tracks the change to `TimeExpressionNormalizer`.
 
 ---
 

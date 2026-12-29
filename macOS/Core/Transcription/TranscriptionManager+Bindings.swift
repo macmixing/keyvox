@@ -37,6 +37,20 @@ extension TranscriptionManager {
             }
             .store(in: &cancellables)
 
+        // Dictations, installs, and provider switches are what load a speech model.
+        Publishers.Merge3(
+            $state.removeDuplicates().map { _ in },
+            modelDownloader.$modelStates
+                .map { $0.mapValues { [$0.isReady, $0.isDownloading] } }
+                .removeDuplicates()
+                .map { _ in },
+            appSettings.$activeDictationProvider.removeDuplicates().map { _ in }
+        )
+        .sink { [weak self] in
+            self?.speechModelIdleRelease.restartCountdown()
+        }
+        .store(in: &cancellables)
+
         $state
             .removeDuplicates()
             .sink { [weak self] state in
