@@ -198,6 +198,15 @@ final class PasteMenuFallbackCoordinator {
                 }
             }
 
+            if verificationContext == nil,
+               menuAttemptResult != .unavailable,
+               !trustWithoutAXVerification,
+               !verificationOutcome.didObserveInsertion {
+                verificationOutcome = menuFallbackExecutor.verifyInsertionOutcomeAfterSkippedWait(
+                    expectedText: textForMenuPaste
+                )
+            }
+
             if let deliveryCheck, menuAttemptResult != .unavailable {
                 if trustWithoutAXVerification {
                     trustWithoutAXVerification = !deliveryCheck.rulesOutInsertion(observedAs: .none)
