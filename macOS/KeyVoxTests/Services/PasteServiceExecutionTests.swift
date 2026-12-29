@@ -119,6 +119,7 @@ final class PasteServiceExecutionTests: XCTestCase {
     }
 
     func testVerifiedMenuFallbackKeepsGraceDelayBeforeRestoringClipboard() async throws {
+        let graceDelay: TimeInterval = 0.15
         let clipboard = MockClipboardAdapter(snapshot: [[:]])
         let recovery = MockFailureRecoveryController()
         let capitalization = MockCapitalizationHeuristics(outputText: "hello")
@@ -137,17 +138,15 @@ final class PasteServiceExecutionTests: XCTestCase {
             spacing: spacing,
             injector: injector,
             coordinator: coordinator,
-            restoreDelayAfterMenuFallback: 0.15
+            restoreDelayAfterMenuFallback: graceDelay
         )
 
         service.pasteText("hello")
 
-        try await Task.sleep(nanoseconds: 40_000_000)
-        XCTAssertEqual(clipboard.restoreCalls, 0)
-
         try await waitForCondition {
             clipboard.restoreCalls == 1
         }
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(clipboard.timeFromWriteToRestore), graceDelay)
 
         XCTAssertEqual(recovery.startCalls, 0)
         XCTAssertEqual(coordinator.executeCalls, 1)
@@ -214,6 +213,7 @@ final class PasteServiceExecutionTests: XCTestCase {
     }
 
     func testStructuralMenuFallbackKeepsGraceDelayBeforeRestoringClipboard() async throws {
+        let graceDelay: TimeInterval = 0.15
         let clipboard = MockClipboardAdapter(snapshot: [[:]])
         let recovery = MockFailureRecoveryController()
         let capitalization = MockCapitalizationHeuristics(outputText: "hello")
@@ -231,21 +231,20 @@ final class PasteServiceExecutionTests: XCTestCase {
             spacing: MockSpacingHeuristics(),
             injector: injector,
             coordinator: coordinator,
-            restoreDelayAfterMenuFallback: 0.15
+            restoreDelayAfterMenuFallback: graceDelay
         )
 
         service.pasteText("hello")
 
-        try await Task.sleep(nanoseconds: 40_000_000)
-        XCTAssertEqual(clipboard.restoreCalls, 0)
-
         try await waitForCondition {
             clipboard.restoreCalls == 1
         }
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(clipboard.timeFromWriteToRestore), graceDelay)
         XCTAssertEqual(recovery.startCalls, 0)
     }
 
     func testTrustedMenuFallbackKeepsGraceDelayBeforeRestoringClipboard() async throws {
+        let graceDelay: TimeInterval = 0.15
         let clipboard = MockClipboardAdapter(snapshot: [[:]])
         let recovery = MockFailureRecoveryController()
         let capitalization = MockCapitalizationHeuristics(outputText: "hello")
@@ -263,17 +262,15 @@ final class PasteServiceExecutionTests: XCTestCase {
             spacing: MockSpacingHeuristics(),
             injector: injector,
             coordinator: coordinator,
-            restoreDelayAfterMenuFallback: 0.15
+            restoreDelayAfterMenuFallback: graceDelay
         )
 
         service.pasteText("hello")
 
-        try await Task.sleep(nanoseconds: 40_000_000)
-        XCTAssertEqual(clipboard.restoreCalls, 0)
-
         try await waitForCondition {
             clipboard.restoreCalls == 1
         }
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(clipboard.timeFromWriteToRestore), graceDelay)
         XCTAssertEqual(recovery.startCalls, 0)
     }
 

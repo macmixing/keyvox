@@ -21,7 +21,7 @@ struct RecordingOverlay: View {
     var body: some View {
         LogoBarView(
             phase: indicatorPhase,
-            timelineState: indicatorDriver.timelineState,
+            driver: indicatorDriver,
             ringColor: overlayRingColor
         )
         .scaleEffect(overlayScale)

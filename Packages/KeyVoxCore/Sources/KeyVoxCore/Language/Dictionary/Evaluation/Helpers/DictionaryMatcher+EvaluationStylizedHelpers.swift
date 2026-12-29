@@ -90,10 +90,14 @@ extension DictionaryMatcher {
     }
 
     func isStylizedSingleTokenEntry(_ entry: CompiledEntry) -> Bool {
-        guard entry.tokens.count == 1 else { return false }
-        guard !entry.phrase.contains(" ") else { return false }
-        let firstScalar = entry.phrase.unicodeScalars.first
-        return entry.phrase.unicodeScalars.contains { scalar in
+        entry.stylizedFallbackPhonetic != nil
+    }
+
+    func isStylizedSingleToken(phrase: String, tokens: [String]) -> Bool {
+        guard tokens.count == 1 else { return false }
+        guard !phrase.contains(" ") else { return false }
+        let firstScalar = phrase.unicodeScalars.first
+        return phrase.unicodeScalars.contains { scalar in
             guard scalar.properties.isUppercase else { return false }
             return scalar != firstScalar
         }

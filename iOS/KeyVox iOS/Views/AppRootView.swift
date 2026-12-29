@@ -23,7 +23,7 @@ struct AppRootView: View {
     @EnvironmentObject private var ttsManager: TTSManager
     @EnvironmentObject private var ttsPurchaseController: TTSPurchaseController
     @EnvironmentObject private var keyVoxSpeakIntroController: KeyVoxSpeakIntroController
-    @EnvironmentObject private var keyVoxVibesPurchaseController: KeyVoxVibesPurchaseController
+    @EnvironmentObject private var keyVoxVibesSheetController: KeyVoxVibesSheetController
     @EnvironmentObject private var keyVoxVibesIntroController: KeyVoxVibesIntroController
     @EnvironmentObject private var scratchClipsIntroController: ScratchClipsIntroController
     @EnvironmentObject private var appUpdateCoordinator: AppUpdateCoordinator
@@ -92,7 +92,7 @@ struct AppRootView: View {
                         && ttsPurchaseController.isUnlockSheetPresented == false
                         && keyVoxSpeakIntroController.isPresented == false
                         && keyVoxVibesIntroController.isPresented == false
-                        && keyVoxVibesPurchaseController.sheetPresentation == nil
+                        && keyVoxVibesSheetController.sheetPresentation == nil
                 },
                 set: { isPresented in
                     if isPresented == false,
@@ -115,14 +115,14 @@ struct AppRootView: View {
                         && keyVoxSpeakIntroController.isPresented
                         && ttsPurchaseController.isUnlockSheetPresented == false
                         && keyVoxVibesIntroController.isPresented == false
-                        && keyVoxVibesPurchaseController.sheetPresentation == nil
+                        && keyVoxVibesSheetController.sheetPresentation == nil
                 },
                 set: { isPresented in
                     if isPresented == false,
                        canPresentIntroSheet,
                        ttsPurchaseController.isUnlockSheetPresented == false,
                        keyVoxVibesIntroController.isPresented == false,
-                       keyVoxVibesPurchaseController.sheetPresentation == nil {
+                       keyVoxVibesSheetController.sheetPresentation == nil {
                         keyVoxSpeakIntroController.dismiss()
                     }
                 }
@@ -138,12 +138,12 @@ struct AppRootView: View {
                     canPresentIntroSheet
                         && dictationShortcutSetupIntroController.isPresented == false
                         && keyVoxVibesIntroController.isPresented
-                        && keyVoxVibesPurchaseController.sheetPresentation == nil
+                        && keyVoxVibesSheetController.sheetPresentation == nil
                 },
                 set: { isPresented in
                     if isPresented == false,
                        canPresentIntroSheet,
-                       keyVoxVibesPurchaseController.sheetPresentation == nil {
+                       keyVoxVibesSheetController.sheetPresentation == nil {
                         keyVoxVibesIntroController.dismiss()
                     }
                 }
@@ -151,7 +151,7 @@ struct AppRootView: View {
         ) {
             KeyVoxVibesIntroSheetView()
                 .environmentObject(keyVoxVibesIntroController)
-                .environmentObject(keyVoxVibesPurchaseController)
+                .environmentObject(keyVoxVibesSheetController)
         }
         .sheet(
             isPresented: Binding(
@@ -345,7 +345,7 @@ struct AppRootView: View {
             || scratchClipsIntroController.isPresented
             || scratchClipsIntroController.holdsLaterIntroductions
             || ttsPurchaseController.isUnlockSheetPresented
-            || keyVoxVibesPurchaseController.sheetPresentation != nil
+            || keyVoxVibesSheetController.sheetPresentation != nil
             || transcriptionManager.state != .idle
             || ttsManager.isActive
     }
@@ -364,7 +364,7 @@ struct AppRootView: View {
                 || keyVoxVibesIntroController.isPresented
                 || dictationShortcutSetupIntroController.isPresented
                 || ttsPurchaseController.isUnlockSheetPresented
-                || keyVoxVibesPurchaseController.sheetPresentation != nil,
+                || keyVoxVibesSheetController.sheetPresentation != nil,
             hasActiveCommunication: transcriptionManager.state != .idle || ttsManager.isActive
         )
     }
@@ -403,7 +403,7 @@ struct AppRootView: View {
         .environmentObject(AppServiceRegistry.shared.ttsManager)
         .environmentObject(AppServiceRegistry.shared.ttsPurchaseController)
         .environmentObject(AppServiceRegistry.shared.keyVoxSpeakIntroController)
-        .environmentObject(AppServiceRegistry.shared.keyVoxVibesPurchaseController)
+        .environmentObject(AppServiceRegistry.shared.keyVoxVibesSheetController)
         .environmentObject(AppServiceRegistry.shared.keyVoxVibesIntroController)
         .environmentObject(AppServiceRegistry.shared.scratchClipsGuidanceStore)
         .environmentObject(AppServiceRegistry.shared.scratchClipsIntroController)

@@ -61,6 +61,7 @@ final class PocketTTSModelManager: ObservableObject {
             }
         }
         removeFilesOfRemovedVoices()
+        removeUnusedEngineFiles()
         refreshStatus()
     }
 

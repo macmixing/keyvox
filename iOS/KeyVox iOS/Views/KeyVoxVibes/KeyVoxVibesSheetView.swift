@@ -3,58 +3,47 @@ import KeyVoxStyleRewrite
 import SwiftUI
 
 struct KeyVoxVibesSheetView: View {
-    enum Scene: Int, CaseIterable, Equatable, Hashable {
+    enum Scene: Hashable {
+        /// What got better, for people who already know Vibes.
+        case update(hasPurchasedVibes: Bool)
         case a
         case b
         case c
-        case unlock
     }
 
     struct IntroPresentation: Equatable {
         let displayedScenes: [Scene]
         let initialScene: Scene
-        let sceneCVariant: SceneCVariant
 
         static let full = IntroPresentation(displayedScenes: [.a, .b, .c], initialScene: .a)
         static let usageOnly = IntroPresentation(displayedScenes: [.b], initialScene: .b)
-        static let trialStart = IntroPresentation(displayedScenes: [.a, .b, .c], initialScene: .c)
-        static let activeTrialRecovery = IntroPresentation(
-            displayedScenes: [.a, .b, .c],
-            initialScene: .c,
-            sceneCVariant: .activeTrialRecovery
-        )
+        static let modelSetup = IntroPresentation(displayedScenes: [.a, .b, .c], initialScene: .c)
 
-        init(
-            displayedScenes: [Scene],
-            initialScene: Scene,
-            sceneCVariant: SceneCVariant = .standard
-        ) {
-            self.displayedScenes = displayedScenes
-            self.initialScene = initialScene
-            self.sceneCVariant = sceneCVariant
+        /// Leads on to the download page only when there is something to download.
+        static func update(hasPurchasedVibes: Bool, isVibesAIInstalled: Bool) -> IntroPresentation {
+            let updateScene = Scene.update(hasPurchasedVibes: hasPurchasedVibes)
+            return IntroPresentation(
+                displayedScenes: isVibesAIInstalled ? [updateScene] : [updateScene, .c],
+                initialScene: updateScene
+            )
         }
-    }
 
-    enum SceneCVariant: Equatable {
-        case standard
-        case activeTrialRecovery
+        var showsUpdate: Bool {
+            displayedScenes.contains { scene in
+                if case .update = scene { return true }
+                return false
+            }
+        }
     }
 
     enum Mode {
         case intro(presentation: IntroPresentation = .full, onTryNow: () -> Void, onDismiss: () -> Void)
         case info(presentation: IntroPresentation = .usageOnly, onDismiss: () -> Void)
-        case unlock(initialScene: Scene = .unlock, primaryAction: UnlockPrimaryAction = .purchase, onDismiss: () -> Void)
-    }
-
-    enum UnlockPrimaryAction: Equatable {
-        case purchase
-        case continueWhenVibesAIReady
     }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appHaptics) private var appHaptics
     @EnvironmentObject private var settingsStore: AppSettingsStore
-    @EnvironmentObject private var vibesPurchaseController: KeyVoxVibesPurchaseController
     @EnvironmentObject private var localRewriteModelManager: LocalRewriteModelManager
     @State private var pendingDownloadConfirmation: PendingDownloadConfirmation?
     @State private var selectedScene = Scene.a
@@ -70,8 +59,6 @@ struct KeyVoxVibesSheetView: View {
             presentation.displayedScenes
         case .info(let presentation, _):
             presentation.displayedScenes
-        case .unlock:
-            [.unlock, .b]
         }
     }
 
@@ -81,17 +68,6 @@ struct KeyVoxVibesSheetView: View {
             presentation.initialScene
         case .info(let presentation, _):
             presentation.initialScene
-        case .unlock(let initialScene, _, _):
-            initialScene
-        }
-    }
-
-    private var sceneCVariant: SceneCVariant {
-        switch mode {
-        case .intro(let presentation, _, _), .info(let presentation, _):
-            presentation.sceneCVariant
-        case .unlock:
-            .standard
         }
     }
 
@@ -164,9 +140,7 @@ struct KeyVoxVibesSheetView: View {
         .onDisappear {
             animationTask?.cancel()
             animationTask = nil
-            if case .unlock(_, _, let onDismiss) = mode {
-                onDismiss()
-            } else if case .info(_, let onDismiss) = mode {
+            if case .info(_, let onDismiss) = mode {
                 onDismiss()
             }
         }
@@ -204,63 +178,6 @@ struct KeyVoxVibesSheetView: View {
             }
             .padding(.horizontal, 20)
             .background(AppTheme.screenBackground)
-        case .unlock:
-            VStack(spacing: 8) {
-                AppActionButton(
-                    title: purchaseButtonTitle,
-                    style: .primary,
-                    fillsWidth: true,
-                    size: .compact,
-                    fontSize: 22,
-                    isEnabled: isUnlockPrimaryActionEnabled,
-                    action: handleUnlockPrimaryAction
-                )
-
-                Button(action: restorePurchases) {
-                    Text("Restore Purchases", comment: "Button on the KeyVox Vibes unlock sheet that restores previous App Store purchases.")
-                        .font(.appFont(14, variant: .light))
-                        .foregroundStyle(.white.opacity(0.8))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-                .disabled(vibesPurchaseController.isStoreActionInFlight)
-            }
-            .padding(.horizontal, 20)
-            .background(AppTheme.screenBackground)
-        }
-    }
-
-    private var purchaseButtonTitle: String {
-        if unlockPrimaryAction == .continueWhenVibesAIReady {
-            return String(localized: "Continue", comment: "Button on the KeyVox Vibes unlock sheet that continues once Vibes AI is installed.")
-        }
-
-        if vibesPurchaseController.isVibesUnlocked {
-            return String(localized: "Unlocked", comment: "Purchase button title on the KeyVox Vibes unlock sheet after the purchase.")
-        }
-
-        if let unlockProduct = vibesPurchaseController.unlockProduct {
-            return String(localized: "Unlock \(unlockProduct.displayPrice)", comment: "Purchase button title on the KeyVox Vibes unlock sheet. The placeholder is the price.")
-        }
-
-        return String(localized: "Unlock", comment: "Purchase button title on the KeyVox Vibes unlock sheet while the price is loading.")
-    }
-
-    private var unlockPrimaryAction: UnlockPrimaryAction {
-        if case .unlock(_, let primaryAction, _) = mode {
-            return primaryAction
-        }
-
-        return .purchase
-    }
-
-    private var isUnlockPrimaryActionEnabled: Bool {
-        switch unlockPrimaryAction {
-        case .purchase:
-            return vibesPurchaseController.isStoreActionInFlight == false
-        case .continueWhenVibesAIReady:
-            return isVibesAIReady
         }
     }
 
@@ -269,16 +186,20 @@ struct KeyVoxVibesSheetView: View {
     }
 
     private var introActionTitle: String {
+        if case .update = selectedScene {
+            return String(localized: "Let's go!", comment: "Button on the KeyVox Vibes page telling people who already know Vibes that it got better. It opens the download page, or closes the sheet when Vibes AI is already installed.")
+        }
+
         guard isVibesAIReady == false else {
             return String(localized: "Try Now", comment: "Button on the KeyVox Vibes intro that closes it so the user can try Vibes.")
         }
 
         switch selectedScene {
-        case .a:
+        case .update, .a:
             return String(localized: "Get Started", comment: "Button on the first page of the KeyVox Vibes intro.")
         case .b:
             return String(localized: "Next", comment: "Button that moves to the next page of the KeyVox Vibes intro.")
-        case .c, .unlock:
+        case .c:
             return String(localized: "Try Now", comment: "Button on the KeyVox Vibes intro that closes it so the user can try Vibes.")
         }
     }
@@ -296,9 +217,9 @@ struct KeyVoxVibesSheetView: View {
         switch selectedScene {
         case .a:
             showScene(.b)
-        case .b:
+        case .update, .b:
             showScene(.c)
-        case .c, .unlock:
+        case .c:
             break
         }
     }
@@ -321,6 +242,8 @@ struct KeyVoxVibesSheetView: View {
     @ViewBuilder
     private func sceneView(for scene: Scene) -> some View {
         switch scene {
+        case .update(let hasPurchasedVibes):
+            KeyVoxVibesUpdateSceneView(isVisible: selectedScene == scene, hasPurchasedVibes: hasPurchasedVibes)
         case .a:
             KeyVoxVibesSceneAView(
                 isVisible: selectedScene == .a,
@@ -331,40 +254,8 @@ struct KeyVoxVibesSheetView: View {
         case .c:
             KeyVoxVibesSceneCView(
                 isVisible: selectedScene == .c,
-                variant: sceneCVariant,
                 onDownloadRequested: { pendingDownloadConfirmation = $0 }
             )
-        case .unlock:
-            KeyVoxVibesUnlockScene(
-                isVisible: selectedScene == .unlock,
-                onDownloadRequested: { pendingDownloadConfirmation = $0 }
-            )
-        }
-    }
-
-    private func purchaseUnlock() {
-        guard vibesPurchaseController.isVibesUnlocked == false else { return }
-
-        appHaptics.light()
-        Task {
-            await vibesPurchaseController.purchaseVibesUnlock()
-        }
-    }
-
-    private func handleUnlockPrimaryAction() {
-        switch unlockPrimaryAction {
-        case .purchase:
-            purchaseUnlock()
-        case .continueWhenVibesAIReady:
-            guard isVibesAIReady else { return }
-            dismissSheet()
-        }
-    }
-
-    private func restorePurchases() {
-        appHaptics.light()
-        Task {
-            await vibesPurchaseController.restorePurchases()
         }
     }
 
@@ -382,7 +273,7 @@ struct KeyVoxVibesSheetView: View {
         switch mode {
         case .intro(_, _, let onDismiss):
             onDismiss()
-        case .info, .unlock:
+        case .info:
             dismiss()
         }
     }

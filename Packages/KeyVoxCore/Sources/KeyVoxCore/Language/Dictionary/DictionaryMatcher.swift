@@ -50,7 +50,7 @@ public final class DictionaryMatcher {
     internal let minimumSplitTokenLength = 3
     internal let possessiveStemScoreBoost = 0.06
 
-    internal private(set) var entriesByTokenCount: [Int: [CompiledEntry]] = [:]
+    internal private(set) var entryIndexesByTokenCount: [Int: DictionaryEntryIndex] = [:]
     internal private(set) var emailEntriesByDomain: [String: [DictionaryEmailEntry]] = [:]
     
     public init(
@@ -103,7 +103,7 @@ public final class DictionaryMatcher {
 
         }
 
-        entriesByTokenCount = grouped
+        entryIndexesByTokenCount = grouped.mapValues(DictionaryEntryIndex.init)
         emailEntriesByDomain = emailGrouped
     }
 
@@ -130,7 +130,10 @@ public final class DictionaryMatcher {
                 matchingNormalizedPhrases: variants.map(\.normalized),
                 tokens: activeVariant.tokens,
                 numericSourceTokens: activeVariant.numericSourceTokens,
-                phoneticPhrase: encoder.scoringPhraseSignature(for: activeVariant.tokens, lexicon: lexicon)
+                phoneticPhrase: encoder.scoringPhraseSignature(for: activeVariant.tokens, lexicon: lexicon),
+                stylizedFallbackPhonetic: isStylizedSingleToken(phrase: phrase, tokens: activeVariant.tokens)
+                    ? encoder.fallbackSignature(for: activeVariant.normalized)
+                    : nil
             )
         }
     }
@@ -143,7 +146,7 @@ public final class DictionaryMatcher {
         let dictionaryEmailNormalizedInput = normalizeEmailsUsingDictionary(in: text)
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: dictionaryEmailNormalizedInput)
 
-        guard !entriesByTokenCount.isEmpty else {
+        guard !entryIndexesByTokenCount.isEmpty else {
             return DictionaryMatchResult(text: emailNormalizedInput, stats: .empty)
         }
 
@@ -161,14 +164,14 @@ public final class DictionaryMatcher {
             for tokenCount in 1...4 {
                 let end = start + tokenCount
                 guard end <= tokens.count else { continue }
-                guard let candidates = entriesByTokenCount[tokenCount], !candidates.isEmpty else { continue }
+                guard let entryIndex = entryIndexesByTokenCount[tokenCount] else { continue }
 
                 if let replacement = proposeStandardReplacement(
                     start: start,
                     tokenCount: tokenCount,
                     tokens: tokens,
                     text: emailNormalizedInput,
-                    candidates: candidates,
+                    entryIndex: entryIndex,
                     stats: &stats
                 ) {
                     proposed.append(replacement)

@@ -7,7 +7,7 @@ extension KeyboardDictationChangeController {
         onProcessingStart: @escaping () -> Void,
         onProcessingEnd: @escaping () -> Void
     ) async -> Bool {
-        guard appSettingsStore.canUseVibes, isApplyingChange == false else {
+        guard isApplyingChange == false else {
             return false
         }
 
@@ -163,10 +163,6 @@ extension KeyboardDictationChangeController {
         ) else {
             invalidateActiveSession()
             return false
-        }
-
-        if appSettingsStore.canUseVibes == false {
-            session.currentStyle = .none
         }
 
         let targetState = deterministicVariantResolver.targetState(from: currentState, kind: kind)

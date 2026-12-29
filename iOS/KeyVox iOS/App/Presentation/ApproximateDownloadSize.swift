@@ -5,7 +5,12 @@ enum ApproximateDownloadSize {
     static let whisperBaseBytes: Int64 = 190_000_000
     static let parakeetBytes: Int64 = 335_000_000
     static let vibesAIBytes: Int64 = 491_000_000
-    static let speakEngineBytes: Int64 = 642_000_000
+    /// The real download, rounded to whole megabytes.
+    static let speakEngineBytes: Int64 = {
+        let bytesPerMegabyte = 1_000_000.0
+        let megabytes = Double(PocketTTSModelCatalog.sharedModelDescriptor.requiredDownloadBytes) / bytesPerMegabyte
+        return Int64(megabytes.rounded() * bytesPerMegabyte)
+    }()
 
     static var whisperBase: String { text(for: whisperBaseBytes) }
     static var parakeet: String { text(for: parakeetBytes) }

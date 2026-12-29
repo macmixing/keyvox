@@ -5,6 +5,8 @@ final class MockClipboardAdapter: PasteClipboardAdapting {
     let snapshot: PasteClipboardSnapshot.Snapshot
     private(set) var writes: [String] = []
     private(set) var restoreCalls = 0
+    private(set) var timeFromWriteToRestore: TimeInterval?
+    private var lastWriteTime: TimeInterval?
     private(set) var transactionEvents: [String] = []
 
     init(snapshot: PasteClipboardSnapshot.Snapshot) {
@@ -19,11 +21,13 @@ final class MockClipboardAdapter: PasteClipboardAdapting {
     func setString(_ text: String) {
         transactionEvents.append("write")
         writes.append(text)
+        lastWriteTime = ProcessInfo.processInfo.systemUptime
     }
 
     func restore(_ snapshot: PasteClipboardSnapshot.Snapshot) {
         _ = snapshot
         transactionEvents.append("restore")
+        timeFromWriteToRestore = lastWriteTime.map { ProcessInfo.processInfo.systemUptime - $0 }
         restoreCalls += 1
     }
 }
@@ -243,7 +247,7 @@ final class QueueRecordingUntouchedInsertionReplacer: PasteUntouchedInsertionRep
 }
 
 final class PasteServiceNoopFallbackExecutor: PasteMenuFallbackExecuting {
-    func pasteViaMenuBarOnMainThread() -> PasteMenuFallbackAttemptResult { .unavailable }
+    func pasteViaMenuBar() -> PasteMenuFallbackAttemptResult { .unavailable }
     func liveVerificationProcessIDsOnMainThread(targetProcessID: pid_t?) -> [pid_t] {
         _ = targetProcessID
         return []
@@ -261,8 +265,8 @@ final class PasteServiceNoopFallbackExecutor: PasteMenuFallbackExecuting {
         _ = expectedText
         return .none
     }
-    func captureUndoStateOnMainThread() -> PasteMenuFallbackUndoState? { nil }
-    func verifyInsertionWithoutAXContextOnMainThread(initialUndoState: PasteMenuFallbackUndoState?) -> Bool {
+    func captureUndoState() -> PasteMenuFallbackUndoState? { nil }
+    func verifyInsertionWithoutAXContext(initialUndoState: PasteMenuFallbackUndoState?) -> Bool {
         _ = initialUndoState
         return false
     }

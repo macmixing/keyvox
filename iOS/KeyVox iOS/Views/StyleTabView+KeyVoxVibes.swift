@@ -68,7 +68,6 @@ extension StyleTabView {
                             style: .primary,
                             size: .compact,
                             fontSize: 15,
-                            isEnabled: isKeyVoxVibesActionEnabled,
                             action: handleKeyVoxVibesCardAction
                         )
                         .padding(.top, 2)
@@ -267,20 +266,9 @@ extension StyleTabView {
             return String(localized: "Downloading KeyVox Vibes AI...", comment: "Status on the KeyVox Vibes card on the Style tab while the model downloads. KeyVox Vibes AI is a brand name and stays in English.")
         }
 
-        if keyVoxVibesMatrix.dynamicText == .mainCardTrialRemaining {
-            let remainingText = KeyVoxVibesTrialRemainingTimeFormatter.remainingText(
-                for: keyVoxVibesPurchaseController.trialRemaining
-            )
-            return String(localized: "You’re trying Vibes, you have \(remainingText) left.", comment: "Status on the KeyVox Vibes card during the free trial. Vibes is a brand name and stays in English. The placeholder is the remaining trial time, already formatted with its unit.")
-        }
-
         switch keyVoxVibesMatrix.mainCardContent {
         case .downloadRequired:
             return String(localized: "Download Vibes AI to use Vibes.", comment: "Status on the KeyVox Vibes card when the model is not installed. Vibes AI and Vibes are brand names and stay in English.")
-        case .unlockOffer:
-            return String(localized: "Unlock and keep the Vibes flowing.", comment: "Status on the KeyVox Vibes card after the free trial, inviting the user to buy. Vibes is a brand name and stays in English; a playful tone is fine.")
-        case .trialOffer:
-            return String(localized: "Try KeyVox Vibes for free.", comment: "Status on the KeyVox Vibes card before the free trial starts. KeyVox Vibes is a brand name and stays in English.")
         case .selectedVibe:
             return nil
         }
@@ -292,20 +280,9 @@ extension StyleTabView {
             return nil
         case .download:
             return String(localized: "Download", comment: "Button on the KeyVox Vibes card that downloads the Vibes AI model.")
-        case .unlock:
-            return String(localized: "Unlock", comment: "Button on the KeyVox Vibes card that opens the purchase.")
         case .tryNow:
-            return String(localized: "Try Now", comment: "Button on the KeyVox Vibes card that starts the free trial.")
+            return String(localized: "Try Now", comment: "Button on the KeyVox Vibes card that opens the introduction.")
         }
-    }
-
-    private var isKeyVoxVibesActionEnabled: Bool {
-        guard keyVoxVibesPurchaseController.hasTrialStarted,
-              keyVoxVibesPurchaseController.canUseVibes == false else {
-            return true
-        }
-
-        return keyVoxVibesPurchaseController.isStoreActionInFlight == false
     }
 
     private func selectVibe(_ style: StyleRewriteStyle) {
@@ -319,13 +296,7 @@ extension StyleTabView {
             return
         }
 
-        guard keyVoxVibesPurchaseController.canUseVibes else {
-            settingsStore.selectedVibe = .none
-            keyVoxVibesPurchaseController.presentIntroSheet()
-            return
-        }
-
-        keyVoxVibesPurchaseController.markVibesInteracted()
+        keyVoxVibesSheetController.markVibesInteracted()
         settingsStore.selectedVibe = style
     }
 
@@ -333,14 +304,10 @@ extension StyleTabView {
         appHaptics.light()
 
         switch keyVoxVibesMatrix.cardAction {
-        case .openUnlockScene:
-            keyVoxVibesPurchaseController.presentUnlockSheet()
-        case .openSceneCRecovery, .openUnlockedModelRecovery:
-            keyVoxVibesPurchaseController.presentModelRecoverySheet()
-        case .openUnlockFlow:
-            keyVoxVibesPurchaseController.presentUnlockSheet()
+        case .openModelSetup:
+            keyVoxVibesSheetController.presentModelSetupSheet()
         case .openIntroFlow:
-            keyVoxVibesPurchaseController.presentIntroSheet()
+            keyVoxVibesSheetController.presentIntroSheet()
         case .openVibeSelector:
             break
         }
@@ -348,17 +315,13 @@ extension StyleTabView {
 
     private func handleVibesHelpAction() {
         appHaptics.light()
-        keyVoxVibesPurchaseController.presentHelpSheet()
+        keyVoxVibesSheetController.presentHelpSheet()
     }
 
     private var keyVoxVibesMatrix: KeyVoxVibesAccessMatrix {
         KeyVoxVibesAccessMatrix.resolve(
-            accessState: KeyVoxVibesAccessMatrix.accessState(
-                isVibesUnlocked: keyVoxVibesPurchaseController.isVibesUnlocked,
-                hasTrialStarted: keyVoxVibesPurchaseController.hasTrialStarted,
-                isTrialActive: keyVoxVibesPurchaseController.isTrialActive
-            ),
             modelState: KeyVoxVibesAccessMatrix.modelState(isVibesAIInstalled: isVibesAIInstalled),
+            hasInteractedWithVibes: keyVoxVibesSheetController.hasInteractedWithVibes,
             selectedVibe: settingsStore.selectedVibe
         )
     }

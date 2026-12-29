@@ -22,9 +22,6 @@ extension TranscriptionManager {
         audioRecorder.stopRecording { [weak self] _ in
             guard let self else { return }
             guard self.activeStopRequestID == stopRequestID else { return }
-            Task { @MainActor [weak self] in
-                await self?.vibesCoordinator.releasePrewarmSession(reason: "mac-quick-tap-cancel")
-            }
             self.isLocked = false
             self.stopRequestedAt = nil
             self.activeStopRequestID = nil
@@ -51,6 +48,7 @@ extension TranscriptionManager {
             self.stopRequestedAt = nil
             self.activeStopRequestID = nil
             self.activeStopRequestPurpose = nil
+            self.vibesCoordinator.handDictationModelToFormatting()
             self.state = .idle
             self.updateOverlayHandsFreeVisualState()
             completion()
@@ -94,6 +92,8 @@ extension TranscriptionManager {
             updateOverlayHandsFreeVisualState()
             return
         }
+        // Gets a model that an idle release let go ready again while the user speaks. Transcription waits for it if needed.
+        provider.prepareForDictation()
         vibesCoordinator.prewarmForUpcomingDictationIfNeeded()
     }
 
@@ -172,6 +172,7 @@ extension TranscriptionManager {
             }
 
             self.state = .transcribing
+            self.deliveryGate.begin(stopRequestID)
 
             // Transition overlay to transcription ripples only when we have frames to process.
             OverlayManager.shared.show(
@@ -191,7 +192,8 @@ extension TranscriptionManager {
             )
             self.dictationPipeline.run(
                 audioFrames: frames,
-                useDictionaryHintPrompt: useDictionaryHintPrompt
+                useDictionaryHintPrompt: useDictionaryHintPrompt,
+                utteranceID: stopRequestID
             ) { pipelineResult in
                 let transcribeDuration = pipelineResult.inferenceDuration
                 #if DEBUG
@@ -200,8 +202,9 @@ extension TranscriptionManager {
                 #endif
 
                 DispatchQueue.main.async {
+                    guard self.deliveryGate.acceptResult(stopRequestID) else { return }
                     if pipelineResult.wasLikelyNoSpeech {
-                        OverlayManager.shared.hide()
+                        self.finishTranscription(requestID: stopRequestID)
                         if self.audioRecorder.lastCaptureDuration >= self.noSpeechWarningMinimumCaptureDuration {
                             let warning = WarningKind.microphoneSilence(
                                 reason: .noSpeechDetected,
@@ -211,7 +214,6 @@ extension TranscriptionManager {
                                 WarningManager.shared.show(warning)
                             }
                         }
-                        self.state = .idle
                         return
                     }
                     let hadCompletedFirstDictation = self.appSettings.hasCompletedFirstDictation
@@ -240,10 +242,24 @@ extension TranscriptionManager {
                     #endif
 
                     // Hide overlay only after transcription completes
-                    OverlayManager.shared.hide()
-                    self.state = .idle
+                    self.finishTranscription(requestID: stopRequestID)
                 }
             }
         }
+    }
+
+    func deliver(_ delivery: DictationPipelineOutputDelivery) {
+        guard deliveryGate.claimDelivery(delivery.id) else { return }
+        weeklyWordStatsStore.recordSpokenWords(from: delivery.text)
+        PasteService.shared.pasteText(delivery.text) { [weak self] in
+            guard let self, self.deliveryGate.isActive(delivery.id) else { return }
+            OverlayManager.shared.hide()
+        }
+    }
+
+    private func finishTranscription(requestID: UUID) {
+        guard deliveryGate.end(requestID) else { return }
+        OverlayManager.shared.hide()
+        state = .idle
     }
 }

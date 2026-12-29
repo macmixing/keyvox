@@ -10,8 +10,6 @@ nonisolated enum KeyVoxURLRoute: Equatable, Sendable {
     case openDictionary
     case openScratch
     case openSettings
-    case openVibes
-    case openVibesTrialStart
     case openVibesModelRecovery
 
     init?(url: URL) {
@@ -53,10 +51,6 @@ nonisolated enum KeyVoxURLRoute: Equatable, Sendable {
             }
         case "vibes":
             switch normalizedPath {
-            case "open":
-                self = .openVibes
-            case "trial-start":
-                self = .openVibesTrialStart
             case "model-recovery":
                 self = .openVibesModelRecovery
             default:

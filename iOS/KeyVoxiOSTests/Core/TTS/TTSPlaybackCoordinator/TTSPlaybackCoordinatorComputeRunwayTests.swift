@@ -112,7 +112,7 @@ struct TTSPlaybackCoordinatorComputeRunwayTests {
                     let chunks = Self.chunks(for: text, costs: costs, variesAfterFirstChunk: variesAfterFirstChunk)
                     let playback = play(chunks)
                     let startTime = try #require(playback.startTime)
-                    // A synthesis that keeps the GPU in the background is safe to leave once it plays.
+                    // A synthesis that keeps its speed in the background is safe to leave once it plays.
                     #expect(playback.safeToLeaveTime == startTime)
                 }
             }

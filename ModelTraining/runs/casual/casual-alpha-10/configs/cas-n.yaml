@@ -1,0 +1,19 @@
+model: base-q4b
+train: true
+fine_tune_type: lora
+data: data-b-casual
+adapter_path: runs/cas-n
+num_layers: -1
+batch_size: 8
+grad_accumulation_steps: 3
+iters: 6600
+learning_rate: 2.0e-5
+lr_schedule: {name: cosine_decay, warmup: 40, warmup_init: 1.0e-7, arguments: [2.0e-5, 2200, 2.0e-6]}
+mask_prompt: true
+max_seq_length: 1024
+steps_per_report: 100
+steps_per_eval: 1100
+val_batches: 12
+save_every: 2200
+seed: 7
+lora_parameters: {rank: 16, scale: 32.0, dropout: 0.0}

@@ -2,7 +2,7 @@
 
 This document captures the current implementation rules and maintainer-facing architecture for the iOS app, keyboard extension, Transcription AU extension, Speak AU extension, and widget extension.
 
-**Last Updated: 2026-12-12**
+**Last Updated: 2026-12-25**
 
 ## Design Philosophy
 
@@ -105,7 +105,7 @@ The Transcription AU extension does **not** own:
 
 - microphone capture; the keyboard sends it the audio
 - model installation, validation, or repair
-- settings, the KeyVox Vibes purchase and trial gate, or iCloud sync
+- settings, the KeyVox Vibes sheets, or iCloud sync
 - Live Activities; iOS refuses to start one from an extension
 - any interface, although it is the UI kind of Audio Unit extension
 
@@ -113,7 +113,7 @@ The Transcription AU extension does **not** own:
 
 The Speak AU extension owns:
 
-- running PocketTTS synthesis for the containing app's copied-text playback out of the app's process, on the GPU model set only, so synthesis keeps the GPU while the app is in the background
+- running PocketTTS synthesis for the containing app's copied-text playback out of the app's process, so synthesis keeps its speed while the app is in the background
 - loading the installed Speak engine and voices in place from the App Group container, and warming up the selected voice
 - running one request at a time and keeping its frames until the app polls for them
 - freeing its models under memory pressure when no preparation is running and no request is still waiting for the app to read it to its end
@@ -123,7 +123,7 @@ The Speak AU extension does **not** own:
 - playback, replay caching, or transport state; the app plays the frames it returns
 - Speak engine or voice installation, validation, or repair
 - settings, the copied-text playback gate, or the Speak Timeout; the app tells it when to unload
-- the CPU-only model set; when the extension cannot go on, the app's own runtime synthesizes
+- the fallback; when the extension cannot go on, the app's own runtime synthesizes
 - any interface, although it is the UI kind of Audio Unit extension
 
 ### Widget Extension
@@ -242,7 +242,7 @@ It builds and wires:
 - `PocketTTSModelManager`
 - `TTSPurchaseController`
 - `KeyVoxSpeakIntroController`
-- `KeyVoxVibesPurchaseController`
+- `KeyVoxVibesSheetController`
 - `KeyVoxVibesIntroController`
 - `TTSPlaybackCoordinator`
 - `TTSManager`
@@ -285,9 +285,9 @@ Service ownership rules:
 Rules:
 
 - The app and the extension run one implementation. The extension target compiles the app's own source files for capture accumulation, stop-time processing, model lookup, settings resolution, style rewrite, latest-artifact storage, weekly word stats, and review-request state; nothing is copied.
-- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder` and the extension.
+- Capture tuning is `AudioCaptureTuning`, shared by `AudioRecorder`, the keyboard, and the extension.
 - Saved dictation settings are read through `AppSettingsStore`'s static resolvers. The extension never creates an `AppSettingsStore`, whose initializer normalizes and writes settings.
-- The Vibe for a dictation is the style the keyboard sends with it, which `KeyboardAppSettingsStore` already resolved against the purchase, the trial, and the installed model. The extension holds no copy of that gate. The keyboard sends it at `begin`, where it warms up the Vibes model, and again at `finish`, where it replaces the first one for the rewrite, so a Vibe changed during the dictation applies as it does in the containing app, which reads the Vibe when it processes the text.
+- The Vibe for a dictation is the style the keyboard sends with it, which `KeyboardAppSettingsStore` already resolved against the installed model. The extension holds no copy of that gate. The keyboard sends it at `begin`, where it warms up the Vibes model, and again at `finish`, where it replaces the first one for the rewrite, so a Vibe changed during the dictation applies as it does in the containing app, which reads the Vibe when it processes the text.
 - Building `TranscriptionPostProcessor` loads its language data, which is slow, so the registry builds it off the main thread while the user speaks and the pipeline waits for it.
 - `TranscriptionAUSession` mirrors `TranscriptionManager`'s stop sequence: empty capture, model availability, provider warmup, dictionary hint gate, `DictationPipeline.run`, latest-artifact recording, Vibes release, transcript publishing.
 - The active provider is replaced only when the saved selection changes; replacing it unloads the loaded model.
@@ -300,7 +300,6 @@ The Speak AU extension has no service registry. `SpeakAUSynthesisService.shared`
 Rules:
 
 - The app and the extension run one implementation. The extension target compiles the app's own `SpeakAUContract`, `SpeakAUFrameCoding`, and `DictationLinguisticAnalyzer`; nothing is copied.
-- The runtime is built with `loadsBackgroundSafeModels: false`, so only the GPU model set loads.
 - The runtime is made for the engine folder the app sends, and made again when that folder changes.
 - Messages arrive on the message channel's own threads and a long poll holds its thread, so every state change happens under one lock. An unload bumps a generation, so a preparation started before it cannot report into the state after it.
 
@@ -329,7 +328,7 @@ Rules:
 - `Feedback/` owns app-scoped haptics and copy-feedback interaction state.
 - `LiveActivity/` owns the ActivityKit mirror layer.
 - `KeyVoxSpeak/` owns the post-onboarding intro controller and copied-text playback purchase gate.
-- `KeyVoxVibes/` owns the post-onboarding intro controller, shared local trial policy, trial time formatting, local trial state, and purchase gate for KeyVox Vibes.
+- `KeyVoxVibes/` owns the post-onboarding intro controller, sheet routing, and Style tab card matrix for KeyVox Vibes, which is free.
 - `Purchases/` owns shared StoreKit non-consumable plumbing used by app-owned purchase controllers.
 - `Stats/` owns app-local weekly usage aggregation.
 - `Onboarding/` owns full onboarding route state and prerequisites.
@@ -351,7 +350,7 @@ Rules:
 
 `KeyVox iOS/Core/` owns app runtime services that are not view or composition concerns:
 
-- `Downloads/` owns the reusable foreground/background transfer mechanism: paired sessions, task identity, resume-data handoffs, lifecycle transition serialization, and raw transport callbacks. It must remain independent of any model family’s catalog, persisted job schema, install paths, retry policy, scheduling policy, or finalization.
+- `Downloads/` owns the reusable foreground/background transfer mechanism: paired sessions, task identity, resume data and its storage, lifecycle transition serialization, and raw transport callbacks. It must remain independent of any model family’s catalog, persisted job schema, install paths, retry policy, scheduling policy, or finalization.
 - `ModelDownloader/` owns dictation model install, validation, recovery, and background download behavior.
 - `LocalRewriteModel/` owns the Vibes rewrite base model catalog, foreground install state, manifest validation, SHA-256 checks, bundled adapter lookup, and installed-model invalidation. `InstalledLocalRewriteModelLocator` is the one place that finds the installed model and adapters; the manager and the Transcription AU extension both use it.
 - `StyleRewrite/` owns the app adapter from dictation output and keyboard IPC requests into the reusable style rewrite and local inference packages.
@@ -392,6 +391,7 @@ Current root behavior:
 - each tab root carries its own title, the Home-only toolbar from `AppToolbarContent`, and the edge-swipe tab-switch areas, so a pushed screen covers the swipe areas and keeps the system back swipe
 - the Settings stack's path is `MainTabView` view state holding `SettingsDestination` values; leaving the Settings tab clears it, and it resets whenever the tab shell is rebuilt (for example after `ReturnToHostView`), so returning to Settings shows its root list
 - the Settings `NavigationStack` carries `AppTheme.screenBackground` behind it; iOS rounds a page's corners while it slides during a push or pop, and without that background the tab's own system-background view shows through as black corners in dark mode
+- SwiftUI keeps Home in its window, still drawn, under a full-screen cover and tells it nothing. Each cover Home presents (Scratch and the Speak reader) reports through `reportsCoverage(to:)` from the end of its opening animation to the start of its closing one, `AppTabRouter.isHomeCovered` holds that, and `AppToolbarContent` passes it to the toolbar logo; a new cover on Home needs the same modifier
 
 ### Onboarding Store Rules
 
@@ -435,10 +435,9 @@ The supported runtime flags are:
 - `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_NEVER_USED`
 - `KEYVOX_FORCE_KEYVOX_SPEAK_REINVITE_USED_BEFORE`
 - `KEYVOX_FORCE_TTS_REGENERATION`
-- `KEYVOX_BYPASS_VIBES_TRIAL`
-- `KEYVOX_VIBES_TRIAL_DURATION_SECONDS`
-- `KEYVOX_RESET_VIBES_TRIAL`
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO`
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE`
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED`
 - `KEYVOX_USE_LOCAL_PROMOTION_MANIFEST`
 - `KEYVOX_PROMOTION_PREVIEW_CAMPAIGN_ID`
 - `KEYVOX_PROMOTION_SHOW_USED`
@@ -557,38 +556,6 @@ Behavior:
 - the flag is for development and debugging only
 - the flag must not change entitlement, free-speak consumption, replay-cache persistence, pause/resume, or playback ownership rules
 
-### KeyVox Vibes Trial Bypass Runtime Flag
-
-Accepted truthy values:
-
-- `1`
-- `true`
-- `yes`
-
-Behavior:
-
-- `KEYVOX_BYPASS_VIBES_TRIAL` bypasses the Vibes trial/unlock gate in debug builds
-- the flag allows the app and keyboard extension to use Vibes without starting the local 72-hour trial
-- the flag must not change production monetization policy
-- local rewrite model availability still gates whether model-backed Vibes can run
-
-### KeyVox Vibes Trial Duration Runtime Flag
-
-Behavior:
-
-- `KEYVOX_VIBES_TRIAL_DURATION_SECONDS` overrides the local Vibes trial duration in debug builds
-- the value is parsed as a positive number of seconds
-- when the user starts a trial while the flag is active, the debug duration is persisted so restarts keep evaluating the same short test window
-- production builds ignore the override and use the duration from `KeyVoxVibesTrialPolicy`
-
-### KeyVox Vibes Trial Reset Runtime Flag
-
-Behavior:
-
-- `KEYVOX_RESET_VIBES_TRIAL` removes only `KeyVox.App.VibesTrialStartedAt.v2` and the debug Vibes trial duration override in debug builds
-- the flag does not clear purchase state, intro state, selected Vibe, or other Vibes defaults
-- production builds ignore the reset flag
-
 ### KeyVox Vibes Intro Runtime Flag
 
 Accepted truthy values:
@@ -600,8 +567,8 @@ Accepted truthy values:
 Behavior:
 
 - `KEYVOX_FORCE_KEYVOX_VIBES_INTRO` forces the full A/B/C KeyVox Vibes intro flow for development and design work
-- the flag does not start the trial or unlock Vibes
-- the forced intro still uses the normal app-owned Vibes sheet surface
+- `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE` forces the one-time Vibes update sheet as people who did not buy Vibes see it, and `KEYVOX_FORCE_KEYVOX_VIBES_UPDATE_PURCHASED` as people who bought it do; the intro flag wins over both
+- the forced sheets still use the normal app-owned Vibes sheet surface
 
 ### Onboarding Screen Order
 
@@ -905,13 +872,12 @@ Keyboard onboarding detection is deliberately split across three signals:
   - the clipboard's change count when KeyVox last went to the background, which `SpeakClipboardReader` compares when KeyVox comes back (on the activation or the first read, whichever comes first) to tell text copied in another app from text copied in KeyVox
 - `KeyVox.App.SpeakClipboardChangeCountCopiedInAnotherApp`
   - the clipboard's change count when its contents last changed while KeyVox was away; a Speak read counts as text copied in another app while the clipboard still has that count, after a relaunch too
-- `KeyVox.App.IsVibesUnlocked`
-- `KeyVox.App.VibesTrialStartedAt.v2`
-  - stores the versioned Vibes trial start date; bumping this key grants a fresh local trial without changing intro, interaction, unlock, model, or selected-Vibe state
-- `KeyVox.Debug.VibesTrialDuration`
-  - stores the debug Vibes trial duration used by the Vibes controller and is cleared when the debug trial is reset
 - `KeyVox.App.HasSeenKeyVoxVibesIntro`
 - `KeyVox.App.HasInteractedWithKeyVoxVibes`
+- `KeyVox.App.HasSeenKeyVoxVibesUpdate`
+  - settled at the first launch of the version that adds the Vibes update sheet (set already for anyone who has not met Vibes), then set when that sheet is finished or dismissed
+- `KeyVox.App.IsVibesUnlocked` and `KeyVox.App.VibesTrialStartedAt.v2`
+  - written only by versions that sold Vibes; read only to decide who gets the update sheet and which last row it has
 - `KeyVox.App.ShouldShowKeyVoxVibesIntroOnNextEligibleLaunch`
 - `KeyVox.App.HasCompletedScratchClipsDiscovery`
   - set when the Scratch and Clips introduction is closed on purpose or Scratch is opened
@@ -929,7 +895,7 @@ Keyboard onboarding detection is deliberately split across three signals:
 ### App Group File Transport
 
 - `live-meter-state.bin`
-  - written atomically by the containing app
+  - overwritten in place by the containing app through `KeyVoxLiveMeterFileWriter`, which keeps it open until the meter is cleared or the session ends and creates it again, atomically, when it has been deleted
   - read by the keyboard extension only
   - ephemeral transport, not durable storage
 - `TTS/request.json`
@@ -957,17 +923,24 @@ Keyboard onboarding detection is deliberately split across three signals:
 `TranscriptionAUContract` is the only source of truth for the messages between the keyboard and the Transcription AU extension: the message channel name, the component description the keyboard instantiates, the commands, the outcomes, and the dictionary keys.
 
 - `begin` starts a dictation with the keyboard's resolved Vibe, which warms up the Vibes model, and answers whether the selected dictation model is installed
-- `appendAudio` adds mono Float32 audio at its capture sample rate and answers with the live meter for it
+- `appendAudio` adds mono Float32 audio at the sample rate sent with it, one or more capture chunks in order, and answers with the live meter after the last
 - `finish` ends the audio with the keyboard's resolved Vibe at that moment, which the rewrite uses; `poll` answers `pending`, `transcript` with the text, `noSpeech`, or `failed`
-- `cancel` abandons the dictation; `releaseModels` also unloads the dictation models and drops a running restyle
+- `cancel` abandons the dictation; `releaseModels` also unloads the dictation and Vibes models and drops a running restyle; before a first dictation or restyle there is nothing to free or report, and neither it nor `poll` builds anything
 - `restyle` takes an encoded `KeyVoxStyleRewriteIPCRequest` and starts the rewrite; `pollRestyle` answers not accepted until it is done, then with the encoded `KeyVoxStyleRewriteIPCResponse`
-- an empty answer means the extension's process is gone, which the keyboard treats as a failure
+- each connection the keyboard makes is its own Audio Unit in the extension, with its own dictation session and models, and every answer comes back from the call that asked, so one connection's audio, outcomes, cancels, and model release never reach another's
+- an empty answer means the extension's process is gone. The keyboard treats it as a failure at once and does not keep that connection when it disconnects, so its next dictation starts the extension again
+
+The system can keep a hosted Audio Unit alive in both processes after its host lets go of it, so `KeyboardTranscriptionAUConnectionPool` keeps the keyboard process's connections between keyboard appearances:
+
+- a keyboard has a connection to itself from preparing until it goes away, or until its dictation finishing in the background is done; its models are then freed and the next keyboard takes the connection over
+- a keyboard shown while an earlier dictation is still finishing gets another connection, which is kept the same way
+- a kept connection is asked for its outcome with `poll`, which starts nothing, before it is handed out; when it does not answer in time a new one replaces it, which starts the extension again. Only one kept connection is asked each time, so a stopped extension holds up a new connection for one check at most
 
 The extension publishes a finished dictation with `KeyVoxIPCBridge.setTranscription`, with its utterance ID and style identifier, so the keyboard inserts it and records its latest-insertion session exactly as it does for an app transcript. The extension does not write the shared recording state or the heartbeat and posts no Darwin notifications; those describe the containing app's session.
 
 ### Speak AU Message Contract
 
-`SpeakAUContract` is the only source of truth for the messages between the containing app and the Speak AU extension: the message channel name, the component description the app instantiates, the commands, the preparation states, the failures, the dictionary keys, and the long-poll wait. `SpeakAUFrameCoding` is the only encoding of a synthesized frame on that channel, its `KeyVoxTTSChunkCompute` included; decoded frames report foreground compute, since the extension always synthesizes on the GPU.
+`SpeakAUContract` is the only source of truth for the messages between the containing app and the Speak AU extension: the message channel name, the component description the app instantiates, the commands, the preparation states, the failures, the dictionary keys, and the long-poll wait. `SpeakAUFrameCoding` is the only encoding of a synthesized frame on that channel, its `KeyVoxTTSChunkCompute` included; decoded frames report foreground compute, since the extension synthesizes the same way in the background.
 
 - `prepare` and `synthesize` carry the installed Speak engine's folder, which the app resolves for both processes
 - `prepare` loads the models, and with a voice also loads the voice and warms them up; it answers `preparing`, `ready`, or `failed` once the state changes or the long poll ends, and the app asks again while it answers `preparing`
@@ -1067,6 +1040,7 @@ The App Group container is the stable cross-process boundary:
 - `Models/.staging/parakeet-tdt-v3/` during staged Parakeet download only
 - `Models/model-download-job.json`
 - `InterruptedCapture/pending-interrupted-capture.plist`
+- `InterruptedCapture/pending-interrupted-capture.audio/<id>.pcm`
 - `KeyVoxCore/` for dictionary persistence
 - `TTS/request.json`
 - `TTS/last-replay.json`
@@ -1112,8 +1086,8 @@ Warm path:
 
 Cold path in the keyboard, taken when the app is not warm, is not in front, and the keyboard has Full Access:
 
-1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is instantiated, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
-2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, instantiated out of process if preparing has not already done so, is sent `begin`
+1. when the keyboard appears with Full Access, `KeyboardDictationController` has `KeyboardStandaloneDictation` prepare: the capture page loads and the Transcription AU extension is connected, on the connection kept from an earlier appearance when there is one, so the first tap waits only for the microphone; the page asks for the microphone only when a capture starts
+2. on a tap, keyboard shows `startingDictation` and starts `KeyboardStandaloneDictation`: the microphone capture starts and the Transcription AU extension, connected if preparing has not already done so, is sent `begin`
 3. while `startingDictation` shows, the mic button shows a spinner in place of the microphone and is disabled, further mic taps are ignored, Speak is disabled, and no cancel button shows
 4. once both are ready the spinner fades into the recording indicator
 5. captured audio goes to the extension as it arrives, and each answer carries the live meter for the indicator
@@ -1121,7 +1095,7 @@ Cold path in the keyboard, taken when the app is not warm, is not in front, and 
 7. no app switch and no Live Activity happen on this path, and the shared recording state stays untouched; `KeyboardDictationController` ignores shared-state sync while such a dictation is active
 8. cancel abandons the dictation in the extension, also while it is being transcribed: the cancel does not wait for the transcript, nothing is published, and the next dictation starts without waiting for it; the extension host leaving the front cancels a dictation that is still starting and finishes one that is recording or being transcribed in the background (see Rescued Dictation below), so its transcript is never inserted into a host that is not in front
 9. a call or another app's audio cutting the recording off ends it there, and what was said before then is transcribed and inserted, as the app does for a recording it has cut off; the next dictation starts a new capture
-10. dismissing the keyboard cancels a dictation that is still starting, finishes one that is recording or being transcribed in the background (see Rescued Dictation below), and has the extension unload its dictation models, once that transcript arrives; the models are shared, so a dictation that finishes after another keyboard has been prepared lets go of the extension without unloading them
+10. dismissing the keyboard cancels a dictation that is still starting, finishes one that is recording or being transcribed in the background (see Rescued Dictation below), and has the extension unload that keyboard's dictation models, once that transcript arrives; another keyboard's dictation has its own connection and models
 
 Rescued dictation, for a keyboard dictation cut off while recording or being transcribed: by its host app leaving the front, such as a swipe to the app switcher or the host app being closed, or by the keyboard being dismissed:
 
@@ -1252,7 +1226,8 @@ Recorder file split:
 - `AudioRecorder+Streaming.swift` owns buffer conversion, accumulation, and live metering
 - `AudioRecorder+StopPipeline.swift` owns stop-time and interruption-time capture finalization
 - `StoppedCaptureProcessor.swift` owns the stop-time processing itself, including silence rejection, for the recorder and the Transcription AU extension
-- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder and the Transcription AU extension
+- `AudioCaptureTuning.swift` owns the capture output format, signal thresholds, and normalization values for the recorder, the keyboard, and the Transcription AU extension
+- `CaptureAudioConverter.swift` owns converting capture chunks to that format, for the recorder, the keyboard, and the Transcription AU extension
 
 Bluetooth routing rule:
 
@@ -1302,9 +1277,10 @@ Interrupted captures follow the same post-stop processing rules before they are 
 A keyboard extension cannot open the microphone itself, but a web view in its view tree can. `KeyboardMicrophoneCapture` owns that web view and `MicrophoneCapture.html`, the page that records.
 
 - the page is served from the keyboard's bundle through `KeyboardMicrophoneCaptureSchemeHandler`'s custom scheme
-- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted for the keyboard's view controller, registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
+- the web view is one point square, nearly transparent, and takes no touches; it is created and its page loaded when the keyboard appears with Full Access, and it stays mounted until the keyboard's view controller is released or its presentation is (`releasePresentation()`), registered with `KeyboardPresentationViewRegistry`; the system can build a new keyboard view controller each time the keyboard comes up, and each builds its own
 - capture needs Full Access, the keyboard's `NSMicrophoneUsageDescription`, and the containing app's microphone permission; the web view's permission request is granted for the microphone only
-- the page sends mono Float32 audio at the microphone's sample rate, and the Transcription AU extension converts it to the recorder's output format with the same accumulator the recorder uses
+- the page sends mono Float32 audio at the microphone's sample rate, and `KeyboardStandaloneDictation` converts each chunk to the recorder's output format with `CaptureAudioConverter`, the converter the recorder's accumulator uses, so audio waiting for the extension is small and the extension's accumulator passes it through unchanged
+- audio waiting while the extension is slow to answer goes in messages of about a second, in order, since a message exists several times over while it is sent; a cancel drops audio still waiting, and `finish` follows all of it
 - the page asks for the microphone the containing app's Prefer Built-In Microphone setting picks: with it on, `KeyboardMicrophoneSelection` passes the built-in microphone's WebKit ID, and the page requires that device; with it off, or before the keyboard has that ID, WebKit picks the microphone
 - a page sees its microphones' names and IDs only once it has recorded, and the keyboard builds a fresh page each time it appears, so after each capture the page lists its microphones and `KeyboardMicrophoneSelection` keeps the ID of the one named like the built-in microphone, in the keyboard's own defaults
 - the ID is required rather than preferred because WebKit does not always honor it as a preference
@@ -1339,6 +1315,14 @@ Interrupted capture recovery is now a first-class iOS runtime feature.
 - delivering the partial transcript to the keyboard right after an audio interruption
 - resuming recovery on app activation
 - marking failed recovery attempts
+
+`InterruptedCaptureRecoveryStore` owns the files:
+
+- a small record holds the status and names its audio file; `InterruptedCaptureAudioFiles` keeps the audio as raw samples, written once under a new ID
+- the audio is written before the record, each atomically, and the record is removed before the audio, so a record on disk never names another recording's audio
+- a recovery counts as present only when its audio file has the length the record states; presence and status are read without reading the audio
+- audio no record names is removed at launch and after the next save; a record that exists but cannot be read keeps its audio
+- `InterruptedCaptureLegacyFile` reads the earlier single-file format, and the store rewrites it in the current one on first read
 
 Rules:
 
@@ -1437,7 +1421,7 @@ That package owns:
 - Core ML inference helpers
 - streamed `KeyVoxTTSAudioFrame` emission, each frame carrying its chunk's `KeyVoxTTSChunkCompute`
 
-Copied-text synthesis runs in the Speak AU extension, which keeps the GPU while the app is in the background, and falls back to the app's own PocketTTS runtime; playback stays in the app either way.
+Copied-text synthesis runs in the Speak AU extension, which keeps its speed while the app is in the background, and falls back to the app's own PocketTTS runtime; playback stays in the app either way.
 
 Primary owners:
 
@@ -1473,17 +1457,18 @@ Primary owners:
 - Settings downloads the shared Speak engine by itself; the user chooses and downloads a voice separately, on the full-screen voices screen the Speak Voice card opens. The voice sections stay hidden until the shared engine is ready, and only one install runs at a time.
 - Home and the shared Speak setup surface request a combined first-use install, but this remains two ordered jobs: install the shared engine first, then start the queued selected voice.
 - deleting the shared PocketTTS runtime removes the entire PocketTTS install root, including any downloaded voices
-- repairing the shared PocketTTS runtime clears only the runtime's own directory and install manifest before downloading again, so downloaded voices stay installed
+- repairing the shared PocketTTS runtime, from the voices screen, Home, or the setup card, clears only the runtime's own directory and install manifest before downloading again, so downloaded voices stay installed; an unfinished download is continued instead, as the Speak Download Policy below describes
 - the selected playback voice is persisted in `AppSettingsStore`; a saved voice the app no longer offers reads back as Theo (`alba`), and the usual selection rule then moves to an installed voice if Theo is not installed
 - when the manager starts, it deletes the installed files of any voice the app no longer offers (`PocketTTSModelManager+RemovedVoices.swift`), and the keyboard counts only the voices it lists as supported, so a removed voice is never treated as installed
-- download sizes shown for a voice come from that voice's prompt size in `PocketTTSModelCatalog`, so they match the real download; install validation still depends on the manifest-backed artifact set
+- when the manager starts, it also deletes the engine folders an earlier version installed that are no longer in `PocketTTSModelSource.engineFiles` (`PocketTTSModelManager+UnusedEngineFiles.swift`), after taking them out of the install manifest, so the engine stays installed and nothing downloads again; an engine whose install is not finished is left alone until the next start
+- download sizes shown for the engine and for a voice come from the file sizes in `PocketTTSModelCatalog`, so they match the real download; install validation still depends on the manifest-backed artifact set
 - user-started PocketTTS downloads must pass through the shared download confirmation path with separate copy for the shared Speak engine, individual voices, and combined first-use engine-plus-voice setup
 - bundled voice preview clips are app resources and are intentionally separate from downloadable PocketTTS voice assets
 - the downloaded PocketTTS runtime artifacts and voice prompts are not bundled in the repository; the runtime remains a third-party licensed model asset, each voice from `PocketTTSModelSource` carries the license of the recording it was made from (credited per voice in `THIRD_PARTY_NOTICES.md`), and the voices KeyVox makes itself are licensed by KeyVox under CC BY 4.0
 
 ### Runtime Structure Rules
 
-- `PocketTTSModelManager` is split by concern into `PocketTTSModelManager.swift`, `PocketTTSModelManager+BackgroundLifecycle.swift`, `PocketTTSModelManager+InstallLifecycle.swift`, `PocketTTSModelManager+RemovedVoices.swift`, and `PocketTTSModelManager+Support.swift`.
+- `PocketTTSModelManager` is split by concern into `PocketTTSModelManager.swift`, `PocketTTSModelManager+BackgroundLifecycle.swift`, `PocketTTSModelManager+InstallLifecycle.swift`, `PocketTTSModelManager+RemovedVoices.swift`, `PocketTTSModelManager+UnusedEngineFiles.swift`, and `PocketTTSModelManager+Support.swift`.
 - Speak background download ownership is split by concern:
   - `PocketTTSBackgroundDownloadCoordinator.swift` owns Speak job reconciliation and artifact preparation.
   - `PocketTTSBackgroundDownloadCoordinator+Transport.swift` adapts shared transport handoffs into Speak scheduling.
@@ -1493,7 +1478,7 @@ Primary owners:
   - `PocketTTSBackgroundDownloadCoordinator+RateLimit.swift` owns HTTP 429 retry timing and retry scheduling.
   - `PocketTTSBackgroundDownloadJob.swift` and `PocketTTSBackgroundDownloadJobStore.swift` own the durable Speak job and its atomic JSON persistence.
 - `PocketTTSEngine` reaches synthesis through the `PocketTTSEngineRuntime` protocol, which its runtime factory builds for the installed assets, so tests can verify runtime creation, preparation, compute-mode requests, and unload behavior without instantiating real Core ML assets. The runtimes are:
-  - `InProcessPocketTTSEngineRuntime`, the app's own `KeyVoxPocketTTSRuntime` with the CPU-only model set for the background; it never keeps speed in the background and loads nothing for a prewarm
+  - `InProcessPocketTTSEngineRuntime`, the app's own `KeyVoxPocketTTSRuntime`; playback never counts on its speed in the background, and it loads nothing for a prewarm
   - `SpeakAUPocketTTSRuntime`, synthesis in the Speak AU extension, which keeps speed in the background; compute-mode requests change nothing there
   - `FallbackPocketTTSEngineRuntime`, which `AppServiceRegistry` builds on the other two
 - the Speak AU host side lives in `Core/TTS/SpeakAU/`: `SpeakAUConnection.swift` is the connection to the extension's process, `SpeakAUClient.swift` is the one that hosts the extension and exchanges its messages, `SpeakAUPocketTTSRuntime.swift` is the runtime over it, `SpeakAUStreamCancellation.swift` marks a request's stream as no longer read, `SpeakAUError.swift` says why the extension could not prepare or synthesize, and `FallbackPocketTTSEngineRuntime.swift` falls back from it
@@ -1507,7 +1492,7 @@ Primary owners:
 - `TTSPlaybackCoordinator` is split by concern into `TTSPlaybackCoordinator.swift`, `TTSPlaybackCoordinator+Lifecycle.swift`, `TTSPlaybackCoordinator+Scheduling.swift`, `TTSPlaybackCoordinator+Progress.swift`, `TTSPlaybackCoordinator+AudioSessionActivation.swift`, `TTSPlaybackCoordinator+AudioSessionOrder.swift`, `TTSPlaybackCoordinator+ComputeRunway.swift`, `TTSPlaybackCoordinator+BackgroundSpeedLoss.swift`, `TTSPlaybackCoordinator+FadeOut.swift`, `TTSPlaybackCoordinator+LiveSeek.swift`, `TTSPlaybackCoordinator+LiveSeekPace.swift`, `TTSPlaybackCoordinator+ReplaySeek.swift`, `TTSPlaybackCoordinator+SeekTransition.swift`, and `TTSPlaybackCoordinatorBufferingPolicy.swift`
 - live seek is split into `TTSLiveSeekPolicy.swift` (how far a seek may move live playback), `TTSLiveSeekTimeline.swift` (where live playback stands, for the Home bar), `TTSLiveSeekPaceMeter.swift` (measures the synthesis's pace batch by batch), `TTSPlaybackCoordinator+LiveSeekPace.swift` (turns that pace into the longest wait for audio still ahead), and `TTSPlaybackCoordinator+LiveSeek.swift` (moves playback to the new sample)
 - what keeps a live or replay seek from clicking is split into `TTSSeekTransition.swift` (the crossfade into the audio at the new spot and how far ahead running playback hands over), `TTSSeekHandover.swift` (the sample of the player node's clock the new audio takes over at and where each later buffer goes on that clock), and `TTSPlaybackCoordinator+SeekTransition.swift` (starts a hand-over on the running player node)
-- the compute runway of a synthesis that keeps the GPU in the background is split into `TTSSynthesisComputeMeter.swift` (measures the request's costs from its frames), `TTSSynthesisComputeCosts.swift` (the measured costs), and `TTSComputeRunwayPolicy.swift` (the audio those costs ask playback to hold)
+- the compute runway of a synthesis that keeps its speed in the background is split into `TTSSynthesisComputeMeter.swift` (measures the request's costs from its frames), `TTSSynthesisComputeCosts.swift` (the measured costs), and `TTSComputeRunwayPolicy.swift` (the audio those costs ask playback to hold)
 - `AudioBluetoothRoutePolicy.swift` stays separate from both recorder input preference resolution and TTS playback lifecycle code so Bluetooth route-family mapping remains isolated and testable.
 - `TTSSystemPlaybackController.swift` is the concrete platform integration layer that performs `MediaPlayer` API calls, remote command configuration, and transport / now-playing metadata publication.
 - system playback coordination and metadata assembly belong in `TTSManager` / `TTSPlaybackCoordinator`; platform-specific side effects belong in `TTSSystemPlaybackController.swift`, not in view code or app lifecycle routing
@@ -1536,13 +1521,14 @@ Primary owners:
 - `SpeakAUClient` instantiates the Speak AU extension out of process and every call waits for the extension's answer, so callers run it off the main thread; calls from several threads at once are safe, which lets a cancel through while a long poll waits. A gone process drops the connection, so the next request or preparation starts the extension again.
 - A connection whose process went away since it was made is only found out by sending on it. `SpeakAUPocketTTSRuntime` sends a preparation and a new request through `SpeakAUConnection.sendStartingExtensionIfNeeded`, which connects again and sends once more, so both run in a new extension process instead of falling back. A preparation whose process goes away while it is still preparing starts the extension once more and prepares there. A request already running is not started again: its stream fails and resumes on the fallback.
 - `SpeakAUPocketTTSRuntime` sends each request with its own request ID and long-polls its frames until the request is done or failed; cancelling the stream cancels the request in the extension.
-- The Speak AU extension loads only the GPU model set, so compute-mode requests have nothing to switch there; `FallbackPocketTTSEngineRuntime` keeps the requested mode and hands it to the app's runtime when it makes one.
+- `KeyVoxPocketTTSRuntime` runs the same models on the CPU in every compute mode; the mode is what playback follows and what each frame reports. Never load a PocketTTS model with Core ML GPU compute units: Core ML writes a copy of the weights to storage on every load.
+- Compute-mode requests change nothing in the Speak AU extension; `FallbackPocketTTSEngineRuntime` keeps the requested mode and hands it to the app's runtime when it makes one.
 - `FallbackPocketTTSEngineRuntime` falls back to `InProcessPocketTTSEngineRuntime` when the extension cannot start, prepare, or start a request, and when a request's stream fails partway, as when the extension's process goes away. `SpeakAUError` is never shown to the user.
 - A request cut off partway resumes in the app's runtime from the first chunk it had not finished, through `startingChunkIndex`, leaving out as much of that chunk's audio as already went out, so nothing is skipped or heard twice; that chunk's last batch stays, even empty, so the chunk still ends.
 - A request cut off after every chunk finished just ends, and a request the app cancelled is not resumed.
 - The request's stream holds its runtime until it ends, so the engine releasing the runtime partway does not end the request early.
 - Once fallen back, a `FallbackPocketTTSEngineRuntime` stays on the app's runtime and reports it through `hasFallenBack`. `PocketTTSEngine.prepareIfNeeded()`, which starts every request, lets go of a runtime that fell back and makes a new one, so the fallback lasts for the request it happened in and the next request tries the extension again.
-- A request that starts while the app is not active skips the foreground compute-mode request and asks for background continuation right after `prepareIfNeeded()`, which only loads the models, and before the voice is prepared, the first step that runs them. `FallbackPocketTTSEngineRuntime` hands that mode to a fallback it already made during preparation and keeps it for one it makes later, so a fallback that takes over at the start runs the background-safe models from its voice prefill on; the GPU models cannot run in the background.
+- A request that starts while the app is not active skips the foreground compute-mode request and asks for background continuation right after `prepareIfNeeded()`, which only loads the models, and before the voice is prepared, the first step that runs them. `FallbackPocketTTSEngineRuntime` hands that mode to a fallback it already made during preparation and keeps it for one it makes later, so a fallback that takes over at the start runs background-safe from its voice prefill on.
 - A request that falls back partway reports it through `TTSEngine.makeAudioStream`'s `onBackgroundSpeedLost` before any of its later audio, and the rest of the request runs in the compute mode that returns.
 - `TTSManager.handleSynthesisLostBackgroundSpeed()` handles that report: the coordinator stops treating the synthesis as one that keeps speed in the background and drops its background-safe state, so playback follows the in-app rules from there. In the foreground the rest runs in foreground mode. Already in the background, it hands off the way leaving the app does: started playback whose queued runway is not background safe pauses, playback that has not started waits for the app, and the rest runs background-safe.
 - Under memory pressure the extension frees its models only when no preparation is running and no request is still waiting for the app to read it to its end; the poll that reports a request done lets it go.
@@ -1550,8 +1536,8 @@ Primary owners:
 ### Playback Start and Background Safety Rules
 
 - copied-text playback has one startup behavior, with no user-facing mode switch: it starts early and must use deterministic buffering and deterministic background-safety calculation rather than reactive guessing
-- a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) starts on a compute runway measured from the request itself, never on fixed speed factors or fixed cushions:
-  - every frame reports its chunk's compute through `KeyVoxTTSChunkCompute`: the text prefill steps and their time, the time and audio generated so far, the most prefill steps any later chunk runs, the most generation that can run between two batches, and the most audio the request can still generate, each unfinished chunk counted at its generation limit
+- a synthesis that keeps its speed in the background (`synthesisKeepsSpeedInBackground`) starts on a compute runway measured from the request itself, never on fixed speed factors or fixed cushions:
+  - every frame reports its chunk's compute through `KeyVoxTTSChunkCompute`: the text prefill steps (one for each token) and their time, the time and audio generated so far, the most prefill steps any later chunk runs, the most generation that can run between two batches, and the most audio the request can still generate, each unfinished chunk counted at its generation limit
   - playback has to hold the longest wait for audio still ahead at the measured costs — the largest remaining prefill at the costliest measured prefill step, plus the most generation between two batches at the costliest measured generation — and, when chunks come slower than they play, the extra compute time of the most audio the request can still generate on top
   - playback starts at any batch on the costs of every batch delivered so far, or as a chunk finishes on the costs of whole chunks
   - playback is background safe as soon as it starts, because leaving the app does not change that synthesis's compute
@@ -1588,7 +1574,7 @@ Primary owners:
 - replay transport uses a dedicated scrubber while cached replay is active
 - only a drag that starts on the playback bar's thumb seeks, and the thumb follows the finger from where it was; a tap, or a drag that starts elsewhere on the bar, leaves playback where it is; only the thumb takes touches, so a scroll that starts elsewhere on the bar on the Home card scrolls Home; the reader's dock sits below the reader's page, not over it, so the bar there has no scroll behind it
 - a scrub released at a new position gives one light haptic from the one playback bar, so the Home card and the reader's dock both give it; nothing plays during the drag, and nothing when the scrub is released within the settling tolerance of where it began
-- live playback of a synthesis that keeps the GPU in the background (`synthesisKeepsSpeedInBackground`) shows the playback bar on Home in place of the status row, seekable while generating; the in-app synthesis gets the bar only for replay once its playback has finished
+- live playback of a synthesis that keeps its speed in the background (`synthesisKeepsSpeedInBackground`) shows the playback bar on Home in place of the status row, seekable while generating; the in-app synthesis gets the bar only for replay once its playback has finished
   - the live bar shows the audio played, a lighter fill for the audio generated so far, and a thumb; its length is the coordinator's running total estimate (`totalEstimatedPlaybackSampleCount`) until generation finishes, then the real length, and it eases to a new length instead of jumping
   - a seek back may reach any generated sample; a seek forward stops at the safe edge `generated − max(activeRequiredStartSampleCount, activeSilentStartSampleCount, liveSeekCurrentLongestWaitSampleCount)`. Playback kept up from the start lead with the whole request still to generate, so while the synthesis keeps its pace the audio left ahead of the playhead is exactly that lead
   - every batch of such a synthesis measures its own pace (`TTSLiveSeekPaceMeter`): its generation cost is the compute since the previous batch of its chunk over the audio it made, so a slowdown partway through a chunk shows in the next batch, and its prefill cost is the current chunk's own. The batch that ends a chunk is not measured, since it also carries the step that ends the chunk, which makes no audio. From that pace the coordinator keeps the longest wait for audio still ahead (`liveSeekCurrentLongestWaitSampleCount`: a later chunk's text prefill plus the most generation between two batches, through `TTSComputeRunwayPolicy.longestWaitSampleCount`)
@@ -1654,16 +1640,26 @@ Rules:
 
 - each model family receives its own transport instance and unique background-session identifier; tasks from one family must never cancel, replace, or reconcile against another family
 - transport and underlying URL session creation must be serialized so one app process cannot create duplicate sessions for a family identifier
-- task identity is the universal `jobID` plus `artifactID` descriptor stored in `URLSessionTask.taskDescription`
+- task identity is the universal `jobID` plus `artifactID` descriptor stored in `URLSessionTask.taskDescription`, which also marks a task that continues an earlier one
 - the foreground session uses the default URLSession configuration so an active-app download follows the normal foreground network path
 - the background session enables launch events, waits for connectivity, uses the App Group container, and remains non-discretionary when started while the app still has foreground execution time
 - foreground-to-background handoff begins on `.inactive`, not after `.background`; waiting until `.background` can cause iOS to treat newly created background transfers as discretionary and leave them parked
 - background-to-foreground handoff begins on `.active`
-- handoff cancels source tasks with `cancel(byProducingResumeData:)`, gives those resume tokens to the owning family, and recreates work in the destination session without resetting persisted aggregate progress
+- handoff cancels source tasks with `cancel(byProducingResumeData:)`, stores their resume data, and has the owning family recreate the work in the destination session without resetting persisted aggregate progress
+- `ResumableDownloadResumeDataStore` keeps the resume data of handed-off, failed, and system-cancelled tasks in a file next to the family's job, so a retry continues where the last attempt stopped, also after a relaunch; families create tasks only through `makeDownloadTask(for:from:in:)`, which claims it
+- resume data is removed as it is handed out: used a second time, the system would append to a partial file that has changed since and complete a corrupt download
+- resume data that leads to another address than the artifact's current one is discarded, so a changed catalog never continues old bytes
+- a resumed request goes straight to the address the first one was redirected to, which can expire: when the server refuses it, or its host cannot be reached, the transport requests that artifact from its beginning once, within the same attempt and without reporting a failure; a failure of that fresh request is the family's to handle
+- that restart and the family's own scheduling can overlap: the transport remembers each artifact's latest task, so an artifact never downloads twice at once
+- a server without byte-range support answers a resumed request with the whole file, and the transport reports `didStartFromBeginning` whenever an artifact's bytes arrive from its start, so the family's recorded progress matches what is being downloaded
+- `startJob(_:)` makes a job the only one that may have tasks and resume data, and cancelling a family's work leaves none: a task that fails or is refused afterwards starts nothing and stores nothing, and `makeDownloadTask(for:from:in:)` returns nothing for that job, while a job started right after the cancellation is left alone; families call `startJob(_:)` before they first suspend
+- the system keeps the partial file of an unfinished download in the app's temporary directory and never deletes it: cancelling a family's work, or starting another job, removes the partial files along with the resume data; resume data that cannot be saved, as on a full disk, is dropped with its partial file; at launch, before any download starts, `ResumableDownloadLeftovers` removes partial files that no family's stored resume data names, such as that of a download the app was closed in the middle of or that ran out of space
+- a server can mishandle a byte range, which only an integrity check notices: Dictation, Speak, and Vibes jobs that continued a file (`redownloadsWhenDamaged`) then download everything again once, on their own; a second failure, and one of a file that arrived in one piece, is reported
 - lifecycle changes that occur during a handoff are serialized; after the current transition finishes, the transport immediately follows the newest requested phase
 - the owning family must synchronously move a completed URLSession temporary file into its own staging location during the completion callback
 - the transport must not select install paths, define artifact order, interpret HTTP retry policy, mutate a family’s persisted job, or finalize an installation
-- any configured download server used with resumable handoff must honor byte-range requests
+- a configured download server should honor byte-range requests, or every handoff and retry starts its file again
+- all three families rewrite their persisted job for progress alone only once it has moved by the shared `ResumableDownloadProgressStep`, one percent of the whole download; failures, finished files, and finalization changes are always saved at once. Speak and Vibes also show progress at that step, while Dictation shows it as it arrives
 - the abstraction supports simultaneous downloads across model families because each family has an independent instance and session namespace; it intentionally does not add multi-job support within one family
 - the transport is reusable across independent download families without owning or coupling their model-specific behavior
 
@@ -1673,8 +1669,9 @@ Rules:
 - the active job is stored as `Models/tts/pockettts/background-download-job.json`; final engine and voice locations remain `Models/tts/pockettts/Model/` and `Models/tts/pockettts/Voices/<voice>/`
 - foreground Speak transfer schedules one artifact at a time, matching the original foreground behavior and avoiding a burst of resolver requests
 - background Speak transfer schedules the remaining persisted artifact set into the Speak background session so iOS can continue it while the app is suspended
-- moving between sessions preserves the previously recorded byte count when URLSession briefly reports a smaller task-local value, preventing visible progress from dropping during handoff
+- moving between sessions preserves the previously recorded byte count when URLSession briefly reports a smaller task-local value, preventing visible progress from dropping during handoff; an artifact that starts from its beginning again counts from there
 - HTTP 429 responses persist their retry date from `Retry-After` or `RateLimit`; the coordinator recreates the retry task in the background session instead of failing the entire install immediately
+- Retry (`repairSharedModelIfNeeded()`, `repairVoiceEnsuringSharedModel(_:)`, `repairVoiceIfNeeded(_:)`) continues the stored job when artifacts are still missing and its artifacts are the ones `PocketTTSModelCatalog` offers, and queues the voice that this Retry asked for; without such a job, after a failed installation, and after a catalog change it clears the target's own files and downloads from scratch
 - download completion is not installation completion: staged artifacts are finalized only while the app is active
 - shared-engine finalization writes and validates the existing manifest at the existing model root; voice finalization writes and validates the selected voice root
 - a Settings shared-engine request ends after engine finalization; a combined Home/setup request then starts its explicitly queued voice download
@@ -1687,10 +1684,12 @@ Rules:
 - the installed model remains `Models/rewrite/qwen2-5-0-5b-instruct/`, and incomplete work remains under `Models/rewrite/.staging/qwen2-5-0-5b-instruct/`
 - Vibes owns a dedicated transport instance and background session named `com.cueit.keyvox.vibes-download.background-session`; it does not reuse or cancel Speak or Dictation tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Vibes background session, and `.active` hands an unfinished transfer back to the foreground session
-- persisted completed bytes never decrease when a recreated URLSession task initially reports a smaller task-local byte count
+- persisted completed bytes never decrease when a recreated URLSession task initially reports a smaller task-local byte count, except when the transport reports that the artifact started from its beginning
+- a retry continues the failed job when its transfer failed, and starts a new job after a failed checksum or a changed catalog
 - app activation serializes job reconciliation and restart so repeated active events cannot schedule duplicate tasks for the same persisted job
+- a fresh download first compares the model's size with the free space reported by `ModelManager.defaultFreeSpaceProvider`, counting a leftover staged artifact as free because staging is cleared before the transfer; with too little space nothing is requested, the shared low-space message is shown, and an earlier failed job records it. Unknown free space does not block the download, and resuming an unfinished job is not checked
 - a completed URLSession temporary file is moved into Vibes staging during the delegate callback; non-2xx HTTP responses become download failures instead of staged integrity failures
-- download completion is not installation completion: SHA-256 validation, manifest creation, and installation remain foreground-owned
+- download completion is not installation completion: SHA-256 validation, manifest creation, and installation remain foreground-owned, and a failed one runs again only after a retry or the next activation, except that a damaged continued download is replaced at once
 - finalization builds the complete artifact and manifest in staging before atomically replacing an existing installed model, preserving the current valid installation if replacement fails
 - delete and repair cancel only Vibes-owned URLSession tasks, clear the Vibes job, and retain the existing user-facing install-state flow
 - there is no legacy foreground downloader: both foreground and background transfers use the reusable transport
@@ -1703,6 +1702,7 @@ Rules:
 - `ModelBackgroundDownloadCoordinator+Transport.swift` adapts transport handoffs into Dictation artifact scheduling
 - `ModelBackgroundDownloadCoordinator+TransportDelegate.swift` handles transport events and claims completed temporary files into Dictation staging
 - `ModelBackgroundDownloadCoordinator+State.swift` serializes persisted job and artifact mutations and publishes state changes
+- `ModelBackgroundLiveDownloadProgress.swift` keeps the progress of the running tasks since the last save in memory, and brings a job read from disk up to it
 
 Rules:
 
@@ -1711,11 +1711,13 @@ Rules:
 - every URLSession task uses the shared `jobID` plus artifact-relative-path descriptor so multi-artifact Dictation jobs can be reconciled independently
 - Dictation retains the existing `com.cueit.keyvox.model-download.background-session` namespace and never reuses or cancels Speak or Vibes tasks
 - an active-app request uses the foreground session, `.inactive` begins the handoff to the Dictation background session, and `.active` hands unfinished artifacts back to the foreground session before recovery continues
-- persisted per-artifact bytes and aggregate progress never decrease when recreated URLSession tasks initially report smaller task-local values
+- persisted per-artifact bytes and aggregate progress never decrease when recreated URLSession tasks initially report smaller task-local values, except when the transport reports that the artifact started from its beginning
+- between saves, progress moves only the live progress, which the coordinator announces through `liveProgressDidChange` and `ModelManager` shows without reading the persisted job or validating the installed models; every state change goes through the persisted job, which first takes in the live progress, so what is on show never falls back to the last save. Progress from a task the job was not saved with is itself a state change
 - rediscovered foreground or background tasks are resumed on relaunch, not just relabeled
 - missing tasks are demoted back to `.pending` so the manager can restart them
 - completed temporary files are moved into Dictation staging during the delegate callback; non-2xx HTTP responses become download failures
-- finalization remains foreground-owned even when downloads finished in the background
+- finalization remains foreground-owned even when downloads finished in the background, and a failed one runs again only after a retry or the next activation, except that a damaged continued download is replaced at once
+- a retry continues the persisted job when its download failed, and starts a new job when the install failed, since the downloaded files have left staging by then
 - app activation must attempt interrupted-download recovery on the first relaunch after a kill
 - only one model download/install may be active at a time on iOS
 - there is no legacy coordinator-owned downloader: both foreground and background transfers use the reusable transport
@@ -1774,7 +1776,7 @@ Current order:
 
 Model ellipsis artifact removal runs after continuation casing has been resolved, leaves spoken ellipses intact, and keeps a single space where removing an artifact would otherwise join two words.
 
-`TimeExpressionNormalizer` is the single owner of compact numeric time shaping. Meridiem matches that continue an already colon-separated number must be ignored so compact inputs such as `810 PM` normalize once to `8:10 PM`, never a second time to `8:10:00 PM`.
+`TimeExpressionNormalizer` is the single owner of compact numeric time shaping. Meridiem matches that continue an already colon-separated number must be ignored so compact inputs such as `810 PM` normalize once to `8:10 PM`, never a second time to `8:10:00 PM`. A dotted number before a part of the day becomes a time unless `NumberMeaning` reads it as the value of something.
 
 ### Style Rules
 
@@ -1802,13 +1804,10 @@ That selector must use `StyleRewriteStyle` from `KeyVoxStyleRewrite` for orderin
 The keyboard writes `KeyVox.SelectedVibe` in the App Group defaults and posts the shared Vibes selection-change Darwin notification.
 The containing app observes that notification and refreshes `AppSettingsStore.selectedVibe` from shared defaults so the Style tab reflects keyboard-side changes.
 Tap changes only the selected Vibe.
-Before the local trial starts or the unlock is owned, selecting a paid Vibe from the Style tab must leave the selected Vibe as `None` and present the app-owned KeyVox Vibes intro sheet.
-Before access is active, tapping the keyboard Vibes key emits the keyboard's medium no-op haptic and opens `keyvoxios://vibes/open`; the keyboard does not cycle to a paid Vibe.
 Before the local Vibes model is installed, tapping the keyboard Vibes key keeps the selected Vibe resolved to `None`, emits the medium no-op haptic, and opens `keyvoxios://vibes/model-recovery`.
 
-The containing app owns access-aware recovery routing for that URL: unlocked users receive the model-gated continue recovery, active-trial users receive the Scene C install recovery with remaining-trial context, and users without active access enter the trial-start intro path. The keyboard must not choose those scenes itself.
-Vibes access requires `KeyVoxVibesPurchaseController.canUseVibes`; model-backed rewrites also require a ready local rewrite model and the required adapter.
-When access is unavailable or an active local trial expires, the resolved selected Vibe is forced to `None`.
+The containing app opens the Vibes sheet on its download page for that URL. The keyboard must not choose scenes itself.
+Vibes is free. Model-backed rewrites need a ready local rewrite model and the required adapter; without the model, the selected Vibe resolves to `None`.
 Long press may change the latest untouched KeyVox dictation insertion by reading the latest artifact, asking the containing app to regenerate from the original base text when a model-backed Vibe is needed, and replacing the active insertion.
 The keyboard does not transform arbitrary selected host-app text because the iOS text proxy can provide incomplete selected/context text.
 The keyboard still does not own prompt configuration, general rewrite policy, local rewrite model loading, recording, or app-level artifact creation.
@@ -1831,23 +1830,38 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `StyleRewriteTextTransformTokenCounter` uses conservative approximate token counting for local model chunk planning.
 - `StyleRewriteTextTransformer` owns chunk execution through an injected chunk responder, full fallback policy, style-specific processing modes, Casual cleanup metadata, deterministic output repair, prompt-leak fallback, and the Chill cleanup-plus-heuristic path.
 - `StyleRewritePromptLeakGuard` falls back to the original base text when generated output leaks significant prompt/instruction text.
+- `SkippedPassageRestorer` compares every model reply with its dictated chunk before `OutputRepair`. A long stretch that is missing and not said again near by is rewritten once more by itself and joined back in; the dictated words go back when that fails or skips again. A stretch never starts or ends inside an amount. A spoken number or spelled code the reply wrote out in its place is not missing. A complete rewrite makes no second model call.
+- `HalfFinishedCorrectionFinisher` compares every model reply with its dictated chunk too. When the reply corrected a number and still kept the correction in the next sentence, both dictated sentences are rewritten once more as one, and the result is used only when nothing but the correction is gone.
+- `WholeHourTimes` gives the model a full hour without its minutes, which it corrects more reliably, and writes them back after `OutputRepair`.
 - `OutputRepair` runs deterministic post-model repair after the local model touches text.
-- `PunctuationRepair` preserves punctuation facts before more specific fact repair runs.
+- `PunctuationRepair` preserves punctuation facts before more specific fact repair runs. `DeletedPhraseCommas` removes a comma next to words the model removed only when word roles show the sentence runs on without it.
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
+- `DictatedNumberAgreement` puts the dates, clock times, shared scales, and self-corrected numbers the model wrote correctly into the dictated text, so the address, money, and number repairs after it leave them alone. `SpokenCorrections` recognizes the self-corrected ones, with a clock time read as one number. `SpokenCentsAgreement` lets the rewrite decide whether a number said after an amount is its cents.
 - `AddressFactRepair` preserves source-backed address facts before money and number repair.
 - `NumberEvidence` is the shared factual number evidence source used by general number repair and money repair.
-- `NumberEvidenceRepair.repair` coordinates factual number preservation in changed -> deleted -> separator order, with `NumberSeparatorEvidenceRepair` owning decimal-vs-time separator evidence after changed/deleted number repair runs and rejecting ambiguous detector output split into whitespace-separated adjacent detections.
-- `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback.
-- `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired.
+- `SpokenDecimal` reads a decimal said in words with every word of its whole part.
+- `SpelledNumberGrammar` limits how far one spelled-out number can run, so `RepairNumberParsing` only asks the slower number formatter about phrases it may accept; the formatter still decides the value.
+- `NumberEvidenceRepair.repair` coordinates factual number preservation in unsupported currency -> changed -> deleted -> separator order, with `NumberSeparatorEvidenceRepair` owning decimal-vs-time separator evidence after changed/deleted number repair runs. It keeps the separator the model chose unless the dictation shows a decimal, such as the value of something (`NumberMeaning` in `KeyVoxLinguistics`) or a unit, a percent, or a word about money behind the number, or a time, such as the hour something happens at. It uses the shared linguistic analyzer and no system date detector.
+- `UnsupportedCurrencyEvidenceRepair` checks every number that has a currency nobody dictated. It keeps the currency, with the dictated amount, only when `DictatedMoney` finds the number is money: it does not count or name something, and a word about money (`MoneyWords`) or a dictated price is in its sentence, or in the one before when the sentence of the number has no subject of its own. Any other number stays as said, with the words of a part (`SpokenFraction`) that belong to it. It leaves an amount alone when the dictated one can only be partly read, such as digits with a letter behind them.
+- `DictatedCurrencyRepair` runs before the money repair and writes the dictated currency (`DictatedCurrency`) when the rewrite shows another one. `SpokenUnit` reads every word of a currency, such as the name of its country. A word that several currencies share, such as cents, does not decide it, and an amount said with its own currency never takes the one of another.
+- `MoneyFactRepair` owns currency-specific repair while relying on shared number evidence for amount values; currency-unit lookup uses lemma evidence when available and the token surface as the deterministic fallback. `SplitPriceRepair` joins a dictated price the model wrote as two. `MoneyDriftRepair` matches every number the rewrite shows with the dictated number it stands for (`SpokenNumber`, `WrittenPrice`) and replaces only prices that were not dictated. It changes nothing when a dictated number without a match has no single value.
+- `APStyleNumberRepair` owns AP-style number presentation only after factual number evidence has been repaired. `NumeralContext` keeps the model's digits for clock times, room and road numbers, measurements, and parts of longer figures.
 - `ChillHeuristicFormatter` owns deterministic Chill casing and punctuation after optional local-model cleanup.
 - `DictationUtteranceArtifact` and `DictationTextVariantArtifact` are package-owned serializable models so the app can cache the latest utterance without inventing iOS-only artifact shapes.
 
 `Packages/KeyVoxLocalInference` owns reusable local model mechanics:
 
 - `LlamaLocalLanguageModel` wraps llama.cpp local inference for GGUF chat models and optional LoRA adapters.
+- the iPhone and iPad binary in `llama.xcframework` is rebuilt from the llama.cpp release source with the CPU kernels in `Artifacts/llama-patches`. They use dotprod where the processor has it and round exactly as the released binary. `Artifacts/check-llama-ios-rounding.sh` checks that.
 - generation requests can use either a raw prompt or a system/user chat prompt.
 - model loading is cached per `LlamaLocalLanguageModel` instance, explicit prepare can load the model and adapter before generation, and each generation clears llama memory before running.
+- `LlamaContextSize` owns the context size: a load creates a small context that fits an ordinary dictation, and a generation whose prompt plus maximum output needs more recreates only the context, up to `contextTokenLimit`, and re-attaches the adapter. The limit still decides chunking and the prompt-too-long check.
+- a failed growth releases the model, so the next request loads it again; on the GPU it first reloads on the CPU, as a failed load does.
 - the package installs quiet llama logging, supports task cancellation, attaches LoRA adapters, performs prompt-too-long checks, uses greedy decoding, exposes load/prefill/decode/total timing metrics, and supports explicit unload.
+- on iPhone and iPad, `GuessedReplyWriter` writes the same reply in less time. It guesses the next tokens from the source text with `GuessedReplyDraft` and lets the model check up to 15 guesses in one pass. `ggml_backend_cpu_set_exact_small_batches` gives every token the scores it gets when read alone, so a guess stays only if the model would have written it. The rest is taken out of the model's memory again, and passes get smaller while guesses fail. Processors without dotprod and the simulator write one token at a time.
+- only Apple silicon Macs with every layer on the GPU draft whole replies (`DraftedReplyWriter`), which guesses from `SourceTextDraft`; the two ways of guessing are separate.
+- on iOS the runtime starts with no Metal device registered, because ggml compiles its Metal kernels for every registered device and inference there runs only on the CPU.
+- `LlamaBackendFunction` finds functions that only the patched llama library has. Whisper exports the same ggml names, so a direct ggml call can reach whisper's copy instead.
 
 `Packages/KeyVoxVibesAdapters` owns bundled KeyVox-trained adapter assets:
 
@@ -1888,7 +1902,7 @@ It owns:
 - translating `TextTransformResult` into `DictationPipelineTextProcessingResult`
 - writing latest-utterance artifacts through `StyleRewriteLatestArtifactStore`
 - answering keyboard restyle requests through the same transformer path, from the app's IPC request or from the Transcription AU extension's restyle message
-- forwarding prewarm and release calls through the transformer contract
+- forwarding prewarm calls through the transformer contract, and release calls once neither a dictation nor a keyboard restyle needs the model
 
 `LocalRewriteModelManager` is the containing-app owner for the local Vibes rewrite base model.
 
@@ -1904,8 +1918,8 @@ It owns:
 LoRA adapter ownership:
 
 - adapters are resources in `Packages/KeyVoxVibesAdapters/Sources/KeyVoxVibesAdapters/Resources/Adapters`
-- Polished uses `polished-alpha-028-lora.gguf`
-- Casual and Chill share `casual-alpha-9-lora.gguf`
+- Polished uses `polished-alpha-029-lora.gguf`
+- Casual and Chill share `casual-alpha-10-lora.gguf`
 - adapter URLs resolve from `KeyVoxVibesAdapters` first, with installed-directory fallback for development/repair paths
 - a missing required adapter is a model-load failure for that Vibe, not permission to silently run a different prompt path
 
@@ -1913,7 +1927,7 @@ LoRA adapter ownership:
 
 - it builds `LlamaLocalLanguageModel` with the installed base model URL and requested adapter URL
 - it keeps one cached model identity at a time, keyed by base model URL plus adapter URL
-- it unloads when the local rewrite model is invalidated or when the utterance-scoped Vibes rewrite lifecycle is released
+- it unloads when the local rewrite model is invalidated or when the Vibes model is released after a dictation or a keyboard restyle
 
 `LocalStyleRewriteTextTransformer` maps style requests into local inference:
 
@@ -1930,61 +1944,44 @@ The artifact includes the utterance ID, raw provider text, post-processed base t
 When providers supply audio-derived paragraph and inline text, deterministic paragraph variants preserve those forms so the keyboard can apply paragraph changes later without inferring sentence breaks locally.
 The keyboard consumes this artifact for long-press Vibes revert/restyle, paragraph/list deterministic swaps, and Caps Lock reversal on the latest untouched KeyVox dictation insertion, and only when the artifact's ID matches the utterance ID published with that insertion's transcript.
 
-### KeyVox Vibes Purchase Ownership
+### KeyVox Vibes Presentation Ownership
 
-`KeyVoxVibesTrialPolicy` is the shared source of truth for the local Vibes trial duration.
+Vibes is free: it has no trial, purchase, unlock, or restore path.
 
-- the policy is compiled into the containing app, keyboard extension, and iOS tests
-- app and keyboard trial gates must read the policy instead of duplicating duration constants
-- UI copy that displays the total trial length derives from this policy
+`KeyVoxVibesSheetController` owns which Vibes sheet the Style tab, help button, and URL routes open.
 
-`KeyVoxVibesTrialRemainingTimeFormatter` owns display formatting for Vibes trial durations.
-
-- remaining time uses adaptive units: days and hours while days remain, hours and minutes below one day, and minutes below one hour
-- zero-value units are omitted
-- units are written by `DateComponentsFormatter` in its abbreviated style, so each language gets its own unit abbreviations
-- the total trial length is returned as a day count (`fullDayCount(for:)`) so the surrounding sentence can use plural forms
-- views own their own surrounding sentence copy and call the formatter only for the formatted time value
-
-`KeyVoxVibesPurchaseController` is the containing-app owner for Vibes access.
-
-- the unlocked product identifier is `com.cueit.keyvox.vibes.unlocked`
-- the product is a non-consumable unlock named `KeyVox Vibes Unlock`
-- the local trial starts only when the user taps `Try Now`
-- trial resets are handled by versioning the trial-start defaults key, not by clearing intro, interaction, unlock, model, or selected-Vibe defaults
-- `canUseVibes` is true only while the unlock is owned or the local trial is active
-- trial expiration immediately resolves selected Vibe to `None`
-- unlock state, trial start date, intro state, and interacted state are app-local defaults, not iCloud-synced settings
-- model-recovery presentation differs by access state: an active trial with missing Vibes AI opens Scene C directly with the install card and remaining-trial context, while an unlocked user with missing Vibes AI opens the unlock scene directly with a model-gated continue CTA
+- `HasInteractedWithKeyVoxVibes` is set when the user taps `Try Now`, taps `Let's go!` on the update page with Vibes AI installed, or picks a Vibe in the Style tab or with the keyboard key, and is an app-local default, not an iCloud-synced setting
+- before that, the card and the help button open the whole intro
+- after that, help shows only the usage refresher, and a missing model opens the intro on Scene C, its download page
 
 `KeyVoxVibesIntroController` owns cold-launch intro scheduling.
 
 - Vibes follows the same delayed cold-launch philosophy as KeyVox Speak
 - Vibes never presents over onboarding, return-to-host, or recording launch flows
 - when KeyVox Speak and KeyVox Vibes both want the same eligible launch, Vibes presents first and Speak is deferred to the next eligible launch
+- the one-time update sheet uses the same slot, delay, and guards, ahead of the intro; `AppServiceRegistry` settles its audience as soon as the Vibes AI install state is known, or once saved state is readable when a launch comes before the first unlock: anyone who saw the intro, started with Vibes, had a trial, bought it, or has Vibes AI installed
+- closing a Vibes sheet the user opened marks the intro seen and leaves the update sheet waiting for a later visit
 - a usage-only Scene B presentation path is kept available for future help/info entry points
 
 `KeyVoxVibesSheetView` owns the shared Vibes sheet shell.
 
 - intro mode shows scenes A, B, and C
-- when Vibes AI is installed, each intro scene shows `Try Now` and starts the local trial as before
+- when Vibes AI is installed, each intro scene shows `Try Now`, which closes the sheet
 - when Vibes AI is missing, scene A advances with `Get Started`, scene B advances with `Next`, and scene C keeps `Try Now` disabled until install readiness arrives
-- info mode shows the usage refresher with a `Vibe Now` CTA that dismisses the sheet for already-unlocked users
+- the update presentation opens on the update page, whose last row says Vibes is free, or thanks people who bought it; Scene C follows only when Vibes AI is missing
+- info mode shows the usage refresher with a `Vibe Now` CTA that dismisses the sheet for users who have started with Vibes
 - Scene C owns the inline Vibes AI install card and routes user-started downloads through the sheet-level confirmation overlay
-- active-trial missing-model recovery starts on Scene C and swaps the first detail subtitle to the same remaining-trial semantic used by the Style tab card
-- unlock mode normally shows the usage refresher scene and the unlock scene with a dynamic App Store price button
-- direct unlock-scene recovery is reserved for missing-model paths that should skip the refresher page: expired trials without the model still purchase from the unlock scene, while already-unlocked users get a `Continue` CTA that stays disabled until Vibes AI is ready
-- per-sheet restore checks the Vibes entitlement
+- the missing-model presentation shows the same scenes and starts on Scene C
 - when a mode shows more than one scene, the sheet shows the app's `AppPageIndicator` above the bottom actions instead of the system page dots; tapping a dot moves straight to its scene with the same animation as the CTA's scene changes, and the dots fade in with the bottom actions, the last step of the sheet's entrance
 - sheet text wraps instead of truncating at every text size, and the large page titles stop growing at the largest standard text size, where the longest translated title word still fits on its own line, so no word breaks across lines
 
-Settings restore is shared across KeyVox Speak and KeyVox Vibes.
-The restore card remains visible until both unlocks are owned.
+Settings restore covers KeyVox Speak, and its card remains visible until that unlock is owned.
 
 `KeyVoxVibesAccessMatrix` is the semantic source of truth for the Style tab Vibes card.
 
-- inputs are Vibes access state, local Vibes AI install state, and the selected Vibe
-- outputs are main-card content, visible card control, card action, destination start, destination dynamic text class, and destination CTA class
+- inputs are local Vibes AI install state, whether the user has started with Vibes, and the selected Vibe
+- outputs are main-card content, visible card control, and card action
+- an installed model always shows the Vibe selector
 - tests assert the matrix semantics instead of raw UI copy so copy edits do not break behavior coverage
 - the Style tab maps the matrix output back to user-facing copy and controller calls
 
@@ -2007,10 +2004,9 @@ The restore card remains visible until both unlocks are owned.
 
 - reads and writes `KeyVox.SelectedVibe` from App Group defaults
 - derives display text from `StyleRewriteStyle`
-- cycles through `None`, `Casual`, `Polished`, `Chill` only when Vibes access and local Vibes AI readiness are both available
+- cycles through `None`, `Casual`, `Polished`, `Chill` only when local Vibes AI is ready
 - posts the shared Vibes selection-change Darwin notification
 - exposes Vibes platform availability as always true now that the Foundation-only gate is gone
-- exposes Vibes access state from app-local unlock/trial defaults and the shared Vibes trial duration policy so locked keyboard taps open the containing-app Vibes sheet instead of changing selection
 - checks local Vibes AI install readiness from the rooted model artifact and manifest so missing-model taps open the dedicated model-recovery route instead of cycling
 - reads and writes `KeyVox.ListFormattingEnabled` from App Group defaults
 - posts the shared list-formatting Darwin notification so the containing app refreshes its settings UI
@@ -2053,7 +2049,7 @@ The shared language list (`LanguageListScreen`) is the dictation language picker
 - delegates deterministic paragraph/list state transitions and source selection to `KeyVoxCore.DictationDeterministicVariantResolver`
 - delegates paragraph collapse, ordered-list line preservation, and post-rewrite layout adjustment to `KeyVoxCore.DictationDeterministicTextFormatter`
 - regenerates Vibe variants from the current deterministic base text through `KeyboardLocalStyleRewriteTextTransformer` rather than morphing from the currently displayed style
-- applies paragraph/list long-press changes from deterministic artifact variants outside the KeyVox Vibes entitlement boundary, including persisted paragraph variants captured even when Paragraphs was disabled during recording
+- applies paragraph/list long-press changes from deterministic artifact variants independently of KeyVox Vibes, including persisted paragraph variants captured even when Paragraphs was disabled during recording
 - applies Caps Lock long-press changes locally from the current untouched insertion and the artifact's selected pre-Caps text, preserving Caps display state across Vibes and deterministic paragraph/list changes
 - accepts a transformer result as usable replacement text even when `applied == false`, because `applied` only means “different from the base request,” not “different from the currently displayed style”
 - replaces only when the active insertion still matches the untouched session
@@ -2076,7 +2072,7 @@ For Vibes AI it only checks the App Group rooted install manifest and GGUF artif
 
 - while the containing app's session is running (`KeyVoxIPCBridge.isSessionWarm()`), it writes `KeyVoxStyleRewriteIPCRequest` through `KeyVoxIPCBridge`, waits for the matching `KeyVoxStyleRewriteIPCResponse`, and reports processing mode `app-ipc`
 - otherwise it sends the same request to the Transcription AU extension through the keyboard's one `KeyboardTranscriptionAUClient`, starting the extension if it is not running, and reports processing mode `transcription-au`
-- both paths give up 30 seconds after the request, and the extension answers with the same `StyleRewritePipelineCoordinator.keyboardStyleRewriteResponse(for:)` the app uses
+- both paths give up 30 seconds after the request, and the extension answers with the same `StyleRewritePipelineCoordinator.answerKeyboardStyleRewriteRequest(_:deliver:)` the app uses
 - it falls back to the request base text on timeout, cancellation, empty response, or error
 - it does not load the local rewrite model or adapters inside the keyboard extension
 
@@ -2115,6 +2111,9 @@ Prewarm is best-effort and utterance-scoped at the transformer contract level:
 - model invalidation still explicitly unloads the local model cache
 - repeated prewarm/release calls must remain harmless because `TranscriptionManager` owns the lifecycle hooks
 - the Transcription AU extension follows the same utterance-scoped lifecycle through `TranscriptionAUSession`: prewarm when a dictation begins, release when it is published, cancelled, or abandoned
+- a keyboard restyle loads the model on demand and releases it once its response is delivered, whether the rewrite succeeded, failed, or was cancelled, in the containing app and in the Transcription AU extension alike
+- the end of a dictation or restyle leaves the model loaded while other such work still needs it; that work releases the model when it ends
+- when the keyboard goes away, the Transcription AU extension releases the model at once through `StyleRewritePipelineCoordinator.releaseModel(reason:)`, without waiting for a cancelled restyle to finish
 
 ### KeyVox Vibes Instrumentation
 
@@ -2168,9 +2167,7 @@ Excluded from iCloud sync:
 - emoji Frequently Used ranking and chosen skin tones
 - microphone preference
 - KeyVox Vibes selected style
-- KeyVox Vibes unlock cache
-- KeyVox Vibes local trial state
-- KeyVox Vibes intro/interacted state
+- KeyVox Vibes intro/interacted/update state
 - latest KeyVox Vibes utterance artifact
 - onboarding state
 - pending keyboard-tour handoff
@@ -2263,16 +2260,18 @@ The extension is a transport and insertion surface, not the transcription owner.
 
 ### Keyboard Presentation Lifecycle Rules
 
-Each keyboard controller builds its presentation tree once and keeps it mounted while the controller lives. Dismissal unbinds and hides the tree; it never removes it.
+Each keyboard controller builds its presentation tree when it appears and keeps it mounted until another keyboard is on screen after it left. Dismissal unbinds and hides the tree; it never removes it.
 
 Rules:
 
 - `KeyboardViewController` may be preloaded before the keyboard is actually shown, so it must **not** build the presentation tree in `viewDidLoad`
-- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller
+- the keyboard presentation tree is created only on the appearance path (`preparePresentationIfNeeded()`), once per controller unless it was released
 - dismissal while the extension host is active (`viewWillDisappear` and `viewDidDisappear`) deactivates the presentation: it removes IPC observers, indicator callbacks, key-grid and suggestion-bar callbacks, the prediction bar callback, toolbar button targets, and emoji page and search bindings, and hides the presentation tree, popup overlay, and full-access overlay
 - the presentation views must not be removed during dismissal: removing them there crashed inside Auto Layout
 - UIKit can keep a dismissed keyboard's input view after releasing its controller, which leaves that controller's presentation views mounted and in memory; `KeyboardPresentationViewRegistry` records the views each controller mounts, and every appearance removes the ones whose controller has been released and that are off screen
 - every view that stays mounted in the input view after dismissal must be registered with `KeyboardPresentationViewRegistry`
+- the system runs every app's keyboard in one process and keeps the controller each app was left with for as long as that app is open in the background, yet makes a new controller when the user comes back; `KeyboardLeftBehindKeyboards` records each controller as it goes off screen, and once another keyboard is on screen, which can happen before the last one has gone, has them let go of their views, capture web view, predictions, and Transcription AU connection (`releasePresentation()`), so memory does not grow with the number of apps typed in; a released controller that does appear again is set up as a new one, and releasing one never clears a rescued dictation, which the keyboard on screen may be offering
+- extension-host notifications reach every controller in the process; each acts only on those carrying its own extension context, so one app coming forward never sets up another app's hidden keyboard
 - extension-host resign-active notifications must pause the active presentation without deactivating it so host app background/foreground does not blank the keyboard
 - an extension-host resign-active notification also cancels a dictation the keyboard is still recording itself, which cannot continue in the background
 - deactivating the presentation ends any dictation made in the keyboard and has the Transcription AU extension unload its models, so no model stays loaded for a dismissed keyboard
@@ -2291,6 +2290,7 @@ Implementation split:
 
 - `KeyboardViewController.swift` owns the controller-facing event and state surface
 - `KeyboardViewController+PresentationLifecycle.swift` owns presentation-tree creation, binding, teardown, and host-lifecycle observation
+- `KeyboardLeftBehindKeyboards.swift` owns which off-screen controllers are still to let go of their presentation
 - `KeyboardViewController+Debug.swift` owns debug-only lifecycle counters and testing hooks
 - `KeyboardViewController+RescuedDictation.swift` owns offering a rescued dictation in the suggestion bar
 - `KeyboardViewController+Split.swift` owns the split state the keyboard lays out in, and saving a split or join made with two fingers and playing its haptic
@@ -2315,7 +2315,7 @@ Implementation split:
 - `KeyVoxCore.DictationDeterministicTextFormatter` owns paragraph collapse, ordered-list line preservation, and post-rewrite layout adjustment
 - keyboard `Core` is grouped by domain:
   - `Dictation/` owns recording-state handoff, generic startup-failure feedback, live indicator driving, and latest-insertion long-press changes
-  - `Dictation/Standalone/` owns a dictation made without the containing app: `KeyboardStandaloneDictation` coordinates one dictation, `KeyboardMicrophoneCapture` with its page and scheme handler records, and `KeyboardTranscriptionAUClient` hosts the Transcription AU extension and exchanges messages with it on its own queue; `KeyboardDictationController` sees them only through `KeyboardStandaloneDictating`
+  - `Dictation/Standalone/` owns a dictation made without the containing app: `KeyboardStandaloneDictation` coordinates one dictation, `KeyboardMicrophoneCapture` with its page and scheme handler records, `KeyboardTranscriptionAUClient` exchanges messages with the Transcription AU extension on its own queue, `KeyboardTranscriptionAUConnection` hosts one of the extension's Audio Units, and `KeyboardTranscriptionAUConnectionPool` keeps those connections for the process; `KeyboardDictationController` sees them only through `KeyboardStandaloneDictating`
   - `Emoji/` owns emoji indexes, drawability checks, the shared emoji renderer, Frequently Used and skin-tone persistence, panel state, and emoji layout math
   - `Feedback/` owns extension-local haptics configuration and dispatch, including the Core Haptics text-input tap
   - `Input/` owns text insertion, key activation values, letter-case shift state, held-key popups, delete repeat and word deletion, symbol-page return, touch routing, special-key interaction, cursor trackpad behavior, and telling the two-finger split gesture from typing
@@ -2325,7 +2325,7 @@ Implementation split:
   - `Text/` owns casing and spacing heuristics for inserted text
   - `Theme/` owns the UIKit side of keyboard themes: the theme trait and palette-to-`UIColor` resolution
   - `Transport/` owns shared playback IPC plus non-visual keyboard transport state
-  - Vibes-specific keyboard UI lives in the top-row button component, while latest-insertion long-press behavior lives with dictation because paragraph/list undo is not part of the Vibes entitlement boundary
+  - Vibes-specific keyboard UI lives in the top-row button component, while latest-insertion long-press behavior lives with dictation because paragraph/list undo does not depend on Vibes
   - cross-cutting layout, style, typography, and high-level keyboard state primitives stay at the `Core/` root
 - `KeyboardLayoutGeometry.swift`, `KeyboardTopRowAccessoryLayout.swift`, and `KeyboardToolbarSlotPlan.swift` belong in `Core/`, not `Views/`, because they are shared layout math rather than renderable views
 
@@ -2408,7 +2408,7 @@ Current key grid layout rules:
 - the Settings slot is derived from the live geometry of the top-row key the toolbar layout puts Settings over (`1` in the default layout) and swaps statically between Settings and Cancel
 - in the default toolbar layout, top-row Speak aligns over `2`, Dictionary aligns over `3`, Paragraphs aligns over `4`, Lists aligns over `5`, Caps Lock aligns over `6`, the Vibes selector spans `7` and `8`, and the logo bar sits over the far-right `9`/`0` area; a customized layout follows the toolbar rules above
 - with the Vibes feature unavailable, or Vibes off the toolbar, the Vibes key is hidden and every other top-row accessory keeps its own space
-- with Vibes available but Vibes AI not installed, the Vibes key stays visible and taps route to the app-owned, access-aware model-recovery flow instead of cycling styles
+- with Vibes available but Vibes AI not installed, the Vibes key stays visible and taps route to the app-owned model-recovery flow instead of cycling styles
 - the left-handed number pad setting moves only the split number pad; it never mirrors the toolbar or changes typed symbol order
 - a top-row accessory sits over exactly the slots the toolbar layout gives it, and a space the layout leaves empty stays empty
 - top-row accessory buttons use normal key palette/pressed outline behavior unless their dedicated component intentionally says otherwise
@@ -2652,7 +2652,9 @@ Word around the cursor:
 Vocabulary:
 
 - personal vocabulary combines KeyVox Dictionary phrases with the system supplementary lexicon's known names and text replacements; the dictionary is applied at once and the lexicon again on the main thread whenever the system answers
-- a known name, such as a contact's, that is an everyday word of any selected typing language is only kept as typed in every one of them, as its own language keeps it, and one that is such a word written without its apostrophe is left out, so it never comes up in another language's suggestions or swipes or draws corrections toward its capitals; a name a language spells only with capitals is no everyday word of that language. `KeyboardEverydayKnownNames` works this out on the suggestion engine's queue (`EverydayKnownNames`), opening each selected language's dictionary on its own (`TypingLanguageDictionary`) and letting it go once the names are checked, and hands the answer to both engines with the vocabulary; it is worked out again only when the known names or the selected languages change (`adoptTypingLanguageSettings()` hands the vocabulary over again when the selection changes), so a change of language reuses it
+- every appearance of the keyboard has a controller of its own, while its process lives on: its predictions go once it is off screen, since the system keeps the controller until the next one has appeared, and their engines, with the vocabulary they were last handed, wait for the next one (`KeyboardSpareEngines`), which starts them with its own language and learned words and that language's default keys until it reports its own; keyboards on screen at once, as in two apps, each have engines of their own, engines wait only while no keyboard is on screen, and ones that failed to load or to take something in are not kept
+- each field reads the dictionary when its file changed and asks the system for its entries again, and the vocabulary is built and handed over only when the dictionary's phrases, the known names and text replacements, or the selected languages changed (`KeyboardVocabularySources`), whatever order the system lists its entries in, which differs between answers. Learned words handed over again unchanged cost nothing either
+- a known name, such as a contact's, that is an everyday word of any selected typing language is only kept as typed in every one of them, as its own language keeps it, and one that is such a word written without its apostrophe is left out, so it never comes up in another language's suggestions or swipes or draws corrections toward its capitals; a name a language spells only with capitals is no everyday word of that language. `KeyboardEverydayKnownNames` works this out on the suggestion engine's queue (`EverydayKnownNames`), opening each selected language's dictionary on its own (`TypingLanguageDictionary`) and letting it go once the names are checked, and hands the answer to both engines with the vocabulary; it is worked out again only when the known names or the selected languages change (the selected languages are among the vocabulary's sources, so a changed selection hands it over again), so a change of language reuses it
 - learned vocabulary from the active language's typing memory is handed to suggestions whenever it changes and when the language changes
 - pressing and holding a suggestion forgets a learned word or learned capitals; holding a word of one of the user's KeyVox Dictionary entries also forgets that the user turned down the entry's way of writing it, so the entry's capitals apply again after the user kept a typing of it in other capitals; the user's own vocabulary itself is never forgotten this way
 - corrections, predictions, and swipes come from the typing language the keyboard types in, `KeyboardTypingLanguage.current`, aimed at the keys of its layout; the bundled languages are English, German, Spanish, Latin American Spanish, French (France), and French (Canada), each with a swipe model, the regional variants their shared folder's
@@ -2843,11 +2845,12 @@ Current app-owned surfaces:
   - Scratch guides by what is true at the moment, with `ScratchClipsGuidanceStore` for the four things it remembers. The empty page shows a placeholder until the person has a clip (`ClipStore.clips` is empty). Until Add has saved a page as a clip once, a line under the pickers says what saving does. When a new clip is kept, by Add's Save or by the clip editor closing on a new clip that is stored (`ClipEditorView`'s `onKeepNewClip`, `ClipStore.hasSaved(_:)`), the Clip saved card (`ClipSavedCard`) can take the pickers' place above the text, as `ScratchClipsGuidanceStore.showsClipSavedCard(offeringToolbarSetup:)` decides: while Clips is off the keyboard toolbar it shows with Add to Toolbar after every new clip, until Close is tapped on one; while Clips is on the toolbar it shows how to use the clip from the keyboard, only if the card never showed on this device. A clip from sync, an edit, a failed save, or a draft never shows it. The card goes on Close, Add to Toolbar, a new Add, Clips reaching the toolbar while the card offers it, or Scratch closing.
   - Add to Toolbar on the card and Add Clips to Your Keyboard in the drawer, after the drawer has closed, push a guided Toolbar screen onto Scratch's stack with the keyboard put away. While it shows, the cover takes the dark appearance whatever the page's theme, and Back restores the theme's.
 - KeyVox Clips in the app (`Views/Clips/`): the Clips drawer (`ClipsDrawer`) opens from Scratch's drawer button with New Clip pinned above the shared filters and list, and under New Clip, whenever Clips is off the keyboard toolbar, Add Clips to Your Keyboard (`AddClipsToKeyboardButton`, also the introduction's setup action). Results keep the starred clips and Scratch in saved order followed by unstarred clips, the most recently unstarred first, then the ones never unstarred, newest first. The divider appears only when both sections have results. The clips are shown by the keyboard's own Clips drawer view (`ClipsDrawerGrid` hosts `KeyboardClipsDrawerView`), so they sit in the same slots, columns, and order as on the keyboard, filter, grow, reorder when unfiltered, and scroll as it does (see Keyboard Clips Drawer Rules), and are drawn as the keyboard's tiles in the keyboard theme the user chose. Each clip shows its star at its trailing edge, which stars or unstars it; a clip that is starred or unstarred keeps its tile, which moves to its place in the other group. Scratch's tile has no star and no Delete, and a tap on it closes the drawer back to Scratch. The drawer watches `ClipStore` and `ScratchStore` itself, because it is presented apart from Scratch (`PagePanelPresenter`), and the drawer view reconciles filters on each change. A swipe toward the leading side on any clip shows Delete (`KeyboardClipsDrawerView+Swipe`), which asks with the clip's delete confirmation before it deletes the clip; one clip shows Delete at a time, and VoiceOver offers Delete, and starring or unstarring, as actions. The drawer owns that confirmation, since the drawer is presented over Scratch. New Clip, and a tap on a clip, close the drawer and then open the clip editor (`ClipEditorView`) as a sheet over Scratch, leaving the Scratch text untouched, with the keyboard up. The editor picks the shape from the `ClipShape` cases and the color from the `ClipColor` cases (`ClipPickerSelectionStyle` marks the chosen ones), edits the text in a `PageTextEditor`, saves typing once it pauses and a shape or color as it is picked, saves what is left unsaved when it goes away, keeps a new clip only once it has text and deletes a new clip that is empty again when the editor goes away, and deletes the clip after its own confirmation, except a blank new clip, which Delete closes at once with no confirmation. Clip colors come from `ClipColor.systemColor`, shared with the keyboard, in the appearance `ClipColorAppearance` gives every Clips surface in the app, and a clip row's measurements and lift come from `ClipRowLook`, shared with the keyboard's Clips drawer.
-- Scratch and Clips are stored in the KeyVox database from `Packages/KeyVoxSync`, which also syncs it with iCloud. `AppDatabase` is the app's one handle on it, shared by `ScratchStore` and `ClipStore`: it opens `KeyVoxData.sqlite` in `group.com.cueit.keyvox` the first time a store loads, which is when the app first comes to the front, and starts `ICloudSync` then. The app always reads and writes through the plain main container (`KeyVoxDatabase`), and iCloud sync runs in a separate `NSPersistentCloudKitContainer` on the same file, started while the network is reachable and torn down when it drops, on its own queue. Why: when the app's own context sits on an `NSPersistentCloudKitContainer`, sync work shares its store coordinator, so the main thread blocks behind it and the app works poorly offline. Changes pass between the two containers through persistent history: the main container merges each transaction another writer saved as a remote save (`NSManagedObjectContext.mergeChanges(fromRemoteContextSave:into:)`), which also refreshes its cached copy of each changed row, only while it has no unsaved edits, and saves the token of the last one beside the database; the merge is complete when it returns, so the token is saved with no delay. The database uses the object-trump merge policy and purges history older than 30 days on open. The layout (`KeyVoxData.xcdatamodeld`, layout version 1) is versioned from its first version, its entity and field names are permanent iCloud names, every field is optional or has a default, `starredPosition` on `Clip` and `Scratch` holds the place in the starred order, no entity has uniqueness constraints, and clip text and Scratch text are stored encrypted. Every record stores the layout version it was last written with, and the app reads only records at or below its own (`ScratchRecord.fetchRequest()` and `ClipRecord.fetchRequest()`), so an older app never sees, and so never overwrites, a record a newer app wrote. Debug builds push the whole layout to the iCloud Development environment with `initializeCloudKitSchema` whenever the layout changes; the schema is deployed to Production from the CloudKit Console before release. Users turn sync off for KeyVox in iOS Settings; the app has no sync setting of its own. Sync logs to the unified log under the subsystem `com.cueit.keyvox.sync`: the iCloud account status at start and on each change, network changes, the sync container starting and stopping, each setup, import, and export iCloud reports with its outcome, how many history transactions each merge brings in, and failures.
-- `ScratchStore` writes text and modification time as edits arrive, saves typing once it pauses (`TypingPauseSave`, half a second) and Clear and Add right away, and reads the newest Scratch. Closing Scratch and the app leaving the front save any typing not yet saved. Two devices can each create a Scratch before they first sync, so after each merge it keeps only the newest Scratch, ties broken by its starred position and then its text, so every device keeps the same one; one equal to it on all three is kept too. It also keeps Scratch's place in the starred order, which `ClipStore` sets; a Scratch not stored yet is created for it with no text and the oldest modification time, so a Scratch from another device wins over it.
-- `ClipStore` shares the same database and loads every clip, newest first, and orders the unstarred clips by when each was last unstarred (`unstarredAt`, saved on the clip as it is unstarred), the most recently unstarred first, then the ones never unstarred, newest first. It creates, edits, deletes, stars, unstars, and reorders clips, saving a clip's typed text once typing pauses (`TypingPauseSave`) and every other change right away, with any typing not yet saved, publishing the clips as it saves, and reloading after a remote merge. The rules come from `Packages/KeyVoxClips`: a new clip's shape and color from `ClipLookAssigner`, and starring, unstarring, deleting, and reordering from `StarredClipOrder`, whose order is saved as each starred clip's starred position and cleared on every other clip, and Scratch's place on Scratch through `ScratchStore`, which it loads first. Scratch sits after the starred clips until it, or a starred clip past it, is moved, then keeps its place as clips are unstarred, deleted, or reordered; a newly starred clip goes at the end of the starred clips, just before Scratch when Scratch is last. Two devices reordering offline can give two starred clips the same position; clips that share one are ordered by their identifiers, so every device shows the same order. When a clip's shape is missing or unknown, the app and keyboard show a circle and keep the clip in its usual place. Editing the text or color leaves the stored shape unchanged. Choosing a different shape replaces it. A clip with a missing or unknown color stays hidden, and changes to other clips leave its starred position untouched. A clip that is not stored yet is created only once it has text, and is created starred at the end of the starred clips, whether it comes from Add on the Scratch page or from New Clip in the Clips drawer. An order the keyboard's Clips drawer left for the starred clips and Scratch (`KeyVoxIPCBridge.consumePendingStarredClipOrder()`) is saved through `StarredClipOrder.arranged(as:)` when the store loads, when it is asked to load again, and when the keyboard's `starredClipOrderChanged` notification arrives; clips the keyboard's order does not name keep their order after the ones it names, and identifiers that are no longer starred are left out.
+- Scratch and Clips are stored in the KeyVox database from `Packages/KeyVoxSync`, which also syncs it with iCloud. `AppDatabase` is the app's one handle on it, shared by `ScratchStore` and `ClipStore`: it opens `KeyVoxData.sqlite` in `group.com.cueit.keyvox` the first time a store loads, which is when the app first comes to the front, and starts `ICloudSync` then. The app always reads and writes through the plain main container (`KeyVoxDatabase`), and iCloud sync runs in a separate `NSPersistentCloudKitContainer` on the same file, started while the network is reachable and torn down when it drops, on its own queue. Why: when the app's own context sits on an `NSPersistentCloudKitContainer`, sync work shares its store coordinator, so the main thread blocks behind it and the app works poorly offline. Changes pass between the two containers through persistent history: the main container merges each transaction another writer saved as a remote save (`NSManagedObjectContext.mergeChanges(fromRemoteContextSave:into:)`), which also refreshes its cached copy of each changed row, only while it has no unsaved edits, and saves the token of the last one beside the database; a merged delete is not left unsaved in the context, so later changes keep merging and it is not saved, or uploaded, a second time; the merge is complete when it returns, so the token is saved with no delay. The main container signs its saves with a transaction author that is new each time the database opens, so when nothing but its own saves is new it merges nothing and only the token moves on; an unsigned save, or one from an earlier run, counts as another writer's. The database uses the object-trump merge policy and purges history older than 30 days on open. The layout (`KeyVoxData.xcdatamodeld`, layout version 1) is versioned from its first version, its entity and field names are permanent iCloud names, every field is optional or has a default, `starredPosition` on `Clip` and `Scratch` holds the place in the starred order, no entity has uniqueness constraints, and clip text and Scratch text are stored encrypted. Every record stores the layout version it was last written with, and the app reads only records at or below its own (`ScratchRecord.fetchRequest()` and `ClipRecord.fetchRequest()`), so an older app never sees, and so never overwrites, a record a newer app wrote. Debug builds push the whole layout to the iCloud Development environment with `initializeCloudKitSchema` whenever the layout changes; the schema is deployed to Production from the CloudKit Console before release. Users turn sync off for KeyVox in iOS Settings; the app has no sync setting of its own. Sync logs to the unified log under the subsystem `com.cueit.keyvox.sync`: the iCloud account status at start and on each change, network changes, the sync container starting and stopping, each setup, import, and export iCloud reports with its outcome, how many history transactions each merge brings in, and failures.
+- `ScratchStore` writes text and modification time as edits arrive, saves typing once it pauses (`TypingPauseSave`, half a second) and Clear and Add right away, and reads the newest Scratch. Closing Scratch and the app leaving the front save any typing not yet saved. Two devices can each create a Scratch before they first sync, so after each merge, its own saves included (`KeyVoxDatabase.changesMerged`), it keeps only the newest Scratch, ties broken by its starred position and then its text, so every device keeps the same one; one equal to it on all three is kept too. It also keeps Scratch's place in the starred order, which `ClipStore` sets; a Scratch not stored yet is created for it with no text and the oldest modification time, so a Scratch from another device wins over it.
+- `ClipStore` shares the same database and loads every clip, newest first, and orders the unstarred clips by when each was last unstarred (`unstarredAt`, saved on the clip as it is unstarred), the most recently unstarred first, then the ones never unstarred, newest first. It creates, edits, deletes, stars, unstars, and reorders clips, saving a clip's typed text once typing pauses (`TypingPauseSave`) and every other change right away, with any typing not yet saved, publishing the clips as it saves, and reloading only after another writer's changes are merged (`KeyVoxDatabase.otherWritersChangesMerged`). When it loads again, as on each return to the app, or saves with nothing changed, it does not rebuild the published lists. They count as unchanged only once they were published with no edit left unsaved, since saving an edit can also bring in what another writer stored for the same clip. The rules come from `Packages/KeyVoxClips`: a new clip's shape and color from `ClipLookAssigner`, and starring, unstarring, deleting, and reordering from `StarredClipOrder`, whose order is saved as each starred clip's starred position and cleared on every other clip, and Scratch's place on Scratch through `ScratchStore`, which it loads first. Scratch sits after the starred clips until it, or a starred clip past it, is moved, then keeps its place as clips are unstarred, deleted, or reordered; a newly starred clip goes at the end of the starred clips, just before Scratch when Scratch is last. Two devices reordering offline can give two starred clips the same position; clips that share one are ordered by their identifiers, so every device shows the same order. When a clip's shape is missing or unknown, the app and keyboard show a circle and keep the clip in its usual place. Editing the text or color leaves the stored shape unchanged. Choosing a different shape replaces it. A clip with a missing or unknown color stays hidden, and changes to other clips leave its starred position untouched. A clip that is not stored yet is created only once it has text, and is created starred at the end of the starred clips, whether it comes from Add on the Scratch page or from New Clip in the Clips drawer. An order the keyboard's Clips drawer left for the starred clips and Scratch (`KeyVoxIPCBridge.consumePendingStarredClipOrder()`) is saved through `StarredClipOrder.arranged(as:)` when the store loads, when it is asked to load again, and when the keyboard's `starredClipOrderChanged` notification arrives; clips the keyboard's order does not name keep their order after the ones it names, and identifiers that are no longer starred are left out.
 - `ClipsKeyboardHandoff` keeps `Clips/starred-clips.json` current for the keyboard: it watches `ClipStore` and `ScratchStore` and writes the snapshot through `KeyVoxIPCBridge` whenever the saved starred clips, their order, a starred clip's text, shape, or color, or Scratch's saved text (`ScratchStore.savedText`) change, a remote merge included, skipping a snapshot equal to the last one it wrote. Both stores load each time the app comes to the front (`handleAppDidBecomeActive()`), so the file is written, and an order the keyboard left is saved, without the user opening Scratch.
 - `SpeakReaderView`: the full-screen reader for a Speak transcript under `Views/SpeakReader/`, presented from the Speak card's Full Screen button as a full-screen cover and closed again when no transcript is left. Built on the shared `Views/Page/` layer (`pageToolbar`, `PageLookPanel`, `PageLayout`, and `PageLookStore`), it supplies `SpeakReaderDockButton` and `SpeakReaderCopyButton` as leading toolbar items, renders the read-only selectable transcript in `SpeakReaderPage`, and shows Speak's own transport button, playback row, and preparation progress in `SpeakReaderDock`, handed to it by `HomeTabView` so the card and the dock show the same controls; the dock centers the status line that the card leads. `SpeakReaderPage` is an ordinary scroll view (`AppTintedScrollView`) under the toolbar: the system insets its text below the toolbar and lets it scroll on under the toolbar and the status bar, and the page's edge mask reaches above the scroll view by the top safe area inset, so that text is not clipped at the toolbar and fades out toward the top of the screen. On iOS 27 the toolbar keeps its place while the page scrolls (`toolbarMinimizationBehavior(.never)`). The dock button hides and shows the dock and nothing else: playback goes on, the dock slides away as the page takes its room and gives it back when the dock returns, and `SpeakReaderDockVisibility` is saved and synced in `PageLookStore`, so the reader opens with the dock as the user last left it. The dock and the look panel keep the app's dark card look on every theme; a light theme changes only the page, the toolbar buttons' color, and, through the reader's preferred color scheme, the status bar content and the navigation bar's own appearance, which has no background on any theme. A transcript from another request starts the page from its top.
+- `LogoBarView`: the trademark-protected app logo. SwiftUI draws its circle once, and `LogoRippleBarsView` in the same file draws the bars as layers whose ripple is a repeating Core Animation, so the app does no work per frame. The ripple runs only while the bars are in a window on a page that has appeared, their scene is in the foreground, nothing covers them, and no finger is scrolling; otherwise it is removed, the bars hold the phase they stopped at, and it later continues from there. Bar edges round to whole pixels as SwiftUI's own shapes do
 - `CopyFeedbackController`: shared app-scoped interaction helper for pasteboard writes, success haptics, copied-state timing, and reset behavior used by multiple UI surfaces without forcing a shared button component
 - `PlaybackVoicePickerMenu`: reusable installed-voice menu surface used by the hidden Home copied-text playback shortcut
 - `InlineWarningRules`: pure shared visibility rules under `App/Presentation/` for Wi-Fi caution rows across onboarding, KeyVox Speak setup, Home copied-text playback, and Settings install flows
@@ -2921,7 +2924,8 @@ Views may surface manager state, but runtime ownership stays in the managers and
 - the one-time paste sheet: due only after KeyVox goes to the background following a Speak read iOS asked to paste for, held back while onboarding or the return-to-host screen shows, left open when Speak starts, shown once; and `SpeakClipboardReader` reporting only reads the paste pop-up held, never a read of text copied in another app that returns without it, and telling text copied in another app, before launch included, after a relaunch, and with a read that comes before the activation, from text copied in KeyVox, before a relaunch included, or a clipboard without text
 - Speak playback loudness: silence, full level, the window measured, and positions outside the audio
 - model manager validation and repair behavior
-- KeyVox Vibes intro scheduling, access matrix semantics, and purchase/trial behavior
+- Speak install Retry: an unfinished download continued, a failed installation or a changed catalog starting from scratch with the installed voices left alone, and a damaged continued download replaced once
+- KeyVox Vibes intro scheduling, the update sheet's audience and pages, access matrix semantics, and sheet routing
 - the Scratch and Clips introduction: showing once a visit settles, waiting on the launch and the update check, visits passed over for a route, a tab change, or something else going on, closing for a later visit, retiring on Close or when Scratch opens, and holding the later introductions
 - the Toolbar screen's guided add: a full toolbar waiting through every tap that is not a replaceable button, Cancel and leaving the screen, an empty space taking the button, and layouts arriving from another device
 - PocketTTS engine runtime preparation, unload, and prepared-runtime compute-mode behavior

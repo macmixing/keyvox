@@ -2,7 +2,7 @@ import AVFoundation
 import AudioToolbox
 
 /// An Audio Unit that renders no audio: the app hosts it for its message channel, which runs
-/// KeyVox Speak synthesis on the GPU in this extension's process.
+/// KeyVox Speak synthesis in this extension's process.
 final class SpeakAU: AUAudioUnit {
     private var outputBusArray: AUAudioUnitBusArray!
     private let speakMessageChannel = SpeakAUMessageChannel(service: .shared)

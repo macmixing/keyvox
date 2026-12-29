@@ -40,12 +40,14 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
             baseText: request.baseText,
             deterministicVariants: request.deterministicVariants
         )
-        let modelRequest = request.replacingBaseText(modelInputText)
+        let wholeHours = WholeHourTimes(dictated: modelInputText)
+        let modelRequest = request.replacingBaseText(wholeHours.shortened)
 
         if request.styleIdentifier == StyleRewriteStyle.chill.styleIdentifier {
             return await transformChill(
                 request,
                 modelRequest: modelRequest,
+                wholeHours: wholeHours,
                 transformStart: transformStart
             )
         }
@@ -60,15 +62,16 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
             return await cleanupResult(
                 request: request,
                 repairOriginalText: modelRequest.baseText,
+                wholeHours: wholeHours,
                 result: result
             )
         }
 
-        let finalText = await outputRepairExecutor.repairModelOutput(
+        let finalText = wholeHours.restored(in: await outputRepairExecutor.repairModelOutput(
             original: modelRequest.baseText,
             rewritten: result.finalText,
             languageCode: request.languageCode
-        )
+        ))
         let repairedResult = result.withOriginalText(request.baseText).withProcessingMode(
             "local-model",
             finalText: finalText,
@@ -84,6 +87,7 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
     private func transformChill(
         _ request: TextTransformRequest,
         modelRequest: TextTransformRequest,
+        wholeHours: WholeHourTimes,
         transformStart: Date
     ) async -> TextTransformResult {
         let runner = TextTransformChunkRunner(
@@ -94,11 +98,11 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
         let cleanupSucceeded = runnerResult.errors.isEmpty
         let punctuationRepairedCleanup: String?
         if cleanupSucceeded {
-            punctuationRepairedCleanup = await outputRepairExecutor.repairModelOutput(
+            punctuationRepairedCleanup = wholeHours.restored(in: await outputRepairExecutor.repairModelOutput(
                 original: modelRequest.baseText,
                 rewritten: runnerResult.finalText,
                 languageCode: request.languageCode
-            )
+            ))
         } else {
             punctuationRepairedCleanup = nil
         }
@@ -161,16 +165,17 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
     private func cleanupResult(
         request: TextTransformRequest,
         repairOriginalText: String,
+        wholeHours: WholeHourTimes,
         result: TextTransformResult
     ) async -> TextTransformResult {
         log(
             "modelOutput style=\(request.styleIdentifier) base=\(debugText(repairOriginalText)) final=\(debugText(result.finalText)) errors=\(result.errors.count)"
         )
-        let finalText = await outputRepairExecutor.repairModelOutput(
+        let finalText = wholeHours.restored(in: await outputRepairExecutor.repairModelOutput(
             original: repairOriginalText,
             rewritten: result.finalText,
             languageCode: request.languageCode
-        )
+        ))
         log("repairedOutput style=\(request.styleIdentifier) final=\(debugText(finalText))")
         let processingMode = result.errors.isEmpty
             ? "local-model-cleanup"

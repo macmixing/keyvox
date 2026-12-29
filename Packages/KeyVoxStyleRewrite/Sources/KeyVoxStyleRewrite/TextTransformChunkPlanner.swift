@@ -56,6 +56,8 @@ public protocol TextTransformChunkResponding: AnyObject {
 public final class TextTransformChunkRunner {
     private let planner: TextTransformChunkPlanner
     private let responder: any TextTransformChunkResponding
+    private let skippedPassageRestorer: SkippedPassageRestorer
+    private let correctionFinisher: HalfFinishedCorrectionFinisher
 
     public init(
         planner: TextTransformChunkPlanner,
@@ -63,6 +65,9 @@ public final class TextTransformChunkRunner {
     ) {
         self.planner = planner
         self.responder = responder
+        let passageRewriter = PassageRewriter(planner: planner, responder: responder)
+        skippedPassageRestorer = SkippedPassageRestorer(passageRewriter: passageRewriter)
+        correctionFinisher = HalfFinishedCorrectionFinisher(passageRewriter: passageRewriter)
     }
 
     public func transform(_ request: TextTransformRequest) async -> TextTransformResult {
@@ -89,7 +94,12 @@ public final class TextTransformChunkRunner {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
                 let chunkOutput = transformedText.isEmpty ? chunk.text : transformedText
                 let usedFallbackText = transformedText.isEmpty
-                output += chunkOutput + chunk.separatorAfter
+                let completeOutput = await skippedPassageRestorer.restoringSkippedPassages(
+                    in: chunkOutput,
+                    of: chunk,
+                    request: request
+                )
+                output += await correctionFinisher.finishingCorrections(in: completeOutput, of: chunk, request: request) + chunk.separatorAfter
                 if usedFallbackText {
                     errors.append(TextTransformErrorSummary(
                         chunkIndex: chunk.index,
@@ -316,7 +326,7 @@ public struct TextTransformChunkPlanner: Sendable {
         return chunks
     }
 
-    private func tokenCount(for text: String) async -> Int {
+    func tokenCount(for text: String) async -> Int {
         do {
             return try await tokenCounter.tokenCount(for: text)
         } catch {

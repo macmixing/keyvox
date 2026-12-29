@@ -3,7 +3,7 @@ import Foundation
 import KeyVoxTTS
 
 extension TTSPlaybackCoordinator {
-    /// Starts playback of a synthesis that keeps the GPU in the background once the buffer covers
+    /// Starts playback of a synthesis that keeps its speed in the background once the buffer covers
     /// the runway its own measured compute asks for.
     ///
     /// Playback starts at any batch on the costs of every batch so far, or as a chunk finishes on

@@ -89,10 +89,16 @@ Those concerns belong in host application targets. `KeyVoxTTS` stays focused on 
   Package-owned text chunk planning for long-form synthesis.
 - `Sources/KeyVoxTTS/PocketTTSTextNormalizer.swift`
   Package-owned text normalization before synthesis.
+- `Sources/KeyVoxTTS/PocketTTSTransformer.swift`
+  The speech transformer: voice and text prefill, and the generation steps.
+- `Sources/KeyVoxTTS/PocketTTSWeightFile.swift`
+  Read-only mapping of a compiled model's weights.
 - `Sources/KeyVoxTTS/PocketTTS*.swift`
   Internal inference helpers, constants, and model execution support.
 - `Sources/KeyVoxTTS/SentencePiece*.swift`
   Sentence-piece parsing and tokenization support used by the runtime.
+- `Tests/KeyVoxTTSTests/PocketTTSWeightFileTests.swift`
+  Regression coverage for reading weights in place and refusing damaged files.
 - `Tests/KeyVoxTTSTests/PocketTTSChunkPlannerTests.swift`
   Package-owned regression coverage for text normalization and chunk planning behavior.
 
@@ -110,10 +116,11 @@ It is responsible for:
 - generating streamed audio frames
 - keeping runtime-level TTS behavior package-owned
 
-It is created with `init(assetLayout:linguisticAnalyzer:loadsBackgroundSafeModels:)`, which loads nothing:
+It is created with `init(assetLayout:linguisticAnalyzer:)`, which loads nothing:
 
-- `prepareIfNeeded()` loads the GPU model set, the CPU-only model set unless `loadsBackgroundSafeModels` is `false`, the constants, and the decoder's initial state at the same time; concurrent callers share one load instead of loading the models twice
-- with `loadsBackgroundSafeModels` set to `false`, only the GPU model set loads, and it stands in for the CPU-only set; a host whose synthesis keeps the GPU in the background has no use for the CPU-only set
+- `prepareIfNeeded()` loads the models, the constants, and the decoder's initial state at the same time; concurrent callers share one load instead of loading the models twice
+- the models run on the CPU in every compute mode, because Core ML's GPU engine writes a copy of a model's weights to storage on every load; the speech transformer, which holds most of the weights, runs in `PocketTTSTransformer` and reads them in place from the installed `flowlm_step` model
+- the compute mode only marks the frames, so a host can follow which mode it asked for
 - `prepareVoiceIfNeeded(_:)` also loads a voice
 - `warmUp(voice:)` loads the models and the voice and makes a few throwaway frames, so the first request runs on models that have already run
 - `synthesizeStreaming(text:voice:fastModeEnabled:seed:startingChunkIndex:)` streams the text's speech; `startingChunkIndex` skips the chunks before it, so a host can pick up a request where an earlier stream of the same text stopped, and frames keep their indices in the whole text
@@ -165,6 +172,7 @@ The package includes focused coverage under `Tests/KeyVoxTTSTests/`, including:
 - chunk planning behavior
 - long-form chunk sizing behavior
 - punctuation-preserving boundary behavior
+- reading model weights in place
 
 Run the package tests with:
 

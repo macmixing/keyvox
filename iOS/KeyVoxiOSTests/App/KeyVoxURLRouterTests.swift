@@ -14,16 +14,15 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
 
         router.handle(route: .startRecording, shouldPresentReturnToHost: false)
-        await settleAsyncWork()
+        try await waitUntil { harness.manager.state == .recording }
 
         #expect(harness.manager.isReturnToHostViewPresented == false)
-        #expect(harness.manager.state == .recording)
     }
 
     @Test func startRecordingRouteCanPresentReturnToHostWhenRequested() async throws {
@@ -34,16 +33,15 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
 
         router.handle(route: .startRecording, shouldPresentReturnToHost: true)
-        await settleAsyncWork()
+        try await waitUntil { harness.manager.state == .recording }
 
         #expect(harness.manager.isReturnToHostViewPresented == true)
-        #expect(harness.manager.state == .recording)
     }
 
     @Test func startTTSRoutePresentsUnlockWhenDailyLimitIsExhausted() async throws {
@@ -54,13 +52,13 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
 
         router.handle(route: .startTTS, shouldPresentReturnToHost: false)
-        await settleAsyncWork()
+        try await waitUntil { harness.purchaseGate.presentUnlockSheetCallCount > 0 }
 
         #expect(harness.purchaseGate.presentUnlockSheetCallCount == 1)
         #expect(harness.ttsManager.state == .idle)
@@ -115,7 +113,8 @@ struct KeyVoxURLRouterTests {
         harness.appTabRouter.selectedTab = .settings
 
         start(harness, makeRouter(harness))
-        await settleAsyncWork()
+        // Speak chooses the tab right after it checks that it may start.
+        try await waitUntil { harness.purchaseGate.startCheckCount > 0 }
 
         return harness.appTabRouter.selectedTab
     }
@@ -125,7 +124,7 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
@@ -139,7 +138,7 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
@@ -157,7 +156,7 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
@@ -167,7 +166,7 @@ struct KeyVoxURLRouterTests {
         #expect(harness.appTabRouter.selectedTab == .settings)
     }
 
-    @Test func openVibesRouteSelectsStyleTabAndPresentsSheet() async throws {
+    @Test func openVibesModelRecoveryRouteSelectsStyleTabAndPresentsSetup() async throws {
         let harness = try makeHarness()
         defer { harness.cleanup() }
 
@@ -175,15 +174,15 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
 
-        router.handle(route: .openVibes, shouldPresentReturnToHost: false)
+        router.handle(route: .openVibesModelRecovery, shouldPresentReturnToHost: false)
 
         #expect(harness.appTabRouter.selectedTab == .style)
-        #expect(harness.vibesPurchaseController.sheetPresentation != nil)
+        #expect(harness.vibesSheetController.sheetPresentation == .intro(.modelSetup))
     }
 
     @Test func openSpeakSetupRoutePresentsSpeakSheetWithSetupScene() async throws {
@@ -194,7 +193,7 @@ struct KeyVoxURLRouterTests {
             transcriptionManager: harness.manager,
             audioModeCoordinator: harness.audioModeCoordinator,
             appTabRouter: harness.appTabRouter,
-            vibesPurchaseController: harness.vibesPurchaseController,
+            vibesSheetController: harness.vibesSheetController,
             keyVoxSpeakIntroController: harness.keyVoxSpeakIntroController,
             hasInstalledSpeakAssets: { false }
         )
@@ -262,12 +261,7 @@ struct KeyVoxURLRouterTests {
             clipboardTextProvider: { "Test clipboard speech" }
         )
         let appTabRouter = AppTabRouter()
-        let vibesPurchaseController = KeyVoxVibesPurchaseController(
-            defaults: defaults,
-            store: StubStoreUnlockStore(isUnlocked: false),
-            now: { Date(timeIntervalSince1970: 0) },
-            setSelectedVibe: { settingsStore.selectedVibe = $0 }
-        )
+        let vibesSheetController = KeyVoxVibesSheetController(defaults: defaults)
         let audioModeCoordinator = AudioModeCoordinator(
             transcriptionManager: manager,
             ttsManager: ttsManager,
@@ -282,18 +276,12 @@ struct KeyVoxURLRouterTests {
             ttsManager: ttsManager,
             audioModeCoordinator: audioModeCoordinator,
             appTabRouter: appTabRouter,
-            vibesPurchaseController: vibesPurchaseController,
+            vibesSheetController: vibesSheetController,
             keyVoxSpeakIntroController: keyVoxSpeakIntroController,
             purchaseGate: purchaseGate,
             tempRootURL: tempRootURL,
             defaultsSuiteName: defaultsSuiteName
         )
-    }
-
-    private func settleAsyncWork() async {
-        for _ in 0..<5 {
-            await Task.yield()
-        }
     }
 }
 
@@ -303,7 +291,7 @@ private final class Harness {
     let ttsManager: TTSManager
     let audioModeCoordinator: AudioModeCoordinator
     let appTabRouter: AppTabRouter
-    let vibesPurchaseController: KeyVoxVibesPurchaseController
+    let vibesSheetController: KeyVoxVibesSheetController
     let keyVoxSpeakIntroController: KeyVoxSpeakIntroController
     let purchaseGate: StubTTSPurchaseGate
     private let tempRootURL: URL
@@ -314,7 +302,7 @@ private final class Harness {
         ttsManager: TTSManager,
         audioModeCoordinator: AudioModeCoordinator,
         appTabRouter: AppTabRouter,
-        vibesPurchaseController: KeyVoxVibesPurchaseController,
+        vibesSheetController: KeyVoxVibesSheetController,
         keyVoxSpeakIntroController: KeyVoxSpeakIntroController,
         purchaseGate: StubTTSPurchaseGate,
         tempRootURL: URL,
@@ -324,7 +312,7 @@ private final class Harness {
         self.ttsManager = ttsManager
         self.audioModeCoordinator = audioModeCoordinator
         self.appTabRouter = appTabRouter
-        self.vibesPurchaseController = vibesPurchaseController
+        self.vibesSheetController = vibesSheetController
         self.keyVoxSpeakIntroController = keyVoxSpeakIntroController
         self.purchaseGate = purchaseGate
         self.tempRootURL = tempRootURL
@@ -445,36 +433,12 @@ private struct StubTTSEngine: TTSEngine {
     }
 }
 
-private final class StubStoreUnlockStore: StoreUnlockStore {
-    var isUnlocked: Bool
-
-    init(isUnlocked: Bool) {
-        self.isUnlocked = isUnlocked
-    }
-
-    func loadUnlockProduct(productID: String) async throws -> StoreUnlockProduct? {
-        StoreUnlockProduct(id: productID, displayName: "Unlock", displayPrice: "$4.99")
-    }
-
-    func isUnlocked(productID: String) async throws -> Bool {
-        isUnlocked
-    }
-
-    func purchase(productID: String) async throws -> Bool {
-        isUnlocked = true
-        return true
-    }
-
-    func restore(productID: String) async throws -> Bool {
-        isUnlocked
-    }
-}
-
 @MainActor
 private final class StubTTSPurchaseGate: TTSPurchaseGating {
     let isTTSUnlocked: Bool
     let remainingFreeTTSSpeaksToday: Int
     private(set) var presentUnlockSheetCallCount = 0
+    private(set) var startCheckCount = 0
 
     init(isTTSUnlocked: Bool, remainingFreeTTSSpeaksToday: Int) {
         self.isTTSUnlocked = isTTSUnlocked
@@ -482,7 +446,8 @@ private final class StubTTSPurchaseGate: TTSPurchaseGating {
     }
 
     var canStartNewTTSSpeak: Bool {
-        isTTSUnlocked || remainingFreeTTSSpeaksToday > 0
+        startCheckCount += 1
+        return isTTSUnlocked || remainingFreeTTSSpeaksToday > 0
     }
 
     func refreshUsageIfNeeded() {}

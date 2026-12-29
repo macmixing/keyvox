@@ -205,7 +205,7 @@ enum TTSPlaybackCoordinatorBufferingPolicy {
         }
     }
 
-    /// The background factor; a synthesis that keeps the GPU in the background uses the
+    /// The background factor; a synthesis that keeps its speed in the background uses the
     /// foreground factor.
     static func backgroundRealtimeFactor(for chunkCount: Int, synthesisKeepsSpeedInBackground: Bool) -> Double {
         guard synthesisKeepsSpeedInBackground == false else {

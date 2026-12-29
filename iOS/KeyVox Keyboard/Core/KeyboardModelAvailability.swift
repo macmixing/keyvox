@@ -123,7 +123,6 @@ enum KeyboardModelAvailability {
 
         let requiredPaths = [
             "install-manifest.json",
-            "Model/cond_step.mlmodelc",
             "Model/flowlm_step.mlmodelc",
             "Model/flow_decoder.mlmodelc",
             "Model/mimi_decoder_v2.mlmodelc",

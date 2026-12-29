@@ -33,7 +33,8 @@ nonisolated struct AudioIndicatorTimelineState: Equatable {
         signalState: .inactive,
         lowActivityPhase: 0,
         processingPhase: 0,
-        timestamp: 0
+        // Never in the past, so a frame drawn before the first update shows the starting phase.
+        timestamp: .infinity
     )
 }
 
@@ -53,7 +54,8 @@ final class AudioIndicatorDriver: ObservableObject {
 
     var sampleProvider: (() -> AudioIndicatorSample?)?
 
-    @Published private(set) var timelineState: AudioIndicatorTimelineState = .initial
+    // Not published: the renderer reads this on each display frame, so publishing would rebuild the overlay on every tick.
+    private(set) var timelineState: AudioIndicatorTimelineState = .initial
 
     private(set) var phase: AudioIndicatorPhase = .idle
 

@@ -34,6 +34,7 @@ class OverlayManager {
     private var vibeLabelHideWorkItem: DispatchWorkItem?
     private var visibilityManager = OverlayVisibilityManager()
     private var pendingHideWorkItem: DispatchWorkItem?
+    private var pendingContentReleaseWorkItem: DispatchWorkItem?
     private var vibeCyclePillHideWorkItem: DispatchWorkItem?
     private var vibeCyclePillVisibilityController = VibeCyclePillVisibilityController()
     private weak var configuredVibeCyclePillContentPanel: NSPanel?
@@ -345,6 +346,7 @@ class OverlayManager {
         guard visibleStandaloneVibePillState() != nil else { return false }
         pendingHideWorkItem?.cancel()
         pendingHideWorkItem = nil
+        cancelPendingContentRelease()
         return true
     }
 
@@ -375,6 +377,28 @@ class OverlayManager {
         }
         pendingHideWorkItem = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + hideAnimationCompletionDelay, execute: workItem)
+        scheduleContentRelease()
+    }
+
+    // Ordering a panel out does not stop its SwiftUI animations; only removing the content does.
+    // This stays separate from the hide work item because a cycle pill on its own panel cancels that one
+    // while the content of the main panel still has to go.
+    private func scheduleContentRelease() {
+        cancelPendingContentRelease()
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingContentReleaseWorkItem = nil
+            guard let panel = self.window else { return }
+            panel.contentView = nil
+            self.contentModesByPanel.removeValue(forKey: ObjectIdentifier(panel))
+        }
+        pendingContentReleaseWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + hideAnimationCompletionDelay, execute: workItem)
+    }
+
+    private func cancelPendingContentRelease() {
+        pendingContentReleaseWorkItem?.cancel()
+        pendingContentReleaseWorkItem = nil
     }
 
     private func resetVibeCyclePillState(orderOutVisiblePanel: Bool) {
@@ -460,6 +484,9 @@ class OverlayManager {
         mode: OverlayContentMode,
         on panel: NSPanel
     ) {
+        if panel === window {
+            cancelPendingContentRelease()
+        }
         panel.contentView = makeDraggableHostingView(rootView: rootView)
         contentModesByPanel[ObjectIdentifier(panel)] = mode
     }

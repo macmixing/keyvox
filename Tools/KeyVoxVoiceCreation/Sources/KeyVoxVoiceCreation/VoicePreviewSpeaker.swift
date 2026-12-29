@@ -28,7 +28,7 @@ enum VoicePreviewSpeaker {
             to: slotDirectoryURL.appendingPathComponent(VoicePromptFile.fileName, isDirectory: false)
         )
 
-        let runtime = KeyVoxPocketTTSRuntime(assetLayout: layout, loadsBackgroundSafeModels: false)
+        let runtime = KeyVoxPocketTTSRuntime(assetLayout: layout)
         var samples: [Float] = []
         for try await frame in try await runtime.synthesizeStreaming(text: text, voice: previewSlot, seed: seed, playbackGainDecibels: 0) {
             samples.append(contentsOf: frame.samples)

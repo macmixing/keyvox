@@ -84,8 +84,7 @@ struct TranscriptionManagerTests {
         await harness.manager.performEnableSessionCommand()
         _ = await harness.manager.performStartRecordingCommand()
         let task = Task { await harness.manager.performStopRecordingCommand() }
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { harness.transcriptionService.transcribeCallCount == 1 }
 
         #expect(harness.manager.state == .transcribing)
         await harness.manager.performDisableSessionCommand()
@@ -107,8 +106,7 @@ struct TranscriptionManagerTests {
         defer { harness.cleanup() }
 
         await harness.manager.performEnableSessionCommand()
-        try await Task.sleep(nanoseconds: 80_000_000)
-        await settleAsyncManagerWork()
+        try await waitUntil { !harness.manager.isSessionActive }
 
         #expect(harness.manager.isSessionActive == false)
         #expect(harness.recorder.stopMonitoringCallCount == 1)
@@ -145,8 +143,7 @@ struct TranscriptionManagerTests {
 
         _ = await harness.manager.performStopRecordingCommand()
         await settleAsyncManagerWork()
-        try await Task.sleep(nanoseconds: 80_000_000)
-        await settleAsyncManagerWork()
+        try await waitUntil { !harness.manager.isSessionActive }
 
         #expect(harness.manager.isSessionActive == false)
         #expect(harness.recorder.stopMonitoringCallCount == 1)
@@ -190,8 +187,7 @@ struct TranscriptionManagerTests {
         await harness.manager.performEnableSessionCommand()
         _ = await harness.manager.performStartRecordingCommand()
         let task = Task { await harness.manager.performStopRecordingCommand() }
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { harness.transcriptionService.transcribeCallCount == 1 }
 
         #expect(harness.manager.state == .transcribing)
         await harness.manager.performCancelCurrentUtterance()
@@ -216,8 +212,7 @@ struct TranscriptionManagerTests {
         harness.recorder.currentCaptureDuration = 0.03
         harness.recorder.hasMeaningfulSpeechInCurrentCapture = false
 
-        try await Task.sleep(nanoseconds: 80_000_000)
-        await settleAsyncManagerWork()
+        try await waitUntil { harness.manager.state == .idle }
 
         #expect(harness.manager.state == .idle)
         #expect(harness.manager.isSessionActive == true)
@@ -240,8 +235,7 @@ struct TranscriptionManagerTests {
         harness.recorder.hasMeaningfulSpeechInCurrentCapture = true
         harness.recorder.timeSinceLastMeaningfulSpeech = 0.01
 
-        try await Task.sleep(nanoseconds: 80_000_000)
-        await settleAsyncManagerWork()
+        try await waitUntil { harness.manager.state == .idle }
 
         #expect(harness.manager.state == .idle)
         #expect(harness.manager.isSessionActive == true)
@@ -334,15 +328,14 @@ struct TranscriptionManagerTests {
         _ = await harness.manager.performStartRecordingCommand()
 
         let task = Task { await harness.manager.performStopRecordingCommand() }
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { harness.transcriptionService.transcribeCallCount == 1 }
 
         #expect(harness.manager.state == .transcribing)
         #expect(harness.manager.isSessionActive)
         #expect(harness.recorder.stopMonitoringCallCount == 0)
         harness.transcriptionService.resumeSuccess()
         _ = await task.value
-        await waitForManagerState(harness.manager, toBe: .idle)
+        try await waitUntil { harness.manager.state == .idle }
         #expect(harness.manager.state == .idle)
     }
 
@@ -356,8 +349,7 @@ struct TranscriptionManagerTests {
         let task = Task {
             await harness.manager.performStopRecordingCommand(releaseMicImmediately: true)
         }
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { harness.transcriptionService.transcribeCallCount == 1 }
 
         #expect(harness.manager.state == .transcribing)
         #expect(harness.manager.isSessionActive == false)
@@ -367,7 +359,7 @@ struct TranscriptionManagerTests {
 
         harness.transcriptionService.resumeSuccess()
         let result = await task.value
-        await waitForManagerState(harness.manager, toBe: .idle)
+        try await waitUntil { harness.manager.state == .idle }
 
         #expect(result == .completed(harness.manager.lastTranscriptionText ?? ""))
         #expect(harness.manager.lastTranscriptionText != nil)
@@ -392,7 +384,7 @@ struct TranscriptionManagerTests {
 
         _ = await harness.manager.performStartRecordingCommand()
         let task = Task { await coordinator.toggleRecording() }
-        await waitForManagerState(harness.manager, toBe: .transcribing)
+        try await waitUntil { harness.manager.state == .transcribing }
 
         #expect(harness.manager.state == .transcribing)
         #expect(harness.recorder.stopMonitoringCallCount == 0)
@@ -549,7 +541,7 @@ struct TranscriptionManagerTests {
         let originalExpirationDate = try #require(harness.manager.sessionExpirationDate)
 
         harness.updateSessionDisableTiming(.oneHour)
-        await settleAsyncManagerWork()
+        try await waitUntil { harness.manager.sessionExpirationDate != originalExpirationDate }
 
         let updatedExpirationDate = try #require(harness.manager.sessionExpirationDate)
         #expect(updatedExpirationDate.timeIntervalSince(originalExpirationDate) > 3_000)
@@ -563,7 +555,7 @@ struct TranscriptionManagerTests {
         _ = try #require(harness.manager.sessionExpirationDate)
 
         harness.updateSessionDisableTiming(.never)
-        await settleAsyncManagerWork()
+        try await waitUntil { harness.manager.sessionExpirationDate == nil }
 
         #expect(harness.manager.isSessionActive)
         #expect(harness.manager.sessionExpirationDate == nil)
@@ -578,7 +570,7 @@ struct TranscriptionManagerTests {
         #expect(harness.manager.sessionExpirationDate == nil)
 
         harness.updateSessionDisableTiming(.fiveMinutes)
-        await settleAsyncManagerWork()
+        try await waitUntil { harness.manager.sessionExpirationDate != nil }
 
         #expect(harness.manager.isSessionActive)
         _ = try #require(harness.manager.sessionExpirationDate)
@@ -592,7 +584,7 @@ struct TranscriptionManagerTests {
         #expect(harness.manager.isSessionActive == true)
 
         harness.updateSessionDisableTiming(.immediately)
-        await settleAsyncManagerWork()
+        try await waitUntil { !harness.manager.isSessionActive }
 
         #expect(harness.manager.isSessionActive == false)
         #expect(harness.recorder.stopMonitoringCallCount == 1)
@@ -631,8 +623,7 @@ struct TranscriptionManagerTests {
 
         _ = await harness.manager.performStartRecordingCommand()
         let task = Task { await harness.manager.performStopRecordingCommand() }
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { harness.transcriptionService.transcribeCallCount == 1 }
 
         #expect(harness.manager.state == .transcribing)
         _ = await harness.manager.performStartRecordingCommand()
@@ -650,8 +641,7 @@ struct TranscriptionManagerTests {
 
         _ = await harness.manager.performStartRecordingCommand()
         let task = Task { await harness.manager.performStopRecordingCommand() }
-        await Task.yield()
-        await Task.yield()
+        try await waitUntil { harness.transcriptionService.transcribeCallCount == 1 }
 
         #expect(harness.manager.state == .transcribing)
         _ = await harness.manager.performStopRecordingCommand()
@@ -766,6 +756,40 @@ struct TranscriptionManagerTests {
         #expect(harness.transcriptionService.transcribeCallCount == 0)
         #expect(harness.manager.hasPendingInterruptedCaptureRecovery == true)
         #expect(harness.interruptedCaptureRecoveryStore.load()?.recovery.status == .pending)
+    }
+
+    @Test func interruptedCaptureLeftTranscribingIsRecoveredOnActivation() async throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        harness.transcriptionService.nextResult = TranscriptionProviderResult(text: "recovered phrase", languageCode: "en", paragraphsText: nil, inlineText: nil)
+
+        _ = await harness.manager.performStartRecordingCommand()
+        harness.recorder.isMonitoring = false
+        await harness.manager.handleRecorderInterruptedCapture(acceptedCapture())
+        try harness.interruptedCaptureRecoveryStore.updateStatus(.transcribing)
+
+        await harness.manager.handleAppDidBecomeActive().value
+
+        #expect(harness.transcriptionService.transcribeCallCount == 1)
+        #expect(harness.manager.hasPendingInterruptedCaptureRecovery == false)
+        #expect(harness.interruptedCaptureRecoveryStore.recovery() == nil)
+    }
+
+    @Test func failedInterruptedCaptureRecoveryIsKeptAndNotRetriedOnActivation() async throws {
+        let harness = try makeHarness()
+        defer { harness.cleanup() }
+        harness.transcriptionService.nextResult = TranscriptionProviderResult(text: "", languageCode: "en", paragraphsText: nil, inlineText: nil)
+
+        _ = await harness.manager.performStartRecordingCommand()
+        harness.recorder.isMonitoring = false
+        await harness.manager.deliverRecorderInterruptedCapture(acceptedCapture())
+        await harness.manager.handleAppDidBecomeActive().value
+
+        #expect(harness.transcriptionService.transcribeCallCount == 1)
+        #expect(harness.manager.state == .idle)
+        #expect(harness.manager.hasPendingInterruptedCaptureRecovery == true)
+        #expect(harness.interruptedCaptureRecoveryStore.recovery()?.status == .failed)
+        #expect(harness.interruptedCaptureRecoveryStore.recovery()?.failureReason != nil)
     }
 
     @Test func dictionaryPromptRefreshesWhenPipelineRuns() async throws {
@@ -908,18 +932,6 @@ struct TranscriptionManagerTests {
 
     private func settleAsyncManagerWork() async {
         for _ in 0..<5 {
-            await Task.yield()
-        }
-    }
-
-    private func waitForManagerState(
-        _ manager: TranscriptionManager,
-        toBe expectedState: TranscriptionManager.State
-    ) async {
-        for _ in 0..<20 {
-            if manager.state == expectedState {
-                return
-            }
             await Task.yield()
         }
     }

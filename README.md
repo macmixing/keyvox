@@ -77,7 +77,7 @@ Vibes run on-device using KeyVox Vibes AI, a local rewrite model with bundled Ke
 
 On Mac, KeyVox Vibes is free and requires installing KeyVox Vibes AI (~491 MB). Mac Vibes can run on macOS Ventura and later: Sequoia and newer may use Metal/GPU acceleration, while Ventura and Sonoma run Vibes on CPU only.
 
-On iOS, KeyVox Vibes requires the local Vibes AI model and supported iOS version. You can try Vibes for 3 days, then unlock KeyVox Vibes once and use it without a subscription.
+On iOS, KeyVox Vibes is free and requires the local Vibes AI model and supported iOS version.
 
 ## What is KeyVox Speak? (iOS)
 
@@ -114,7 +114,7 @@ iOS
 - iOS 18.6 or later
 - ~190–480 MB of disk space, depending on the installed dictation model
 - Optional KeyVox Vibes AI model is ~491 MB
-- Optional KeyVox Speak shared engine is ~642 MB
+- Optional KeyVox Speak shared engine is ~404 MB
 - Optional KeyVox Speak voices are ~0.4-0.6 MB each
 
 ### Install and Run
@@ -214,7 +214,7 @@ This lets you change the formatting after dictation without recording again. Onc
 
 ### Requirements
 
-- **PocketTTS CoreML** (~642 MB): The shared AI engine that powers all voices
+- **PocketTTS CoreML** (~404 MB): The shared AI engine that powers all voices
 - **Voice files** (~0.4-0.6 MB each): Individual voices like Theo, Sharon, Keaton, and more
 
 Both components install on-device and run locally with no internet connection required for playback.

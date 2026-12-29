@@ -121,19 +121,25 @@ final class VibePillPresentationControllerTests: XCTestCase {
     }
 
     func testCyclePillWindowStaysVisibleUntilExitDelayCompletes() {
+        let duration: TimeInterval = 0.05
+        let shownAt = ProcessInfo.processInfo.systemUptime
         OverlayManager.shared.showVibeCyclePill(
             title: UUID().uuidString,
-            duration: 0.05
+            duration: duration
         )
-
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
         XCTAssertEqual(visibleCyclePillWindowCount, 1)
 
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.08))
-        XCTAssertEqual(visibleCyclePillWindowCount, 1)
+        // The system may run these timers late, so wait for the removal itself instead of a fixed time.
+        let deadline = shownAt + 2
+        while visibleCyclePillWindowCount > 0, ProcessInfo.processInfo.systemUptime < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+        }
 
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: VibePillPresentationMetrics.panelRemovalDelay))
         XCTAssertEqual(visibleCyclePillWindowCount, 0)
+        XCTAssertGreaterThanOrEqual(
+            ProcessInfo.processInfo.systemUptime - shownAt,
+            duration + VibePillPresentationMetrics.panelRemovalDelay
+        )
     }
 
     func testCyclePillInstallsHostingContentOnFirstShow() {

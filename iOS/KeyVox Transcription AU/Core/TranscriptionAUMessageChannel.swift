@@ -26,7 +26,12 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
 
     var callHostBlock: CallHostBlock?
 
-    @MainActor private lazy var services = TranscriptionAUServiceRegistry()
+    /// Whether this Audio Unit has built the dictation services, which load language data.
+    @MainActor private var hasServices = false
+    @MainActor private lazy var services = {
+        hasServices = true
+        return TranscriptionAUServiceRegistry()
+    }()
     @MainActor private lazy var session = TranscriptionAUSession(services: services)
     @MainActor private lazy var restyle = TranscriptionAURestyle(
         coordinator: services.styleRewritePipelineCoordinator
@@ -101,6 +106,8 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
             session.finish(styleIdentifier: styleIdentifier)
             return .accepted(true)
         case .poll:
+            // A kept connection is polled only to see that it answers, which must build nothing.
+            guard hasServices else { return .outcome(.pending, text: nil) }
             switch session.outcome {
             case .pending:
                 return .outcome(.pending, text: nil)
@@ -115,6 +122,8 @@ final class TranscriptionAUMessageChannel: NSObject, AUMessageChannel {
             session.cancel()
             return .accepted(true)
         case .releaseModels:
+            // Most keyboards go away without a dictation, which leaves nothing to free.
+            guard hasServices else { return .accepted(true) }
             restyle.cancel()
             session.releaseModels()
             return .accepted(true)

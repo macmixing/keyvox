@@ -42,6 +42,10 @@ public final class SwitchableDictationProvider: DictationProvider {
         activeProvider.warmup()
     }
 
+    public func prepareForDictation() {
+        activeProvider.prepareForDictation()
+    }
+
     public func unloadModel() {
         activeProvider.unloadModel()
     }
