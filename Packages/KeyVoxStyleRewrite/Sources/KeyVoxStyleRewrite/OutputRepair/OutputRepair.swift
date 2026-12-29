@@ -23,15 +23,26 @@ actor OutputRepairExecutor {
 
 enum OutputRepair {
     static func repairModelOutput(original: String, rewritten: String) -> String {
+        RepairAnalysisCache.$current.withValue(RepairAnalysisCache()) {
+            repaired(original: original, rewritten: rewritten)
+        }
+    }
+
+    private static func repaired(original: String, rewritten: String) -> String {
         let punctuationRepaired = PunctuationRepair().repair(original: original, rewritten: rewritten)
         let terminalPunctuationRepaired = TerminalPunctuationBoundaryRepair().repair(
             original: original,
             rewritten: punctuationRepaired
         )
-        let addressRepaired = AddressFactRepair().repair(original: original, rewritten: terminalPunctuationRepaired)
-        let moneyRepaired = MoneyFactRepair().repair(original: original, rewritten: addressRepaired)
-        let numberEvidenceRepaired = NumberEvidenceRepair().repair(original: original, rewritten: moneyRepaired)
-        let apStyleRepaired = APStyleNumberRepair().repair(original: original, rewritten: numberEvidenceRepaired)
+        let settledOriginal = SpokenCentsAgreement().settled(
+            original: DictatedNumberAgreement().settled(original: original, rewritten: terminalPunctuationRepaired),
+            rewritten: terminalPunctuationRepaired
+        )
+        let addressRepaired = AddressFactRepair().repair(original: settledOriginal, rewritten: terminalPunctuationRepaired)
+        let currencyRepaired = DictatedCurrencyRepair().repair(original: settledOriginal, rewritten: addressRepaired)
+        let moneyRepaired = MoneyFactRepair().repair(original: settledOriginal, rewritten: currencyRepaired)
+        let numberEvidenceRepaired = NumberEvidenceRepair().repair(original: settledOriginal, rewritten: moneyRepaired)
+        let apStyleRepaired = APStyleNumberRepair().repair(original: settledOriginal, rewritten: numberEvidenceRepaired)
         return apStyleRepaired
     }
 }

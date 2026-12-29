@@ -26,15 +26,15 @@ public enum KeyVoxVibesAdapterCatalog {
 
     public static let polished = KeyVoxVibesAdapterDescriptor(
         kind: .polished,
-        id: "polished-alpha-028",
-        filename: "polished-alpha-028-lora.gguf",
+        id: "polished-alpha-029",
+        filename: "polished-alpha-029-lora.gguf",
         compatibleBaseModelID: compatibleBaseModelID
     )
 
     public static let casual = KeyVoxVibesAdapterDescriptor(
         kind: .casual,
-        id: "casual-alpha-9",
-        filename: "casual-alpha-9-lora.gguf",
+        id: "casual-alpha-10",
+        filename: "casual-alpha-10-lora.gguf",
         compatibleBaseModelID: compatibleBaseModelID
     )
 

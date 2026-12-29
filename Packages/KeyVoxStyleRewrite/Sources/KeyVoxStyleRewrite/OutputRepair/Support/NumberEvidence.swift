@@ -9,19 +9,20 @@ enum NumberEvidence {
     static func components(in tokens: [RepairWordToken]) -> [Component]? {
         guard !tokens.isEmpty else { return nil }
 
-        let tokenText = tokens.map(\.text).joined(separator: " ")
-        if let value = RepairNumberParsing.parsedSpellOutNumberPhrase(tokenText) {
+        if let value = RepairNumberParsing.parsedSpellOutNumberPhrase(tokens) {
             return [.value(value)]
         }
         if let value = parsedConnectorNumberPhrase(in: tokens) {
             return [.value(value)]
         }
 
+        if tokens.contains(where: RepairNumberParsing.isSpellOutDecimalSeparator) {
+            return separatedComponents(in: tokens)
+        }
+
         var components: [Component]?
         for token in tokens {
-            if RepairNumberParsing.isSpellOutDecimalSeparator(token) {
-                components = (components ?? []) + [.separator]
-            } else if let value = RepairNumberParsing.numericValue(for: token) {
+            if let value = RepairNumberParsing.numericValue(for: token) {
                 components = (components ?? []) + [.value(value)]
             } else {
                 components = nil
@@ -30,9 +31,6 @@ enum NumberEvidence {
         }
 
         if let components {
-            if components.contains(.separator) {
-                return components
-            }
             if let digitSequence = digitSequenceComponents(in: tokens) {
                 return digitSequence
             }
@@ -46,21 +44,19 @@ enum NumberEvidence {
         return nil
     }
 
-    static func parsedValue(in tokens: [RepairWordToken]) -> Int? {
+    static func parsedValue(in tokens: [RepairWordToken], impliesOne: Bool = false) -> Int? {
         let texts = tokens.map(\.text)
         if texts.allSatisfy({ $0.allSatisfy(\.isNumber) }) {
             return Int(texts.joined())
         }
-        if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(texts.joined(separator: " ")) {
+        if let numberPhrase = RepairNumberParsing.parsedSpellOutNumberPhrase(tokens) {
             return numberPhrase
         }
-        if let chunkedNumberPhrase = RepairNumberParsing.parsedSpellOutNumberPhraseByChunks(texts.joined(separator: " ")) {
-            return chunkedNumberPhrase
+        if !texts.contains(where: { $0.allSatisfy(\.isNumber) }),
+           let cardinal = SpokenCardinal.value(ofWords: tokens.map(\.normalized), impliesOne: impliesOne) {
+            return cardinal
         }
-        if let digitSequence = RepairNumberParsing.parsedDigitSequence(from: texts) {
-            return digitSequence
-        }
-        return RepairNumberParsing.parsedSpellOutInteger(texts.joined(separator: " "))
+        return RepairNumberParsing.parsedDigitSequence(from: tokens.lazy.map(\.text))
     }
 
     static func isEquivalent(
@@ -107,11 +103,7 @@ enum NumberEvidence {
         return String(sourceText[sourceRange])
     }
 
-    static func decimalReplacementText(evidence: [Component]) -> String? {
-        decimalReplacementText(evidence: evidence, tokens: nil)
-    }
-
-    static func decimalReplacementText(evidence: [Component], tokens: [RepairWordToken]?) -> String? {
+    static func decimalReplacementText(evidence: [Component], tokens: [RepairWordToken]) -> String? {
         guard let separatorIndex = evidence.firstIndex(of: .separator),
               separatorIndex == 1,
               evidence[(separatorIndex + 1)...].contains(.separator) == false else {
@@ -122,15 +114,16 @@ enum NumberEvidence {
             return nil
         }
 
+        let minorEvidence = evidence[(separatorIndex + 1)...]
+        // The words of the whole part can stand for one value, so the digits are lined up from the end.
+        let minorTokens = tokens.suffix(minorEvidence.count)
         var minorParts: [String] = []
-        for index in evidence.indices[(separatorIndex + 1)...] {
-            let component = evidence[index]
+        for (component, token) in zip(minorEvidence, minorTokens) {
             guard case let .value(value) = component,
                   (0..<100).contains(value) else {
                 return nil
             }
-            if let token = tokens?[safe: index],
-               token.text.allSatisfy(\.isNumber) {
+            if token.text.allSatisfy(\.isNumber) {
                 minorParts.append(token.text)
             } else {
                 minorParts.append(String(value))
@@ -142,6 +135,16 @@ enum NumberEvidence {
         }
 
         return "\(major).\(minorParts.joined())"
+    }
+
+    /// The number as written, with the decimal point in front of one that was written without its zero.
+    static func writtenRange(of tokens: [RepairWordToken], in text: String) -> Range<String.Index> {
+        let range = tokens[0].range.lowerBound..<tokens[tokens.count - 1].range.upperBound
+        let before = text[..<range.lowerBound]
+        guard before.last == ".", tokens[0].text.allSatisfy(\.isNumber), before.dropLast().last?.isWhitespace != false else {
+            return range
+        }
+        return text.index(before: range.lowerBound)..<range.upperBound
     }
 
     private static func alternatives(
@@ -163,19 +166,27 @@ enum NumberEvidence {
         }
 
         if evidence.contains(.separator) {
-            var parts: [String] = []
-            for component in evidence {
-                switch component {
-                case let .value(value):
-                    parts.append(String(value))
-                case .separator:
-                    parts.append(".")
-                }
+            alternatives.insert(valueText(evidence))
+            // Thousands are often written with their separator, which reads as a gap between digits below.
+            if case let .value(major)? = evidence.first, major >= 1_000 {
+                let grouped = MoneyFormatting.grouped(major).replacingOccurrences(of: ",", with: ".")
+                alternatives.insert(grouped + valueText(Array(evidence.dropFirst())))
             }
-            alternatives.insert(parts.joined())
+            // A decimal said without its zero is written with one.
+            if evidence.first == .separator, values.count == evidence.count - 1 {
+                alternatives.formUnion(groupedNumberAlternatives(values).map { "0.\($0)" })
+            }
+            // Several numbers in a row are each read by themselves.
+            let numbers = separateNumbers(in: tokens, text: text)
+            if numbers.count > 1 {
+                let readings = numbers.compactMap { number in
+                    components(in: number).map { decimalReplacementText(evidence: $0, tokens: number) ?? valueText($0) }
+                }
+                if readings.count == numbers.count { alternatives.insert(readings.joined(separator: ".")) }
+            }
         }
 
-        let range = tokens[0].range.lowerBound..<tokens[tokens.count - 1].range.upperBound
+        let range = writtenRange(of: tokens, in: text)
         let runText = String(text[range])
         if let wholeRunValue = RepairNumberParsing.parsedSpellOutInteger(runText) {
             alternatives.insert(String(wholeRunValue))
@@ -187,13 +198,46 @@ enum NumberEvidence {
         let literal = text[range].map { character -> Character in
             character.isNumber ? character : "."
         }
-        alternatives.insert(String(literal).split(separator: ".").joined(separator: "."))
+        let writtenDigits = String(literal).split(separator: ".").joined(separator: ".")
+        alternatives.insert(range.lowerBound < tokens[0].range.lowerBound ? "0.\(writtenDigits)" : writtenDigits)
 
         return alternatives
     }
 
+    private static func separateNumbers(in tokens: [RepairWordToken], text: String) -> [[RepairWordToken]] {
+        tokens.reduce(into: []) { numbers, token in
+            if let previous = numbers.last?.last,
+               RepairNumberParsing.isNumberRunSeparator(between: previous, and: token, in: text) {
+                numbers[numbers.count - 1].append(token)
+            } else {
+                numbers.append([token])
+            }
+        }
+    }
+
+    private static func valueText(_ evidence: [Component]) -> String {
+        evidence.map { component in
+            if case let .value(value) = component { return String(value) }
+            return "."
+        }.joined()
+    }
+
+    /// Tens and a unit that can each be read apart double the readings, so a longer run only gets the plain one.
+    private static let maximumOptionalGroups = 6
+
     private static func groupedNumberAlternatives(_ values: [Int]) -> Set<String> {
         guard !values.isEmpty else { return [] }
+
+        func canGroup(at index: Int) -> Bool {
+            let nextIndex = index + 1
+            return nextIndex < values.count
+                && values[index].isMultiple(of: RepairNumberParsing.apStyleNumeralLowerBound)
+                && values[index] >= RepairNumberParsing.apStyleNumeralLowerBound
+                && values[index] < RepairNumberParsing.apStyleNumeralLowerBound * RepairNumberParsing.apStyleNumeralLowerBound
+                && values[nextIndex] > 0
+                && values[nextIndex] < RepairNumberParsing.apStyleNumeralLowerBound
+        }
+        let readsApart = values.indices.filter(canGroup).count <= maximumOptionalGroups
 
         var alternatives: Set<String> = []
         func collect(index: Int, groups: [Int]) {
@@ -202,21 +246,53 @@ enum NumberEvidence {
                 return
             }
 
-            collect(index: index + 1, groups: groups + [values[index]])
-
-            let nextIndex = index + 1
-            if nextIndex < values.count,
-               values[index].isMultiple(of: RepairNumberParsing.apStyleNumeralLowerBound),
-               values[index] >= RepairNumberParsing.apStyleNumeralLowerBound,
-               values[index] < RepairNumberParsing.apStyleNumeralLowerBound * RepairNumberParsing.apStyleNumeralLowerBound,
-               values[nextIndex] > 0,
-               values[nextIndex] < RepairNumberParsing.apStyleNumeralLowerBound {
-                collect(index: index + 2, groups: groups + [values[index] + values[nextIndex]])
+            let groupsHere = canGroup(at: index)
+            if readsApart || !groupsHere {
+                collect(index: index + 1, groups: groups + [values[index]])
+            }
+            if groupsHere {
+                collect(index: index + 2, groups: groups + [values[index] + values[index + 1]])
             }
         }
 
         collect(index: 0, groups: [])
         return alternatives
+    }
+
+    /// The numbers between the decimal separators. A number said in several words counts as one, and after a
+    /// separator the letter that is often said for a zero counts as one too.
+    private static func separatedComponents(in tokens: [RepairWordToken]) -> [Component]? {
+        var components: [Component] = []
+        var index = tokens.startIndex
+        while index < tokens.endIndex {
+            if RepairNumberParsing.isSpellOutDecimalSeparator(tokens[index]) {
+                components.append(.separator)
+                index += 1
+                continue
+            }
+            let end = tokens[index...].firstIndex(where: RepairNumberParsing.isSpellOutDecimalSeparator) ?? tokens.endIndex
+            let part = Array(tokens[index..<end])
+            // A scale after the digits changes the value, which the digits alone do not show.
+            guard components.isEmpty || !part.contains(where: SpokenCardinal.isScale) else { return nil }
+            // The article that stands for one is not part of the run.
+            if let value = SpokenCardinal.value(ofWords: part.map(\.normalized), impliesOne: components.isEmpty) {
+                components.append(.value(value))
+            } else {
+                for (offset, token) in part.enumerated() {
+                    let isZero = !components.isEmpty && NumberEvidenceRunAnalysis.isDroppedZeroPlaceholderCandidate(token)
+                    guard let value = isZero ? 0 : RepairNumberParsing.numericValue(for: token) else { return nil }
+                    // A unit after its tens belongs to them.
+                    if offset > 0, case let .value(tens)? = components.last,
+                       SpokenCardinal.value(ofWords: part[(offset - 1)...offset].map(\.normalized), impliesOne: false) == tens + value {
+                        components[components.count - 1] = .value(tens + value)
+                    } else {
+                        components.append(.value(value))
+                    }
+                }
+            }
+            index = end
+        }
+        return components
     }
 
     private static func digitSequenceComponents(in tokens: [RepairWordToken]) -> [Component]? {
@@ -229,11 +305,5 @@ enum NumberEvidence {
 
     private static func parsedConnectorNumberPhrase(in tokens: [RepairWordToken]) -> Int? {
         RepairNumberParsing.parsedConnectorNumberRun(tokens)
-    }
-}
-
-private extension Array {
-    subscript(safe index: Index) -> Element? {
-        indices.contains(index) ? self[index] : nil
     }
 }

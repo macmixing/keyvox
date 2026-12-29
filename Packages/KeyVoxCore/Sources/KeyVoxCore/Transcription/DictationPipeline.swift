@@ -327,14 +327,16 @@ public final class DictationPipeline {
 
             let dictionaryEntries = userDictionaryEntries
             let renderMode = self.listRenderModeProvider()
+            let cleanupContext = TranscriptionCleanupContext(
+                dictionaryEntries: dictionaryEntries,
+                languageCode: languageCode
+            )
             Task { @MainActor [self] in
                 let finalText = await self.postProcessor.processAsync(
                     rawText,
-                    dictionaryEntries: dictionaryEntries,
                     renderMode: renderMode,
                     listFormattingEnabled: listFormattingEnabled,
-                    forceAllCaps: false,
-                    languageCode: languageCode
+                    context: cleanupContext
                 )
                 #if DEBUG
                 self.logPipelineStage("finalText", finalText)
@@ -382,9 +384,8 @@ public final class DictationPipeline {
                         selectedText: finalText,
                         selectedParagraphsEnabled: autoParagraphsEnabled,
                         selectedListsEnabled: listFormattingEnabled,
-                        dictionaryEntries: dictionaryEntries,
                         renderMode: renderMode,
-                        languageCode: languageCode
+                        cleanupContext: cleanupContext
                     )
                     : []
                 let processingContext = DictationPipelineTextProcessingContext(
@@ -426,9 +427,8 @@ public final class DictationPipeline {
                         selectedText: finalText,
                         selectedParagraphsEnabled: autoParagraphsEnabled,
                         selectedListsEnabled: listFormattingEnabled,
-                        dictionaryEntries: dictionaryEntries,
                         renderMode: renderMode,
-                        languageCode: languageCode
+                        cleanupContext: cleanupContext
                     )
 
                 completion(
@@ -464,9 +464,8 @@ public final class DictationPipeline {
         selectedText: String,
         selectedParagraphsEnabled: Bool,
         selectedListsEnabled: Bool,
-        dictionaryEntries: [DictionaryEntry],
         renderMode: ListRenderMode,
-        languageCode: String?
+        cleanupContext: TranscriptionCleanupContext
     ) async -> [DictationPipelineResult.DeterministicTextVariant] {
         #if DEBUG
         return await TranscriptionPostProcessingDebugLogging.$isEnabled.withValue(false) {
@@ -476,9 +475,8 @@ public final class DictationPipeline {
                 selectedText: selectedText,
                 selectedParagraphsEnabled: selectedParagraphsEnabled,
                 selectedListsEnabled: selectedListsEnabled,
-                dictionaryEntries: dictionaryEntries,
                 renderMode: renderMode,
-                languageCode: languageCode
+                cleanupContext: cleanupContext
             )
         }
         #else
@@ -488,9 +486,8 @@ public final class DictationPipeline {
             selectedText: selectedText,
             selectedParagraphsEnabled: selectedParagraphsEnabled,
             selectedListsEnabled: selectedListsEnabled,
-            dictionaryEntries: dictionaryEntries,
             renderMode: renderMode,
-            languageCode: languageCode
+            cleanupContext: cleanupContext
         )
         #endif
     }
@@ -501,9 +498,8 @@ public final class DictationPipeline {
         selectedText: String,
         selectedParagraphsEnabled: Bool,
         selectedListsEnabled: Bool,
-        dictionaryEntries: [DictionaryEntry],
         renderMode: ListRenderMode,
-        languageCode: String?
+        cleanupContext: TranscriptionCleanupContext
     ) async -> [DictationPipelineResult.DeterministicTextVariant] {
         func variantText(paragraphsEnabled: Bool, listsEnabled: Bool) async -> String {
             if paragraphsEnabled == selectedParagraphsEnabled,
@@ -513,11 +509,9 @@ public final class DictationPipeline {
 
             return await postProcessor.processAsync(
                 paragraphsEnabled ? paragraphRawText : inlineRawText,
-                dictionaryEntries: dictionaryEntries,
                 renderMode: paragraphsEnabled || listsEnabled ? renderMode : .singleLineInline,
                 listFormattingEnabled: listsEnabled,
-                forceAllCaps: false,
-                languageCode: languageCode
+                context: cleanupContext
             )
         }
 
