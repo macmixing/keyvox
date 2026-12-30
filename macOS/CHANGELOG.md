@@ -6,6 +6,44 @@ The format loosely follows Keep a Changelog and the project uses semantic versio
 
 ---
 
+## [1.4.4] - 2026-12-29
+
+Speeds up dictation and Vibes rewrites, uses less memory, and makes pasting more reliable.
+
+### Changed
+
+- Casual and Polished rewrites sound more natural and do a better job cleaning up stumbles, misheard words, and punctuation. Rewrites also finish faster on Apple silicon Macs.
+- Long dictations take less time to process. Large personal dictionaries are faster to use both during dictation and in Settings.
+- Dictated text appears sooner in large documents and in apps that draw their own text fields.
+- KeyVox keeps only the selected speech model in memory and frees Whisper after five minutes of inactivity. Whisper loads again as soon as you start recording.
+- KeyVox uses less energy between dictations and when its windows are closed.
+
+### Fixed
+
+- Fixed Vibes skipping parts of long dictations, changing prices or decimals, and keeping the original time after you corrected it.
+- Fixed a crash or freeze when Vibes rewrote certain sequences of numbers.
+- Fixed cancelled dictations getting pasted or saved if you pressed Escape during a rewrite.
+- Fixed false paste warnings in some apps and web pages. KeyVox now warns you when a field accepts only a small part of your dictation.
+- Interrupted Whisper, Parakeet, and Vibes downloads can now pick up where they left off. KeyVox also checks for enough free space before downloading Vibes.
+
+### Package versions
+
+KeyVox macOS 1.4.4:
+- KeyVoxCore            1.4.0
+- KeyVoxLinguistics     1.3.0
+- KeyVoxLocalInference  1.0.6
+- KeyVoxModels          1.0.0
+- KeyVoxParakeet        1.1.1
+- KeyVoxPromotions      2.0.0
+- KeyVoxState           1.0.0
+- KeyVoxStyleRewrite    1.2.1
+- KeyVoxTextComposition 1.1.0
+- KeyVoxVibesAdapters   1.0.6
+- KeyVoxVoiceActivity   1.2.2
+- KeyVoxWhisper         1.2.1
+
+---
+
 ## [1.4.3] - 2026-12-24
 
 Fixes a crash during setup on macOS 26.
