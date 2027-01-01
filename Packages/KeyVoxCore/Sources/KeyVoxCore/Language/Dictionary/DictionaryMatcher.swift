@@ -51,9 +51,13 @@ public final class DictionaryMatcher {
     internal let minimumSplitTokenLength = 3
     internal let possessiveStemScoreBoost = 0.06
 
+    /// The longest window scoring compares with entries. Longer entries are only found word for word.
+    internal static let maximumScoredTokenCount = 4
+
     internal private(set) var entryIndexesByTokenCount: [Int: DictionaryEntryIndex] = [:]
     /// Nil without entries that can be matched by sound.
     internal private(set) var soundIndex: DictionarySoundIndex?
+    internal private(set) var longEntryIndex = DictionaryLongEntryIndex()
     internal private(set) var emailEntriesByDomain: [String: [DictionaryEmailEntry]] = [:]
     
     public init(
@@ -80,6 +84,7 @@ public final class DictionaryMatcher {
 
     public func rebuildIndex(entries: [DictionaryEntry]) {
         var grouped: [Int: [CompiledEntry]] = [:]
+        var longEntries = DictionaryLongEntryIndex()
         var emailGrouped: [String: [DictionaryEmailEntry]] = [:]
         var soundPhrases: [String] = []
 
@@ -92,58 +97,110 @@ public final class DictionaryMatcher {
                 continue
             }
 
-            let normalizedPhrase = DictionaryTextNormalization.normalizedPhrase(entry.phrase)
-            guard !normalizedPhrase.isEmpty else { continue }
-
+            let compiledForms = compiledEntries(for: entry.phrase)
+            guard !compiledForms.isEmpty else { continue }
             soundPhrases.append(entry.phrase)
-            let tokens = normalizedPhrase.split(separator: " ").map(String.init)
-            guard !tokens.isEmpty, tokens.count <= 4 else { continue }
 
-            for compiled in compiledEntries(
-                phrase: entry.phrase,
-                normalizedPhrase: normalizedPhrase,
-                tokens: tokens
-            ) {
-                grouped[compiled.tokens.count, default: []].append(compiled)
+            for compiled in compiledForms {
+                if compiled.tokens.count <= Self.maximumScoredTokenCount {
+                    grouped[compiled.tokens.count, default: []].append(compiled)
+                } else {
+                    longEntries.insert(
+                        compiled,
+                        openingSounds: encoder.scoringPhraseSignature(for: Array(compiled.tokens.prefix(2)), lexicon: lexicon)
+                    )
+                }
             }
-
         }
 
+        longEntries.sortByLength()
         entryIndexesByTokenCount = grouped.mapValues(DictionaryEntryIndex.init)
+        longEntryIndex = longEntries
         soundIndex = soundPhrases.isEmpty
             ? nil
             : DictionarySoundIndex(phrases: soundPhrases, pronouncer: pronouncer, scorer: scorer)
         emailEntriesByDomain = emailGrouped
     }
 
+    /// The entry in each way its words can be split. The text's tokens hold a straight apostrophe and end at a
+    /// typographic one, so the first form does the same, and an entry with an apostrophe inside a word has the other
+    /// form too.
+    private func compiledEntries(for phrase: String) -> [CompiledEntry] {
+        let straight = CharacterSet(charactersIn: "'")
+        let wholeWords = DictionaryTextNormalization.normalizedPhrase(phrase)
+            .split(separator: " ").map { $0.trimmingCharacters(in: straight) }.filter { !$0.isEmpty }
+        let parts = wholeWords.flatMap { $0.split(separator: "'").map(String.init) }
+
+        let separated = String(phrase.map { $0 != "'" && DictionaryTextNormalization.isApostrophe($0) ? " " : $0 })
+        var tokens = DictionaryTextNormalization.normalizedPhrase(separated).split(separator: " ").map(String.init)
+        // The text's tokens never have an apostrophe around a word. Scoring allows for that difference, but a long
+        // entry is compared word for word, so its words leave it out too.
+        if tokens.count > Self.maximumScoredTokenCount {
+            tokens = tokens.map { $0.trimmingCharacters(in: straight) }.filter { !$0.isEmpty }
+        }
+        guard !tokens.isEmpty else { return [] }
+
+        let isSplit = tokens.count == parts.count
+        let form: CompiledEntry.ApostropheForm = isSplit && parts.count != wholeWords.count ? .split : .whole
+        var entries = compiledEntries(phrase: phrase, tokens: tokens, apostropheForm: form, isAlternativeForm: false)
+        if parts.count != wholeWords.count {
+            entries += compiledEntries(
+                phrase: phrase,
+                tokens: isSplit ? wholeWords : parts,
+                apostropheForm: isSplit ? .whole : .split,
+                isAlternativeForm: true
+            )
+        }
+        return entries
+    }
+
     private func compiledEntries(
         phrase: String,
-        normalizedPhrase: String,
-        tokens: [String]
+        tokens: [String],
+        apostropheForm: CompiledEntry.ApostropheForm,
+        isAlternativeForm: Bool
     ) -> [CompiledEntry] {
+        let normalizedPhrase = tokens.joined(separator: " ")
+        let symbols = DictionaryEntrySymbols(phrase: phrase, tokens: tokens)
         var variantsByTokenCount: [Int: [DictionaryNumericMatching.PhraseVariant]] = [:]
-        for variant in DictionaryNumericMatching.phraseVariants(for: tokens)
-        where !variant.tokens.isEmpty && variant.tokens.count <= 4 {
+        for variant in DictionaryNumericMatching.entryVariants(
+            for: tokens,
+            maximumScoredTokenCount: Self.maximumScoredTokenCount
+        ) {
             variantsByTokenCount[variant.tokens.count, default: []].append(variant)
         }
 
-        return variantsByTokenCount.keys.sorted().compactMap { tokenCount in
+        return variantsByTokenCount.keys.sorted().flatMap { tokenCount -> [CompiledEntry] in
             guard let variants = variantsByTokenCount[tokenCount], !variants.isEmpty else {
-                return nil
+                return []
             }
 
+            func compiled(
+                _ variant: DictionaryNumericMatching.PhraseVariant,
+                matching phrases: [String]
+            ) -> CompiledEntry {
+                CompiledEntry(
+                    phrase: phrase,
+                    normalizedPhrase: variant.normalized,
+                    matchingNormalizedPhrases: phrases,
+                    tokens: variant.tokens,
+                    numericSourceTokens: variant.numericSourceTokens,
+                    phoneticPhrase: encoder.scoringPhraseSignature(for: variant.tokens, lexicon: lexicon),
+                    stylizedFallbackPhonetic: isStylizedSingleToken(phrase: phrase, tokens: variant.tokens)
+                        ? encoder.fallbackSignature(for: variant.normalized)
+                        : nil,
+                    symbols: symbols,
+                    apostropheForm: apostropheForm,
+                    isAlternativeForm: isAlternativeForm
+                )
+            }
+
+            // Long entries are compared word by word, so each of their spellings is an entry of its own.
+            guard tokenCount <= Self.maximumScoredTokenCount else {
+                return variants.map { compiled($0, matching: [$0.normalized]) }
+            }
             let activeVariant = variants.first(where: { $0.normalized == normalizedPhrase }) ?? variants[0]
-            return CompiledEntry(
-                phrase: phrase,
-                normalizedPhrase: activeVariant.normalized,
-                matchingNormalizedPhrases: variants.map(\.normalized),
-                tokens: activeVariant.tokens,
-                numericSourceTokens: activeVariant.numericSourceTokens,
-                phoneticPhrase: encoder.scoringPhraseSignature(for: activeVariant.tokens, lexicon: lexicon),
-                stylizedFallbackPhonetic: isStylizedSingleToken(phrase: phrase, tokens: activeVariant.tokens)
-                    ? encoder.fallbackSignature(for: activeVariant.normalized)
-                    : nil
-            )
+            return [compiled(activeVariant, matching: variants.map(\.normalized))]
         }
     }
 
@@ -170,7 +227,7 @@ public final class DictionaryMatcher {
 
         // Pipeline: propose replacements, resolve overlaps deterministically, then apply right-to-left.
         for start in tokens.indices {
-            for tokenCount in 1...4 {
+            for tokenCount in 1...Self.maximumScoredTokenCount {
                 let end = start + tokenCount
                 guard end <= tokens.count else { continue }
                 guard let entryIndex = entryIndexesByTokenCount[tokenCount] else { continue }
@@ -185,6 +242,15 @@ public final class DictionaryMatcher {
                 ), !crossesSentenceEnd(replacement, tokens: tokens, text: emailNormalizedInput) {
                     proposed.append(replacement)
                 }
+            }
+
+            if let longEntryReplacement = proposeLongEntryReplacement(
+                start: start,
+                tokens: tokens,
+                text: emailNormalizedInput,
+                stats: &stats
+            ) {
+                proposed.append(longEntryReplacement)
             }
 
             if let middleInitialReplacement = proposeMiddleInitialThreeTokenReplacement(

@@ -1,7 +1,9 @@
 import Foundation
+import KeyVoxPronunciation
 
 extension DictionaryMatcher {
     private static let longestAbbreviation = 4
+    private static let vowels: Set<Character> = ["a", "e", "i", "o", "u", "y"]
 
     /// Whether a replacement would take words from both sides of a sentence end. Words in different
     /// sentences were not said as one name, unless the entry has such a mark inside it too.
@@ -25,10 +27,14 @@ extension DictionaryMatcher {
         return gap.contains("?") || gap.contains("!") || !isAbbreviation(left)
     }
 
-    /// Initials and titles are followed by a period too. They are short, and not everyday words.
+    /// Initials and titles are followed by a period too. A title is short and written without a vowel,
+    /// or the lexicon lists it without phonemes. A short name is neither.
     private func isAbbreviation(_ token: Token) -> Bool {
-        token.normalized.count == 1
-            || (token.normalized.count <= Self.longestAbbreviation && !lexicon.isCommonWord(token.normalized))
+        let word = token.normalized
+        if word.count == 1 { return true }
+        guard word.count <= Self.longestAbbreviation, !lexicon.isCommonWord(word) else { return false }
+        if !word.contains(where: Self.vowels.contains) { return true }
+        return lexicon.pronunciation(for: word).map { !$0.contains(PronunciationLexicon.phonemeSeparator) } ?? false
     }
 
     private func containsSentenceMark(_ text: String) -> Bool {

@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.0] - 2027-01-01
 
-The common words are now the ones English uses most. Every pronunciation is what it was before, and words without one can now be pronounced from their letters.
+The common words are now the ones English uses most. Every pronunciation is what it was before, and words without one can now be pronounced from their letters. Words with letters like ß and œ normalize to their plain spelling.
 
 ### Includes
 
@@ -17,6 +17,8 @@ The common words are now the ones English uses most. Every pronunciation is what
 - Added `WordPronouncer`, which gives the phonemes of a written word and the likely readings of a dictionary entry, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
 - Added `LetterSoundRules`, learned from the bundled pronunciations by `Tools/Pronunciation/train_letter_sounds.py`, and recorded the rule file in the source lock and the attributions.
 - Added `SoundAlikeIndex`, which finds the phrases that sound most like something heard, and `SpokenConsonants`, which compares words by their consonants.
+- `DictionaryTextNormalization` spells out letters Unicode has no decomposition for, such as ß, œ, ø, and ł, and reads typographic apostrophes as straight ones.
+- Added `DictionaryTextNormalization.duplicateEntryKey`, which tells saved entries apart as normalization did before.
 - Bundled the SCOWL 1 notice and recorded its release in the source and license locks.
 
 ### Notes
