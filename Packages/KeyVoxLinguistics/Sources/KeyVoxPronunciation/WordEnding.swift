@@ -16,7 +16,7 @@ public enum WordEnding: Sendable {
         guard let last = phonemes.last, last == .s || last == .z else { return nil }
         if word.hasSuffix(Self.possessiveSuffix) {
             self = .possessive
-        } else if word.hasSuffix(Self.pluralSuffix), !word.hasSuffix("ss") {
+        } else if Self.isPluralSpelling(word) {
             self = .plural
         } else {
             return nil
@@ -73,6 +73,11 @@ public enum WordEnding: Sendable {
         if stem.last != suffix.first { stems.append(stem) }
         if stem.count > 1, stem.last == stem.dropLast().last { stems.append(String(stem.dropLast())) }
         return stems
+    }
+
+    /// Whether a normalized word ends with the letter of a plural.
+    public static func isPluralSpelling(_ word: String) -> Bool {
+        word.hasSuffix(pluralSuffix) && !word.hasSuffix("ss")
     }
 
     /// Whether a written phrase ends like a possessive, with either kind of apostrophe.

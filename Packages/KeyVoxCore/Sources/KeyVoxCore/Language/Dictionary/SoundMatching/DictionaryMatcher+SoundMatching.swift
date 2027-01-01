@@ -22,7 +22,11 @@ extension DictionaryMatcher {
                 let word = words[end]
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
-                guard let match = window.match(in: soundIndex) else { continue }
+                let isCutFromHyphen = words[start].link == .hyphenated
+                    || end + 1 < words.count && words[end + 1].link == .hyphenated
+                // Words that say something by themselves belong to the other half of a hyphenated word.
+                guard !isCutFromHyphen || !words[start...end].allSatisfy(\.isMeant),
+                      let match = window.match(in: soundIndex) else { continue }
                 guard hasWrittenSymbolEvidence(for: match.entry, window: start..<(end + 1), tokens: tokens, text: text),
                       let replacement = proposedReplacement(
                           entry: match.entry,

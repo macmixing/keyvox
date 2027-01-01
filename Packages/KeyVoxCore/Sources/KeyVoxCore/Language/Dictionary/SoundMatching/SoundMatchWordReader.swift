@@ -8,6 +8,7 @@ struct SoundMatchWordReader {
     private static let sentenceEnds: Set<Character> = [".", "!", "?", ":", "\n"]
     private static let addressMarks: Set<Character> = ["@", "/", "\\", "_"]
     private static let apostrophe: Character = "'"
+    private static let hyphens: Set<Character> = ["-", "\u{2010}", "\u{2011}"]
     private static let possessiveLetter = "s"
 
     private struct Sound {
@@ -68,10 +69,12 @@ struct SoundMatchWordReader {
     }
 
     private static func link(across separator: String) -> SoundMatchWord.Link {
+        if separator.count == 1, separator.allSatisfy(hyphens.contains) { return .hyphenated }
         var hasAmpersand = false
         for character in separator {
             switch character {
-            case " ", "\u{00A0}", "-", "\u{2010}", "\u{2011}": continue
+            case " ", "\u{00A0}": continue
+            case _ where hyphens.contains(character): continue
             case "&" where !hasAmpersand: hasAmpersand = true
             default: return .apart
             }

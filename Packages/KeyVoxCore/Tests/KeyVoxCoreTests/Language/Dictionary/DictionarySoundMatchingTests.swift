@@ -67,6 +67,24 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(corrected(text, entries: ["NPC"]), text)
     }
 
+    func testAbbreviationStaysApartFromAnEntryWithOtherConsonants() {
+        let text = "We talked about the GRAXON meeting this morning."
+        XCTAssertEqual(corrected(text, entries: ["Klaxon"]), text)
+        XCTAssertEqual(
+            corrected("We rented a cabin on WINAPASAKI for the summer.", entries: ["Winnipesaukee"]),
+            "We rented a cabin on Winnipesaukee for the summer."
+        )
+    }
+
+    func testHalfOfAHyphenatedWordIsNoEntryOfItsOwnUnlessItIsUnknown() {
+        let text = "She keeps a three-potter bee on the table."
+        XCTAssertEqual(corrected(text, entries: ["Potterby"]), text)
+        XCTAssertEqual(
+            corrected("We like the winapasaki-based story the most.", entries: ["Winnipesaukee"]),
+            "We like the Winnipesaukee-based story the most."
+        )
+    }
+
     func testEverydayWordsNeedTheSoundOfTheEntry() {
         let text = "They sent or any of them stay at home."
         XCTAssertEqual(corrected(text, entries: ["Santorini"]), text)
@@ -117,6 +135,7 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
             ("Winnipesaukee!", "We went to winapasaki! It was good.", "We went to Winnipesaukee! It was good."),
             ("Winnipesaukee!", "We went to winapasaki for the day.", "We went to Winnipesaukee! for the day."),
             ("Winnipesaukee!", "We like all the winapasakis we saw.", "We like all the winapasakis we saw."),
+            ("Marigot!", "We saw two maregotts at the lake.", "We saw two maregotts at the lake."),
             ("Winnipesaukee+", "We went to winapasaki+ for the day.", "We went to Winnipesaukee+ for the day."),
             ("Winnipesaukee+", "We went to winapasaki for the day.", "We went to winapasaki for the day."),
         ]

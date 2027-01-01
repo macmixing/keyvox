@@ -103,10 +103,11 @@ struct SoundWindow {
     private func wasSaidAsItself(beside closest: Closest, in index: DictionarySoundIndex) -> Bool {
         if words.contains(where: \.isSpelled) {
             if index.isSpelled(closest.phrase.phrase) { return true }
+            if words.count == 1, words[0].normalized.count < SoundMatchPolicy.minimumSpelledLetters { return true }
             let (rest, _) = index.rest(of: closest.phrase.phrase, in: words[...])
             if !rest.isEmpty, rest.count < words.count, rest.allSatisfy(\.isSpelled) { return true }
         }
-        guard words.allSatisfy(\.isKnown) else { return false }
+        guard words.allSatisfy(\.isMeant) else { return false }
         if words.allSatisfy({ $0.standing == .everyday }) {
             let (rest, partCount) = index.rest(of: closest.phrase.phrase, in: words[...])
             guard rest.count == 1, partCount == 1,
@@ -145,6 +146,14 @@ struct SoundWindow {
         return WordEnding(of: last.normalized, phonemes: last.phonemes)
     }
 
+    /// Whether the last word is the plural of a word that ends with the same letter as `entry`, although all of it
+    /// sounds like the entry. Letter rules can leave out a consonant before the ending.
+    private func isPlural(of entry: DictionaryMatcher.CompiledEntry, pronounced phonemes: [Phoneme]) -> Bool {
+        guard let last = words.last, WordEnding.isPluralSpelling(last.normalized) else { return false }
+        return phonemes.last != .s && phonemes.last != .z
+            && last.normalized.dropLast().last == entry.normalizedPhrase.last
+    }
+
     /// Whether the words are another form of the entry's own word with everyday words behind it, such
     /// as a singular before a word that sounds like the ending of its plural.
     private func isInflection(of spelling: String) -> Bool {
@@ -170,13 +179,22 @@ struct SoundWindow {
            stem.similarity > (whole?.similarity ?? 0) + SoundMatchPolicy.tolerance,
            let phrase = index.closestSpelling(to: ending.removed(from: spelling), among: stem.candidates) {
             let entry = index.entries[phrase.phrase]
-            // A plural ending cannot follow a symbol, and is not to be lost either.
-            guard ending != .plural || entry.symbols?.trailing.isEmpty ?? true else { return nil }
+            guard ending != .plural || canBePlural(entry) else { return nil }
             if let replacement = ending.added(to: entry.phrase) {
                 return Closest(sound: stem, phrase: phrase, replacement: replacement, ending: ending)
             }
         }
         guard let whole, let phrase = index.closestSpelling(to: spelling, among: whole.candidates) else { return nil }
-        return Closest(sound: whole, phrase: phrase, replacement: index.entries[phrase.phrase].phrase, ending: nil)
+        let entry = index.entries[phrase.phrase]
+        guard isPlural(of: entry, pronounced: whole.phonemes) else {
+            return Closest(sound: whole, phrase: phrase, replacement: entry.phrase, ending: nil)
+        }
+        guard canBePlural(entry), let replacement = WordEnding.plural.added(to: entry.phrase) else { return nil }
+        return Closest(sound: whole, phrase: phrase, replacement: replacement, ending: .plural)
+    }
+
+    /// A plural ending cannot follow a symbol, and is not to be lost either.
+    private func canBePlural(_ entry: DictionaryMatcher.CompiledEntry) -> Bool {
+        entry.symbols?.trailing.isEmpty ?? true
     }
 }

@@ -37,6 +37,9 @@ enum SoundMatchPolicy {
     /// Allows for how fractions are rounded.
     static let tolerance = 1e-5
 
+    /// Fewer capitals than this, alone, are an abbreviation and no name heard as one.
+    static let minimumSpelledLetters = 3
+
     /// The least similarity for a match of `phonemeCount` phonemes, or nil when none is enough.
     static func minimumSimilarity(for evidence: Evidence, phonemeCount: Int) -> Double? {
         switch (evidence, phonemeCount) {
