@@ -252,6 +252,10 @@ public struct ChillHeuristicFormatter: Sendable {
         previousNonWhitespace: Character?,
         nextNonWhitespace: Character?
     ) -> Bool {
+        if character == ".", WrittenInOnePiece.joins(previous, next) {
+            return true
+        }
+
         if Self.immediateNumericSeparatorPunctuation.contains(character) {
             return previous?.isNumber == true && next?.isNumber == true
         }
@@ -296,12 +300,12 @@ public struct ChillHeuristicFormatter: Sendable {
         if let trailingPunctuation = token.last,
            isProtectedTrailingPunctuation(trailingPunctuation) {
             let candidate = String(token.dropLast())
-            if isProtectedInlineToken(candidate) {
+            if isProtectedInlineToken(candidate) || WrittenInOnePiece.contains(candidate) {
                 return (candidate, trailingPunctuation)
             }
         }
 
-        guard isProtectedInlineToken(token) else { return nil }
+        guard isProtectedInlineToken(token) || WrittenInOnePiece.contains(token) else { return nil }
         return (token, nil)
     }
 
