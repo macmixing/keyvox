@@ -5,7 +5,8 @@ public struct WhisperTranscriptionResult: Sendable {
     public let segments: [Segment]
     public let detectedLanguageCode: String?
     public let detectedLanguageName: String?
-    /// What `Whisper.fits(of:in:)` compares other wordings with.
+    /// What `Whisper.fits(of:in:maximumStepCount:)` compares other wordings with, when
+    /// `WhisperParams.keepsRecording` asks for it.
     public let recording: WhisperRecording?
 
     public init(
@@ -212,9 +213,14 @@ public final class Whisper {
                     localParams.detect_language = false
                 }
 
-                wordingScorer.replaceSource(with: nil)
-                let windowTracker = WhisperWindowTracker(observing: &localParams)
-                let status = withExtendedLifetime(windowTracker) {
+                wordingScorer.hold(nil)
+                let observer = paramsSnapshot.keepsRecording
+                    ? WhisperDecodingObserver(
+                        observing: &localParams,
+                        vocabularySize: runtime.tokens.vocabularySize(context.raw)
+                    )
+                    : nil
+                let status = withExtendedLifetime(observer) {
                     framesForInference.withUnsafeBufferPointer { buffer in
                         runtime.full(
                             context.raw,
@@ -272,15 +278,23 @@ public final class Whisper {
                     langName = nil
                 }
 
-                let recording = WhisperRecording(id: UUID(), text: segments.map(\.text).joined())
-                wordingScorer.replaceSource(with: WhisperWordingScorer.Source(
-                    recordingID: recording.id,
-                    context: context.raw,
-                    languageID: langId,
-                    params: paramsSnapshot.raw,
-                    segmentCount: Int32(segmentCount),
-                    firstSegment: windowTracker.firstSegment
-                ))
+                let recording = observer.map { observer in
+                    let text = segments.map(\.text).joined()
+                    let held = WhisperHeldRecording(
+                        source: WhisperHeldRecording.Source(
+                            context: context.raw,
+                            languageID: langId,
+                            params: paramsSnapshot.raw,
+                            segmentCount: Int32(segmentCount),
+                            firstSegment: observer.firstSegment
+                        ),
+                        answers: observer.answers,
+                        textLength: text.utf8.count,
+                        runtime: runtime.tokens
+                    )
+                    wordingScorer.hold(held)
+                    return WhisperRecording(text: text, stepCount: held.sequence?.tokens.count ?? 0, held: held)
+                }
                 let result = WhisperTranscriptionResult(
                     segments: segments,
                     detectedLanguageCode: langCode,
@@ -296,9 +310,16 @@ public final class Whisper {
     /// How well other wordings fit the recording of a transcription, in the order they are given.
     ///
     /// Nil for a wording that cannot be compared, and for all of them once the model has gone on to
-    /// another transcription. Neither changes the transcription nor the next one. Comparing stops when
-    /// the task is cancelled, so a transcription that is waiting does not wait long.
-    public func fits(of wordings: [WhisperWording], in recording: WhisperRecording) async -> [WhisperWordingFit?] {
+    /// another transcription. Neither changes the transcription nor the next one. Most wordings are
+    /// settled by what the model answered during the transcription. The others take decoder steps, the
+    /// most promising first, and are nil once `maximumStepCount` is used up. Of wordings for some of the
+    /// same words, those are nil that fall behind the one furthest above what it needs. Comparing stops
+    /// when the task is cancelled, so a transcription that is waiting does not wait long.
+    public func fits(
+        of wordings: [WhisperWording],
+        in recording: WhisperRecording,
+        maximumStepCount: Int = .max
+    ) async -> [WhisperWordingFit?] {
         guard !wordings.isEmpty else { return [] }
         let cancellation = WhisperCancellation()
         let wordingScorer = self.wordingScorer
@@ -310,7 +331,8 @@ public final class Whisper {
                     defer { withExtendedLifetime(inferenceLifetime) {} }
                     continuation.resume(returning: wordingScorer.fits(
                         of: wordings,
-                        in: recording,
+                        in: recording.held,
+                        maximumStepCount: maximumStepCount,
                         isCancelled: { cancellation.isCancelled }
                     ))
                 }

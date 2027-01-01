@@ -14,6 +14,7 @@ public final class WhisperParams {
 
     private let storageLock = NSLock()
     private var storedParams: whisper_full_params
+    private var storedKeepsRecording = false
 
     var whisperParams: whisper_full_params {
         get { storageLock.withLock { storedParams } }
@@ -21,7 +22,7 @@ public final class WhisperParams {
     }
 
     func snapshot() -> WhisperParamsSnapshot {
-        storageLock.withLock { WhisperParamsSnapshot(raw: storedParams) }
+        storageLock.withLock { WhisperParamsSnapshot(raw: storedParams, keepsRecording: storedKeepsRecording) }
     }
     private var languageCString: UnsafeMutablePointer<CChar>?
     private var initialPromptCString: UnsafeMutablePointer<CChar>?
@@ -47,6 +48,12 @@ public final class WhisperParams {
     public subscript<T>(dynamicMember keyPath: WritableKeyPath<whisper_full_params, T>) -> T {
         get { storageLock.withLock { storedParams[keyPath: keyPath] } }
         set { storageLock.withLock { storedParams[keyPath: keyPath] = newValue } }
+    }
+
+    /// Whether results come with their `recording`, which other wordings can be compared with.
+    public var keepsRecording: Bool {
+        get { storageLock.withLock { storedKeepsRecording } }
+        set { storageLock.withLock { storedKeepsRecording = newValue } }
     }
 
     public var language: WhisperLanguage {

@@ -5,10 +5,12 @@ import KeyVoxSpeechRuntime
 /// Other pointer fields, including callback data, retain their caller-owned contract.
 final class WhisperParamsSnapshot: @unchecked Sendable {
     let raw: whisper_full_params
+    let keepsRecording: Bool
     private let language: UnsafeMutablePointer<CChar>?
     private let initialPrompt: UnsafeMutablePointer<CChar>?
 
-    init(raw: whisper_full_params) {
+    init(raw: whisper_full_params, keepsRecording: Bool = false) {
+        self.keepsRecording = keepsRecording
         language = Self.copy(raw.language)
         initialPrompt = Self.copy(raw.initial_prompt)
         var owned = raw

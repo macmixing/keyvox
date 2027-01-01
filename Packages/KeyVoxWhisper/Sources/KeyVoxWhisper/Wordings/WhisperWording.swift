@@ -6,10 +6,19 @@ public struct WhisperWording: Sendable {
     /// The least difference that is of any use, by the number of tokens the wording takes.
     /// Scoring stops as soon as the wording falls below it.
     public let minimumDifference: @Sendable (_ tokenCount: Int) -> Float
+    /// How far above its least difference the wording still has to be after what the model answered
+    /// during the transcription, for the model to run again for it.
+    public let minimumLead: Float
 
-    public init(range: Range<Int>, text: String, minimumDifference: @escaping @Sendable (_ tokenCount: Int) -> Float) {
+    public init(
+        range: Range<Int>,
+        text: String,
+        minimumLead: Float = 0,
+        minimumDifference: @escaping @Sendable (_ tokenCount: Int) -> Float
+    ) {
         self.range = range
         self.text = text
+        self.minimumLead = minimumLead
         self.minimumDifference = minimumDifference
     }
 }

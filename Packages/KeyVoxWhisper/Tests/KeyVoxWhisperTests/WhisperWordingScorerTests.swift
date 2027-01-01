@@ -41,6 +41,67 @@ final class WhisperWordingScorerTests: XCTestCase {
         XCTAssertLessThan(model.decodeCount, completeCount)
     }
 
+    func testKeptAnswersSaveStepsWithoutChangingAnyFit() throws {
+        let replacements = [(" off", "red"), (" red", "off"), (" fox", "ran fix"), (" fox", "fix"), (" ran", "ran")]
+        let fits = [true, false].map { keepsAnswers in
+            let model = ScriptedDecoder(segments: [[" red", " fox", " ran", " off", "."]], keepsAnswers: keepsAnswers)
+            return (model.fits(of: replacements.map { model.wording($0.0, $0.1) }), model.decodeCount)
+        }
+        for (kept, decoded) in zip(fits[0].0, fits[1].0) {
+            XCTAssertEqual(
+                try XCTUnwrap(kept?.difference),
+                try XCTUnwrap(decoded?.difference),
+                accuracy: 1e-4
+            )
+        }
+        XCTAssertLessThan(fits[0].1, fits[1].1)
+    }
+
+    func testKeptAnswersRuleOutAWordingWithoutAnyStep() {
+        let model = ScriptedDecoder(segments: [[" red", " fox", " ran", " off", "."]], keepsAnswers: true)
+        let fits = model.fits(of: [model.wording(" red", "fix fix", minimumDifference: 50)], maximumStepCount: 0)
+        XCTAssertNotNil(fits[0])
+        XCTAssertNil(fits[0]?.difference)
+        XCTAssertEqual(model.decodeCount, 0)
+    }
+
+    func testTheStepsGoToTheMostPromisingWordings() {
+        let segments = [[" red", " fox", " ran", " off", "."]]
+        let model = ScriptedDecoder(segments: segments, keepsAnswers: true)
+        // Less is asked of the second one, so it is further above what it needs.
+        let wordings = [(" red", "fix", -20), (" off", "red", -40)].map { model.wording($0.0, $0.1, minimumDifference: $0.2) }
+        XCTAssertEqual(model.fits(of: wordings, maximumStepCount: 0).map { $0 == nil }, [true, true])
+        let alone = ScriptedDecoder(segments: segments, keepsAnswers: true)
+        _ = alone.fits(of: [wordings[1]])
+        XCTAssertEqual(
+            model.fits(of: wordings, maximumStepCount: alone.decodeCount).map { $0 == nil },
+            [true, false]
+        )
+    }
+
+    func testOnlyTheWordingFurthestAheadMattersForTheSameWords() throws {
+        let segments = [[" red", " fox", " ran", " off", "."]]
+        let model = ScriptedDecoder(segments: segments, keepsAnswers: true)
+        let ahead = model.wording(" fox", "fix ran", minimumDifference: -60)
+        let behind = model.wording(" fox", "ran fix red", minimumDifference: -40)
+        let alone = [ahead, behind].map { wording in
+            let model = ScriptedDecoder(segments: segments, keepsAnswers: true)
+            return (model.fits(of: [wording])[0], model.decodeCount)
+        }
+        let fits = model.fits(of: [behind, ahead])
+        XCTAssertNotNil(alone[1].0?.difference)
+        XCTAssertNil(fits[0])
+        XCTAssertEqual(try XCTUnwrap(fits[1]?.difference), try XCTUnwrap(alone[0].0?.difference), accuracy: 1e-4)
+        XCTAssertLessThan(model.decodeCount, alone[0].1 + alone[1].1)
+    }
+
+    func testAWordingWithTooLittlePromiseTakesNoStep() {
+        let model = ScriptedDecoder(segments: [[" red", " fox", " ran", " off", "."]], keepsAnswers: true)
+        XCTAssertNil(model.fits(of: [model.wording(" fox", "fix", minimumLead: 30, minimumDifference: -20)])[0])
+        XCTAssertEqual(model.decodeCount, 0)
+        XCTAssertNotNil(model.fits(of: [model.wording(" fox", "fix", minimumLead: 1, minimumDifference: -20)])[0])
+    }
+
     func testWordsBeforeTheAudioTheModelHoldsAreNotCompared() {
         let model = ScriptedDecoder(segments: [[" red", " fox"], [" ran", " off", "."]], firstSegment: 1)
         let fits = model.fits(of: [model.wording(" fox", "fix"), model.wording(" off", "red")])
@@ -60,15 +121,20 @@ final class WhisperWordingScorerTests: XCTestCase {
 
     func testAnotherRecordingAndACancelledComparisonHaveNoFits() {
         let model = ScriptedDecoder(segments: [[" red", " fox", "."]])
+        let other = ScriptedDecoder(segments: [[" red", " fox", "."]])
         let wording = model.wording(" fox", "fix")
-        XCTAssertNil(model.scorer.fits(
-            of: [wording],
-            in: WhisperRecording(id: UUID(), text: model.recording.text),
-            isCancelled: { false }
-        )[0])
-        XCTAssertNil(model.scorer.fits(of: [wording], in: model.recording, isCancelled: { true })[0])
-        model.scorer.replaceSource(with: nil)
+        XCTAssertNil(model.fits(of: [wording], in: other.held)[0])
+        XCTAssertNil(model.fits(of: [wording], isCancelled: true)[0])
+        model.scorer.hold(nil)
         XCTAssertNil(model.fits(of: [wording])[0])
+    }
+
+    func testNothingIsKeptOnceTheRecordingIsLetGo() {
+        let model = ScriptedDecoder(segments: [[" red", " fox", "."]], keepsAnswers: true)
+        weak var held = model.held
+        XCTAssertNotNil(held)
+        model.held = nil
+        XCTAssertNil(held)
     }
 }
 
@@ -82,13 +148,13 @@ private final class ScriptedDecoder {
     private var vocabularySize: Int { Int(firstTimestamp) + 10 }
     private let segments: [[String]]
     private let firstSegment: Int
-    private let isSinglePass: Bool
     private let logits = UnsafeMutablePointer<Float>.allocate(capacity: 32)
     private(set) var decoded: [whisper_token] = []
     var decodeCount = 0
-    let recording: WhisperRecording
+    let text: String
+    var held: WhisperHeldRecording!
 
-    lazy var scorer: WhisperWordingScorer = {
+    private lazy var runtime: WhisperTokenRuntime = {
         var runtime = WhisperTokenRuntime.live
         runtime.startTokens = { [unowned self] _ in [start] }
         runtime.firstTimestamp = { [unowned self] _ in firstTimestamp }
@@ -108,41 +174,62 @@ private final class ScriptedDecoder {
                 return nil
             }
             decoded = decoded.prefix(position) + tokens
-            for id in 0..<vocabularySize { logits[id] = logit(of: id, after: tokens[tokens.count - 1]) }
-            return UnsafePointer(logits)
+            return UnsafePointer(answer(after: tokens[tokens.count - 1]).baseAddress)
         }
-        return WhisperWordingScorer(runtime: runtime)
+        return runtime
     }()
+    lazy var scorer = WhisperWordingScorer(runtime: runtime)
 
-    init(segments: [[String]], firstSegment: Int = 0, isSinglePass: Bool = true) {
+    init(segments: [[String]], firstSegment: Int = 0, isSinglePass: Bool = true, keepsAnswers: Bool = false) {
         self.segments = segments
         self.firstSegment = firstSegment
-        self.isSinglePass = isSinglePass
-        recording = WhisperRecording(id: UUID(), text: segments.joined().joined())
+        text = segments.joined().joined()
         let params = WhisperParams.default
         params.temperature_inc = 0
         params.no_context = isSinglePass
-        scorer.replaceSource(with: WhisperWordingScorer.Source(
-            recordingID: recording.id,
-            context: OpaquePointer(bitPattern: 1)!,
-            languageID: 0,
-            params: params.whisperParams,
-            segmentCount: Int32(segments.count),
-            firstSegment: Int32(firstSegment)
-        ))
-        if isSinglePass { decoded = [start] + sequence(from: firstSegment) }
+        let answers = WhisperKeptAnswers()
+        let heard = [start] + sequence(from: firstSegment)
+        for (position, token) in heard.enumerated() {
+            answers.keep(WhisperLogits(UnsafeBufferPointer(answer(after: token))), at: position)
+        }
+        held = WhisperHeldRecording(
+            source: WhisperHeldRecording.Source(
+                context: OpaquePointer(bitPattern: 1)!,
+                languageID: 0,
+                params: params.whisperParams,
+                segmentCount: Int32(segments.count),
+                firstSegment: Int32(firstSegment)
+            ),
+            answers: keepsAnswers ? answers : nil,
+            textLength: text.utf8.count,
+            runtime: runtime
+        )
+        scorer.hold(held)
+        if isSinglePass { decoded = heard }
     }
 
     deinit { logits.deallocate() }
 
-    func fits(of wordings: [WhisperWording]) -> [WhisperWordingFit?] {
-        scorer.fits(of: wordings, in: recording, isCancelled: { false })
+    func fits(
+        of wordings: [WhisperWording],
+        in other: WhisperHeldRecording? = nil,
+        maximumStepCount: Int = .max,
+        isCancelled: Bool = false
+    ) -> [WhisperWordingFit?] {
+        scorer.fits(of: wordings, in: other ?? held, maximumStepCount: maximumStepCount, isCancelled: { isCancelled })
     }
 
-    func wording(_ heard: String, _ text: String, minimumDifference: Float = -.infinity) -> WhisperWording {
-        let text8 = Array(recording.text.utf8), word = Array(heard.dropFirst().utf8)
+    func wording(
+        _ heard: String,
+        _ text: String,
+        minimumLead: Float = 0,
+        minimumDifference: Float = -.infinity
+    ) -> WhisperWording {
+        let text8 = Array(self.text.utf8), word = Array(heard.dropFirst().utf8)
         let start = text8.indices.first { text8[$0...].starts(with: word) }!
-        return WhisperWording(range: start..<(start + word.count), text: text) { _ in minimumDifference }
+        return WhisperWording(range: start..<(start + word.count), text: text, minimumLead: minimumLead) { _ in
+            minimumDifference
+        }
     }
 
     func ids(_ pieces: [String]) -> [whisper_token] {
@@ -179,6 +266,11 @@ private final class ScriptedDecoder {
                 )
             }
         )
+    }
+
+    private func answer(after previous: whisper_token) -> UnsafeMutableBufferPointer<Float> {
+        for id in 0..<vocabularySize { logits[id] = logit(of: id, after: previous) }
+        return UnsafeMutableBufferPointer(start: logits, count: vocabularySize)
     }
 
     private func logit(of id: Int, after previous: whisper_token) -> Float {

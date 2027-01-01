@@ -19,7 +19,7 @@ struct WhisperHeardSegment {
 /// The native calls that read a finished transcription and carry on from any point of it.
 struct WhisperTokenRuntime {
     /// The tokens every transcription starts with.
-    var startTokens: (_ source: WhisperWordingScorer.Source) -> [whisper_token]
+    var startTokens: (_ source: WhisperHeldRecording.Source) -> [whisper_token]
     var segments: (_ context: OpaquePointer, _ indexes: Range<Int32>) -> [WhisperHeardSegment]
     var firstTimestamp: (_ context: OpaquePointer) -> whisper_token
     var maximumTokenCount: (_ context: OpaquePointer) -> Int
