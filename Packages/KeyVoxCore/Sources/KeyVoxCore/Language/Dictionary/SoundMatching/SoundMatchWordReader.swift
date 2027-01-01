@@ -6,6 +6,7 @@ import KeyVoxPronunciation
 struct SoundMatchWordReader {
     private static let capitalizedSpellings = try? CapitalizedSpellings()
     private static let sentenceEnds: Set<Character> = [".", "!", "?", ":", "\n"]
+    private static let addressMarks: Set<Character> = ["@", "/", "\\", "_"]
     private static let apostrophe: Character = "'"
 
     private struct Sound {
@@ -19,6 +20,7 @@ struct SoundMatchWordReader {
     private let text: NSString
     /// A text written only in capitals says nothing by them.
     private let hasLowercase: Bool
+    private let addresses: [NSRange]
     private var soundsByWord: [String: Sound] = [:]
 
     init(text: String, lexicon: PronunciationLexiconProviding, pronouncer: WordPronouncer) {
@@ -26,6 +28,7 @@ struct SoundMatchWordReader {
         self.lexicon = lexicon
         self.pronouncer = pronouncer
         hasLowercase = text.contains(where: \.isLowercase)
+        addresses = Self.addresses(in: text)
     }
 
     mutating func words(from tokens: [DictionaryMatcher.Token]) -> [SoundMatchWord] {
@@ -42,6 +45,7 @@ struct SoundMatchWordReader {
                     token,
                     startsSentence: index == 0 || gap.contains(where: Self.sentenceEnds.contains)
                 ),
+                isSpelled: isSpelled(token),
                 isNumber: sound.isNumber,
                 takesPart: takesPart(token)
             )
@@ -73,9 +77,23 @@ struct SoundMatchWordReader {
 
     private func takesPart(_ token: DictionaryMatcher.Token) -> Bool {
         if token.normalized.contains(where: \.isNumber) { return false }
-        let isSpelled = hasLowercase && !token.raw.contains(where: \.isLowercase)
-        if !isSpelled, pronouncer.isAbbreviation(token.normalized) { return false }
+        if addresses.contains(where: { NSLocationInRange(token.range.location, $0) }) { return false }
+        if !isSpelled(token), pronouncer.isAbbreviation(token.normalized) { return false }
         return !WordEnding.withoutPossessive(token.normalized).contains(Self.apostrophe)
+    }
+
+    /// Capitals say nothing in a text written only with them.
+    private func isSpelled(_ token: DictionaryMatcher.Token) -> Bool {
+        hasLowercase && token.normalized.utf8.count > 1 && !token.raw.contains(where: \.isLowercase)
+    }
+
+    /// The email addresses, web addresses, file names, and paths of a text.
+    private static func addresses(in text: String) -> [NSRange] {
+        text.split(whereSeparator: \.isWhitespace).filter { part in
+            part.contains(where: addressMarks.contains)
+                || zip(part, part.dropFirst()).contains { $0 == "." && ($1.isLetter || $1.isNumber) }
+        }
+        .map { NSRange($0.startIndex..<$0.endIndex, in: text) }
     }
 
     private mutating func sound(of token: DictionaryMatcher.Token) -> Sound {
@@ -101,7 +119,12 @@ struct SoundMatchWordReader {
             return word.count == 1 && phonemes.count == 1 ? .everyday : .known
         }
         guard lexicon.pronunciation(for: word) == nil else { return .listed }
-        return isMisspelledEverydayWord(word) ? .everyday : .unknown
+        if isMisspelledEverydayWord(word) { return .everyday }
+        return isFormOfKnownWord(word) ? .known : .unknown
+    }
+
+    private func isFormOfKnownWord(_ word: String) -> Bool {
+        WordEnding.verbStems(of: word).contains { pronouncer.listedPhonemes(for: $0) != nil }
     }
 
     /// Two neighboring letters in the wrong order.

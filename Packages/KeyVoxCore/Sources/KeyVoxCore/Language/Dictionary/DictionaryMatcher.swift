@@ -112,7 +112,7 @@ public final class DictionaryMatcher {
         entryIndexesByTokenCount = grouped.mapValues(DictionaryEntryIndex.init)
         soundIndex = soundPhrases.isEmpty
             ? nil
-            : DictionarySoundIndex(phrases: soundPhrases, pronouncer: pronouncer)
+            : DictionarySoundIndex(phrases: soundPhrases, pronouncer: pronouncer, scorer: scorer)
         emailEntriesByDomain = emailGrouped
     }
 

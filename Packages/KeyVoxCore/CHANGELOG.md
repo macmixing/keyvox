@@ -20,6 +20,8 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Compared the words no other rule corrects with the entries by their phonemes, one word or up to five together. The less is known about the words, the less exactly they have to sound like the entry.
 - Let a name become an entry that is another spelling of it, when both are pronounced the same.
 - Kept plural and possessive endings, everyday words, numbers, and text in other languages as they were heard.
+- Kept an abbreviation apart from an entry that is another one, a name ending in "s" from the plural of an entry, known words from an entry without one of their consonants, and email addresses, web addresses, and paths as written.
+- Chose between entries that sound the same by their spelling, whatever their order.
 - Corrected an entry said alone when the speech engine heard English.
 - Added regression coverage for words, names, endings, close entries, and languages.
 

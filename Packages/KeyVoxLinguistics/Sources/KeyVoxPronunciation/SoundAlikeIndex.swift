@@ -1,15 +1,23 @@
 /// Finds which of many phrases sounds most like something heard. Each phrase may have several
 /// readings, and its closest one counts.
 public struct SoundAlikeIndex: Sendable {
-    public struct Match: Sendable {
+    public struct Candidate: Sendable {
         /// The phrase's position in the list the index was built from.
         public let phrase: Int
-        /// From 1 for the same phonemes down.
-        public let similarity: Double
-        /// The closest similarity of any other phrase, or 0 when none reaches the minimum.
-        public let runnerUpSimilarity: Double
         /// Whether the phrase's likeliest reading is the one that matched.
         public let isLikeliestReading: Bool
+    }
+
+    public struct Match: Sendable {
+        /// Every phrase that is equally close, in the order of the list.
+        public let candidates: [Candidate]
+        /// The phonemes of the first candidate's reading.
+        public let phonemes: [Phoneme]
+        /// From 1 for the same phonemes down.
+        public let similarity: Double
+        /// The closest similarity of any other phrase, or 0 when none reaches the minimum. It is the
+        /// similarity itself when the candidates sound different from each other.
+        public let runnerUpSimilarity: Double
         /// The phonemes of the longer side, which is what the similarity is a share of.
         public let phonemeCount: Int
     }
@@ -17,6 +25,7 @@ public struct SoundAlikeIndex: Sendable {
     private struct Reading: Sendable {
         let phrase: Int32
         let start: Int32
+        let count: Int32
         let isLikeliest: Bool
     }
 
@@ -44,6 +53,7 @@ public struct SoundAlikeIndex: Sendable {
             return Reading(
                 phrase: Int32(reading.phrase),
                 start: Int32(phonemes.count),
+                count: Int32(reading.phonemes.count),
                 isLikeliest: reading.rank == 0
             )
         }
@@ -63,7 +73,7 @@ public struct SoundAlikeIndex: Sendable {
             best.add(reading, similarity: similarity, phonemeCount: phonemeCount)
             return true
         }
-        return best.match
+        return best.match(in: self)
     }
 
     /// Whether any phrase reaches the minimum for its `phonemeCount`, where nil is out of reach.
@@ -129,38 +139,44 @@ public struct SoundAlikeIndex: Sendable {
         Int32(((1 - minimumSimilarity) * Double(longer * Int(PhonemeCosts.whole)) + 0.001).rounded(.down))
     }
 
-    /// The closest phrase so far and the closest similarity of any other.
+    private func phonemes(of reading: Reading) -> ArraySlice<Phoneme> {
+        phonemes[Int(reading.start)..<Int(reading.start + reading.count)]
+    }
+
+    /// The closest readings so far and the closest similarity of any phrase without one.
     private struct Best {
-        private var phrase: Int32 = -1
-        private var isLikeliestReading = false
+        private var readings: [Reading] = []
         private var similarity = 0.0
         private var runnerUpSimilarity = 0.0
         private var phonemeCount = 0
 
-        var match: Match? {
-            guard phrase >= 0 else { return nil }
-            return Match(
-                phrase: Int(phrase),
-                similarity: similarity,
-                runnerUpSimilarity: runnerUpSimilarity,
-                isLikeliestReading: isLikeliestReading,
-                phonemeCount: phonemeCount
-            )
+        mutating func add(_ reading: Reading, similarity: Double, phonemeCount: Int) {
+            if similarity > self.similarity {
+                if readings.contains(where: { $0.phrase != reading.phrase }) { runnerUpSimilarity = self.similarity }
+                readings = [reading]
+                self.similarity = similarity
+                self.phonemeCount = phonemeCount
+            } else if similarity == self.similarity {
+                readings.append(reading)
+            } else if !readings.contains(where: { $0.phrase == reading.phrase }) {
+                runnerUpSimilarity = max(runnerUpSimilarity, similarity)
+            }
         }
 
-        mutating func add(_ reading: Reading, similarity: Double, phonemeCount: Int) {
-            let phrase = reading.phrase
-            // Equally close phrases keep dictionary order.
-            let isCloser = similarity > self.similarity || (similarity == self.similarity && phrase < self.phrase)
-            guard isCloser else {
-                if phrase != self.phrase { runnerUpSimilarity = max(runnerUpSimilarity, similarity) }
-                return
-            }
-            if phrase != self.phrase { runnerUpSimilarity = self.similarity }
-            self.phrase = phrase
-            isLikeliestReading = reading.isLikeliest
-            self.similarity = similarity
-            self.phonemeCount = phonemeCount
+        func match(in index: SoundAlikeIndex) -> Match? {
+            guard let first = readings.min(by: { $0.phrase < $1.phrase }) else { return nil }
+            let phonemes = index.phonemes(of: first)
+            let soundAlike = readings.allSatisfy { $0.phrase == first.phrase || index.phonemes(of: $0) == phonemes }
+            let likeliest = Set(readings.filter(\.isLikeliest).map(\.phrase))
+            return Match(
+                candidates: Set(readings.map(\.phrase)).sorted().map {
+                    Candidate(phrase: Int($0), isLikeliestReading: likeliest.contains($0))
+                },
+                phonemes: Array(phonemes),
+                similarity: similarity,
+                runnerUpSimilarity: soundAlike ? runnerUpSimilarity : similarity,
+                phonemeCount: phonemeCount
+            )
         }
     }
 }

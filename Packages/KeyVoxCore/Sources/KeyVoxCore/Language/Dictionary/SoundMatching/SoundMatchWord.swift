@@ -4,7 +4,7 @@ import KeyVoxPronunciation
 struct SoundMatchWord {
     enum Standing {
         case everyday
-        /// The lexicon has its phonemes.
+        /// The lexicon has its phonemes, or those of the verb it is a form of.
         case known
         /// The lexicon lists it without phonemes.
         case listed
@@ -25,8 +25,14 @@ struct SoundMatchWord {
     let link: Link
     /// Written with a capital that tells a name from an ordinary word.
     let isWrittenAsName: Bool
+    /// Written in capitals that stand for spelled letters.
+    let isSpelled: Bool
     /// A number in letters.
     let isNumber: Bool
-    /// Digits, contractions and abbreviations never become part of an entry.
+    /// Digits, contractions, abbreviations, and the words of an address or a path never become part
+    /// of an entry.
     let takesPart: Bool
+
+    /// Whether the lexicon says how it sounds, so a word that only sounds close to it was not meant.
+    var isKnown: Bool { standing == .everyday || standing == .known }
 }

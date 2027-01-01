@@ -1,4 +1,5 @@
-/// The "s" English adds to a word for its plural or possessive, as it is written and said.
+/// The "s" English adds to a word for its plural or possessive, as it is written and said, and the
+/// stems of words written with an English ending.
 public enum WordEnding: Sendable {
     case plural
     case possessive
@@ -6,7 +7,9 @@ public enum WordEnding: Sendable {
     static let possessiveSuffix = "'s"
     private static let pluralSuffix = "s"
     private static let pluralSuffixAfterHiss = "es"
+    private static let hissSpellings = ["x", "z", "ch", "sh"]
     private static let pluralSuffixForY = "ies"
+    private static let verbSuffixes = ["ed", "ing"]
 
     /// The ending a normalized word is written with, if it is also said with the sound of one.
     public init?(of word: String, phonemes: [Phoneme]) {
@@ -32,7 +35,17 @@ public enum WordEnding: Sendable {
             if last == "y", word == word.lowercased(), let before = phrase.dropLast().last, !"aeiou".contains(before) {
                 return phrase.dropLast() + Self.pluralSuffixForY
             }
-            return phrase + Self.pluralSuffix
+            return phrase + (Self.hissSpellings.contains(where: phrase.lowercased().hasSuffix)
+                ? Self.pluralSuffixAfterHiss
+                : Self.pluralSuffix)
+        }
+    }
+
+    /// `word` without the letters of the ending.
+    public func removed(from word: String) -> String {
+        switch self {
+        case .possessive: Self.withoutPossessive(word)
+        case .plural: String(word.dropLast(Self.pluralSuffix.count))
         }
     }
 
@@ -47,6 +60,18 @@ public enum WordEnding: Sendable {
             stem(without: pluralSuffixAfterHiss),
             stem(without: pluralSuffixForY, adding: "y"),
         ].compactMap { $0 }
+    }
+
+    /// The verbs `word` is a past or "ing" form of, going by its letters: the stem as it is, with the
+    /// "e" the ending replaced, and without the consonant it doubled.
+    public static func verbStems(of word: String) -> [String] {
+        guard let suffix = verbSuffixes.first(where: word.hasSuffix) else { return [] }
+        let stem = String(word.dropLast(suffix.count))
+        var stems = [stem + "e"]
+        // A verb in "e" takes only the "d".
+        if stem.last != suffix.first { stems.append(stem) }
+        if stem.count > 1, stem.last == stem.dropLast().last { stems.append(String(stem.dropLast())) }
+        return stems
     }
 
     public static func withoutPossessive(_ word: String) -> String {

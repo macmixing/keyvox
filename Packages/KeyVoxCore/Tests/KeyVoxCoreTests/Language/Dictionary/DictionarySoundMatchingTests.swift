@@ -62,6 +62,59 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(corrected(text, entries: ["Wendrive"]), text)
     }
 
+    func testAbbreviationStaysApartFromAnother() {
+        let text = "We talked about the MPC at the meeting this morning."
+        XCTAssertEqual(corrected(text, entries: ["NPC"]), text)
+    }
+
+    func testEverydayWordsNeedTheSoundOfTheEntry() {
+        let text = "They sent or any of them stay at home."
+        XCTAssertEqual(corrected(text, entries: ["Santorini"]), text)
+        XCTAssertEqual(
+            corrected("We went to the barn a bee was in.", entries: ["Barnaby"]),
+            "We went to the Barnaby was in."
+        )
+    }
+
+    func testNameEndingInSIsNoPlural() {
+        let text = "We had lunch with Connors at the store."
+        XCTAssertEqual(corrected(text, entries: ["Conor"]), text)
+        XCTAssertEqual(
+            corrected("We had lunch with Connor's dad at the store.", entries: ["Conor"]),
+            "We had lunch with Conor's dad at the store."
+        )
+    }
+
+    func testKnownWordsWithAnotherConsonantStay() {
+        let text = "We walked in the valley field in the morning."
+        XCTAssertEqual(corrected(text, entries: ["Sally Field"]), text)
+    }
+
+    func testAddressesAndPathsStay() {
+        for address in ["winapasaki@example.com", "www.winapasaki.com", "docs/winapasaki", "winapasaki_1"] {
+            let text = "Please look at \(address) before you go."
+            XCTAssertEqual(corrected(text, entries: ["Winnipesaukee"]), text)
+        }
+        XCTAssertEqual(
+            corrected("We went to winapasaki.", entries: ["Winnipesaukee"]),
+            "We went to Winnipesaukee."
+        )
+    }
+
+    func testPluralAfterAHissIsWrittenAsEnglishWritesIt() {
+        XCTAssertEqual(
+            corrected("There are two feelixes at the school.", entries: ["Felix"]),
+            "There are two Felixes at the school."
+        )
+    }
+
+    func testEntriesThatSoundTheSameAreChosenBySpellingInAnyOrder() {
+        let text = "I asked Aydan to come along with us."
+        for entries in [["Ayden", "Aden"], ["Aden", "Ayden"]] {
+            XCTAssertEqual(corrected(text, entries: entries), "I asked Ayden to come along with us.")
+        }
+    }
+
     func testEntrySaidAloneNeedsEnglishSpeech() {
         XCTAssertEqual(corrected("Winapasaki.", entries: ["Winnipesaukee"], language: "en-US"), "Winnipesaukee.")
         XCTAssertEqual(corrected("Winapasaki.", entries: ["Winnipesaukee"]), "Winapasaki.")

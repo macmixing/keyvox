@@ -214,6 +214,7 @@ KeyVox/
 │   │   │   ├── PronunciationLookup.swift
 │   │   │   ├── PronunciationTable.swift
 │   │   │   ├── SoundAlikeIndex.swift
+│   │   │   ├── SpokenConsonants.swift
 │   │   │   ├── WordEnding.swift
 │   │   │   ├── WordPronouncer.swift
 │   │   │   ├── WrittenWordParts.swift
@@ -1047,11 +1048,13 @@ KeyVox/
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/LetterSoundRules.swift`
   - Loads the letter-to-sound rules and applies the widest one that fits each letter.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SoundAlikeIndex.swift`
-  - Finds the phrase that sounds most like something heard, and how close the next one is.
+  - Finds the phrases that sound most like something heard, and how close the next one is.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SpokenConsonants.swift`
+  - The consonants of a run of phonemes, without the differences that are easily misheard.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhonemeAlignment.swift`, `PhonemeCosts.swift`, `PhonemeKinds.swift`, `Phoneme.swift`
   - Cost of hearing one run of phonemes as another, and the quick check that rules most pairs out.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/WordEnding.swift`, `WrittenWordParts.swift`
-  - Plural and possessive endings as written and said, and the parts that capitals and digits split a word into.
+  - Plural and possessive endings as written and said, the verbs a word is a form of, and the parts that capitals and digits split a word into.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
