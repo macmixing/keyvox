@@ -1,0 +1,166 @@
+/// Finds which of many phrases sounds most like something heard. Each phrase may have several
+/// readings, and its closest one counts.
+public struct SoundAlikeIndex: Sendable {
+    public struct Match: Sendable {
+        /// The phrase's position in the list the index was built from.
+        public let phrase: Int
+        /// From 1 for the same phonemes down.
+        public let similarity: Double
+        /// The closest similarity of any other phrase, or 0 when none reaches the minimum.
+        public let runnerUpSimilarity: Double
+        /// Whether the phrase's likeliest reading is the one that matched.
+        public let isLikeliestReading: Bool
+        /// The phonemes of the longer side, which is what the similarity is a share of.
+        public let phonemeCount: Int
+    }
+
+    private struct Reading: Sendable {
+        let phrase: Int32
+        let start: Int32
+        let isLikeliest: Bool
+    }
+
+    /// Ordered by phoneme count, and by phrase within a count.
+    private let readings: [Reading]
+    /// What each reading holds, apart from the rest since most readings are ruled out by it alone.
+    private let kinds: [PhonemeKinds]
+    /// The first reading with at least as many phonemes as the position, ending with the number of readings.
+    private let firstReadingByCount: [Int]
+    private let phonemes: [Phoneme]
+
+    /// `readingsByPhrase` lists each phrase's readings, the likeliest first.
+    public init(readingsByPhrase: [[[Phoneme]]]) {
+        let ordered = readingsByPhrase.enumerated()
+            .flatMap { phrase, readings in
+                readings.enumerated().map { (phrase: phrase, rank: $0.offset, phonemes: $0.element) }
+            }
+            .filter { !$0.phonemes.isEmpty }
+            .enumerated()
+            .sorted { ($0.element.phonemes.count, $0.offset) < ($1.element.phonemes.count, $1.offset) }
+            .map(\.element)
+        var phonemes: [Phoneme] = []
+        readings = ordered.map { reading in
+            defer { phonemes += reading.phonemes }
+            return Reading(
+                phrase: Int32(reading.phrase),
+                start: Int32(phonemes.count),
+                isLikeliest: reading.rank == 0
+            )
+        }
+        kinds = ordered.map { PhonemeKinds($0.phonemes) }
+        self.phonemes = phonemes
+        var firstReadingByCount: [Int] = []
+        for (position, reading) in ordered.enumerated() {
+            while firstReadingByCount.count <= reading.phonemes.count { firstReadingByCount.append(position) }
+        }
+        self.firstReadingByCount = firstReadingByCount + [ordered.count]
+    }
+
+    /// The phrase that sounds most like `heard`, when any reaches `minimumSimilarity`.
+    public func closest(to heard: ArraySlice<Phoneme>, minimumSimilarity: Double) -> Match? {
+        var best = Best()
+        forEachReading(near: heard, minimumSimilarity: { _ in minimumSimilarity }) { reading, similarity, phonemeCount in
+            best.add(reading, similarity: similarity, phonemeCount: phonemeCount)
+            return true
+        }
+        return best.match
+    }
+
+    /// Whether any phrase reaches the minimum for its `phonemeCount`, where nil is out of reach.
+    /// Much faster than finding the closest one with a lower minimum, and the answer is mostly no.
+    public func hasMatch(for heard: ArraySlice<Phoneme>, minimumSimilarity: (Int) -> Double?) -> Bool {
+        var hasMatch = false
+        forEachReading(near: heard, minimumSimilarity: minimumSimilarity) { _, _, _ in
+            hasMatch = true
+            return false
+        }
+        return hasMatch
+    }
+
+    /// Visits the readings that reach the minimum for their phoneme count until `visit` returns false.
+    private func forEachReading(
+        near heard: ArraySlice<Phoneme>,
+        minimumSimilarity: (Int) -> Double?,
+        _ visit: (Reading, _ similarity: Double, _ phonemeCount: Int) -> Bool
+    ) {
+        guard !heard.isEmpty, !readings.isEmpty else { return }
+        let heardKinds = PhonemeKinds(heard)
+        let leastCosts = PhonemeKinds.leastCosts
+        let longestReading = firstReadingByCount.count - 2
+        PhonemeCosts.substitutions.withUnsafeBufferPointer { substitutions in
+            PhonemeCosts.gaps.withUnsafeBufferPointer { gaps in
+                phonemes.withUnsafeBufferPointer { phonemes in
+                    kinds.withUnsafeBufferPointer { kinds in
+                        heard.withUnsafeBufferPointer { heard in
+                            withUnsafeTemporaryAllocation(of: Int32.self, capacity: longestReading + 1) { row in
+                                let alignment = PhonemeAlignment(substitutions: substitutions, gaps: gaps)
+                                for count in 1...longestReading {
+                                    let longer = max(count, heard.count)
+                                    guard let minimum = minimumSimilarity(longer) else { continue }
+                                    let limit = Self.costLimit(longer: longer, minimumSimilarity: minimum)
+                                    guard let mostUnmatched = leastCosts.mostUnmatched(
+                                        lengthDifference: abs(count - heard.count),
+                                        limit: limit
+                                    ) else { continue }
+                                    for position in firstReadingByCount[count]..<firstReadingByCount[count + 1]
+                                    where heardKinds.unmatched(in: kinds[position]) <= mostUnmatched {
+                                        let reading = readings[position]
+                                        let start = Int(reading.start)
+                                        guard let cost = alignment.cost(
+                                            heard,
+                                            UnsafeBufferPointer(rebasing: phonemes[start..<(start + count)]),
+                                            limit: limit,
+                                            row: row
+                                        ) else { continue }
+                                        let similarity = 1 - Double(cost) / Double(longer * Int(PhonemeCosts.whole))
+                                        guard visit(reading, similarity, longer) else { return }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A cost is a whole number, and the margin keeps one that meets the minimum exactly.
+    private static func costLimit(longer: Int, minimumSimilarity: Double) -> Int32 {
+        Int32(((1 - minimumSimilarity) * Double(longer * Int(PhonemeCosts.whole)) + 0.001).rounded(.down))
+    }
+
+    /// The closest phrase so far and the closest similarity of any other.
+    private struct Best {
+        private var phrase: Int32 = -1
+        private var isLikeliestReading = false
+        private var similarity = 0.0
+        private var runnerUpSimilarity = 0.0
+        private var phonemeCount = 0
+
+        var match: Match? {
+            guard phrase >= 0 else { return nil }
+            return Match(
+                phrase: Int(phrase),
+                similarity: similarity,
+                runnerUpSimilarity: runnerUpSimilarity,
+                isLikeliestReading: isLikeliestReading,
+                phonemeCount: phonemeCount
+            )
+        }
+
+        mutating func add(_ reading: Reading, similarity: Double, phonemeCount: Int) {
+            let phrase = reading.phrase
+            // Equally close phrases keep dictionary order.
+            let isCloser = similarity > self.similarity || (similarity == self.similarity && phrase < self.phrase)
+            guard isCloser else {
+                if phrase != self.phrase { runnerUpSimilarity = max(runnerUpSimilarity, similarity) }
+                return
+            }
+            if phrase != self.phrase { runnerUpSimilarity = self.similarity }
+            self.phrase = phrase
+            isLikeliestReading = reading.isLikeliest
+            self.similarity = similarity
+            self.phonemeCount = phonemeCount
+        }
+    }
+}
