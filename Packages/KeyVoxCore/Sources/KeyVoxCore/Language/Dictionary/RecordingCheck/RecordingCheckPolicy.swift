@@ -35,10 +35,17 @@ enum RecordingCheckPolicy {
 
     /// The most steps of the engine for one chunk, as a share of what its transcription took. It keeps
     /// the check short beside the transcription on every device, whatever the size of the dictionary.
-    private static let maximumStepShare = 0.15
-
     static func maximumStepCount(transcriptionStepCount: Int, engine: Engine) -> Int {
-        Int((maximumStepShare * Double(transcriptionStepCount + encoderStepCount(of: engine))).rounded(.up))
+        let stepCount = transcriptionStepCount + encoderStepCount(of: engine)
+        return Int((maximumStepShare(of: engine) * Double(stepCount)).rounded(.up))
+    }
+
+    /// Parakeet takes several steps for each token of an entry, so less would rarely finish one.
+    private static func maximumStepShare(of engine: Engine) -> Double {
+        switch engine {
+        case .whisper: 0.15
+        case .parakeet: 0.25
+        }
     }
 
     /// How many steps take as long as listening to a chunk before the first one.
