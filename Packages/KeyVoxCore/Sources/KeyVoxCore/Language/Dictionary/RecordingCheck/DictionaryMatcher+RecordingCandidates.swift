@@ -34,7 +34,7 @@ extension DictionaryMatcher {
                 origin: origin,
                 range: replacement.range,
                 replacement: replacement.replacement,
-                isKnown: heard.allSatisfy(\.isKnown),
+                isKnown: heard.allSatisfy { $0.isKnown || $0.standing == .listed && !$0.isWrittenAsName },
                 isOneWord: heard.count == 1,
                 spellingSimilarity: scorer.similarity(
                     lhs: heard.map(\.normalized).joined(),
@@ -51,7 +51,7 @@ extension DictionaryMatcher {
         var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
         let words = reader.words(from: tokens)
         let isFree = freeWords(tokens: tokens, words: words, selected: [], soundIndex: soundIndex)
-        let candidates = windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window in
+        let candidates = windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window, _ in
             window.recordingCandidate(in: soundIndex).map { (positions: positions, candidate: $0) }
         }
         // The words around another word do not make it the entry.

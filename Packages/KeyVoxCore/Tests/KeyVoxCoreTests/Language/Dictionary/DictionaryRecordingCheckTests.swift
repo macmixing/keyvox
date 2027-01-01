@@ -60,6 +60,14 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testRecordingAddsAnEntryInsideALongerName() async {
+        let text = "We had lunch with Anna Devon yesterday."
+        let unheard = await checked(text, entries: ["Devin"], differences: [:])
+        XCTAssertEqual(unheard, text)
+        let added = await checked(text, entries: ["Devin"], differences: ["Devin": 0])
+        XCTAssertEqual(added, "We had lunch with Anna Devin yesterday.")
+    }
+
     func testAKnownNameIsNotReplacedByOneWithOtherSyllables() async {
         let text = "We had lunch with Isabella yesterday."
         let kept = await checked(text, entries: ["Isabel"], differences: ["Isabel": 0])

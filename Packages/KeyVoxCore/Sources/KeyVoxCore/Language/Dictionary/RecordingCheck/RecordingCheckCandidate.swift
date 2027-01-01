@@ -12,7 +12,7 @@ struct RecordingCheckCandidate: Sendable {
     let origin: Origin
     let range: NSRange
     let replacement: String
-    /// Whether the lexicon has all the words heard.
+    /// Whether the lexicon knows all the words heard. One it only lists counts unless it is written as a name.
     let isKnown: Bool
     /// Whether a single word was heard.
     let isOneWord: Bool
