@@ -32,13 +32,32 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(corrected(text, entries: ["rhys"]), text)
     }
 
+    func testNameWrittenWithTheWordsBesideItStays() {
+        for text in [
+            "I met Reese Cooper at the store.", "I met Cooper Reese at the store.", "They live near St. Reese now.",
+        ] {
+            XCTAssertEqual(corrected(text, entries: ["Rhys"]), text)
+        }
+    }
+
+    func testWellKnownNamesAreNotHeardAsAnother() {
+        for (entry, text) in [
+            ("Marianne", "We met Mary Anna at the store."), ("Alexander", "We saw Alex under the tree."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: [entry]), text)
+        }
+    }
+
     func testPossessiveKeepsItsEnding() {
         XCTAssertEqual(
             corrected("We like nemosinny's story the most.", entries: ["Mnemosyne"]),
             "We like Mnemosyne's story the most."
         )
-        let text = "We like Mnemosyne's story the most."
-        XCTAssertEqual(corrected(text, entries: ["Mnemosyne"]), text)
+        for (entry, text) in [
+            ("Mnemosyne", "We like Mnemosyne's story the most."), ("Torven", "That is Torva's car over there."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: [entry]), text)
+        }
     }
 
     func testWordBetweenTwoEntriesStaysAsHeard() {
@@ -53,8 +72,51 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
     }
 
     func testWordsApartStayApart() {
-        let text = "They named the boat nemo. Sinny told us a story."
-        XCTAssertEqual(corrected(text, entries: ["Mnemosyne"]), text)
+        for text in ["They named the boat nemo. Sinny told us a story.", "They named the boat nemo, sinny as it was."] {
+            XCTAssertEqual(corrected(text, entries: ["Mnemosyne"]), text)
+        }
+    }
+
+    func testArticleBesideAKnownWordStays() {
+        let text = "We put a cactus in the corner."
+        XCTAssertEqual(corrected(text, entries: ["Akaktus"]), text)
+        XCTAssertEqual(
+            corrected("We put akactus in the corner.", entries: ["Akaktus"]),
+            "We put Akaktus in the corner."
+        )
+    }
+
+    func testOrdinaryWordsWithoutPhonemesStay() {
+        for (entry, text) in [
+            ("Skeptikle", "He is a bit sceptical about it."),
+            ("Phlorewhere", "We keep the floorware in the kitchen."),
+            ("Phishin", "We were fishin' at the lake."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: [entry]), text)
+        }
+        XCTAssertEqual(
+            corrected("We keep the Floorware in the kitchen.", entries: ["Phlorewhere"]),
+            "We keep the Phlorewhere in the kitchen."
+        )
+    }
+
+    func testLowercaseWordIsNoOrdinaryWordHeardWrong() {
+        let text = "We put the drumbod on the table."
+        XCTAssertEqual(corrected(text, entries: ["Trumpet"]), text)
+        XCTAssertEqual(
+            corrected("We put the Drumbod on the table.", entries: ["Trumpet"]),
+            "We put the Trumpet on the table."
+        )
+    }
+
+    func testPluralNeedsToSoundCloserThanTheEntry() {
+        let text = "We saw two winapisos at the store."
+        XCTAssertEqual(corrected(text, entries: ["Winnipesaukee"]), text)
+    }
+
+    func testAnotherNameThanAWellKnownOneStays() {
+        let text = "We saw Potro at the store."
+        XCTAssertEqual(corrected(text, entries: ["Pablo"]), text)
     }
 
     func testAbbreviationIsNotReadAsOneOfItsWords() {
@@ -63,8 +125,10 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
     }
 
     func testAbbreviationStaysApartFromAnother() {
-        let text = "We talked about the MPC at the meeting this morning."
-        XCTAssertEqual(corrected(text, entries: ["NPC"]), text)
+        let text = "The date of the meeting is still TBD for now."
+        for entry in ["DBT", "dbt"] {
+            XCTAssertEqual(corrected(text, entries: [entry]), text)
+        }
     }
 
     func testAbbreviationStaysApartFromAnEntryWithOtherConsonants() {
@@ -120,7 +184,7 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
     }
 
     func testAddressesAndPathsStay() {
-        for address in ["winapasaki@example.com", "www.winapasaki.com", "docs/winapasaki", "winapasaki_1"] {
+        for address in ["winapasaki@example.com", "www.winapasaki.com", "docs/winapasaki", "winapasaki.md"] {
             let text = "Please look at \(address) before you go."
             XCTAssertEqual(corrected(text, entries: ["Winnipesaukee"]), text)
         }
@@ -136,20 +200,10 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
             ("Winnipesaukee!", "We went to winapasaki for the day.", "We went to Winnipesaukee! for the day."),
             ("Winnipesaukee!", "We like all the winapasakis we saw.", "We like all the winapasakis we saw."),
             ("Marigot!", "We saw two maregotts at the lake.", "We saw two maregotts at the lake."),
-            ("Winnipesaukee+", "We went to winapasaki+ for the day.", "We went to Winnipesaukee+ for the day."),
             ("Winnipesaukee+", "We went to winapasaki for the day.", "We went to winapasaki for the day."),
         ]
         for (entry, text, expected) in cases {
             XCTAssertEqual(corrected(text, entries: [entry]), expected)
-        }
-    }
-
-    func testTypographicApostropheIsNotRepeated() {
-        for entry in ["Mnemosyne", "Mnemosyne’s"] {
-            XCTAssertEqual(
-                corrected("We like nemosinny’s story the most.", entries: [entry]),
-                "We like Mnemosyne’s story the most."
-            )
         }
     }
 

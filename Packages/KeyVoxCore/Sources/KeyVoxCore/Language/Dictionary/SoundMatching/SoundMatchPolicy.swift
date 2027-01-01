@@ -25,6 +25,17 @@ enum SoundMatchPolicy {
     static let runnerUpMargin = 0.05
     /// What each everyday word takes off the similarity of several words, since it was likely meant.
     static let everydayWordPenalty = 0.05
+    /// How much closer than others a word must be that is written in lowercase, to become an ordinary word
+    /// with a capital.
+    static let lowercasePenalty = 0.08
+    /// The same for a word that looks like the plural of an entry, since a name rarely has one.
+    static let pluralPenalty = 0.05
+    /// The same for a word with a consonant the entry lacks.
+    static let consonantPenalty = 0.05
+    /// An entry with more phonemes than this is still itself with one consonant wrong.
+    static let longestShortEntry = 5
+    /// Shorter words than this are in too many others to tell what those are made of.
+    static let minimumLettersOfJoinedWord = 4
     /// The least similarity of known words beside words the entry is written with, without those.
     static let knownRestSimilarity = 0.82
     /// The least words of an entry among everyday words that let one more only sound close to it.

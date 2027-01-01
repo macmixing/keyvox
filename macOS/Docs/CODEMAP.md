@@ -213,6 +213,7 @@ KeyVox/
 │   │   │   ├── PronunciationLexicon.swift
 │   │   │   ├── PronunciationLookup.swift
 │   │   │   ├── PronunciationTable.swift
+│   │   │   ├── PronunciationWordList.swift
 │   │   │   ├── SoundAlikeIndex.swift
 │   │   │   ├── SpokenConsonants.swift
 │   │   │   ├── WordEnding.swift
@@ -1040,9 +1041,17 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchWord.swift`
   - What sound matching knows about one word of the text.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchWordReader.swift`
-  - Reads how each word was said, how well known it is, and what joins it to the word before it.
+  - Reads how each word was said and written, how well known it is, and what joins it to the word before it.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/FamiliarNames.swift`
+  - The names speech engines write right, from the bundled capitalized spellings.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchRequirement.swift`
+  - How close some words must sound to an entry, by how well known they are.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow.swift`
-  - Decides whether consecutive words sound enough like their closest entry, and keeps plural and possessive endings.
+  - Decides whether consecutive words sound enough like their closest entry.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow+Closest.swift`
+  - Finds the closest entry, and keeps plural and possessive endings.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow+Meaning.swift`
+  - Keeps words that say something themselves, and asks more of words that look like it.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRecordingCheck.swift`
   - Compares dictionary entries with the recording of a chunk while the speech engine still holds it, and returns the chunk's text with the entries it adds and what the matcher has to know later.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckPolicy.swift`
@@ -1075,6 +1084,7 @@ KeyVox/
   - Canonical dictionary entry model.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
   - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
+  - Knows the words without a signature through `PronunciationWordList`, which searches their mapped file.
   - Reads the signatures through `PronunciationTable`, and parses the file line by line only when a line is not already in lookup form.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.

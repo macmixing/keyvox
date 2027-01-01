@@ -6,7 +6,7 @@ struct SoundMatchWord {
         case everyday
         /// The lexicon has its phonemes, or those of the verb it is a form of.
         case known
-        /// The lexicon lists it without phonemes.
+        /// The lexicon lists it without phonemes, or it joins two words that it knows.
         case listed
         case unknown
     }
@@ -27,6 +27,14 @@ struct SoundMatchWord {
     let link: Link
     /// Written with a capital that tells a name from an ordinary word.
     let isWrittenAsName: Bool
+    /// Written with the capital of a name that speech engines know.
+    let isFamiliarName: Bool
+    /// Written like an ordinary word, which speech engines rarely do with a name they do not know.
+    let isLowercase: Bool
+    /// Written together with the word before it as one name.
+    let continuesName: Bool
+    /// An everyday word that holds a sentence together and names nothing, such as an article.
+    let isFunctionWord: Bool
     /// Written in capitals that stand for spelled letters.
     let isSpelled: Bool
     /// A number in letters.

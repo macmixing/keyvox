@@ -12,6 +12,10 @@ struct DictionarySoundIndex {
     let spellings: [String]
     /// The words each phrase is written with, including those its capitals tell apart.
     private let parts: [[String]]
+    /// The phrases of names that speech engines know how to write.
+    private let familiar: Set<Int>
+    /// The phrases of other words the lexicon has phonemes for.
+    private let ordinary: Set<Int>
     private let spellingsByFirstWord: [String: [[String]]]
     /// The words of the phrases that have several.
     private let wordsOfLongPhrases: Set<String>
@@ -32,6 +36,12 @@ struct DictionarySoundIndex {
             DictionaryTextNormalization.normalizedPhrase($0).replacingOccurrences(of: " ", with: "")
         }
         parts = phrases.map(WordPronouncer.writtenParts(ofPhrase:))
+        let words = self.entries.map { $0.normalizedPhrase.split(separator: " ").map(String.init) }
+        let familiar = Set(words.indices.filter { words[$0].allSatisfy(FamiliarNames.contains) })
+        self.familiar = familiar
+        ordinary = Set(words.indices.filter { phrase in
+            !familiar.contains(phrase) && words[phrase].allSatisfy { pronouncer.listedPhonemes(for: $0) != nil }
+        })
         sounds = SoundAlikeIndex(readingsByPhrase: phrases.map { phrase in
             pronouncer.readings(ofPhrase: phrase).filter { $0.count >= SoundMatchPolicy.minimumPhonemes }
         })
@@ -64,10 +74,18 @@ struct DictionarySoundIndex {
         splitEntries[phrase].flatMap { $0.tokens.count == wordCount ? $0 : nil } ?? entries[phrase]
     }
 
-    /// Whether a phrase is written only in capitals, as an abbreviation is.
+    /// Whether a phrase is an abbreviation, whose letters are said one by one.
     func isSpelled(_ phrase: Int) -> Bool {
-        let phrase = entries[phrase].phrase
-        return phrase.contains(where: \.isUppercase) && !phrase.contains(where: \.isLowercase)
+        WordPronouncer.isAbbreviation(phrase: entries[phrase].phrase)
+    }
+
+    func isFamiliar(_ phrase: Int) -> Bool { familiar.contains(phrase) }
+
+    func isOrdinary(_ phrase: Int) -> Bool { ordinary.contains(phrase) }
+
+    /// Whether a phrase is written with `word` among others.
+    func isPart(_ word: SoundMatchWord, of phrase: Int) -> Bool {
+        parts[phrase].contains(word.normalized)
     }
 
     /// The phrase spelled most like `heard`, or nil when several are.

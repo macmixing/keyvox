@@ -23,12 +23,16 @@ SCOWL1_COMMIT="5ef55f9c42730ebe4394a78b77855468a6f15dd2"
 SCOWL1_ARCHIVE_URL="https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz"
 SCOWL1_ARCHIVE_SHA="5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc"
 COMMON_SIZE=10
+# The largest level whose words people still write. The next one holds mostly rare and obsolete words.
+OTHER_MAX_SIZE=80
 
 LEXICON_TARGET_ROWS=240000
 LEXICON_MIN_ROWS=235000
 LEXICON_MAX_ROWS=450000
 COMMON_MIN_ROWS=3500
 COMMON_MAX_ROWS=4500
+OTHER_MIN_ROWS=14000
+OTHER_MAX_ROWS=18000
 
 SCOWL_SIZE="${SCOWL_SIZE:-95}"
 SCOWL_SPELLINGS="${SCOWL_SPELLINGS:-A}"
@@ -163,9 +167,28 @@ LC_ALL=C awk '
   "$TMP_DIR/scowl1/final/american-words.$COMMON_SIZE" \
   | LC_ALL=C sort > "$TMP_DIR/common-words-v1.txt"
 
+echo "Listing the words the lexicon lacks..."
+OTHER_SOURCES=()
+for list in "$TMP_DIR"/scowl1/final/*-words.* "$TMP_DIR"/scowl1/final/*-upper.* \
+  "$TMP_DIR"/scowl1/final/*-proper-names.*; do
+  if (( ${list##*.} <= OTHER_MAX_SIZE )); then OTHER_SOURCES+=("$list"); fi
+done
+cut -f1 "$TMP_DIR/lexicon-v1.tsv" > "$TMP_DIR/lexicon-words.txt"
+LC_ALL=C awk '
+  FNR == NR { seen[$0]=1; next }
+  {
+    w=tolower($0)
+    if (w !~ /^[a-z]+$/) next
+    if (length(w) < 2 || length(w) > 24) next
+    if (!seen[w]++) print w
+  }
+' "$TMP_DIR/lexicon-words.txt" "${OTHER_SOURCES[@]}" \
+  | LC_ALL=C sort > "$TMP_DIR/other-words-v1.txt"
+
 ENGLISH_EXCLUSIONS="$(python3 -B "$SCRIPT_DIR/filter_words.py" "$TMP_DIR")"
 LEXICON_ROWS="$(wc -l < "$TMP_DIR/lexicon-v1.tsv" | tr -d ' ')"
 COMMON_ROWS="$(wc -l < "$TMP_DIR/common-words-v1.txt" | tr -d ' ')"
+OTHER_ROWS="$(wc -l < "$TMP_DIR/other-words-v1.txt" | tr -d ' ')"
 
 if (( LEXICON_ROWS < LEXICON_MIN_ROWS || LEXICON_ROWS > LEXICON_MAX_ROWS )); then
   echo "lexicon-v1.tsv row count ($LEXICON_ROWS) out of range [$LEXICON_MIN_ROWS, $LEXICON_MAX_ROWS]." >&2
@@ -177,13 +200,20 @@ if (( COMMON_ROWS < COMMON_MIN_ROWS || COMMON_ROWS > COMMON_MAX_ROWS )); then
   exit 1
 fi
 
+if (( OTHER_ROWS < OTHER_MIN_ROWS || OTHER_ROWS > OTHER_MAX_ROWS )); then
+  echo "other-words-v1.txt row count ($OTHER_ROWS) out of range [$OTHER_MIN_ROWS, $OTHER_MAX_ROWS]." >&2
+  exit 1
+fi
+
 echo "Learning the letter-to-sound rules..."
 python3 -B "$SCRIPT_DIR/train_letter_sounds.py" "$TMP_DIR/letter-sounds-v1.tsv" --lexicon "$TMP_DIR/lexicon-v1.tsv"
 LETTER_SOUND_ROWS="$(wc -l < "$TMP_DIR/letter-sounds-v1.tsv" | tr -d ' ')"
 
-cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$TMP_DIR/letter-sounds-v1.tsv" "$OUT_DIR/"
+cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$TMP_DIR/other-words-v1.txt" \
+  "$TMP_DIR/letter-sounds-v1.tsv" "$OUT_DIR/"
 LEXICON_SHA="$(compute_sha "$OUT_DIR/lexicon-v1.tsv")"
 COMMON_SHA="$(compute_sha "$OUT_DIR/common-words-v1.txt")"
+OTHER_SHA="$(compute_sha "$OUT_DIR/other-words-v1.txt")"
 LETTER_SOUND_SHA="$(compute_sha "$OUT_DIR/letter-sounds-v1.tsv")"
 GENERATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
@@ -194,7 +224,8 @@ cat > "$LOCK_FILE" <<EOF
   "targets": {
     "lexicon_target_rows": $LEXICON_TARGET_ROWS,
     "lexicon_row_range": [$LEXICON_MIN_ROWS, $LEXICON_MAX_ROWS],
-    "common_word_row_range": [$COMMON_MIN_ROWS, $COMMON_MAX_ROWS]
+    "common_word_row_range": [$COMMON_MIN_ROWS, $COMMON_MAX_ROWS],
+    "other_word_row_range": [$OTHER_MIN_ROWS, $OTHER_MAX_ROWS]
   },
   "sources": [
     {
@@ -248,6 +279,11 @@ cat > "$LOCK_FILE" <<EOF
       "sha256": "$COMMON_SHA"
     },
     {
+      "path": "$RESOURCE_PATH/other-words-v1.txt",
+      "rows": $OTHER_ROWS,
+      "sha256": "$OTHER_SHA"
+    },
+    {
       "path": "$RESOURCE_PATH/letter-sounds-v1.tsv",
       "rows": $LETTER_SOUND_ROWS,
       "sha256": "$LETTER_SOUND_SHA"
@@ -267,11 +303,13 @@ cat <<MSG
 Regenerated pronunciation resources:
 - $OUT_DIR/lexicon-v1.tsv
 - $OUT_DIR/common-words-v1.txt
+- $OUT_DIR/other-words-v1.txt
 - $OUT_DIR/letter-sounds-v1.tsv
 - $LOCK_FILE
 
 Targets:
 - lexicon-v1.tsv rows: $LEXICON_ROWS (target: $LEXICON_TARGET_ROWS, range: $LEXICON_MIN_ROWS-$LEXICON_MAX_ROWS)
 - common-words-v1.txt rows: $COMMON_ROWS (range: $COMMON_MIN_ROWS-$COMMON_MAX_ROWS)
+- other-words-v1.txt rows: $OTHER_ROWS (range: $OTHER_MIN_ROWS-$OTHER_MAX_ROWS)
 - letter-sounds-v1.tsv rows: $LETTER_SOUND_ROWS
 MSG

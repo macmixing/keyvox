@@ -15,6 +15,17 @@ final class PronunciationResourcesTests: XCTestCase {
         XCTAssertTrue(lexicon.isCommonWord(DictionaryTextNormalization.normalizedToken(common)))
     }
 
+    func testBundledWordsWithoutAPronunciationAreListed() throws {
+        let url = try XCTUnwrap(KeyVoxPronunciationResources.url(named: "other-words-v1", extension: "txt"))
+        let words = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
+        let lexicon = PronunciationLexicon.shared
+        for word in [words[0], words[words.count / 2], words[words.count - 1]] {
+            XCTAssertNil(lexicon.pronunciation(for: word))
+            XCTAssertTrue(lexicon.isListedWord(word))
+            XCTAssertFalse(lexicon.isListedWord(word + "qx"))
+        }
+    }
+
     func testBundledCommonWordsHoldTheWordsSentencesAreBuiltFrom() {
         let words = ["the", "and", "you", "they", "have", "was", "with", "from", "this", "what", "when", "because"]
         XCTAssertEqual(words.filter { !PronunciationLexicon.shared.isCommonWord($0) }, [])
