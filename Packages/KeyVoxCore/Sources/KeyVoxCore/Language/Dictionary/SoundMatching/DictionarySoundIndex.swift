@@ -9,6 +9,8 @@ struct DictionarySoundIndex {
     /// The words each phrase is written with, including those its capitals tell apart.
     private let parts: [[String]]
     private let spellingsByFirstWord: [String: [[String]]]
+    /// The words of the phrases that have several.
+    private let wordsOfLongPhrases: Set<String>
     private let scorer: ReplacementScorer
 
     init(phrases: [String], pronouncer: WordPronouncer, scorer: ReplacementScorer) {
@@ -25,6 +27,7 @@ struct DictionarySoundIndex {
         sounds = SoundAlikeIndex(readingsByPhrase: phrases.map { phrase in
             pronouncer.readings(ofPhrase: phrase).filter { $0.count >= SoundMatchPolicy.minimumPhonemes }
         })
+        wordsOfLongPhrases = Set(parts.filter { $0.count > 1 }.joined())
         spellingsByFirstWord = words.reduce(into: [:]) { spellings, words in
             guard let first = words.first else { return }
             spellings[first, default: []].append(words)
@@ -58,6 +61,11 @@ struct DictionarySoundIndex {
         let closest = similarities.max()
         guard similarities.count(where: { $0 == closest }) == 1 else { return nil }
         return similarities.firstIndex { $0 == closest }.map { candidates[$0] }
+    }
+
+    /// How many of the words are also in a phrase of several words, whichever it is.
+    func countOfEntryWords(in words: [SoundMatchWord]) -> Int {
+        words.count { wordsOfLongPhrases.contains($0.normalized) }
     }
 
     /// The words and the parts of a phrase left between those that spell its first and its last parts.

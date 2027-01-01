@@ -7,7 +7,7 @@ struct SoundWindow {
         let score: Double
     }
 
-    private struct Closest {
+    struct Closest {
         let sound: SoundAlikeIndex.Match
         let phrase: SoundAlikeIndex.Candidate
         let replacement: String
@@ -48,7 +48,7 @@ struct SoundWindow {
         }
     }
 
-    private var words: [SoundMatchWord] = []
+    private(set) var words: [SoundMatchWord] = []
     private var phonemes: [Phoneme] = []
 
     mutating func append(_ word: SoundMatchWord, ampersand: [Phoneme]) {
@@ -155,7 +155,8 @@ struct SoundWindow {
     }
 
     /// The closest entry to the words as they are, or to them without an "s" ending when that is closer.
-    private func closest(in index: DictionarySoundIndex, minimumSimilarity: Double) -> Closest? {
+    func closest(in index: DictionarySoundIndex, minimumSimilarity: Double) -> Closest? {
+        guard phonemes.count >= SoundMatchPolicy.minimumPhonemes else { return nil }
         let spelling = words.map(\.normalized).joined()
         let whole = index.sounds.closest(to: phonemes[...], minimumSimilarity: minimumSimilarity)
         if let ending,

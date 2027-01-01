@@ -148,21 +148,39 @@ public final class DictionaryMatcher {
     }
 
     public func apply(to text: String) -> DictionaryMatchResult {
-        guard !text.isEmpty else {
-            return DictionaryMatchResult(text: "", stats: .empty)
+        apply(to: text, refusals: .none)
+    }
+
+    func apply(to text: String, refusals: DictionaryRefusals) -> DictionaryMatchResult {
+        let selection = selectReplacements(in: text, refusals: refusals)
+        var stats = selection.stats
+        var output = selection.text
+        // Apply from right to left so earlier replacements do not invalidate later NSRanges.
+        for item in selection.replacements.sorted(by: { $0.range.location > $1.range.location }) {
+            guard let swiftRange = Range(item.range, in: output) else { continue }
+            output.replaceSubrange(swiftRange, with: item.replacement)
+            stats.accepted += 1
         }
+
+        return DictionaryMatchResult(text: output, stats: stats)
+    }
+
+    /// Settles which words to replace, apart from those the recording keeps.
+    func selectReplacements(in text: String, refusals: DictionaryRefusals) -> Selection {
+        guard !text.isEmpty else { return Selection(text: "") }
 
         let dictionaryEmailNormalizedInput = normalizeEmailsUsingDictionary(in: text)
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: dictionaryEmailNormalizedInput)
 
         guard soundIndex != nil else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: .empty)
+            return Selection(text: emailNormalizedInput)
         }
 
         let tokens = tokenize(emailNormalizedInput)
         guard !tokens.isEmpty else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: .empty)
+            return Selection(text: emailNormalizedInput)
         }
+        let refusedPositions = refusals.positions(in: tokens.map(\.normalized))
         let clauseBoundaryStarts = clauseBoundaryTokenStarts(tokens: tokens)
 
         var stats = DebugStats()
@@ -233,7 +251,10 @@ public final class DictionaryMatcher {
             }
         }
 
-        var selected = selectNonOverlapping(proposed: proposed, rejectedOverlapCounter: &stats.rejectedOverlap)
+        var selected = selectNonOverlapping(
+            proposed: removingRefused(refusedPositions, from: proposed, tokens: tokens),
+            rejectedOverlapCounter: &stats.rejectedOverlap
+        )
         if selected.contains(where: \.requiresPeerSupport) {
             let independent = selected.filter { !$0.requiresPeerSupport }
             if independent.isEmpty {
@@ -254,22 +275,14 @@ public final class DictionaryMatcher {
             }
         }
         selected += selectNonOverlapping(
-            proposed: proposeSoundReplacements(tokens: tokens, text: emailNormalizedInput, selected: selected),
+            proposed: removingRefused(
+                refusedPositions,
+                from: proposeSoundReplacements(tokens: tokens, text: emailNormalizedInput, selected: selected),
+                tokens: tokens
+            ),
             rejectedOverlapCounter: &stats.rejectedOverlap
         )
-        guard !selected.isEmpty else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: stats)
-        }
-
-        var output = emailNormalizedInput
-        // Apply from right to left so earlier replacements do not invalidate later NSRanges.
-        for item in selected.sorted(by: { $0.range.location > $1.range.location }) {
-            guard let swiftRange = Range(item.range, in: output) else { continue }
-            output.replaceSubrange(swiftRange, with: item.replacement)
-            stats.accepted += 1
-        }
-
-        return DictionaryMatchResult(text: output, stats: stats)
+        return Selection(text: emailNormalizedInput, tokens: tokens, replacements: selected, stats: stats)
     }
 
     private func hasClauseLocalIndependentSupport(

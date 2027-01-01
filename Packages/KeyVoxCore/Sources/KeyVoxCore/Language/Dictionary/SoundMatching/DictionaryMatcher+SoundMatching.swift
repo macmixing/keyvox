@@ -13,31 +13,44 @@ extension DictionaryMatcher {
         var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
         let words = reader.words(from: tokens)
         let isFree = freeWords(tokens: tokens, words: words, selected: selected, soundIndex: soundIndex)
-        let ampersand = pronouncer.ampersand
+        return windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window in
+            guard let match = window.match(in: soundIndex) else { return nil }
+            let replacement = proposal(match.replacement, at: positions, of: tokens, score: match.score)
+            return crossesSentenceEnd(replacement, tokens: tokens, text: text) ? nil : replacement
+        }
+    }
 
-        var proposed: [ProposedReplacement] = []
+    func proposal(_ replacement: String, at positions: Range<Int>, of tokens: [Token], score: Double) -> ProposedReplacement {
+        ProposedReplacement(
+            tokenStart: positions.lowerBound,
+            tokenEndExclusive: positions.upperBound,
+            range: combinedRange(from: Array(tokens[positions])),
+            replacement: replacement,
+            score: score
+        )
+    }
+
+    /// Every run of free words that may be one entry.
+    func windows(
+        of words: [SoundMatchWord],
+        isFree: [Bool],
+        scope: SoundMatchScope
+    ) -> [(positions: Range<Int>, window: SoundWindow)] {
+        let ampersand = pronouncer.ampersand
+        var windows: [(positions: Range<Int>, window: SoundWindow)] = []
         for start in words.indices where isFree[start] {
             var window = SoundWindow()
             for end in start..<min(words.count, start + SoundMatchPolicy.maximumWords) {
                 let word = words[end]
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
-                guard let match = window.match(in: soundIndex) else { continue }
-                let replacement = ProposedReplacement(
-                    tokenStart: start,
-                    tokenEndExclusive: end + 1,
-                    range: combinedRange(from: Array(tokens[start...end])),
-                    replacement: match.replacement,
-                    score: match.score
-                )
-                guard !crossesSentenceEnd(replacement, tokens: tokens, text: text) else { continue }
-                proposed.append(replacement)
+                windows.append((start..<(end + 1), window))
             }
         }
-        return scope == .wholeText ? proposed.filter { $0.tokenEndExclusive - $0.tokenStart == tokens.count } : proposed
+        return scope == .wholeText ? windows.filter { $0.positions.count == words.count } : windows
     }
 
-    private enum SoundMatchScope {
+    enum SoundMatchScope {
         case anyWords
         /// Only a match of all the words.
         case wholeText
@@ -46,7 +59,7 @@ extension DictionaryMatcher {
     /// The pronunciations are English, so only English text may change, or nil for any other. An
     /// entry said alone leaves no everyday words to tell the language by, so the language the speech
     /// engine heard decides for it.
-    private func soundMatchScope(of tokens: [Token]) -> SoundMatchScope? {
+    func soundMatchScope(of tokens: [Token]) -> SoundMatchScope? {
         let isEnglish = TextLinguistics.processingLanguageCode
             .map { Locale(identifier: $0).language.languageCode == .english }
         guard isEnglish != false else { return nil }
@@ -57,7 +70,7 @@ extension DictionaryMatcher {
 
     /// The words that may change: they do not spell an entry already, and no other rule corrects them
     /// here or elsewhere in the text, where it weighed the words around them.
-    private func freeWords(
+    func freeWords(
         tokens: [Token],
         words: [SoundMatchWord],
         selected: [ProposedReplacement],

@@ -73,6 +73,14 @@ extension DictionaryMatcher {
         }
     }
 
+    struct Selection {
+        /// The text with its email addresses written out, which the ranges are in.
+        let text: String
+        var tokens: [Token] = []
+        var replacements: [ProposedReplacement] = []
+        var stats = DebugStats.empty
+    }
+
     struct JoinedObservedForm {
         let normalized: String
         let singularizedSecondToken: Bool

@@ -1,0 +1,68 @@
+import Foundation
+
+/// Lets the recording of a dictation decide where dictionary entries belong, for as long as the
+/// speech engine holds it.
+struct DictionaryRecordingCheck: Sendable {
+    struct Outcome: Sendable {
+        /// The text with the entries the matcher would have missed.
+        let text: String
+        /// Where the matcher must leave the text alone.
+        let refusals: DictionaryRefusals
+    }
+
+    private let postProcessor: TranscriptionPostProcessor
+    private let dictionaryEntries: [DictionaryEntry]
+
+    /// Nil without entries to check.
+    init?(postProcessor: TranscriptionPostProcessor, dictionaryEntries: [DictionaryEntry]) {
+        guard !dictionaryEntries.isEmpty else { return nil }
+        self.postProcessor = postProcessor
+        self.dictionaryEntries = dictionaryEntries
+    }
+
+    /// Changes nothing when the engine cannot compare wordings any more.
+    func check(_ text: String, against speech: (any RecordedSpeech)?, languageCode: String?) async -> Outcome {
+        let unchanged = Outcome(text: text, refusals: .none)
+        guard let speech, !text.isEmpty else { return unchanged }
+        let candidates = await postProcessor.withDictionaryMatcher(
+            entries: dictionaryEntries,
+            languageCode: languageCode
+        ) { $0.recordingCandidates(in: text) }
+        guard !candidates.isEmpty,
+              let alignment = RecordedTextAlignment(text: text, recordedText: speech.text) else { return unchanged }
+
+        let fits = await fits(of: candidates, in: text, alignment: alignment, speech: speech)
+        let decision = RecordingCheckDecision(candidates: candidates, fits: fits, engine: speech.engine)
+        guard !decision.added.isEmpty || !decision.refused.isEmpty else { return unchanged }
+        return await postProcessor.withDictionaryMatcher(
+            entries: dictionaryEntries,
+            languageCode: languageCode
+        ) { matcher in
+            let (checkedText, refused) = decision.applied(to: text)
+            return Outcome(text: checkedText, refusals: matcher.refusals(of: refused, in: checkedText))
+        }
+    }
+
+    private func fits(
+        of candidates: [RecordingCheckCandidate],
+        in text: String,
+        alignment: RecordedTextAlignment,
+        speech: any RecordedSpeech
+    ) async -> [RecordedWordingFit?] {
+        let weights = RecordingCheckPolicy.weights(for: speech.engine)
+        var fits = [RecordedWordingFit?](repeating: nil, count: candidates.count)
+        var wordings: [RecordedWording] = []
+        var positions: [Int] = []
+        for (position, candidate) in candidates.enumerated() {
+            guard let range = alignment.recordedRange(of: candidate.range) else { continue }
+            positions.append(position)
+            wordings.append(RecordedWording(
+                range: range,
+                text: candidate.spoken(inPlaceOf: (text as NSString).substring(with: candidate.range)),
+                minimumDifference: { candidate.minimumDifference(tokenCount: $0, weights: weights) }
+            ))
+        }
+        for (position, fit) in zip(positions, await speech.fits(of: wordings)) { fits[position] = fit }
+        return fits
+    }
+}

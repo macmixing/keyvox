@@ -1,0 +1,140 @@
+import KeyVoxLinguistics
+import XCTest
+@testable import KeyVoxCore
+
+/// What the recording of a dictation changes about its dictionary entries.
+@MainActor
+final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
+    private let fits: Float = 8
+    private let doesNotFit: Float = -35
+
+    func testRecordingAddsAnEntryThatOnlySoundsSomewhatLikeTheWords() async {
+        let text = "We rented a cabin on winnie sake for the summer."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let unheard = await checked(text, entries: ["Winnipesaukee"], differences: [:], engine: engine)
+            XCTAssertEqual(unheard, text)
+            let added = await checked(text, entries: ["Winnipesaukee"], differences: ["Winnipesaukee": fits], engine: engine)
+            XCTAssertEqual(added, "We rented a cabin on Winnipesaukee for the summer.")
+            let refused = await checked(text, entries: ["Winnipesaukee"], differences: ["Winnipesaukee": doesNotFit], engine: engine)
+            XCTAssertEqual(refused, text)
+        }
+    }
+
+    func testRecordingRefusesAnEntryInPlaceOfKnownWords() async {
+        let text = "I met Reese at the store and we had lunch."
+        let corrected = "I met Rhys at the store and we had lunch."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let kept = await checked(text, entries: ["Rhys"], differences: ["Rhys": fits], engine: engine)
+            XCTAssertEqual(kept, corrected)
+            let refused = await checked(text, entries: ["Rhys"], differences: ["Rhys": doesNotFit], engine: engine)
+            XCTAssertEqual(refused, text)
+            let unheard = await checked(text, entries: ["Rhys"], differences: [:], engine: engine)
+            XCTAssertEqual(unheard, corrected)
+        }
+    }
+
+    func testRefusalOnlyHoldsWhereTheRecordingWasChecked() async {
+        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Rhys"]))
+        let first = "I met Reese at the store."
+        let outcome = await check?.check(first, against: speech(first, ["Rhys": doesNotFit]), languageCode: "en")
+        let text = await finished(first + "\n\nThen Reese went home.", entries: ["Rhys"], refusals: outcome?.refusals ?? .none)
+        XCTAssertEqual(text, first + "\n\nThen Rhys went home.")
+    }
+
+    func testAnotherWayToWriteTheSameWordsIsNeverRefused() async {
+        let text = await checked(
+            "We rented a cabin on winnipesaukee for the summer.",
+            entries: ["Winnipesaukee"],
+            differences: ["Winnipesaukee": doesNotFit]
+        )
+        XCTAssertEqual(text, "We rented a cabin on Winnipesaukee for the summer.")
+    }
+
+    func testAnUnknownWordKeepsItsEntryAgainstTheRecording() async {
+        let text = await checked(
+            "We rented a cabin on winapasaki for the summer.",
+            entries: ["Winnipesaukee"],
+            differences: ["Winnipesaukee": doesNotFit]
+        )
+        XCTAssertEqual(text, "We rented a cabin on Winnipesaukee for the summer.")
+    }
+
+    func testRecordingNeverAddsAnEntryAcrossASentenceEnd() async throws {
+        for sentence in [". Sinny told us a story.", "\nSinny told us a story."] {
+            let text = "They named the boat nemo" + sentence
+            let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Mnemosyne"]))
+            let outcome = await check?.check(text, against: speech(text, ["Mnemosyne": fits]), languageCode: "en")
+            XCTAssertTrue(try XCTUnwrap(outcome).text.hasSuffix(sentence))
+        }
+    }
+
+    func testTextInAnotherLanguageIsNotCompared() async {
+        let text = "We rented a cabin on winnie sake for the summer."
+        let checked = await checked(text, entries: ["Winnipesaukee"], differences: ["Winnipesaukee": fits], language: "fr")
+        XCTAssertEqual(checked, text)
+    }
+
+    func testAnEmptyDictionaryNeedsNoCheck() {
+        XCTAssertNil(DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: []))
+    }
+
+    func testRecordedTextIsFoundDespiteOtherSpacesAndCapitals() throws {
+        let recorded = " hello  Zoë,\nit's me"
+        let alignment = try XCTUnwrap(RecordedTextAlignment(text: "Hello Zoë, it's me", recordedText: recorded))
+        let name = try XCTUnwrap(alignment.recordedRange(of: NSRange(location: 6, length: 3)))
+        XCTAssertEqual(String(decoding: Array(recorded.utf8)[name], as: UTF8.self), "Zoë")
+        let end = try XCTUnwrap(alignment.recordedRange(of: NSRange(location: 11, length: 7)))
+        XCTAssertEqual(String(decoding: Array(recorded.utf8)[end], as: UTF8.self), "it's me")
+        XCTAssertNil(RecordedTextAlignment(text: "Hello Zoë, it's you", recordedText: recorded))
+    }
+
+    private let postProcessor = TranscriptionPostProcessor()
+
+    private func entries(_ phrases: [String]) -> [DictionaryEntry] {
+        phrases.map { DictionaryEntry(phrase: $0) }
+    }
+
+    private func speech(
+        _ text: String,
+        _ differences: [String: Float],
+        engine: RecordingCheckPolicy.Engine = .whisper
+    ) -> FakeRecordedSpeech {
+        FakeRecordedSpeech(engine: engine, text: " " + text, differences: differences)
+    }
+
+    /// The text at the end of the cleanup, whose matcher must not undo what the recording decided.
+    private func checked(
+        _ text: String,
+        entries phrases: [String],
+        differences: [String: Float],
+        engine: RecordingCheckPolicy.Engine = .whisper,
+        language: String = "en"
+    ) async -> String {
+        let outcome = await DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(phrases))?
+            .check(text, against: speech(text, differences, engine: engine), languageCode: language)
+        return await finished(
+            outcome?.text ?? text,
+            entries: phrases,
+            refusals: outcome?.refusals ?? .none,
+            language: language
+        )
+    }
+
+    private func finished(
+        _ text: String,
+        entries phrases: [String],
+        refusals: DictionaryRefusals,
+        language: String = "en"
+    ) async -> String {
+        await postProcessor.processAsync(
+            text,
+            renderMode: .multiline,
+            listFormattingEnabled: true,
+            context: TranscriptionCleanupContext(
+                dictionaryEntries: entries(phrases),
+                languageCode: language,
+                dictionaryRefusals: refusals
+            )
+        )
+    }
+}

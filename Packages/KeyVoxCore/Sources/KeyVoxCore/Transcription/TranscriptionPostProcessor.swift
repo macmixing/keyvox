@@ -131,6 +131,25 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         }
     }
 
+    /// Runs `work` on the matcher under the same conditions as a cleanup in that language.
+    func withDictionaryMatcher<Output: Sendable>(
+        entries: [DictionaryEntry],
+        languageCode: String?,
+        _ work: @escaping @Sendable (DictionaryMatcher) -> Output
+    ) async -> Output {
+        await withCheckedContinuation { continuation in
+            processingQueue.async {
+                let output = TextLinguistics.$processingLanguageCode.withValue(languageCode) {
+                    TextLinguistics.$provider.withValue(self.linguisticAnalyzer) {
+                        self.updateDictionaryEntriesSynchronously(entries)
+                        return work(self.dictionaryMatcher)
+                    }
+                }
+                continuation.resume(returning: output)
+            }
+        }
+    }
+
     private func processOnQueue(
         _ text: String,
         renderMode: ListRenderMode,
@@ -193,7 +212,7 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         #endif
 
         let mathNormalized = context.output(of: .beforeLists, for: text) {
-            normalizeBeforeLists($0, dictionaryEntries: context.dictionaryEntries)
+            normalizeBeforeLists($0, context: context)
         }
         let listFormatted = listFormattingEnabled
             ? context.output(of: .lists(renderMode), for: mathNormalized) {
@@ -221,14 +240,15 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         return output
     }
 
-    private func normalizeBeforeLists(_ text: String, dictionaryEntries: [DictionaryEntry]) -> String {
+    private func normalizeBeforeLists(_ text: String, context: TranscriptionCleanupContext) -> String {
+        let dictionaryEntries = context.dictionaryEntries
         updateDictionaryEntriesSynchronously(dictionaryEntries)
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: text)
         #if DEBUG
         logPipelineStage("emailNormalizedInput", emailNormalizedInput)
         #endif
 
-        let matchResult = dictionaryMatcher.apply(to: emailNormalizedInput)
+        let matchResult = dictionaryMatcher.apply(to: emailNormalizedInput, refusals: context.dictionaryRefusals)
         #if DEBUG
         if TranscriptionPostProcessingDebugLogging.isEnabled, matchResult.stats.attempted > 0 {
             print(
