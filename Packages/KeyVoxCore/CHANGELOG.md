@@ -17,11 +17,11 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Kept split plurals of an everyday entry, and a heard middle initial before an everyday last name that sounds the same.
 - Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
 - Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling.
-- Matched dictionary entries of more than four words when every word is the entry's, is pronounced the same, or is a close misspelling of it, with either spelling of a number in them.
-- Stopped repeating an entry's symbols that are already in the text, in any form of the same mark, and stopped adding them to ordinary words, short words, and single letters.
-- Kept words that already read like an entry from being changed in part by another entry.
+- Matched dictionary entries of more than four words when every word is the entry's, is pronounced the same, or is a close misspelling of it, with either spelling of a number in them. The entry closest to the text wins over others that sound the same.
+- Stopped repeating an entry's symbols that are already in the text, in any form of the same mark or after a space, and stopped adding them to ordinary words, short words, and single letters.
+- Kept words that already read like an entry from being changed in part by another entry, including one that also takes the words next to them.
 - Stopped replacing the word after an entry that ends in one or two letters, and kept the possessive ending after entries of several words and after entries in capitals.
-- Matched an entry with an apostrophe to text with either a straight or a typographic one.
+- Matched an entry with an apostrophe to text with either a straight or a typographic one, and replaced a letter spoken before it, like the O of a surname, together with the name.
 - Compared saved entries with `DictionaryTextNormalization.duplicateEntryKey`, so the same entries count as duplicates as before.
 - Added regression coverage for symbols in every position and form, long entries, text that is already correct, apostrophes, and letters without a decomposition.
 
