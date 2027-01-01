@@ -27,7 +27,10 @@ struct DictionaryRecordingCheck: Sendable {
             entries: dictionaryEntries,
             languageCode: languageCode
         ) { $0.recordingCandidates(in: text) }
-        let unchanged = Outcome(text: text, findings: DictionaryCheckFindings(text: text, selection: selection))
+        let unchanged = Outcome(
+            text: text,
+            findings: DictionaryCheckFindings(settled: DictionarySettledText(text: text, selection: selection))
+        )
         guard !candidates.isEmpty,
               let alignment = RecordedTextAlignment(text: text, recordedText: speech.text) else { return unchanged }
 
@@ -41,7 +44,10 @@ struct DictionaryRecordingCheck: Sendable {
             let (checkedText, refused) = decision.applied(to: text)
             return Outcome(
                 text: checkedText,
-                findings: DictionaryCheckFindings(refusals: matcher.refusals(of: refused, in: checkedText))
+                findings: DictionaryCheckFindings(
+                    settled: DictionarySettledText(text: checkedText, selection: selection, decision: decision),
+                    refusals: matcher.refusals(of: refused, in: checkedText)
+                )
             )
         }
     }

@@ -99,6 +99,8 @@ extension DictionaryMatcher {
         /// The text with its email addresses written out, which the ranges are in.
         let text: String
         var tokens: [Token] = []
+        /// How the tokens sound, where entries may be found by their sound.
+        var sounds: SoundMatchText?
         var replacements: [ProposedReplacement] = []
         var stats = DebugStats.empty
     }

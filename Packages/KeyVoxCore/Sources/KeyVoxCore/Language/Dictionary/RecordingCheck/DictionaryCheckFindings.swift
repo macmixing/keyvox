@@ -3,28 +3,23 @@ struct DictionaryCheckFindings: Sendable {
     static let none = DictionaryCheckFindings()
 
     private(set) var refusals = DictionaryRefusals.none
-    /// Texts the matcher went through already, which it need not do again.
-    private var settled: [(text: String, selection: DictionaryMatcher.Selection)] = []
+    /// The texts of the chunks, in the order they were said.
+    private var settledTexts: [DictionarySettledText] = []
 
     init() {}
 
-    init(refusals: DictionaryRefusals) {
+    init(settled: DictionarySettledText, refusals: DictionaryRefusals = .none) {
+        settledTexts = [settled]
         self.refusals = refusals
-    }
-
-    init(text: String, selection: DictionaryMatcher.Selection) {
-        settled = [(text, selection)]
     }
 
     mutating func add(_ other: DictionaryCheckFindings) {
         refusals.add(other.refusals)
-        settled += other.settled
+        settledTexts += other.settledTexts
     }
 
-    /// Nil for a text the matcher has not seen, or that keeps words it did not know about.
+    /// The changes of a text made of the checked ones, or nil for any other.
     func selection(for text: String) -> DictionaryMatcher.Selection? {
-        guard refusals == .none else { return nil }
-        // String equality ignores how accents are encoded, which ranges do not.
-        return settled.first { $0.text.utf16.elementsEqual(text.utf16) }?.selection
+        DictionarySettledText.selection(for: text, madeOf: settledTexts)
     }
 }

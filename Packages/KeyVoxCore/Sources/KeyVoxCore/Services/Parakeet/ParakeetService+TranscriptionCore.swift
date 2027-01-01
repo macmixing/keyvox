@@ -93,6 +93,7 @@ extension ParakeetService {
                 chunkSegmentCounts.reserveCapacity(chunkResult.chunks.count)
                 var lastSpeech: ParakeetRecordedSpeech?
                 var dictionaryFindings = DictionaryCheckFindings.none
+                var findingsBeforeLastChunk = DictionaryCheckFindings.none
                 var detectedLanguageCode: String?
 
                 for (chunkIndex, chunk) in chunkResult.chunks.enumerated() {
@@ -127,6 +128,7 @@ extension ParakeetService {
                         against: lastSpeech,
                         languageCode: detectedLanguageCode
                     )
+                    findingsBeforeLastChunk = dictionaryFindings
                     dictionaryFindings.add(checked?.findings ?? .none)
                     let trailingBoundaryFrame = chunkIndex < (chunkResult.chunks.count - 1)
                         ? chunk.endFrame
@@ -163,6 +165,7 @@ extension ParakeetService {
                         against: lastSpeech,
                         languageCode: detectedLanguageCode
                     )
+                    dictionaryFindings = findingsBeforeLastChunk
                     dictionaryFindings.add(checked?.findings ?? .none)
                     transcribedChunks[transcribedChunks.count - 1] = TranscribedChunk(
                         text: checked?.text ?? lastChunkText,

@@ -2,27 +2,21 @@ import Foundation
 import KeyVoxPronunciation
 
 extension DictionaryMatcher {
-    /// The words of a text, and the entries that some of them sound like.
-    private struct Resemblance {
-        let words: [SoundMatchWord]
-        let entries: [(positions: Range<Int>, match: SoundWindow.Match)]
-    }
-
     /// What a recording can decide about a text: the matcher's own changes of words, and entries
     /// that sound like other words without being close enough for the matcher. Comes with all the
     /// matcher would change, so that it need not go through the text again.
     func recordingCandidates(in text: String) -> (candidates: [RecordingCheckCandidate], selection: Selection) {
         let selection = selectReplacements(in: text, refusals: .none)
         // With an email address written out it is another text than the engine's.
-        guard selection.text == text, let soundIndex, let resemblance = resemblance(of: text, to: soundIndex) else {
+        guard selection.text == text, let soundIndex, let sounds = selection.sounds else {
             return ([], selection)
         }
         let tokens = selection.tokens
-        let words = resemblance.words
+        let words = sounds.words
         let respelled = selection.replacements.filter { isRespelling($0, of: tokens) }
         let changes = selection.replacements.filter { !isRespelling($0, of: tokens) }
         let isFree = freeWords(tokens: tokens, words: words, selected: respelled, soundIndex: soundIndex)
-        let others = resemblance.entries.compactMap { positions, match -> ProposedReplacement? in
+        let others = similarEntries(to: sounds, tokens: tokens, soundIndex: soundIndex).compactMap { positions, match -> ProposedReplacement? in
             guard positions.allSatisfy({ isFree[$0] }),
                   let other = proposal(match, at: positions, of: tokens, in: text) else { return nil }
             return changes.contains { $0.range == other.range && $0.replacement == other.replacement } ? nil : other
@@ -46,31 +40,32 @@ extension DictionaryMatcher {
         return (changes.map { candidate(.matcher, $0) } + mostSimilar(others).map { candidate(.recording, $0) }, selection)
     }
 
-    private func resemblance(of text: String, to soundIndex: DictionarySoundIndex) -> Resemblance? {
-        let tokens = words(of: text)
-        guard let scope = soundMatchScope(of: tokens) else { return nil }
-        var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
-        let words = reader.words(from: tokens)
-        let isFree = freeWords(tokens: tokens, words: words, selected: [], soundIndex: soundIndex)
-        let candidates = windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window, _ in
+    /// The entries that some of the words sound like.
+    private func similarEntries(
+        to sounds: SoundMatchText,
+        tokens: [Token],
+        soundIndex: DictionarySoundIndex
+    ) -> [(positions: Range<Int>, match: SoundWindow.Match)] {
+        let isFree = freeWords(tokens: tokens, words: sounds.words, selected: [], soundIndex: soundIndex)
+        let candidates = windows(of: sounds, isFree: isFree).compactMap { positions, window, _ in
             window.recordingCandidate(in: soundIndex).map { (positions: positions, candidate: $0) }
         }
         // The words around another word do not make it the entry.
         let others = candidates.filter(\.candidate.isAnotherWord)
-        return Resemblance(words: words, entries: candidates.compactMap { positions, candidate in
+        return candidates.compactMap { positions, candidate in
             let isAnotherWord = others.contains {
                 positions.contains($0.positions.lowerBound)
                     && $0.candidate.match.entry.phrase == candidate.match.entry.phrase
                     && $0.candidate.match.score >= candidate.match.score
             }
             return isAnotherWord ? nil : (positions, candidate.match)
-        })
+        }
     }
 
     /// Where the words in `ranges` of a text are, for the matcher to find them again in it.
     func refusals(of ranges: [NSRange], in text: String) -> DictionaryRefusals {
         guard !ranges.isEmpty else { return .none }
-        let tokens = tokenize(text)
+        let tokens = words(of: text)
         let words = tokens.map(\.normalized)
         var refusals = DictionaryRefusals.none
         for range in ranges {

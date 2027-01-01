@@ -41,6 +41,36 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(text, first + "\n\nThen Rhys went home.")
     }
 
+    func testChangesAroundADecisionAreStillMade() async {
+        let text = await checked(
+            "I met Reese on winnie sake and then Reese went home.",
+            entries: ["Rhys", "Winnipesaukee"],
+            differences: ["Rhys": fits, "Winnipesaukee": fits]
+        )
+        XCTAssertEqual(text, "I met Rhys on Winnipesaukee and then Rhys went home.")
+    }
+
+    func testChunksKeepTheirChangesInTheWholeText() async {
+        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Rhys"]))
+        func findings(_ chunks: [String]) async -> DictionaryCheckFindings {
+            var findings = DictionaryCheckFindings.none
+            for chunk in chunks {
+                let outcome = await check?.check(chunk, against: speech(chunk, ["Rhys": fits]), languageCode: "en")
+                findings.add(outcome?.findings ?? .none)
+            }
+            return findings
+        }
+        let first = "I met Reese at the store."
+        let second = "Then Reese went home."
+        let settled = await findings([first, second]).selection(for: first + "\n\n" + second)
+        XCTAssertEqual(settled?.replacements.map(\.range.location), [6, 32])
+        let partly = await findings([first]).selection(for: first + " " + second)
+        XCTAssertNil(partly)
+        // The words on both sides of such a seam may be one entry.
+        let split = await findings(["I met Reese", "at the store."]).selection(for: first)
+        XCTAssertNil(split)
+    }
+
     func testAnotherWayToWriteTheSameWordsIsNeverRefused() async {
         let text = await checked(
             "We rented a cabin on winnipesaukee for the summer.",

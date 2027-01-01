@@ -41,6 +41,16 @@ public final class DictionaryMatcher {
             self.rejectedShortToken = rejectedShortToken
             self.rejectedOverlap = rejectedOverlap
         }
+
+        mutating func add(_ other: DebugStats) {
+            attempted += other.attempted
+            accepted += other.accepted
+            rejectedLowScore += other.rejectedLowScore
+            rejectedAmbiguity += other.rejectedAmbiguity
+            rejectedCommonWord += other.rejectedCommonWord
+            rejectedShortToken += other.rejectedShortToken
+            rejectedOverlap += other.rejectedOverlap
+        }
     }
 
     internal let lexicon: PronunciationLexiconProviding
@@ -340,15 +350,29 @@ public final class DictionaryMatcher {
                 stats.rejectedCommonWord += (beforeCount - selected.count)
             }
         }
-        selected += selectNonOverlapping(
-            proposed: removingRefused(
-                refusedPositions,
-                from: proposeSoundReplacements(tokens: tokens, text: emailNormalizedInput, selected: selected),
-                tokens: tokens
-            ),
-            rejectedOverlapCounter: &stats.rejectedOverlap
+        let sounds = soundMatchText(of: tokens, in: emailNormalizedInput)
+        if let sounds {
+            selected += selectNonOverlapping(
+                proposed: removingRefused(
+                    refusedPositions,
+                    from: proposeSoundReplacements(
+                        sounds,
+                        tokens: tokens,
+                        text: emailNormalizedInput,
+                        selected: selected
+                    ),
+                    tokens: tokens
+                ),
+                rejectedOverlapCounter: &stats.rejectedOverlap
+            )
+        }
+        return Selection(
+            text: emailNormalizedInput,
+            tokens: tokens,
+            sounds: sounds,
+            replacements: selected,
+            stats: stats
         )
-        return Selection(text: emailNormalizedInput, tokens: tokens, replacements: selected, stats: stats)
     }
 
     private func hasClauseLocalIndependentSupport(

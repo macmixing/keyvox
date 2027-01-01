@@ -3,17 +3,23 @@ import KeyVoxLinguistics
 import KeyVoxPronunciation
 
 extension DictionaryMatcher {
+    /// How a text sounds, or nil when no entry may be found in it by its sound.
+    func soundMatchText(of tokens: [Token], in text: String) -> SoundMatchText? {
+        guard let scope = soundMatchScope(of: tokens) else { return nil }
+        var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
+        return SoundMatchText(words: reader.words(from: tokens), scope: scope)
+    }
+
     /// Corrections for words that sound like an entry, from the words the other rules left alone.
     func proposeSoundReplacements(
+        _ sounds: SoundMatchText,
         tokens: [Token],
         text: String,
         selected: [ProposedReplacement]
     ) -> [ProposedReplacement] {
-        guard let soundIndex, let scope = soundMatchScope(of: tokens) else { return [] }
-        var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
-        let words = reader.words(from: tokens)
-        let isFree = freeWords(tokens: tokens, words: words, selected: selected, soundIndex: soundIndex)
-        return windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window, isCutFromName in
+        guard let soundIndex else { return [] }
+        let isFree = freeWords(tokens: tokens, words: sounds.words, selected: selected, soundIndex: soundIndex)
+        return windows(of: sounds, isFree: isFree).compactMap { positions, window, isCutFromName in
             // A name written with the words beside it is somebody's own, however the entry is spelled.
             guard !isCutFromName else { return nil }
             return window.match(in: soundIndex).flatMap { proposal($0, at: positions, of: tokens, in: text) }
@@ -42,10 +48,10 @@ extension DictionaryMatcher {
 
     /// Every run of free words that may be one entry, and whether it is a known word of a longer name.
     func windows(
-        of words: [SoundMatchWord],
-        isFree: [Bool],
-        scope: SoundMatchScope
+        of sounds: SoundMatchText,
+        isFree: [Bool]
     ) -> [(positions: Range<Int>, window: SoundWindow, isCutFromName: Bool)] {
+        let words = sounds.words
         let ampersand = pronouncer.ampersand
         var windows: [(positions: Range<Int>, window: SoundWindow, isCutFromName: Bool)] = []
         for start in words.indices where isFree[start] {
@@ -63,19 +69,13 @@ extension DictionaryMatcher {
                 windows.append((start..<(end + 1), window, isCutFromName))
             }
         }
-        return scope == .wholeText ? windows.filter { $0.positions.count == words.count } : windows
-    }
-
-    enum SoundMatchScope {
-        case anyWords
-        /// Only a match of all the words.
-        case wholeText
+        return sounds.scope == .wholeText ? windows.filter { $0.positions.count == words.count } : windows
     }
 
     /// The pronunciations are English, so only English text may change, or nil for any other. An
     /// entry said alone leaves no everyday words to tell the language by, so the language the speech
     /// engine heard decides for it.
-    func soundMatchScope(of tokens: [Token]) -> SoundMatchScope? {
+    private func soundMatchScope(of tokens: [Token]) -> SoundMatchText.Scope? {
         let isEnglish = TextLinguistics.processingLanguageCode
             .map { Locale(identifier: $0).language.languageCode == .english }
         guard isEnglish != false else { return nil }
