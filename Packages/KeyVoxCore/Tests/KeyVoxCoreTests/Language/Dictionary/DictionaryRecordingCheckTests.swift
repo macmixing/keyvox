@@ -50,6 +50,22 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(text, "We rented a cabin on Winnipesaukee for the summer.")
     }
 
+    func testAKnownNameOnlyBecomesAnEntryTheRecordingFitsAboutAsWell() async {
+        let text = "We had lunch with Devon yesterday."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let added = await checked(text, entries: ["Devin"], differences: ["Devin": 0], engine: engine)
+            XCTAssertEqual(added, "We had lunch with Devin yesterday.")
+            let kept = await checked(text, entries: ["Devin"], differences: ["Devin": -6], engine: engine)
+            XCTAssertEqual(kept, text)
+        }
+    }
+
+    func testAKnownNameIsNotReplacedByOneWithOtherSyllables() async {
+        let text = "We had lunch with Isabella yesterday."
+        let kept = await checked(text, entries: ["Isabel"], differences: ["Isabel": 0])
+        XCTAssertEqual(kept, text)
+    }
+
     func testAnUnknownWordKeepsItsEntryAgainstTheRecording() async {
         let text = await checked(
             "We rented a cabin on winapasaki for the summer.",

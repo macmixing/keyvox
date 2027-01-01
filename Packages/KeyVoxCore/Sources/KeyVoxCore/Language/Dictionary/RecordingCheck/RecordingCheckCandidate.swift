@@ -14,6 +14,8 @@ struct RecordingCheckCandidate: Sendable {
     let replacement: String
     /// Whether the lexicon has all the words heard.
     let isKnown: Bool
+    /// Whether a single word was heard.
+    let isOneWord: Bool
     /// How much the entry is spelled like the words, from 1 for the same letters down.
     let spellingSimilarity: Double
 
@@ -38,7 +40,9 @@ struct RecordingCheckCandidate: Sendable {
     func minimumDifference(tokenCount: Int, weights: RecordingCheckPolicy.Weights) -> Float {
         let missing = RecordingCheckPolicy.minimumEvidence(for: origin)
             - evidenceWithoutRecording(tokenCount: tokenCount, weights: weights)
-        return Float(missing / weights.difference)
+        let difference = Float(missing / weights.difference)
+        guard origin == .recording, isKnown, isOneWord else { return difference }
+        return max(difference, RecordingCheckPolicy.minimumDifferenceOfKnownWord)
     }
 
     private func evidenceWithoutRecording(tokenCount: Int, weights: RecordingCheckPolicy.Weights) -> Double {

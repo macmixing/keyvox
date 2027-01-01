@@ -35,6 +35,7 @@ extension DictionaryMatcher {
                 range: replacement.range,
                 replacement: replacement.replacement,
                 isKnown: heard.allSatisfy(\.isKnown),
+                isOneWord: heard.count == 1,
                 spellingSimilarity: scorer.similarity(
                     lhs: heard.map(\.normalized).joined(),
                     rhs: DictionaryTextNormalization.normalizedPhrase(replacement.replacement).filter { $0 != " " }
@@ -50,8 +51,18 @@ extension DictionaryMatcher {
         var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
         let words = reader.words(from: tokens)
         let isFree = freeWords(tokens: tokens, words: words, selected: [], soundIndex: soundIndex)
-        return Resemblance(words: words, entries: windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window in
-            window.recordingCandidate(in: soundIndex).map { (positions, $0) }
+        let candidates = windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window in
+            window.recordingCandidate(in: soundIndex).map { (positions: positions, candidate: $0) }
+        }
+        // The words around another word do not make it the entry.
+        let others = candidates.filter(\.candidate.isAnotherWord)
+        return Resemblance(words: words, entries: candidates.compactMap { positions, candidate in
+            let isAnotherWord = others.contains {
+                positions.contains($0.positions.lowerBound)
+                    && $0.candidate.match.entry.phrase == candidate.match.entry.phrase
+                    && $0.candidate.match.score >= candidate.match.score
+            }
+            return isAnotherWord ? nil : (positions, candidate.match)
         })
     }
 
