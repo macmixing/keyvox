@@ -1,0 +1,2 @@
+# The lexicon is generated data, too large to read as a difference.
+Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv -diff

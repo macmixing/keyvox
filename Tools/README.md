@@ -69,12 +69,15 @@ Regenerates pinned pronunciation resources:
 
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.txt`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 
 The tools read the resource location from `Pronunciation/resource-path.txt`.
 The common words are the smallest size level of SCOWL 1, the words English uses most.
 `Pronunciation/filter_words.py` applies the typing models’ pinned
-English exclusion list to both outputs before hashing and running quality gates.
+English exclusion list to both outputs before hashing and running quality gates. It also leaves
+out the words built on those terms (`Pronunciation/built_words.py`) and the words SCOWL notes as
+offensive. The removed words stay known as hashes, so dictation writes them as heard.
 
 ### `Pronunciation/train_g2p.sh`
 

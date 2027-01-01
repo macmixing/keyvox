@@ -50,6 +50,7 @@ KeyVox is organized by responsibility:
 - `Views/`: Setup onboarding, first-dictation practice, settings, warnings, and presentation-only UI composition, including the proprietary logo system renderer plus separate reusable overlay-pill components.
 - `Tools/`: Maintainer scripts for pronunciation resources, diagnostics, update feed helpers, and quality gates.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt`: The everyday English words that dictionary replacement guards protect, from SCOWL 1's smallest size level; built with the pronunciation resources.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.txt`: Hashes of the words the lexicon leaves out, so dictionary replacement still knows them as words; built with the pronunciation resources.
 
 ### macOS Theme Ownership
 

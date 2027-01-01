@@ -7,7 +7,7 @@ public protocol PronunciationLexiconProviding: AnyObject {
 
 public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable {
     public static let shared = PronunciationLexicon(
-        pronunciationLookup: loadPronunciations(),
+        pronunciationLookup: loadPronunciations().adding(loadHashedWords()),
         commonWords: loadCommonWords()
     )
     /// Joins the phonemes inside each pronunciation in the lexicon resource.
@@ -74,6 +74,17 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
             #endif
             return PronunciationLookup(pronunciationsByWord: [:])
         }
+    }
+
+    private static func loadHashedWords() -> HashedWordList? {
+        guard let url = KeyVoxPronunciationResources.url(named: "hashed-words-v1", extension: "txt"),
+              let hashedWords = try? HashedWordList(contentsOf: url) else {
+            #if DEBUG
+            print("[PronunciationLexicon] Missing hashed-words-v1.txt resource")
+            #endif
+            return nil
+        }
+        return hashedWords
     }
 
     private static func loadCommonWords() -> Set<String> {
