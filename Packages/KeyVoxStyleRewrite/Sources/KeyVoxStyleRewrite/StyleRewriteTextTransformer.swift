@@ -61,17 +61,13 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
         if request.styleIdentifier == StyleRewriteStyle.casual.styleIdentifier {
             return await cleanupResult(
                 request: request,
-                repairOriginalText: modelRequest.baseText,
+                modelRequest: modelRequest,
                 wholeHours: wholeHours,
                 result: result
             )
         }
 
-        let finalText = wholeHours.restored(in: await outputRepairExecutor.repairModelOutput(
-            original: modelRequest.baseText,
-            rewritten: result.finalText,
-            languageCode: request.languageCode
-        ))
+        let finalText = await repairedText(result.finalText, modelRequest: modelRequest, wholeHours: wholeHours)
         let repairedResult = result.withOriginalText(request.baseText).withProcessingMode(
             "local-model",
             finalText: finalText,
@@ -98,11 +94,11 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
         let cleanupSucceeded = runnerResult.errors.isEmpty
         let punctuationRepairedCleanup: String?
         if cleanupSucceeded {
-            punctuationRepairedCleanup = wholeHours.restored(in: await outputRepairExecutor.repairModelOutput(
-                original: modelRequest.baseText,
-                rewritten: runnerResult.finalText,
-                languageCode: request.languageCode
-            ))
+            punctuationRepairedCleanup = await repairedText(
+                runnerResult.finalText,
+                modelRequest: modelRequest,
+                wholeHours: wholeHours
+            )
         } else {
             punctuationRepairedCleanup = nil
         }
@@ -143,11 +139,16 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
         processingMode: String,
         appliedOverride: Bool? = nil
     ) async -> TextTransformResult {
-        let formattedText = ChillHeuristicFormatter().format(sourceText)
-        let finalText = await outputRepairExecutor.repairModelOutput(
+        let formatter = ChillHeuristicFormatter()
+        let formattedText = formatter.format(sourceText)
+        let finalText = await outputRepairExecutor.repairDictionaryWords(
+            DictionaryWordRepair(entries: request.dictionaryEntries) { formatter.formatDictionaryEntry($0) },
             original: sourceText,
-            rewritten: formattedText,
-            languageCode: request.languageCode
+            rewritten: outputRepairExecutor.repairModelOutput(
+                original: sourceText,
+                rewritten: formattedText,
+                languageCode: request.languageCode
+            )
         )
         return TextTransformResult(
             originalText: request.baseText,
@@ -164,18 +165,14 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
 
     private func cleanupResult(
         request: TextTransformRequest,
-        repairOriginalText: String,
+        modelRequest: TextTransformRequest,
         wholeHours: WholeHourTimes,
         result: TextTransformResult
     ) async -> TextTransformResult {
         log(
-            "modelOutput style=\(request.styleIdentifier) base=\(debugText(repairOriginalText)) final=\(debugText(result.finalText)) errors=\(result.errors.count)"
+            "modelOutput style=\(request.styleIdentifier) base=\(debugText(modelRequest.baseText)) final=\(debugText(result.finalText)) errors=\(result.errors.count)"
         )
-        let finalText = wholeHours.restored(in: await outputRepairExecutor.repairModelOutput(
-            original: repairOriginalText,
-            rewritten: result.finalText,
-            languageCode: request.languageCode
-        ))
+        let finalText = await repairedText(result.finalText, modelRequest: modelRequest, wholeHours: wholeHours)
         log("repairedOutput style=\(request.styleIdentifier) final=\(debugText(finalText))")
         let processingMode = result.errors.isEmpty
             ? "local-model-cleanup"
@@ -196,6 +193,24 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
             request: request,
             result: repairedResult,
             processingMode: "local-model-prompt-leak-fallback"
+        )
+    }
+
+    /// The dictionary comes last, so no other repair can change an entry afterwards.
+    private func repairedText(
+        _ rewritten: String,
+        modelRequest: TextTransformRequest,
+        wholeHours: WholeHourTimes
+    ) async -> String {
+        let repaired = wholeHours.restored(in: await outputRepairExecutor.repairModelOutput(
+            original: modelRequest.baseText,
+            rewritten: rewritten,
+            languageCode: modelRequest.languageCode
+        ))
+        return await outputRepairExecutor.repairDictionaryWords(
+            DictionaryWordRepair(entries: modelRequest.dictionaryEntries),
+            original: modelRequest.baseText,
+            rewritten: repaired
         )
     }
 

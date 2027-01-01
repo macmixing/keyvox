@@ -115,6 +115,7 @@ public enum StyleRewriteDictationConfiguration {
         baseText: String,
         languageCode: String? = nil,
         deterministicVariants: [StyleRewriteInputVariant] = [],
+        dictionaryEntries: [String] = [],
         contextTokenLimit: Int = modelContextTokenLimit,
         maximumResponseTokens: Int = defaultMaximumResponseTokens
     ) -> TextTransformRequest? {
@@ -126,6 +127,7 @@ public enum StyleRewriteDictationConfiguration {
                 baseText: baseText,
                 languageCode: languageCode,
                 deterministicVariants: deterministicVariants,
+                dictionaryEntries: dictionaryEntries,
                 contextTokenLimit: contextTokenLimit,
                 maximumResponseTokens: maximumResponseTokens
             )
@@ -134,6 +136,7 @@ public enum StyleRewriteDictationConfiguration {
                 baseText: baseText,
                 languageCode: languageCode,
                 deterministicVariants: deterministicVariants,
+                dictionaryEntries: dictionaryEntries,
                 contextTokenLimit: contextTokenLimit,
                 maximumResponseTokens: maximumResponseTokens
             )
@@ -142,6 +145,7 @@ public enum StyleRewriteDictationConfiguration {
                 baseText: baseText,
                 languageCode: languageCode,
                 deterministicVariants: deterministicVariants,
+                dictionaryEntries: dictionaryEntries,
                 contextTokenLimit: contextTokenLimit,
                 maximumResponseTokens: maximumResponseTokens
             )
@@ -152,6 +156,7 @@ public enum StyleRewriteDictationConfiguration {
         baseText: String,
         languageCode: String?,
         deterministicVariants: [StyleRewriteInputVariant],
+        dictionaryEntries: [String],
         contextTokenLimit: Int,
         maximumResponseTokens: Int
     ) -> TextTransformRequest {
@@ -165,7 +170,8 @@ public enum StyleRewriteDictationConfiguration {
             expectedOutputExpansionRatio: 0.75,
             safetyMarginTokens: 384,
             maximumResponseTokens: maximumResponseTokens,
-            deterministicVariants: deterministicVariants
+            deterministicVariants: deterministicVariants,
+            dictionaryEntries: dictionaryEntries
         )
     }
 
@@ -173,6 +179,7 @@ public enum StyleRewriteDictationConfiguration {
         baseText: String,
         languageCode: String?,
         deterministicVariants: [StyleRewriteInputVariant],
+        dictionaryEntries: [String],
         contextTokenLimit: Int,
         maximumResponseTokens: Int
     ) -> TextTransformRequest {
@@ -186,7 +193,8 @@ public enum StyleRewriteDictationConfiguration {
             expectedOutputExpansionRatio: 0.75,
             safetyMarginTokens: 384,
             maximumResponseTokens: maximumResponseTokens,
-            deterministicVariants: deterministicVariants
+            deterministicVariants: deterministicVariants,
+            dictionaryEntries: dictionaryEntries
         )
     }
 
@@ -194,6 +202,7 @@ public enum StyleRewriteDictationConfiguration {
         baseText: String,
         languageCode: String?,
         deterministicVariants: [StyleRewriteInputVariant],
+        dictionaryEntries: [String],
         contextTokenLimit: Int,
         maximumResponseTokens: Int
     ) -> TextTransformRequest {
@@ -201,6 +210,7 @@ public enum StyleRewriteDictationConfiguration {
             baseText: baseText,
             languageCode: languageCode,
             deterministicVariants: deterministicVariants,
+            dictionaryEntries: dictionaryEntries,
             contextTokenLimit: contextTokenLimit,
             maximumResponseTokens: maximumResponseTokens
         )
@@ -216,7 +226,8 @@ public enum StyleRewriteDictationConfiguration {
             expectedOutputExpansionRatio: cleanupRequest.expectedOutputExpansionRatio,
             safetyMarginTokens: cleanupRequest.safetyMarginTokens,
             maximumResponseTokens: cleanupRequest.maximumResponseTokens,
-            deterministicVariants: cleanupRequest.deterministicVariants
+            deterministicVariants: cleanupRequest.deterministicVariants,
+            dictionaryEntries: cleanupRequest.dictionaryEntries
         )
     }
 }

@@ -10,6 +10,12 @@ public struct ChillHeuristicFormatter: Sendable {
             .joined(separator: "\n\n")
     }
 
+    /// Keeps a dictionary entry in one piece, where its marks would otherwise split it or end a sentence.
+    func formatDictionaryEntry(_ entry: String) -> String {
+        let text = entry.lowercased().filter { !isApostrophe($0) }
+        return String(text.reversed().drop(while: isSentenceBoundary).reversed())
+    }
+
     private func formatParagraph(_ text: String) -> String {
         let lines = text.components(separatedBy: .newlines)
         if lines.allSatisfy({ orderedListLine(in: $0) != nil }) {
@@ -190,7 +196,7 @@ public struct ChillHeuristicFormatter: Sendable {
             return String(character)
         }
 
-        if character == "'" || character == "’" || character == "‘" {
+        if isApostrophe(character) {
             return ""
         }
 
@@ -203,6 +209,10 @@ public struct ChillHeuristicFormatter: Sendable {
         }
 
         return " "
+    }
+
+    private func isApostrophe(_ character: Character) -> Bool {
+        character == "'" || character == "’" || character == "‘"
     }
 
     private func isSentenceBoundary(_ character: Character) -> Bool {

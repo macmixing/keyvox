@@ -19,6 +19,10 @@ actor OutputRepairExecutor {
             }
         }
     }
+
+    func repairDictionaryWords(_ repair: DictionaryWordRepair, original: String, rewritten: String) -> String {
+        repair.repair(original: original, rewritten: rewritten)
+    }
 }
 
 enum OutputRepair {
