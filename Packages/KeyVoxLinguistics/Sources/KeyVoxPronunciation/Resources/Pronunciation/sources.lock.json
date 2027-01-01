@@ -13,6 +13,10 @@
     "other_word_row_range": [
       14000,
       18000
+    ],
+    "known_word_row_range": [
+      23000,
+      27000
     ]
   },
   "sources": [
@@ -55,6 +59,11 @@
       "sha256": "08acaa6e9f1b7c06a062db1e7802e97dd33b34514b2167bfa75c82bac6453efc"
     },
     {
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/known-words-v1.txt",
+      "rows": 24655,
+      "sha256": "462fc347f4f4bc892eebe57de1b4f38ca8707b639803b931348ec710fde380b5"
+    },
+    {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/letter-sounds-v1.tsv",
       "rows": 18809,
       "sha256": "c0602828bbe78a40ca681bc88b9bde038a4f8cd86f0dd841265931fa9d310b1f"
@@ -91,6 +100,16 @@
       "selection": "build_lexicon.sh normalization, every word the lexicon lacks",
       "base_rows": 15670
     },
+    "known_words": {
+      "source": "scowl-1",
+      "files": [
+        "final/*-words up to size 50",
+        "final/*-upper up to size 50",
+        "final/*-proper-names up to size 50"
+      ],
+      "selection": "build_lexicon.sh normalization, every word without phonemes in the lexicon",
+      "base_rows": 24718
+    },
     "letter_sounds": {
       "source": "cmudict",
       "derived_from": "lexicon-v1.tsv",
@@ -103,7 +122,8 @@
     "removed_rows": {
       "lexicon-v1.tsv": 98,
       "common-words-v1.txt": 0,
-      "other-words-v1.txt": 35
+      "other-words-v1.txt": 35,
+      "known-words-v1.txt": 63
     }
   },
   "optional_regeneration_tools": [

@@ -16,13 +16,19 @@ final class PronunciationResourcesTests: XCTestCase {
     }
 
     func testBundledWordsWithoutAPronunciationAreListed() throws {
-        let url = try XCTUnwrap(KeyVoxPronunciationResources.url(named: "other-words-v1", extension: "txt"))
-        let words = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
         let lexicon = PronunciationLexicon.shared
-        for word in [words[0], words[words.count / 2], words[words.count - 1]] {
+        for word in try sampleEntries(named: "other-words-v1") {
             XCTAssertNil(lexicon.pronunciation(for: word))
             XCTAssertTrue(lexicon.isListedWord(word))
             XCTAssertFalse(lexicon.isListedWord(word + "qx"))
+        }
+    }
+
+    func testBundledEverydayWordsAreWellKnown() throws {
+        let lexicon = PronunciationLexicon.shared
+        for word in try sampleEntries(named: "known-words-v1") + sampleEntries(named: "common-words-v1") {
+            XCTAssertTrue(lexicon.isWellKnownWord(word))
+            XCTAssertFalse(lexicon.isWellKnownWord(word + "qx"))
         }
     }
 
@@ -34,6 +40,12 @@ final class PronunciationResourcesTests: XCTestCase {
     func testBundledNoticesAndProvenanceAreReadable() throws {
         XCTAssertFalse(try XCTUnwrap(KeyVoxPronunciationResources.licensesText).isEmpty)
         XCTAssertFalse(try XCTUnwrap(KeyVoxPronunciationResources.sourcesLockText).isEmpty)
+    }
+
+    private func sampleEntries(named name: String) throws -> [String] {
+        let url = try XCTUnwrap(KeyVoxPronunciationResources.url(named: name, extension: "txt"))
+        let words = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map(String.init)
+        return [words[0], words[words.count / 2], words[words.count - 1]]
     }
 
     private func firstEntry(named name: String, extension ext: String) throws -> String {
