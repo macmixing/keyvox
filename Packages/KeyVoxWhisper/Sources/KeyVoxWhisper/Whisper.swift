@@ -5,11 +5,19 @@ public struct WhisperTranscriptionResult: Sendable {
     public let segments: [Segment]
     public let detectedLanguageCode: String?
     public let detectedLanguageName: String?
+    /// What `Whisper.fits(of:in:)` compares other wordings with.
+    public let recording: WhisperRecording?
 
-    public init(segments: [Segment], detectedLanguageCode: String?, detectedLanguageName: String?) {
+    public init(
+        segments: [Segment],
+        detectedLanguageCode: String?,
+        detectedLanguageName: String?,
+        recording: WhisperRecording? = nil
+    ) {
         self.segments = segments
         self.detectedLanguageCode = detectedLanguageCode
         self.detectedLanguageName = detectedLanguageName
+        self.recording = recording
     }
 }
 
@@ -37,6 +45,7 @@ struct WhisperRuntime {
     var fixedModelLanguageId: (_ context: OpaquePointer) -> Int32?
     var langStr: (_ id: Int32) -> UnsafePointer<CChar>?
     var langStrFull: (_ id: Int32) -> UnsafePointer<CChar>?
+    var tokens: WhisperTokenRuntime = .live
 
     static let live = WhisperRuntime(
         contextDefaultParams: { whisper_context_default_params() },
@@ -92,6 +101,7 @@ public final class Whisper {
     private let runtime: WhisperRuntime
     private let inferenceQueue: DispatchQueue
     private let whisperContext: OpaquePointer?
+    private let wordingScorer: WhisperWordingScorer
     private let paramsLock = NSLock()
     private var storedParams: WhisperParams
     /// Whether the optional encoder attached successfully during initialization.
@@ -106,6 +116,7 @@ public final class Whisper {
                 computePolicy: WhisperComputePolicy = .automatic,
                 encoderConfiguration: WhisperEncoderConfiguration? = nil) {
         self.runtime = .live
+        self.wordingScorer = WhisperWordingScorer(runtime: runtime.tokens)
         self.inferenceQueue = Self.makeInferenceQueue()
         self.storedParams = params
         self.whisperContext = Self.makeContext(
@@ -131,6 +142,7 @@ public final class Whisper {
         inferenceQueue: DispatchQueue
     ) {
         self.runtime = runtime
+        self.wordingScorer = WhisperWordingScorer(runtime: runtime.tokens)
         self.inferenceQueue = Self.makeInferenceQueue(target: inferenceQueue)
         self.storedParams = params
         self.whisperContext = Self.makeContext(
@@ -179,6 +191,7 @@ public final class Whisper {
         let context = WhisperContextHandle(raw: whisperContext)
         let runtime = self.runtime
         let inferenceQueue = self.inferenceQueue
+        let wordingScorer = self.wordingScorer
         let inferenceLifetime = InferenceLifetime(owner: self)
 
         return try await withCheckedThrowingContinuation { continuation in
@@ -199,13 +212,17 @@ public final class Whisper {
                     localParams.detect_language = false
                 }
 
-                let status = framesForInference.withUnsafeBufferPointer { buffer in
-                    runtime.full(
-                        context.raw,
-                        localParams,
-                        buffer.baseAddress,
-                        Int32(buffer.count)
-                    )
+                wordingScorer.replaceSource(with: nil)
+                let windowTracker = WhisperWindowTracker(observing: &localParams)
+                let status = withExtendedLifetime(windowTracker) {
+                    framesForInference.withUnsafeBufferPointer { buffer in
+                        runtime.full(
+                            context.raw,
+                            localParams,
+                            buffer.baseAddress,
+                            Int32(buffer.count)
+                        )
+                    }
                 }
 
                 guard status == 0 else {
@@ -255,14 +272,51 @@ public final class Whisper {
                     langName = nil
                 }
 
+                let recording = WhisperRecording(id: UUID(), text: segments.map(\.text).joined())
+                wordingScorer.replaceSource(with: WhisperWordingScorer.Source(
+                    recordingID: recording.id,
+                    context: context.raw,
+                    languageID: langId,
+                    params: paramsSnapshot.raw,
+                    segmentCount: Int32(segmentCount),
+                    firstSegment: windowTracker.firstSegment
+                ))
                 let result = WhisperTranscriptionResult(
                     segments: segments,
                     detectedLanguageCode: langCode,
-                    detectedLanguageName: langName
+                    detectedLanguageName: langName,
+                    recording: recording
                 )
 
                 continuation.resume(returning: result)
             }
+        }
+    }
+
+    /// How well other wordings fit the recording of a transcription, in the order they are given.
+    ///
+    /// Nil for a wording that cannot be compared, and for all of them once the model has gone on to
+    /// another transcription. Neither changes the transcription nor the next one. Comparing stops when
+    /// the task is cancelled, so a transcription that is waiting does not wait long.
+    public func fits(of wordings: [WhisperWording], in recording: WhisperRecording) async -> [WhisperWordingFit?] {
+        guard !wordings.isEmpty else { return [] }
+        let cancellation = WhisperCancellation()
+        let wordingScorer = self.wordingScorer
+        let inferenceQueue = self.inferenceQueue
+        let inferenceLifetime = InferenceLifetime(owner: self)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                inferenceQueue.async {
+                    defer { withExtendedLifetime(inferenceLifetime) {} }
+                    continuation.resume(returning: wordingScorer.fits(
+                        of: wordings,
+                        in: recording,
+                        isCancelled: { cancellation.isCancelled }
+                    ))
+                }
+            }
+        } onCancel: {
+            cancellation.cancel()
         }
     }
 
