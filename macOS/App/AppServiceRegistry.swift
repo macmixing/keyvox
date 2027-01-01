@@ -72,6 +72,7 @@ final class AppServiceRegistry {
         self.localRewriteModelManager = resolvedLocalRewriteModelManager
         self.vibesCoordinator = vibesCoordinator ?? Self.makeVibesCoordinator(
             appSettings: appSettings,
+            dictionaryStore: dictionaryStore,
             localRewriteModelManager: resolvedLocalRewriteModelManager,
             linguisticAnalyzer: resolvedLinguisticAnalyzer
         )
@@ -116,6 +117,7 @@ final class AppServiceRegistry {
         )
         vibesCoordinator = Self.makeVibesCoordinator(
             appSettings: appSettings,
+            dictionaryStore: dictionaryStore,
             localRewriteModelManager: localRewriteModelManager,
             linguisticAnalyzer: linguisticAnalyzer
         )
@@ -210,6 +212,7 @@ final class AppServiceRegistry {
 
     private static func makeVibesCoordinator(
         appSettings: AppSettingsStore,
+        dictionaryStore: DictionaryStore,
         localRewriteModelManager: MacLocalRewriteModelManager,
         linguisticAnalyzer: any LinguisticAnalyzing
     ) -> MacVibesCoordinator {
@@ -229,6 +232,7 @@ final class AppServiceRegistry {
         return MacVibesCoordinator(
             appSettings: appSettings,
             textTransformer: localStyleRewriteTextTransformer,
+            dictionaryEntries: { dictionaryStore.entries.map(\.phrase) },
             isModelReady: { [weak localRewriteModelManager] in
                 localRewriteModelManager?.isModelReady() ?? false
             },
