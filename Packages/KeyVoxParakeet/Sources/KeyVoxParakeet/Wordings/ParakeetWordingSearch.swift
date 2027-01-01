@@ -28,7 +28,8 @@ struct ParakeetWordingSearch {
 
         init(tokenIDs: [Int32], logits: [Float], duration: Int) {
             let largest = logits.max() ?? 0
-            let normalizer = largest + log(logits.reduce(0) { $0 + exp($1 - largest) })
+            let sum = logits.reduce(0.0) { $0 + exp(Double($1 - largest)) }
+            let normalizer = largest + Float(log(sum))
             self.init(tokenIDs: tokenIDs, logProbabilities: logits.map { $0 - normalizer }, duration: duration)
         }
     }
