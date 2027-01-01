@@ -79,4 +79,46 @@ final class DictionaryWordRepairTests: LinguisticAnalyzerTestCase {
             rewritten
         )
     }
+
+    func testMarksOfAnEntryDoNotReplaceTheMarksOrSpacesAfterIt() {
+        XCTAssertEqual(
+            repaired("We like Brenlow Ltd! It is good.", dictated: "we like Brenlow Ltd.! it is good", entries: "Brenlow Ltd."),
+            "We like Brenlow Ltd.! It is good."
+        )
+        XCTAssertEqual(
+            repaired("The lumo was fun.", dictated: "the Lumo 🎉 was fun", entries: "Lumo 🎉"),
+            "The Lumo 🎉 was fun."
+        )
+    }
+
+    func testTheLongerOfTwoOverlappingEntriesWins() {
+        for entries in [["Lumo", "Lumo+"], ["Lumo+", "Lumo"]] {
+            let repair = DictionaryWordRepair(entries: entries)
+            XCTAssertEqual(repair.repair(original: "I like Lumo and Lumo+", rewritten: "I like lumo and lumo."), "I like Lumo and Lumo+.")
+        }
+        XCTAssertEqual(
+            repaired("I ate at Brenlows.", dictated: "I ate at Brenlow's", entries: "Brenlow", "Brenlow's"),
+            "I ate at Brenlow's."
+        )
+    }
+
+    func testACapitalAtTheStartOfASentenceDoesNotProveAnEntry() {
+        let rewritten = "I hope so, may we come?"
+        XCTAssertEqual(repaired(rewritten, dictated: "I hope so. May we come?", entries: "May"), rewritten)
+        XCTAssertEqual(
+            repaired("It is late, and quill is out.", dictated: "it is late. Quill is out", entries: "Quill"),
+            "It is late, and Quill is out."
+        )
+    }
+
+    func testOrdinaryWordsInPlaceOfAnEntryStayAtTheStartOfASentence() {
+        for rewritten in ["Red boats are fast.", "I know red boats are fast."] {
+            XCTAssertEqual(repaired(rewritten, dictated: "RedBoats are fast", entries: "RedBoats"), rewritten)
+        }
+    }
+
+    func testAKnownWordWithOneLetterMoreStays() {
+        let rewritten = "We had dessert outside."
+        XCTAssertEqual(repaired(rewritten, dictated: "we had Desert outside", entries: "Desert"), rewritten)
+    }
 }

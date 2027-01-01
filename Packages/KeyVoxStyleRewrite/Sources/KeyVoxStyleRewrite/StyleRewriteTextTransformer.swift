@@ -148,7 +148,8 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
                 original: sourceText,
                 rewritten: formattedText,
                 languageCode: request.languageCode
-            )
+            ),
+            languageCode: request.languageCode
         )
         return TextTransformResult(
             originalText: request.baseText,
@@ -210,7 +211,8 @@ public final class StyleRewriteTextTransformer: DictationTextTransforming {
         return await outputRepairExecutor.repairDictionaryWords(
             DictionaryWordRepair(entries: modelRequest.dictionaryEntries),
             original: modelRequest.baseText,
-            rewritten: repaired
+            rewritten: repaired,
+            languageCode: modelRequest.languageCode
         )
     }
 

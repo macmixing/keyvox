@@ -19,21 +19,23 @@ struct DictionaryWordRepair {
         guard !words.isEmpty else { return rewritten }
 
         let tokens = RepairTokenization.wordTokens(in: rewritten)
+        let ordinaryWords = OrdinaryWords(rewritten: rewritten, tokens: tokens)
         let writtenUnits = rewrittenUnits(
             of: words,
             original: original,
             dictated: dictatedTokens,
-            rewritten: rewritten,
-            tokens: tokens
+            ordinaryWords: ordinaryWords
         )
         var repaired = rewritten
-        for (word, unit) in writtenUnits.reversed() where !isReadAsOrdinaryWords(word, in: tokens[unit.tokens]) {
+        for (word, unit) in writtenUnits.reversed() {
             let start = tokens[unit.tokens.lowerBound].range.lowerBound
             let gap = unit.tokens.lowerBound > 0 ? rewritten[tokens[unit.tokens.lowerBound - 1].range.upperBound..<start] : nil
-            guard let edit = DictionaryWordSpelling(styled(word.entry))?.edit(
+            let isMidSentence = gap?.allSatisfy { $0 == " " || $0 == "," } == true
+            guard !ordinaryWords.stand(at: unit, for: word, isMidSentence: isMidSentence),
+                  let edit = DictionaryWordSpelling(styled(word.entry))?.edit(
                 at: start..<tokens[unit.tokens.upperBound - 1].range.upperBound,
                 endingLength: unit.endingLength,
-                isMidSentence: gap?.allSatisfy { $0 == " " || $0 == "," } == true,
+                isMidSentence: isMidSentence,
                 hasDictatedComma: original[dictatedTokens[word.tokens.upperBound - 1].range.upperBound...].first == ",",
                 in: rewritten
             ) else { continue }
@@ -42,19 +44,12 @@ struct DictionaryWordRepair {
         return repaired
     }
 
-    /// Whether the rewrite has an entry of one word as several words without a capital. Those can be the ordinary words
-    /// that were said, where the dictionary had put the entry over them.
-    private func isReadAsOrdinaryWords(_ word: DictatedDictionaryWord, in written: ArraySlice<RepairWordToken>) -> Bool {
-        word.tokens.count == 1 && written.count > 1 && written.allSatisfy { $0.text.allSatisfy(\.isLowercase) }
-    }
-
     /// Each dictated entry that the rewrite still says, with its words there.
     private func rewrittenUnits(
         of words: [DictatedDictionaryWord],
         original: String,
         dictated: [RepairWordToken],
-        rewritten: String,
-        tokens: [RepairWordToken]
+        ordinaryWords: OrdinaryWords
     ) -> [(word: DictatedDictionaryWord, unit: SpokenWordUnit)] {
         let numberLength = words
             .filter { dictated[$0.tokens].contains(where: SpokenWordUnit.saysNumber) }
@@ -71,11 +66,11 @@ struct DictionaryWordRepair {
             next = word.tokens.upperBound
         }
         dictatedUnits += reader.units(of: dictated[next...], in: original)
-        let rewrittenUnits = reader.units(of: tokens[...], in: rewritten)
+        let rewrittenUnits = reader.units(of: ordinaryWords.tokens[...], in: ordinaryWords.rewritten)
 
         let matches = RepairMatching.matchOriginalTokens(
             dictatedUnits.map { comparable($0, in: dictated) },
-            to: rewrittenUnits.map { comparable($0, in: tokens) }
+            to: rewrittenUnits.map { comparable($0, in: ordinaryWords.tokens) }
         )
         return zip(words, wordPositions).compactMap { word, position in
             if let match = matches[position] { return (word, rewrittenUnits[match]) }
@@ -83,8 +78,9 @@ struct DictionaryWordRepair {
             let previous = position == 0 ? -1 : matches[position - 1]
             let next = position + 1 == dictatedUnits.count ? rewrittenUnits.count : matches[position + 1]
             guard let previous, next == previous + 2 else { return nil }
-            return DictionaryWordMisspelling.reading(rewrittenUnits[previous + 1], as: dictatedUnits[position].key)
-                .map { (word, $0) }
+            guard let unit = DictionaryWordMisspelling.reading(rewrittenUnits[previous + 1], as: dictatedUnits[position].key),
+                  !ordinaryWords.isKnown(unit) else { return nil }
+            return (word, unit)
         }
     }
 

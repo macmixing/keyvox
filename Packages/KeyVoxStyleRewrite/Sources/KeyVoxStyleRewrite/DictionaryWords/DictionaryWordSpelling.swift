@@ -10,6 +10,8 @@ struct DictionaryWordSpelling {
     private let closing: String
     /// Whether the entry takes a capital when a sentence starts with it.
     private let capitalizesInSentence: Bool
+    /// Stands for an emoji the model only wrote a part of.
+    private static let unreadableCharacter: Character = "\u{FFFD}"
 
     init?(_ entry: String) {
         let tokens = RepairTokenization.wordTokens(in: entry)
@@ -39,6 +41,9 @@ struct DictionaryWordSpelling {
         hasDictatedComma: Bool,
         in text: String
     ) -> (range: Range<String.Index>, text: String)? {
+        // A single quote in front of a word counts as a part of it.
+        let quote = text[range].prefix { RepairTokenization.isApostrophe($0) && !words.hasPrefix(String($0)) }
+        let range = quote.endIndex..<range.upperBound
         let ending = ending(ofLength: endingLength, in: text[range])
         let current = text[range.lowerBound..<ending.startIndex]
         guard !current.contains(where: \.isNewline) else { return nil }
@@ -52,9 +57,12 @@ struct DictionaryWordSpelling {
 
         var replaced = following.prefix(0)
         if !missingClosing.isEmpty {
-            // A part of the closing marks, or the mark the rewrite ended the sentence with instead of them.
+            // What the rewrite left of the closing marks, or the period it ended the sentence with instead of them.
             let isSentenceMark = missingClosing.allSatisfy(SentencePunctuation.isTerminator)
-            replaced = following.prefix { missingClosing.contains($0) || isSentenceMark && SentencePunctuation.isTerminator($0) }
+            replaced = following.prefix {
+                missingClosing.contains($0) || $0 == Self.unreadableCharacter || isSentenceMark && $0 == "."
+            }
+            while replaced.last?.isWhitespace == true { replaced.removeLast() }
         } else if !hasDictatedComma, current.contains(","), !words.contains(",") {
             // The rewrite took the words of the entry for a list, which goes on with one more comma.
             replaced = following.prefix { $0 == "," }

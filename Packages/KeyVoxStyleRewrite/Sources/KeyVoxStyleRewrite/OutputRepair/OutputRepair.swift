@@ -13,15 +13,26 @@ actor OutputRepairExecutor {
         rewritten: String,
         languageCode: String?
     ) -> String {
-        TextLinguistics.$provider.withValue(linguisticAnalyzer) {
-            TextLinguistics.$processingLanguageCode.withValue(languageCode) {
-                OutputRepair.repairModelOutput(original: original, rewritten: rewritten)
+        analyzing(languageCode) { OutputRepair.repairModelOutput(original: original, rewritten: rewritten) }
+    }
+
+    func repairDictionaryWords(
+        _ repair: DictionaryWordRepair,
+        original: String,
+        rewritten: String,
+        languageCode: String?
+    ) -> String {
+        analyzing(languageCode) {
+            RepairAnalysisCache.$current.withValue(RepairAnalysisCache()) {
+                repair.repair(original: original, rewritten: rewritten)
             }
         }
     }
 
-    func repairDictionaryWords(_ repair: DictionaryWordRepair, original: String, rewritten: String) -> String {
-        repair.repair(original: original, rewritten: rewritten)
+    private func analyzing(_ languageCode: String?, _ repair: () -> String) -> String {
+        TextLinguistics.$provider.withValue(linguisticAnalyzer) {
+            TextLinguistics.$processingLanguageCode.withValue(languageCode, operation: repair)
+        }
     }
 }
 
