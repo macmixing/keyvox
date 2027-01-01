@@ -18,7 +18,7 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
 - Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling.
 - Matched dictionary entries of more than four words when every word is the entry's, is pronounced the same, or is a close misspelling of it, with either spelling of a number in them. The entry closest to the text wins over others that sound the same.
-- Stopped repeating an entry's symbols that are already in the text, in any form of the same mark or after a space, and stopped adding them to ordinary words, short words, and single letters.
+- Stopped repeating an entry's symbols that are already in the text, in any form of the same mark or after a space, and stopped adding them to ordinary words, short words, and single letters, unless letters and digits said one by one spell exactly the entry.
 - Kept words that already read like an entry from being changed in part by another entry, including one that also takes the words next to them.
 - Stopped replacing the word after an entry that ends in one or two letters, and kept the possessive ending after entries of several words and after entries in capitals.
 - Matched an entry with an apostrophe to text with either a straight or a typographic one, and replaced a letter spoken before it, like the O of a surname, together with the name.
