@@ -14,9 +14,9 @@ The common words are now the ones English uses most. Every pronunciation is what
 
 - Replaced the common words with the smallest size level of SCOWL 1. The earlier list took every few words of an alphabetical dictionary, so it held rare words and missed many of the most used ones.
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
-- Added `WordPronouncer`, which gives the phonemes of a written word and the likely readings of a dictionary entry, and `WordEnding` for plurals and possessives.
+- Added `WordPronouncer`, which gives the phonemes of a written word and the likely readings of a dictionary entry, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
 - Added `LetterSoundRules`, learned from the bundled pronunciations by `Tools/Pronunciation/train_letter_sounds.py`, and recorded the rule file in the source lock and the attributions.
-- Added `SoundAlikeIndex`, which finds the phrase that sounds most like something heard.
+- Added `SoundAlikeIndex`, which finds the phrases that sound most like something heard, and `SpokenConsonants`, which compares words by their consonants.
 - Bundled the SCOWL 1 notice and recorded its release in the source and license locks.
 
 ### Notes
