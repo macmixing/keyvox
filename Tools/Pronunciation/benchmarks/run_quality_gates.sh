@@ -20,16 +20,18 @@ done
 RESOURCE_DIR="$REPO_ROOT/$(<"$SCRIPT_DIR/../resource-path.txt")"
 LEXICON_FILE="$RESOURCE_DIR/lexicon-v1.tsv"
 COMMON_FILE="$RESOURCE_DIR/common-words-v1.txt"
+OTHER_FILE="$RESOURCE_DIR/other-words-v1.txt"
 LETTER_SOUND_FILE="$RESOURCE_DIR/letter-sounds-v1.tsv"
 HIT_RATE_MIN="${HIT_RATE_MIN:-90}"
 
-if [[ ! -f "$LEXICON_FILE" || ! -f "$COMMON_FILE" || ! -f "$LETTER_SOUND_FILE" ]]; then
+if [[ ! -f "$LEXICON_FILE" || ! -f "$COMMON_FILE" || ! -f "$OTHER_FILE" || ! -f "$LETTER_SOUND_FILE" ]]; then
   echo "Missing pronunciation resources. Run build_lexicon.sh first." >&2
   exit 1
 fi
 
 LEXICON_ROWS="$(wc -l < "$LEXICON_FILE" | tr -d ' ')"
 COMMON_ROWS="$(wc -l < "$COMMON_FILE" | tr -d ' ')"
+OTHER_ROWS="$(wc -l < "$OTHER_FILE" | tr -d ' ')"
 LETTER_SOUND_ROWS="$(wc -l < "$LETTER_SOUND_FILE" | tr -d ' ')"
 
 if (( LEXICON_ROWS < 240000 || LEXICON_ROWS > 450000 )); then
@@ -39,6 +41,11 @@ fi
 
 if (( COMMON_ROWS < 3500 || COMMON_ROWS > 4500 )); then
   echo "common-words-v1.txt rows out of range: $COMMON_ROWS (expected 3500-4500)" >&2
+  exit 1
+fi
+
+if (( OTHER_ROWS < 14000 || OTHER_ROWS > 18000 )); then
+  echo "other-words-v1.txt rows out of range: $OTHER_ROWS (expected 14000-18000)" >&2
   exit 1
 fi
 

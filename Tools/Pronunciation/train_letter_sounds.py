@@ -7,7 +7,7 @@ letter sits in the middle, or just before the middle when the row has an even le
 that fits a letter applies, so a row is written only where it differs from the narrower one.
 
 The rules come from the real phoneme rows of the bundled lexicon, which derive from CMUdict. Rows
-whose letters match the pinned English exclusion list are left out. The same lexicon always gives
+whose letters hold a term of the pinned English exclusion list are left out. The same lexicon always gives
 the same bytes."""
 
 import argparse
@@ -149,7 +149,7 @@ def rules_from(aligned: dict[str, list[tuple[str, ...]]], excluded: re.Pattern) 
             fallback = next((rules[smaller] for smaller in narrower(row, context) if smaller in rules), None)
             if fallback is not None and (sound == fallback or count - counts[fallback] < MINIMUM_GAIN):
                 continue
-            if excluded.fullmatch(letter_form(row)):
+            if excluded.search(letter_form(row)):
                 continue
             rules[row] = sound
     return rules
