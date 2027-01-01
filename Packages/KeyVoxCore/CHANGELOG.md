@@ -16,7 +16,8 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Kept entries working for everyday words they spell the same, and for everyday words pronounced the same when the entry has no capitals, since it is then another spelling.
 - Kept split plurals of an everyday entry, and a heard middle initial before an everyday last name that sounds the same.
 - Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
-- Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling.
+- Stopped an entry of several words from matching words on both sides of a sentence end or line break. The period of a title or an initial does not end a sentence.
+- Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling, and for entries next to a sentence end.
 - Compared the words no other rule corrects with the entries by their phonemes, one word or up to five together. The less is known about the words, the less exactly they have to sound like the entry.
 - Let a name become an entry that is another spelling of it, when both are pronounced the same.
 - Kept plural and possessive endings, everyday words, numbers, and text in other languages as they were heard.

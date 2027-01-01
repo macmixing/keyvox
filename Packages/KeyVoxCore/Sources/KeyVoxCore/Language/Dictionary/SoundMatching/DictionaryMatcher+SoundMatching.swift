@@ -23,13 +23,15 @@ extension DictionaryMatcher {
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
                 guard let match = window.match(in: soundIndex) else { continue }
-                proposed.append(ProposedReplacement(
+                let replacement = ProposedReplacement(
                     tokenStart: start,
                     tokenEndExclusive: end + 1,
                     range: combinedRange(from: Array(tokens[start...end])),
                     replacement: match.replacement,
                     score: match.score
-                ))
+                )
+                guard !crossesSentenceEnd(replacement, tokens: tokens, text: text) else { continue }
+                proposed.append(replacement)
             }
         }
         return scope == .wholeText ? proposed.filter { $0.tokenEndExclusive - $0.tokenStart == tokens.count } : proposed

@@ -11,7 +11,8 @@ enum SoundMatchPolicy {
         case wordsWithUnknown
         /// Several known words, at least one of which is not an everyday word.
         case knownWords
-        /// Several everyday words.
+        /// Several everyday words, which must sound exactly like the entry unless they are its own
+        /// words but for one.
         case everydayWords
     }
 
@@ -26,6 +27,8 @@ enum SoundMatchPolicy {
     static let everydayWordPenalty = 0.05
     /// The least similarity of known words beside words the entry is written with, without those.
     static let knownRestSimilarity = 0.82
+    /// The least words of an entry among everyday words that let one more only sound close to it.
+    static let minimumEntryWords = 2
     /// Shorter words than this keep a final "s" as part of the word.
     static let minimumLengthWithEnding = 4
     /// How many letters an English ending may add to a word, and take off it first.
@@ -54,7 +57,8 @@ enum SoundMatchPolicy {
         case (.knownWords, 7...8): 0.86
         case (.knownWords, _): 0.82
         case (.everydayWords, ...6): nil
-        case (.everydayWords, _): 1
+        case (.everydayWords, 7...8): 0.95
+        case (.everydayWords, _): 0.92
         }
     }
 

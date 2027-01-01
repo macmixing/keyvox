@@ -76,6 +76,17 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         )
     }
 
+    func testEverydayWordsOfALongerEntryMayDifferInOne() {
+        let entries = ["Open Your Window"]
+        XCTAssertEqual(
+            corrected("We watched the open or window video again.", entries: entries),
+            "We watched the Open Your Window video again."
+        )
+        for text in ["We were open for a window of time.", "Is it open? Or window shopping only?"] {
+            XCTAssertEqual(corrected(text, entries: entries), text)
+        }
+    }
+
     func testNameEndingInSIsNoPlural() {
         let text = "We had lunch with Connors at the store."
         XCTAssertEqual(corrected(text, entries: ["Conor"]), text)
