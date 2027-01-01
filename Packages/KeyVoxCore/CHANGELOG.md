@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.1] - 2027-01-01
 
-Everyday words are no longer replaced by a dictionary entry that only resembles them.
+Everyday words are no longer replaced by a dictionary entry that only resembles them. Words that sound like an entry now become it, however they were spelled.
 
 ### Includes
 
@@ -17,10 +17,15 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Kept split plurals of an everyday entry, and a heard middle initial before an everyday last name that sounds the same.
 - Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
 - Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling.
+- Compared the words no other rule corrects with the entries by their phonemes, one word or up to five together. The less is known about the words, the less exactly they have to sound like the entry.
+- Let a name become an entry that is another spelling of it, when both are pronounced the same.
+- Kept plural and possessive endings, everyday words, numbers, and text in other languages as they were heard.
+- Corrected an entry said alone when the speech engine heard English.
+- Added regression coverage for words, names, endings, close entries, and languages.
 
 ### Notes
 
-- `1.4.1` tracks the everyday word guard. An entry that sounds exactly like an everyday word is now applied less often, since the word itself is far more likely to be meant.
+- `1.4.1` tracks the everyday word guard and matching by sound. An entry that sounds exactly like an everyday word is now applied less often, since the word itself is far more likely to be meant.
 
 ---
 
