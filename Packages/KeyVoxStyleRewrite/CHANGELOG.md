@@ -13,7 +13,7 @@ Rewrites keep the words of the user's dictionary the way the user spelled them.
 ### Includes
 
 - Added `dictionaryEntries` to `TextTransformRequest` and `StyleRewriteDictationConfiguration`, so the repair of a rewrite knows the user's dictionary. The entries are not part of the prompt.
-- Wrote a dictated entry the way the user spelled it when a rewrite changes its capitals, splits or joins its words, puts a comma inside it, writes its number words as digits, or puts a sign in place of one of its words.
+- Wrote a dictated entry the way the user spelled it when a rewrite changes its capitals, splits or joins its words, puts a comma inside it, writes its number words as digits, puts a sign in place of one of its words, or adds a letter to it.
 - Left entries out when the rewrite removed them or replaced them with other words, and kept plural and possessive endings.
 - Kept the marks inside an entry together in Chill, which still writes entries in lowercase and without apostrophes.
 

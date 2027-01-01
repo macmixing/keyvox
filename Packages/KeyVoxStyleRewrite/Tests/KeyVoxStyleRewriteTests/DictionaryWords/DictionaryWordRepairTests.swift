@@ -46,6 +46,17 @@ final class DictionaryWordRepairTests: LinguisticAnalyzerTestCase {
         )
     }
 
+    func testRemovesALetterTheRewriteAddedToAnEntry() {
+        XCTAssertEqual(
+            repaired("We saw Brenelow's team and the Plotrkit demo.", dictated: "we saw Brenlow's team and the Plotkit demo", entries: "Brenlow", "Plotkit"),
+            "We saw Brenlow's team and the Plotkit demo."
+        )
+        let rewritten = "We painted the shelter today."
+        XCTAssertEqual(repaired(rewritten, dictated: "we painted the Sheltar today", entries: "Sheltar"), rewritten)
+        let corrected = "Send it to Brenelow."
+        XCTAssertEqual(repaired(corrected, dictated: "send it to Brenlow, no, Brenelow", entries: "Brenlow"), corrected)
+    }
+
     func testAnEntryTheRewriteRemovedStaysGone() {
         let rewritten = "Send it to Brenlow."
         XCTAssertEqual(repaired(rewritten, dictated: "send it to Quill, no wait, to Brenlow", entries: "Quill", "Brenlow"), rewritten)

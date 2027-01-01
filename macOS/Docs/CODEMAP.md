@@ -275,6 +275,7 @@ KeyVox/
 │   │   └── Sources/KeyVoxStyleRewrite/
 │   │       ├── DictionaryWords/
 │   │       │   ├── DictatedDictionaryWord.swift
+│   │       │   ├── DictionaryWordMisspelling.swift
 │   │       │   ├── DictionaryWordRepair.swift
 │   │       │   ├── DictionaryWordSpelling.swift
 │   │       │   ├── SpokenWordUnit.swift
