@@ -1,0 +1,82 @@
+import KeyVoxPronunciation
+
+/// How the dictionary entries sound, worked out once, and the words that spell them exactly.
+struct DictionarySoundIndex {
+    let phrases: [String]
+    let sounds: SoundAlikeIndex
+    /// Each phrase's letters and digits without spaces.
+    let spellings: [String]
+    /// The words each phrase is written with, including those its capitals tell apart.
+    private let parts: [[String]]
+    private let spellingsByFirstWord: [String: [[String]]]
+
+    init(phrases: [String], pronouncer: WordPronouncer) {
+        self.phrases = phrases
+        let words = phrases.map {
+            DictionaryTextNormalization.normalizedPhrase($0).split(separator: " ").map(String.init)
+        }
+        spellings = words.map { $0.joined() }
+        parts = phrases.map(WordPronouncer.writtenParts(ofPhrase:))
+        sounds = SoundAlikeIndex(readingsByPhrase: phrases.map { phrase in
+            pronouncer.readings(ofPhrase: phrase).filter { $0.count >= SoundMatchPolicy.minimumPhonemes }
+        })
+        spellingsByFirstWord = words.reduce(into: [:]) { spellings, words in
+            guard let first = words.first else { return }
+            spellings[first, default: []].append(words)
+            if words.count > 1 { spellings[words.joined(), default: []].append([words.joined()]) }
+        }
+    }
+
+    /// How many words from `start` spell an entry, or its plural or possessive, or 0.
+    func exactWordCount(at start: Int, in words: [String]) -> Int {
+        forms(of: words[start]).reduce(0) { longest, first in
+            (spellingsByFirstWord[first] ?? []).reduce(longest) { longest, spelling in
+                let end = start + spelling.count
+                guard spelling.count > longest, end <= words.count,
+                      first == words[start] || spelling.count == 1,
+                      words[start..<(end - 1)].elementsEqual(spelling.dropLast()),
+                      forms(of: words[end - 1]).contains(spelling[spelling.count - 1]) else { return longest }
+                return spelling.count
+            }
+        }
+    }
+
+    /// The words and the parts of a phrase left between those that spell its first and its last parts.
+    func rest(
+        of phrase: Int,
+        in words: ArraySlice<SoundMatchWord>
+    ) -> (words: ArraySlice<SoundMatchWord>, partCount: Int) {
+        let parts = parts[phrase]
+        var rest = words
+        let first = Self.longestMatch(words.map { [$0.normalized] }, parts) { $0 + $1 }
+        rest = rest.dropFirst(first.words)
+        let last = Self.longestMatch(
+            rest.reversed().enumerated().map { $0 == 0 ? forms(of: $1.normalized) : [$1.normalized] },
+            parts.dropFirst(first.parts).reversed()
+        ) { $1 + $0 }
+        return (rest.dropLast(last.words), parts.count - first.parts - last.parts)
+    }
+
+    /// How many words from the first one on spell how many of the parts.
+    private static func longestMatch(
+        _ words: [[String]],
+        _ parts: [String],
+        join: (String, String) -> String
+    ) -> (words: Int, parts: Int) {
+        var longest = (words: 0, parts: 0)
+        var spellings = [""]
+        for (wordCount, forms) in words.enumerated() {
+            spellings = spellings.flatMap { spelling in forms.map { join(spelling, $0) } }
+            var written = ""
+            for (partCount, part) in parts.enumerated() {
+                written = join(written, part)
+                if spellings.contains(written) { longest = (wordCount + 1, partCount + 1) }
+            }
+        }
+        return longest
+    }
+
+    private func forms(of word: String) -> [String] {
+        [word] + WordEnding.stems(of: word)
+    }
+}
