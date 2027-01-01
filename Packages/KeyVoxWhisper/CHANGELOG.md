@@ -6,6 +6,24 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.0] - 2027-01-01
+
+Clients can ask how well other wordings fit the recording of the last transcription.
+
+### Includes
+
+- Added `Whisper.fits(of:in:)`, which compares `WhisperWording` values with the words heard in their place and returns the difference in log probability.
+- Added `WhisperTranscriptionResult.recording`, which stands for the audio the model holds until its next transcription starts.
+- Carried on from the tokens the decoder already has, and stopped as soon as a wording falls below the least difference asked for.
+- Cut wordings into tokens in the order of the model's vocabulary, which is how the model writes them.
+- Left out words from a part of the audio the model no longer holds.
+
+### Notes
+
+- `1.3.0` tracks comparing wordings with the recording. Transcriptions are unchanged.
+
+---
+
 ## [1.2.1] - 2026-11-11
 
 Whisper error messages are now translatable on Apple platforms.

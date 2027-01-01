@@ -22,10 +22,20 @@
 - `Sources/KeyVoxWhisper/Whisper.swift`: context lifecycle + transcription calls.
 - `Sources/KeyVoxWhisper/WhisperParams.swift`: decode params bridge + compatibility aliases.
 - `Sources/KeyVoxWhisper/Segment.swift`: segment output model.
+- `Sources/KeyVoxWhisper/Wordings/`: compares other wordings with the recording of the last transcription.
 - `Sources/KeyVoxWhisper/WhisperLanguage.swift`: language enum.
 - `Sources/KeyVoxWhisper/WhisperError.swift`: wrapper errors with translatable descriptions.
 - `Sources/KeyVoxWhisper/KeyVoxWhisperLocalization.swift`: bundle used for translations; the package bundle on Apple platforms and the English text written in code elsewhere, so portable hosts never need the resource bundle at runtime.
 - `Sources/KeyVoxWhisper/Resources/Localizable.xcstrings`: translations of the error descriptions.
+
+## Comparing wordings
+
+`Whisper.fits(of:in:)` tells how well other wordings fit the recording of a
+transcription, as the log probability of each wording less that of the words
+heard in its place. It needs the `recording` of the transcription's result, and
+returns nil for everything once the model has started another transcription. The
+model only holds the last stretch of audio it encoded, so words from an earlier
+one cannot be compared. Comparing never changes the transcription.
 
 ## Updating whisper.cpp
 
