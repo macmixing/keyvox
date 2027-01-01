@@ -6,6 +6,23 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.2.0] - 2027-01-01
+
+Clients can ask how well other wordings fit the recording of the last transcription.
+
+### Includes
+
+- Added `Parakeet.fits(of:in:)`, which compares `ParakeetWording` values with the words heard in their place and returns the difference in log probability.
+- Added `ParakeetTranscriptionResult.recording`, which stands for the audio the runtime holds until its next transcription starts. It is nil when the model cannot tell how likely other tokens are.
+- Searched for the likeliest way to write a wording in the audio of the words heard, and stopped as soon as it falls below the least difference asked for.
+- Added `fits(of:in:)` to `ParakeetRuntimeBackend` with a default for runtimes that cannot compare wordings.
+
+### Notes
+
+- `1.2.0` tracks comparing wordings with the recording. Transcriptions are unchanged.
+
+---
+
 ## [1.1.1] - 2026-11-11
 
 Parakeet error messages are now translatable on Apple platforms.

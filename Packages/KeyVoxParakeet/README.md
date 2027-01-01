@@ -63,6 +63,8 @@ Those concerns belong in other package or app boundaries. `KeyVoxParakeet` stays
   Translations of the error descriptions.
 - `Sources/KeyVoxParakeet/Segment.swift`
   Public transcription result models.
+- `Sources/KeyVoxParakeet/Wordings/`
+  Other wordings for a part of a transcription, and the search for how likely the model is to write them.
 - `Sources/KeyVoxParakeet/ParakeetCoreML/`
   Internal Core ML backend implementation, support helpers, tensor bridging, inference, and decoding.
 - `Tests/KeyVoxParakeetTests/ParakeetTests.swift`
@@ -80,6 +82,7 @@ It is responsible for:
 - storing current `ParakeetParams`
 - running transcription on audio frames
 - exposing metadata-aware transcription results
+- comparing other wordings with the recording of the last transcription, where the runtime can
 - cancelling an active transcription
 - unloading the runtime
 
