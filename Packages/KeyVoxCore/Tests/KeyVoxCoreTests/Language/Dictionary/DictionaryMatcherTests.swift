@@ -457,6 +457,10 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
             XCTAssertEqual(matcher.apply(to: text).text, text)
         }
         XCTAssertEqual(matcher.apply(to: "We joined the open water club.").text, "We joined the Open Water Club.")
+
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Lena Frost")])
+        let shortName = "I called Lena. Frost covered the car."
+        XCTAssertEqual(matcher.apply(to: shortName).text, shortName)
     }
 
     func testMatchesAnEntryAcrossThePeriodOfATitleOrInitial() async {
@@ -467,13 +471,14 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         )
         matcher.rebuildIndex(entries: [
             DictionaryEntry(phrase: "Prof Marlowe"),
+            DictionaryEntry(phrase: "Dr Ashdown"),
             DictionaryEntry(phrase: "J Whitcomb"),
             DictionaryEntry(phrase: "Hello! Bakery"),
         ])
 
         XCTAssertEqual(
-            matcher.apply(to: "Ask prof. marlowe, j. whitcomb, or the hello! bakery.").text,
-            "Ask Prof Marlowe, J Whitcomb, or the Hello! Bakery."
+            matcher.apply(to: "Ask prof. marlowe, dr. ashdown, j. whitcomb, or the hello! bakery.").text,
+            "Ask Prof Marlowe, Dr Ashdown, J Whitcomb, or the Hello! Bakery."
         )
     }
 
