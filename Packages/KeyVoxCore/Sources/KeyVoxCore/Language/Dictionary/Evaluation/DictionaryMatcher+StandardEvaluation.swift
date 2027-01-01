@@ -106,6 +106,7 @@ extension DictionaryMatcher {
                 tokens: tokens,
                 text: text,
                 window: window,
+                observedNormalized: selection.observedNormalized,
                 candidate: best,
                 candidatePhonetic: singleTokenEvaluation.candidatePhonetic,
                 requiresPeerSupport: singleTokenEvaluation.requiresPeerSupport,

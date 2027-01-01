@@ -1,7 +1,7 @@
 # Pronunciation Data Attributions
 
 These are **modified KeyVox data files**, derived from the pinned sources in
-`sources.lock.json`. Preserve this document and both complete upstream notices
+`sources.lock.json`. Preserve this document and every complete upstream notice
 when distributing the package resources or a binary containing them.
 
 **UK Advanced Cryptics Dictionary: Copyright (c) J Ross Beresford 1993-1999.
@@ -18,8 +18,8 @@ original disclaimer. License file URLs and hashes are in `licenses.lock.json`.
 
 ## SCOWL and its incorporated sources
 
-Word candidates and the common-word guard list derive from `en-wl/wordlist`
-revision `9829d649f007932ce672a1e8e13678a48be20d55`. Its combined output is
+Word candidates derive from `en-wl/wordlist` revision
+`9829d649f007932ce672a1e8e13678a48be20d55`. Its combined output is
 published under permissive MIT-like SCOWL terms. The full, unedited
 [SCOWL-COPYRIGHT.txt](SCOWL-COPYRIGHT.txt) retains all incorporated notices:
 
@@ -32,6 +32,12 @@ published under permissive MIT-like SCOWL terms. The full, unedited
 These permissions allow distribution alongside MIT-owned KeyVox code; they are
 retained as their own terms, rather than relicensed to MIT. Do not use upstream
 names as endorsements or restrict redistribution of the public-domain portions.
+
+The common-word guard list derives from the last SCOWL 1 release, 2020.12.07,
+built from revision `5ef55f9c42730ebe4394a78b77855468a6f15dd2` and published
+under the same permissive terms. Its full, unedited notice is
+[SCOWL-1-COPYRIGHT.txt](SCOWL-1-COPYRIGHT.txt). The WordNet terms it holds apply
+here too. It predates the use of COCA described below.
 
 The pinned upstream notice says SCOWLv2 uses derived grammatical information
 from nonfree COCA 3-gram data under its publisher's purchased authorization.
@@ -47,11 +53,10 @@ Reconstruction reproduces the original 334,984-row lexicon byte for byte using
 the repository's deterministic signature encoder. Four subsequent KeyVox-owned
 pronunciation additions are identified by commit in `sources.lock.json`.
 
-The common-word list reconstructs from the same pinned SCOWL export,
-normalization, and evenly spaced sampling: 14,670 entries plus one later KeyVox
-curation entry. All entries occur in the pinned SCOWL vocabulary.
+The common-word list is every word in the general and American lists of SCOWL 1's
+smallest size level, in lowercase, without the words that hold an apostrophe.
 The pinned English exclusion list in `sources.lock.json` removes 98 lexicon
-rows and 6 common-word rows. The list itself is not bundled.
+rows and no common-word rows. The list itself is not bundled.
 
 Phonetisaurus (BSD-3-Clause) and OpenFst (Apache-2.0) are optional historical
 regeneration tools. They were not used for the reproduced artifacts and are not

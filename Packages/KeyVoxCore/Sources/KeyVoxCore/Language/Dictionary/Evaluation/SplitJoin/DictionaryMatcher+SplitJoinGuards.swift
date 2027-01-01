@@ -36,6 +36,18 @@ extension DictionaryMatcher {
         return letterPronunciation == headPronunciation
     }
 
+    // Everyday words stand in for a split entry only when their full pronunciations are known and
+    // hold the same consonant sounds as the entry.
+    func everydayWordsCarryEntrySounds(window: [Token], candidateToken: String) -> Bool {
+        let pronunciations = window.compactMap { lexicon.pronunciation(for: $0.normalized) }
+        guard pronunciations.count == window.count,
+              pronunciations.allSatisfy({ $0.contains(PronunciationLexicon.phonemeSeparator) }) else {
+            return false
+        }
+        return encoder.fallbackSignature(for: pronunciations.joined(separator: PronunciationLexicon.phonemeSeparator))
+            == encoder.scoringSignature(for: candidateToken, lexicon: lexicon)
+    }
+
     func shouldInferSplitJoinPossessiveSuffix(
         observedCombined: String,
         observedTail: String,

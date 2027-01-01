@@ -41,6 +41,10 @@ extension DictionaryMatcher {
         let textSimilarity = scorer.similarity(lhs: surfaceObservedNormalized, rhs: candidateToken)
         let phoneticSimilarity = scorer.similarity(lhs: observedToken.phonetic, rhs: candidatePhonetic)
         let isCommonWord = lexicon.isCommonWord(baseTokenForCommonWordGuard(observedToken.normalized))
+            && !isEntryOrItsOtherSpelling(
+                observedNormalized: surfaceObservedNormalized,
+                candidate: best
+            )
         let stylizedSingleTokenEntry = isStylizedSingleTokenEntry(best.entry)
         let observedHasRuntimePronunciation = lexicon.pronunciation(for: observedToken.normalized) != nil
         let hasStructuralContext = hasStructuralCommonWordBrandContext(
@@ -235,6 +239,7 @@ extension DictionaryMatcher {
         tokens: [Token],
         text: String,
         window: [Token],
+        observedNormalized: String,
         candidate: Candidate,
         candidatePhonetic: String,
         requiresPeerSupport: Bool,
@@ -244,6 +249,20 @@ extension DictionaryMatcher {
         let end = start + 1
         guard lexicon.isCommonWord(baseTokenForCommonWordGuard(window[0].normalized)) else {
             return .allowed(requiresPeerSupport: requiresPeerSupport)
+        }
+        if isEntryOrItsOtherSpelling(observedNormalized: observedNormalized, candidate: candidate) {
+            return .allowed(requiresPeerSupport: requiresPeerSupport)
+        }
+        // The words around an everyday word can only confirm an entry with the same consonants and a close spelling,
+        // and one or two consonants are shared by too many words to say so.
+        let observedPhonetic = encoder.scoringSignature(for: observedNormalized, lexicon: lexicon)
+        guard observedPhonetic == candidatePhonetic,
+              encoder.consonantCount(inScoringSignature: observedPhonetic)
+                >= StandardEvaluationPolicy.commonWordMinimumConsonantCount,
+              scorer.similarity(lhs: observedNormalized, rhs: candidate.entry.tokens[0])
+                >= StandardEvaluationPolicy.commonWordSpellingSimilarityMinimum else {
+            stats.rejectedCommonWord += 1
+            return .rejected
         }
 
         let allowStylizedBySurface = allowStylizedFallbackForCommonObservedToken(
@@ -314,6 +333,19 @@ extension DictionaryMatcher {
             }
         }
         return .allowed(requiresPeerSupport: adjustedRequiresPeerSupport)
+    }
+
+    /// The common-word guard is for everyday words that only resemble an entry. An entry heard as it is spelled
+    /// takes the entry's casing. An entry written without capitals is not a name, so a word pronounced the same is
+    /// the other spelling of it.
+    private func isEntryOrItsOtherSpelling(
+        observedNormalized: String,
+        candidate: Candidate
+    ) -> Bool {
+        if candidate.entry.matchingNormalizedPhrases.contains(observedNormalized) { return true }
+        guard candidate.entry.phrase == candidate.entry.phrase.lowercased(),
+              let observedPronunciation = lexicon.pronunciation(for: observedNormalized) else { return false }
+        return observedPronunciation == lexicon.pronunciation(for: candidate.entry.tokens[0])
     }
 
     private func hasAttributionLikePrepositionContext(tokenStart: Int, tokens: [Token]) -> Bool {

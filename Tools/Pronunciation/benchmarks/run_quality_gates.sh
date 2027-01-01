@@ -35,8 +35,8 @@ if (( LEXICON_ROWS < 240000 || LEXICON_ROWS > 450000 )); then
   exit 1
 fi
 
-if (( COMMON_ROWS < 10000 || COMMON_ROWS > 15000 )); then
-  echo "common-words-v1.txt rows out of range: $COMMON_ROWS (expected 10000-15000)" >&2
+if (( COMMON_ROWS < 3500 || COMMON_ROWS > 4500 )); then
+  echo "common-words-v1.txt rows out of range: $COMMON_ROWS (expected 3500-4500)" >&2
   exit 1
 fi
 

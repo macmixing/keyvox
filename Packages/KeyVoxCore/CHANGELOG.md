@@ -6,6 +6,25 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.4.1] - 2027-01-01
+
+Everyday words are no longer replaced by a dictionary entry that only resembles them.
+
+### Includes
+
+- Let an everyday word become an entry it only resembles when both have the same consonants, at least three of them, and a close spelling, and the words around it call for a name. Before, one or two shared consonants were enough.
+- Kept entries working for everyday words they spell the same, and for everyday words pronounced the same when the entry has no capitals, since it is then another spelling.
+- Kept split plurals of an everyday entry, and a heard middle initial before an everyday last name that sounds the same.
+- Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
+- Stopped an entry of several words from matching words on both sides of a sentence end or line break. The period of a title or an initial does not end a sentence.
+- Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling, and for entries next to a sentence end.
+
+### Notes
+
+- `1.4.1` tracks the everyday word guard. An entry that sounds exactly like an everyday word is now applied less often, since the word itself is far more likely to be meant.
+
+---
+
 ## [1.4.0] - 2026-12-28
 
 Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged. Hosts can unload the Whisper model while dictation is idle and have it ready again by the end of the next recording. A value said with a part of the day behind it stays a number.

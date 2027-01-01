@@ -67,10 +67,11 @@ extension DictionaryMatcher {
             let candidateLast = candidate.tokens[1]
 
             guard observedFirst == candidateFirst else { continue }
-            guard !lexicon.isCommonWord(baseTokenForCommonWordGuard(candidateLast)) else { continue }
 
             let observedLastPhonetic = encoder.scoringSignature(for: observedLastStem, lexicon: lexicon)
             let candidateLastPhonetic = encoder.scoringSignature(for: candidateLast, lexicon: lexicon)
+            guard observedLastPhonetic == candidateLastPhonetic
+                    || !lexicon.isCommonWord(baseTokenForCommonWordGuard(candidateLast)) else { continue }
             let lastTextSimilarity = scorer.similarity(lhs: observedLastStem, rhs: candidateLast)
             let lastPhoneticSimilarity = scorer.similarity(lhs: observedLastPhonetic, rhs: candidateLastPhonetic)
             let requiresPossessiveRecovery = possessive.suffix == "'s"

@@ -6,6 +6,22 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.4.0] - 2027-01-01
+
+The common words are now the ones English uses most. Every pronunciation is what it was before.
+
+### Includes
+
+- Replaced the common words with the smallest size level of SCOWL 1. The earlier list took every few words of an alphabetical dictionary, so it held rare words and missed many of the most used ones.
+- Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
+- Bundled the SCOWL 1 notice and recorded its release in the source and license locks.
+
+### Notes
+
+- `1.4.0` adds public API; existing callers work unchanged.
+
+---
+
 ## [1.3.0] - 2026-12-27
 
 The portable analyzer now gives the base forms of words, as the Apple analyzer does, and hosts can tell the value of something from a clock time. The English pronunciation lexicon loads about 60 times faster on first use and holds about 39 MB less memory. Every lookup returns what it did before.

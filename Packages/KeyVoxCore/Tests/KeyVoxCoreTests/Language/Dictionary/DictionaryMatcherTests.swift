@@ -441,6 +441,47 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(matcher.apply(to: input).text, input)
     }
 
+    func testDoesNotMatchAnEntryAcrossASentenceEnd() async {
+        let matcher = DictionaryMatcher(
+            lexicon: PronunciationLexicon.shared,
+            encoder: PhoneticEncoder(),
+            scorer: .balanced
+        )
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Open Water Club")])
+
+        for text in [
+            "Is the store open? Water club tickets sell out.",
+            "The store is open. Water club tickets sell out.",
+            "The store is open\nWater club tickets sell out.",
+        ] {
+            XCTAssertEqual(matcher.apply(to: text).text, text)
+        }
+        XCTAssertEqual(matcher.apply(to: "We joined the open water club.").text, "We joined the Open Water Club.")
+
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Lena Frost")])
+        let shortName = "I called Lena. Frost covered the car."
+        XCTAssertEqual(matcher.apply(to: shortName).text, shortName)
+    }
+
+    func testMatchesAnEntryAcrossThePeriodOfATitleOrInitial() async {
+        let matcher = DictionaryMatcher(
+            lexicon: PronunciationLexicon.shared,
+            encoder: PhoneticEncoder(),
+            scorer: .balanced
+        )
+        matcher.rebuildIndex(entries: [
+            DictionaryEntry(phrase: "Prof Marlowe"),
+            DictionaryEntry(phrase: "Dr Ashdown"),
+            DictionaryEntry(phrase: "J Whitcomb"),
+            DictionaryEntry(phrase: "Hello! Bakery"),
+        ])
+
+        XCTAssertEqual(
+            matcher.apply(to: "Ask prof. marlowe, dr. ashdown, j. whitcomb, or the hello! bakery.").text,
+            "Ask Prof Marlowe, Dr Ashdown, J Whitcomb, or the Hello! Bakery."
+        )
+    }
+
     func testDoesNotJoinWordsAcrossPunctuationBoundaryIntoStylizedEntry() async {
         let matcher = makeRuntimeMatcher()
         matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "MiGo")])
@@ -1234,6 +1275,65 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(result.text == "keyboard shortcuts")
     }
 
+    func testKeepsEverydayWordThatSoundsLikeACapitalizedEntry() async {
+        let matcher = makeCommonWordMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Cueboard")])
+
+        let input = "the keyboard is new"
+        XCTAssertEqual(matcher.apply(to: input).text, input)
+    }
+
+    func testEverydayWordTakesCasingOfTheEntryItSpells() async {
+        let matcher = makeCommonWordMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "KeyBoard")])
+
+        XCTAssertEqual(matcher.apply(to: "the keyboard is new").text, "the KeyBoard is new")
+    }
+
+    func testEverydayWordTakesOtherSpellingOfAnEntryWithoutCapitals() async {
+        let matcher = makeCommonWordMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "keybored")])
+
+        XCTAssertEqual(matcher.apply(to: "the keyboard is new").text, "the keybored is new")
+    }
+
+    func testKeepsEverydayWordsWhereTheirContextCouldNameAnEntry() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: ["HomePod", "WeWork", "Supabase", "iMovie"].map { DictionaryEntry(phrase: $0) })
+
+        for input in [
+            "Is anybody available today?",
+            "Is work finished for today?",
+            "Is space available on Friday?",
+            "We have enough available now.",
+        ] {
+            XCTAssertEqual(matcher.apply(to: input).text, input)
+        }
+    }
+
+    func testEverydayWordTakesTheEntrysRegionalSpelling() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: ["centre", "programme", "catalogue"].map { DictionaryEntry(phrase: $0) })
+
+        XCTAssertEqual(matcher.apply(to: "The center is closed.").text, "The centre is closed.")
+        XCTAssertEqual(matcher.apply(to: "Start the program.").text, "Start the programme.")
+        XCTAssertEqual(matcher.apply(to: "Send me the catalog.").text, "Send me the catalogue.")
+    }
+
+    func testJoinsSplitPluralOfAnEverydayEntryItSpells() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Database")])
+
+        XCTAssertEqual(matcher.apply(to: "We have two data bases.").text, "We have two Databases.")
+    }
+
+    func testDropsHeardInitialBeforeAnEverydayLastNameThatSoundsTheSame() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Mary Brown")])
+
+        XCTAssertEqual(matcher.apply(to: "I met Mary B Browne today.").text, "I met Mary Brown today.")
+    }
+
     func testOverlapResolutionKeepsBestNonOverlappingReplacement() async {
         let matcher = makeMatcher()
         matcher.rebuildIndex(entries: [
@@ -1578,6 +1678,14 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
             "ca": "K",
         ])
 
+        return DictionaryMatcher(lexicon: lexicon, encoder: PhoneticEncoder(), scorer: .balanced)
+    }
+
+    private func makeCommonWordMatcher() -> DictionaryMatcher {
+        let lexicon = FakeLexicon(
+            pronunciations: ["cueboard": "KBRD", "keyboard": "KBRD", "keybored": "KBRD"],
+            commonWords: ["keyboard"]
+        )
         return DictionaryMatcher(lexicon: lexicon, encoder: PhoneticEncoder(), scorer: .balanced)
     }
 

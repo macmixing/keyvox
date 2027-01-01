@@ -15,6 +15,11 @@ final class PronunciationResourcesTests: XCTestCase {
         XCTAssertTrue(lexicon.isCommonWord(DictionaryTextNormalization.normalizedToken(common)))
     }
 
+    func testBundledCommonWordsHoldTheWordsSentencesAreBuiltFrom() {
+        let words = ["the", "and", "you", "they", "have", "was", "with", "from", "this", "what", "when", "because"]
+        XCTAssertEqual(words.filter { !PronunciationLexicon.shared.isCommonWord($0) }, [])
+    }
+
     func testBundledNoticesAndProvenanceAreReadable() throws {
         XCTAssertFalse(try XCTUnwrap(KeyVoxPronunciationResources.licensesText).isEmpty)
         XCTAssertFalse(try XCTUnwrap(KeyVoxPronunciationResources.sourcesLockText).isEmpty)

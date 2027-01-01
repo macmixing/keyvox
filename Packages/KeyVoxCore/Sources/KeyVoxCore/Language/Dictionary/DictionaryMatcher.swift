@@ -173,7 +173,7 @@ public final class DictionaryMatcher {
                     text: emailNormalizedInput,
                     entryIndex: entryIndex,
                     stats: &stats
-                ) {
+                ), !crossesSentenceEnd(replacement, tokens: tokens, text: emailNormalizedInput) {
                     proposed.append(replacement)
                 }
             }
@@ -183,7 +183,7 @@ public final class DictionaryMatcher {
                 tokens: tokens,
                 text: emailNormalizedInput,
                 stats: &stats
-            ) {
+            ), !crossesSentenceEnd(middleInitialReplacement, tokens: tokens, text: emailNormalizedInput) {
                 proposed.append(middleInitialReplacement)
             }
 
@@ -192,7 +192,7 @@ public final class DictionaryMatcher {
                 tokens: tokens,
                 text: emailNormalizedInput,
                 stats: &stats
-            ) {
+            ), !crossesSentenceEnd(compressedTailReplacement, tokens: tokens, text: emailNormalizedInput) {
                 proposed.append(compressedTailReplacement)
             }
 

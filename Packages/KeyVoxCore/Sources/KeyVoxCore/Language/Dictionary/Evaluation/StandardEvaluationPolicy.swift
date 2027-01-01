@@ -28,6 +28,8 @@ enum StandardEvaluationPolicy {
     static let twoTokenModerateEvidenceThreshold = 0.55
     static let vowelDriftSpellingSimilarityMinimum = 0.60
 
+    static let commonWordMinimumConsonantCount = 3
+    static let commonWordSpellingSimilarityMinimum = 0.62
     static let commonWordStylizedBypassMinimum = 0.82
     static let commonWordFallbackBypassMinimum = 0.58
     static let commonWordStructuralBypassMinimum = 0.60

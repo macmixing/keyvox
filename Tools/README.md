@@ -72,7 +72,8 @@ Regenerates pinned pronunciation resources:
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 
 The tools read the resource location from `Pronunciation/resource-path.txt`.
-After sampling, `Pronunciation/filter_words.py` applies the typing models’ pinned
+The common words are the smallest size level of SCOWL 1, the words English uses most.
+`Pronunciation/filter_words.py` applies the typing models’ pinned
 English exclusion list to both outputs before hashing and running quality gates.
 
 ### `Pronunciation/train_g2p.sh`

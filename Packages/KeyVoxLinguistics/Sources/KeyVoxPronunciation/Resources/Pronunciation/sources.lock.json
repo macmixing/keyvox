@@ -7,8 +7,8 @@
       450000
     ],
     "common_word_row_range": [
-      10000,
-      15000
+      3500,
+      4500
     ]
   },
   "sources": [
@@ -25,6 +25,13 @@
       "revision": "9829d649f007932ce672a1e8e13678a48be20d55",
       "license": "MIT-like (SCOWL Copyright)",
       "sha256": "82f844f5d95481e5806836bd935970315c06422f00dd2928c8c7c5a4b90d22af"
+    },
+    {
+      "id": "scowl-1",
+      "url": "https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz",
+      "revision": "5ef55f9c42730ebe4394a78b77855468a6f15dd2",
+      "license": "MIT-like (SCOWL Copyright)",
+      "sha256": "5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc"
     }
   ],
   "artifacts": [
@@ -35,8 +42,8 @@
     },
     {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt",
-      "rows": 14665,
-      "sha256": "c1d833cb577bdfadd2fc2feed0aba1acaf94b14cf28bed41fde19ad1c61035cc"
+      "rows": 3972,
+      "sha256": "3a580a3bd5e449c7a1f4651530290e481cc3d47414e82355342c493c78b11f41"
     }
   ],
   "initial_generation_recorded_at": "2026-02-14T13:54:33Z",
@@ -52,19 +59,13 @@
       "added_rows": 4
     },
     "common_words": {
-      "reproduced_base_sha256": "534e67428e452289b1d75958dc3d35a4cdeb8efe126d9efcddd5dca99cca3582",
-      "scowl_arguments": [
-        "word-list",
-        "95",
-        "A",
-        "2",
-        "--deaccent"
+      "source": "scowl-1",
+      "files": [
+        "final/english-words.10",
+        "final/american-words.10"
       ],
-      "selection": "existing build_lexicon.sh normalization and evenly spaced sampling",
-      "base_rows": 14670,
-      "keyvox_curation_commit": "88bd8535710200d12494b02a052730753e402cc4",
-      "added_rows": 1,
-      "all_current_words_present_in_pinned_scowl": true
+      "selection": "build_lexicon.sh normalization, every word",
+      "base_rows": 3972
     },
     "resource_move_commit": "7ab2c060"
   },
@@ -72,7 +73,7 @@
     "source": "https://raw.githubusercontent.com/dsojevic/profanity-list/c27924319aa9bd6f917e3782b4f4b6604a50b652/en.json",
     "removed_rows": {
       "lexicon-v1.tsv": 98,
-      "common-words-v1.txt": 6
+      "common-words-v1.txt": 0
     }
   },
   "optional_regeneration_tools": [
