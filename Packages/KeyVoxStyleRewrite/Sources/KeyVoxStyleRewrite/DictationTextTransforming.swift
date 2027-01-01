@@ -12,6 +12,8 @@ public struct TextTransformRequest: Codable, Equatable, Sendable {
     public let safetyMarginTokens: Int
     public let maximumResponseTokens: Int?
     public let deterministicVariants: [StyleRewriteInputVariant]
+    /// What the user has in the dictionary. A rewrite keeps the ones it was dictated with as they are spelled here.
+    public let dictionaryEntries: [String]
 
     public init(
         baseText: String,
@@ -24,7 +26,8 @@ public struct TextTransformRequest: Codable, Equatable, Sendable {
         expectedOutputExpansionRatio: Double,
         safetyMarginTokens: Int,
         maximumResponseTokens: Int? = nil,
-        deterministicVariants: [StyleRewriteInputVariant] = []
+        deterministicVariants: [StyleRewriteInputVariant] = [],
+        dictionaryEntries: [String] = []
     ) {
         self.baseText = baseText
         self.languageCode = languageCode
@@ -37,6 +40,7 @@ public struct TextTransformRequest: Codable, Equatable, Sendable {
         self.safetyMarginTokens = safetyMarginTokens
         self.maximumResponseTokens = maximumResponseTokens
         self.deterministicVariants = deterministicVariants
+        self.dictionaryEntries = dictionaryEntries
     }
 
     public func prompt(for chunkText: String) -> String {
@@ -55,7 +59,8 @@ public struct TextTransformRequest: Codable, Equatable, Sendable {
             expectedOutputExpansionRatio: expectedOutputExpansionRatio,
             safetyMarginTokens: safetyMarginTokens,
             maximumResponseTokens: maximumResponseTokens,
-            deterministicVariants: deterministicVariants
+            deterministicVariants: deterministicVariants,
+            dictionaryEntries: dictionaryEntries
         )
     }
 }

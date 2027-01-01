@@ -217,6 +217,7 @@ final class AppServiceRegistry {
             },
             artifactStore: styleRewriteArtifactStore,
             textTransformer: localStyleRewriteTextTransformer,
+            dictionaryEntries: { dictionaryStore.entries.map(\.phrase) },
             releaseResources: { reason in
                 await localStyleRewriteTextTransformer.releaseResources(reason: reason)
             }

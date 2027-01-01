@@ -6,6 +6,7 @@ import KeyVoxStyleRewrite
 final class MacVibesCoordinator {
     private let appSettings: AppSettingsStore
     private let textTransformer: any DictationTextTransforming
+    private let dictionaryEntries: () -> [String]
     private let isModelReady: () -> Bool
     private let releaseResources: @MainActor (String) async -> Void
     private var isDictationActive = false
@@ -14,11 +15,13 @@ final class MacVibesCoordinator {
     init(
         appSettings: AppSettingsStore,
         textTransformer: any DictationTextTransforming,
+        dictionaryEntries: @escaping () -> [String] = { [] },
         isModelReady: @escaping () -> Bool,
         releaseResources: @escaping @MainActor (String) async -> Void = { _ in }
     ) {
         self.appSettings = appSettings
         self.textTransformer = textTransformer
+        self.dictionaryEntries = dictionaryEntries
         self.isModelReady = isModelReady
         self.releaseResources = releaseResources
     }
@@ -133,7 +136,8 @@ final class MacVibesCoordinator {
             for: resolvedStyle,
             baseText: text,
             languageCode: languageCode,
-            deterministicVariants: deterministicVariants
+            deterministicVariants: deterministicVariants,
+            dictionaryEntries: dictionaryEntries()
         ) else {
             return TextTransformResult(
                 originalText: text,

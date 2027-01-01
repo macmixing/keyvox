@@ -39,6 +39,17 @@ struct StyleRewritePipelineCoordinatorTests {
         #expect(harness.releaseCount == 1)
     }
 
+    @Test func everyRewriteGetsTheCurrentDictionary() async {
+        let harness = StyleRewriteCoordinatorHarness()
+        harness.dictionaryEntries = ["Brenlow"]
+        _ = await harness.coordinator.processOutputText("dictation")
+
+        harness.dictionaryEntries.append("PlotRidge")
+        await harness.restyle()
+
+        #expect(harness.transformer.requests.map(\.dictionaryEntries) == [["Brenlow"], ["Brenlow", "PlotRidge"]])
+    }
+
     @Test func restyleDuringARecordingLeavesThePrewarmedModelToTheDictation() async {
         let harness = StyleRewriteCoordinatorHarness()
         harness.coordinator.prewarmForUpcomingDictationIfNeeded()
@@ -130,12 +141,14 @@ private final class StyleRewriteCoordinatorHarness {
     }
 
     let transformer = StubDictationTextTransformer()
+    var dictionaryEntries: [String] = []
     private(set) var events: [Event] = []
     private(set) var responses: [KeyVox_iOS.KeyVoxStyleRewriteIPCResponse] = []
     private(set) lazy var coordinator = StyleRewritePipelineCoordinator(
         selectedStyleProvider: { .casual },
         artifactStore: StyleRewriteLatestArtifactStore(defaults: nil),
         textTransformer: transformer,
+        dictionaryEntries: { [unowned self] in dictionaryEntries },
         releaseResources: { [unowned self] _ in events.append(.released) }
     )
 
@@ -162,12 +175,14 @@ private final class StyleRewriteCoordinatorHarness {
 private final class StubDictationTextTransformer: DictationTextTransforming {
     let resultText = "rewritten"
     var errors: [TextTransformErrorSummary] = []
+    private(set) var requests: [TextTransformRequest] = []
     /// Runs once, inside the next transform.
     var duringTransform: (@MainActor () async -> Void)?
 
     func prewarm(request: TextTransformRequest) {}
 
     func transform(_ request: TextTransformRequest) async -> TextTransformResult {
+        requests.append(request)
         let duringTransform = duringTransform
         self.duringTransform = nil
         await duringTransform?()

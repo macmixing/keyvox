@@ -71,6 +71,8 @@ final class TranscriptionAUServiceRegistry {
             selectedStyleProvider: { selectedVibe.style },
             artifactStore: StyleRewriteLatestArtifactStore(defaults: settingsDefaults),
             textTransformer: localStyleRewriteTextTransformer,
+            // A restyle can come long after the last dictation, which read the dictionary for itself.
+            dictionaryEntries: { Self.loadDictionaryStore(fileManager: fileManager).entries.map(\.phrase) },
             releaseResources: { reason in
                 await localStyleRewriteTextTransformer.releaseResources(reason: reason)
             }

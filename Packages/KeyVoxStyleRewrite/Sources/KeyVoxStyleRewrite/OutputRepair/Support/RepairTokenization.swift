@@ -84,8 +84,11 @@ enum RepairTokenization {
     private static func isWordCharacter(_ character: Character) -> Bool {
         character.isLetter
             || character.isNumber
-            || character == "'"
-            || character == "’"
-            || character == "‘"
+            || isApostrophe(character)
+    }
+
+    /// Also single quotes, which are written the same way.
+    static func isApostrophe(_ character: Character) -> Bool {
+        character == "'" || character == "’" || character == "‘"
     }
 }

@@ -273,6 +273,14 @@ KeyVox/
 │   │       └── LocalInferenceCancellationToken.swift
 │   ├── KeyVoxStyleRewrite/
 │   │   └── Sources/KeyVoxStyleRewrite/
+│   │       ├── DictionaryWords/
+│   │       │   ├── DictatedDictionaryWord.swift
+│   │       │   ├── DictionaryWordMisspelling.swift
+│   │       │   ├── DictionaryWordRepair.swift
+│   │       │   ├── DictionaryWordSpelling.swift
+│   │       │   ├── OrdinaryWords.swift
+│   │       │   ├── SpokenWordUnit.swift
+│   │       │   └── SpokenWordUnitReader.swift
 │   │       ├── FirstLetterCase.swift
 │   │       ├── HalfFinishedCorrectionFinisher.swift
 │   │       ├── OutputRepair/
@@ -342,7 +350,8 @@ KeyVox/
 │   │       ├── StyleRewriteDictationConfiguration.swift
 │   │       ├── StyleRewritePromptLeakGuard.swift
 │   │       ├── StyleRewriteTextTransformer.swift
-│   │       └── WholeHourTimes.swift
+│   │       ├── WholeHourTimes.swift
+│   │       └── WrittenInOnePiece.swift
 │   └── KeyVoxVibesAdapters/
 ├── Tools/
 ├── build/
@@ -394,6 +403,10 @@ KeyVox/
   - Puts back stretches of dictation the model skipped, before output repair runs.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/OutputRepair.swift`
   - Runs deterministic repair with the injected linguistic analyzer and explicit request language.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/DictionaryWords/DictionaryWordRepair.swift`
+  - Writes dictated dictionary entries the way the user spelled them, after output repair.
+- `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/WrittenInOnePiece.swift`
+  - Recognizes names with a period between their letters, which Chill keeps in one piece.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/RepairTokenization.swift`
   - Maps word tokens to shared lexical roles and lemmas without constructing a second system tagger.
 - `Packages/KeyVoxStyleRewrite/Sources/KeyVoxStyleRewrite/OutputRepair/Support/SpelledNumberGrammar.swift`

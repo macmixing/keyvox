@@ -94,4 +94,15 @@ final class ChillHeuristicFormatterTests: LinguisticAnalyzerTestCase {
             "i need to pick up a couple of things from the store\n\n1. apples\n2. bananas"
         )
     }
+
+    func testChillHeuristicKeepsNamesWithAPeriodInOnePiece() {
+        let output = ChillHeuristicFormatter().format(
+            "Is it in my_plan-v2.txt? See keyvox.com/help, (setup.md), or the U.K. team. It costs $2.5k."
+        )
+
+        XCTAssertEqual(
+            output,
+            "is it in my_plan-v2.txt? see keyvox.com/help setup.md or the u.k. team. it costs $2.5k"
+        )
+    }
 }

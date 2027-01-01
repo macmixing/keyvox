@@ -87,6 +87,27 @@ final class MacVibesCoordinatorTests: XCTestCase {
         )
     }
 
+    func testEveryRewriteGetsTheCurrentDictionary() async {
+        let (defaults, suiteName) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = AppSettingsStore(defaults: defaults)
+        settings.selectedVibe = .casual
+        let transformer = FakeDictationTextTransformer()
+        var dictionaryEntries = ["Brenlow"]
+        let coordinator = MacVibesCoordinator(
+            appSettings: settings,
+            textTransformer: transformer,
+            dictionaryEntries: { dictionaryEntries },
+            isModelReady: { true }
+        )
+
+        _ = await coordinator.processOutputText("hello")
+        dictionaryEntries.append("PlotRidge")
+        _ = await coordinator.transform("hello", style: .polished)
+
+        XCTAssertEqual(transformer.transformRequests.map(\.dictionaryEntries), [["Brenlow"], ["Brenlow", "PlotRidge"]])
+    }
+
     func testDictationEndingWithoutTransformReleasesModel() async {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }

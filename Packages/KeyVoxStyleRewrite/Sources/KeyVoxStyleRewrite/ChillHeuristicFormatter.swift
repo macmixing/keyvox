@@ -10,6 +10,12 @@ public struct ChillHeuristicFormatter: Sendable {
             .joined(separator: "\n\n")
     }
 
+    /// Keeps a dictionary entry in one piece, where its marks would otherwise split it or end a sentence.
+    func formatDictionaryEntry(_ entry: String) -> String {
+        let text = entry.lowercased().filter { !RepairTokenization.isApostrophe($0) }
+        return String(text.reversed().drop(while: isSentenceBoundary).reversed())
+    }
+
     private func formatParagraph(_ text: String) -> String {
         let lines = text.components(separatedBy: .newlines)
         if lines.allSatisfy({ orderedListLine(in: $0) != nil }) {
@@ -190,7 +196,7 @@ public struct ChillHeuristicFormatter: Sendable {
             return String(character)
         }
 
-        if character == "'" || character == "’" || character == "‘" {
+        if RepairTokenization.isApostrophe(character) {
             return ""
         }
 
@@ -242,6 +248,10 @@ public struct ChillHeuristicFormatter: Sendable {
         previousNonWhitespace: Character?,
         nextNonWhitespace: Character?
     ) -> Bool {
+        if character == ".", WrittenInOnePiece.joins(previous, next) {
+            return true
+        }
+
         if Self.immediateNumericSeparatorPunctuation.contains(character) {
             return previous?.isNumber == true && next?.isNumber == true
         }
@@ -286,12 +296,12 @@ public struct ChillHeuristicFormatter: Sendable {
         if let trailingPunctuation = token.last,
            isProtectedTrailingPunctuation(trailingPunctuation) {
             let candidate = String(token.dropLast())
-            if isProtectedInlineToken(candidate) {
+            if isProtectedInlineToken(candidate) || WrittenInOnePiece.contains(candidate) {
                 return (candidate, trailingPunctuation)
             }
         }
 
-        guard isProtectedInlineToken(token) else { return nil }
+        guard isProtectedInlineToken(token) || WrittenInOnePiece.contains(token) else { return nil }
         return (token, nil)
     }
 
