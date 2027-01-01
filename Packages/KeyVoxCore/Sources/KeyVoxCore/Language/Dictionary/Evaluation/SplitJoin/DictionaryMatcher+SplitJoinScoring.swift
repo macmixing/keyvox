@@ -129,8 +129,8 @@ extension DictionaryMatcher {
 
             for candidateText in candidate.matchingNormalizedPhrases {
                 for (formIndex, form) in forms.enumerated() {
-                    // Only non-common dictionary entries can use plural-tail singularization.
-                    if form.singularizedSecondToken && candidateIsCommonWord {
+                    // An everyday entry uses plural-tail singularization only when the words spell it exactly.
+                    if form.singularizedSecondToken && candidateIsCommonWord && form.normalized != candidateToken {
                         continue
                     }
 

@@ -1256,6 +1256,43 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(matcher.apply(to: "the keyboard is new").text, "the keybored is new")
     }
 
+    func testKeepsEverydayWordsWhereTheirContextCouldNameAnEntry() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: ["HomePod", "WeWork", "Supabase", "iMovie"].map { DictionaryEntry(phrase: $0) })
+
+        for input in [
+            "Is anybody available today?",
+            "Is work finished for today?",
+            "Is space available on Friday?",
+            "We have enough available now.",
+        ] {
+            XCTAssertEqual(matcher.apply(to: input).text, input)
+        }
+    }
+
+    func testEverydayWordTakesTheEntrysRegionalSpelling() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: ["centre", "programme", "catalogue"].map { DictionaryEntry(phrase: $0) })
+
+        XCTAssertEqual(matcher.apply(to: "The center is closed.").text, "The centre is closed.")
+        XCTAssertEqual(matcher.apply(to: "Start the program.").text, "Start the programme.")
+        XCTAssertEqual(matcher.apply(to: "Send me the catalog.").text, "Send me the catalogue.")
+    }
+
+    func testJoinsSplitPluralOfAnEverydayEntryItSpells() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Database")])
+
+        XCTAssertEqual(matcher.apply(to: "We have two data bases.").text, "We have two Databases.")
+    }
+
+    func testDropsHeardInitialBeforeAnEverydayLastNameThatSoundsTheSame() async {
+        let matcher = makeRuntimeMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Mary Brown")])
+
+        XCTAssertEqual(matcher.apply(to: "I met Mary B Browne today.").text, "I met Mary Brown today.")
+    }
+
     func testOverlapResolutionKeepsBestNonOverlappingReplacement() async {
         let matcher = makeMatcher()
         matcher.rebuildIndex(entries: [

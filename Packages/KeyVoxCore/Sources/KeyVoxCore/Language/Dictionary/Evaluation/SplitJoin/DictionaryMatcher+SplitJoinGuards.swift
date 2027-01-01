@@ -44,7 +44,7 @@ extension DictionaryMatcher {
               pronunciations.allSatisfy({ $0.contains(PronunciationLexicon.phonemeSeparator) }) else {
             return false
         }
-        return pronunciations.map { encoder.fallbackSignature(for: $0) }.joined()
+        return encoder.fallbackSignature(for: pronunciations.joined(separator: PronunciationLexicon.phonemeSeparator))
             == encoder.scoringSignature(for: candidateToken, lexicon: lexicon)
     }
 

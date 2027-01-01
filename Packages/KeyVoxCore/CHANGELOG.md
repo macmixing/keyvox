@@ -28,8 +28,9 @@ Dictionary correction does far less work, most of all with a large dictionary. A
 - Added `prepareForDictation()` to `DictationModelLifecycleProviding` for hosts to call as recording starts. It does the same as `warmup()` unless a provider needs more. `WhisperService` loads a model that is not in memory and runs it once on silence, so the dictation is not the slower first run after a load. A recording that ends during the load skips the silent run.
 - Added `isModelLoading` to `WhisperService`. It is true from the moment a load is scheduled until its result is installed or the load is cancelled, and includes the voice activity detector.
 - Kept a decimal in front of a part of the day when `KeyVoxLinguistics` reads it as the value of something, such as a measurement. A dotted time there still gets its colon.
-- Let an everyday word become an entry it only resembles when both sound the same, over at least three consonants, and the words around it call for a name. Before, one or two shared consonants were enough.
-- Kept entries working for everyday words they spell the same, and for everyday words they are another spelling of when the entry has no capitals.
+- Let an everyday word become an entry it only resembles when both have the same consonants, at least three of them, and a close spelling, and the words around it call for a name. Before, one or two shared consonants were enough.
+- Kept entries working for everyday words they spell the same, and for everyday words pronounced the same when the entry has no capitals, since it is then another spelling.
+- Kept split plurals of an everyday entry, and a heard middle initial before an everyday last name that sounds the same.
 - Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
 - Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling.
 
