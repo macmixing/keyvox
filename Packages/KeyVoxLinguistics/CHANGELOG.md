@@ -8,11 +8,12 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.0] - 2027-01-01
 
-The common words are now the ones English uses most. Every pronunciation is what it was before.
+The common words are now the ones English uses most. Slurs are no longer spelled out in the pronunciation lexicon, and lookups still know them as words.
 
 ### Includes
 
 - Replaced the common words with the smallest size level of SCOWL 1. The earlier list took every few words of an alphabetical dictionary, so it held rare words and missed many of the most used ones.
+- Took the words built on slurs out of the lexicon, and added `hashed-words-v1.txt`, which holds every word taken out as a hash. `PronunciationLookup` reads those words from their letters.
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
 - Bundled the SCOWL 1 notice and recorded its release in the source and license locks.
 
