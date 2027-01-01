@@ -7,11 +7,12 @@ struct FakeRecordedSpeech: RecordedSpeech {
     let stepCount = 0
     /// By wording. One that is missing cannot be compared.
     let differences: [String: Float]
+    var tokenCount = 3
 
     func fits(of wordings: [RecordedWording], maximumStepCount: Int) async -> [RecordedWordingFit?] {
         wordings.map { wording in
             differences[wording.text].map { difference in
-                RecordedWordingFit(difference: difference < wording.minimumDifference(3) ? nil : difference, tokenCount: 3)
+                RecordedWordingFit(difference: difference < wording.minimumDifference(tokenCount) ? nil : difference, tokenCount: tokenCount)
             }
         }
     }

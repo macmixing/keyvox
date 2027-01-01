@@ -36,6 +36,7 @@ extension DictionaryMatcher {
                 replacement: replacement.replacement,
                 isKnown: heard.allSatisfy { $0.isKnown || $0.standing == .listed && !$0.isWrittenAsName },
                 isOneWord: heard.count == 1,
+                soundSimilarity: replacement.score,
                 spellingSimilarity: scorer.similarity(
                     lhs: heard.map(\.normalized).joined(),
                     rhs: DictionaryTextNormalization.normalizedPhrase(replacement.replacement).filter { $0 != " " }

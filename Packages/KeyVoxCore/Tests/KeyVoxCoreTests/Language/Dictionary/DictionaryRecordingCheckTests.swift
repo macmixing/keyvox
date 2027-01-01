@@ -68,6 +68,17 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(added, "We had lunch with Anna Devin yesterday.")
     }
 
+    func testALongEntryOnlyLooselyLikeTheWordsStillHasToFitTheRecording() async {
+        let text = "We rented a cabin on winnie sake for the summer."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Winnipesaukee"]))
+            var speech = speech(text, ["Winnipesaukee": -12], engine: engine)
+            speech.tokenCount = 8
+            let outcome = await check?.check(text, against: speech, languageCode: "en")
+            XCTAssertEqual(outcome?.text, text)
+        }
+    }
+
     func testAKnownNameIsNotReplacedByOneWithOtherSyllables() async {
         let text = "We had lunch with Isabella yesterday."
         let kept = await checked(text, entries: ["Isabel"], differences: ["Isabel": 0])

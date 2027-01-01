@@ -26,6 +26,12 @@ enum RecordingCheckPolicy {
     /// is. Such a word is often a name of its own that only sounds like the entry.
     static let minimumDifferenceOfKnownWord: Float = -4
 
+    /// Entries that sound less like the words than this share much of their sound, and may still be another
+    /// word than the one said.
+    static let closeSimilarity = 0.80
+    /// How much less likely than the words heard such an entry may be, in log probability, however long it is.
+    static let minimumDifferenceOfLooseMatch: Float = -8
+
     /// The least similarity next to words the entry is written with.
     static let minimumSimilarityBesideEntryWords = 0.60
     /// The most entries compared for the same words.
