@@ -91,8 +91,8 @@ struct SoundWindow {
         return Match(replacement: closest.replacement, score: similarity - requirement.penalty)
     }
 
-    /// Abbreviations are one sound apart from each other, and known words with a consonant the entry
-    /// lacks were meant, so neither is the entry heard wrong.
+    /// Abbreviations are one sound apart from each other, everyday words say something by themselves,
+    /// and known words with a consonant the entry lacks were meant, so none is the entry heard wrong.
     private func wasSaidAsItself(beside closest: Closest, in index: DictionarySoundIndex) -> Bool {
         if words.contains(where: \.isSpelled) {
             if index.isSpelled(closest.phrase.phrase) { return true }
@@ -100,6 +100,11 @@ struct SoundWindow {
             if !rest.isEmpty, rest.count < words.count, rest.allSatisfy(\.isSpelled) { return true }
         }
         guard words.allSatisfy(\.isKnown) else { return false }
+        if words.allSatisfy({ $0.standing == .everyday }) {
+            let (rest, partCount) = index.rest(of: closest.phrase.phrase, in: words[...])
+            guard rest.count == 1, partCount == 1,
+                  words.count - rest.count >= SoundMatchPolicy.minimumEntryWords else { return true }
+        }
         let heard = closest.ending == nil ? phonemes : phonemes.dropLast()
         return !SpokenConsonants(heard).areWithin(SpokenConsonants(closest.sound.phonemes))
     }
