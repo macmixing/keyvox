@@ -44,6 +44,9 @@ final class SoundAlikeIndexTests: XCTestCase {
                 let closest = index.closest(to: heard[...], minimumSimilarity: minimum)
                 let expected = similarities.max().flatMap { $0 >= minimum ? $0 : nil }
                 XCTAssertEqual(closest?.similarity ?? 0, expected ?? 0, accuracy: 1e-9)
+                let alone = index.closest(to: heard[...], minimumSimilarity: minimum, findsRunnerUp: false)
+                XCTAssertEqual(alone?.similarity, closest?.similarity)
+                XCTAssertEqual(alone?.candidates.map(\.phrase), closest?.candidates.map(\.phrase))
                 XCTAssertEqual(index.hasMatch(for: heard[...]) { _ in minimum }, expected != nil)
             }
         }

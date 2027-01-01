@@ -66,14 +66,24 @@ public struct SoundAlikeIndex: Sendable {
         self.firstReadingByCount = firstReadingByCount + [ordered.count]
     }
 
-    /// The phrase that sounds most like `heard`, when any reaches `minimumSimilarity`.
-    public func closest(to heard: ArraySlice<Phoneme>, minimumSimilarity: Double) -> Match? {
+    /// The phrase that sounds most like `heard`, when any reaches `minimumSimilarity`. Without the
+    /// runner-up, whose similarity is 0 then, it is much faster, since every phrase that is further
+    /// away than the closest so far is ruled out early.
+    public func closest(
+        to heard: ArraySlice<Phoneme>,
+        minimumSimilarity: Double,
+        findsRunnerUp: Bool = true
+    ) -> Match? {
         var best = Best()
-        forEachReading(near: heard, minimumSimilarity: { _ in minimumSimilarity }) { reading, similarity, phonemeCount in
+        forEachReading(
+            near: heard,
+            nearestCountsFirst: !findsRunnerUp,
+            minimumSimilarity: { _ in findsRunnerUp ? minimumSimilarity : max(minimumSimilarity, best.similarity) }
+        ) { reading, similarity, phonemeCount in
             best.add(reading, similarity: similarity, phonemeCount: phonemeCount)
             return true
         }
-        return best.match(in: self)
+        return best.match(in: self, findsRunnerUp: findsRunnerUp)
     }
 
     /// Whether any phrase reaches the minimum for its `phonemeCount`, where nil is out of reach.
@@ -88,8 +98,10 @@ public struct SoundAlikeIndex: Sendable {
     }
 
     /// Visits the readings that reach the minimum for their phoneme count until `visit` returns false.
+    /// A visit may raise the minimum for the readings after it.
     private func forEachReading(
         near heard: ArraySlice<Phoneme>,
+        nearestCountsFirst: Bool = false,
         minimumSimilarity: (Int) -> Double?,
         _ visit: (Reading, _ similarity: Double, _ phonemeCount: Int) -> Bool
     ) {
@@ -104,14 +116,18 @@ public struct SoundAlikeIndex: Sendable {
                         heard.withUnsafeBufferPointer { heard in
                             withUnsafeTemporaryAllocation(of: Int32.self, capacity: longestReading + 1) { row in
                                 let alignment = PhonemeAlignment(substitutions: substitutions, gaps: gaps)
-                                for count in 1...longestReading {
+                                for turn in 0..<(2 * max(heard.count, longestReading)) {
+                                    let count = nearestCountsFirst ? Self.count(near: heard.count, turn: turn) : turn + 1
+                                    guard (1...longestReading).contains(count) else { continue }
                                     let longer = max(count, heard.count)
-                                    guard let minimum = minimumSimilarity(longer) else { continue }
-                                    let limit = Self.costLimit(longer: longer, minimumSimilarity: minimum)
-                                    guard let mostUnmatched = leastCosts.mostUnmatched(
-                                        lengthDifference: abs(count - heard.count),
-                                        limit: limit
-                                    ) else { continue }
+                                    /// The highest cost and number of unmatched phonemes, or nil when the count is out of reach.
+                                    func limits() -> (cost: Int32, unmatched: Int)? {
+                                        guard let minimum = minimumSimilarity(longer) else { return nil }
+                                        let limit = Self.costLimit(longer: longer, minimumSimilarity: minimum)
+                                        return leastCosts.mostUnmatched(lengthDifference: abs(count - heard.count), limit: limit)
+                                            .map { (limit, $0) }
+                                    }
+                                    guard var (limit, mostUnmatched) = limits() else { continue }
                                     for position in firstReadingByCount[count]..<firstReadingByCount[count + 1]
                                     where heardKinds.unmatched(in: kinds[position]) <= mostUnmatched {
                                         let reading = readings[position]
@@ -124,6 +140,8 @@ public struct SoundAlikeIndex: Sendable {
                                         ) else { continue }
                                         let similarity = 1 - Double(cost) / Double(longer * Int(PhonemeCosts.whole))
                                         guard visit(reading, similarity, longer) else { return }
+                                        guard let next = limits() else { break }
+                                        (limit, mostUnmatched) = next
                                     }
                                 }
                             }
@@ -132,6 +150,11 @@ public struct SoundAlikeIndex: Sendable {
                 }
             }
         }
+    }
+
+    /// The counts in turn: the same one first, then one more, one less, two more, and so on.
+    private static func count(near count: Int, turn: Int) -> Int {
+        turn.isMultiple(of: 2) ? count - turn / 2 : count + (turn + 1) / 2
     }
 
     /// A cost is a whole number, and the margin keeps one that meets the minimum exactly.
@@ -146,7 +169,7 @@ public struct SoundAlikeIndex: Sendable {
     /// The closest readings so far and the closest similarity of any phrase without one.
     private struct Best {
         private var readings: [Reading] = []
-        private var similarity = 0.0
+        private(set) var similarity = 0.0
         private var runnerUpSimilarity = 0.0
         private var phonemeCount = 0
 
@@ -163,7 +186,7 @@ public struct SoundAlikeIndex: Sendable {
             }
         }
 
-        func match(in index: SoundAlikeIndex) -> Match? {
+        func match(in index: SoundAlikeIndex, findsRunnerUp: Bool) -> Match? {
             guard let first = readings.min(by: { $0.phrase < $1.phrase }) else { return nil }
             let phonemes = index.phonemes(of: first)
             let soundAlike = readings.allSatisfy { $0.phrase == first.phrase || index.phonemes(of: $0) == phonemes }
@@ -174,7 +197,7 @@ public struct SoundAlikeIndex: Sendable {
                 },
                 phonemes: Array(phonemes),
                 similarity: similarity,
-                runnerUpSimilarity: soundAlike ? runnerUpSimilarity : similarity,
+                runnerUpSimilarity: !findsRunnerUp ? 0 : soundAlike ? runnerUpSimilarity : similarity,
                 phonemeCount: phonemeCount
             )
         }
