@@ -145,6 +145,8 @@ extension ParakeetCoreMLBackend {
         let tokenID: Int32
         let tokenProbability: Float
         let duration: Int32
+        /// Only for models that tell how likely other tokens are.
+        let likeliestTokens: ParakeetWordingSearch.Prediction?
     }
 
     struct DecodedChunk {

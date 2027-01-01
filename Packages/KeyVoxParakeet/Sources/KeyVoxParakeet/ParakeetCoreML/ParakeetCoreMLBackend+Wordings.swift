@@ -19,24 +19,36 @@ extension ParakeetCoreMLBackend {
     private final class DecoderNode {
         let step: DecoderStep
         var next: [Int32: DecoderNode] = [:]
-        var predictions: [Int: ParakeetWordingSearch.Prediction] = [:]
+        var predictions: [Int: ParakeetWordingSearch.Prediction]
 
-        init(step: DecoderStep) {
+        init(step: DecoderStep, predictions: [Int: ParakeetWordingSearch.Prediction] = [:]) {
             self.step = step
+            self.predictions = predictions
         }
     }
 
     /// The heard tokens a wording stands in for, and the audio they were written in.
     private struct HeardPart {
         let window: Int
-        let steps: Range<Int>
         let frames: Range<Int>
         let root: DecoderNode
-        let logProbability: Float
+        let tokens: [Int32]
+        /// Heard tokens behind a wording, which count too.
+        let following: [Int32]
+        /// How likely the way is that the model took, when it is one the search may take.
+        let takenLogProbability: Float?
+        /// How likely the likeliest way is, once it is known.
+        var bestLogProbability: Float?
     }
 
-    /// Only some joint models tell how likely tokens are that they do not choose.
-    var canCompareWordings: Bool {
+    /// What one request works out about the recording, for its wordings to share.
+    private struct Comparison {
+        var heardParts: [Range<Int>: HeardPart] = [:]
+        /// The decoder before each heard token of a window.
+        var heardNodes: [Int: [DecoderNode]] = [:]
+    }
+
+    static func namesLikeliestTokens(_ jointModel: MLModel) -> Bool {
         let outputs = jointModel.modelDescription.outputDescriptionsByName
         return outputs[WordingConstants.likeliestTokenIDs] != nil && outputs[WordingConstants.likeliestTokenLogits] != nil
     }
@@ -44,11 +56,11 @@ extension ParakeetCoreMLBackend {
     func fits(of wordings: [ParakeetWording], in handle: ParakeetRecording) async -> [ParakeetWordingFit?] {
         var fits = [ParakeetWordingFit?](repeating: nil, count: wordings.count)
         guard let recording = heldRecording(for: handle) else { return fits }
-        var heardParts: [Range<Int>: HeardPart] = [:]
+        var comparison = Comparison()
         for (index, wording) in wordings.enumerated() {
             await Task.yield()
             do {
-                fits[index] = try fit(of: wording, in: recording, heardParts: &heardParts)
+                fits[index] = try fit(of: wording, in: recording, comparison: &comparison)
             } catch {
                 return fits
             }
@@ -60,7 +72,7 @@ extension ParakeetCoreMLBackend {
     private func fit(
         of wording: ParakeetWording,
         in recording: ParakeetCoreMLRecording,
-        heardParts: inout [Range<Int>: HeardPart]
+        comparison: inout Comparison
     ) throws -> ParakeetWordingFit? {
         let range = wording.range
         let tokens = recording.tokens
@@ -77,41 +89,48 @@ extension ParakeetCoreMLBackend {
         guard let before = String(before), let behind = String(behind),
               let pieces = wordPieces.pieces(of: before + wording.text + behind) else { return nil }
 
-        let heard: HeardPart
-        if let known = heardParts[first..<(last + 1)] {
-            heard = known
-        } else {
-            let origin = tokens[first].origin
-            guard let part = try heardPart(
-                window: origin.window,
-                steps: origin.step..<(tokens[last].origin.step + 1),
-                in: recording
-            ) else { return nil }
-            heard = part
-            heardParts[first..<(last + 1)] = part
-        }
-
-        let window = recording.windows[heard.window]
-        let following = window.steps[heard.steps.upperBound...].prefix(WordingConstants.followingTokenCount)
-        let logProbability = try bestLogProbability(
-            of: pieces + following.map(\.tokenID),
-            from: heard.root,
-            frames: heard.frames,
-            minimum: heard.logProbability + wording.minimumDifference(pieces.count),
+        let heardTokens = first..<(last + 1)
+        let origin = tokens[first].origin
+        var heard = comparison.heardParts[heardTokens] ?? heardPart(
+            window: origin.window,
+            steps: origin.step..<(tokens[last].origin.step + 1),
             in: recording,
-            window: heard.window
+            comparison: &comparison
         )
-        return ParakeetWordingFit(
-            difference: logProbability.map { $0 - heard.logProbability },
-            tokenCount: pieces.count
-        )
+        defer { comparison.heardParts[heardTokens] = heard }
+
+        let minimumDifference = wording.minimumDifference(pieces.count)
+        let tooUnlikely = ParakeetWordingFit(difference: nil, tokenCount: pieces.count)
+        func logProbability(atLeast minimum: Float) throws -> Float? {
+            try bestLogProbability(of: pieces + heard.following, in: heard, atLeast: minimum, recording: recording)
+        }
+        // The likeliest way is no less likely than the one taken, which costs nothing to know. Most
+        // wordings already fall behind that.
+        var found: Float?
+        if heard.bestLogProbability == nil, let taken = heard.takenLogProbability {
+            found = try logProbability(atLeast: taken + minimumDifference)
+            guard found != nil else { return tooUnlikely }
+        }
+        if heard.bestLogProbability == nil {
+            heard.bestLogProbability = try bestLogProbability(
+                of: heard.tokens + heard.following,
+                in: heard,
+                atLeast: WordingConstants.leastHeardLogProbability,
+                recording: recording
+            )
+        }
+        guard let best = heard.bestLogProbability else { return nil }
+        if found == nil { found = try logProbability(atLeast: best + minimumDifference) }
+        guard let found, found >= best + minimumDifference else { return tooUnlikely }
+        return ParakeetWordingFit(difference: found - best, tokenCount: pieces.count)
     }
 
     private func heardPart(
         window windowIndex: Int,
         steps: Range<Int>,
-        in recording: ParakeetCoreMLRecording
-    ) throws -> HeardPart? {
+        in recording: ParakeetCoreMLRecording,
+        comparison: inout Comparison
+    ) -> HeardPart {
         let window = recording.windows[windowIndex]
         let following = window.steps[steps.upperBound...].prefix(WordingConstants.followingTokenCount)
         let firstStep = window.steps[steps.lowerBound]
@@ -124,37 +143,57 @@ extension ParakeetCoreMLBackend {
             : window.steps[window.steps.endIndex - 1].frame + window.steps[window.steps.endIndex - 1].duration
                 + WordingConstants.trailingFrameCount
         let frames = start..<max(start + 1, min(end, window.encoderFrames.frameCount))
-
-        // The decoder went through the heard tokens already.
-        let root = DecoderNode(step: firstStep.decoderStep)
-        var node = root
-        for (step, next) in zip(window.steps[steps.lowerBound...], window.steps[(steps.lowerBound + 1)...].prefix(steps.count + following.count - 1)) {
-            let behind = DecoderNode(step: next.decoderStep)
-            node.next[step.tokenID] = behind
-            node = behind
-        }
-        return try bestLogProbability(
-            of: window.steps[steps].map(\.tokenID) + following.map(\.tokenID),
-            from: root,
+        return HeardPart(
+            window: windowIndex,
             frames: frames,
-            minimum: WordingConstants.leastHeardLogProbability,
-            in: recording,
-            window: windowIndex
-        ).map {
-            HeardPart(window: windowIndex, steps: steps, frames: frames, root: root, logProbability: $0)
+            root: heardNodes(of: windowIndex, in: recording, comparison: &comparison)[steps.lowerBound],
+            tokens: window.steps[steps].map(\.tokenID),
+            following: following.map(\.tokenID),
+            takenLogProbability: takenLogProbability(of: window.steps[steps.lowerBound..<following.endIndex], from: start)
+        )
+    }
+
+    /// Nil when the decoding loop moved on in a way the search does not know.
+    private func takenLogProbability(of steps: ArraySlice<ParakeetCoreMLRecording.Step>, from start: Int) -> Float? {
+        var logProbability: Float = 0
+        var reachable = [start]
+        for step in steps {
+            for (frame, prediction) in step.predictions.sorted(by: { $0.key < $1.key }) {
+                guard reachable.contains(frame) else { return nil }
+                if frame == step.frame {
+                    logProbability += prediction.logProbability(of: step.tokenID)
+                    reachable = [frame, frame + prediction.duration]
+                } else {
+                    logProbability += prediction.logProbability(of: blankTokenID)
+                    reachable = [frame + 1, frame + max(1, prediction.duration)]
+                }
+            }
         }
+        return logProbability
+    }
+
+    /// The decoder went through the heard tokens already.
+    private func heardNodes(
+        of windowIndex: Int,
+        in recording: ParakeetCoreMLRecording,
+        comparison: inout Comparison
+    ) -> [DecoderNode] {
+        if let nodes = comparison.heardNodes[windowIndex] { return nodes }
+        let steps = recording.windows[windowIndex].steps
+        let nodes = steps.map { DecoderNode(step: $0.decoderStep, predictions: $0.predictions) }
+        for (index, next) in nodes.enumerated().dropFirst() { nodes[index - 1].next[steps[index - 1].tokenID] = next }
+        comparison.heardNodes[windowIndex] = nodes
+        return nodes
     }
 
     private func bestLogProbability(
         of tokens: [Int32],
-        from root: DecoderNode,
-        frames: Range<Int>,
-        minimum: Float,
-        in recording: ParakeetCoreMLRecording,
-        window: Int
+        in heard: HeardPart,
+        atLeast minimum: Float,
+        recording: ParakeetCoreMLRecording
     ) throws -> Float? {
-        var nodes = [root]
-        let search = ParakeetWordingSearch(tokens: tokens, blankToken: blankTokenID, frameCount: frames.count)
+        var nodes = [heard.root]
+        let search = ParakeetWordingSearch(tokens: tokens, blankToken: blankTokenID, frameCount: heard.frames.count)
         return try search.bestLogProbability(minimum: minimum) { frame, writtenCount in
             guard !Task.isCancelled, isHeld(recording) else { throw ParakeetError.cancelled }
             while nodes.count <= writtenCount {
@@ -165,11 +204,11 @@ extension ParakeetCoreMLBackend {
                 nodes.append(next)
             }
             let node = nodes[writtenCount]
-            let frame = frames.lowerBound + frame
+            let frame = heard.frames.lowerBound + frame
             if let known = node.predictions[frame] { return known }
             let prediction = try prediction(
                 at: frame,
-                of: recording.windows[window].encoderFrames,
+                of: recording.windows[heard.window].encoderFrames,
                 behind: node.step
             )
             node.predictions[frame] = prediction
@@ -186,10 +225,14 @@ extension ParakeetCoreMLBackend {
         let decoderInput = try makeFloat32Array(shape: [1, Constants.decoderHiddenSize, 1])
         try encoderFrames.copyFrame(at: frame, into: encoderInput, usesCurrentArtifactLayout: usesCurrentArtifactLayout)
         try normalizeDecoderProjection(decoderStep.output, into: decoderInput)
-        let features = try jointModel.prediction(from: MLDictionaryFeatureProvider(dictionary: [
-            "encoder_step": MLFeatureValue(multiArray: encoderInput),
-            "decoder_step": MLFeatureValue(multiArray: decoderInput),
-        ]))
+        let decision = try runJointDecision(encoderStep: encoderInput, decoderStep: decoderInput)
+        guard let prediction = decision.likeliestTokens else {
+            throw ParakeetError.transcriptionFailed(code: -1, message: "missing_likeliest_tokens")
+        }
+        return prediction
+    }
+
+    func likeliestTokens(from features: MLFeatureProvider) throws -> ParakeetWordingSearch.Prediction {
         let ids = try requireMultiArray(named: WordingConstants.likeliestTokenIDs, from: features)
         let logits = try requireMultiArray(named: WordingConstants.likeliestTokenLogits, from: features)
         let duration = try requireMultiArray(named: "duration", from: features)

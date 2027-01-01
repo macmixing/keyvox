@@ -8,8 +8,9 @@ final class ParakeetCoreMLRecording: @unchecked Sendable {
         let tokenID: Int32
         let frame: Int
         let duration: Int
-        /// The decoder right before it.
+        /// The decoder right before it, and what the model said from there by frame.
         let decoderStep: ParakeetCoreMLBackend.DecoderStep
+        let predictions: [Int: ParakeetWordingSearch.Prediction]
     }
 
     /// A stretch of audio that was encoded in one go.

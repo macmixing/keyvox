@@ -10,6 +10,8 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
     let vocabulary: ParakeetVocabulary
     let blankTokenID: Int32
     let usesCurrentArtifactLayout: Bool
+    /// Only some joint models tell how likely tokens are that they do not choose.
+    let canCompareWordings: Bool
     let lock = NSLock()
     var activeRequestID = UUID()
     /// What the last transcription leaves for comparing other wordings with it. Guarded by `lock`.
@@ -49,6 +51,7 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
             self.encoderModel = try MLModel(contentsOf: encoderDirectoryURL, configuration: inferenceConfiguration)
             self.decoderModel = try MLModel(contentsOf: decoderDirectoryURL, configuration: inferenceConfiguration)
             self.jointModel = try MLModel(contentsOf: jointDirectoryURL, configuration: inferenceConfiguration)
+            self.canCompareWordings = Self.namesLikeliestTokens(jointModel)
             self.vocabulary = try ParakeetVocabulary(modelDirectoryURL: modelDirectoryURL)
             self.blankTokenID = vocabulary.tokenCount
             self.usesCurrentArtifactLayout = encoderDirectoryURL.lastPathComponent == Constants.encoderInt4DirectoryName

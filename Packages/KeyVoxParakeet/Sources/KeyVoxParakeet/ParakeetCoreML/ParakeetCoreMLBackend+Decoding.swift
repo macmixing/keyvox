@@ -53,6 +53,7 @@ extension ParakeetCoreMLBackend {
         emittedTokens.reserveCapacity(min(encoderFrames.frameCount * 2, Constants.maxTokenCountPerChunk))
         let keepsSteps = canCompareWordings
         var steps: [ParakeetCoreMLRecording.Step] = []
+        var predictions: [Int: ParakeetWordingSearch.Prediction] = [:]
 
         var detectedLanguageCode: String?
         var noSpeechProbability: Float?
@@ -81,6 +82,7 @@ extension ParakeetCoreMLBackend {
                 encoderStep: encoderStepInput,
                 decoderStep: decoderStepInput
             )
+            predictions[currentTimeIndex] = decision.likeliestTokens
             var duration = try mappedDuration(for: decision.duration)
             let isBlank = decision.tokenID == blankTokenID
 
@@ -145,7 +147,8 @@ extension ParakeetCoreMLBackend {
                         tokenID: decision.tokenID,
                         frame: currentTimeIndex,
                         duration: duration,
-                        decoderStep: decoderStep
+                        decoderStep: decoderStep,
+                        predictions: predictions
                     ))
                 }
                 confidenceTotal += decision.tokenProbability
@@ -185,6 +188,7 @@ extension ParakeetCoreMLBackend {
 
             if decision.tokenID != blankTokenID && decision.tokenID != Constants.endOfTextTokenID {
                 decoderStep = try runDecoder(targetID: decision.tokenID, state: decoderStep.state)
+                predictions = [:]
             }
 
             if emissionsAtCurrentTimeIndex >= Constants.maxSymbolsPerTimeStep {

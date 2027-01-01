@@ -51,7 +51,8 @@ extension ParakeetCoreMLBackend {
         return JointDecision(
             tokenID: int32Value(in: tokenID, at: [0, 0, 0]),
             tokenProbability: float32Value(in: tokenProbability, at: [0, 0, 0]),
-            duration: int32Value(in: duration, at: [0, 0, 0])
+            duration: int32Value(in: duration, at: [0, 0, 0]),
+            likeliestTokens: canCompareWordings ? (try? likeliestTokens(from: features)) : nil
         )
     }
 
