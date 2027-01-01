@@ -11,11 +11,17 @@ from offensive_words import letter_form, patterns
 from sources import PROFANITY_LIST
 
 
-def filter_words(directory: Path) -> dict:
+def exclusion_matcher(directory: Path) -> re.Pattern:
+    """One expression that matches the letter form of every excluded word whole."""
     source, = PROFANITY_LIST.files
     exclusions = directory / "en.json"
     subprocess.run(["curl", "-fsSL", source.url, "-o", exclusions], check=True)
-    matcher = re.compile("|".join(patterns(exclusions)))
+    return re.compile("|".join(patterns(exclusions)))
+
+
+def filter_words(directory: Path) -> dict:
+    source, = PROFANITY_LIST.files
+    matcher = exclusion_matcher(directory)
     removed_rows = {}
     for name in ("lexicon-v1.tsv", "common-words-v1.txt"):
         path = directory / name

@@ -16,6 +16,9 @@ The base pronunciations derive from `cmusphinx/cmudict` revision
 notice, including the source-code designation, funding acknowledgment, and
 original disclaimer. License file URLs and hashes are in `licenses.lock.json`.
 
+The letter-to-sound rules in `letter-sounds-v1.tsv` are learned from those
+pronunciations and stay under the same terms.
+
 ## SCOWL and its incorporated sources
 
 Word candidates derive from `en-wl/wordlist` revision
@@ -57,6 +60,10 @@ The common-word list is every word in the general and American lists of SCOWL 1'
 smallest size level, in lowercase, without the words that hold an apostrophe.
 The pinned English exclusion list in `sources.lock.json` removes 98 lexicon
 rows and no common-word rows. The list itself is not bundled.
+
+`Tools/Pronunciation/train_letter_sounds.py` learns the letter-to-sound rules from
+the lexicon rows that hold phonemes, and the same lexicon always gives the same
+file. The exclusion list applies to the letters of every rule.
 
 Phonetisaurus (BSD-3-Clause) and OpenFst (Apache-2.0) are optional historical
 regeneration tools. They were not used for the reproduced artifacts and are not

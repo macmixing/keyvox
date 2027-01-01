@@ -177,9 +177,14 @@ if (( COMMON_ROWS < COMMON_MIN_ROWS || COMMON_ROWS > COMMON_MAX_ROWS )); then
   exit 1
 fi
 
-cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$OUT_DIR/"
+echo "Learning the letter-to-sound rules..."
+python3 -B "$SCRIPT_DIR/train_letter_sounds.py" "$TMP_DIR/letter-sounds-v1.tsv" --lexicon "$TMP_DIR/lexicon-v1.tsv"
+LETTER_SOUND_ROWS="$(wc -l < "$TMP_DIR/letter-sounds-v1.tsv" | tr -d ' ')"
+
+cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$TMP_DIR/letter-sounds-v1.tsv" "$OUT_DIR/"
 LEXICON_SHA="$(compute_sha "$OUT_DIR/lexicon-v1.tsv")"
 COMMON_SHA="$(compute_sha "$OUT_DIR/common-words-v1.txt")"
+LETTER_SOUND_SHA="$(compute_sha "$OUT_DIR/letter-sounds-v1.tsv")"
 GENERATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
 cat > "$LOCK_FILE" <<EOF
@@ -241,6 +246,11 @@ cat > "$LOCK_FILE" <<EOF
       "path": "$RESOURCE_PATH/common-words-v1.txt",
       "rows": $COMMON_ROWS,
       "sha256": "$COMMON_SHA"
+    },
+    {
+      "path": "$RESOURCE_PATH/letter-sounds-v1.tsv",
+      "rows": $LETTER_SOUND_ROWS,
+      "sha256": "$LETTER_SOUND_SHA"
     }
   ]
 }
@@ -257,9 +267,11 @@ cat <<MSG
 Regenerated pronunciation resources:
 - $OUT_DIR/lexicon-v1.tsv
 - $OUT_DIR/common-words-v1.txt
+- $OUT_DIR/letter-sounds-v1.tsv
 - $LOCK_FILE
 
 Targets:
 - lexicon-v1.tsv rows: $LEXICON_ROWS (target: $LEXICON_TARGET_ROWS, range: $LEXICON_MIN_ROWS-$LEXICON_MAX_ROWS)
 - common-words-v1.txt rows: $COMMON_ROWS (range: $COMMON_MIN_ROWS-$COMMON_MAX_ROWS)
+- letter-sounds-v1.tsv rows: $LETTER_SOUND_ROWS
 MSG

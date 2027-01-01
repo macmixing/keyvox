@@ -44,6 +44,11 @@
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt",
       "rows": 3972,
       "sha256": "3a580a3bd5e449c7a1f4651530290e481cc3d47414e82355342c493c78b11f41"
+    },
+    {
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/letter-sounds-v1.tsv",
+      "rows": 18813,
+      "sha256": "1f9752877482f0d86f46162f49c93a4fed3920117acab4e2603fbd97da80ad4c"
     }
   ],
   "initial_generation_recorded_at": "2026-02-14T13:54:33Z",
@@ -66,6 +71,11 @@
       ],
       "selection": "build_lexicon.sh normalization, every word",
       "base_rows": 3972
+    },
+    "letter_sounds": {
+      "source": "cmudict",
+      "derived_from": "lexicon-v1.tsv",
+      "generator": "Tools/Pronunciation/train_letter_sounds.py"
     },
     "resource_move_commit": "7ab2c060"
   },

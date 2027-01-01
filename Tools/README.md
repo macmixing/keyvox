@@ -69,12 +69,25 @@ Regenerates pinned pronunciation resources:
 
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/letter-sounds-v1.tsv`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 
 The tools read the resource location from `Pronunciation/resource-path.txt`.
 The common words are the smallest size level of SCOWL 1, the words English uses most.
 `Pronunciation/filter_words.py` applies the typing models’ pinned
-English exclusion list to both outputs before hashing and running quality gates.
+English exclusion list to the lexicon and the common words before hashing and running quality gates.
+
+### `Pronunciation/train_letter_sounds.py`
+
+Learns the letter-to-sound rules for words the lexicon has no phonemes for from the lexicon rows that
+do have them, and applies the same exclusion list. The same lexicon always gives the same file. Record
+its row count and SHA-256 in `sources.lock.json` when it changes.
+
+```bash
+python3 -B Tools/Pronunciation/train_letter_sounds.py
+# How well rules learned without every 20th word pronounce those words
+python3 -B Tools/Pronunciation/train_letter_sounds.py --report-accuracy 20
+```
 
 ### `Pronunciation/train_g2p.sh`
 
