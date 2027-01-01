@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.1] - 2027-01-01
 
-Everyday words are no longer replaced by a dictionary entry that only resembles them. Words that sound like an entry now become it, however they were spelled.
+Everyday words are no longer replaced by a dictionary entry that only resembles them. Words that sound like an entry now become it, however they were spelled. With Whisper and Parakeet, the recording helps decide where an entry belongs.
 
 ### Includes
 
@@ -25,10 +25,14 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Chose between entries that sound the same by their spelling, whatever their order.
 - Corrected an entry said alone when the speech engine heard English.
 - Added regression coverage for words, names, endings, close entries, and languages.
+- Compared entries with the recording of each chunk while the speech engine still holds it, through `KeyVoxWhisper` and `KeyVoxParakeet`. An entry that sounds somewhat like the words heard is added when the recording supports it, and a change of known words is refused when the recording speaks against it.
+- Carried the refusals to the cleanup with `TranscriptionProviderResult`, so every paragraph and list version of a dictation agrees.
+- Left the text to the matcher alone where nothing can be compared: in other languages than English, with an empty dictionary, with dictionary hints in use, and with models that cannot tell how likely other wordings are.
+- Added regression coverage for added and refused entries, several chunks, and the versions of one dictation.
 
 ### Notes
 
-- `1.4.1` tracks the everyday word guard and matching by sound. An entry that sounds exactly like an everyday word is now applied less often, since the word itself is far more likely to be meant.
+- `1.4.1` tracks the everyday word guard, matching by sound, and the check against the recording. An entry that sounds exactly like an everyday word is now applied less often, since the word itself is far more likely to be meant.
 
 ---
 
