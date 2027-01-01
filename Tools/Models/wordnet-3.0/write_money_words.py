@@ -70,7 +70,7 @@ FIRST_SENSES = 3
 # WordNet puts the senses that matter most first, so a price among this many counts even when its texts lack it.
 LEADING_SENSES = 2
 
-Sense = collections.namedtuple("Sense", "file words above derived definition")
+Sense = collections.namedtuple("Sense", "file words above derived definition written")
 
 
 def read(folder):
@@ -89,6 +89,7 @@ def read(folder):
                 [(link[2], link[1]) for link in links if link[0] in ("@", "@i")],
                 [(link[2], link[1]) for link in links if link[0] == "+"],
                 re.sub(r'"[^"]*"', "", gloss),
+                fields[4:start - 1:2],
             )
         for line in (folder / f"index.{name}").open(encoding="latin-1"):
             if not line.startswith(" "):
