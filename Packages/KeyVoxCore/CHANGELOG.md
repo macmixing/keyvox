@@ -26,6 +26,8 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Corrected an entry said alone when the speech engine heard English.
 - Added regression coverage for words, names, endings, close entries, and languages.
 - Compared entries with the recording of each chunk while the speech engine still holds it, through `KeyVoxWhisper` and `KeyVoxParakeet`. An entry that sounds somewhat like the words heard is added when the recording supports it, and a change of known words is refused when the recording speaks against it.
+- Settled most entries with what the speech engine answered while it transcribed, and limited how often it may run again for the others, so the check stays short beside the transcription. Nothing is kept without entries.
+- Took over what the matcher found for the check in the later cleanup, instead of working it out twice.
 - Carried the refusals to the cleanup with `TranscriptionProviderResult`, so every paragraph and list version of a dictation agrees.
 - Left the text to the matcher alone where nothing can be compared: in other languages than English, with an empty dictionary, with dictionary hints in use, and with models that cannot tell how likely other wordings are.
 - Added regression coverage for added and refused entries, several chunks, and the versions of one dictation.
