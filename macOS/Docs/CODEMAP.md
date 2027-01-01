@@ -195,6 +195,7 @@ KeyVox/
 │   │   │   ├── HealthRoutingLinguisticAnalyzer.swift
 │   │   │   ├── LinguisticAnalysisHealth.swift
 │   │   │   ├── LinguisticAnalyzerFactory.swift
+│   │   │   ├── NameTitles.swift
 │   │   │   ├── NumberMeaning.swift
 │   │   │   ├── PerceptronLinguisticAnalyzer.swift
 │   │   │   ├── QuantityWords.swift
@@ -215,6 +216,7 @@ KeyVox/
 │   │   │   ├── PronunciationTable.swift
 │   │   │   ├── PronunciationWordList.swift
 │   │   │   ├── SoundAlikeIndex.swift
+│   │   │   ├── SoundDifference.swift
 │   │   │   ├── SpokenConsonants.swift
 │   │   │   ├── WordEnding.swift
 │   │   │   ├── WordPronouncer.swift
@@ -1043,6 +1045,8 @@ KeyVox/
   - Finds the closest entry, and keeps plural and possessive endings.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow+Meaning.swift`
   - Keeps words that say something themselves, and asks more of words that look like it.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/LongWord.swift`
+  - Tells a long word from another of the same family, for both the spelling and the sound rules.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/DictionaryTextNormalization.swift`
@@ -1055,7 +1059,7 @@ KeyVox/
   - Canonical dictionary entry model.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
   - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
-  - Knows the words without a signature through `PronunciationWordList`, which searches their mapped file.
+  - Knows the words without a signature and those in everyday use through `PronunciationWordList`, which searches their mapped files.
   - Reads the signatures through `PronunciationTable`, and parses the file line by line only when a line is not already in lookup form.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
@@ -1067,6 +1071,8 @@ KeyVox/
   - Loads the letter-to-sound rules and applies the widest one that fits each letter.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SoundAlikeIndex.swift`
   - Finds the phrases that sound most like something heard, and how close the next one is.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SoundDifference.swift`
+  - Two pronunciations side by side, sound by sound, and what each difference costs.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SpokenConsonants.swift`
   - The consonants of a run of phonemes, without the differences that are easily misheard.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhonemeAlignment.swift`, `PhonemeCosts.swift`, `PhonemeKinds.swift`, `Phoneme.swift`
