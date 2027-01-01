@@ -150,6 +150,7 @@ extension ParakeetCoreMLBackend {
     struct DecodedChunk {
         let text: String
         let emittedTokens: [EmittedToken]
+        let recording: ParakeetCoreMLRecording.Window?
         let detectedLanguageCode: String?
         let detectedLanguageName: String?
         let confidence: Float?
@@ -163,6 +164,13 @@ extension ParakeetCoreMLBackend {
         let confidence: Float
         let startFrame: Int
         let endFrame: Int
+        var origin = TokenOrigin()
+    }
+
+    /// Where a token of the text was written.
+    struct TokenOrigin: Equatable {
+        var window = 0
+        var step = 0
     }
 
     struct DecodeWindow: Equatable {

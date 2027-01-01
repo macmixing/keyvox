@@ -12,6 +12,9 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
     let usesCurrentArtifactLayout: Bool
     let lock = NSLock()
     var activeRequestID = UUID()
+    /// What the last transcription leaves for comparing other wordings with it. Guarded by `lock`.
+    var lastRecording: ParakeetCoreMLRecording?
+    private var loadedWordPieces: ParakeetWordPieces?
 
     init(modelDirectoryURL: URL) throws {
         let fileManager = FileManager.default
@@ -66,6 +69,8 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
         var mergedTokens: [EmittedToken] = []
         var noSpeechProbability: Float?
 
+        var recordedWindows: [ParakeetCoreMLRecording.Window] = []
+
         for window in Self.decodeWindows(forFrameCount: audioFrames.count) {
             await Task.yield()
             try throwIfCancelled(requestID)
@@ -75,8 +80,10 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
                 audioFrames: chunkFrames,
                 params: params,
                 requestID: requestID,
-                startFrame: window.startFrame
+                startFrame: window.startFrame,
+                windowIndex: recordedWindows.count
             )
+            if let recordedWindow = decodedChunk.recording { recordedWindows.append(recordedWindow) }
             await Task.yield()
             try throwIfCancelled(requestID)
 
@@ -117,13 +124,42 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
         return ParakeetTranscriptionResult(
             segments: segments,
             detectedLanguageCode: detectedLanguageCode,
-            detectedLanguageName: detectedLanguageName
+            detectedLanguageName: detectedLanguageName,
+            recording: holdRecording(windows: recordedWindows, tokens: mergedTokens, requestID: requestID)
         )
+    }
+
+    private func holdRecording(
+        windows: [ParakeetCoreMLRecording.Window],
+        tokens: [EmittedToken],
+        requestID: UUID
+    ) -> ParakeetRecording? {
+        guard !windows.isEmpty, !tokens.isEmpty else { return nil }
+        let recording = ParakeetCoreMLRecording(
+            windows: windows,
+            tokens: tokens.map { ($0.origin, vocabulary.writtenText(for: $0.tokenID) ?? "") }
+        )
+        return lock.withLock {
+            guard activeRequestID == requestID else { return nil }
+            lastRecording = recording
+            return recording.handle
+        }
+    }
+
+    /// Made when it is first needed, since most transcriptions have no other wording to compare.
+    var wordPieces: ParakeetWordPieces {
+        lock.withLock {
+            if let loadedWordPieces { return loadedWordPieces }
+            let pieces = ParakeetWordPieces(vocabulary: vocabulary)
+            loadedWordPieces = pieces
+            return pieces
+        }
     }
 
     func cancelCurrentTranscription() {
         lock.lock()
         activeRequestID = UUID()
+        lastRecording = nil
         lock.unlock()
     }
 
@@ -136,6 +172,7 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
         defer { lock.unlock() }
         let requestID = UUID()
         activeRequestID = requestID
+        lastRecording = nil
         return requestID
     }
 

@@ -7,7 +7,8 @@ extension ParakeetCoreMLBackend {
         audioFrames: [Float],
         params: ParakeetParams,
         requestID: UUID,
-        startFrame: Int
+        startFrame: Int,
+        windowIndex: Int
     ) throws -> DecodedChunk {
         try throwIfCancelled(requestID)
 
@@ -34,6 +35,7 @@ extension ParakeetCoreMLBackend {
             return DecodedChunk(
                 text: "",
                 emittedTokens: [],
+                recording: nil,
                 detectedLanguageCode: nil,
                 detectedLanguageName: nil,
                 confidence: nil,
@@ -49,6 +51,8 @@ extension ParakeetCoreMLBackend {
         var decoderStep = try initialDecoderStep()
         var emittedTokens: [EmittedToken] = []
         emittedTokens.reserveCapacity(min(encoderFrames.frameCount * 2, Constants.maxTokenCountPerChunk))
+        let keepsSteps = canCompareWordings
+        var steps: [ParakeetCoreMLRecording.Step] = []
 
         var detectedLanguageCode: String?
         var noSpeechProbability: Float?
@@ -132,9 +136,18 @@ extension ParakeetCoreMLBackend {
                         tokenID: decision.tokenID,
                         confidence: decision.tokenProbability,
                         startFrame: tokenStartFrame,
-                        endFrame: max(tokenStartFrame, tokenEndFrame)
+                        endFrame: max(tokenStartFrame, tokenEndFrame),
+                        origin: TokenOrigin(window: windowIndex, step: emittedTokens.count)
                     )
                 )
+                if keepsSteps {
+                    steps.append(ParakeetCoreMLRecording.Step(
+                        tokenID: decision.tokenID,
+                        frame: currentTimeIndex,
+                        duration: duration,
+                        decoderStep: decoderStep
+                    ))
+                }
                 confidenceTotal += decision.tokenProbability
                 confidenceCount += 1
                 if firstTextTimeIndex == nil {
@@ -198,6 +211,9 @@ extension ParakeetCoreMLBackend {
         return DecodedChunk(
             text: finalText,
             emittedTokens: emittedTokens,
+            recording: keepsSteps
+                ? ParakeetCoreMLRecording.Window(encoderFrames: encoderFrames, steps: steps)
+                : nil,
             detectedLanguageCode: detectedLanguageCode,
             detectedLanguageName: languageName,
             confidence: averageConfidence,

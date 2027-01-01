@@ -84,28 +84,21 @@ internal struct ParakeetVocabulary {
     }
 
     func decodedText(from tokenIDs: [Int32]) -> String {
-        let pieces = tokenIDs.compactMap { tokenID -> String? in
-            guard case let .text(token)? = kind(for: tokenID) else { return nil }
-            return token
-        }
-
-        let joined = pieces.joined()
-            .replacingOccurrences(of: "▁", with: " ")
-            .replacingOccurrences(of: "Ġ", with: " ")
-
-        return joined
+        tokenIDs.compactMap(writtenText(for:)).joined()
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    func tokenHasLexicalContent(for tokenID: Int32) -> Bool {
-        guard case let .text(token)? = kind(for: tokenID) else { return false }
-
-        let normalizedToken = token
+    /// What a token adds to the text, with the space it may start with, or nil for a token that adds none.
+    func writtenText(for tokenID: Int32) -> String? {
+        guard case let .text(token)? = kind(for: tokenID) else { return nil }
+        return token
             .replacingOccurrences(of: "▁", with: " ")
             .replacingOccurrences(of: "Ġ", with: " ")
+    }
 
-        return normalizedToken.rangeOfCharacter(from: .alphanumerics) != nil
+    func tokenHasLexicalContent(for tokenID: Int32) -> Bool {
+        writtenText(for: tokenID)?.rangeOfCharacter(from: .alphanumerics) != nil
     }
 }

@@ -25,15 +25,26 @@ public struct ParakeetTranscriptionResult: Sendable, Equatable {
     public let segments: [ParakeetSegment]
     public let detectedLanguageCode: String?
     public let detectedLanguageName: String?
+    /// What `Parakeet.fits(of:in:)` compares other wordings with, or nil when the runtime cannot.
+    public let recording: ParakeetRecording?
 
     public init(
         segments: [ParakeetSegment],
         detectedLanguageCode: String? = nil,
-        detectedLanguageName: String? = nil
+        detectedLanguageName: String? = nil,
+        recording: ParakeetRecording? = nil
     ) {
         self.segments = segments
         self.detectedLanguageCode = detectedLanguageCode
         self.detectedLanguageName = detectedLanguageName
+        self.recording = recording
+    }
+
+    /// Two results are the same when they say the same, whichever recording they come from.
+    public static func == (first: Self, second: Self) -> Bool {
+        first.segments == second.segments
+            && first.detectedLanguageCode == second.detectedLanguageCode
+            && first.detectedLanguageName == second.detectedLanguageName
     }
 }
 

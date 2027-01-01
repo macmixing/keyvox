@@ -26,6 +26,26 @@ final class ParakeetBackendIntegrationTests: XCTestCase {
         }
     }
 
+    func testWordingsReachTheBackendUntilItIsUnloaded() async throws {
+        let model = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: model)
+        defer { try? FileManager.default.removeItem(at: model) }
+        let recording = ParakeetRecording(text: "text")
+        let wording = ParakeetWording(range: 0..<4, text: "other") { _ in -10 }
+        let backends: [(any ParakeetRuntimeBackend, ParakeetWordingFit?)] = [
+            (RecordingBackend(), nil),
+            (ComparingBackend(), ParakeetWordingFit(difference: -2, tokenCount: 1)),
+        ]
+        for (backend, fit) in backends {
+            let parakeet = try Parakeet(fromModelURL: model, backendFactory: { _ in backend })
+            let fits = await parakeet.fits(of: [wording], in: recording)
+            XCTAssertEqual(fits, [fit])
+            parakeet.unload()
+            let fitsAfterUnload = await parakeet.fits(of: [wording], in: recording)
+            XCTAssertEqual(fitsAfterUnload, [nil])
+        }
+    }
+
     #if !canImport(CoreML)
     func testDefaultBackendReportsUnavailableForModelDirectory() throws {
         let model = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -50,4 +70,17 @@ private final class RecordingBackend: ParakeetRuntimeBackend {
 
     func cancelCurrentTranscription() {}
     func unload() { didUnload = true }
+}
+
+private final class ComparingBackend: ParakeetRuntimeBackend {
+    func transcribe(audioFrames: [Float], params: ParakeetParams) async throws -> ParakeetTranscriptionResult {
+        ParakeetTranscriptionResult(segments: [])
+    }
+
+    func fits(of wordings: [ParakeetWording], in recording: ParakeetRecording) async -> [ParakeetWordingFit?] {
+        wordings.map { _ in ParakeetWordingFit(difference: -2, tokenCount: 1) }
+    }
+
+    func cancelCurrentTranscription() {}
+    func unload() {}
 }
