@@ -208,7 +208,6 @@ KeyVox/
 │   │   │   ├── Phoneme.swift
 │   │   │   ├── PhonemeAlignment.swift
 │   │   │   ├── PhonemeCosts.swift
-│   │   │   ├── PhonemeKinds.swift
 │   │   │   ├── PhoneticEncoder.swift
 │   │   │   ├── PronunciationLexicon.swift
 │   │   │   ├── PronunciationLookup.swift
@@ -1040,6 +1039,8 @@ KeyVox/
   - Holds how the entries sound and the words they are written with, worked out once when the dictionary changes.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchWord.swift`
   - What sound matching knows about one word of the text.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchText.swift`
+  - The words of a text as sound matching reads them, and how much of it a match may take.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchWordReader.swift`
   - Reads how each word was said and written, how well known it is, and what joins it to the word before it.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/FamiliarNames.swift`
@@ -1065,7 +1066,9 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckDecision.swift`
   - Chooses the entries to add and the changes to refuse.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryCheckFindings.swift`
-  - Carries the refusals, or the changes the matcher already found, to the cleanup that runs later.
+  - Carries the refusals and the settled texts of the chunks to the cleanup that runs later.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionarySettledText.swift`
+  - The changes that are left for the matcher in a checked text, and how those of several chunks join into one text.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRefusals.swift`
   - Finds the refused places again in a later text, by their words and neighbors.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedSpeech.swift`
@@ -1098,8 +1101,8 @@ KeyVox/
   - Finds the phrases that sound most like something heard, and how close the next one is.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SpokenConsonants.swift`
   - The consonants of a run of phonemes, without the differences that are easily misheard.
-- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhonemeAlignment.swift`, `PhonemeCosts.swift`, `PhonemeKinds.swift`, `Phoneme.swift`
-  - Cost of hearing one run of phonemes as another, and the quick check that rules most pairs out.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhonemeAlignment.swift`, `PhonemeCosts.swift`, `Phoneme.swift`
+  - Cost of hearing one run of phonemes as several others at once, and the quick check that rules most of them out.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/WordEnding.swift`, `WrittenWordParts.swift`
   - Plural and possessive endings as written and said, the verbs a word is a form of, and the parts that capitals and digits split a word into.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
