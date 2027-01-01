@@ -40,6 +40,7 @@ extension DictionaryMatcher {
             return !isOrdinaryWord(entry.tokens[0])
                 || !isSpelledLikeEntry(entry, window: tokens[window], allowingPlural: true)
                 || symbols.areEdgesWritten(before: before, after: after)
+                || isSpelledOneByOne(entry, window: window, tokens: tokens, text: text)
                 || isWrittenLikeEntryName(symbols.words, window: window, tokens: tokens, text: text)
         case .symbolsOfShortWords:
             // The entry's own plural is not a word that sounds like the entry.
@@ -48,6 +49,7 @@ extension DictionaryMatcher {
                 return false
             }
             return symbols.areInnerSymbolsWritten(in: words)
+                || isSpelledOneByOne(entry, window: window, tokens: tokens, text: text)
                 || isWrittenLikeEntryName(symbols.words, window: window, tokens: tokens, text: text)
                 || !(tokens[window].contains { isGrammaticalWord($0) }
                     || tokens[window].allSatisfy {
@@ -148,6 +150,65 @@ extension DictionaryMatcher {
         return entry.matchingNormalizedPhrases.contains { phrase in
             spellings.contains(phrase.replacingOccurrences(of: " ", with: ""))
         }
+    }
+
+    /// Whether the words are single letters and digits that spell exactly the entry, and are not part of a longer spelling.
+    private func isSpelledOneByOne(
+        _ entry: CompiledEntry,
+        window: Range<Int>,
+        tokens: [Token],
+        text: String
+    ) -> Bool {
+        guard window.count > 1,
+              window.allSatisfy({ isSpokenCharacter(tokens[$0]) }),
+              window.dropFirst().allSatisfy({
+                  textBetweenTokens(before: $0, tokens: tokens, text: text).allSatisfy(\.isWhitespace)
+              }),
+              isSpelledLikeEntry(entry, window: tokens[window]),
+              !startsWithArticle(window, tokens: tokens) else {
+            return false
+        }
+
+        if window.lowerBound > 0 {
+            let gap = textBetweenTokens(before: window.lowerBound, tokens: tokens, text: text)
+            guard !continuesSpelling(tokens[window.lowerBound - 1], across: gap) else { return false }
+        }
+        guard window.upperBound < tokens.count else { return true }
+        let next = tokens[window.upperBound]
+        let gap = textBetweenTokens(before: window.upperBound, tokens: tokens, text: text)
+        let isPossessiveEnding = next.normalized == "s" && !gap.contains(where: \.isWhitespace)
+        return isPossessiveEnding || !continuesSpelling(next, across: gap)
+    }
+
+    private func isSpokenCharacter(_ token: Token) -> Bool {
+        token.normalized.count == 1
+            || DictionaryNumericTokens.numericValue(forCardinal: token.normalized)?.count == 1
+    }
+
+    /// Whether the first letter is a word of its own, as in front of a number or of a letter written as a name.
+    private func startsWithArticle(_ window: Range<Int>, tokens: [Token]) -> Bool {
+        let first = tokens[window.lowerBound]
+        let second = tokens[window.lowerBound + 1]
+        return first.lexicalClass == .determiner
+            && (DictionaryNumericTokens.isNumberToken(second.normalized)
+                || (first.raw == first.raw.lowercased() && second.raw != second.raw.lowercased()))
+    }
+
+    /// Whether a token next to spelled characters is one more of them, or the other part of a word with an apostrophe.
+    private func continuesSpelling(_ neighbor: Token, across gap: String) -> Bool {
+        guard gap.allSatisfy(\.isWhitespace) else {
+            return gap.allSatisfy(DictionaryTextNormalization.isApostrophe)
+        }
+        return isSpokenCharacter(neighbor)
+            && neighbor.lexicalClass != .determiner && neighbor.lexicalClass != .pronoun
+    }
+
+    /// The text between the token at `index` and the one before it.
+    private func textBetweenTokens(before index: Int, tokens: [Token], text: String) -> String {
+        let start = NSMaxRange(tokens[index - 1].range)
+        return (text as NSString).substring(
+            with: NSRange(location: start, length: max(0, tokens[index].range.location - start))
+        )
     }
 
     private func isOrdinaryWord(_ word: String) -> Bool {

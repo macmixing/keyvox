@@ -72,6 +72,34 @@ final class DictionarySymbolMatchingTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testMatchesLettersAndDigitsSaidOneByOne() async {
+        let cases = [
+            ("U-2", "They saw the u 2 land.", "They saw the U-2 land."),
+            ("U-2", "They saw the u two land.", "They saw the U-2 land."),
+            ("I/O", "Check the i o port.", "Check the I/O port."),
+            ("A/B", "We ran a b test.", "We ran A/B test."),
+            ("AT&T", "She called a t t again.", "She called AT&T again."),
+            ("Who?", "He saw the w h o live.", "He saw the Who? live."),
+        ]
+        for (phrase, text, expected) in cases {
+            XCTAssertEqual(apply([phrase], to: text), expected)
+        }
+    }
+
+    func testKeepsLettersAndDigitsThatDoNotSpellTheEntry() async {
+        let cases = [
+            ("A/B", "Say a b c slowly."),
+            ("A/B", "Choose a, b or both."),
+            ("A/C", "She got a C in chemistry."),
+            ("A-4", "He signed a 4 year deal."),
+            ("A-4", "He signed a four-year deal."),
+            ("S/A", "It’s a good idea."),
+        ]
+        for (phrase, text) in cases {
+            XCTAssertEqual(apply([phrase], to: text), text)
+        }
+    }
+
     func testCorrectsSoundAlikesOfShortEntriesWithSymbols() async {
         let cases = [
             ("Dr. Ko", "Ask Dr. Coe about it.", "Ask Dr. Ko about it."),
