@@ -14,8 +14,9 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
     let canCompareWordings: Bool
     let lock = NSLock()
     var activeRequestID = UUID()
-    /// What the last transcription leaves for comparing other wordings with it. Guarded by `lock`.
-    var lastRecording: ParakeetCoreMLRecording?
+    /// What the last transcription leaves for comparing other wordings with it, for as long as
+    /// somebody has its handle. Guarded by `lock`.
+    weak var lastRecording: ParakeetCoreMLRecording?
     private var loadedWordPieces: ParakeetWordPieces?
 
     init(modelDirectoryURL: URL) throws {
@@ -145,7 +146,11 @@ internal final class ParakeetCoreMLBackend: ParakeetRuntimeBackend {
         return lock.withLock {
             guard activeRequestID == requestID else { return nil }
             lastRecording = recording
-            return recording.handle
+            return ParakeetRecording(
+                text: recording.tokens.map(\.text).joined(),
+                stepCount: windows.reduce(0) { $0 + $1.modelStepCount },
+                contents: recording
+            )
         }
     }
 

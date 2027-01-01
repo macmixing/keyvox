@@ -82,7 +82,7 @@ It is responsible for:
 - storing current `ParakeetParams`
 - running transcription on audio frames
 - exposing metadata-aware transcription results
-- comparing other wordings with the recording of the last transcription, where the runtime can
+- comparing other wordings with the recording of the last transcription, where the runtime can. What the model answered while it transcribed settles most of them, and a limit holds for how often it runs again for the others.
 - cancelling an active transcription
 - unloading the runtime
 
@@ -93,6 +93,7 @@ It is responsible for:
 - `languageCode`
 - `enableTimestamps`
 - `maxAlternatives`
+- `keepsRecording`, for results that other wordings can be compared with
 
 The package keeps these options package-owned so host code does not need to understand backend-specific request plumbing.
 

@@ -30,12 +30,15 @@ public final class Parakeet {
     ///
     /// Nil for a wording that cannot be compared, and for all of them once the runtime has gone on to
     /// another transcription, was unloaded, or its model cannot tell. Neither changes the
-    /// transcription nor the next one. Comparing stops when the task is cancelled.
+    /// transcription nor the next one. Most wordings are settled by what the model answered during the
+    /// transcription. For the others it is asked again, the most promising first, and they are nil once
+    /// it was asked `maximumStepCount` times. Comparing stops when the task is cancelled.
     public func fits(
         of wordings: [ParakeetWording],
-        in recording: ParakeetRecording
+        in recording: ParakeetRecording,
+        maximumStepCount: Int = .max
     ) async -> [ParakeetWordingFit?] {
-        await runtime.fits(of: wordings, in: recording)
+        await runtime.fits(of: wordings, in: recording, maximumStepCount: maximumStepCount)
     }
 
     public func cancelCurrentTranscription() {

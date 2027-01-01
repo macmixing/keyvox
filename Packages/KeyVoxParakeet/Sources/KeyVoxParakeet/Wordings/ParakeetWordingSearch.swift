@@ -1,7 +1,9 @@
+import Foundation
+
 /// Finds the likeliest way the model could have written some tokens within some audio frames.
 ///
 /// At every frame the model either writes the next token or moves on. The search always carries on
-/// from the likeliest point reached so far, so it asks the model about few of them.
+/// from the most promising point reached so far, so it asks the model about few of them.
 struct ParakeetWordingSearch {
     /// What the model says at one frame behind the tokens written so far.
     struct Prediction {
@@ -23,11 +25,21 @@ struct ParakeetWordingSearch {
             self.logProbabilities = logProbabilities
             self.duration = duration
         }
+
+        init(tokenIDs: [Int32], logits: [Float], duration: Int) {
+            let largest = logits.max() ?? 0
+            let normalizer = largest + log(logits.reduce(0) { $0 + exp($1 - largest) })
+            self.init(tokenIDs: tokenIDs, logProbabilities: logits.map { $0 - normalizer }, duration: duration)
+        }
     }
 
     let tokens: [Int32]
     let blankToken: Int32
     let frameCount: Int
+    /// What each written token is worth when the search chooses where to carry on. It makes the search
+    /// finish a wording that fits before trying every other way, which takes far fewer predictions and
+    /// may miss a way that is a little likelier.
+    var headStart: Float = 0
 
     /// Nil when no way reaches `minimum`. `predict` is asked for a frame and the number of tokens before it.
     func bestLogProbability(
@@ -38,10 +50,11 @@ struct ParakeetWordingSearch {
         var best = [Float](repeating: -.infinity, count: (frameCount + 1) * width)
         var isSettled = [Bool](repeating: false, count: best.count)
         best[0] = 0
+        func priority(_ point: Int) -> Float { best[point] + headStart * Float(point % width) }
         while true {
             var next: Int?
             for point in best.indices
-            where !isSettled[point] && best[point] >= minimum && best[point] > (next.map { best[$0] } ?? -.infinity) {
+            where !isSettled[point] && best[point] >= minimum && priority(point) > (next.map(priority) ?? -.infinity) {
                 next = point
             }
             guard let point = next else { return nil }

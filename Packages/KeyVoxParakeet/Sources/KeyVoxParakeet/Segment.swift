@@ -25,7 +25,8 @@ public struct ParakeetTranscriptionResult: Sendable, Equatable {
     public let segments: [ParakeetSegment]
     public let detectedLanguageCode: String?
     public let detectedLanguageName: String?
-    /// What `Parakeet.fits(of:in:)` compares other wordings with, or nil when the runtime cannot.
+    /// What `Parakeet.fits(of:in:maximumStepCount:)` compares other wordings with, when
+    /// `ParakeetParams.keepsRecording` asks for it. Nil when the runtime cannot compare any.
     public let recording: ParakeetRecording?
 
     public init(

@@ -51,9 +51,10 @@ extension ParakeetCoreMLBackend {
         var decoderStep = try initialDecoderStep()
         var emittedTokens: [EmittedToken] = []
         emittedTokens.reserveCapacity(min(encoderFrames.frameCount * 2, Constants.maxTokenCountPerChunk))
-        let keepsSteps = canCompareWordings
+        let keepsSteps = params.keepsRecording && canCompareWordings
         var steps: [ParakeetCoreMLRecording.Step] = []
-        var predictions: [Int: ParakeetWordingSearch.Prediction] = [:]
+        var predictions: [(frame: Int, prediction: ParakeetWordingSearch.Prediction)] = []
+        var modelStepCount = 0
 
         var detectedLanguageCode: String?
         var noSpeechProbability: Float?
@@ -80,9 +81,11 @@ extension ParakeetCoreMLBackend {
             try normalizeDecoderProjection(decoderStep.output, into: decoderStepInput)
             let decision = try runJointDecision(
                 encoderStep: encoderStepInput,
-                decoderStep: decoderStepInput
+                decoderStep: decoderStepInput,
+                namesLikeliestTokens: keepsSteps
             )
-            predictions[currentTimeIndex] = decision.likeliestTokens
+            modelStepCount += 1
+            if let prediction = decision.likeliestTokens { predictions.append((currentTimeIndex, prediction)) }
             var duration = try mappedDuration(for: decision.duration)
             let isBlank = decision.tokenID == blankTokenID
 
@@ -188,7 +191,8 @@ extension ParakeetCoreMLBackend {
 
             if decision.tokenID != blankTokenID && decision.tokenID != Constants.endOfTextTokenID {
                 decoderStep = try runDecoder(targetID: decision.tokenID, state: decoderStep.state)
-                predictions = [:]
+                modelStepCount += 1
+                predictions = []
             }
 
             if emissionsAtCurrentTimeIndex >= Constants.maxSymbolsPerTimeStep {
@@ -216,7 +220,7 @@ extension ParakeetCoreMLBackend {
             text: finalText,
             emittedTokens: emittedTokens,
             recording: keepsSteps
-                ? ParakeetCoreMLRecording.Window(encoderFrames: encoderFrames, steps: steps)
+                ? ParakeetCoreMLRecording.Window(encoderFrames: encoderFrames, steps: steps, modelStepCount: modelStepCount)
                 : nil,
             detectedLanguageCode: detectedLanguageCode,
             detectedLanguageName: languageName,

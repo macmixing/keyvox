@@ -40,9 +40,13 @@ internal final class ParakeetRuntime {
         return result
     }
 
-    func fits(of wordings: [ParakeetWording], in recording: ParakeetRecording) async -> [ParakeetWordingFit?] {
+    func fits(
+        of wordings: [ParakeetWording],
+        in recording: ParakeetRecording,
+        maximumStepCount: Int
+    ) async -> [ParakeetWordingFit?] {
         guard !wordings.isEmpty, let backend = currentBackend() else { return wordings.map { _ in nil } }
-        return await backend.fits(of: wordings, in: recording)
+        return await backend.fits(of: wordings, in: recording, maximumStepCount: maximumStepCount)
     }
 
     func cancelCurrentTranscription() {

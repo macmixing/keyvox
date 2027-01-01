@@ -34,7 +34,11 @@ extension ParakeetCoreMLBackend {
         )
     }
 
-    func runJointDecision(encoderStep: MLMultiArray, decoderStep: MLMultiArray) throws -> JointDecision {
+    func runJointDecision(
+        encoderStep: MLMultiArray,
+        decoderStep: MLMultiArray,
+        namesLikeliestTokens: Bool
+    ) throws -> JointDecision {
         let features = try jointModel.prediction(
             from: MLDictionaryFeatureProvider(
                 dictionary: [
@@ -52,7 +56,7 @@ extension ParakeetCoreMLBackend {
             tokenID: int32Value(in: tokenID, at: [0, 0, 0]),
             tokenProbability: float32Value(in: tokenProbability, at: [0, 0, 0]),
             duration: int32Value(in: duration, at: [0, 0, 0]),
-            likeliestTokens: canCompareWordings ? (try? likeliestTokens(from: features)) : nil
+            likeliestTokens: namesLikeliestTokens ? (try? likeliestTokens(from: features)) : nil
         )
     }
 

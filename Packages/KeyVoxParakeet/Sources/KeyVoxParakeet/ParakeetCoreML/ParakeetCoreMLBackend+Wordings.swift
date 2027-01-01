@@ -6,11 +6,11 @@ extension ParakeetCoreMLBackend {
     private enum WordingConstants {
         /// How many heard tokens behind a wording count too, since they tell whether it ends in the
         /// right place.
-        static let followingTokenCount = 2
+        static let followingTokenCount = 1
         /// How many frames behind the last token of the text a wording may still go on for.
         static let trailingFrameCount = 8
-        /// The heard words are never further below certain than this. A search that gets there is lost.
-        static let leastHeardLogProbability: Float = -30
+        /// In units of log probability.
+        static let searchHeadStart: Float = 1
         static let likeliestTokenIDs = "top_k_ids"
         static let likeliestTokenLogits = "top_k_logits"
     }
@@ -27,40 +27,74 @@ extension ParakeetCoreMLBackend {
         }
     }
 
-    /// The heard tokens a wording stands in for, and the audio they were written in.
-    private struct HeardPart {
+    /// A wording in the pieces the model writes it with, in place of some heard steps of a window.
+    private struct Work {
+        let index: Int
+        let range: Range<Int>
         let window: Int
-        let frames: Range<Int>
-        let root: DecoderNode
+        let heardSteps: Range<Int>
+        /// With the heard tokens behind it, which count too.
         let tokens: [Int32]
-        /// Heard tokens behind a wording, which count too.
-        let following: [Int32]
-        /// How likely the way is that the model took, when it is one the search may take.
-        let takenLogProbability: Float?
-        /// How likely the likeliest way is, once it is known.
-        var bestLogProbability: Float?
+        let pieceCount: Int
+        let heardLogProbability: Float
+        let minimumLogProbability: Float
+        /// How likely the wording still is once the first token that differs is written.
+        let promise: Float
+
+        /// How far above its minimum the wording is or can be.
+        func lead(_ logProbability: Float) -> Float { logProbability - minimumLogProbability }
+
+        func fit(logProbability: Float?) -> ParakeetWordingFit {
+            ParakeetWordingFit(difference: logProbability.map { $0 - heardLogProbability }, tokenCount: pieceCount)
+        }
     }
 
-    /// What one request works out about the recording, for its wordings to share.
-    private struct Comparison {
-        var heardParts: [Range<Int>: HeardPart] = [:]
-        /// The decoder before each heard token of a window.
-        var heardNodes: [Int: [DecoderNode]] = [:]
-    }
+    private struct OutOfSteps: Error {}
 
     static func namesLikeliestTokens(_ jointModel: MLModel) -> Bool {
         let outputs = jointModel.modelDescription.outputDescriptionsByName
         return outputs[WordingConstants.likeliestTokenIDs] != nil && outputs[WordingConstants.likeliestTokenLogits] != nil
     }
 
-    func fits(of wordings: [ParakeetWording], in handle: ParakeetRecording) async -> [ParakeetWordingFit?] {
+    func fits(
+        of wordings: [ParakeetWording],
+        in handle: ParakeetRecording,
+        maximumStepCount: Int
+    ) async -> [ParakeetWordingFit?] {
         var fits = [ParakeetWordingFit?](repeating: nil, count: wordings.count)
         guard let recording = heldRecording(for: handle) else { return fits }
-        var comparison = Comparison()
+
+        var open: [Work] = []
         for (index, wording) in wordings.enumerated() {
+            guard let work = work(for: wording, at: index, in: recording) else { continue }
+            // What the model said during the transcription already rules most wordings out.
+            if work.promise >= work.minimumLogProbability {
+                if work.lead(work.promise) >= wording.minimumLead { open.append(work) }
+            } else {
+                fits[index] = work.fit(logProbability: nil)
+            }
+        }
+        var heardNodes: [Int: [DecoderNode]] = [:]
+        var remainingStepCount = maximumStepCount
+        var likely: [(range: Range<Int>, lead: Float)] = []
+        for work in open.sorted(by: { $0.lead($0.promise) > $1.lead($1.promise) }) {
+            // Of wordings for some of the same words, only the one furthest above its minimum matters.
+            let rivalLead = likely.filter { $0.range.overlaps(work.range) }.map(\.lead).max() ?? 0
+            guard rivalLead <= 0 || work.lead(work.promise) >= rivalLead else { continue }
             await Task.yield()
+            let nodes = heardNodes[work.window] ?? self.heardNodes(of: recording.windows[work.window])
+            heardNodes[work.window] = nodes
             do {
-                fits[index] = try fit(of: wording, in: recording, comparison: &comparison)
+                let logProbability = try logProbability(
+                    of: work,
+                    minimum: rivalLead > 0 ? work.minimumLogProbability + rivalLead : work.minimumLogProbability,
+                    behind: nodes[work.heardSteps.lowerBound],
+                    in: recording,
+                    remainingStepCount: &remainingStepCount
+                )
+                guard logProbability != nil || rivalLead <= 0 else { continue }
+                fits[work.index] = work.fit(logProbability: logProbability)
+                logProbability.map { likely.append((work.range, work.lead($0))) }
             } catch {
                 return fits
             }
@@ -69,11 +103,7 @@ extension ParakeetCoreMLBackend {
     }
 
     /// Nil when the wording cannot be compared.
-    private func fit(
-        of wording: ParakeetWording,
-        in recording: ParakeetCoreMLRecording,
-        comparison: inout Comparison
-    ) throws -> ParakeetWordingFit? {
+    private func work(for wording: ParakeetWording, at index: Int, in recording: ParakeetCoreMLRecording) -> Work? {
         let range = wording.range
         let tokens = recording.tokens
         guard !range.isEmpty,
@@ -89,131 +119,102 @@ extension ParakeetCoreMLBackend {
         guard let before = String(before), let behind = String(behind),
               let pieces = wordPieces.pieces(of: before + wording.text + behind) else { return nil }
 
-        let heardTokens = first..<(last + 1)
-        let origin = tokens[first].origin
-        var heard = comparison.heardParts[heardTokens] ?? heardPart(
-            window: origin.window,
-            steps: origin.step..<(tokens[last].origin.step + 1),
-            in: recording,
-            comparison: &comparison
-        )
-        defer { comparison.heardParts[heardTokens] = heard }
-
-        let minimumDifference = wording.minimumDifference(pieces.count)
-        let tooUnlikely = ParakeetWordingFit(difference: nil, tokenCount: pieces.count)
-        func logProbability(atLeast minimum: Float) throws -> Float? {
-            try bestLogProbability(of: pieces + heard.following, in: heard, atLeast: minimum, recording: recording)
-        }
-        // The likeliest way is no less likely than the one taken, which costs nothing to know. Most
-        // wordings already fall behind that.
-        var found: Float?
-        if heard.bestLogProbability == nil, let taken = heard.takenLogProbability {
-            found = try logProbability(atLeast: taken + minimumDifference)
-            guard found != nil else { return tooUnlikely }
-        }
-        if heard.bestLogProbability == nil {
-            heard.bestLogProbability = try bestLogProbability(
-                of: heard.tokens + heard.following,
-                in: heard,
-                atLeast: WordingConstants.leastHeardLogProbability,
-                recording: recording
-            )
-        }
-        guard let best = heard.bestLogProbability else { return nil }
-        if found == nil { found = try logProbability(atLeast: best + minimumDifference) }
-        guard let found, found >= best + minimumDifference else { return tooUnlikely }
-        return ParakeetWordingFit(difference: found - best, tokenCount: pieces.count)
-    }
-
-    private func heardPart(
-        window windowIndex: Int,
-        steps: Range<Int>,
-        in recording: ParakeetCoreMLRecording,
-        comparison: inout Comparison
-    ) -> HeardPart {
-        let window = recording.windows[windowIndex]
-        let following = window.steps[steps.upperBound...].prefix(WordingConstants.followingTokenCount)
-        let firstStep = window.steps[steps.lowerBound]
-        let start = steps.lowerBound == 0
-            ? 0
-            : min(firstStep.frame, window.steps[steps.lowerBound - 1].frame + window.steps[steps.lowerBound - 1].duration)
-        // Up to the token that comes after all of these, or a little behind the last one.
-        let end = following.endIndex < window.steps.endIndex
-            ? window.steps[following.endIndex].frame + 1
-            : window.steps[window.steps.endIndex - 1].frame + window.steps[window.steps.endIndex - 1].duration
-                + WordingConstants.trailingFrameCount
-        let frames = start..<max(start + 1, min(end, window.encoderFrames.frameCount))
-        return HeardPart(
-            window: windowIndex,
-            frames: frames,
-            root: heardNodes(of: windowIndex, in: recording, comparison: &comparison)[steps.lowerBound],
-            tokens: window.steps[steps].map(\.tokenID),
-            following: following.map(\.tokenID),
-            takenLogProbability: takenLogProbability(of: window.steps[steps.lowerBound..<following.endIndex], from: start)
+        let window = recording.windows[tokens[first].origin.window]
+        let heardSteps = tokens[first].origin.step..<(tokens[last].origin.step + 1)
+        let following = window.steps[heardSteps.upperBound...].prefix(WordingConstants.followingTokenCount)
+        let counted = heardSteps.lowerBound..<following.endIndex
+        let wordingTokens = pieces + following.map(\.tokenID)
+        let heardLogProbability = counted.reduce(0) { $0 + window.steps[$1].logProbability(blankToken: blankTokenID) }
+        return Work(
+            index: index,
+            range: range,
+            window: tokens[first].origin.window,
+            heardSteps: heardSteps,
+            tokens: wordingTokens,
+            pieceCount: pieces.count,
+            heardLogProbability: heardLogProbability,
+            minimumLogProbability: heardLogProbability + wording.minimumDifference(pieces.count),
+            promise: promise(of: wordingTokens, inPlaceOf: window.steps[counted])
         )
     }
 
-    /// Nil when the decoding loop moved on in a way the search does not know.
-    private func takenLogProbability(of steps: ArraySlice<ParakeetCoreMLRecording.Step>, from start: Int) -> Float? {
+    /// The likeliest the first token that differs was where the model went, behind those before it.
+    private func promise(of tokens: [Int32], inPlaceOf steps: ArraySlice<ParakeetCoreMLRecording.Step>) -> Float {
         var logProbability: Float = 0
-        var reachable = [start]
-        for step in steps {
-            for (frame, prediction) in step.predictions.sorted(by: { $0.key < $1.key }) {
-                guard reachable.contains(frame) else { return nil }
-                if frame == step.frame {
-                    logProbability += prediction.logProbability(of: step.tokenID)
-                    reachable = [frame, frame + prediction.duration]
-                } else {
-                    logProbability += prediction.logProbability(of: blankTokenID)
-                    reachable = [frame + 1, frame + max(1, prediction.duration)]
-                }
+        for (token, step) in zip(tokens, steps) {
+            guard token == step.tokenID else {
+                return logProbability + step.likeliestLogProbability(of: token, blankToken: blankTokenID)
             }
+            logProbability += step.logProbability(blankToken: blankTokenID)
         }
         return logProbability
     }
 
     /// The decoder went through the heard tokens already.
-    private func heardNodes(
-        of windowIndex: Int,
-        in recording: ParakeetCoreMLRecording,
-        comparison: inout Comparison
-    ) -> [DecoderNode] {
-        if let nodes = comparison.heardNodes[windowIndex] { return nodes }
-        let steps = recording.windows[windowIndex].steps
-        let nodes = steps.map { DecoderNode(step: $0.decoderStep, predictions: $0.predictions) }
-        for (index, next) in nodes.enumerated().dropFirst() { nodes[index - 1].next[steps[index - 1].tokenID] = next }
-        comparison.heardNodes[windowIndex] = nodes
+    private func heardNodes(of window: ParakeetCoreMLRecording.Window) -> [DecoderNode] {
+        let nodes = window.steps.map { step in
+            DecoderNode(step: step.decoderStep, predictions: Dictionary(
+                step.predictions.map { ($0.frame, $0.prediction) },
+                uniquingKeysWith: { first, _ in first }
+            ))
+        }
+        for (index, next) in nodes.enumerated().dropFirst() { nodes[index - 1].next[window.steps[index - 1].tokenID] = next }
         return nodes
     }
 
-    private func bestLogProbability(
-        of tokens: [Int32],
-        in heard: HeardPart,
-        atLeast minimum: Float,
-        recording: ParakeetCoreMLRecording
+    /// Nil when the wording falls behind what it needs. Throws when no steps are left for it.
+    private func logProbability(
+        of work: Work,
+        minimum: Float,
+        behind root: DecoderNode,
+        in recording: ParakeetCoreMLRecording,
+        remainingStepCount: inout Int
     ) throws -> Float? {
-        var nodes = [heard.root]
-        let search = ParakeetWordingSearch(tokens: tokens, blankToken: blankTokenID, frameCount: heard.frames.count)
-        return try search.bestLogProbability(minimum: minimum) { frame, writtenCount in
+        let window = recording.windows[work.window]
+        let frames = frames(of: work, in: window)
+        var nodes = [root]
+        let search = ParakeetWordingSearch(
+            tokens: work.tokens,
+            blankToken: blankTokenID,
+            frameCount: frames.count,
+            headStart: WordingConstants.searchHeadStart
+        )
+        func takeStep() throws {
             guard !Task.isCancelled, isHeld(recording) else { throw ParakeetError.cancelled }
+            guard remainingStepCount > 0 else { throw OutOfSteps() }
+            remainingStepCount -= 1
+        }
+        return try search.bestLogProbability(minimum: minimum) { frame, writtenCount in
             while nodes.count <= writtenCount {
-                let token = tokens[nodes.count - 1]
+                let token = work.tokens[nodes.count - 1]
                 let node = nodes[nodes.count - 1]
-                let next = try node.next[token] ?? DecoderNode(step: runDecoder(targetID: token, state: node.step.state))
-                node.next[token] = next
-                nodes.append(next)
+                if node.next[token] == nil {
+                    try takeStep()
+                    node.next[token] = DecoderNode(step: try runDecoder(targetID: token, state: node.step.state))
+                }
+                nodes.append(node.next[token]!)
             }
             let node = nodes[writtenCount]
-            let frame = heard.frames.lowerBound + frame
+            let frame = frames.lowerBound + frame
             if let known = node.predictions[frame] { return known }
-            let prediction = try prediction(
-                at: frame,
-                of: recording.windows[heard.window].encoderFrames,
-                behind: node.step
-            )
+            try takeStep()
+            let prediction = try prediction(at: frame, of: window.encoderFrames, behind: node.step)
             node.predictions[frame] = prediction
             return prediction
         }
+    }
+
+    /// The audio a wording may be written in: from behind the token before it up to the token that
+    /// comes after all of its own, or a little behind the last one.
+    private func frames(of work: Work, in window: ParakeetCoreMLRecording.Window) -> Range<Int> {
+        let steps = window.steps
+        let first = work.heardSteps.lowerBound
+        let start = first == 0 ? 0 : min(steps[first].frame, steps[first - 1].frame + steps[first - 1].duration)
+        let next = work.heardSteps.upperBound + work.tokens.count - work.pieceCount
+        let end = next < steps.count
+            ? steps[next].frame + 1
+            : steps[steps.count - 1].frame + steps[steps.count - 1].duration + WordingConstants.trailingFrameCount
+        return start..<max(start + 1, min(end, window.encoderFrames.frameCount))
     }
 
     private func prediction(
@@ -225,7 +226,11 @@ extension ParakeetCoreMLBackend {
         let decoderInput = try makeFloat32Array(shape: [1, Constants.decoderHiddenSize, 1])
         try encoderFrames.copyFrame(at: frame, into: encoderInput, usesCurrentArtifactLayout: usesCurrentArtifactLayout)
         try normalizeDecoderProjection(decoderStep.output, into: decoderInput)
-        let decision = try runJointDecision(encoderStep: encoderInput, decoderStep: decoderInput)
+        let decision = try runJointDecision(
+            encoderStep: encoderInput,
+            decoderStep: decoderInput,
+            namesLikeliestTokens: true
+        )
         guard let prediction = decision.likeliestTokens else {
             throw ParakeetError.transcriptionFailed(code: -1, message: "missing_likeliest_tokens")
         }
@@ -237,24 +242,34 @@ extension ParakeetCoreMLBackend {
         let logits = try requireMultiArray(named: WordingConstants.likeliestTokenLogits, from: features)
         let duration = try requireMultiArray(named: "duration", from: features)
         let count = min(ids.count, logits.count)
-        guard count > 0, ids.shape.count == 4, logits.shape.count == 4 else {
+        guard count > 0, ids.dataType == .int32,
+              let idStride = ids.strides.last?.intValue, let logitStride = logits.strides.last?.intValue,
+              ids.shape.last?.intValue == ids.count, logits.shape.last?.intValue == logits.count else {
             throw ParakeetError.transcriptionFailed(code: -1, message: "invalid_likeliest_tokens")
         }
 
-        let values = try (0..<count).map {
-            try Self.floatValue(in: logits, atLinearIndex: offset(in: logits, indices: [0, 0, 0, $0]))
+        // Read in one go, since this runs at every step of a transcription.
+        let idValues = ids.dataPointer.assumingMemoryBound(to: Int32.self)
+        let logitValues: [Float]
+        switch logits.dataType {
+        case .float32:
+            let values = logits.dataPointer.assumingMemoryBound(to: Float.self)
+            logitValues = (0..<count).map { values[$0 * logitStride] }
+        case .float16:
+            let values = logits.dataPointer.assumingMemoryBound(to: UInt16.self)
+            logitValues = (0..<count).map { ParakeetFloat16Storage.float(from: values[$0 * logitStride]) }
+        default:
+            throw ParakeetError.transcriptionFailed(code: -1, message: "unsupported_float_array_data_type")
         }
-        let largest = values.max() ?? 0
-        let normalizer = largest + log(values.reduce(0) { $0 + exp($1 - largest) })
         return ParakeetWordingSearch.Prediction(
-            tokenIDs: (0..<count).map { int32Value(in: ids, at: [0, 0, 0, $0]) },
-            logProbabilities: values.map { $0 - normalizer },
+            tokenIDs: (0..<count).map { idValues[$0 * idStride] },
+            logits: logitValues,
             duration: try mappedDuration(for: int32Value(in: duration, at: [0, 0, 0]))
         )
     }
 
     private func heldRecording(for handle: ParakeetRecording) -> ParakeetCoreMLRecording? {
-        lock.withLock { lastRecording?.handle.id == handle.id ? lastRecording : nil }
+        lock.withLock { lastRecording.flatMap { $0 === handle.contents ? $0 : nil } }
     }
 
     private func isHeld(_ recording: ParakeetCoreMLRecording) -> Bool {

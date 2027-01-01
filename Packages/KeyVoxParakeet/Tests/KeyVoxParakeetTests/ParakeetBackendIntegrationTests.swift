@@ -77,7 +77,11 @@ private final class ComparingBackend: ParakeetRuntimeBackend {
         ParakeetTranscriptionResult(segments: [])
     }
 
-    func fits(of wordings: [ParakeetWording], in recording: ParakeetRecording) async -> [ParakeetWordingFit?] {
+    func fits(
+        of wordings: [ParakeetWording],
+        in recording: ParakeetRecording,
+        maximumStepCount: Int
+    ) async -> [ParakeetWordingFit?] {
         wordings.map { _ in ParakeetWordingFit(difference: -2, tokenCount: 1) }
     }
 
