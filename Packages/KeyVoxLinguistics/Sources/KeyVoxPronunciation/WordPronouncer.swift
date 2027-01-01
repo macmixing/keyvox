@@ -171,8 +171,8 @@ public struct WordPronouncer {
     }
 
     private static func withoutAccents(_ text: String) -> String {
-        text.utf8.allSatisfy { $0 < 0x80 } ? text : text
-            .replacingOccurrences(of: "’", with: "'")
-            .folding(options: .diacriticInsensitive, locale: nil)
+        text.utf8.allSatisfy { $0 < 0x80 } ? text : DictionaryTextNormalization.withPlainLetters(
+            text.folding(options: .diacriticInsensitive, locale: nil)
+        )
     }
 }

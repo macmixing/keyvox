@@ -15,14 +15,20 @@ public enum DictionaryTextNormalization {
     }
 
     public static func normalizedPhrase(_ input: String) -> String {
-        let spelled = withoutAccents(input).reduce(into: "") { spelled, character in
-            if let plainSpelling = plainSpellings[character] {
-                spelled += plainSpelling
+        wordsSeparatedBySpaces(withPlainLetters(withoutAccents(input)))
+    }
+
+    /// `text` with plain spellings and straight apostrophes. Capitals stay.
+    static func withPlainLetters(_ text: String) -> String {
+        text.reduce(into: "") { spelled, character in
+            if character.isASCII {
+                spelled.append(character)
+            } else if let plainSpelling = character.lowercased().first.flatMap({ plainSpellings[$0] }) {
+                spelled += character.isUppercase ? plainSpelling.capitalized : plainSpelling
             } else {
                 spelled.append(isApostrophe(character) ? "'" : character)
             }
         }
-        return wordsSeparatedBySpaces(spelled)
     }
 
     /// The key that decides whether two saved entries are the same one. It leaves out the plain spellings of letters

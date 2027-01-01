@@ -23,11 +23,12 @@ public enum WordEnding: Sendable {
         }
     }
 
-    /// `phrase` with the ending, or nil for the plural of a phrase that ends in "s" already, which
-    /// may be a plural itself.
+    /// `phrase` with the ending, or as it is when it is a possessive itself. Nil for the plural of a
+    /// phrase that ends in "s" already, which may be a plural itself.
     public func added(to phrase: String) -> String? {
         switch self {
-        case .possessive: return phrase + Self.possessiveSuffix
+        case .possessive:
+            return Self.isPossessive(phrase) ? phrase : phrase + Self.possessiveSuffix
         case .plural:
             guard let last = phrase.last, !Self.pluralSuffix.contains(last.lowercased()) else { return nil }
             // A name keeps its "y".
@@ -72,6 +73,11 @@ public enum WordEnding: Sendable {
         if stem.last != suffix.first { stems.append(stem) }
         if stem.count > 1, stem.last == stem.dropLast().last { stems.append(String(stem.dropLast())) }
         return stems
+    }
+
+    /// Whether a written phrase ends like a possessive, with either kind of apostrophe.
+    public static func isPossessive(_ phrase: String) -> Bool {
+        DictionaryTextNormalization.normalizedPhrase(phrase).hasSuffix(possessiveSuffix)
     }
 
     public static func withoutPossessive(_ word: String) -> String {
