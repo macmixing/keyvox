@@ -1,8 +1,12 @@
+import Foundation
 import KeyVoxPronunciation
 
 /// How the dictionary entries sound, worked out once, and the words that spell them exactly.
 struct DictionarySoundIndex {
-    let phrases: [String]
+    /// Each entry in the form the text would have if it were written there.
+    let entries: [DictionaryMatcher.CompiledEntry]
+    /// The entries with an apostrophe inside a word, split there.
+    private let splitEntries: [Int: DictionaryMatcher.CompiledEntry]
     let sounds: SoundAlikeIndex
     /// Each phrase's letters and digits without spaces.
     let spellings: [String]
@@ -11,21 +15,26 @@ struct DictionarySoundIndex {
     private let spellingsByFirstWord: [String: [[String]]]
     private let scorer: ReplacementScorer
 
-    init(phrases: [String], pronouncer: WordPronouncer, scorer: ReplacementScorer) {
+    /// `entries` are the dictionary's phrases, each in all its forms.
+    init(entries: [[DictionaryMatcher.CompiledEntry]], pronouncer: WordPronouncer, scorer: ReplacementScorer) {
         self.scorer = scorer
         // The same phrase twice would be its own rival.
         var seen = Set<String>()
-        let phrases = phrases.filter { seen.insert($0).inserted }
-        self.phrases = phrases
-        let words = phrases.map {
-            DictionaryTextNormalization.normalizedPhrase($0).split(separator: " ").map(String.init)
+        let entries = entries.filter { forms in forms.first.map { seen.insert($0.phrase).inserted } ?? false }
+        self.entries = entries.compactMap(\.first)
+        splitEntries = entries.enumerated().reduce(into: [:]) { splitEntries, forms in
+            splitEntries[forms.offset] = forms.element.first { $0.apostropheForm == .split }
         }
-        spellings = words.map { $0.joined() }
+        let phrases = self.entries.map(\.phrase)
+        spellings = phrases.map {
+            DictionaryTextNormalization.normalizedPhrase($0).replacingOccurrences(of: " ", with: "")
+        }
         parts = phrases.map(WordPronouncer.writtenParts(ofPhrase:))
         sounds = SoundAlikeIndex(readingsByPhrase: phrases.map { phrase in
             pronouncer.readings(ofPhrase: phrase).filter { $0.count >= SoundMatchPolicy.minimumPhonemes }
         })
-        spellingsByFirstWord = words.reduce(into: [:]) { spellings, words in
+        spellingsByFirstWord = entries.joined().flatMap(\.matchingNormalizedPhrases).reduce(into: [:]) { spellings, phrase in
+            let words = phrase.split(separator: " ").map(String.init)
             guard let first = words.first else { return }
             spellings[first, default: []].append(words)
             if words.count > 1 { spellings[words.joined(), default: []].append([words.joined()]) }
@@ -46,9 +55,16 @@ struct DictionarySoundIndex {
         }
     }
 
+    /// The form of a phrase that `wordCount` known words would have to be written like. Words the lexicon knows
+    /// were said as themselves, so they need the same evidence for an apostrophe as in the other rules.
+    func entry(_ phrase: Int, saidAsKnownWords wordCount: Int) -> DictionaryMatcher.CompiledEntry {
+        splitEntries[phrase].flatMap { $0.tokens.count == wordCount ? $0 : nil } ?? entries[phrase]
+    }
+
     /// Whether a phrase is written only in capitals, as an abbreviation is.
     func isSpelled(_ phrase: Int) -> Bool {
-        phrases[phrase].contains(where: \.isUppercase) && !phrases[phrase].contains(where: \.isLowercase)
+        let phrase = entries[phrase].phrase
+        return phrase.contains(where: \.isUppercase) && !phrase.contains(where: \.isLowercase)
     }
 
     /// The phrase spelled most like `heard`, or nil when several are.

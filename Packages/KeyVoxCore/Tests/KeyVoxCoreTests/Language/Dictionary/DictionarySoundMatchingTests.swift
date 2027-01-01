@@ -112,6 +112,35 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         )
     }
 
+    func testEntrysSymbolsAreNeitherRepeatedNorInvented() {
+        let cases = [
+            ("Winnipesaukee!", "We went to winapasaki! It was good.", "We went to Winnipesaukee! It was good."),
+            ("Winnipesaukee!", "We went to winapasaki for the day.", "We went to Winnipesaukee! for the day."),
+            ("Winnipesaukee!", "We like all the winapasakis we saw.", "We like all the winapasakis we saw."),
+            ("Winnipesaukee+", "We went to winapasaki+ for the day.", "We went to Winnipesaukee+ for the day."),
+            ("Winnipesaukee+", "We went to winapasaki for the day.", "We went to winapasaki for the day."),
+        ]
+        for (entry, text, expected) in cases {
+            XCTAssertEqual(corrected(text, entries: [entry]), expected)
+        }
+    }
+
+    func testTypographicApostropheIsNotRepeated() {
+        for entry in ["Mnemosyne", "Mnemosyne’s"] {
+            XCTAssertEqual(
+                corrected("We like nemosinny’s story the most.", entries: [entry]),
+                "We like Mnemosyne’s story the most."
+            )
+        }
+    }
+
+    func testLettersWithoutADecompositionAreSaidLikeTheirPlainSpelling() {
+        XCTAssertEqual(
+            corrected("I met lukas at the store.", entries: ["Łukasz"]),
+            "I met Łukasz at the store."
+        )
+    }
+
     func testPluralAfterAHissIsWrittenAsEnglishWritesIt() {
         XCTAssertEqual(
             corrected("There are two feelixes at the school.", entries: ["Felix"]),

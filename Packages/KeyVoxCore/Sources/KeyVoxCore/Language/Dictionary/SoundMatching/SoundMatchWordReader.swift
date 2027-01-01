@@ -8,6 +8,7 @@ struct SoundMatchWordReader {
     private static let sentenceEnds: Set<Character> = [".", "!", "?", ":", "\n"]
     private static let addressMarks: Set<Character> = ["@", "/", "\\", "_"]
     private static let apostrophe: Character = "'"
+    private static let possessiveLetter = "s"
 
     private struct Sound {
         let standing: SoundMatchWord.Standing
@@ -35,6 +36,10 @@ struct SoundMatchWordReader {
         tokens.indices.map { index in
             let token = tokens[index]
             let gap = index == 0 ? "" : separator(from: tokens[index - 1].range, to: token.range)
+            let next = index + 1 < tokens.count ? tokens[index + 1] : nil
+            let gapToNext = next.map { separator(from: token.range, to: $0.range) } ?? ""
+            let isPartOfContraction = Self.isApostrophe(gap)
+                || Self.isApostrophe(gapToNext) && next?.normalized != Self.possessiveLetter
             let sound = sound(of: token)
             return SoundMatchWord(
                 normalized: token.normalized,
@@ -47,7 +52,7 @@ struct SoundMatchWordReader {
                 ),
                 isSpelled: isSpelled(token),
                 isNumber: sound.isNumber,
-                takesPart: takesPart(token)
+                takesPart: !isPartOfContraction && takesPart(token)
             )
         }
     }
@@ -55,6 +60,11 @@ struct SoundMatchWordReader {
     private func separator(from previous: NSRange, to next: NSRange) -> String {
         let start = previous.location + previous.length
         return text.substring(with: NSRange(location: start, length: max(0, next.location - start)))
+    }
+
+    /// Whether two words are one that is written with a typographic apostrophe.
+    private static func isApostrophe(_ separator: String) -> Bool {
+        separator.count == 1 && separator.allSatisfy(DictionaryTextNormalization.isApostrophe)
     }
 
     private static func link(across separator: String) -> SoundMatchWord.Link {

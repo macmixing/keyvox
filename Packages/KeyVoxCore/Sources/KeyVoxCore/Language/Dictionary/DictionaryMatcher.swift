@@ -86,7 +86,7 @@ public final class DictionaryMatcher {
         var grouped: [Int: [CompiledEntry]] = [:]
         var longEntries = DictionaryLongEntryIndex()
         var emailGrouped: [String: [DictionaryEmailEntry]] = [:]
-        var soundPhrases: [String] = []
+        var soundEntries: [[CompiledEntry]] = []
 
         for entry in entries {
             if let emailEntry = DictionaryEmailEntry.fromPhrase(entry.phrase) {
@@ -99,7 +99,7 @@ public final class DictionaryMatcher {
 
             let compiledForms = compiledEntries(for: entry.phrase)
             guard !compiledForms.isEmpty else { continue }
-            soundPhrases.append(entry.phrase)
+            soundEntries.append(compiledForms)
 
             for compiled in compiledForms {
                 if compiled.tokens.count <= Self.maximumScoredTokenCount {
@@ -116,9 +116,9 @@ public final class DictionaryMatcher {
         longEntries.sortByLength()
         entryIndexesByTokenCount = grouped.mapValues(DictionaryEntryIndex.init)
         longEntryIndex = longEntries
-        soundIndex = soundPhrases.isEmpty
+        soundIndex = soundEntries.isEmpty
             ? nil
-            : DictionarySoundIndex(phrases: soundPhrases, pronouncer: pronouncer, scorer: scorer)
+            : DictionarySoundIndex(entries: soundEntries, pronouncer: pronouncer, scorer: scorer)
         emailEntriesByDomain = emailGrouped
     }
 

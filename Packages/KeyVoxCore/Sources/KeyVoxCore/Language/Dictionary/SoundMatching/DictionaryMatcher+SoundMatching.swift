@@ -23,18 +23,28 @@ extension DictionaryMatcher {
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
                 guard let match = window.match(in: soundIndex) else { continue }
-                let replacement = ProposedReplacement(
-                    tokenStart: start,
-                    tokenEndExclusive: end + 1,
-                    range: combinedRange(from: Array(tokens[start...end])),
-                    replacement: match.replacement,
-                    score: match.score
-                )
-                guard !crossesSentenceEnd(replacement, tokens: tokens, text: text) else { continue }
+                guard hasWrittenSymbolEvidence(for: match.entry, window: start..<(end + 1), tokens: tokens, text: text),
+                      let replacement = proposedReplacement(
+                          entry: match.entry,
+                          inflected: match.replacement,
+                          window: start..<(end + 1),
+                          tokens: tokens,
+                          text: text,
+                          score: match.score
+                      ),
+                      !repeatsPossessive(replacement, tokens: tokens, text: text),
+                      !crossesSentenceEnd(replacement, tokens: tokens, text: text) else { continue }
                 proposed.append(replacement)
             }
         }
         return scope == .wholeText ? proposed.filter { $0.tokenEndExclusive - $0.tokenStart == tokens.count } : proposed
+    }
+
+    /// Whether the entry is a possessive and the text has the ending behind the words, after a typographic apostrophe.
+    private func repeatsPossessive(_ proposal: ProposedReplacement, tokens: [Token], text: String) -> Bool {
+        let next = proposal.tokenEndExclusive
+        guard next < tokens.count, WordEnding.isPossessive(proposal.replacement) else { return false }
+        return WordEnding.isPossessive(textBetweenTokens(before: next, tokens: tokens, text: text) + tokens[next].normalized)
     }
 
     private enum SoundMatchScope {

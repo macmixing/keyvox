@@ -3,6 +3,9 @@ import KeyVoxPronunciation
 /// Consecutive words of the text, and the entry they sound like.
 struct SoundWindow {
     struct Match {
+        /// The entry in the form to compare the text's symbols and apostrophes with.
+        let entry: DictionaryMatcher.CompiledEntry
+        /// The entry with the ending the words have.
         let replacement: String
         let score: Double
     }
@@ -71,7 +74,7 @@ struct SoundWindow {
               closest.phrase.isLikeliestReading,
               closest.ending != .plural,
               closest.replacement.contains(where: \.isUppercase) else { return nil }
-        return Match(replacement: closest.replacement, score: 1)
+        return Match(entry: index.entries[closest.phrase.phrase], replacement: closest.replacement, score: 1)
     }
 
     private func match(in index: DictionarySoundIndex, requirement: Requirement) -> Match? {
@@ -88,7 +91,11 @@ struct SoundWindow {
               similarity == 1 || !wasSaidAsItself(beside: closest, in: index),
               restMatches(closest, in: index),
               !isInflection(of: index.spellings[closest.phrase.phrase]) else { return nil }
-        return Match(replacement: closest.replacement, score: similarity - requirement.penalty)
+        let phrase = closest.phrase.phrase
+        let entry = words.allSatisfy(\.isKnown)
+            ? index.entry(phrase, saidAsKnownWords: words.count)
+            : index.entries[phrase]
+        return Match(entry: entry, replacement: closest.replacement, score: similarity - requirement.penalty)
     }
 
     /// Abbreviations are one sound apart from each other, everyday words say something by themselves,
@@ -161,11 +168,15 @@ struct SoundWindow {
         if let ending,
            let stem = index.sounds.closest(to: phonemes.dropLast(), minimumSimilarity: minimumSimilarity),
            stem.similarity > (whole?.similarity ?? 0) + SoundMatchPolicy.tolerance,
-           let phrase = index.closestSpelling(to: ending.removed(from: spelling), among: stem.candidates),
-           let replacement = ending.added(to: index.phrases[phrase.phrase]) {
-            return Closest(sound: stem, phrase: phrase, replacement: replacement, ending: ending)
+           let phrase = index.closestSpelling(to: ending.removed(from: spelling), among: stem.candidates) {
+            let entry = index.entries[phrase.phrase]
+            // A plural ending cannot follow a symbol, and is not to be lost either.
+            guard ending != .plural || entry.symbols?.trailing.isEmpty ?? true else { return nil }
+            if let replacement = ending.added(to: entry.phrase) {
+                return Closest(sound: stem, phrase: phrase, replacement: replacement, ending: ending)
+            }
         }
         guard let whole, let phrase = index.closestSpelling(to: spelling, among: whole.candidates) else { return nil }
-        return Closest(sound: whole, phrase: phrase, replacement: index.phrases[phrase.phrase], ending: nil)
+        return Closest(sound: whole, phrase: phrase, replacement: index.entries[phrase.phrase].phrase, ending: nil)
     }
 }
