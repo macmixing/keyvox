@@ -16,6 +16,12 @@ struct SoundMatchWordReader {
     private static let shortenedEnding = "in"
     private static let droppedLetter = "g"
 
+    private struct SoundKey: Hashable {
+        let written: String
+        let isWrittenAsName: Bool
+        let isShortened: Bool
+    }
+
     private struct Sound {
         let standing: SoundMatchWord.Standing
         let phonemes: [Phoneme]
@@ -28,7 +34,7 @@ struct SoundMatchWordReader {
     /// A text written only in capitals says nothing by them.
     private let hasLowercase: Bool
     private let addresses: [NSRange]
-    private var soundsByWord: [String: Sound] = [:]
+    private var soundsByWord: [SoundKey: Sound] = [:]
 
     init(text: String, lexicon: PronunciationLexiconProviding, pronouncer: WordPronouncer) {
         self.text = text as NSString
@@ -47,13 +53,18 @@ struct SoundMatchWordReader {
                 after: token.range,
                 to: index + 1 < tokens.count ? tokens[index + 1].range.location : text.length
             )
-            let sound = sound(of: token, isShortened: gapToNext.first == Self.apostrophe)
-            let link = index == 0 ? .apart : Self.link(across: gap)
             let isWrittenAsName = isWrittenAsName(
                 token,
                 startsSentence: index == 0 || gap.contains(where: Self.sentenceEnds.contains)
             )
+            let sound = sound(
+                of: token,
+                isWrittenAsName: isWrittenAsName,
+                isShortened: gapToNext.first == Self.apostrophe
+            )
+            let link = index == 0 ? .apart : Self.link(across: gap)
             let continuesName = isWrittenAsName && words.last?.isWrittenAsName == true
+                && !NameTitles.contains(words[index - 1].normalized)
                 && (link != .apart || gap.first == Self.period && pronouncer.isAbbreviation(words[index - 1].normalized))
             words.append(SoundMatchWord(
                 normalized: token.normalized,
@@ -121,14 +132,19 @@ struct SoundMatchWordReader {
         .map { NSRange($0.startIndex..<$0.endIndex, in: text) }
     }
 
-    private mutating func sound(of token: DictionaryMatcher.Token, isShortened: Bool) -> Sound {
+    private mutating func sound(
+        of token: DictionaryMatcher.Token,
+        isWrittenAsName: Bool,
+        isShortened: Bool
+    ) -> Sound {
         let isShortened = isShortened && token.normalized.hasSuffix(Self.shortenedEnding)
-        let key = isShortened ? token.raw + String(Self.apostrophe) : token.raw
+        let key = SoundKey(written: token.raw, isWrittenAsName: isWrittenAsName, isShortened: isShortened)
         if let sound = soundsByWord[key] { return sound }
         let sound = Sound(
             standing: standing(
                 of: isShortened ? token.normalized + Self.droppedLetter : token.normalized,
-                isCapitalized: token.raw.contains(where: \.isUppercase)
+                isCapitalized: token.raw.contains(where: \.isUppercase),
+                isWrittenAsName: isWrittenAsName
             ),
             phonemes: pronouncer.heardPhonemes(
                 for: token.raw,
@@ -141,13 +157,19 @@ struct SoundMatchWordReader {
         return sound
     }
 
-    private func standing(of normalized: String, isCapitalized: Bool) -> SoundMatchWord.Standing {
+    private func standing(
+        of normalized: String,
+        isCapitalized: Bool,
+        isWrittenAsName: Bool
+    ) -> SoundMatchWord.Standing {
         let word = WordEnding.withoutPossessive(normalized)
         if lexicon.isCommonWord(word) { return .everyday }
         if let phonemes = pronouncer.listedPhonemes(for: word) {
             // The common words leave out the words of one letter, which are said as one sound.
             return word.count == 1 && phonemes.count == 1 ? .everyday : .known
         }
+        // An engine that writes an everyday word as a name heard a name it does not know.
+        if lexicon.isWellKnownWord(word) { return isWrittenAsName ? .listed : .known }
         if lexicon.isListedWord(word) { return .listed }
         if isMisspelledEverydayWord(word) { return .everyday }
         if isFormOfKnownWord(word) { return .known }

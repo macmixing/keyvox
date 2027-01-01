@@ -23,8 +23,11 @@ extension SoundWindow {
 
     /// Whether a consonant was heard that the entry lacks.
     private func hasOtherConsonants(than closest: Closest) -> Bool {
-        let heard = closest.ending == nil ? phonemes : phonemes.dropLast()
-        return !SpokenConsonants(heard).areWithin(SpokenConsonants(closest.sound.phonemes))
+        !SpokenConsonants(heardPhonemes(without: closest.ending)).areWithin(SpokenConsonants(closest.sound.phonemes))
+    }
+
+    private func heardPhonemes(without ending: WordEnding?) -> [Phoneme] {
+        ending == nil ? phonemes : phonemes.dropLast()
     }
 
     /// Whether the words mean something else that only sounds close to the entry.
@@ -43,6 +46,32 @@ extension SoundWindow {
            words.allSatisfy({ $0.isFamiliarName || $0.standing == .everyday }) { return true }
         // Known words with a consonant the entry lacks were meant.
         return words.allSatisfy(\.isMeant) && hasOtherConsonants(than: closest)
+    }
+
+    /// Whether a single word, or the only one that the lexicon lacks beside everyday words, is not the entry but one
+    /// like it.
+    func isAnotherWord(beside closest: Closest, in index: DictionarySoundIndex) -> Bool {
+        let phrase = closest.phrase.phrase
+        let telling = words.filter { $0.standing != .everyday }
+        if telling.count == 1, !telling[0].isKnown, index.entries[phrase].tokens.count == 1 {
+            let entry = LongWord(spelling: index.spellings[phrase], phonemes: index.likeliestPhonemes[phrase])
+            let spelling = words.map(\.normalized).joined()
+            let heard = LongWord(
+                spelling: closest.ending?.removed(from: spelling) ?? spelling,
+                phonemes: heardPhonemes(without: closest.ending)
+            )
+            // An article or a preposition may be a piece of the entry, while any other everyday word was meant.
+            let mayBePieces = words.allSatisfy { $0.standing != .everyday || $0.isFunctionWord }
+            let isAnother = words.count == 1
+                ? heard.isAnother(than: entry)
+                : telling[0].longWord.isAnother(than: entry) && (!mayBePieces || heard.isAnother(than: entry))
+            if isAnother { return true }
+        }
+        guard words.count == 1, let word = words.first else { return false }
+        // An engine that wrote a rare word would rather have written a name it knows, and one it wrote like
+        // no name was meant when it has a consonant the entry lacks.
+        return word.standing == .listed
+            && (index.isFamiliar(phrase) || word.isLowercase && hasOtherConsonants(than: closest))
     }
 
     /// Everyday words say something by themselves, even when they sound exactly like an entry, unless they
@@ -74,12 +103,23 @@ extension SoundWindow {
         // Words that only spell parts of an entry leave its other parts unsaid.
         guard !rest.isEmpty else { return partCount == 0 }
         guard !rest.contains(where: \.isNumber) else { return false }
-        guard rest.count < words.count,
-              rest.allSatisfy(\.isKnown) else { return true }
+        guard rest.count < words.count else {
+            return closest.sound.similarity == 1 || !endsWithKnownWord(index.spellings[closest.phrase.phrase])
+        }
+        guard rest.allSatisfy(\.isKnown) else { return true }
         let written = words[..<rest.startIndex] + words[rest.endIndex...]
         let phonemeCount = closest.sound.phonemeCount - written.reduce(0) { $0 + $1.phonemes.count }
         let difference = (1 - closest.sound.similarity) * Double(closest.sound.phonemeCount)
         return difference <= (1 - SoundMatchPolicy.knownRestSimilarity) * Double(phonemeCount)
+    }
+
+    /// Whether an entry of one word ends with the last word, a known one, and the words before that are everyday words
+    /// that are no form of what the entry adds to it.
+    private func endsWithKnownWord(_ spelling: String) -> Bool {
+        guard let last = words.last, last.standing == .known, spelling.hasSuffix(last.normalized),
+              words.dropLast().allSatisfy({ $0.standing == .everyday }) else { return false }
+        let added = String(spelling.dropLast(last.normalized.count))
+        return words.count > 2 || !WordEnding.stems(of: words[0].normalized).contains(added)
     }
 
     /// Whether the words are another form of the entry's own word with everyday words behind it, such

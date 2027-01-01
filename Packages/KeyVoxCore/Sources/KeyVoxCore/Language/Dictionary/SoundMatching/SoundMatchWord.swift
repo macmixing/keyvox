@@ -4,9 +4,9 @@ import KeyVoxPronunciation
 struct SoundMatchWord {
     enum Standing {
         case everyday
-        /// The lexicon has its phonemes, or those of the verb it is a form of.
+        /// The lexicon has its phonemes, or those of the verb it is a form of, or engines write it right.
         case known
-        /// The lexicon lists it without phonemes, or it joins two words that it knows.
+        /// A rare word the lexicon lists without phonemes, or one that joins two words it knows.
         case listed
         case unknown
     }
@@ -45,6 +45,8 @@ struct SoundMatchWord {
 
     /// Whether the lexicon says how it sounds, so a word that only sounds close to it was not meant.
     var isKnown: Bool { standing == .everyday || standing == .known }
+
+    var longWord: LongWord { LongWord(spelling: normalized, phonemes: phonemes) }
 
     /// Whether it says something by itself: a known word, or an abbreviation, whose letters were all heard.
     var isMeant: Bool { isKnown || isSpelled }

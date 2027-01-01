@@ -48,6 +48,7 @@ struct SoundWindow {
         guard requirement.isMet(by: similarity - doubt(about: closest, in: index), phonemeCount: closest.sound.phonemeCount),
               similarity == 1 || similarity - closest.sound.runnerUpSimilarity >= SoundMatchPolicy.runnerUpMargin,
               similarity == 1 || !wasSaidAsItself(beside: closest, in: index),
+              !isAnotherWord(beside: closest, in: index),
               !isEverydayText(beside: closest, in: index),
               matchesWithoutFunctionWords(closest, in: index),
               restMatches(closest, in: index),

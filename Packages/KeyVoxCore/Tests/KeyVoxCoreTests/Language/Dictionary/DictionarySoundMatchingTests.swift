@@ -40,6 +40,33 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testNameAfterAWordThatIsNoNameBecomesItsOtherSpelling() {
+        for (text, expected) in [
+            ("I met Dr. Reese at the store.", "I met Dr. Rhys at the store."),
+            ("I met Uncle Reese at the store.", "I met Uncle Rhys at the store."),
+            ("On Monday Reese was at the store.", "On Monday Rhys was at the store."),
+            ("I met Dr. Reese Cooper at the store.", "I met Dr. Reese Cooper at the store."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: ["Rhys"]), expected)
+        }
+    }
+
+    func testLongWordStaysApartFromOthersOfItsFamily() {
+        for heard in ["selvoramide", "dextalvoramide", "talvoratine", "Calvoramide"] {
+            let text = "She takes \(heard) every morning."
+            XCTAssertEqual(corrected(text, entries: ["talvoramide"]), text)
+        }
+        XCTAssertEqual(
+            corrected("She takes talvaramed every morning.", entries: ["talvoramide"]),
+            "She takes talvoramide every morning."
+        )
+    }
+
+    func testWordThatOnlySharesALongPartWithTheEntryStays() {
+        let text = "We drove past Brightwallow on the way."
+        XCTAssertEqual(corrected(text, entries: ["Brightwater"]), text)
+    }
+
     func testWellKnownNamesAreNotHeardAsAnother() {
         for (entry, text) in [
             ("Marianne", "We met Mary Anna at the store."), ("Alexander", "We saw Alex under the tree."),
@@ -55,6 +82,7 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         )
         for (entry, text) in [
             ("Mnemosyne", "We like Mnemosyne's story the most."), ("Torven", "That is Torva's car over there."),
+            ("Trumpets", "We put the drumbod's case on the table."),
         ] {
             XCTAssertEqual(corrected(text, entries: [entry]), text)
         }
@@ -89,15 +117,19 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
     func testOrdinaryWordsWithoutPhonemesStay() {
         for (entry, text) in [
             ("Skeptikle", "He is a bit sceptical about it."),
-            ("Phlorewhere", "We keep the floorware in the kitchen."),
             ("Phishin", "We were fishin' at the lake."),
         ] {
             XCTAssertEqual(corrected(text, entries: [entry]), text)
         }
-        XCTAssertEqual(
-            corrected("We keep the Floorware in the kitchen.", entries: ["Phlorewhere"]),
-            "We keep the Phlorewhere in the kitchen."
-        )
+    }
+
+    func testTwoJoinedWordsBecomeTheEntryTheySoundLike() {
+        for word in ["floorware", "Floorware"] {
+            XCTAssertEqual(
+                corrected("We keep the \(word) in the kitchen.", entries: ["Phlorewhere"]),
+                "We keep the Phlorewhere in the kitchen."
+            )
+        }
     }
 
     func testLowercaseWordIsNoOrdinaryWordHeardWrong() {
