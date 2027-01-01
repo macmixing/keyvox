@@ -36,6 +36,7 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Added regression coverage for symbols in every position and form, long entries, text that is already correct, apostrophes, and letters without a decomposition.
 - Compared entries with the recording of each chunk while the speech engine still holds it, through `KeyVoxWhisper` and `KeyVoxParakeet`. An entry that sounds somewhat like the words heard is added when the recording supports it, and a change of known words is refused when the recording speaks against it.
 - Kept a known name from becoming an entry with more or fewer syllables, or one the recording fits clearly worse.
+- Required an entry that sounds only loosely like the words to fit the recording well, so that one name is not taken for another that shares much of its sound, as with medicines.
 - Let the recording correct a name after a title or beside another name, which the matcher leaves as heard.
 - Settled most entries with what the speech engine answered while it transcribed, and limited how often it may run again for the others, so the check stays short beside the transcription. Nothing is kept without entries.
 - Took over what the matcher found for the check in the later cleanup, instead of working it out twice.
