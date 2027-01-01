@@ -5,16 +5,31 @@ final class SoundAlikeIndexTests: XCTestCase {
     func testClosestPhraseComesWithItsRunnerUp() throws {
         let index = SoundAlikeIndex(readingsByPhrase: [[[.k, .ae, .t]], [[.b, .ae, .t], [.k, .ae, .d]], [[.sh, .uw, .z]]])
         let match = try XCTUnwrap(index.closest(to: [.k, .ae, .t], minimumSimilarity: 0.5))
-        XCTAssertEqual(match.phrase, 0)
+        XCTAssertEqual(match.candidates.map(\.phrase), [0])
         XCTAssertEqual(match.similarity, 1)
-        XCTAssertTrue(match.isLikeliestReading)
+        XCTAssertEqual(match.candidates.map(\.isLikeliestReading), [true])
         XCTAssertGreaterThan(match.runnerUpSimilarity, 0.5)
         XCTAssertLessThan(match.runnerUpSimilarity, 1)
     }
 
     func testLessLikelyReadingIsReported() throws {
         let index = SoundAlikeIndex(readingsByPhrase: [[[.b, .ae, .t], [.k, .ae, .d]]])
-        XCTAssertFalse(try XCTUnwrap(index.closest(to: [.k, .ae, .d], minimumSimilarity: 1)).isLikeliestReading)
+        let match = try XCTUnwrap(index.closest(to: [.k, .ae, .d], minimumSimilarity: 1))
+        XCTAssertEqual(match.candidates.map(\.isLikeliestReading), [false])
+    }
+
+    func testPhrasesThatSoundTheSameAreAllCandidates() throws {
+        let index = SoundAlikeIndex(readingsByPhrase: [[[.k, .ae, .t]], [[.b, .ae, .t], [.k, .ae, .t]], [[.sh, .uw, .z]]])
+        let match = try XCTUnwrap(index.closest(to: [.k, .ae, .t], minimumSimilarity: 0.5))
+        XCTAssertEqual(match.candidates.map(\.phrase), [0, 1])
+        XCTAssertLessThan(match.runnerUpSimilarity, 1)
+    }
+
+    func testPhrasesEquallyCloseThatSoundDifferentAreRivals() throws {
+        let index = SoundAlikeIndex(readingsByPhrase: [[[.ah, .t, .ah, .s]], [[.ah, .s, .ah, .t]]])
+        let match = try XCTUnwrap(index.closest(to: [.ah, .t, .ah, .t], minimumSimilarity: 0.1))
+        XCTAssertEqual(match.candidates.map(\.phrase), [0, 1])
+        XCTAssertEqual(match.runnerUpSimilarity, match.similarity)
     }
 
     /// The shortcuts that rule phrases out must never rule out one that is close enough.

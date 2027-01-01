@@ -7,7 +7,12 @@ struct SoundWindow {
         let score: Double
     }
 
-    private typealias Closest = (match: SoundAlikeIndex.Match, replacement: String)
+    private struct Closest {
+        let sound: SoundAlikeIndex.Match
+        let phrase: SoundAlikeIndex.Candidate
+        let replacement: String
+        let ending: WordEnding?
+    }
 
     /// How close words must sound to an entry, by what they are.
     private struct Requirement {
@@ -63,7 +68,8 @@ struct SoundWindow {
     /// is a word of its own, and neither is an entry without capitals, which is no name.
     private func nameMatch(in index: DictionarySoundIndex) -> Match? {
         guard let closest = closest(in: index, minimumSimilarity: 1),
-              closest.match.isLikeliestReading,
+              closest.phrase.isLikeliestReading,
+              closest.ending != .plural,
               closest.replacement.contains(where: \.isUppercase) else { return nil }
         return Match(replacement: closest.replacement, score: 1)
     }
@@ -72,30 +78,44 @@ struct SoundWindow {
         guard let least = SoundMatchPolicy.leastSimilarity(for: requirement.evidence), least + requirement.penalty <= 1,
               mayMatch(in: index, requirement: requirement),
               // An entry below the minimum can still be close enough to make the match a guess.
-              let (match, replacement) = closest(
+              let closest = closest(
                 in: index,
                 minimumSimilarity: least + requirement.penalty - SoundMatchPolicy.runnerUpMargin
-              ),
-              requirement.isMet(by: match.similarity, phonemeCount: match.phonemeCount),
-              match.similarity == 1
-                || match.similarity - match.runnerUpSimilarity >= SoundMatchPolicy.runnerUpMargin,
-              restMatches(match, in: index),
-              !isInflection(of: index.spellings[match.phrase]) else { return nil }
-        return Match(replacement: replacement, score: match.similarity - requirement.penalty)
+              ) else { return nil }
+        let similarity = closest.sound.similarity
+        guard requirement.isMet(by: similarity, phonemeCount: closest.sound.phonemeCount),
+              similarity == 1 || similarity - closest.sound.runnerUpSimilarity >= SoundMatchPolicy.runnerUpMargin,
+              similarity == 1 || !wasSaidAsItself(beside: closest, in: index),
+              restMatches(closest, in: index),
+              !isInflection(of: index.spellings[closest.phrase.phrase]) else { return nil }
+        return Match(replacement: closest.replacement, score: similarity - requirement.penalty)
+    }
+
+    /// Abbreviations are one sound apart from each other, and known words with a consonant the entry
+    /// lacks were meant, so neither is the entry heard wrong.
+    private func wasSaidAsItself(beside closest: Closest, in index: DictionarySoundIndex) -> Bool {
+        if words.contains(where: \.isSpelled) {
+            if index.isSpelled(closest.phrase.phrase) { return true }
+            let (rest, _) = index.rest(of: closest.phrase.phrase, in: words[...])
+            if !rest.isEmpty, rest.count < words.count, rest.allSatisfy(\.isSpelled) { return true }
+        }
+        guard words.allSatisfy(\.isKnown) else { return false }
+        let heard = closest.ending == nil ? phonemes : phonemes.dropLast()
+        return !SpokenConsonants(heard).areWithin(SpokenConsonants(closest.sound.phonemes))
     }
 
     /// The words an entry is written with sound like it by themselves, so known words beside them
     /// must be close enough without them. A number that is not written in the entry counts something.
-    private func restMatches(_ match: SoundAlikeIndex.Match, in index: DictionarySoundIndex) -> Bool {
-        let (rest, partCount) = index.rest(of: match.phrase, in: words[...])
+    private func restMatches(_ closest: Closest, in index: DictionarySoundIndex) -> Bool {
+        let (rest, partCount) = index.rest(of: closest.phrase.phrase, in: words[...])
         // Words that only spell parts of an entry leave its other parts unsaid.
         guard !rest.isEmpty else { return partCount == 0 }
         guard !rest.contains(where: \.isNumber) else { return false }
         guard rest.count < words.count,
-              rest.allSatisfy({ $0.standing == .everyday || $0.standing == .known }) else { return true }
+              rest.allSatisfy(\.isKnown) else { return true }
         let written = words[..<rest.startIndex] + words[rest.endIndex...]
-        let phonemeCount = match.phonemeCount - written.reduce(0) { $0 + $1.phonemes.count }
-        let difference = (1 - match.similarity) * Double(match.phonemeCount)
+        let phonemeCount = closest.sound.phonemeCount - written.reduce(0) { $0 + $1.phonemes.count }
+        let difference = (1 - closest.sound.similarity) * Double(closest.sound.phonemeCount)
         return difference <= (1 - SoundMatchPolicy.knownRestSimilarity) * Double(phonemeCount)
     }
 
@@ -131,12 +151,16 @@ struct SoundWindow {
 
     /// The closest entry to the words as they are, or to them without an "s" ending when that is closer.
     private func closest(in index: DictionarySoundIndex, minimumSimilarity: Double) -> Closest? {
+        let spelling = words.map(\.normalized).joined()
         let whole = index.sounds.closest(to: phonemes[...], minimumSimilarity: minimumSimilarity)
-            .map { (match: $0, replacement: index.phrases[$0.phrase]) }
-        guard let ending,
-              let stem = index.sounds.closest(to: phonemes.dropLast(), minimumSimilarity: minimumSimilarity),
-              stem.similarity > (whole?.match.similarity ?? 0) + SoundMatchPolicy.tolerance,
-              let replacement = ending.added(to: index.phrases[stem.phrase]) else { return whole }
-        return (stem, replacement)
+        if let ending,
+           let stem = index.sounds.closest(to: phonemes.dropLast(), minimumSimilarity: minimumSimilarity),
+           stem.similarity > (whole?.similarity ?? 0) + SoundMatchPolicy.tolerance,
+           let phrase = index.closestSpelling(to: ending.removed(from: spelling), among: stem.candidates),
+           let replacement = ending.added(to: index.phrases[phrase.phrase]) {
+            return Closest(sound: stem, phrase: phrase, replacement: replacement, ending: ending)
+        }
+        guard let whole, let phrase = index.closestSpelling(to: spelling, among: whole.candidates) else { return nil }
+        return Closest(sound: whole, phrase: phrase, replacement: index.phrases[phrase.phrase], ending: nil)
     }
 }

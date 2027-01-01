@@ -54,8 +54,7 @@ enum SoundMatchPolicy {
         case (.knownWords, 7...8): 0.86
         case (.knownWords, _): 0.82
         case (.everydayWords, ...6): nil
-        case (.everydayWords, 7...8): 0.95
-        case (.everydayWords, _): 0.92
+        case (.everydayWords, _): 1
         }
     }
 

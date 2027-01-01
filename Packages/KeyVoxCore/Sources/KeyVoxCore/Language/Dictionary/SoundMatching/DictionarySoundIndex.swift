@@ -9,8 +9,13 @@ struct DictionarySoundIndex {
     /// The words each phrase is written with, including those its capitals tell apart.
     private let parts: [[String]]
     private let spellingsByFirstWord: [String: [[String]]]
+    private let scorer: ReplacementScorer
 
-    init(phrases: [String], pronouncer: WordPronouncer) {
+    init(phrases: [String], pronouncer: WordPronouncer, scorer: ReplacementScorer) {
+        self.scorer = scorer
+        // The same phrase twice would be its own rival.
+        var seen = Set<String>()
+        let phrases = phrases.filter { seen.insert($0).inserted }
         self.phrases = phrases
         let words = phrases.map {
             DictionaryTextNormalization.normalizedPhrase($0).split(separator: " ").map(String.init)
@@ -39,6 +44,20 @@ struct DictionarySoundIndex {
                 return spelling.count
             }
         }
+    }
+
+    /// Whether a phrase is written only in capitals, as an abbreviation is.
+    func isSpelled(_ phrase: Int) -> Bool {
+        phrases[phrase].contains(where: \.isUppercase) && !phrases[phrase].contains(where: \.isLowercase)
+    }
+
+    /// The phrase spelled most like `heard`, or nil when several are.
+    func closestSpelling(to heard: String, among candidates: [SoundAlikeIndex.Candidate]) -> SoundAlikeIndex.Candidate? {
+        guard candidates.count > 1 else { return candidates.first }
+        let similarities = candidates.map { scorer.similarity(lhs: heard, rhs: spellings[$0.phrase]) }
+        let closest = similarities.max()
+        guard similarities.count(where: { $0 == closest }) == 1 else { return nil }
+        return similarities.firstIndex { $0 == closest }.map { candidates[$0] }
     }
 
     /// The words and the parts of a phrase left between those that spell its first and its last parts.
