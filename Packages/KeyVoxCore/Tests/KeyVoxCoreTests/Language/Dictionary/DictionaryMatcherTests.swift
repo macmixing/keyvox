@@ -441,6 +441,42 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(matcher.apply(to: input).text, input)
     }
 
+    func testDoesNotMatchAnEntryAcrossASentenceEnd() async {
+        let matcher = DictionaryMatcher(
+            lexicon: PronunciationLexicon.shared,
+            encoder: PhoneticEncoder(),
+            scorer: .balanced
+        )
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Open Water Club")])
+
+        for text in [
+            "Is the store open? Water club tickets sell out.",
+            "The store is open. Water club tickets sell out.",
+            "The store is open\nWater club tickets sell out.",
+        ] {
+            XCTAssertEqual(matcher.apply(to: text).text, text)
+        }
+        XCTAssertEqual(matcher.apply(to: "We joined the open water club.").text, "We joined the Open Water Club.")
+    }
+
+    func testMatchesAnEntryAcrossThePeriodOfATitleOrInitial() async {
+        let matcher = DictionaryMatcher(
+            lexicon: PronunciationLexicon.shared,
+            encoder: PhoneticEncoder(),
+            scorer: .balanced
+        )
+        matcher.rebuildIndex(entries: [
+            DictionaryEntry(phrase: "Prof Marlowe"),
+            DictionaryEntry(phrase: "J Whitcomb"),
+            DictionaryEntry(phrase: "Hello! Bakery"),
+        ])
+
+        XCTAssertEqual(
+            matcher.apply(to: "Ask prof. marlowe, j. whitcomb, or the hello! bakery.").text,
+            "Ask Prof Marlowe, J Whitcomb, or the Hello! Bakery."
+        )
+    }
+
     func testDoesNotJoinWordsAcrossPunctuationBoundaryIntoStylizedEntry() async {
         let matcher = makeRuntimeMatcher()
         matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "MiGo")])
