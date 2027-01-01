@@ -1,0 +1,117 @@
+import KeyVoxPronunciation
+import XCTest
+@testable import KeyVoxCore
+
+@MainActor
+final class DictionarySymbolMatchingTests: LinguisticAnalyzerTestCase {
+    func testNeverRepeatsSymbolsThatAreAlreadyWritten() async {
+        for phrase in ["C++", "C#", "Yahoo!", ".NET", "Acme Inc.", "Ph.D.", "Dunkin'", "AT&T"] {
+            for surroundings in ["%", "Try % now", "(%)", "“%”", "%, then", "Is it %?", "Now %'s turn", "% %"] {
+                let correct = surroundings.replacingOccurrences(of: "%", with: phrase)
+                let lowercase = surroundings.replacingOccurrences(of: "%", with: phrase.lowercased())
+
+                XCTAssertEqual(apply([phrase], to: correct), correct)
+                XCTAssertEqual(apply([phrase], to: lowercase), correct)
+            }
+        }
+    }
+
+    func testDoesNotAddSymbolsToOrdinaryWordsAndLetters() async {
+        let cases = [
+            ("C++", "I got a C in chemistry."),
+            ("C#", "The song is in C minor."),
+            ("F#", "He said the f word."),
+            (".NET", "The net result is zero."),
+            ("Go!", "We go home now."),
+            ("Disney+", "We drove to Disney."),
+            ("AT&T", "The car is at t junction."),
+            ("AT&T", "We meet at tea time."),
+            ("A/B", "There was a bee."),
+            ("A-10", "It is a 10 minute walk."),
+            ("To-Do", "I have to do it."),
+        ]
+        for (phrase, text) in cases {
+            XCTAssertEqual(apply([phrase], to: text), text, phrase)
+        }
+    }
+
+    func testAddsSilentSymbolsToWordsThatMeanTheEntry() async {
+        let cases = [
+            ("Yahoo!", "We searched on Yahoo again.", "We searched on Yahoo! again."),
+            ("Acme Inc.", "She joined acme inc last spring.", "She joined Acme Inc. last spring."),
+            ("Coca-Cola", "Two coca cola please.", "Two Coca-Cola please."),
+            ("T-Shirt", "Wash the t shirt.", "Wash the T-Shirt."),
+            ("In-N-Out", "Lunch at in n out today.", "Lunch at In-N-Out today."),
+        ]
+        for (phrase, text, expected) in cases {
+            XCTAssertEqual(apply([phrase], to: text), expected)
+        }
+    }
+
+    func testKeepsTheWordAfterAnEntryThatEndsInOneLetter() async {
+        XCTAssertEqual(apply(["AT&T"], to: "I left AT&T today."), "I left AT&T today.")
+        XCTAssertEqual(apply(["R&D"], to: "Send the r&d data."), "Send the R&D data.")
+        XCTAssertEqual(apply(["AT&T"], to: "We met at a date."), "We met at a date.")
+    }
+
+    func testDoesNotTakeThePartOfALongerNameForAnEntryWithALeadingSymbol() async {
+        for text in ["Open example.net now.", "She knows ASP.NET well."] {
+            XCTAssertEqual(apply([".NET"], to: text), text)
+        }
+    }
+
+    func testTellsEntriesApartThatDifferOnlyInSymbols() async {
+        XCTAssertEqual(apply(["C++", "C#"], to: "Both c# and c++ beat plain C."), "Both C# and C++ beat plain C.")
+    }
+
+    func testKeepsThePossessiveEndingAfterEveryEntryLength() async {
+        let phrases = [
+            "KeyVox", "NASA", "R&D", "Stable Diffusion", "Jean-Luc Picard", "Google Cloud Platform",
+            "Snow White and the Seven Dwarfs",
+        ]
+        for phrase in phrases {
+            for ending in ["'s", "’s"] {
+                XCTAssertEqual(
+                    apply([phrase], to: "I like \(phrase.lowercased())\(ending) story."),
+                    "I like \(phrase)\(ending) story."
+                )
+            }
+        }
+    }
+
+    func testDoesNotRepeatThePossessiveEndingOfAnEntry() async {
+        for text in ["I like trader joe's snacks.", "I like trader jo's snacks."] {
+            XCTAssertEqual(apply(["Trader Joe's"], to: text), "I like Trader Joe's snacks.")
+        }
+    }
+
+    func testMatchesStraightAndTypographicApostrophes() async {
+        for entryApostrophe in ["'", "’"] {
+            for textApostrophe in ["'", "’"] {
+                XCTAssertEqual(
+                    apply(["O\(entryApostrophe)Brien"], to: "I met o\(textApostrophe)brien there."),
+                    "I met O\(entryApostrophe)Brien there."
+                )
+            }
+        }
+        XCTAssertEqual(apply(["O'Brien"], to: "Oh Brian, stop."), "Oh Brian, stop.")
+        XCTAssertEqual(apply(["OpenAI"], to: "l’équipe d’openai"), "l’équipe d’OpenAI")
+    }
+
+    func testMatchesPlainSpellingsOfLettersWithoutADecomposition() async {
+        let cases = [
+            ("Weiß", "Weiss"), ("Cœur", "Coeur"), ("Søren", "Soren"), ("Łukasz", "Lukasz"), ("Æsir", "Aesir"), ("Þór", "Thor"),
+        ]
+        for (phrase, plain) in cases {
+            XCTAssertEqual(apply([phrase], to: "I saw \(plain) there."), "I saw \(phrase) there.")
+            XCTAssertEqual(apply([phrase], to: "I saw \(phrase) there."), "I saw \(phrase) there.")
+        }
+        XCTAssertEqual(apply(["Weiß"], to: "Wei is there."), "Wei is there.")
+    }
+
+    private func apply(_ phrases: [String], to text: String) -> String {
+        let matcher = DictionaryMatcher()
+        matcher.rebuildIndex(entries: phrases.map { DictionaryEntry(phrase: $0) })
+        return matcher.apply(to: text).text
+    }
+}

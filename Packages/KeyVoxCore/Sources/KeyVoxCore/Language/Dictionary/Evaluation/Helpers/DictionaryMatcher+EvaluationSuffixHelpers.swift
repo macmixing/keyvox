@@ -21,15 +21,6 @@ extension DictionaryMatcher {
                 ?? Array(repeating: nil, count: tokens.count)
         }
 
-        guard tokenCount == 1 || tokenCount == 2 else {
-            return [(
-                normalized: observedNormalized,
-                phonetic: observedPhonetic,
-                replacementSuffix: "",
-                numericSourceTokens: numericSourceTokens(for: observedNormalized)
-            )]
-        }
-
         var seen = Set<String>()
         var forms: [(normalized: String, phonetic: String, replacementSuffix: String, numericSourceTokens: [String?])] = []
 
@@ -49,12 +40,32 @@ extension DictionaryMatcher {
             ))
         }
 
+        // The first of equally scored forms wins, and a long phrase scores the same with and without its possessive
+        // ending, so the form that keeps the ending comes first unless an entry has that ending itself.
+        if tokenCount > 1,
+           let last = window.last?.normalized, last.hasSuffix("'s"), last.count > 2,
+           let entryIndex = entryIndexesByTokenCount[tokenCount], !entryIndex.containsPhrase(observedNormalized) {
+            let stem = String(last.dropLast(2))
+            let stems = window.dropLast().map(\.normalized) + [stem]
+            let normalized = stems.joined(separator: " ")
+            if stem.count >= minimumSplitTokenLength || entryIndex.containsPhrase(normalized) {
+                appendForm(
+                    normalized: normalized,
+                    phonetic: encoder.scoringPhraseSignature(for: stems, lexicon: lexicon),
+                    replacementSuffix: "'s",
+                    numericSourceTokens: numericSourceTokens(for: normalized)
+                )
+            }
+        }
+
         appendForm(
             normalized: observedNormalized,
             phonetic: observedPhonetic,
             replacementSuffix: "",
             numericSourceTokens: numericSourceTokens(for: observedNormalized)
         )
+
+        guard tokenCount == 1 || tokenCount == 2 else { return forms }
 
         for numericVariant in DictionaryNumericMatching.phraseVariants(for: window.map(\.normalized))
         where numericVariant.normalized != observedNormalized
@@ -111,21 +122,11 @@ extension DictionaryMatcher {
         let first = window[0].normalized
         let second = window[1].normalized
 
-        if second.hasSuffix("'s"), second.count > minimumSplitTokenLength {
-            let stem = String(second.dropLast(2))
-            if stem.count >= minimumSplitTokenLength {
-                let normalized = "\(first) \(stem)"
-                appendForm(
-                    normalized: normalized,
-                    phonetic: encoder.scoringPhraseSignature(for: [first, stem], lexicon: lexicon),
-                    replacementSuffix: "'s",
-                    numericSourceTokens: numericSourceTokens(for: normalized)
-                )
-            }
-        } else if second.hasSuffix("s"),
-                  !second.hasSuffix("ss"),
-                  !second.hasSuffix("s'"),
-                  second.count > minimumSplitTokenLength {
+        if second.hasSuffix("s"),
+           !second.hasSuffix("'s"),
+           !second.hasSuffix("ss"),
+           !second.hasSuffix("s'"),
+           second.count > minimumSplitTokenLength {
             // Whisper often emits possessive names without apostrophes: "Especitos".
             let stem = String(second.dropLast())
             if stem.count >= minimumSplitTokenLength {
@@ -212,6 +213,6 @@ extension DictionaryMatcher {
 
     func resolvedPossessiveSuffix(basePhrase: String, desiredSuffix: String) -> String {
         guard desiredSuffix == "'s" else { return "" }
-        return basePhrase.lowercased().hasSuffix("'s") ? "" : "'s"
+        return DictionaryTextNormalization.normalizedPhrase(basePhrase).hasSuffix("'s") ? "" : "'s"
     }
 }

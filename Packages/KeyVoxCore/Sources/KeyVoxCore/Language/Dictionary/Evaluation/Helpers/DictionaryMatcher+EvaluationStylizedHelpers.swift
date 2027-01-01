@@ -69,7 +69,7 @@ extension DictionaryMatcher {
         return previousIsListItem || nextIsListItem
     }
 
-    private func hasSentenceBoundaryBetween(_ left: Token, _ right: Token, in text: String) -> Bool {
+    func hasSentenceBoundaryBetween(_ left: Token, _ right: Token, in text: String) -> Bool {
         let leftEnd = left.range.location + left.range.length
         let rightStart = right.range.location
         guard rightStart > leftEnd else { return false }

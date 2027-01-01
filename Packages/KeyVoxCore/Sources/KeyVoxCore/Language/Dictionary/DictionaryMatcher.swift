@@ -50,7 +50,11 @@ public final class DictionaryMatcher {
     internal let minimumSplitTokenLength = 3
     internal let possessiveStemScoreBoost = 0.06
 
+    /// The longest window scoring compares with entries. Longer entries are only found word for word.
+    internal static let maximumScoredTokenCount = 4
+
     internal private(set) var entryIndexesByTokenCount: [Int: DictionaryEntryIndex] = [:]
+    internal private(set) var longEntryIndex = DictionaryLongEntryIndex()
     internal private(set) var emailEntriesByDomain: [String: [DictionaryEmailEntry]] = [:]
     
     public init(
@@ -76,6 +80,7 @@ public final class DictionaryMatcher {
 
     public func rebuildIndex(entries: [DictionaryEntry]) {
         var grouped: [Int: [CompiledEntry]] = [:]
+        var longEntries = DictionaryLongEntryIndex()
         var emailGrouped: [String: [DictionaryEmailEntry]] = [:]
 
         for entry in entries {
@@ -87,54 +92,90 @@ public final class DictionaryMatcher {
                 continue
             }
 
-            let normalizedPhrase = DictionaryTextNormalization.normalizedPhrase(entry.phrase)
-            guard !normalizedPhrase.isEmpty else { continue }
+            let tokens = entryTokens(for: entry.phrase)
+            guard !tokens.isEmpty else { continue }
 
-            let tokens = normalizedPhrase.split(separator: " ").map(String.init)
-            guard !tokens.isEmpty, tokens.count <= 4 else { continue }
-
-            for compiled in compiledEntries(
-                phrase: entry.phrase,
-                normalizedPhrase: normalizedPhrase,
-                tokens: tokens
-            ) {
-                grouped[compiled.tokens.count, default: []].append(compiled)
+            var compiledEntries = compiledEntries(phrase: entry.phrase, tokens: tokens, splitsAtApostrophes: false)
+            // The text's tokens end at a typographic apostrophe, so an entry with one inside a word is also
+            // found by the parts around it.
+            let parts = tokens.flatMap { $0.split(separator: "'").map(String.init) }
+            if parts.count != tokens.count {
+                compiledEntries += self.compiledEntries(phrase: entry.phrase, tokens: parts, splitsAtApostrophes: true)
             }
 
+            for compiled in compiledEntries {
+                if compiled.tokens.count <= Self.maximumScoredTokenCount {
+                    grouped[compiled.tokens.count, default: []].append(compiled)
+                } else {
+                    longEntries.insert(
+                        compiled,
+                        openingSounds: encoder.scoringPhraseSignature(for: Array(compiled.tokens.prefix(2)), lexicon: lexicon)
+                    )
+                }
+            }
         }
 
+        longEntries.sortByLength()
         entryIndexesByTokenCount = grouped.mapValues(DictionaryEntryIndex.init)
+        longEntryIndex = longEntries
         emailEntriesByDomain = emailGrouped
+    }
+
+    /// The text's tokens never have an apostrophe around a word. Scoring allows for that difference, but a long entry is
+    /// compared word for word, so its words leave it out too.
+    private func entryTokens(for phrase: String) -> [String] {
+        let tokens = DictionaryTextNormalization.normalizedPhrase(phrase).split(separator: " ").map(String.init)
+        guard tokens.count > Self.maximumScoredTokenCount else { return tokens }
+        return tokens
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
+            .filter { !$0.isEmpty }
     }
 
     private func compiledEntries(
         phrase: String,
-        normalizedPhrase: String,
-        tokens: [String]
+        tokens: [String],
+        splitsAtApostrophes: Bool
     ) -> [CompiledEntry] {
+        let normalizedPhrase = tokens.joined(separator: " ")
+        let symbols = DictionaryEntrySymbols(phrase: phrase, tokens: tokens)
         var variantsByTokenCount: [Int: [DictionaryNumericMatching.PhraseVariant]] = [:]
-        for variant in DictionaryNumericMatching.phraseVariants(for: tokens)
-        where !variant.tokens.isEmpty && variant.tokens.count <= 4 {
+        for variant in DictionaryNumericMatching.entryVariants(
+            for: tokens,
+            maximumScoredTokenCount: Self.maximumScoredTokenCount
+        ) {
             variantsByTokenCount[variant.tokens.count, default: []].append(variant)
         }
 
-        return variantsByTokenCount.keys.sorted().compactMap { tokenCount in
+        return variantsByTokenCount.keys.sorted().flatMap { tokenCount -> [CompiledEntry] in
             guard let variants = variantsByTokenCount[tokenCount], !variants.isEmpty else {
-                return nil
+                return []
             }
 
+            func compiled(
+                _ variant: DictionaryNumericMatching.PhraseVariant,
+                matching phrases: [String]
+            ) -> CompiledEntry {
+                CompiledEntry(
+                    phrase: phrase,
+                    normalizedPhrase: variant.normalized,
+                    matchingNormalizedPhrases: phrases,
+                    tokens: variant.tokens,
+                    numericSourceTokens: variant.numericSourceTokens,
+                    phoneticPhrase: encoder.scoringPhraseSignature(for: variant.tokens, lexicon: lexicon),
+                    stylizedFallbackPhonetic: isStylizedSingleToken(phrase: phrase, tokens: variant.tokens)
+                        ? encoder.fallbackSignature(for: variant.normalized)
+                        : nil,
+                    symbols: symbols,
+                    splitsAtApostrophes: splitsAtApostrophes
+                )
+            }
+
+            // Long entries are compared word by word, so each of their spellings is an entry of its own.
+            guard tokenCount <= Self.maximumScoredTokenCount else {
+                return variants.map { compiled($0, matching: [$0.normalized]) }
+            }
             let activeVariant = variants.first(where: { $0.normalized == normalizedPhrase }) ?? variants[0]
-            return CompiledEntry(
-                phrase: phrase,
-                normalizedPhrase: activeVariant.normalized,
-                matchingNormalizedPhrases: variants.map(\.normalized),
-                tokens: activeVariant.tokens,
-                numericSourceTokens: activeVariant.numericSourceTokens,
-                phoneticPhrase: encoder.scoringPhraseSignature(for: activeVariant.tokens, lexicon: lexicon),
-                stylizedFallbackPhonetic: isStylizedSingleToken(phrase: phrase, tokens: activeVariant.tokens)
-                    ? encoder.fallbackSignature(for: activeVariant.normalized)
-                    : nil
-            )
+            return [compiled(activeVariant, matching: variants.map(\.normalized))]
         }
     }
 
@@ -146,7 +187,7 @@ public final class DictionaryMatcher {
         let dictionaryEmailNormalizedInput = normalizeEmailsUsingDictionary(in: text)
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: dictionaryEmailNormalizedInput)
 
-        guard !entryIndexesByTokenCount.isEmpty else {
+        guard !entryIndexesByTokenCount.isEmpty || !longEntryIndex.isEmpty else {
             return DictionaryMatchResult(text: emailNormalizedInput, stats: .empty)
         }
 
@@ -161,7 +202,7 @@ public final class DictionaryMatcher {
 
         // Pipeline: propose replacements, resolve overlaps deterministically, then apply right-to-left.
         for start in tokens.indices {
-            for tokenCount in 1...4 {
+            for tokenCount in 1...Self.maximumScoredTokenCount {
                 let end = start + tokenCount
                 guard end <= tokens.count else { continue }
                 guard let entryIndex = entryIndexesByTokenCount[tokenCount] else { continue }
@@ -176,6 +217,15 @@ public final class DictionaryMatcher {
                 ) {
                     proposed.append(replacement)
                 }
+            }
+
+            if let longEntryReplacement = proposeLongEntryReplacement(
+                start: start,
+                tokens: tokens,
+                text: emailNormalizedInput,
+                stats: &stats
+            ) {
+                proposed.append(longEntryReplacement)
             }
 
             if let middleInitialReplacement = proposeMiddleInitialThreeTokenReplacement(

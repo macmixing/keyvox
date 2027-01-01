@@ -37,6 +37,33 @@ enum DictionaryNumericMatching {
         return unique(variants.flatMap(variantsWithCardinalAliases))
     }
 
+    /// The spellings to index an entry under. Every number in a long entry multiplies them, so one with many numbers
+    /// is only found as written. An ordinal's cardinal spelling needs the checks of scored entries, so a spelling too
+    /// long to be scored is left out when the entry has one.
+    static func entryVariants(for tokens: [String], maximumScoredTokenCount: Int) -> [PhraseVariant] {
+        let isLong = tokens.count > maximumScoredTokenCount
+        if isLong, tokens.filter(hasNumber).count > maximumLongEntryNumberCount {
+            return [PhraseVariant(
+                normalized: tokens.joined(separator: " "),
+                tokens: tokens,
+                numericSourceTokens: tokens.map { _ in nil },
+                cardinalAliasEligibleTokens: tokens.map { _ in false }
+            )]
+        }
+
+        let hasOrdinal = tokens.contains(where: DictionaryNumericTokens.isOrdinalNumericToken)
+        return phraseVariants(for: tokens).filter { variant in
+            !variant.tokens.isEmpty
+                && (variant.tokens.count <= maximumScoredTokenCount || !hasOrdinal || variant.tokens == tokens)
+        }
+    }
+
+    private static let maximumLongEntryNumberCount = 4
+
+    private static func hasNumber(_ token: String) -> Bool {
+        token.contains(where: \.isNumber) || DictionaryNumericTokens.isNumberToken(token)
+    }
+
     private static func phraseTokenVariants(for normalizedToken: String) -> [PhraseVariant] {
         let numericSourceToken = DictionaryNumericTokens.numericToken(for: normalizedToken)
         var variants = DictionaryNumericTokens.tokenVariants(for: normalizedToken).map { tokenVariant in

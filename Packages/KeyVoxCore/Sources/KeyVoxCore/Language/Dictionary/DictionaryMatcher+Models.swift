@@ -33,6 +33,10 @@ extension DictionaryMatcher {
         let phoneticPhrase: String
         /// Set only when the entry is a stylized single token.
         let stylizedFallbackPhonetic: String?
+        /// Nil when the phrase is written with letters, digits, spaces, and apostrophes inside words only.
+        let symbols: DictionaryEntrySymbols?
+        /// Whether `tokens` are the parts around the apostrophes inside the entry's words.
+        let splitsAtApostrophes: Bool
     }
 
     typealias ObservedForm = (
