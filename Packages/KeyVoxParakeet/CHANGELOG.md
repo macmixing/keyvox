@@ -15,6 +15,7 @@ Clients can ask how well other wordings fit the recording of the last transcript
 - Added `Parakeet.fits(of:in:)`, which compares `ParakeetWording` values with the words heard in their place and returns the difference in log probability.
 - Added `ParakeetTranscriptionResult.recording`, which stands for the audio the runtime holds until its next transcription starts. It is nil when the model cannot tell how likely other tokens are.
 - Searched for the likeliest way to write a wording in the audio of the words heard, and stopped as soon as it falls below the least difference asked for.
+- Kept what the model answers during a transcription, so most wordings are compared without running it again.
 - Added `fits(of:in:)` to `ParakeetRuntimeBackend` with a default for runtimes that cannot compare wordings.
 
 ### Notes
