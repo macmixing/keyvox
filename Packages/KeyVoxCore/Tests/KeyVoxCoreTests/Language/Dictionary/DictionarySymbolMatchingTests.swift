@@ -16,6 +16,28 @@ final class DictionarySymbolMatchingTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testRecognizesAnEntrysSymbolsInTheirOtherForms() async {
+        let cases = [
+            ("\"Big Mike\" Turner", "Ask “big mike” turner first.", "Ask \"Big Mike\" Turner first."),
+            ("...And Justice", "Play …and justice now.", "Play ...And Justice now."),
+            ("Hold On…", "Play hold on... now.", "Play Hold On… now."),
+            ("Turbo V11²", "The turbo v11² is here.", "The Turbo V11² is here."),
+        ]
+        for (phrase, text, expected) in cases {
+            XCTAssertEqual(apply([phrase], to: text), expected)
+            XCTAssertEqual(apply([phrase], to: expected), expected)
+        }
+    }
+
+    func testKeepsEntriesWithATypographicApostropheThatAreAlreadyWritten() async {
+        for phrase in ["O’Brien", "Wendy’s", "L’Oréal", "Uncle Ben’s", "D’Artagnan’s Tale"] {
+            for surroundings in ["%", "Near % today", "(%)", "Is it %?", "% and %"] {
+                let correct = surroundings.replacingOccurrences(of: "%", with: phrase)
+                XCTAssertEqual(apply([phrase], to: correct), correct)
+            }
+        }
+    }
+
     func testDoesNotAddSymbolsToOrdinaryWordsAndLetters() async {
         let cases = [
             ("C++", "I got a C in chemistry."),
@@ -38,6 +60,7 @@ final class DictionarySymbolMatchingTests: LinguisticAnalyzerTestCase {
     func testAddsSilentSymbolsToWordsThatMeanTheEntry() async {
         let cases = [
             ("Yahoo!", "We searched on Yahoo again.", "We searched on Yahoo! again."),
+            ("Flickr!", "We found it on flicker.", "We found it on Flickr!."),
             ("Acme Inc.", "She joined acme inc last spring.", "She joined Acme Inc. last spring."),
             ("Coca-Cola", "Two coca cola please.", "Two Coca-Cola please."),
             ("T-Shirt", "Wash the t shirt.", "Wash the T-Shirt."),

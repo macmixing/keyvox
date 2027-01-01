@@ -31,6 +31,25 @@ final class DictionaryLongEntryTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(apply([title], to: "snow white and the 8 dwarfs"), "snow white and the 8 dwarfs")
     }
 
+    func testMatchesMisspelledWordsButNotOtherWordsWithTheSameConsonants() async {
+        let entry = "The New Shop in Tbilisi"
+        XCTAssertEqual(apply([entry], to: "the new shop in tbillisi"), entry)
+        XCTAssertEqual(apply([entry], to: "the new shop in tablas"), "the new shop in tablas")
+
+        let text = "an evening at home with goat"
+        XCTAssertEqual(apply(["An Evening at Home with Gita"], to: text), text)
+    }
+
+    func testKeepsCorrectTextFromShorterEntriesInsideIt() async {
+        let correct = "We saw \(title) today."
+        XCTAssertEqual(apply([title, "The Seven", "Dwarf"], to: correct), correct)
+        XCTAssertEqual(apply(["New York Times", "york"], to: "The New York Times called."), "The New York Times called.")
+        XCTAssertEqual(
+            apply(["New York", "York Minster"], to: "It is the new New York minster."),
+            "It is the new New York Minster."
+        )
+    }
+
     func testLeavesOtherWordsAndSeparateSentencesAlone() async {
         for text in ["snow white and the seven giants", "It was snow white. And the seven dwarfs left."] {
             XCTAssertEqual(apply([title], to: text), text)

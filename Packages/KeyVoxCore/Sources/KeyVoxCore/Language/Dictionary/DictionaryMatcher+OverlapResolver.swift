@@ -5,7 +5,16 @@ extension DictionaryMatcher {
         proposed: [ProposedReplacement],
         rejectedOverlapCounter: inout Int
     ) -> [ProposedReplacement] {
-        let sorted = proposed.sorted {
+        // The words of an entry that is already written belong to it, however well another entry scores on some of them.
+        let alreadyWritten = proposed.filter(\.isAlreadyWritten)
+        let candidates = proposed.filter { candidate in
+            !candidate.isAlreadyWritten && !alreadyWritten.contains {
+                $0.tokenStart <= candidate.tokenStart && candidate.tokenEndExclusive <= $0.tokenEndExclusive
+            }
+        }
+        rejectedOverlapCounter += proposed.count - alreadyWritten.count - candidates.count
+
+        let sorted = candidates.sorted {
             if $0.score == $1.score {
                 let lhsLength = $0.tokenEndExclusive - $0.tokenStart
                 let rhsLength = $1.tokenEndExclusive - $1.tokenStart

@@ -20,10 +20,11 @@ struct DictionaryEntrySymbols {
         case symbolsOfShortWords
     }
 
-    /// Everything before the first and after the last letter or digit of the phrase.
+    /// Everything before the first and after the last letter or digit of the phrase. Raised digits and fractions count as
+    /// symbols there, since the text's words end before them.
     let leading: String
     let trailing: String
-    /// The symbols in between, without spaces and apostrophes.
+    /// The symbols in between in their plain forms, without spaces and apostrophes.
     let inner: String
     /// The words as the phrase writes them.
     let words: [String]
@@ -31,8 +32,8 @@ struct DictionaryEntrySymbols {
 
     init?(phrase: String, tokens: [String]) {
         let characters = Array(phrase)
-        guard let first = characters.firstIndex(where: Self.isLetterOrNumber),
-              let last = characters.lastIndex(where: Self.isLetterOrNumber) else {
+        guard let first = characters.firstIndex(where: Self.canEndWord),
+              let last = characters.lastIndex(where: Self.canEndWord) else {
             return nil
         }
 
@@ -69,11 +70,9 @@ struct DictionaryEntrySymbols {
         before: Substring,
         after: Substring
     ) -> (leading: Substring, trailing: Substring) {
-        let writtenLeading = before.suffix(leading.count)
-        let writtenTrailing = after.prefix(trailing.count)
-        return (
-            leading: Self.areSame(writtenLeading, leading) ? writtenLeading : before.suffix(0),
-            trailing: Self.areSame(writtenTrailing, trailing) ? writtenTrailing : after.prefix(0)
+        (
+            leading: before.suffix(Self.lengthOfSymbols(leading.reversed(), startingIn: before.reversed())),
+            trailing: after.prefix(Self.lengthOfSymbols(trailing, startingIn: after))
         )
     }
 
@@ -98,28 +97,62 @@ struct DictionaryEntrySymbols {
 
     func areEdgesWritten(before: Substring, after: Substring) -> Bool {
         let edges = writtenEdges(before: before, after: after)
-        return edges.leading.count == leading.count && edges.trailing.count == trailing.count
+        return edges.leading.isEmpty == leading.isEmpty && edges.trailing.isEmpty == trailing.isEmpty
     }
 
     static func isLetterOrNumber(_ character: Character) -> Bool {
         character.isLetter || character.isNumber
     }
 
-    private static func symbols(in characters: some Sequence<Character>) -> String {
-        String(characters.filter {
-            !isLetterOrNumber($0) && !$0.isWhitespace && !DictionaryTextNormalization.isApostrophe($0)
-        })
+    /// Whether a word of the text can begin or end with `character`.
+    private static func canEndWord(_ character: Character) -> Bool {
+        isLetterOrNumber(character) && character.unicodeScalars.first?.properties.generalCategory != .otherNumber
     }
 
-    private static func areSame(_ written: Substring, _ symbols: String) -> Bool {
-        written.count == symbols.count && zip(written, symbols).allSatisfy { lhs, rhs in
-            lhs == rhs
-                || (DictionaryTextNormalization.isApostrophe(lhs) && DictionaryTextNormalization.isApostrophe(rhs))
+    private static func symbols(in characters: some Sequence<Character>) -> String {
+        characters.reduce(into: "") { symbols, character in
+            if !isLetterOrNumber(character), !character.isWhitespace, !DictionaryTextNormalization.isApostrophe(character) {
+                symbols += plainForm(of: character)
+            }
         }
     }
 
+    /// The one form that stands for all the ways the same mark is written, like the curly and the straight quote.
+    private static func plainForm(of character: Character) -> String {
+        guard !character.isASCII, !unspokenMarks.contains(character), !isLetterOrNumber(character) else {
+            return String(character)
+        }
+        return String(String(character).precomposedStringWithCompatibilityMapping.map { mark in
+            switch mark {
+            case "‘", "’", "‚", "‛", "ʼ", "ʻ": "'"
+            case "“", "”", "„", "‟", "«", "»": "\""
+            default: mark.unicodeScalars.first?.properties.generalCategory == .dashPunctuation ? "-" : mark
+            }
+        })
+    }
+
+    /// The number of characters at the start of `text` that are `symbols` in any of their forms, or 0. One mark can be
+    /// as long as several, like an ellipsis and its three periods.
+    private static func lengthOfSymbols(
+        _ symbols: some Sequence<Character>,
+        startingIn text: some Sequence<Character>
+    ) -> Int {
+        var remaining = symbols.reduce(into: "") { $0 += plainForm(of: $1) }[...]
+        guard !remaining.isEmpty else { return 0 }
+
+        var length = 0
+        for character in text {
+            let plain = plainForm(of: character)
+            guard remaining.hasPrefix(plain) else { return 0 }
+            remaining = remaining.dropFirst(plain.count)
+            length += 1
+            if remaining.isEmpty { return length }
+        }
+        return 0
+    }
+
     private static func isSubsequence(_ symbols: some StringProtocol, of text: Substring) -> Bool {
-        var remaining = text[...]
+        var remaining = text.reduce(into: "") { $0 += plainForm(of: $1) }[...]
         for symbol in symbols {
             guard let index = remaining.firstIndex(of: symbol) else { return false }
             remaining = remaining[remaining.index(after: index)...]

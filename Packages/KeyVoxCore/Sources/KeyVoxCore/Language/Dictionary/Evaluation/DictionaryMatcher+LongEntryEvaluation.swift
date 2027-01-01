@@ -59,8 +59,14 @@ extension DictionaryMatcher {
               !DictionaryNumericTokens.isNumberToken(entryWord) else {
             return false
         }
-        if let observedPronunciation = phonemes(of: observed), let entryPronunciation = phonemes(of: entryWord) {
-            return observedPronunciation == entryPronunciation
+        if let observedPronunciation = phonemes(of: observed) {
+            return observedPronunciation == phonemes(of: entryWord)
+        }
+        // Without both pronunciations the signatures only compare consonants, which many different words share, so the
+        // word has to be a misspelling of the entry's word as well.
+        guard scorer.transpositionAwareSimilarity(lhs: observed, rhs: entryWord)
+                >= StandardEvaluationPolicy.misspellingSimilarityMinimum else {
+            return false
         }
         return encoder.scoringSignature(for: observed, lexicon: lexicon)
             == encoder.scoringSignature(for: entryWord, lexicon: lexicon)

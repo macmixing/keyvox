@@ -42,7 +42,9 @@ extension DictionaryMatcher {
         case .readAloudSymbols:
             return symbols.areReadAloudSymbolsWritten(before: before, words: words, after: after)
         case .symbolsOfOrdinaryWord:
-            return !isOrdinaryWord(window: tokens[window])
+            // Another word that only sounds like the entry is left to scoring, as for an entry without symbols.
+            return !isOrdinaryWord(entry.tokens[0])
+                || !isSpelledLikeEntry(entry, window: tokens[window], allowingPlural: true)
                 || symbols.areEdgesWritten(before: before, after: after)
                 || isWrittenLikeEntryName(symbols.words, window: window, tokens: tokens, text: text)
         case .symbolsOfShortWords:
@@ -54,7 +56,8 @@ extension DictionaryMatcher {
         }
     }
 
-    /// Builds the replacement of the tokens `window` by `entry`, or nil when the text already reads that way.
+    /// Builds the replacement of the tokens `window` by `entry`. Several words that already read that way are proposed
+    /// too, so that no other entry replaces a part of them. A single word is not.
     /// Symbols of the entry that are already written next to the words are replaced with them, never repeated.
     func proposedReplacement(
         entry: CompiledEntry,
@@ -85,7 +88,8 @@ extension DictionaryMatcher {
 
         let ending = suffix == "'s" ? resolvedPossessiveSuffix(basePhrase: entry.phrase, desiredSuffix: suffix) : suffix
         let replacement = entry.phrase + ending
-        guard (text as NSString).substring(with: range) != replacement else { return nil }
+        let isAlreadyWritten = (text as NSString).substring(with: range) == replacement
+        guard !isAlreadyWritten || window.count > 1 else { return nil }
 
         return ProposedReplacement(
             tokenStart: window.lowerBound,
@@ -93,22 +97,30 @@ extension DictionaryMatcher {
             range: range,
             replacement: replacement,
             score: score,
-            requiresPeerSupport: requiresPeerSupport
+            requiresPeerSupport: requiresPeerSupport,
+            isAlreadyWritten: isAlreadyWritten
         )
     }
 
-    private func isSpelledLikeEntry(_ entry: CompiledEntry, window: ArraySlice<Token>) -> Bool {
+    private func isSpelledLikeEntry(
+        _ entry: CompiledEntry,
+        window: ArraySlice<Token>,
+        allowingPlural: Bool = false
+    ) -> Bool {
         let observed = window.map(\.normalized).joined()
-        let stem = observed.hasSuffix("'s") ? String(observed.dropLast(2)) : observed
+        var spellings = [observed]
+        if observed.hasSuffix("'s") {
+            spellings.append(String(observed.dropLast(2)))
+        } else if allowingPlural, observed.hasSuffix("s") {
+            spellings.append(String(observed.dropLast()))
+        }
         return entry.matchingNormalizedPhrases.contains { phrase in
-            let spelling = phrase.replacingOccurrences(of: " ", with: "")
-            return spelling == observed || spelling == stem
+            spellings.contains(phrase.replacingOccurrences(of: " ", with: ""))
         }
     }
 
-    private func isOrdinaryWord(window: ArraySlice<Token>) -> Bool {
-        guard window.count == 1, let word = window.first?.normalized else { return false }
-        return word.count == 1 || lexicon.pronunciation(for: word) != nil || lexicon.isCommonWord(word)
+    private func isOrdinaryWord(_ word: String) -> Bool {
+        word.count == 1 || lexicon.pronunciation(for: word) != nil || lexicon.isCommonWord(word)
     }
 
     /// Whether the words have the entry's own capitals where a sentence would not put them.

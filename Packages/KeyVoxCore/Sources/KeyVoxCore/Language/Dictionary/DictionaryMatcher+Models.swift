@@ -59,6 +59,8 @@ extension DictionaryMatcher {
         let replacement: String
         let score: Double
         let requiresPeerSupport: Bool
+        /// Whether the text already is the replacement, so it only keeps other entries from its words.
+        let isAlreadyWritten: Bool
 
         init(
             tokenStart: Int,
@@ -66,7 +68,8 @@ extension DictionaryMatcher {
             range: NSRange,
             replacement: String,
             score: Double,
-            requiresPeerSupport: Bool = false
+            requiresPeerSupport: Bool = false,
+            isAlreadyWritten: Bool = false
         ) {
             self.tokenStart = tokenStart
             self.tokenEndExclusive = tokenEndExclusive
@@ -74,6 +77,7 @@ extension DictionaryMatcher {
             self.replacement = replacement
             self.score = score
             self.requiresPeerSupport = requiresPeerSupport
+            self.isAlreadyWritten = isAlreadyWritten
         }
     }
 
