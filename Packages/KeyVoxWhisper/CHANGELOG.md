@@ -12,9 +12,10 @@ Clients can ask how well other wordings fit the recording of the last transcript
 
 ### Includes
 
-- Added `Whisper.fits(of:in:)`, which compares `WhisperWording` values with the words heard in their place and returns the difference in log probability.
-- Added `WhisperTranscriptionResult.recording`, which stands for the audio the model holds until its next transcription starts.
-- Carried on from the tokens the decoder already has, and stopped as soon as a wording falls below the least difference asked for.
+- Added `Whisper.fits(of:in:maximumStepCount:)`, which compares `WhisperWording` values with the words heard in their place and returns the difference in log probability.
+- Added `WhisperParams.keepsRecording` and `WhisperTranscriptionResult.recording`, which stands for the audio the model holds until its next transcription starts.
+- Kept the likeliest tokens of every decoder step of such a transcription, so most wordings are compared without running the decoder again. They are freed with the recording.
+- Compared the others in the order of their promise until the steps asked for are used up, each from the tokens the decoder already has and only until it falls below the least difference asked for or behind another wording for the same words. `WhisperWording.minimumLead` leaves out those with too little promise.
 - Cut wordings into tokens in the order of the model's vocabulary, which is how the model writes them.
 - Left out words from a part of the audio the model no longer holds.
 
