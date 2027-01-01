@@ -1,16 +1,34 @@
 import Foundation
 
 public enum DictionaryTextNormalization {
-    public static func normalizedPhrase(_ input: String) -> String {
-        let folded = input
-            .precomposedStringWithCompatibilityMapping
-            .folding(options: [.diacriticInsensitive], locale: nil)
+    /// Letters Unicode has no decomposition for, so removing accents leaves them as they are. The spellings are the
+    /// ones used where the letter cannot be typed.
+    private static let plainSpellings: [Character: String] = [
+        "ß": "ss", "æ": "ae", "œ": "oe", "ø": "o", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ħ": "h", "ŧ": "t", "ı": "i",
+    ]
 
-        let lower = folded.lowercased()
-        let spaced = lower.replacingOccurrences(of: "[^a-z0-9']+", with: " ", options: .regularExpression)
-        return spaced
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+    public static func isApostrophe(_ character: Character) -> Bool {
+        switch character {
+        case "'", "’", "ʼ", "ʻ": true
+        default: false
+        }
+    }
+
+    public static func normalizedPhrase(_ input: String) -> String {
+        let spelled = withoutAccents(input).reduce(into: "") { spelled, character in
+            if let plainSpelling = plainSpellings[character] {
+                spelled += plainSpelling
+            } else {
+                spelled.append(isApostrophe(character) ? "'" : character)
+            }
+        }
+        return wordsSeparatedBySpaces(spelled)
+    }
+
+    /// The key that decides whether two saved entries are the same one. It leaves out the plain spellings of letters
+    /// and apostrophes, so entries that were saved side by side because they differ in one of those both stay.
+    public static func duplicateEntryKey(_ input: String) -> String {
+        wordsSeparatedBySpaces(withoutAccents(input))
     }
 
     public static func normalizedToken(_ input: String) -> String {
@@ -25,5 +43,19 @@ public enum DictionaryTextNormalization {
         case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "'"): true
         default: false
         }
+    }
+
+    private static func withoutAccents(_ input: String) -> String {
+        input
+            .precomposedStringWithCompatibilityMapping
+            .folding(options: [.diacriticInsensitive], locale: nil)
+            .lowercased()
+    }
+
+    private static func wordsSeparatedBySpaces(_ lowercased: String) -> String {
+        lowercased
+            .replacingOccurrences(of: "[^a-z0-9']+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
     }
 }
