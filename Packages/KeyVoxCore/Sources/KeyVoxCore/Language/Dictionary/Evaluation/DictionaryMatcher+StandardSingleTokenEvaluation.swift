@@ -235,6 +235,7 @@ extension DictionaryMatcher {
         tokens: [Token],
         text: String,
         window: [Token],
+        observedNormalized: String,
         candidate: Candidate,
         candidatePhonetic: String,
         requiresPeerSupport: Bool,
@@ -244,6 +245,21 @@ extension DictionaryMatcher {
         let end = start + 1
         guard lexicon.isCommonWord(baseTokenForCommonWordGuard(window[0].normalized)) else {
             return .allowed(requiresPeerSupport: requiresPeerSupport)
+        }
+        if isEntryOrItsOtherSpelling(
+            observedNormalized: observedNormalized,
+            candidate: candidate,
+            candidatePhonetic: candidatePhonetic
+        ) {
+            return .allowed(requiresPeerSupport: requiresPeerSupport)
+        }
+        // The words around an everyday word can only confirm an entry that sounds the same, and a sound of one or
+        // two consonants is shared by too many words to say so.
+        let observedPhonetic = encoder.scoringSignature(for: observedNormalized, lexicon: lexicon)
+        guard observedPhonetic == candidatePhonetic,
+              observedPhonetic.count >= StandardEvaluationPolicy.commonWordMinimumPhoneticLength else {
+            stats.rejectedCommonWord += 1
+            return .rejected
         }
 
         let allowStylizedBySurface = allowStylizedFallbackForCommonObservedToken(
@@ -314,6 +330,19 @@ extension DictionaryMatcher {
             }
         }
         return .allowed(requiresPeerSupport: adjustedRequiresPeerSupport)
+    }
+
+    /// The common-word guard is for everyday words that only resemble an entry. An entry heard as it is spelled
+    /// takes the entry's casing. An entry written without capitals is not a name, so a word that sounds the same is
+    /// the other spelling of it.
+    private func isEntryOrItsOtherSpelling(
+        observedNormalized: String,
+        candidate: Candidate,
+        candidatePhonetic: String
+    ) -> Bool {
+        if candidate.entry.matchingNormalizedPhrases.contains(observedNormalized) { return true }
+        return candidate.entry.phrase == candidate.entry.phrase.lowercased()
+            && encoder.scoringSignature(for: observedNormalized, lexicon: lexicon) == candidatePhonetic
     }
 
     private func hasAttributionLikePrepositionContext(tokenStart: Int, tokens: [Token]) -> Bool {

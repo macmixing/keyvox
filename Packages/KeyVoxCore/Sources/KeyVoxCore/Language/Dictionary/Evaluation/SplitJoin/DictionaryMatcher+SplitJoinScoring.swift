@@ -216,6 +216,7 @@ extension DictionaryMatcher {
             && window.contains(where: {
                 lexicon.isCommonWord(baseTokenForCommonWordGuard($0.normalized))
             })
+            && !everydayWordsCarryEntrySounds(window: window, candidateToken: best.entry.tokens[0])
 
         let threshold = max(scorer.threshold(for: 2), splitJoinMinimumScore)
         var effectiveThreshold = threshold

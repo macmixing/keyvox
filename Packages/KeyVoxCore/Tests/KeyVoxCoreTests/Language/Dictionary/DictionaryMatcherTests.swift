@@ -1234,6 +1234,28 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
         XCTAssertTrue(result.text == "keyboard shortcuts")
     }
 
+    func testKeepsEverydayWordThatSoundsLikeACapitalizedEntry() async {
+        let matcher = makeCommonWordMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "Cueboard")])
+
+        let input = "the keyboard is new"
+        XCTAssertEqual(matcher.apply(to: input).text, input)
+    }
+
+    func testEverydayWordTakesCasingOfTheEntryItSpells() async {
+        let matcher = makeCommonWordMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "KeyBoard")])
+
+        XCTAssertEqual(matcher.apply(to: "the keyboard is new").text, "the KeyBoard is new")
+    }
+
+    func testEverydayWordTakesOtherSpellingOfAnEntryWithoutCapitals() async {
+        let matcher = makeCommonWordMatcher()
+        matcher.rebuildIndex(entries: [DictionaryEntry(phrase: "keybored")])
+
+        XCTAssertEqual(matcher.apply(to: "the keyboard is new").text, "the keybored is new")
+    }
+
     func testOverlapResolutionKeepsBestNonOverlappingReplacement() async {
         let matcher = makeMatcher()
         matcher.rebuildIndex(entries: [
@@ -1578,6 +1600,14 @@ final class DictionaryMatcherTests: LinguisticAnalyzerTestCase {
             "ca": "K",
         ])
 
+        return DictionaryMatcher(lexicon: lexicon, encoder: PhoneticEncoder(), scorer: .balanced)
+    }
+
+    private func makeCommonWordMatcher() -> DictionaryMatcher {
+        let lexicon = FakeLexicon(
+            pronunciations: ["cueboard": "KBRD", "keyboard": "KBRD", "keybored": "KBRD"],
+            commonWords: ["keyboard"]
+        )
         return DictionaryMatcher(lexicon: lexicon, encoder: PhoneticEncoder(), scorer: .balanced)
     }
 
