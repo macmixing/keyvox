@@ -31,6 +31,9 @@ extension DictionaryMatcher {
         var sequences = Set(window.map(\.normalized))
 
         for token in window {
+            if token.normalized.hasSuffix("'s") {
+                sequences.insert(String(token.normalized.dropLast(2)))
+            }
             for sequence in uppercaseLetterSequences(in: token.raw) {
                 sequences.insert(DictionaryTextNormalization.normalizedToken(sequence))
             }

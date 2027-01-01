@@ -47,6 +47,20 @@ final class DictionaryStoreTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testKeepsSavedEntriesThatDifferOnlyInTheSpellingOfALetterOrApostrophe() async throws {
+        try withTemporaryDirectory { root in
+            let base = root.appendingPathComponent("KeyVox", isDirectory: true)
+            let phrases = ["Weiß", "Weiss", "O’Brien", "O'Brien"]
+            let store = DictionaryStore(fileManager: .default, baseDirectoryURL: base)
+            for phrase in phrases {
+                try store.add(phrase: phrase)
+            }
+
+            let reloaded = DictionaryStore(fileManager: .default, baseDirectoryURL: base)
+            XCTAssertEqual(Set(reloaded.entries.map(\.phrase)), Set(phrases))
+        }
+    }
+
     func testDuplicateAndEmptyValidation() async throws {
         try withTemporaryDirectory { root in
             let store = DictionaryStore(

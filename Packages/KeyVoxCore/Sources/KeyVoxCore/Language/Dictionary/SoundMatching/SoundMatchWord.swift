@@ -15,6 +15,8 @@ struct SoundMatchWord {
         /// Punctuation or a line break keeps it apart from the word before it.
         case apart
         case joined
+        /// A hyphen without spaces stands between it and the word before it.
+        case hyphenated
         /// An "&" stands between it and the word before it.
         case joinedByAmpersand
     }
@@ -35,4 +37,7 @@ struct SoundMatchWord {
 
     /// Whether the lexicon says how it sounds, so a word that only sounds close to it was not meant.
     var isKnown: Bool { standing == .everyday || standing == .known }
+
+    /// Whether it says something by itself: a known word, or an abbreviation, whose letters were all heard.
+    var isMeant: Bool { isKnown || isSpelled }
 }

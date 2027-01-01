@@ -15,19 +15,16 @@ extension DictionaryMatcher {
             guard !isLikelyDomainTokenSplit(window: window, text: text) else { continue }
 
             stats.attempted += 1
-            guard let candidate = exactSplitJoinCandidate(for: window) else {
+            guard let candidate = exactSplitJoinCandidate(for: start..<end, tokens: tokens, text: text) else {
                 continue
             }
 
-            let range = combinedRange(from: window)
-            let observedRaw = (text as NSString).substring(with: range)
-            guard observedRaw != candidate.phrase else { return nil }
-
-            return ProposedReplacement(
-                tokenStart: start,
-                tokenEndExclusive: end,
-                range: range,
-                replacement: candidate.phrase,
+            return proposedReplacement(
+                entry: candidate,
+                suffix: "",
+                window: start..<end,
+                tokens: tokens,
+                text: text,
                 score: 1.0
             )
         }
@@ -37,14 +34,18 @@ extension DictionaryMatcher {
 
     /// Finds an entry with fewer tokens than the window whose every token is spelled
     /// exactly by consecutive window tokens, so only split words are rejoined.
-    private func exactSplitJoinCandidate(for window: [Token]) -> CompiledEntry? {
+    private func exactSplitJoinCandidate(for range: Range<Int>, tokens: [Token], text: String) -> CompiledEntry? {
+        let window = Array(tokens[range])
         for entryTokenCount in 1..<window.count {
             guard let entryIndex = entryIndexesByTokenCount[entryTokenCount] else { continue }
             let firstTokens = (1...(window.count - entryTokenCount + 1)).map { spokenCount in
                 window.prefix(spokenCount).map(\.normalized).joined()
             }
             let candidates = entryIndex.entries(withAnyFirstToken: firstTokens)
-            if let candidate = candidates.first(where: { isExactSplit(of: $0.tokens, in: window) }) {
+            if let candidate = candidates.first(where: {
+                isExactSplit(of: $0.tokens, in: window)
+                    && hasWrittenSymbolEvidence(for: $0, window: range, tokens: tokens, text: text)
+            }) {
                 return candidate
             }
         }

@@ -5,7 +5,7 @@ extension DictionaryMatcher {
     /// The words of a text, and the entries that some of them sound like.
     private struct Resemblance {
         let words: [SoundMatchWord]
-        let entries: [(positions: Range<Int>, closest: SoundWindow.Closest)]
+        let entries: [(positions: Range<Int>, match: SoundWindow.Match)]
     }
 
     /// What a recording can decide about a text: the matcher's own changes of words, and entries
@@ -22,11 +22,10 @@ extension DictionaryMatcher {
         let respelled = selection.replacements.filter { isRespelling($0, of: tokens) }
         let changes = selection.replacements.filter { !isRespelling($0, of: tokens) }
         let isFree = freeWords(tokens: tokens, words: words, selected: respelled, soundIndex: soundIndex)
-        let others = resemblance.entries.compactMap { positions, closest -> ProposedReplacement? in
-            guard positions.allSatisfy({ isFree[$0] }) else { return nil }
-            let other = proposal(closest.replacement, at: positions, of: tokens, score: closest.sound.similarity)
-            let isChange = changes.contains { $0.range == other.range && $0.replacement == other.replacement }
-            return isChange || crossesSentenceEnd(other, tokens: tokens, text: text) ? nil : other
+        let others = resemblance.entries.compactMap { positions, match -> ProposedReplacement? in
+            guard positions.allSatisfy({ isFree[$0] }),
+                  let other = proposal(match, at: positions, of: tokens, in: text) else { return nil }
+            return changes.contains { $0.range == other.range && $0.replacement == other.replacement } ? nil : other
         }
 
         func candidate(_ origin: RecordingCheckCandidate.Origin, _ replacement: ProposedReplacement) -> RecordingCheckCandidate {

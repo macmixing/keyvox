@@ -14,20 +14,29 @@ extension DictionaryMatcher {
         let words = reader.words(from: tokens)
         let isFree = freeWords(tokens: tokens, words: words, selected: selected, soundIndex: soundIndex)
         return windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window in
-            guard let match = window.match(in: soundIndex) else { return nil }
-            let replacement = proposal(match.replacement, at: positions, of: tokens, score: match.score)
-            return crossesSentenceEnd(replacement, tokens: tokens, text: text) ? nil : replacement
+            window.match(in: soundIndex).flatMap { proposal($0, at: positions, of: tokens, in: text) }
         }
     }
 
-    func proposal(_ replacement: String, at positions: Range<Int>, of tokens: [Token], score: Double) -> ProposedReplacement {
-        ProposedReplacement(
-            tokenStart: positions.lowerBound,
-            tokenEndExclusive: positions.upperBound,
-            range: combinedRange(from: Array(tokens[positions])),
-            replacement: replacement,
-            score: score
-        )
+    /// The change that writes an entry at the words that sound like it, or nil where the text speaks against it.
+    func proposal(
+        _ match: SoundWindow.Match,
+        at positions: Range<Int>,
+        of tokens: [Token],
+        in text: String
+    ) -> ProposedReplacement? {
+        guard hasWrittenSymbolEvidence(for: match.entry, window: positions, tokens: tokens, text: text),
+              let replacement = proposedReplacement(
+                  entry: match.entry,
+                  inflected: match.replacement,
+                  window: positions,
+                  tokens: tokens,
+                  text: text,
+                  score: match.score
+              ),
+              !repeatsPossessive(replacement, tokens: tokens, text: text),
+              !crossesSentenceEnd(replacement, tokens: tokens, text: text) else { return nil }
+        return replacement
     }
 
     /// Every run of free words that may be one entry.
@@ -44,10 +53,21 @@ extension DictionaryMatcher {
                 let word = words[end]
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
+                let isCutFromHyphen = words[start].link == .hyphenated
+                    || end + 1 < words.count && words[end + 1].link == .hyphenated
+                // Words that say something by themselves belong to the other half of a hyphenated word.
+                guard !isCutFromHyphen || !words[start...end].allSatisfy(\.isMeant) else { continue }
                 windows.append((start..<(end + 1), window))
             }
         }
         return scope == .wholeText ? windows.filter { $0.positions.count == words.count } : windows
+    }
+
+    /// Whether the entry is a possessive and the text has the ending behind the words, after a typographic apostrophe.
+    private func repeatsPossessive(_ proposal: ProposedReplacement, tokens: [Token], text: String) -> Bool {
+        let next = proposal.tokenEndExclusive
+        guard next < tokens.count, WordEnding.isPossessive(proposal.replacement) else { return false }
+        return WordEnding.isPossessive(textBetweenTokens(before: next, tokens: tokens, text: text) + tokens[next].normalized)
     }
 
     enum SoundMatchScope {

@@ -911,6 +911,10 @@ KeyVox/
   - Maintains a domain-indexed email dictionary for spoken/literal email recovery.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryIndex.swift`
   - Holds the compiled entries of one token count and finds them by phrase, sound, stylized fallback sound, first token, or last token, always in dictionary order.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryLongEntryIndex.swift`
+  - Holds the entries with more words than scoring compares and finds them by the sounds of their first two words, longest first.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntrySymbols.swift`
+  - Reads the symbols an entry is written with and decides which of them the text must have before the entry may replace it.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryEntryPositions.swift`
   - Compact storage for the entry positions that share a lookup key.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryInitialEntries.swift`
@@ -975,6 +979,8 @@ KeyVox/
   - Rejects a candidate that fails single-token pronunciation evidence.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+StandardThresholdEvaluation.swift`
   - Calculates baseline and evidence-adjusted thresholds for standard single- and two-token candidates.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+LongEntryEvaluation.swift`
+  - Matches long entries word for word, by spelling or by the same sound, including a possessive ending.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/DictionaryMatcher+NumericEvaluation.swift`
   - Checks numeric alignment between observed forms and standard candidates.
   - For entries without numeric tokens, rejects an observed number aligned to a different entry number, and lets a number stand in for an entry word only as a cardinal that does not count what follows (no ordinal, no plurality-only difference in the window, no plural noun right after it); an ordinal matches only an entry word naming the same ordinal.
@@ -999,6 +1005,8 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+SpelledUppercaseGuard.swift`
   - Owns shared phonetic validation for uppercase letter sequences across dictionary evaluation paths.
   - Accepts pronunciation-equivalent sequences while rejecting candidates whose uppercase sequence has different phonetic evidence.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+WrittenSymbols.swift`
+  - Checks an entry's symbols and apostrophes against the text for every evaluation path, and builds every replacement so that written symbols are not repeated.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+SingleTokenPronunciationEvidence.swift`
   - Owns the pronunciation check for single-token replacements: a known observed form must share the entry's lexicon pronunciation, and when only the full inflected word has a pronunciation, it may only append `StandardEvaluationPolicy.inflectionSuffixPhonemeCount` phonemes to the entry's pronunciation.
   - Missing pronunciation data for the entry or the observed word is permissive.
@@ -1058,7 +1066,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/DictionaryTextNormalization.swift`
-  - Shared phrase/token normalization used by dictionary matching and pronunciation lexicon loading.
+  - Shared phrase/token normalization used by dictionary matching and pronunciation lexicon loading, and the key that tells saved entries apart.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryStore.swift`
   - Persistent custom dictionary storage, validation, and backup recovery.
   - Exposes the shared dictionary hint prompt builder for the entries present in persisted user storage and settings UI.

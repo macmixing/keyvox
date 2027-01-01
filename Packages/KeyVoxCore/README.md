@@ -153,6 +153,8 @@ Internally it uses:
 
 - normalized tokenization
 - an entry index that limits scoring to entries able to match
+- word-for-word matching of entries too long to score
+- checks of the symbols an entry is written with
 - phonetic and textual scoring
 - overlap resolution
 - split-join evaluation

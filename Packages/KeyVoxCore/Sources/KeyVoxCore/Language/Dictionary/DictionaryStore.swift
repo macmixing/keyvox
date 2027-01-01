@@ -280,7 +280,7 @@ public final class DictionaryStore: StatePublishing {
     }
 
     private func dedupeKey(for phrase: String) -> String {
-        DictionaryTextNormalization.normalizedPhrase(normalizeInput(phrase))
+        DictionaryTextNormalization.duplicateEntryKey(normalizeInput(phrase))
     }
 
     private func validatedSnapshotEntries(_ sourceEntries: [DictionaryEntry]) throws -> [DictionaryEntry] {

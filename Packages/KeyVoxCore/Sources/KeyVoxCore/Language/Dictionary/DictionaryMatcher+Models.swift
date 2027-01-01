@@ -33,6 +33,17 @@ extension DictionaryMatcher {
         let phoneticPhrase: String
         /// Set only when the entry is a stylized single token.
         let stylizedFallbackPhonetic: String?
+        /// Nil when the phrase is written with letters, digits, spaces, and apostrophes inside words only.
+        let symbols: DictionaryEntrySymbols?
+        let apostropheForm: ApostropheForm
+        /// Whether the text would hold other tokens if the entry were written there.
+        let isAlternativeForm: Bool
+
+        enum ApostropheForm {
+            case whole
+            /// `tokens` are the parts around the apostrophes inside the entry's words.
+            case split
+        }
     }
 
     typealias ObservedForm = (
@@ -55,6 +66,15 @@ extension DictionaryMatcher {
         let replacement: String
         let score: Double
         let requiresPeerSupport: Bool
+        let difference: Difference
+
+        /// What the replacement changes in the text.
+        enum Difference {
+            /// The text already is the replacement, which only keeps other entries from its words.
+            case none
+            case capitals
+            case words
+        }
 
         init(
             tokenStart: Int,
@@ -62,7 +82,8 @@ extension DictionaryMatcher {
             range: NSRange,
             replacement: String,
             score: Double,
-            requiresPeerSupport: Bool = false
+            requiresPeerSupport: Bool = false,
+            difference: Difference = .words
         ) {
             self.tokenStart = tokenStart
             self.tokenEndExclusive = tokenEndExclusive
@@ -70,6 +91,7 @@ extension DictionaryMatcher {
             self.replacement = replacement
             self.score = score
             self.requiresPeerSupport = requiresPeerSupport
+            self.difference = difference
         }
     }
 
