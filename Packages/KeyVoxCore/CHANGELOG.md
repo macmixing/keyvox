@@ -22,6 +22,8 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Let a name become an entry that is another spelling of it, when both are pronounced the same.
 - Kept plural and possessive endings, everyday words, numbers, and text in other languages as they were heard.
 - Kept an abbreviation apart from an entry that is another one or has other consonants, a known part of a hyphenated word from an entry of its own, a name ending in "s" from the plural of an entry, known words from an entry without one of their consonants, and email addresses, web addresses, and paths as written.
+- Kept everyday words that sound exactly like an entry, articles and prepositions beside a known word, full names of people and places, possessive endings, ordinary words without a pronunciation, and an "ing" written without its "g".
+- Asked more of a word that looks like a plural, of a lowercase word beside an entry that is an ordinary word, and of a word with a consonant missing from a short entry or a well-known name.
 - Chose between entries that sound the same by their spelling, whatever their order.
 - Corrected an entry said alone when the speech engine heard English.
 - Added regression coverage for words, names, endings, close entries, and languages.
