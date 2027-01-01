@@ -48,8 +48,8 @@ public struct TranscriptionProviderResult: Sendable {
     public let languageCode: String?
     public let paragraphsText: String?
     public let inlineText: String?
-    /// Words all three texts keep, since the recording speaks against a dictionary entry there.
-    let dictionaryRefusals: DictionaryRefusals
+    /// What the recording said about the dictionary entries in all three texts.
+    let dictionaryFindings: DictionaryCheckFindings
 
     public init(
         text: String,
@@ -62,7 +62,7 @@ public struct TranscriptionProviderResult: Sendable {
             languageCode: languageCode,
             paragraphsText: paragraphsText,
             inlineText: inlineText,
-            dictionaryRefusals: .none
+            dictionaryFindings: .none
         )
     }
 
@@ -71,13 +71,13 @@ public struct TranscriptionProviderResult: Sendable {
         languageCode: String?,
         paragraphsText: String?,
         inlineText: String?,
-        dictionaryRefusals: DictionaryRefusals
+        dictionaryFindings: DictionaryCheckFindings
     ) {
         self.text = text
         self.languageCode = languageCode
         self.paragraphsText = paragraphsText
         self.inlineText = inlineText
-        self.dictionaryRefusals = dictionaryRefusals
+        self.dictionaryFindings = dictionaryFindings
     }
 }
 
@@ -358,7 +358,7 @@ public final class DictationPipeline {
             let cleanupContext = TranscriptionCleanupContext(
                 dictionaryEntries: dictionaryEntries,
                 languageCode: languageCode,
-                dictionaryRefusals: result?.dictionaryRefusals ?? .none
+                dictionaryFindings: result?.dictionaryFindings ?? .none
             )
             Task { @MainActor [self] in
                 let finalText = await self.postProcessor.processAsync(

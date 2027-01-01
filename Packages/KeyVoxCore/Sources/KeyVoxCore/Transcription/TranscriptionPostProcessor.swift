@@ -41,6 +41,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
     private let terminalPunctuationNormalizer = TerminalPunctuationNormalizer()
     private let terminalPeriodNormalizer = TerminalPeriodNormalizer()
     private var dictionaryFingerprint = ""
+    /// Comparing the entries themselves is much faster than their fingerprint, mostly only a look.
+    private var indexedEntries: [DictionaryEntry] = []
 
     // Keep teardown explicit to avoid synthesized deinit runtime issues in test host.
     deinit {}
@@ -62,6 +64,8 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
     }
 
     private func updateDictionaryEntriesSynchronously(_ entries: [DictionaryEntry]) {
+        guard entries != indexedEntries else { return }
+        indexedEntries = entries
         let fingerprint = fingerprint(for: entries)
         guard fingerprint != dictionaryFingerprint else { return }
         dictionaryFingerprint = fingerprint
@@ -248,7 +252,7 @@ public final class TranscriptionPostProcessor: @unchecked Sendable {
         logPipelineStage("emailNormalizedInput", emailNormalizedInput)
         #endif
 
-        let matchResult = dictionaryMatcher.apply(to: emailNormalizedInput, refusals: context.dictionaryRefusals)
+        let matchResult = dictionaryMatcher.apply(to: emailNormalizedInput, findings: context.dictionaryFindings)
         #if DEBUG
         if TranscriptionPostProcessingDebugLogging.isEnabled, matchResult.stats.attempted > 0 {
             print(

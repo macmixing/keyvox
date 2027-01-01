@@ -13,7 +13,7 @@ public struct DictionaryMatchResult {
 }
 
 public final class DictionaryMatcher {
-    public struct DebugStats {
+    public struct DebugStats: Sendable {
         public var attempted: Int = 0
         public var accepted: Int = 0
         public var rejectedLowScore: Int = 0
@@ -148,11 +148,11 @@ public final class DictionaryMatcher {
     }
 
     public func apply(to text: String) -> DictionaryMatchResult {
-        apply(to: text, refusals: .none)
+        apply(to: text, findings: .none)
     }
 
-    func apply(to text: String, refusals: DictionaryRefusals) -> DictionaryMatchResult {
-        let selection = selectReplacements(in: text, refusals: refusals)
+    func apply(to text: String, findings: DictionaryCheckFindings) -> DictionaryMatchResult {
+        let selection = findings.selection(for: text) ?? selectReplacements(in: text, refusals: findings.refusals)
         var stats = selection.stats
         var output = selection.text
         // Apply from right to left so earlier replacements do not invalidate later NSRanges.

@@ -14,13 +14,11 @@ struct RecordingCheckCandidate: Sendable {
     let replacement: String
     /// Whether the lexicon has all the words heard.
     let isKnown: Bool
+    /// How much the entry is spelled like the words, from 1 for the same letters down.
+    let spellingSimilarity: Double
 
     func overlaps(_ other: RecordingCheckCandidate) -> Bool {
         NSIntersectionRange(range, other.range).length > 0
-    }
-
-    func moved(to range: NSRange) -> RecordingCheckCandidate {
-        RecordingCheckCandidate(origin: origin, range: range, replacement: replacement, isKnown: isKnown)
     }
 
     /// The entry as an engine writes it there, which starts a sentence with a capital.
@@ -47,5 +45,6 @@ struct RecordingCheckCandidate: Sendable {
         weights.base
             + weights.token * Double(tokenCount)
             + (isKnown ? weights.knownWords : 0)
+            + weights.spelling * spellingSimilarity
     }
 }

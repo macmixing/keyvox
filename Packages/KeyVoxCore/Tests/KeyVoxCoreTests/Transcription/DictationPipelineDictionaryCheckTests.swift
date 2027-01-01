@@ -67,7 +67,7 @@ private final class CheckingDictationProvider: DictationProvider, DictionaryChec
                 languageCode: "en",
                 paragraphsText: checked.text,
                 inlineText: checked.text,
-                dictionaryRefusals: checked.refusals
+                dictionaryFindings: checked.findings
             ))
         }
     }

@@ -6,8 +6,8 @@ struct DictionaryRecordingCheck: Sendable {
     struct Outcome: Sendable {
         /// The text with the entries the matcher would have missed.
         let text: String
-        /// Where the matcher must leave the text alone.
-        let refusals: DictionaryRefusals
+        /// What the matcher has to know when it goes through the text later.
+        let findings: DictionaryCheckFindings
     }
 
     private let postProcessor: TranscriptionPostProcessor
@@ -22,12 +22,12 @@ struct DictionaryRecordingCheck: Sendable {
 
     /// Changes nothing when the engine cannot compare wordings any more.
     func check(_ text: String, against speech: (any RecordedSpeech)?, languageCode: String?) async -> Outcome {
-        let unchanged = Outcome(text: text, refusals: .none)
-        guard let speech, !text.isEmpty else { return unchanged }
-        let candidates = await postProcessor.withDictionaryMatcher(
+        guard let speech, !text.isEmpty else { return Outcome(text: text, findings: .none) }
+        let (candidates, selection) = await postProcessor.withDictionaryMatcher(
             entries: dictionaryEntries,
             languageCode: languageCode
         ) { $0.recordingCandidates(in: text) }
+        let unchanged = Outcome(text: text, findings: DictionaryCheckFindings(text: text, selection: selection))
         guard !candidates.isEmpty,
               let alignment = RecordedTextAlignment(text: text, recordedText: speech.text) else { return unchanged }
 
@@ -39,7 +39,10 @@ struct DictionaryRecordingCheck: Sendable {
             languageCode: languageCode
         ) { matcher in
             let (checkedText, refused) = decision.applied(to: text)
-            return Outcome(text: checkedText, refusals: matcher.refusals(of: refused, in: checkedText))
+            return Outcome(
+                text: checkedText,
+                findings: DictionaryCheckFindings(refusals: matcher.refusals(of: refused, in: checkedText))
+            )
         }
     }
 
@@ -59,10 +62,18 @@ struct DictionaryRecordingCheck: Sendable {
             wordings.append(RecordedWording(
                 range: range,
                 text: candidate.spoken(inPlaceOf: (text as NSString).substring(with: candidate.range)),
+                minimumLead: RecordingCheckPolicy.minimumLead(for: candidate.origin, engine: speech.engine),
                 minimumDifference: { candidate.minimumDifference(tokenCount: $0, weights: weights) }
             ))
         }
-        for (position, fit) in zip(positions, await speech.fits(of: wordings)) { fits[position] = fit }
+        let compared = await speech.fits(
+            of: wordings,
+            maximumStepCount: RecordingCheckPolicy.maximumStepCount(
+                transcriptionStepCount: speech.stepCount,
+                engine: speech.engine
+            )
+        )
+        for (position, fit) in zip(positions, compared) { fits[position] = fit }
         return fits
     }
 }

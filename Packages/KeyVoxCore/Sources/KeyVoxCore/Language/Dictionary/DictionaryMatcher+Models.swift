@@ -2,7 +2,7 @@ import Foundation
 import KeyVoxLinguistics
 
 extension DictionaryMatcher {
-    struct Token {
+    struct Token: Sendable {
         let raw: String
         let normalized: String
         let range: NSRange
@@ -48,7 +48,7 @@ extension DictionaryMatcher {
         let replacementSuffix: String
     }
 
-    struct ProposedReplacement {
+    struct ProposedReplacement: Sendable {
         let tokenStart: Int
         let tokenEndExclusive: Int
         let range: NSRange
@@ -73,7 +73,7 @@ extension DictionaryMatcher {
         }
     }
 
-    struct Selection {
+    struct Selection: Sendable {
         /// The text with its email addresses written out, which the ranges are in.
         let text: String
         var tokens: [Token] = []

@@ -155,12 +155,21 @@ struct SoundWindow {
     }
 
     /// The closest entry to the words as they are, or to them without an "s" ending when that is closer.
-    func closest(in index: DictionarySoundIndex, minimumSimilarity: Double) -> Closest? {
+    /// Only a match that has to stand out from the other entries needs the runner-up.
+    func closest(in index: DictionarySoundIndex, minimumSimilarity: Double, findsRunnerUp: Bool = true) -> Closest? {
         guard phonemes.count >= SoundMatchPolicy.minimumPhonemes else { return nil }
         let spelling = words.map(\.normalized).joined()
-        let whole = index.sounds.closest(to: phonemes[...], minimumSimilarity: minimumSimilarity)
+        let whole = index.sounds.closest(
+            to: phonemes[...],
+            minimumSimilarity: minimumSimilarity,
+            findsRunnerUp: findsRunnerUp
+        )
         if let ending,
-           let stem = index.sounds.closest(to: phonemes.dropLast(), minimumSimilarity: minimumSimilarity),
+           let stem = index.sounds.closest(
+            to: phonemes.dropLast(),
+            minimumSimilarity: findsRunnerUp ? minimumSimilarity : max(minimumSimilarity, whole?.similarity ?? 0),
+            findsRunnerUp: findsRunnerUp
+           ),
            stem.similarity > (whole?.similarity ?? 0) + SoundMatchPolicy.tolerance,
            let phrase = index.closestSpelling(to: ending.removed(from: spelling), among: stem.candidates),
            let replacement = ending.added(to: index.phrases[phrase.phrase]) {

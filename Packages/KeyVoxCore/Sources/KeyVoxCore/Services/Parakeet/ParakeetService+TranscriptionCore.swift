@@ -80,6 +80,7 @@ extension ParakeetService {
                     self.finishFailedRequest(requestID, completion: completion)
                     return
                 }
+                parakeet.params.keepsRecording = dictionaryCheck != nil
 
                 let chunkResult = paragraphChunker.split(
                     audioFrames,
@@ -91,7 +92,7 @@ extension ParakeetService {
                 var chunkSegmentCounts: [Int] = []
                 chunkSegmentCounts.reserveCapacity(chunkResult.chunks.count)
                 var lastSpeech: ParakeetRecordedSpeech?
-                var dictionaryRefusals = DictionaryRefusals.none
+                var dictionaryFindings = DictionaryCheckFindings.none
                 var detectedLanguageCode: String?
 
                 for (chunkIndex, chunk) in chunkResult.chunks.enumerated() {
@@ -103,6 +104,8 @@ extension ParakeetService {
                     let chunkFrames = Array(audioFrames[chunk.startFrame..<chunk.endFrame])
                     guard !chunkFrames.isEmpty else { continue }
 
+                    // What was kept of the chunk before is not needed any more.
+                    lastSpeech = nil
                     let result = try await parakeet.transcribeWithMetadata(audioFrames: chunkFrames)
                     if detectedLanguageCode == nil {
                         detectedLanguageCode = result.detectedLanguageCode
@@ -124,7 +127,7 @@ extension ParakeetService {
                         against: lastSpeech,
                         languageCode: detectedLanguageCode
                     )
-                    dictionaryRefusals.add(checked?.refusals ?? .none)
+                    dictionaryFindings.add(checked?.findings ?? .none)
                     let trailingBoundaryFrame = chunkIndex < (chunkResult.chunks.count - 1)
                         ? chunk.endFrame
                         : nil
@@ -160,7 +163,7 @@ extension ParakeetService {
                         against: lastSpeech,
                         languageCode: detectedLanguageCode
                     )
-                    dictionaryRefusals.add(checked?.refusals ?? .none)
+                    dictionaryFindings.add(checked?.findings ?? .none)
                     transcribedChunks[transcribedChunks.count - 1] = TranscribedChunk(
                         text: checked?.text ?? lastChunkText,
                         trailingBoundaryFrame: transcribedChunks[transcribedChunks.count - 1].trailingBoundaryFrame
@@ -221,7 +224,7 @@ extension ParakeetService {
                     inlineText: likelyNoSpeech ? "" : cleanedInlineText,
                     likelyNoSpeech: likelyNoSpeech,
                     detectedLanguageCode: detectedLanguageCode,
-                    dictionaryRefusals: dictionaryRefusals,
+                    dictionaryFindings: dictionaryFindings,
                     completion: completion
                 )
             } catch let error as ParakeetError {

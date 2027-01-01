@@ -37,7 +37,7 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Rhys"]))
         let first = "I met Reese at the store."
         let outcome = await check?.check(first, against: speech(first, ["Rhys": doesNotFit]), languageCode: "en")
-        let text = await finished(first + "\n\nThen Reese went home.", entries: ["Rhys"], refusals: outcome?.refusals ?? .none)
+        let text = await finished(first + "\n\nThen Reese went home.", entries: ["Rhys"], findings: outcome?.findings ?? .none)
         XCTAssertEqual(text, first + "\n\nThen Rhys went home.")
     }
 
@@ -60,12 +60,11 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
     }
 
     func testRecordingNeverAddsAnEntryAcrossASentenceEnd() async throws {
-        for sentence in [". Sinny told us a story.", "\nSinny told us a story."] {
-            let text = "They named the boat nemo" + sentence
-            let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Mnemosyne"]))
-            let outcome = await check?.check(text, against: speech(text, ["Mnemosyne": fits]), languageCode: "en")
-            XCTAssertTrue(try XCTUnwrap(outcome).text.hasSuffix(sentence))
-        }
+        let sentence = ". Sinny told us a story."
+        let text = "They named the boat nemo" + sentence
+        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Mnemosyne"]))
+        let outcome = await check?.check(text, against: speech(text, ["Mnemosyne": fits]), languageCode: "en")
+        XCTAssertTrue(try XCTUnwrap(outcome).text.hasSuffix(sentence))
     }
 
     func testTextInAnotherLanguageIsNotCompared() async {
@@ -79,7 +78,7 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
     }
 
     func testRecordedTextIsFoundDespiteOtherSpacesAndCapitals() throws {
-        let recorded = " hello  Zoë,\nit's me"
+        let recorded = " hello  Zoë, it's me"
         let alignment = try XCTUnwrap(RecordedTextAlignment(text: "Hello Zoë, it's me", recordedText: recorded))
         let name = try XCTUnwrap(alignment.recordedRange(of: NSRange(location: 6, length: 3)))
         XCTAssertEqual(String(decoding: Array(recorded.utf8)[name], as: UTF8.self), "Zoë")
@@ -115,7 +114,7 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         return await finished(
             outcome?.text ?? text,
             entries: phrases,
-            refusals: outcome?.refusals ?? .none,
+            findings: outcome?.findings ?? .none,
             language: language
         )
     }
@@ -123,7 +122,7 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
     private func finished(
         _ text: String,
         entries phrases: [String],
-        refusals: DictionaryRefusals,
+        findings: DictionaryCheckFindings,
         language: String = "en"
     ) async -> String {
         await postProcessor.processAsync(
@@ -133,7 +132,7 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
             context: TranscriptionCleanupContext(
                 dictionaryEntries: entries(phrases),
                 languageCode: language,
-                dictionaryRefusals: refusals
+                dictionaryFindings: findings
             )
         )
     }

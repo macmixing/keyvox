@@ -114,7 +114,7 @@ public final class ParakeetService: StatePublishing, DictationProvider, Dictiona
         inlineText: String? = nil,
         likelyNoSpeech: Bool,
         detectedLanguageCode: String?,
-        dictionaryRefusals: DictionaryRefusals = .none,
+        dictionaryFindings: DictionaryCheckFindings = .none,
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
         guard isCurrentRequest(requestID) else { return }
@@ -127,7 +127,7 @@ public final class ParakeetService: StatePublishing, DictationProvider, Dictiona
             languageCode: detectedLanguageCode,
             paragraphsText: paragraphsText,
             inlineText: inlineText,
-            dictionaryRefusals: dictionaryRefusals
+            dictionaryFindings: dictionaryFindings
         ))
     }
 

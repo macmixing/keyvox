@@ -878,7 +878,7 @@ KeyVox/
   - Assembles each Whisper chunk off the main actor, passing the detected language into conservative continuation-name analysis and casing repair backed by an immutable pronunciation lookup snapshot.
 - `Packages/KeyVoxWhisper/Sources/KeyVoxWhisper/`
   - Owns the low-level Whisper context, request parameters and snapshots, segments, language metadata, compute policy, and encoder configuration while consuming the shared speech runtime from `KeyVoxVoiceActivity`.
-  - `Wordings/` compares other wordings for a part of a transcription with the recording the model still holds.
+  - `Wordings/` compares other wordings for a part of a transcription with the recording the model still holds, and keeps what the decoder answered during the transcription for that.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationLanguage.swift`
   - Shared stable language-code value with an explicit Auto Detect identifier.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationLanguageDisplayNameFormatter.swift`
@@ -1036,9 +1036,9 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow.swift`
   - Decides whether consecutive words sound enough like their closest entry, and keeps plural and possessive endings.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRecordingCheck.swift`
-  - Compares dictionary entries with the recording of a chunk while the speech engine still holds it, and returns the chunk's text with the entries it adds and the places the matcher must leave alone.
+  - Compares dictionary entries with the recording of a chunk while the speech engine still holds it, and returns the chunk's text with the entries it adds and what the matcher has to know later.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckPolicy.swift`
-  - Owns the weights for each engine, the least evidence for a change, and how many entries are compared.
+  - Owns the weights for each engine, the least evidence for a change, and how many entries are compared and how often the engine may run for them.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryMatcher+RecordingCandidates.swift`
   - Proposes what to compare: the matcher's own changes of words, and entries that sound somewhat like other words.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/SoundWindow+RecordingCandidate.swift`
@@ -1047,14 +1047,14 @@ KeyVox/
   - One entry in place of some words, and how much speaks for it.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckDecision.swift`
   - Chooses the entries to add and the changes to refuse.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryCheckFindings.swift`
+  - Carries the refusals, or the changes the matcher already found, to the cleanup that runs later.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRefusals.swift`
-  - Carries the refused places to the matcher that runs later, by their words and neighbors.
+  - Finds the refused places again in a later text, by their words and neighbors.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedSpeech.swift`
   - What the check needs from a speech engine.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedTextAlignment.swift`
   - Finds a part of the text in the engine's own text, which has other spaces and capitals.
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/UnchangedTextEnds.swift`
-  - Maps a place in an edited text back to the text before the edit.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/DictionaryTextNormalization.swift`

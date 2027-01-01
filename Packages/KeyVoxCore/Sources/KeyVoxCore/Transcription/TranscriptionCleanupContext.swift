@@ -13,18 +13,18 @@ final class TranscriptionCleanupContext: @unchecked Sendable {
 
     let dictionaryEntries: [DictionaryEntry]
     let languageCode: String?
-    /// Where the recording spoke against a dictionary entry.
-    let dictionaryRefusals: DictionaryRefusals
+    /// What the recording said about the dictionary entries.
+    let dictionaryFindings: DictionaryCheckFindings
     private var outputs: [Stage: [(input: String, output: String)]] = [:]
 
     init(
         dictionaryEntries: [DictionaryEntry],
         languageCode: String?,
-        dictionaryRefusals: DictionaryRefusals = .none
+        dictionaryFindings: DictionaryCheckFindings = .none
     ) {
         self.dictionaryEntries = dictionaryEntries
         self.languageCode = languageCode
-        self.dictionaryRefusals = dictionaryRefusals
+        self.dictionaryFindings = dictionaryFindings
     }
 
     /// Returns what `stage` already made from exactly this input, or runs it.

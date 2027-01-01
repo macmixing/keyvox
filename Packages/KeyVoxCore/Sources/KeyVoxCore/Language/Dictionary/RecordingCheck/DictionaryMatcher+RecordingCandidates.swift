@@ -2,40 +2,58 @@ import Foundation
 import KeyVoxPronunciation
 
 extension DictionaryMatcher {
+    /// The words of a text, and the entries that some of them sound like.
+    private struct Resemblance {
+        let words: [SoundMatchWord]
+        let entries: [(positions: Range<Int>, closest: SoundWindow.Closest)]
+    }
+
     /// What a recording can decide about a text: the matcher's own changes of words, and entries
-    /// that sound like other words without being close enough for the matcher.
-    func recordingCandidates(in text: String) -> [RecordingCheckCandidate] {
-        guard let soundIndex else { return [] }
+    /// that sound like other words without being close enough for the matcher. Comes with all the
+    /// matcher would change, so that it need not go through the text again.
+    func recordingCandidates(in text: String) -> (candidates: [RecordingCheckCandidate], selection: Selection) {
         let selection = selectReplacements(in: text, refusals: .none)
+        // With an email address written out it is another text than the engine's.
+        guard selection.text == text, let soundIndex, let resemblance = resemblance(of: text, to: soundIndex) else {
+            return ([], selection)
+        }
         let tokens = selection.tokens
-        guard let scope = soundMatchScope(of: tokens) else { return [] }
-        var reader = SoundMatchWordReader(text: selection.text, lexicon: lexicon, pronouncer: pronouncer)
-        let words = reader.words(from: tokens)
+        let words = resemblance.words
         let respelled = selection.replacements.filter { isRespelling($0, of: tokens) }
         let changes = selection.replacements.filter { !isRespelling($0, of: tokens) }
-
         let isFree = freeWords(tokens: tokens, words: words, selected: respelled, soundIndex: soundIndex)
-        let others = windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window -> ProposedReplacement? in
-            guard let closest = window.recordingCandidate(in: soundIndex) else { return nil }
+        let others = resemblance.entries.compactMap { positions, closest -> ProposedReplacement? in
+            guard positions.allSatisfy({ isFree[$0] }) else { return nil }
             let other = proposal(closest.replacement, at: positions, of: tokens, score: closest.sound.similarity)
             let isChange = changes.contains { $0.range == other.range && $0.replacement == other.replacement }
-            return isChange || crossesSentenceEnd(other, tokens: tokens, text: selection.text) ? nil : other
+            return isChange || crossesSentenceEnd(other, tokens: tokens, text: text) ? nil : other
         }
 
         func candidate(_ origin: RecordingCheckCandidate.Origin, _ replacement: ProposedReplacement) -> RecordingCheckCandidate {
-            RecordingCheckCandidate(
+            let heard = words[replacement.tokenStart..<replacement.tokenEndExclusive]
+            return RecordingCheckCandidate(
                 origin: origin,
                 range: replacement.range,
                 replacement: replacement.replacement,
-                isKnown: words[replacement.tokenStart..<replacement.tokenEndExclusive].allSatisfy(\.isKnown)
+                isKnown: heard.allSatisfy(\.isKnown),
+                spellingSimilarity: scorer.similarity(
+                    lhs: heard.map(\.normalized).joined(),
+                    rhs: DictionaryTextNormalization.normalizedPhrase(replacement.replacement).filter { $0 != " " }
+                )
             )
         }
-        let candidates = changes.map { candidate(.matcher, $0) } + mostSimilar(others).map { candidate(.recording, $0) }
-        guard selection.text != text else { return candidates }
-        let unchangedEnds = UnchangedTextEnds(of: text, in: selection.text)
-        return candidates.compactMap { candidate in
-            unchangedEnds.originalRange(of: candidate.range).map(candidate.moved(to:))
-        }
+        return (changes.map { candidate(.matcher, $0) } + mostSimilar(others).map { candidate(.recording, $0) }, selection)
+    }
+
+    private func resemblance(of text: String, to soundIndex: DictionarySoundIndex) -> Resemblance? {
+        let tokens = words(of: text)
+        guard let scope = soundMatchScope(of: tokens) else { return nil }
+        var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
+        let words = reader.words(from: tokens)
+        let isFree = freeWords(tokens: tokens, words: words, selected: [], soundIndex: soundIndex)
+        return Resemblance(words: words, entries: windows(of: words, isFree: isFree, scope: scope).compactMap { positions, window in
+            window.recordingCandidate(in: soundIndex).map { (positions, $0) }
+        })
     }
 
     /// Where the words in `ranges` of a text are, for the matcher to find them again in it.

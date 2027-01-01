@@ -72,6 +72,7 @@ extension WhisperService {
             }
 
             self.applyConfiguredLanguage()
+            self.whisper?.params.keepsRecording = dictionaryCheck != nil
 
             if shouldUseDictionaryHintPrompt {
                 self.whisper?.params.initialPrompt = self.dictionaryHintPrompt
@@ -135,7 +136,7 @@ extension WhisperService {
 
                 var transcribedSegments: [Segment] = []
                 var transcribedChunks: [TranscribedChunk] = []
-                var dictionaryRefusals = DictionaryRefusals.none
+                var dictionaryFindings = DictionaryCheckFindings.none
                 var detectedLanguageCode: String? = nil
                 var nonEmptyChunkTextCount = 0
                 var precedingChunkText = ""
@@ -255,7 +256,7 @@ extension WhisperService {
                         against: WhisperRecordedSpeech(whisper: self.whisper, recording: result.recording),
                         languageCode: detectedLanguageCode
                     )
-                    dictionaryRefusals.add(checked?.refusals ?? .none)
+                    dictionaryFindings.add(checked?.findings ?? .none)
                     transcribedChunks.append(
                         TranscribedChunk(
                             text: checked?.text ?? normalizedChunkText,
@@ -345,7 +346,7 @@ extension WhisperService {
                     inlineText: likelyNoSpeechByDecoder ? "" : cleanedInlineText,
                     likelyNoSpeech: likelyNoSpeechByDecoder,
                     detectedLanguageCode: detectedLanguageCode,
-                    dictionaryRefusals: dictionaryRefusals,
+                    dictionaryFindings: dictionaryFindings,
                     completion: completion
                 )
             } catch {

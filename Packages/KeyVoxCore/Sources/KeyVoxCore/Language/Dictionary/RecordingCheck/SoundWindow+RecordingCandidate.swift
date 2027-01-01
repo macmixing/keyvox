@@ -6,7 +6,8 @@ extension SoundWindow {
         let mayHoldEntry = index.countOfEntryWords(in: words) >= SoundMatchPolicy.minimumEntryWords
         guard let closest = closest(
             in: index,
-            minimumSimilarity: mayHoldEntry ? min(least, RecordingCheckPolicy.minimumSimilarityBesideEntryWords) : least
+            minimumSimilarity: mayHoldEntry ? min(least, RecordingCheckPolicy.minimumSimilarityBesideEntryWords) : least,
+            findsRunnerUp: false
         ) else { return nil }
         guard closest.sound.similarity < least else { return closest }
         let (rest, _) = index.rest(of: closest.phrase.phrase, in: words[...])

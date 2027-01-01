@@ -154,7 +154,7 @@ public class WhisperService: StatePublishing, DictationProvider, DictionaryCheck
         inlineText: String? = nil,
         likelyNoSpeech: Bool,
         detectedLanguageCode: String?,
-        dictionaryRefusals: DictionaryRefusals = .none,
+        dictionaryFindings: DictionaryCheckFindings = .none,
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
         guard isCurrentRequest(requestID) else { return }
@@ -171,7 +171,7 @@ public class WhisperService: StatePublishing, DictationProvider, DictionaryCheck
             languageCode: detectedLanguageCode,
             paragraphsText: paragraphsText,
             inlineText: inlineText,
-            dictionaryRefusals: dictionaryRefusals
+            dictionaryFindings: dictionaryFindings
         ))
     }
 

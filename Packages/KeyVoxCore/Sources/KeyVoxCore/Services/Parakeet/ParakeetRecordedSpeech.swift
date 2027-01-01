@@ -7,12 +7,18 @@ struct ParakeetRecordedSpeech: RecordedSpeech, @unchecked Sendable {
 
     var engine: RecordingCheckPolicy.Engine { .parakeet }
     var text: String { recording.text }
+    var stepCount: Int { recording.stepCount }
 
-    func fits(of wordings: [RecordedWording]) async -> [RecordedWordingFit?] {
+    func fits(of wordings: [RecordedWording], maximumStepCount: Int) async -> [RecordedWordingFit?] {
         let wordings = wordings.map {
-            ParakeetWording(range: $0.range, text: $0.text, minimumDifference: $0.minimumDifference)
+            ParakeetWording(
+                range: $0.range,
+                text: $0.text,
+                minimumLead: $0.minimumLead,
+                minimumDifference: $0.minimumDifference
+            )
         }
-        return await parakeet.fits(of: wordings, in: recording).map { fit in
+        return await parakeet.fits(of: wordings, in: recording, maximumStepCount: maximumStepCount).map { fit in
             fit.map { RecordedWordingFit(difference: $0.difference, tokenCount: $0.tokenCount) }
         }
     }

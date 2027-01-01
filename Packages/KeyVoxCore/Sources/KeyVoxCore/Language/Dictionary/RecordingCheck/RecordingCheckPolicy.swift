@@ -18,6 +18,8 @@ enum RecordingCheckPolicy {
         let token: Double
         /// For words that are all known, which are more likely meant as they are.
         let knownWords: Double
+        /// For an entry spelled like the words, which the engine is more likely to have misheard.
+        let spelling: Double
     }
 
     /// The least similarity next to words the entry is written with.
@@ -27,17 +29,43 @@ enum RecordingCheckPolicy {
     /// The most entries compared for one chunk, apart from the matcher's own changes.
     static let maximumCandidates = 8
 
+    /// The most steps of the engine for one chunk, as a share of what its transcription took. It keeps
+    /// the check short beside the transcription on every device, whatever the size of the dictionary.
+    private static let maximumStepShare = 0.15
+
+    static func maximumStepCount(transcriptionStepCount: Int, engine: Engine) -> Int {
+        Int((maximumStepShare * Double(transcriptionStepCount + encoderStepCount(of: engine))).rounded(.up))
+    }
+
+    /// How many steps take as long as listening to a chunk before the first one.
+    private static func encoderStepCount(of engine: Engine) -> Int {
+        switch engine {
+        case .whisper: 20
+        case .parakeet: 80
+        }
+    }
+
+    /// How promising an entry must be for the engine to run again for it, in log probability above the
+    /// least that is enough. The matcher's own changes are wrong more often, so each one is checked.
+    static func minimumLead(for origin: RecordingCheckCandidate.Origin, engine: Engine) -> Float {
+        switch (origin, engine) {
+        case (.matcher, _): 0
+        case (.recording, .whisper): 2
+        case (.recording, .parakeet): 1
+        }
+    }
+
     /// The least similarity of words the matcher leaves alone that are still worth a comparison. The
     /// better known they are, the more of them only sound a little like some entry.
     static func minimumSimilarity(of words: [SoundMatchWord]) -> Double {
-        if words.allSatisfy({ $0.standing == .everyday }) { return 0.80 }
+        if words.allSatisfy({ $0.standing == .everyday }) { return 0.84 }
         return words.allSatisfy(\.isKnown) ? 0.72 : 0.64
     }
 
     static func weights(for engine: Engine) -> Weights {
         switch engine {
-        case .whisper: Weights(base: 1.24, difference: 0.336, token: 1.27, knownWords: -1.41)
-        case .parakeet: Weights(base: 2.56, difference: 0.369, token: 0.76, knownWords: -2.44)
+        case .whisper: Weights(base: -0.58, difference: 0.293, token: 1.11, knownWords: -1.29, spelling: 2.69)
+        case .parakeet: Weights(base: -0.11, difference: 0.289, token: 0.66, knownWords: -1.60, spelling: 2.58)
         }
     }
 
