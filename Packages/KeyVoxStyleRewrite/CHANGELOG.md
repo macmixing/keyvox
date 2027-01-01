@@ -6,6 +6,23 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ---
 
+## [1.3.0] - 2027-01-01
+
+Rewrites keep the words of the user's dictionary the way the user spelled them.
+
+### Includes
+
+- Added `dictionaryEntries` to `TextTransformRequest` and `StyleRewriteDictationConfiguration`, so the repair of a rewrite knows the user's dictionary. The entries are not part of the prompt.
+- Wrote a dictated entry the way the user spelled it when a rewrite changes its capitals, splits or joins its words, puts a comma inside it, writes its number words as digits, or puts a sign in place of one of its words.
+- Left entries out when the rewrite removed them or replaced them with other words, and kept plural and possessive endings.
+- Kept the marks inside an entry together in Chill, which still writes entries in lowercase and without apostrophes.
+
+### Notes
+
+- `1.3.0` tracks keeping dictionary words in rewrites.
+
+---
+
 ## [1.2.1] - 2026-12-27
 
 Rewrites keep every passage of the dictation, and repairing a rewrite takes a small fraction of the time and leaves numbers, prices, and commas alone when the model already wrote them correctly.
