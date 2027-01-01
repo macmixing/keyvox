@@ -77,6 +77,14 @@ public struct WordPronouncer {
         }
     }
 
+    /// Whether every letter of a phrase is said by its name: capitals in a row, and letters without a vowel.
+    public static func isAbbreviation(phrase: String) -> Bool {
+        let parts = WrittenWordParts.words(in: withoutAccents(phrase)).flatMap(WrittenWordParts.split)
+        return parts.contains { $0.kind != .number } && parts.allSatisfy { part in
+            part.kind != .word || !hasVowel(part.text.lowercased())
+        }
+    }
+
     private func readings(ofWord word: String) -> [[Phoneme]] {
         let parts = WrittenWordParts.split(word)
         var readings = Self.combinations(parts.map(readings(of:)))

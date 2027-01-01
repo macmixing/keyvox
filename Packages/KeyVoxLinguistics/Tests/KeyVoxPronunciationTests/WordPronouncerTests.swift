@@ -37,4 +37,9 @@ final class WordPronouncerTests: XCTestCase {
             [.r, .eh, .d]
         )
     }
+
+    func testPhraseWhoseLettersAreAllNamedIsAnAbbreviation() {
+        for phrase in ["FBI", "npm", "mRNA", "GPT-4"] { XCTAssertTrue(WordPronouncer.isAbbreviation(phrase: phrase)) }
+        for phrase in ["Red", "FBI agent", "4"] { XCTAssertFalse(WordPronouncer.isAbbreviation(phrase: phrase)) }
+    }
 }
