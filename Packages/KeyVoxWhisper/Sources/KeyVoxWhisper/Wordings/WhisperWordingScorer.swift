@@ -4,7 +4,9 @@ import KeyVoxSpeechRuntime
 /// Compares wordings with the audio the model still holds from its last transcription.
 ///
 /// What the decoder answered during the transcription rules most wordings out. For the others it
-/// carries on from the words before them, the most promising first, until its steps are used up.
+/// carries on from the words before them, the most promising ones, until its steps are used up.
+/// It goes through those from the last to the first, since comparing one makes the decoder forget all
+/// the words behind it, and going through those again takes longer than the comparison.
 ///
 /// Used only on the inference queue of its `Whisper`.
 final class WhisperWordingScorer: @unchecked Sendable {
@@ -14,6 +16,8 @@ final class WhisperWordingScorer: @unchecked Sendable {
         static let followingTokenCount = 1
         /// The runtime keeps the logits of a whole call, so long texts are decoded in small pieces.
         static let maximumBatchSize = 8
+        /// How many more tokens in a call take as long as another call.
+        static let tokensPerFurtherStep = 4
     }
 
     /// A wording in the tokens it is decoded with.
@@ -33,6 +37,8 @@ final class WhisperWordingScorer: @unchecked Sendable {
         /// How far above its minimum another wording for some of the same words already is.
         var rivalLead: Float = 0
 
+        /// Where the next token that is not accounted for would be.
+        var nextPosition: Int { firstToken + knownCount }
         var lead: Float { promise - minimumLogProbability }
         var isLikelyEnough: Bool { promise >= minimumLogProbability }
         var isBehindRival: Bool { rivalLead > 0 && lead < rivalLead }
@@ -89,24 +95,54 @@ final class WhisperWordingScorer: @unchecked Sendable {
                 if work.isLikelyEnough { likely.append(work) }
             }
         }
+        open.sort { $0.lead > $1.lead }
         var remainingStepCount = maximumStepCount
-        for var work in open.sorted(by: { $0.lead > $1.lead }) {
-            guard !isCancelled() else { return fits }
-            work.rivalLead = likely.filter { $0.range.overlaps(work.range) }.map(\.lead).max() ?? 0
-            guard !work.isBehindRival else { continue }
-            guard stepCount(for: work, recording: recording, sequence: sequence) <= remainingStepCount else { continue }
-            guard decode(
-                &work,
-                recording: recording,
-                sequence: sequence,
-                remainingStepCount: &remainingStepCount,
-                isCancelled: isCancelled
-            ) else { return fits }
-            guard !work.isLikelyEnough || !work.isBehindRival else { continue }
-            fits[work.index] = work.fit
-            if work.isLikelyEnough { likely.append(work) }
+        while !open.isEmpty {
+            // Some take fewer steps than they might have, which leaves more for the others.
+            var chosen = takeAffordable(from: &open, stepCount: remainingStepCount, recording: recording, sequence: sequence)
+            guard !chosen.isEmpty else { break }
+            chosen.sort { ($0.nextPosition, $0.lead) > ($1.nextPosition, $1.lead) }
+            for var work in chosen {
+                guard !isCancelled() else { return fits }
+                work.rivalLead = likely.filter { $0.range.overlaps(work.range) }.map(\.lead).max() ?? 0
+                guard !work.isBehindRival else { continue }
+                guard decode(
+                    &work,
+                    recording: recording,
+                    sequence: sequence,
+                    remainingStepCount: &remainingStepCount,
+                    isCancelled: isCancelled
+                ) else { return fits }
+                guard !work.isLikelyEnough || !work.isBehindRival else { continue }
+                fits[work.index] = work.fit
+                if work.isLikelyEnough { likely.append(work) }
+            }
         }
         return fits
+    }
+
+    /// The most promising wordings that `stepCount` is enough for when they are gone through from the
+    /// last to the first.
+    private func takeAffordable(
+        from open: inout [Work],
+        stepCount: Int,
+        recording: WhisperHeldRecording,
+        sequence: WhisperHeldRecording.Sequence
+    ) -> [Work] {
+        var taken: [Work] = []
+        var wordingSteps = 0
+        var replaySteps = 0
+        open.removeAll { work in
+            let heardCount = sequence.start.count + work.nextPosition - 1
+            let replay = max(replaySteps, replayStepCount(from: recording.decodedCount, to: heardCount))
+            let steps = wordingSteps + work.tokens.count - work.knownCount
+            guard steps + replay <= stepCount else { return false }
+            wordingSteps = steps
+            replaySteps = replay
+            taken.append(work)
+            return true
+        }
+        return taken
     }
 
     private func work(
@@ -187,14 +223,14 @@ final class WhisperWordingScorer: @unchecked Sendable {
         return (heard[position..<last] + [work.knownCount > 0 ? work.tokens[work.knownCount - 1] : heard[last]], position)
     }
 
-    private func stepCount(
-        for work: Work,
-        recording: WhisperHeldRecording,
-        sequence: WhisperHeldRecording.Sequence
-    ) -> Int {
-        let tokenCount = tokensToNextAnswer(of: work, recording: recording, sequence: sequence).tokens.count
-        return (tokenCount + Constants.maximumBatchSize - 1) / Constants.maximumBatchSize
-            + work.tokens.count - work.knownCount - 1
+    private func replayStepCount(from decodedCount: Int, to heardCount: Int) -> Int {
+        stride(from: decodedCount, to: heardCount, by: Constants.maximumBatchSize).reduce(0) {
+            $0 + stepCount(forBatchOf: min(Constants.maximumBatchSize, heardCount - $1))
+        }
+    }
+
+    private func stepCount(forBatchOf tokenCount: Int) -> Int {
+        1 + (tokenCount - 1 + Constants.tokensPerFurtherStep - 1) / Constants.tokensPerFurtherStep
     }
 
     /// Asks the decoder for the rest of a wording. Returns false when it failed or was stopped.
@@ -214,7 +250,7 @@ final class WhisperWordingScorer: @unchecked Sendable {
             guard let logits = runtime.decode(recording.source.context, batch, position, recording.source.threadCount) else {
                 return false
             }
-            remainingStepCount -= 1
+            remainingStepCount -= stepCount(forBatchOf: batch.count)
             position += batch.count
             tokens.removeFirst(batch.count)
             guard tokens.isEmpty else { continue }

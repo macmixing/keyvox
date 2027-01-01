@@ -44,20 +44,15 @@ final class WhisperKeptAnswers {
         logits.removeSubrange(start...)
 
         let largest = answer.largest
-        var floor = largest
-        for distance in Constants.distances {
-            tokens.removeSubrange(start...)
-            logits.removeSubrange(start...)
-            floor = largest - distance
+        let floor = Constants.distances.lazy.map { largest - $0 }
+            .first { answer.count(above: $0) <= Constants.maximumTokenCountPerStep }
+        if let floor {
             answer.forEach(above: floor) { token, logit in
-                guard tokens.count - start <= Constants.maximumTokenCountPerStep else { return }
                 tokens.append(whisper_token(token))
                 logits.append(logit)
             }
-            if tokens.count - start <= Constants.maximumTokenCountPerStep { break }
-            floor = .infinity
         }
-        steps.append(Step(tokens: start..<tokens.count, floor: floor))
+        steps.append(Step(tokens: start..<tokens.count, floor: floor ?? .infinity))
     }
 
     /// How likely `token` was behind `position` tokens, where the decoder wrote `written`. Nil when
