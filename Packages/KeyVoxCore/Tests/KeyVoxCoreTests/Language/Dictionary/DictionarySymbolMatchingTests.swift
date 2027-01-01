@@ -48,6 +48,7 @@ final class DictionarySymbolMatchingTests: LinguisticAnalyzerTestCase {
             ("Disney+", "We drove to Disney."),
             ("AT&T", "The car is at t junction."),
             ("AT&T", "We meet at tea time."),
+            ("AT&T", "At tea time we meet."),
             ("A/B", "There was a bee."),
             ("A-10", "It is a 10 minute walk."),
             ("To-Do", "I have to do it."),
@@ -71,10 +72,30 @@ final class DictionarySymbolMatchingTests: LinguisticAnalyzerTestCase {
         }
     }
 
+    func testCorrectsSoundAlikesOfShortEntriesWithSymbols() async {
+        let cases = [
+            ("Dr. Ko", "Ask Dr. Coe about it.", "Ask Dr. Ko about it."),
+            ("Hi-Fi", "We bought a high fi yesterday.", "We bought a Hi-Fi yesterday."),
+            ("Yo-Yo", "He found yo yo there.", "He found Yo-Yo there."),
+            ("24/7", "We are open twenty four seven.", "We are open 24/7."),
+        ]
+        for (phrase, text, expected) in cases {
+            XCTAssertEqual(apply([phrase], to: text), expected)
+        }
+    }
+
+    func testTakesClosingPunctuationWrittenAfterASpace() async {
+        XCTAssertEqual(apply(["Kazoo!"], to: "Say kazoo ! now"), "Say Kazoo! now")
+        XCTAssertEqual(apply(["Acme Inc."], to: "An acme inc .org page"), "An Acme Inc. .org page")
+    }
+
     func testKeepsTheWordAfterAnEntryThatEndsInOneLetter() async {
         XCTAssertEqual(apply(["AT&T"], to: "I left AT&T today."), "I left AT&T today.")
         XCTAssertEqual(apply(["R&D"], to: "Send the r&d data."), "Send the R&D data.")
         XCTAssertEqual(apply(["AT&T"], to: "We met at a date."), "We met at a date.")
+        for text in ["I saw L’Occitane and left.", "I saw l’occitane and left."] {
+            XCTAssertEqual(apply(["L’Occitane"], to: text), "I saw L’Occitane and left.")
+        }
     }
 
     func testDoesNotTakeThePartOfALongerNameForAnEntryWithALeadingSymbol() async {
@@ -118,7 +139,20 @@ final class DictionarySymbolMatchingTests: LinguisticAnalyzerTestCase {
             }
         }
         XCTAssertEqual(apply(["O'Brien"], to: "Oh Brian, stop."), "Oh Brian, stop.")
+        XCTAssertEqual(apply(["Wendy’s"], to: "Wendy was here."), "Wendy was here.")
         XCTAssertEqual(apply(["OpenAI"], to: "l’équipe d’openai"), "l’équipe d’OpenAI")
+    }
+
+    func testReplacesTheSpokenLetterBeforeAnApostropheWithTheEntry() async {
+        for apostrophe in ["'", "’"] {
+            let phrase = "O\(apostrophe)Malley Farms"
+            XCTAssertEqual(apply([phrase], to: "We love O Maley Farms."), "We love \(phrase).")
+        }
+    }
+
+    func testMatchesTheWordOfAnEntryThatBeginsWithATypographicApostrophe() async {
+        XCTAssertEqual(apply(["’80s"], to: "Songs of the 80s."), "Songs of the ’80s.")
+        XCTAssertEqual(apply(["’Twas"], to: "Say twas again."), "Say ’Twas again.")
     }
 
     func testMatchesPlainSpellingsOfLettersWithoutADecomposition() async {

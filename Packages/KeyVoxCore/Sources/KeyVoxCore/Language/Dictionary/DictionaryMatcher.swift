@@ -92,18 +92,7 @@ public final class DictionaryMatcher {
                 continue
             }
 
-            let tokens = entryTokens(for: entry.phrase)
-            guard !tokens.isEmpty else { continue }
-
-            var compiledEntries = compiledEntries(phrase: entry.phrase, tokens: tokens, splitsAtApostrophes: false)
-            // The text's tokens end at a typographic apostrophe, so an entry with one inside a word is also
-            // found by the parts around it.
-            let parts = tokens.flatMap { $0.split(separator: "'").map(String.init) }
-            if parts.count != tokens.count {
-                compiledEntries += self.compiledEntries(phrase: entry.phrase, tokens: parts, splitsAtApostrophes: true)
-            }
-
-            for compiled in compiledEntries {
+            for compiled in compiledEntries(for: entry.phrase) {
                 if compiled.tokens.count <= Self.maximumScoredTokenCount {
                     grouped[compiled.tokens.count, default: []].append(compiled)
                 } else {
@@ -121,20 +110,43 @@ public final class DictionaryMatcher {
         emailEntriesByDomain = emailGrouped
     }
 
-    /// The text's tokens never have an apostrophe around a word. Scoring allows for that difference, but a long entry is
-    /// compared word for word, so its words leave it out too.
-    private func entryTokens(for phrase: String) -> [String] {
-        let tokens = DictionaryTextNormalization.normalizedPhrase(phrase).split(separator: " ").map(String.init)
-        guard tokens.count > Self.maximumScoredTokenCount else { return tokens }
-        return tokens
-            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
-            .filter { !$0.isEmpty }
+    /// The entry in each way its words can be split. The text's tokens hold a straight apostrophe and end at a
+    /// typographic one, so the first form does the same, and an entry with an apostrophe inside a word has the other
+    /// form too.
+    private func compiledEntries(for phrase: String) -> [CompiledEntry] {
+        let straight = CharacterSet(charactersIn: "'")
+        let wholeWords = DictionaryTextNormalization.normalizedPhrase(phrase)
+            .split(separator: " ").map { $0.trimmingCharacters(in: straight) }.filter { !$0.isEmpty }
+        let parts = wholeWords.flatMap { $0.split(separator: "'").map(String.init) }
+
+        let separated = String(phrase.map { $0 != "'" && DictionaryTextNormalization.isApostrophe($0) ? " " : $0 })
+        var tokens = DictionaryTextNormalization.normalizedPhrase(separated).split(separator: " ").map(String.init)
+        // The text's tokens never have an apostrophe around a word. Scoring allows for that difference, but a long
+        // entry is compared word for word, so its words leave it out too.
+        if tokens.count > Self.maximumScoredTokenCount {
+            tokens = tokens.map { $0.trimmingCharacters(in: straight) }.filter { !$0.isEmpty }
+        }
+        guard !tokens.isEmpty else { return [] }
+
+        let isSplit = tokens.count == parts.count
+        let form: CompiledEntry.ApostropheForm = isSplit && parts.count != wholeWords.count ? .split : .whole
+        var entries = compiledEntries(phrase: phrase, tokens: tokens, apostropheForm: form, isAlternativeForm: false)
+        if parts.count != wholeWords.count {
+            entries += compiledEntries(
+                phrase: phrase,
+                tokens: isSplit ? wholeWords : parts,
+                apostropheForm: isSplit ? .whole : .split,
+                isAlternativeForm: true
+            )
+        }
+        return entries
     }
 
     private func compiledEntries(
         phrase: String,
         tokens: [String],
-        splitsAtApostrophes: Bool
+        apostropheForm: CompiledEntry.ApostropheForm,
+        isAlternativeForm: Bool
     ) -> [CompiledEntry] {
         let normalizedPhrase = tokens.joined(separator: " ")
         let symbols = DictionaryEntrySymbols(phrase: phrase, tokens: tokens)
@@ -166,7 +178,8 @@ public final class DictionaryMatcher {
                         ? encoder.fallbackSignature(for: variant.normalized)
                         : nil,
                     symbols: symbols,
-                    splitsAtApostrophes: splitsAtApostrophes
+                    apostropheForm: apostropheForm,
+                    isAlternativeForm: isAlternativeForm
                 )
             }
 

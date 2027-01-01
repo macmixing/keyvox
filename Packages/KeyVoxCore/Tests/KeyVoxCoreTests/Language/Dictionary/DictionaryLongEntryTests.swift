@@ -40,6 +40,41 @@ final class DictionaryLongEntryTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(apply(["An Evening at Home with Gita"], to: text), text)
     }
 
+    func testPrefersTheEntryTheTextIsClosestTo() async {
+        let entries = ["A Night Out with Jon Smith", "A Night Out with John Smith", "A Knight Out with John Smith"]
+        for phrases in [entries, entries.reversed()] {
+            for entry in entries {
+                XCTAssertEqual(apply(phrases, to: entry), entry)
+                XCTAssertEqual(apply(phrases, to: entry.lowercased()), entry)
+            }
+        }
+        let numbers = ["The 3 Little Pigs Return", "The Three Little Pigs Return"]
+        for entry in numbers {
+            XCTAssertEqual(apply(numbers, to: entry.lowercased()), entry)
+        }
+    }
+
+    func testMatchesAPossessiveWithTheWordThatSoundsTheSame() async {
+        for apostrophe in ["'", "’"] {
+            let entry = "Who\(apostrophe)s That Girl in the Mirror"
+            for first in ["whose", "whos", "who's", "who’s"] {
+                XCTAssertEqual(apply([entry], to: "\(first) that girl in the mirror"), entry)
+            }
+        }
+    }
+
+    func testKeepsCorrectTextFromEntriesThatShareSomeOfItsWords() async {
+        let cases = [
+            (["Hacker News", "Newspaper"], "A Hacker News paper came out."),
+            (["Google Maps", "Maps-To-Go"], "Use Google Maps to go there."),
+            (["Trader Joe’s", "S Corp"], "The Trader Joe’s corp office."),
+            ([title, "Dwarfstar"], "We saw \(title) star in it."),
+        ]
+        for (phrases, text) in cases {
+            XCTAssertEqual(apply(phrases, to: text), text)
+        }
+    }
+
     func testKeepsCorrectTextFromShorterEntriesInsideIt() async {
         let correct = "We saw \(title) today."
         XCTAssertEqual(apply([title, "The Seven", "Dwarf"], to: correct), correct)

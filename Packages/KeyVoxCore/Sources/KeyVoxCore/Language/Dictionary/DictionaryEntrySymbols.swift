@@ -70,10 +70,24 @@ struct DictionaryEntrySymbols {
         before: Substring,
         after: Substring
     ) -> (leading: Substring, trailing: Substring) {
-        (
+        let writtenTrailing = after.prefix(Self.lengthOfSymbols(trailing, startingIn: after))
+        return (
             leading: before.suffix(Self.lengthOfSymbols(leading.reversed(), startingIn: before.reversed())),
-            trailing: after.prefix(Self.lengthOfSymbols(trailing, startingIn: after))
+            trailing: writtenTrailing.isEmpty ? trailingAfterSpace(in: after) : writtenTrailing
         )
+    }
+
+    /// The entry's closing punctuation with the space before it, when the text has one there. Right before a letter or
+    /// digit it opens the next word instead.
+    private func trailingAfterSpace(in after: Substring) -> Substring {
+        let spaces = after.prefix { $0.isWhitespace && !$0.isNewline }
+        guard !spaces.isEmpty, trailing.allSatisfy(Self.sentencePunctuation.contains) else { return after.prefix(0) }
+        let length = Self.lengthOfSymbols(trailing, startingIn: after.dropFirst(spaces.count))
+        guard length > 0,
+              after.dropFirst(spaces.count + length).first.map(Self.isLetterOrNumber) != true else {
+            return after.prefix(0)
+        }
+        return after.prefix(spaces.count + length)
     }
 
     /// Whether `words` holds the entry's inner symbols, in order.
