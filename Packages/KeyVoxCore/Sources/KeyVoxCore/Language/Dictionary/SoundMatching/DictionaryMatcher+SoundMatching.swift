@@ -22,6 +22,10 @@ extension DictionaryMatcher {
                 let word = words[end]
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
+                // A name written with the words beside it is somebody's own, however the entry is spelled.
+                let isCutFromName = start == end
+                    && (word.continuesName || end + 1 < words.count && words[end + 1].continuesName)
+                guard !isCutFromName || word.standing == .unknown else { continue }
                 let isCutFromHyphen = words[start].link == .hyphenated
                     || end + 1 < words.count && words[end + 1].link == .hyphenated
                 // Words that say something by themselves belong to the other half of a hyphenated word.
@@ -36,19 +40,11 @@ extension DictionaryMatcher {
                           text: text,
                           score: match.score
                       ),
-                      !repeatsPossessive(replacement, tokens: tokens, text: text),
                       !crossesSentenceEnd(replacement, tokens: tokens, text: text) else { continue }
                 proposed.append(replacement)
             }
         }
         return scope == .wholeText ? proposed.filter { $0.tokenEndExclusive - $0.tokenStart == tokens.count } : proposed
-    }
-
-    /// Whether the entry is a possessive and the text has the ending behind the words, after a typographic apostrophe.
-    private func repeatsPossessive(_ proposal: ProposedReplacement, tokens: [Token], text: String) -> Bool {
-        let next = proposal.tokenEndExclusive
-        guard next < tokens.count, WordEnding.isPossessive(proposal.replacement) else { return false }
-        return WordEnding.isPossessive(textBetweenTokens(before: next, tokens: tokens, text: text) + tokens[next].normalized)
     }
 
     private enum SoundMatchScope {

@@ -4,12 +4,17 @@ import KeyVoxPronunciation
 
 /// Reads the words of one text for sound matching.
 struct SoundMatchWordReader {
-    private static let capitalizedSpellings = try? CapitalizedSpellings()
-    private static let sentenceEnds: Set<Character> = [".", "!", "?", ":", "\n"]
-    private static let addressMarks: Set<Character> = ["@", "/", "\\", "_"]
+    private static let sentenceEnds: Set<Character> = [".", "!", "?", "\n"]
+    private static let addressMarks: Set<Character> = ["@", "/"]
     private static let apostrophe: Character = "'"
-    private static let hyphens: Set<Character> = ["-", "\u{2010}", "\u{2011}"]
-    private static let possessiveLetter = "s"
+    private static let hyphen: Character = "-"
+    private static let period: Character = "."
+    private static let functionRoles: Set<LexicalRole> = [
+        .determiner, .pronoun, .preposition, .conjunction, .particle, .interjection,
+    ]
+    /// An "ing" said, and written, without its last sound.
+    private static let shortenedEnding = "in"
+    private static let droppedLetter = "g"
 
     private struct Sound {
         let standing: SoundMatchWord.Standing
@@ -34,47 +39,52 @@ struct SoundMatchWordReader {
     }
 
     mutating func words(from tokens: [DictionaryMatcher.Token]) -> [SoundMatchWord] {
-        tokens.indices.map { index in
+        var words: [SoundMatchWord] = []
+        for index in tokens.indices {
             let token = tokens[index]
-            let gap = index == 0 ? "" : separator(from: tokens[index - 1].range, to: token.range)
-            let next = index + 1 < tokens.count ? tokens[index + 1] : nil
-            let gapToNext = next.map { separator(from: token.range, to: $0.range) } ?? ""
-            let isPartOfContraction = Self.isApostrophe(gap)
-                || Self.isApostrophe(gapToNext) && next?.normalized != Self.possessiveLetter
-            let sound = sound(of: token)
-            return SoundMatchWord(
+            let gap = index == 0 ? "" : separator(after: tokens[index - 1].range, to: token.range.location)
+            let gapToNext = separator(
+                after: token.range,
+                to: index + 1 < tokens.count ? tokens[index + 1].range.location : text.length
+            )
+            let sound = sound(of: token, isShortened: gapToNext.first == Self.apostrophe)
+            let link = index == 0 ? .apart : Self.link(across: gap)
+            let isWrittenAsName = isWrittenAsName(
+                token,
+                startsSentence: index == 0 || gap.contains(where: Self.sentenceEnds.contains)
+            )
+            let continuesName = isWrittenAsName && words.last?.isWrittenAsName == true
+                && (link != .apart || gap.first == Self.period && pronouncer.isAbbreviation(words[index - 1].normalized))
+            words.append(SoundMatchWord(
                 normalized: token.normalized,
                 standing: sound.standing,
                 phonemes: sound.phonemes,
-                link: index == 0 ? .apart : Self.link(across: gap),
-                isWrittenAsName: isWrittenAsName(
-                    token,
-                    startsSentence: index == 0 || gap.contains(where: Self.sentenceEnds.contains)
-                ),
+                link: link,
+                isWrittenAsName: isWrittenAsName,
+                isFamiliarName: isWrittenAsName && FamiliarNames.contains(token.normalized),
+                isLowercase: hasLowercase && !token.raw.contains(where: \.isUppercase),
+                continuesName: continuesName,
+                isFunctionWord: sound.standing == .everyday
+                    && token.lexicalClass.map(Self.functionRoles.contains) ?? false,
                 isSpelled: isSpelled(token),
                 isNumber: sound.isNumber,
-                takesPart: !isPartOfContraction && takesPart(token)
-            )
+                takesPart: takesPart(token)
+            ))
         }
+        return words
     }
 
-    private func separator(from previous: NSRange, to next: NSRange) -> String {
+    private func separator(after previous: NSRange, to end: Int) -> String {
         let start = previous.location + previous.length
-        return text.substring(with: NSRange(location: start, length: max(0, next.location - start)))
-    }
-
-    /// Whether two words are one that is written with a typographic apostrophe.
-    private static func isApostrophe(_ separator: String) -> Bool {
-        separator.count == 1 && separator.allSatisfy(DictionaryTextNormalization.isApostrophe)
+        return text.substring(with: NSRange(location: start, length: max(0, end - start)))
     }
 
     private static func link(across separator: String) -> SoundMatchWord.Link {
-        if separator.count == 1, separator.allSatisfy(hyphens.contains) { return .hyphenated }
+        if separator.count == 1, separator.first == hyphen { return .hyphenated }
         var hasAmpersand = false
         for character in separator {
             switch character {
-            case " ", "\u{00A0}": continue
-            case _ where hyphens.contains(character): continue
+            case " ", hyphen: continue
             case "&" where !hasAmpersand: hasAmpersand = true
             default: return .apart
             }
@@ -83,9 +93,10 @@ struct SoundMatchWordReader {
     }
 
     private func isWrittenAsName(_ token: DictionaryMatcher.Token, startsSentence: Bool) -> Bool {
-        guard token.raw.first?.isUppercase == true else { return false }
+        // The pronoun is always written with a capital.
+        guard token.raw.first?.isUppercase == true, token.lexicalClass != .pronoun else { return false }
         return !startsSentence && hasLowercase
-            || Self.capitalizedSpellings?.spelling(of: token.normalized) != nil
+            || FamiliarNames.contains(token.normalized)
     }
 
     private func takesPart(_ token: DictionaryMatcher.Token) -> Bool {
@@ -97,7 +108,8 @@ struct SoundMatchWordReader {
 
     /// Capitals say nothing in a text written only with them.
     private func isSpelled(_ token: DictionaryMatcher.Token) -> Bool {
-        hasLowercase && token.normalized.utf8.count > 1 && !token.raw.contains(where: \.isLowercase)
+        let letters = WordEnding.withoutPossessive(token.raw)
+        return hasLowercase && letters.utf8.count > 1 && !letters.contains(where: \.isLowercase)
     }
 
     /// The email addresses, web addresses, file names, and paths of a text.
@@ -109,10 +121,15 @@ struct SoundMatchWordReader {
         .map { NSRange($0.startIndex..<$0.endIndex, in: text) }
     }
 
-    private mutating func sound(of token: DictionaryMatcher.Token) -> Sound {
-        if let sound = soundsByWord[token.raw] { return sound }
+    private mutating func sound(of token: DictionaryMatcher.Token, isShortened: Bool) -> Sound {
+        let isShortened = isShortened && token.normalized.hasSuffix(Self.shortenedEnding)
+        let key = isShortened ? token.raw + String(Self.apostrophe) : token.raw
+        if let sound = soundsByWord[key] { return sound }
         let sound = Sound(
-            standing: standing(of: token.normalized),
+            standing: standing(
+                of: isShortened ? token.normalized + Self.droppedLetter : token.normalized,
+                isCapitalized: token.raw.contains(where: \.isUppercase)
+            ),
             phonemes: pronouncer.heardPhonemes(
                 for: token.raw,
                 normalized: token.normalized,
@@ -120,20 +137,31 @@ struct SoundMatchWordReader {
             ),
             isNumber: DictionaryNumericTokens.isNumberToken(token.normalized)
         )
-        soundsByWord[token.raw] = sound
+        soundsByWord[key] = sound
         return sound
     }
 
-    private func standing(of normalized: String) -> SoundMatchWord.Standing {
+    private func standing(of normalized: String, isCapitalized: Bool) -> SoundMatchWord.Standing {
         let word = WordEnding.withoutPossessive(normalized)
         if lexicon.isCommonWord(word) { return .everyday }
         if let phonemes = pronouncer.listedPhonemes(for: word) {
             // The common words leave out the words of one letter, which are said as one sound.
             return word.count == 1 && phonemes.count == 1 ? .everyday : .known
         }
-        guard lexicon.pronunciation(for: word) == nil else { return .listed }
+        if lexicon.isListedWord(word) { return .listed }
         if isMisspelledEverydayWord(word) { return .everyday }
-        return isFormOfKnownWord(word) ? .known : .unknown
+        if isFormOfKnownWord(word) { return .known }
+        // Capitals make a new name of two words, not a new word.
+        return !isCapitalized && joinsKnownWords(word) ? .listed : .unknown
+    }
+
+    private func joinsKnownWords(_ word: String) -> Bool {
+        let shortest = SoundMatchPolicy.minimumLettersOfJoinedWord
+        guard word.count >= 2 * shortest else { return false }
+        return (shortest...(word.count - shortest)).contains { length in
+            pronouncer.listedPhonemes(for: String(word.prefix(length))) != nil
+                && pronouncer.listedPhonemes(for: String(word.dropFirst(length))) != nil
+        }
     }
 
     private func isFormOfKnownWord(_ word: String) -> Bool {
