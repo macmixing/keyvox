@@ -20,6 +20,7 @@ The portable analyzer now gives the base forms of words, as the Apple analyzer d
 - Added `RelativeDayNames`, the system's words for the days around a date and for the time on them.
 - Reported lemmas as available when the host supplies the WordNet files. Without them, nothing changes.
 - Replaced the common words with the smallest size level of SCOWL 1. The earlier list took every few words of an alphabetical dictionary, so it held rare words and missed many of the most used ones.
+- Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
 - Bundled the SCOWL 1 notice and recorded its release in the source and license locks.
 
 ### Notes

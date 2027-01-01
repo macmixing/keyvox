@@ -36,8 +36,8 @@ names as endorsements or restrict redistribution of the public-domain portions.
 The common-word guard list derives from the last SCOWL 1 release, 2020.12.07,
 built from revision `5ef55f9c42730ebe4394a78b77855468a6f15dd2` and published
 under the same permissive terms. Its full, unedited notice is
-[SCOWL-1-COPYRIGHT.txt](SCOWL-1-COPYRIGHT.txt). It predates the WordNet and COCA
-information described below.
+[SCOWL-1-COPYRIGHT.txt](SCOWL-1-COPYRIGHT.txt). The WordNet terms it holds apply
+here too. It predates the use of COCA described below.
 
 The pinned upstream notice says SCOWLv2 uses derived grammatical information
 from nonfree COCA 3-gram data under its publisher's purchased authorization.

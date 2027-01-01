@@ -59,6 +59,11 @@ public struct PhoneticEncoder {
         }
     }
 
+    // A signature starts with a vowel marker when the word starts with a vowel; every other code is a consonant.
+    public func consonantCount(inScoringSignature signature: String) -> Int {
+        signature.filter { $0 != "A" }.count
+    }
+
     public func fallbackSignature(for token: String) -> String {
         fallbackSignature(for: token, maximumLength: Self.fallbackSignatureMaximumLength)
     }
