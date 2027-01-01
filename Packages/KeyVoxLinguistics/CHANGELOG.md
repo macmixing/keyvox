@@ -13,6 +13,7 @@ The common words are now the ones English uses most. Every pronunciation is what
 ### Includes
 
 - Replaced the common words with the smallest size level of SCOWL 1. The earlier list took every few words of an alphabetical dictionary, so it held rare words and missed many of the most used ones.
+- Added the words of SCOWL 1's larger size levels that the lexicon lacks, such as British spellings, and `PronunciationLexicon.isListedWord(_:)`, which knows them. They stay in the mapped file, and every pronunciation lookup answers as before.
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
 - Added `WordPronouncer`, which gives the phonemes of a written word and the likely readings of a dictionary entry, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
 - Added `LetterSoundRules`, learned from the bundled pronunciations by `Tools/Pronunciation/train_letter_sounds.py`, and recorded the rule file in the source lock and the attributions.
