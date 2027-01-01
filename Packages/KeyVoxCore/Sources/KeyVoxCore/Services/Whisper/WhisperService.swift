@@ -5,7 +5,7 @@ import KeyVoxVoiceActivity
 import KeyVoxState
 
 @MainActor
-public class WhisperService: StatePublishing, DictationProvider {
+public class WhisperService: StatePublishing, DictationProvider, DictionaryCheckingProvider {
     struct WarmupResult {
         let voiceActivityDetector: VoiceActivityDetector?
         let whisper: Whisper?
@@ -154,6 +154,7 @@ public class WhisperService: StatePublishing, DictationProvider {
         inlineText: String? = nil,
         likelyNoSpeech: Bool,
         detectedLanguageCode: String?,
+        dictionaryRefusals: DictionaryRefusals = .none,
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
         guard isCurrentRequest(requestID) else { return }
@@ -169,7 +170,8 @@ public class WhisperService: StatePublishing, DictationProvider {
             text: finalText,
             languageCode: detectedLanguageCode,
             paragraphsText: paragraphsText,
-            inlineText: inlineText
+            inlineText: inlineText,
+            dictionaryRefusals: dictionaryRefusals
         ))
     }
 

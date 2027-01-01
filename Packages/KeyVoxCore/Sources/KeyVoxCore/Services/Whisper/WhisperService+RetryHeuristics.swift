@@ -95,7 +95,9 @@ extension WhisperService {
         return WhisperTranscriptionResult(
             segments: finalSegments,
             detectedLanguageCode: finalLanguageCode,
-            detectedLanguageName: finalLanguageName
+            detectedLanguageName: finalLanguageName,
+            // The engine only holds its last run. Where that wrote another text, nothing can be compared.
+            recording: retry.recording
         )
     }
 

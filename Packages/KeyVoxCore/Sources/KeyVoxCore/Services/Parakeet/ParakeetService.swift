@@ -4,7 +4,7 @@ import KeyVoxParakeet
 import KeyVoxVoiceActivity
 
 @MainActor
-public final class ParakeetService: StatePublishing, DictationProvider {
+public final class ParakeetService: StatePublishing, DictationProvider, DictionaryCheckingProvider {
     typealias ParakeetLoader = (_ modelURL: URL) throws -> Parakeet?
     typealias VoiceActivityAnalyzerFactory = () -> (any VoiceActivityAnalyzing)?
 
@@ -114,6 +114,7 @@ public final class ParakeetService: StatePublishing, DictationProvider {
         inlineText: String? = nil,
         likelyNoSpeech: Bool,
         detectedLanguageCode: String?,
+        dictionaryRefusals: DictionaryRefusals = .none,
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
         guard isCurrentRequest(requestID) else { return }
@@ -125,7 +126,8 @@ public final class ParakeetService: StatePublishing, DictationProvider {
             text: finalText,
             languageCode: detectedLanguageCode,
             paragraphsText: paragraphsText,
-            inlineText: inlineText
+            inlineText: inlineText,
+            dictionaryRefusals: dictionaryRefusals
         ))
     }
 

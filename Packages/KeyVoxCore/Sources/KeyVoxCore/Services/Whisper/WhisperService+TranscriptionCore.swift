@@ -15,6 +15,22 @@ extension WhisperService {
         enableAutoParagraphs: Bool = true,
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
+        transcribe(
+            audioFrames: audioFrames,
+            useDictionaryHintPrompt: useDictionaryHintPrompt,
+            enableAutoParagraphs: enableAutoParagraphs,
+            dictionaryCheck: nil,
+            completion: completion
+        )
+    }
+
+    func transcribe(
+        audioFrames: [Float],
+        useDictionaryHintPrompt: Bool,
+        enableAutoParagraphs: Bool,
+        dictionaryCheck: DictionaryRecordingCheck?,
+        completion: @escaping (TranscriptionProviderResult?) -> Void
+    ) {
         let requestID = beginTranscriptionRequest()
         transcriptionTask?.cancel()
         transcriptionTask = nil
@@ -33,6 +49,8 @@ extension WhisperService {
         // Ensure model is loading (if warmup wasn't called/finished)
         let warmupHandle = scheduleWarmupIfNeeded()
         let shouldUseDictionaryHintPrompt = isPromptHintingEnabled && useDictionaryHintPrompt
+        // Hints already steer the engine toward the entries.
+        let dictionaryCheck = shouldUseDictionaryHintPrompt ? nil : dictionaryCheck
 
         let paragraphChunker = self.paragraphChunker
         let speechRangePlanner = WhisperSpeechRangePlanner()
@@ -117,6 +135,7 @@ extension WhisperService {
 
                 var transcribedSegments: [Segment] = []
                 var transcribedChunks: [TranscribedChunk] = []
+                var dictionaryRefusals = DictionaryRefusals.none
                 var detectedLanguageCode: String? = nil
                 var nonEmptyChunkTextCount = 0
                 var precedingChunkText = ""
@@ -231,9 +250,15 @@ extension WhisperService {
                     if !normalizedChunkText.isEmpty {
                         precedingChunkText = normalizedChunkText
                     }
+                    let checked = await dictionaryCheck?.check(
+                        normalizedChunkText,
+                        against: WhisperRecordedSpeech(whisper: self.whisper, recording: result.recording),
+                        languageCode: detectedLanguageCode
+                    )
+                    dictionaryRefusals.add(checked?.refusals ?? .none)
                     transcribedChunks.append(
                         TranscribedChunk(
-                            text: normalizedChunkText,
+                            text: checked?.text ?? normalizedChunkText,
                             trailingBoundaryFrame: trailingBoundaryFrame
                         )
                     )
@@ -320,6 +345,7 @@ extension WhisperService {
                     inlineText: likelyNoSpeechByDecoder ? "" : cleanedInlineText,
                     likelyNoSpeech: likelyNoSpeechByDecoder,
                     detectedLanguageCode: detectedLanguageCode,
+                    dictionaryRefusals: dictionaryRefusals,
                     completion: completion
                 )
             } catch {

@@ -158,6 +158,7 @@ Internally it uses:
 - split-join evaluation
 - stylized-match guards
 - common-word protection
+- a comparison with the recording, where the speech engine can say how well an entry fits it
 
 The goal is to preserve valid dictionary corrections without letting ordinary prose collapse into false positives.
 

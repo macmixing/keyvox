@@ -261,7 +261,8 @@ KeyVox/
 │   │       ├── WhisperEncoderConfiguration.swift
 │   │       ├── WhisperLanguage.swift
 │   │       ├── WhisperParams.swift
-│   │       └── WhisperParamsSnapshot.swift
+│   │       ├── WhisperParamsSnapshot.swift
+│   │       └── Wordings/
 │   ├── KeyVoxParakeet/
 │   ├── KeyVoxLocalInference/
 │   │   ├── Artifacts/
@@ -693,6 +694,8 @@ KeyVox/
   - Owns paragraph collapse, ordered-list line preservation, and post-rewrite layout adjustment.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/SwitchableDictationProvider.swift`
   - Small provider router that swaps the active dictation backend without changing host-side transcription call sites.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictionaryCheckingProvider.swift`
+  - Internal contract of the providers that can check dictionary entries against the recording.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Normalization/TimeExpressionNormalizer.swift`
   - Isolated time-shape and meridiem normalization helper used by post-processing.
   - Rejects meridiem matches that continue an already colon-separated number so compact times such as `810 PM` normalize exactly once to `8:10 PM`.
@@ -867,12 +870,15 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperService+TranscriptionCore.swift`
   - Owns VAD gating and speech-range-aware chunk transcription, awaits any pending warmup inside the request task, applies the current language and dictionary prompt before decoding, and handles retry selection, whitespace normalization, and debug segment logging.
   - Rejects captures with no detected speech, skips chunks without speech overlap, compacts selected speech ranges, keeping short pauses as spoken and joining longer gaps with a bounded, faded slice of the source audio, and falls back to full source chunks plus decoder safeguards when VAD analysis is unavailable.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperRecordedSpeech.swift`
+  - Lets the dictionary check compare wordings through `KeyVoxWhisper`.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperSpeechRangePlanner.swift`
   - Converts shared VAD timestamps into padded, bounded frame ranges and compacts those ranges for Whisper decoding.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Whisper/WhisperSegmentTextAssembler.swift`
   - Assembles each Whisper chunk off the main actor, passing the detected language into conservative continuation-name analysis and casing repair backed by an immutable pronunciation lookup snapshot.
 - `Packages/KeyVoxWhisper/Sources/KeyVoxWhisper/`
   - Owns the low-level Whisper context, request parameters and snapshots, segments, language metadata, compute policy, and encoder configuration while consuming the shared speech runtime from `KeyVoxVoiceActivity`.
+  - `Wordings/` compares other wordings for a part of a transcription with the recording the model still holds.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationLanguage.swift`
   - Shared stable language-code value with an explicit Auto Detect identifier.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Transcription/DictationLanguageDisplayNameFormatter.swift`
@@ -891,8 +897,11 @@ KeyVox/
   - Owns chunk transcription flow, prompt assignment, whitespace shaping, and provider-specific result handling.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Parakeet/ParakeetService+Backend.swift`
   - Adapts `ParakeetService` to the package's backend contract while retaining Core ML as the Mac runtime.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Services/Parakeet/ParakeetRecordedSpeech.swift`
+  - Lets the dictionary check compare wordings through `KeyVoxParakeet`.
 - `Packages/KeyVoxParakeet/Sources/KeyVoxParakeet/`
   - Low-level Parakeet runtime package: public backend seam, Core ML backend, model loading, vocabulary management, decode loop, and result models.
+  - `Wordings/` and `ParakeetCoreMLBackend+Wordings.swift` compare other wordings for a part of a transcription with the recording the runtime still holds.
 
 ### Post-Processing (`Packages/KeyVoxCore/Transcription` + `Packages/KeyVoxCore/Normalization` + `Packages/KeyVoxCore/Language` + `Packages/KeyVoxCore/Lists`)
 
@@ -1026,6 +1035,26 @@ KeyVox/
   - Reads how each word was said, how well known it is, and what joins it to the word before it.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow.swift`
   - Decides whether consecutive words sound enough like their closest entry, and keeps plural and possessive endings.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRecordingCheck.swift`
+  - Compares dictionary entries with the recording of a chunk while the speech engine still holds it, and returns the chunk's text with the entries it adds and the places the matcher must leave alone.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckPolicy.swift`
+  - Owns the weights for each engine, the least evidence for a change, and how many entries are compared.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryMatcher+RecordingCandidates.swift`
+  - Proposes what to compare: the matcher's own changes of words, and entries that sound somewhat like other words.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/SoundWindow+RecordingCandidate.swift`
+  - How much like an entry some heard words have to sound to be compared.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckCandidate.swift`
+  - One entry in place of some words, and how much speaks for it.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckDecision.swift`
+  - Chooses the entries to add and the changes to refuse.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRefusals.swift`
+  - Carries the refused places to the matcher that runs later, by their words and neighbors.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedSpeech.swift`
+  - What the check needs from a speech engine.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedTextAlignment.swift`
+  - Finds a part of the text in the engine's own text, which has other spaces and capitals.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/UnchangedTextEnds.swift`
+  - Maps a place in an edited text back to the text before the edit.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/DictionaryTextNormalization.swift`

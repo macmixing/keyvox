@@ -14,6 +14,22 @@ extension ParakeetService {
         enableAutoParagraphs: Bool,
         completion: @escaping (TranscriptionProviderResult?) -> Void
     ) {
+        transcribe(
+            audioFrames: audioFrames,
+            useDictionaryHintPrompt: useDictionaryHintPrompt,
+            enableAutoParagraphs: enableAutoParagraphs,
+            dictionaryCheck: nil,
+            completion: completion
+        )
+    }
+
+    func transcribe(
+        audioFrames: [Float],
+        useDictionaryHintPrompt: Bool,
+        enableAutoParagraphs: Bool,
+        dictionaryCheck: DictionaryRecordingCheck?,
+        completion: @escaping (TranscriptionProviderResult?) -> Void
+    ) {
         let requestID = beginTranscriptionRequest()
         transcriptionTask?.cancel()
         transcriptionTask = nil
@@ -74,6 +90,8 @@ extension ParakeetService {
                 var transcribedResult = ParakeetTranscriptionResult(segments: [])
                 var chunkSegmentCounts: [Int] = []
                 chunkSegmentCounts.reserveCapacity(chunkResult.chunks.count)
+                var lastSpeech: ParakeetRecordedSpeech?
+                var dictionaryRefusals = DictionaryRefusals.none
                 var detectedLanguageCode: String?
 
                 for (chunkIndex, chunk) in chunkResult.chunks.enumerated() {
@@ -100,12 +118,19 @@ extension ParakeetService {
                         .map(\.text)
                         .joined(separator: " ")
                     let normalizedChunkText = self.normalizeWhitespace(chunkText)
+                    lastSpeech = result.recording.map { ParakeetRecordedSpeech(parakeet: parakeet, recording: $0) }
+                    let checked = await dictionaryCheck?.check(
+                        normalizedChunkText,
+                        against: lastSpeech,
+                        languageCode: detectedLanguageCode
+                    )
+                    dictionaryRefusals.add(checked?.refusals ?? .none)
                     let trailingBoundaryFrame = chunkIndex < (chunkResult.chunks.count - 1)
                         ? chunk.endFrame
                         : nil
                     transcribedChunks.append(
                         TranscribedChunk(
-                            text: normalizedChunkText,
+                            text: checked?.text ?? normalizedChunkText,
                             trailingBoundaryFrame: trailingBoundaryFrame
                         )
                     )
@@ -127,8 +152,17 @@ extension ParakeetService {
                     let priorSegmentCount = chunkSegmentCounts.dropLast().reduce(0, +)
                     let remainingLastChunkSegments = max(0, filteredResult.segments.count - priorSegmentCount)
                     let filteredLastChunkSegments = Array(filteredResult.segments.suffix(remainingLastChunkSegments))
+                    let lastChunkText = self.normalizeWhitespace(
+                        filteredLastChunkSegments.map(\.text).joined(separator: " ")
+                    )
+                    let checked = await dictionaryCheck?.check(
+                        lastChunkText,
+                        against: lastSpeech,
+                        languageCode: detectedLanguageCode
+                    )
+                    dictionaryRefusals.add(checked?.refusals ?? .none)
                     transcribedChunks[transcribedChunks.count - 1] = TranscribedChunk(
-                        text: self.normalizeWhitespace(filteredLastChunkSegments.map(\.text).joined(separator: " ")),
+                        text: checked?.text ?? lastChunkText,
                         trailingBoundaryFrame: transcribedChunks[transcribedChunks.count - 1].trailingBoundaryFrame
                     )
                 }
@@ -187,6 +221,7 @@ extension ParakeetService {
                     inlineText: likelyNoSpeech ? "" : cleanedInlineText,
                     likelyNoSpeech: likelyNoSpeech,
                     detectedLanguageCode: detectedLanguageCode,
+                    dictionaryRefusals: dictionaryRefusals,
                     completion: completion
                 )
             } catch let error as ParakeetError {

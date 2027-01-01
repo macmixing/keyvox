@@ -1,7 +1,7 @@
 import Foundation
 
 @MainActor
-public final class SwitchableDictationProvider: DictationProvider {
+public final class SwitchableDictationProvider: DictationProvider, DictionaryCheckingProvider {
     private var activeProvider: any DictationProvider
 
     public init(initialProvider: any DictationProvider) {
@@ -26,6 +26,31 @@ public final class SwitchableDictationProvider: DictationProvider {
             audioFrames: audioFrames,
             useDictionaryHintPrompt: useDictionaryHintPrompt,
             enableAutoParagraphs: enableAutoParagraphs,
+            completion: completion
+        )
+    }
+
+    func transcribe(
+        audioFrames: [Float],
+        useDictionaryHintPrompt: Bool,
+        enableAutoParagraphs: Bool,
+        dictionaryCheck: DictionaryRecordingCheck?,
+        completion: @escaping (TranscriptionProviderResult?) -> Void
+    ) {
+        guard let provider = activeProvider as? any DictionaryCheckingProvider else {
+            transcribe(
+                audioFrames: audioFrames,
+                useDictionaryHintPrompt: useDictionaryHintPrompt,
+                enableAutoParagraphs: enableAutoParagraphs,
+                completion: completion
+            )
+            return
+        }
+        provider.transcribe(
+            audioFrames: audioFrames,
+            useDictionaryHintPrompt: useDictionaryHintPrompt,
+            enableAutoParagraphs: enableAutoParagraphs,
+            dictionaryCheck: dictionaryCheck,
             completion: completion
         )
     }

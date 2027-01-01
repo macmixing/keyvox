@@ -48,6 +48,8 @@ public struct TranscriptionProviderResult: Sendable {
     public let languageCode: String?
     public let paragraphsText: String?
     public let inlineText: String?
+    /// Words all three texts keep, since the recording speaks against a dictionary entry there.
+    let dictionaryRefusals: DictionaryRefusals
 
     public init(
         text: String,
@@ -55,10 +57,27 @@ public struct TranscriptionProviderResult: Sendable {
         paragraphsText: String?,
         inlineText: String?
     ) {
+        self.init(
+            text: text,
+            languageCode: languageCode,
+            paragraphsText: paragraphsText,
+            inlineText: inlineText,
+            dictionaryRefusals: .none
+        )
+    }
+
+    init(
+        text: String,
+        languageCode: String?,
+        paragraphsText: String?,
+        inlineText: String?,
+        dictionaryRefusals: DictionaryRefusals
+    ) {
         self.text = text
         self.languageCode = languageCode
         self.paragraphsText = paragraphsText
         self.inlineText = inlineText
+        self.dictionaryRefusals = dictionaryRefusals
     }
 }
 
@@ -289,10 +308,11 @@ public final class DictationPipeline {
         transcriptionController?.updateDictionaryHintPrompt(
             DictionaryHintPromptBuilder.prompt(for: userDictionaryEntries)
         )
-        transcriptionProvider.transcribe(
+        transcribe(
             audioFrames: audioFrames,
             useDictionaryHintPrompt: shouldUseDictionaryHintPrompt,
-            enableAutoParagraphs: autoParagraphsEnabled
+            enableAutoParagraphs: autoParagraphsEnabled,
+            dictionaryEntries: userDictionaryEntries
         ) { [self] result in
             let inferenceDuration = Date().timeIntervalSince(inferenceStart)
             let rawText = result?.text ?? ""
@@ -337,7 +357,8 @@ public final class DictationPipeline {
             let renderMode = self.listRenderModeProvider()
             let cleanupContext = TranscriptionCleanupContext(
                 dictionaryEntries: dictionaryEntries,
-                languageCode: languageCode
+                languageCode: languageCode,
+                dictionaryRefusals: result?.dictionaryRefusals ?? .none
             )
             Task { @MainActor [self] in
                 let finalText = await self.postProcessor.processAsync(
@@ -464,6 +485,31 @@ public final class DictationPipeline {
                 )
             }
         }
+    }
+
+    private func transcribe(
+        audioFrames: [Float],
+        useDictionaryHintPrompt: Bool,
+        enableAutoParagraphs: Bool,
+        dictionaryEntries: [DictionaryEntry],
+        completion: @escaping (TranscriptionProviderResult?) -> Void
+    ) {
+        guard let provider = transcriptionProvider as? any DictionaryCheckingProvider else {
+            transcriptionProvider.transcribe(
+                audioFrames: audioFrames,
+                useDictionaryHintPrompt: useDictionaryHintPrompt,
+                enableAutoParagraphs: enableAutoParagraphs,
+                completion: completion
+            )
+            return
+        }
+        provider.transcribe(
+            audioFrames: audioFrames,
+            useDictionaryHintPrompt: useDictionaryHintPrompt,
+            enableAutoParagraphs: enableAutoParagraphs,
+            dictionaryCheck: DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: dictionaryEntries),
+            completion: completion
+        )
     }
 
     private func deterministicVariants(
