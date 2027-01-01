@@ -12,6 +12,12 @@
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/SCOWL-COPYRIGHT.txt",
       "url": "https://raw.githubusercontent.com/en-wl/wordlist/9829d649f007932ce672a1e8e13678a48be20d55/Copyright",
       "sha256": "2d2501d2ad5d65ad16885b19f3f0278f11dc6cb6ff0776db4374330025339fc1"
+    },
+    {
+      "source_id": "scowl-1",
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/SCOWL-1-COPYRIGHT.txt",
+      "url": "https://raw.githubusercontent.com/en-wl/wordlist/5ef55f9c42730ebe4394a78b77855468a6f15dd2/scowl/Copyright",
+      "sha256": "283326a422e29c510e2ba6805518c418ce3c35ed1fadc3eec83d2da4f6c5a055"
     }
   ]
 }

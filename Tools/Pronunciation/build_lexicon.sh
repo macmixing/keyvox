@@ -17,12 +17,18 @@ CMUDICT_COMMIT="74790861f652b15e4ac49015a90074ad62a27690"
 SCOWL_COMMIT="9829d649f007932ce672a1e8e13678a48be20d55"
 CMUDICT_URL="https://raw.githubusercontent.com/cmusphinx/cmudict/$CMUDICT_COMMIT/cmudict.dict"
 SCOWL_ARCHIVE_URL="https://codeload.github.com/en-wl/wordlist/tar.gz/$SCOWL_COMMIT"
+# The common words come from the last SCOWL 1 release. Its size levels rank words by how common
+# they are, down to a level far smaller than the smallest word list SCOWL 2 can export.
+SCOWL1_COMMIT="5ef55f9c42730ebe4394a78b77855468a6f15dd2"
+SCOWL1_ARCHIVE_URL="https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz"
+SCOWL1_ARCHIVE_SHA="5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc"
+COMMON_SIZE=10
 
 LEXICON_TARGET_ROWS=240000
 LEXICON_MIN_ROWS=235000
 LEXICON_MAX_ROWS=450000
-COMMON_MIN_ROWS=10000
-COMMON_MAX_ROWS=15000
+COMMON_MIN_ROWS=3500
+COMMON_MAX_ROWS=4500
 
 SCOWL_SIZE="${SCOWL_SIZE:-95}"
 SCOWL_SPELLINGS="${SCOWL_SPELLINGS:-A}"
@@ -34,6 +40,7 @@ ensure_allowed_url() {
   case "$url" in
     https://raw.githubusercontent.com/cmusphinx/cmudict/*) ;;
     https://codeload.github.com/en-wl/wordlist/tar.gz/*) ;;
+    https://downloads.sourceforge.net/wordlist/scowl-*) ;;
     *)
       echo "Disallowed source URL: $url" >&2
       exit 1
@@ -51,11 +58,17 @@ mkdir -p "$OUT_DIR"
 echo "Fetching pinned sources..."
 ensure_allowed_url "$CMUDICT_URL"
 ensure_allowed_url "$SCOWL_ARCHIVE_URL"
+ensure_allowed_url "$SCOWL1_ARCHIVE_URL"
 curl -fsSL "$CMUDICT_URL" -o "$TMP_DIR/cmudict.dict"
 curl -fsSL "$SCOWL_ARCHIVE_URL" -o "$TMP_DIR/scowl.tar.gz"
+curl -fsSL "$SCOWL1_ARCHIVE_URL" -o "$TMP_DIR/scowl1.tar.gz"
 
 CMUDICT_SOURCE_SHA="$(compute_sha "$TMP_DIR/cmudict.dict")"
 SCOWL_SOURCE_SHA="$(compute_sha "$TMP_DIR/scowl.tar.gz")"
+if [[ "$(compute_sha "$TMP_DIR/scowl1.tar.gz")" != "$SCOWL1_ARCHIVE_SHA" ]]; then
+  echo "The SCOWL 1 archive does not match its pinned SHA-256." >&2
+  exit 1
+fi
 
 echo "Extracting CMUdict base pronunciations..."
 awk '
@@ -137,28 +150,18 @@ cat "$TMP_DIR/cmudict-lexicon.tsv" "$TMP_DIR/oov-lexicon.tsv" \
   > "$TMP_DIR/lexicon-v1.tsv"
 
 echo "Building common-word guard list..."
-awk '
+mkdir -p "$TMP_DIR/scowl1"
+tar -xzf "$TMP_DIR/scowl1.tar.gz" -C "$TMP_DIR/scowl1" --strip-components 1
+LC_ALL=C awk '
   {
     w=tolower($0)
-    gsub(/[^a-z]/, "", w)
-    if (w == "") next
-    if (length(w) < 2 || length(w) > 12) next
-    if (seen[w]++) next
-    print w
+    if (w !~ /^[a-z]+$/) next
+    if (length(w) < 2 || length(w) > 24) next
+    if (!seen[w]++) print w
   }
-' "$TMP_DIR/scowl-words.txt" > "$TMP_DIR/scowl-common-normalized.txt"
-
-COMMON_CANDIDATE_ROWS="$(wc -l < "$TMP_DIR/scowl-common-normalized.txt" | tr -d ' ')"
-if (( COMMON_CANDIDATE_ROWS <= COMMON_MAX_ROWS )); then
-  cp "$TMP_DIR/scowl-common-normalized.txt" "$TMP_DIR/common-words-v1.txt"
-else
-  # Source list is alphabetical; taking a head slice biases toward early letters.
-  # Sample evenly across the full normalized list to keep coverage deterministic.
-  COMMON_STRIDE=$(( (COMMON_CANDIDATE_ROWS + COMMON_MAX_ROWS - 1) / COMMON_MAX_ROWS ))
-  awk -v stride="$COMMON_STRIDE" '
-    ((NR - 1) % stride) == 0 { print }
-  ' "$TMP_DIR/scowl-common-normalized.txt" > "$TMP_DIR/common-words-v1.txt"
-fi
+' "$TMP_DIR/scowl1/final/english-words.$COMMON_SIZE" \
+  "$TMP_DIR/scowl1/final/american-words.$COMMON_SIZE" \
+  | LC_ALL=C sort > "$TMP_DIR/common-words-v1.txt"
 
 ENGLISH_EXCLUSIONS="$(python3 -B "$SCRIPT_DIR/filter_words.py" "$TMP_DIR")"
 LEXICON_ROWS="$(wc -l < "$TMP_DIR/lexicon-v1.tsv" | tr -d ' ')"
@@ -202,6 +205,13 @@ cat > "$LOCK_FILE" <<EOF
       "revision": "$SCOWL_COMMIT",
       "license": "MIT-like (SCOWL Copyright)",
       "sha256": "$SCOWL_SOURCE_SHA"
+    },
+    {
+      "id": "scowl-1",
+      "url": "$SCOWL1_ARCHIVE_URL",
+      "revision": "$SCOWL1_COMMIT",
+      "license": "MIT-like (SCOWL Copyright)",
+      "sha256": "$SCOWL1_ARCHIVE_SHA"
     }
   ],
   "english_exclusions": $ENGLISH_EXCLUSIONS,
