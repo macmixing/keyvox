@@ -1823,7 +1823,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 `Packages/KeyVoxStyleRewrite` owns reusable transform mechanics:
 
 - `StyleRewriteStyle` and `StyleRewriteDictationConfiguration` define style identifiers, display names, descriptions, and request construction.
-- `TextTransformRequest` carries base text, style identifier, instructions, prompt wrapper, context token limit, expected output expansion ratio, safety margin, and optional maximum response tokens.
+- `TextTransformRequest` carries base text, style identifier, instructions, prompt wrapper, context token limit, expected output expansion ratio, safety margin, optional maximum response tokens, and the dictionary entries.
 - `TextTransformResult` carries final text, style identifier, duration, applied flag, chunk count, per-chunk timings, typed error summaries, and processing mode metadata.
 - `TextTransformChunkPlanner` budgets every model call as instructions + prompt wrapper + input chunk + expected output + safety margin.
 - chunk planning prefers semantic boundaries first, then word-level splits when a segment exceeds budget.
@@ -1833,6 +1833,7 @@ The keys use the same symbols as the Style tab and show setting state through ic
 - `SkippedPassageRestorer` compares every model reply with its dictated chunk before `OutputRepair`. A long stretch that is missing and not said again near by is rewritten once more by itself and joined back in; the dictated words go back when that fails or skips again. A stretch never starts or ends inside an amount. A spoken number or spelled code the reply wrote out in its place is not missing. A complete rewrite makes no second model call.
 - `HalfFinishedCorrectionFinisher` compares every model reply with its dictated chunk too. When the reply corrected a number and still kept the correction in the next sentence, both dictated sentences are rewritten once more as one, and the result is used only when nothing but the correction is gone.
 - `WholeHourTimes` gives the model a full hour without its minutes, which it corrects more reliably, and writes them back after `OutputRepair`.
+- `DictionaryWordRepair` runs last and writes the dictionary entries the dictated text holds the way the user spelled them, wherever the rewrite has the same spoken words in another case, spacing, punctuation, or number form. An entry the rewrite removed, or replaced with other words, stays that way. Chill writes entries in lowercase and without apostrophes, and keeps their other marks. The entries never reach the model's prompt.
 - `OutputRepair` runs deterministic post-model repair after the local model touches text.
 - `PunctuationRepair` preserves punctuation facts before more specific fact repair runs. `DeletedPhraseCommas` removes a comma next to words the model removed only when word roles show the sentence runs on without it.
 - `TerminalPunctuationBoundaryRepair` preserves source-backed terminal `!` and `?!` boundaries across model rewrites and Chill heuristic formatting.
@@ -1897,7 +1898,7 @@ Failure policy:
 It owns:
 
 - reading the selected Vibe from `AppSettingsStore`
-- building `TextTransformRequest` values through `StyleRewriteDictationConfiguration`
+- building `TextTransformRequest` values through `StyleRewriteDictationConfiguration` with the current dictionary entries; the Transcription AU reads them from disk for each request
 - invoking the app-owned local style rewrite transformer
 - translating `TextTransformResult` into `DictationPipelineTextProcessingResult`
 - writing latest-utterance artifacts through `StyleRewriteLatestArtifactStore`

@@ -7,6 +7,7 @@ final class StyleRewritePipelineCoordinator {
     private let selectedStyleProvider: () -> StyleRewriteStyle
     private let artifactStore: StyleRewriteLatestArtifactStore
     private let textTransformer: any DictationTextTransforming
+    private let dictionaryEntries: () -> [String]
     private let releaseResources: @MainActor (String) async -> Void
     private var isModelHeldForDictation = false
     private var activeRestyleCount = 0
@@ -15,11 +16,13 @@ final class StyleRewritePipelineCoordinator {
         selectedStyleProvider: @escaping () -> StyleRewriteStyle,
         artifactStore: StyleRewriteLatestArtifactStore,
         textTransformer: any DictationTextTransforming,
+        dictionaryEntries: @escaping () -> [String] = { [] },
         releaseResources: @escaping @MainActor (String) async -> Void = { _ in }
     ) {
         self.selectedStyleProvider = selectedStyleProvider
         self.artifactStore = artifactStore
         self.textTransformer = textTransformer
+        self.dictionaryEntries = dictionaryEntries
         self.releaseResources = releaseResources
     }
 
@@ -141,7 +144,8 @@ final class StyleRewritePipelineCoordinator {
             for: style,
             baseText: request.baseText,
             languageCode: request.languageCode,
-            deterministicVariants: []
+            deterministicVariants: [],
+            dictionaryEntries: dictionaryEntries()
         ) else {
             return KeyVoxStyleRewriteIPCResponse(
                 id: request.id,
@@ -234,7 +238,8 @@ final class StyleRewritePipelineCoordinator {
             for: selectedStyleProvider(),
             baseText: baseText,
             languageCode: languageCode,
-            deterministicVariants: deterministicVariants
+            deterministicVariants: deterministicVariants,
+            dictionaryEntries: dictionaryEntries()
         )
     }
 
