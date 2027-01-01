@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.0] - 2026-12-28
 
-Dictionary correction does far less work, most of all with a large dictionary, and corrects exactly what it did before. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged. Hosts can unload the Whisper model while dictation is idle and have it ready again by the end of the next recording. A value said with a part of the day behind it stays a number.
+Dictionary correction does far less work, most of all with a large dictionary. A spoken colon no longer slows a dictation down when the dictionary is large. Long dictations take far less time and memory to check for spoken lists. Detected lists and numbers are unchanged. Cleaning up a dictation in every combination of paragraph and list formatting no longer repeats the same work. All of the texts are unchanged. Hosts can unload the Whisper model while dictation is idle and have it ready again by the end of the next recording. A value said with a part of the day behind it stays a number. Everyday words are no longer replaced by a dictionary entry that only resembles them.
 
 ### Includes
 
@@ -28,6 +28,10 @@ Dictionary correction does far less work, most of all with a large dictionary, a
 - Added `prepareForDictation()` to `DictationModelLifecycleProviding` for hosts to call as recording starts. It does the same as `warmup()` unless a provider needs more. `WhisperService` loads a model that is not in memory and runs it once on silence, so the dictation is not the slower first run after a load. A recording that ends during the load skips the silent run.
 - Added `isModelLoading` to `WhisperService`. It is true from the moment a load is scheduled until its result is installed or the load is cancelled, and includes the voice activity detector.
 - Kept a decimal in front of a part of the day when `KeyVoxLinguistics` reads it as the value of something, such as a measurement. A dotted time there still gets its colon.
+- Let an everyday word become an entry it only resembles when both sound the same, over at least three consonants, and the words around it call for a name. Before, one or two shared consonants were enough.
+- Kept entries working for everyday words they spell the same, and for everyday words they are another spelling of when the entry has no capitals.
+- Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
+- Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling.
 
 ### Notes
 
@@ -37,6 +41,7 @@ Dictionary correction does far less work, most of all with a large dictionary, a
 - `1.4.0` tracks the shared cleanup of one dictation's paragraph and list versions.
 - `1.4.0` tracks the new preparation and loading state. `warmup()`, unloading, and transcription are unchanged.
 - `1.4.0` tracks the change to `TimeExpressionNormalizer`.
+- `1.4.0` tracks the everyday word guard. An entry that sounds exactly like an everyday word is now applied less often, since the word itself is far more likely to be meant.
 
 ---
 
