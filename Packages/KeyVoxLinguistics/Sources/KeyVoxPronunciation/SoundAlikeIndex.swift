@@ -31,10 +31,10 @@ public struct SoundAlikeIndex: Sendable {
 
     /// Ordered by phoneme count, and by phrase within a count.
     private let readings: [Reading]
-    /// What each reading holds, apart from the rest since most readings are ruled out by it alone.
-    private let kinds: [PhonemeKinds]
     /// The first reading with at least as many phonemes as the position, ending with the number of readings.
     private let firstReadingByCount: [Int]
+    /// The readings of each phoneme count, in groups that are compared at once.
+    private let alignmentsByCount: [[PhonemeAlignment]]
     private let phonemes: [Phoneme]
 
     /// `readingsByPhrase` lists each phrase's readings, the likeliest first.
@@ -57,13 +57,19 @@ public struct SoundAlikeIndex: Sendable {
                 isLikeliest: reading.rank == 0
             )
         }
-        kinds = ordered.map { PhonemeKinds($0.phonemes) }
         self.phonemes = phonemes
         var firstReadingByCount: [Int] = []
         for (position, reading) in ordered.enumerated() {
             while firstReadingByCount.count <= reading.phonemes.count { firstReadingByCount.append(position) }
         }
-        self.firstReadingByCount = firstReadingByCount + [ordered.count]
+        let starts = firstReadingByCount + [ordered.count]
+        self.firstReadingByCount = starts
+        alignmentsByCount = firstReadingByCount.indices.map { count in
+            stride(from: starts[count], to: starts[count + 1], by: PhonemeAlignment.width).map { start in
+                let group = ordered[start..<min(start + PhonemeAlignment.width, starts[count + 1])]
+                return PhonemeAlignment(readings: group.map { $0.phonemes[...] }, count: count)
+            }
+        }
     }
 
     /// The phrase that sounds most like `heard`, when any reaches `minimumSimilarity`. Without the
@@ -106,44 +112,37 @@ public struct SoundAlikeIndex: Sendable {
         _ visit: (Reading, _ similarity: Double, _ phonemeCount: Int) -> Bool
     ) {
         guard !heard.isEmpty, !readings.isEmpty else { return }
-        let heardKinds = PhonemeKinds(heard)
-        let leastCosts = PhonemeKinds.leastCosts
+        let leastGap = PhonemeCosts.gaps.min() ?? 0
         let longestReading = firstReadingByCount.count - 2
-        PhonemeCosts.substitutions.withUnsafeBufferPointer { substitutions in
-            PhonemeCosts.gaps.withUnsafeBufferPointer { gaps in
-                phonemes.withUnsafeBufferPointer { phonemes in
-                    kinds.withUnsafeBufferPointer { kinds in
-                        heard.withUnsafeBufferPointer { heard in
-                            withUnsafeTemporaryAllocation(of: Int32.self, capacity: longestReading + 1) { row in
-                                let alignment = PhonemeAlignment(substitutions: substitutions, gaps: gaps)
-                                for turn in 0..<(2 * max(heard.count, longestReading)) {
-                                    let count = nearestCountsFirst ? Self.count(near: heard.count, turn: turn) : turn + 1
-                                    guard (1...longestReading).contains(count) else { continue }
-                                    let longer = max(count, heard.count)
-                                    /// The highest cost and number of unmatched phonemes, or nil when the count is out of reach.
-                                    func limits() -> (cost: Int32, unmatched: Int)? {
-                                        guard let minimum = minimumSimilarity(longer) else { return nil }
-                                        let limit = Self.costLimit(longer: longer, minimumSimilarity: minimum)
-                                        return leastCosts.mostUnmatched(lengthDifference: abs(count - heard.count), limit: limit)
-                                            .map { (limit, $0) }
-                                    }
-                                    guard var (limit, mostUnmatched) = limits() else { continue }
-                                    for position in firstReadingByCount[count]..<firstReadingByCount[count + 1]
-                                    where heardKinds.unmatched(in: kinds[position]) <= mostUnmatched {
-                                        let reading = readings[position]
-                                        let start = Int(reading.start)
-                                        guard let cost = alignment.cost(
-                                            heard,
-                                            UnsafeBufferPointer(rebasing: phonemes[start..<(start + count)]),
-                                            limit: limit,
-                                            row: row
-                                        ) else { continue }
-                                        let similarity = 1 - Double(cost) / Double(longer * Int(PhonemeCosts.whole))
-                                        guard visit(reading, similarity, longer) else { return }
-                                        guard let next = limits() else { break }
-                                        (limit, mostUnmatched) = next
-                                    }
-                                }
+        PhonemeCosts.gaps.withUnsafeBufferPointer { gaps in
+            heard.withUnsafeBufferPointer { heard in
+                withUnsafeTemporaryAllocation(of: PhonemeAlignment.Costs.self, capacity: longestReading + 1) { row in
+                    for turn in 0..<(2 * max(heard.count, longestReading)) {
+                        let count = nearestCountsFirst ? Self.count(near: heard.count, turn: turn) : turn + 1
+                        guard (1...longestReading).contains(count) else { continue }
+                        let longer = max(count, heard.count)
+                        /// The highest cost, or nil when the difference in length alone costs more.
+                        func highestCost() -> Int16? {
+                            guard let minimum = minimumSimilarity(longer) else { return nil }
+                            let limit = Self.costLimit(longer: longer, minimumSimilarity: minimum)
+                            guard limit >= leastGap * Int32(abs(count - heard.count)) else { return nil }
+                            return Int16(min(limit, Int32(PhonemeAlignment.highestCost) - 1))
+                        }
+                        guard var limit = highestCost() else { continue }
+                        let end = firstReadingByCount[count + 1]
+                        var start = firstReadingByCount[count]
+                        for alignment in alignmentsByCount[count] {
+                            let group = start..<min(start + PhonemeAlignment.width, end)
+                            start = group.upperBound
+                            guard let costs = alignment.costs(of: heard, limit: limit, gaps: gaps, row: row)
+                            else { continue }
+                            for position in group {
+                                let cost = costs[position - group.lowerBound]
+                                guard cost <= limit else { continue }
+                                let similarity = 1 - Double(cost) / Double(longer * Int(PhonemeCosts.whole))
+                                guard visit(readings[position], similarity, longer) else { return }
+                                guard let next = highestCost() else { break }
+                                limit = next
                             }
                         }
                     }
