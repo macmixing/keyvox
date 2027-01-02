@@ -10,6 +10,7 @@ final class LetterSoundRulesTests: XCTestCase {
         XCTAssertEqual(rules.phonemes(for: "bax"), [.b, .ae, .k, .s])
         XCTAssertEqual(rules.phonemes(for: "abe"), [.ae, .ey])
         XCTAssertEqual(rules.phonemes(for: "abe", widestSpan: 2), [.ae, .b])
+        XCTAssertEqual(rules.phonemes(for: "abe", widestSpan: LetterSoundRules.widestSpan + 2), [.ae, .ey])
     }
 
     func testEveryBundledRuleIsReadableAndEveryLetterHasOne() throws {

@@ -55,7 +55,7 @@ public struct LetterSoundRules: Sendable {
             + [UInt8](repeating: Self.wordEnd, count: edge)
         var phonemes: [Phoneme] = []
         for position in before..<(letters.count - edge) {
-            for span in stride(from: widestSpan, to: 0, by: -1) {
+            for span in stride(from: min(widestSpan, Self.widestSpan), to: 0, by: -1) {
                 let start = position - (span - 1) / 2
                 guard let row = Self.row(letters[start..<(start + span)]),
                       let found = phonemesByRow[row] else { continue }
