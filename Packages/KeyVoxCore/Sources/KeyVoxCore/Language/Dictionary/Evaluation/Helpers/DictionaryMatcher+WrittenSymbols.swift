@@ -58,9 +58,7 @@ extension DictionaryMatcher {
         }
     }
 
-    /// Builds the replacement of the tokens `window` by `entry`. Several words that already read that way are proposed
-    /// too, so that no other entry replaces a part of them. A single word is not.
-    /// Symbols of the entry that are already written next to the words are replaced with them, never repeated.
+    /// Builds the replacement of the tokens `window` by `entry` and the ending said after it.
     func proposedReplacement(
         entry: CompiledEntry,
         suffix: String,
@@ -70,12 +68,35 @@ extension DictionaryMatcher {
         score: Double,
         requiresPeerSupport: Bool = false
     ) -> ProposedReplacement? {
+        // A plural ending cannot follow a symbol.
+        guard suffix != "s" || entry.symbols?.trailing.isEmpty ?? true else { return nil }
+        let ending = suffix == "'s" ? resolvedPossessiveSuffix(basePhrase: entry.phrase, desiredSuffix: suffix) : suffix
+        return proposedReplacement(
+            entry: entry,
+            inflected: entry.phrase + ending,
+            window: window,
+            tokens: tokens,
+            text: text,
+            score: score,
+            requiresPeerSupport: requiresPeerSupport
+        )
+    }
+
+    /// Builds the replacement of the tokens `window` by `replacement`, which is `entry` with its ending. Several words
+    /// that already read that way are proposed too, so that no other entry replaces a part of them. A single word is not.
+    /// Symbols of the entry that are already written next to the words are replaced with them, never repeated.
+    func proposedReplacement(
+        entry: CompiledEntry,
+        inflected replacement: String,
+        window: Range<Int>,
+        tokens: [Token],
+        text: String,
+        score: Double,
+        requiresPeerSupport: Bool = false
+    ) -> ProposedReplacement? {
         var range = combinedRange(from: Array(tokens[window]))
 
         if let symbols = entry.symbols, let wordsRange = Range(range, in: text) {
-            // A plural ending cannot follow a symbol.
-            guard suffix != "s" || symbols.trailing.isEmpty else { return nil }
-
             let words = text[wordsRange]
             let edges = symbols.writtenEdges(
                 before: text[..<wordsRange.lowerBound],
@@ -83,13 +104,11 @@ extension DictionaryMatcher {
             )
             range.location -= edges.leading.utf16.count
             range.length += edges.leading.utf16.count
-            if suffix.isEmpty, symbols.canOwnTrailingSymbols(words: words) {
+            if replacement == entry.phrase, symbols.canOwnTrailingSymbols(words: words) {
                 range.length += edges.trailing.utf16.count
             }
         }
 
-        let ending = suffix == "'s" ? resolvedPossessiveSuffix(basePhrase: entry.phrase, desiredSuffix: suffix) : suffix
-        let replacement = entry.phrase + ending
         let written = (text as NSString).substring(with: range)
         guard written != replacement || window.count > 1 else { return nil }
 
@@ -204,7 +223,7 @@ extension DictionaryMatcher {
     }
 
     /// The text between the token at `index` and the one before it.
-    private func textBetweenTokens(before index: Int, tokens: [Token], text: String) -> String {
+    func textBetweenTokens(before index: Int, tokens: [Token], text: String) -> String {
         let start = NSMaxRange(tokens[index - 1].range)
         return (text as NSString).substring(
             with: NSRange(location: start, length: max(0, tokens[index].range.location - start))
@@ -234,15 +253,5 @@ extension DictionaryMatcher {
             }
         }
         return hasNameCapital
-    }
-
-    private func isGrammaticalWord(_ token: Token) -> Bool {
-        // Roles of rare short words are often guesses, and some analyzers call a number word a determiner.
-        guard token.normalized.count == 1 || lexicon.isCommonWord(token.normalized),
-              !DictionaryNumericTokens.isNumberToken(token.normalized) else { return false }
-        return switch token.lexicalClass {
-        case .pronoun, .determiner, .particle, .preposition, .conjunction: true
-        default: false
-        }
     }
 }

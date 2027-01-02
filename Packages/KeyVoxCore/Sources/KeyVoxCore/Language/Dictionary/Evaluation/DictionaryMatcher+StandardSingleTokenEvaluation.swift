@@ -226,12 +226,32 @@ extension DictionaryMatcher {
             adjustedThreshold = min(adjustedThreshold, StandardEvaluationPolicy.properNounThreshold)
         }
 
+        // An entry with capitals inside is a name of its own, in no family.
+        guard stylizedSingleTokenEntry || !isAnotherLongWord(observedToken, than: best.entry) else {
+            stats.rejectedLowScore += 1
+            return nil
+        }
+
         return StandardSingleTokenEvaluation(
             effectiveThreshold: adjustedThreshold,
             requiresPeerSupport: requiresPeerSupport,
             requiresPeerSupportForTitlecaseKnownWord: requiresPeerSupportForTitlecaseKnownWord,
             candidatePhonetic: candidatePhonetic
         )
+    }
+
+    /// Letters alone make the members of a family of long words look like one of them.
+    private func isAnotherLongWord(_ observed: Token, than entry: CompiledEntry) -> Bool {
+        guard !entry.matchingNormalizedPhrases.contains(observed.normalized) else { return false }
+        let word = observed.normalized
+        let candidate = LongWord(entry.tokens[0], readings: pronouncer.readings(ofPhrase: entry.phrase))
+        // The letters alone say how it sounds, since capitals inside a word it heard wrong mean nothing.
+        let heard = LongWord(word, readings: pronouncer.readings(ofPhrase: word))
+        guard heard.isAnother(than: candidate) else { return false }
+        guard let ending = WordEnding(of: word, phonemes: heard.phonemes) else { return true }
+        let stem = ending.removed(from: word)
+        return LongWord(stem, phonemes: heard.phonemes.dropLast(), readings: pronouncer.readings(ofPhrase: stem))
+            .isAnother(than: candidate)
     }
 
     func requiresPeerSupportAfterStandardCommonWordGuard(

@@ -22,6 +22,7 @@ It holds the reusable transcription, dictionary, normalization, list-formatting,
 - Deterministic list detection and rendering.
 - Audio chunking, silence policy helpers, signal metrics, and capture post-processing.
 - Replacement scoring using the lexicon and phonetic encoder from `KeyVoxPronunciation`.
+- Dictionary matching by sound for words the other rules leave alone, in English text.
 
 ## What Does Not Live Here
 

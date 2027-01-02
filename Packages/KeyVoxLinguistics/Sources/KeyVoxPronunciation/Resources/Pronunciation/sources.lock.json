@@ -9,6 +9,18 @@
     "common_word_row_range": [
       3500,
       4500
+    ],
+    "other_word_row_range": [
+      14000,
+      18000
+    ],
+    "known_word_row_range": [
+      23000,
+      27000
+    ],
+    "letter_sound_row_range": [
+      15000,
+      23000
     ]
   },
   "sources": [
@@ -49,6 +61,21 @@
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.tsv",
       "rows": 242,
       "sha256": "9dd4b26687abd148d4662447a1131d131d7f30f64beda63f06fe4be7dd41b145"
+    },
+    {
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/other-words-v1.txt",
+      "rows": 15635,
+      "sha256": "08acaa6e9f1b7c06a062db1e7802e97dd33b34514b2167bfa75c82bac6453efc"
+    },
+    {
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/known-words-v1.txt",
+      "rows": 24655,
+      "sha256": "462fc347f4f4bc892eebe57de1b4f38ca8707b639803b931348ec710fde380b5"
+    },
+    {
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/letter-sounds-v1.tsv",
+      "rows": 17705,
+      "sha256": "d863863aa607087eaf75b38b4f00b092e6deecf8d9b68f1ac65f2747f7ebb2e8"
     }
   ],
   "initial_generation_recorded_at": "2026-02-14T13:54:33Z",
@@ -72,13 +99,40 @@
       "selection": "build_lexicon.sh normalization, every word",
       "base_rows": 3972
     },
+    "other_words": {
+      "source": "scowl-1",
+      "files": [
+        "final/*-words up to size 80",
+        "final/*-upper up to size 80",
+        "final/*-proper-names up to size 80"
+      ],
+      "selection": "build_lexicon.sh normalization, every word the lexicon lacks",
+      "base_rows": 15670
+    },
+    "known_words": {
+      "source": "scowl-1",
+      "files": [
+        "final/*-words up to size 50",
+        "final/*-upper up to size 50",
+        "final/*-proper-names up to size 50"
+      ],
+      "selection": "build_lexicon.sh normalization, every word without phonemes in the lexicon",
+      "base_rows": 24718
+    },
+    "letter_sounds": {
+      "source": "cmudict",
+      "derived_from": "lexicon-v1.tsv",
+      "generator": "Tools/Pronunciation/train_letter_sounds.py"
+    },
     "resource_move_commit": "7ab2c060"
   },
   "english_exclusions": {
     "source": "https://raw.githubusercontent.com/dsojevic/profanity-list/c27924319aa9bd6f917e3782b4f4b6604a50b652/en.json",
     "removed_rows": {
       "lexicon-v1.tsv": 242,
-      "common-words-v1.txt": 0
+      "common-words-v1.txt": 0,
+      "other-words-v1.txt": 35,
+      "known-words-v1.txt": 63
     }
   },
   "optional_regeneration_tools": [

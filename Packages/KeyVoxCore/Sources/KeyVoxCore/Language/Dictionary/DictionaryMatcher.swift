@@ -46,6 +46,7 @@ public final class DictionaryMatcher {
     internal let lexicon: PronunciationLexiconProviding
     internal let encoder: PhoneticEncoder
     internal let scorer: ReplacementScorer
+    internal let pronouncer: WordPronouncer
     internal let splitJoinMinimumScore = 0.92
     internal let minimumSplitTokenLength = 3
     internal let possessiveStemScoreBoost = 0.06
@@ -54,6 +55,8 @@ public final class DictionaryMatcher {
     internal static let maximumScoredTokenCount = 4
 
     internal private(set) var entryIndexesByTokenCount: [Int: DictionaryEntryIndex] = [:]
+    /// Nil without entries that can be matched by sound.
+    internal private(set) var soundIndex: DictionarySoundIndex?
     internal private(set) var longEntryIndex = DictionaryLongEntryIndex()
     internal private(set) var emailEntriesByDomain: [String: [DictionaryEmailEntry]] = [:]
     
@@ -65,6 +68,7 @@ public final class DictionaryMatcher {
         self.lexicon = lexicon
         self.encoder = encoder
         self.scorer = scorer
+        pronouncer = WordPronouncer(lexicon: lexicon)
     }
 
     public convenience init() {
@@ -82,6 +86,7 @@ public final class DictionaryMatcher {
         var grouped: [Int: [CompiledEntry]] = [:]
         var longEntries = DictionaryLongEntryIndex()
         var emailGrouped: [String: [DictionaryEmailEntry]] = [:]
+        var soundEntries: [[CompiledEntry]] = []
 
         for entry in entries {
             if let emailEntry = DictionaryEmailEntry.fromPhrase(entry.phrase) {
@@ -92,7 +97,11 @@ public final class DictionaryMatcher {
                 continue
             }
 
-            for compiled in compiledEntries(for: entry.phrase) {
+            let compiledForms = compiledEntries(for: entry.phrase)
+            guard !compiledForms.isEmpty else { continue }
+            soundEntries.append(compiledForms)
+
+            for compiled in compiledForms {
                 if compiled.tokens.count <= Self.maximumScoredTokenCount {
                     grouped[compiled.tokens.count, default: []].append(compiled)
                 } else {
@@ -107,6 +116,9 @@ public final class DictionaryMatcher {
         longEntries.sortByLength()
         entryIndexesByTokenCount = grouped.mapValues(DictionaryEntryIndex.init)
         longEntryIndex = longEntries
+        soundIndex = soundEntries.isEmpty
+            ? nil
+            : DictionarySoundIndex(entries: soundEntries, pronouncer: pronouncer, scorer: scorer)
         emailEntriesByDomain = emailGrouped
     }
 
@@ -200,7 +212,7 @@ public final class DictionaryMatcher {
         let dictionaryEmailNormalizedInput = normalizeEmailsUsingDictionary(in: text)
         let emailNormalizedInput = EmailAddressNormalizer.normalize(in: dictionaryEmailNormalizedInput)
 
-        guard !entryIndexesByTokenCount.isEmpty || !longEntryIndex.isEmpty else {
+        guard soundIndex != nil else {
             return DictionaryMatchResult(text: emailNormalizedInput, stats: .empty)
         }
 
@@ -287,10 +299,6 @@ public final class DictionaryMatcher {
             }
         }
 
-        guard !proposed.isEmpty else {
-            return DictionaryMatchResult(text: emailNormalizedInput, stats: stats)
-        }
-
         var selected = selectNonOverlapping(proposed: proposed, rejectedOverlapCounter: &stats.rejectedOverlap)
         if selected.contains(where: \.requiresPeerSupport) {
             let independent = selected.filter { !$0.requiresPeerSupport }
@@ -311,6 +319,10 @@ public final class DictionaryMatcher {
                 stats.rejectedCommonWord += (beforeCount - selected.count)
             }
         }
+        selected += selectNonOverlapping(
+            proposed: proposeSoundReplacements(tokens: tokens, text: emailNormalizedInput, selected: selected),
+            rejectedOverlapCounter: &stats.rejectedOverlap
+        )
         guard !selected.isEmpty else {
             return DictionaryMatchResult(text: emailNormalizedInput, stats: stats)
         }

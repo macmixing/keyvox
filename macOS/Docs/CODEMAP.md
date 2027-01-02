@@ -192,22 +192,37 @@ KeyVox/
 │   │   ├── Sources/KeyVoxLinguistics/
 │   │   │   ├── AppleLinguisticAnalyzer.swift
 │   │   │   ├── CapitalizedSpellings.swift
+│   │   │   ├── FirstNames.swift
 │   │   │   ├── HealthRoutingLinguisticAnalyzer.swift
 │   │   │   ├── LinguisticAnalysisHealth.swift
 │   │   │   ├── LinguisticAnalyzerFactory.swift
+│   │   │   ├── NameTitles.swift
 │   │   │   ├── NumberMeaning.swift
 │   │   │   ├── PerceptronLinguisticAnalyzer.swift
 │   │   │   ├── QuantityWords.swift
+│   │   │   ├── RegionNames.swift
 │   │   │   ├── RelativeDayNames.swift
 │   │   │   └── WordNetLexicalDatabase.swift
 │   │   ├── Sources/KeyVoxPronunciation/
 │   │   │   ├── DictionaryNumericTokens.swift
 │   │   │   ├── DictionaryTextNormalization.swift
 │   │   │   ├── KeyVoxPronunciationResources.swift
+│   │   │   ├── LetterSoundRules.swift
+│   │   │   ├── Phoneme.swift
+│   │   │   ├── PhonemeAlignment.swift
+│   │   │   ├── PhonemeCosts.swift
+│   │   │   ├── PhonemeKinds.swift
 │   │   │   ├── PhoneticEncoder.swift
 │   │   │   ├── PronunciationLexicon.swift
 │   │   │   ├── PronunciationLookup.swift
 │   │   │   ├── PronunciationTable.swift
+│   │   │   ├── PronunciationWordList.swift
+│   │   │   ├── SoundAlikeIndex.swift
+│   │   │   ├── SoundDifference.swift
+│   │   │   ├── SpokenConsonants.swift
+│   │   │   ├── WordEnding.swift
+│   │   │   ├── WordPronouncer.swift
+│   │   │   ├── WrittenWordParts.swift
 │   │   │   └── Resources/Pronunciation/
 │   │   ├── Tests/KeyVoxLinguisticsTests/
 │   │   └── Tests/KeyVoxPronunciationTests/
@@ -988,6 +1003,8 @@ KeyVox/
   - Accepts pronunciation-equivalent sequences while rejecting candidates whose uppercase sequence has different phonetic evidence.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+WrittenSymbols.swift`
   - Checks an entry's symbols and apostrophes against the text for every evaluation path, and builds every replacement so that written symbols are not repeated.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+SentenceWords.swift`
+  - Tells the words that hold a sentence together, and the article of the noun behind some words, for the spelling and the sound rules.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+SingleTokenPronunciationEvidence.swift`
   - Owns the pronunciation check for single-token replacements: a known observed form must share the entry's lexicon pronunciation, and when only the full inflected word has a pronunciation, it may only append `StandardEvaluationPolicy.inflectionSuffixPhonemeCount` phonemes to the entry's pronunciation.
   - Missing pronunciation data for the entry or the observed word is permissive.
@@ -1012,6 +1029,28 @@ KeyVox/
   - Requires noun-following context for possessive split-join inference to limit false positives.
   - Detects two-token windows separated by sentence or clause punctuation plus whitespace; dotted forms without whitespace are not boundaries.
   - Requires a spoken letter's lexicon pronunciation to equal the entry part before the spoken word when both exist.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/DictionaryMatcher+SoundMatching.swift`
+  - Proposes entries for words that sound like them, from the words no other rule corrects, and only in English text.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchPolicy.swift`
+  - Owns how close words must sound to an entry, by what is known about them and how many phonemes they have.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/DictionarySoundIndex.swift`
+  - Holds how the entries sound and the words they are written with, worked out once when the dictionary changes.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchWord.swift`
+  - What sound matching knows about one word of the text.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchWordReader.swift`
+  - Reads how each word was said and written, how well known it is, and what joins it to the word before it.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/FamiliarNames.swift`
+  - The names speech engines write right, from the bundled capitalized spellings.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundMatchRequirement.swift`
+  - How close some words must sound to an entry, by how well known they are.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow.swift`
+  - Decides whether consecutive words sound enough like their closest entry.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow+Closest.swift`
+  - Finds the closest entry, and keeps plural and possessive endings.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/SoundWindow+Meaning.swift`
+  - Keeps words that say something themselves, and asks more of words that look like it.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/SoundMatching/LongWord.swift`
+  - Tells a long word from another of the same family, for both the spelling and the sound rules.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/DictionaryMatcher+OverlapResolver.swift`
   - Deterministic overlap pruning with confidence-first ordering.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/DictionaryTextNormalization.swift`
@@ -1024,11 +1063,26 @@ KeyVox/
   - Canonical dictionary entry model.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationLexicon.swift`
   - Loads bundled pronunciation signatures and curated common-word safety list from `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`.
+  - Knows the words without a signature and those in everyday use through `PronunciationWordList`, which searches their mapped files.
   - Reads the signatures through `PronunciationTable`, and parses the file line by line only when a line is not already in lookup form.
   - Exposes an immutable, sendable pronunciation lookup snapshot for CPU-bound work outside the main actor.
   - Owns `phonemeSeparator`, the separator used inside each lexicon pronunciation.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PronunciationTable.swift`
   - Indexes the mapped signature file by word, holding only line offsets in memory, and declines files with lines that need parsing.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/WordPronouncer.swift`
+  - Gives the phonemes of a written word, from the lexicon first and the letter-to-sound rules otherwise, and the likely readings of a dictionary entry.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/LetterSoundRules.swift`
+  - Loads the letter-to-sound rules and applies the widest one that fits each letter.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SoundAlikeIndex.swift`
+  - Finds the phrases that sound most like something heard, and how close the next one is.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SoundDifference.swift`
+  - Two pronunciations side by side, sound by sound, and what each difference costs.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/SpokenConsonants.swift`
+  - The consonants of a run of phonemes, without the differences that are easily misheard.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhonemeAlignment.swift`, `PhonemeCosts.swift`, `PhonemeKinds.swift`, `Phoneme.swift`
+  - Cost of hearing one run of phonemes as another, and the quick check that rules most pairs out.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/WordEnding.swift`, `WrittenWordParts.swift`
+  - Plural and possessive endings as written and said, the verbs a word is a form of, and the parts that capitals and digits split a word into.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/PhoneticEncoder.swift`
   - Uses lexicon lookups first, then deterministic fallback encoding for unknown words.
   - Extracts the consonant phonemes of a lexicon pronunciation with the same vowel classification its signatures use, keeping a consonant carried inside a vowel symbol such as an r-colored vowel.
@@ -1064,7 +1118,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Lists/ListFormattingTypes.swift`
   - Shared types for list render mode and detected list segments/items.
 - `Tools/Pronunciation/build_lexicon.sh`
-  - Maintainer pipeline for pinned-source regeneration of lexicon/common-word resources.
+  - Maintainer pipeline for pinned-source regeneration of the lexicon, common-word, and letter-to-sound resources.
   - Enforces row targets and writes package-owned outputs under `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/`, including `sources.lock.json`.
 
 ### Update UI (`Views/UpdatePromptOverlay.swift` + `Views/Updates` + `Views/Components`)
@@ -1104,6 +1158,10 @@ KeyVox/
   - Maintainer DMG packaging script for manual-install distribution artifacts.
 - `Tools/Pronunciation/train_g2p.sh`
   - Build-time Phonetisaurus/OpenFst G2P generation for OOV pronunciation candidates used when regenerating package-owned pronunciation resources.
+- `Tools/Pronunciation/train_letter_sounds.py`
+  - Learns the letter-to-sound rules from the lexicon's phoneme rows, without rows that match the exclusion list.
+- `Tools/FirstNames/write_first_names.py`
+  - Writes the common first names `KeyVoxLinguistics` bundles from the pinned census files.
 - `Tools/Pronunciation/verify_licenses.sh`
   - Enforces allowed-source and attribution policy before distribution.
 - `Tools/Pronunciation/benchmarks/run_quality_gates.sh`

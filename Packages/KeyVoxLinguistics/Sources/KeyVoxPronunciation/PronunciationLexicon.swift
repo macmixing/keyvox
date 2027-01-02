@@ -3,22 +3,50 @@ import Foundation
 public protocol PronunciationLexiconProviding: AnyObject {
     func pronunciation(for normalizedWord: String) -> String?
     func isCommonWord(_ normalizedWord: String) -> Bool
+    /// Whether the word is an English word at all, with or without a pronunciation.
+    func isListedWord(_ normalizedWord: String) -> Bool
+    /// Whether the word is so well known that a speech engine writes it right, with or without a pronunciation.
+    func isWellKnownWord(_ normalizedWord: String) -> Bool
+}
+
+extension PronunciationLexiconProviding {
+    public func isListedWord(_ normalizedWord: String) -> Bool { pronunciation(for: normalizedWord) != nil }
+
+    public func isWellKnownWord(_ normalizedWord: String) -> Bool { isCommonWord(normalizedWord) }
 }
 
 public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable {
     public static let shared = PronunciationLexicon(
-        pronunciationLookup: loadPronunciations().adding(loadHashedWords()),
-        commonWords: loadCommonWords()
+        pronunciationLookup: loadPronunciations(),
+        commonWords: loadCommonWords(),
+        otherWords: loadWordList(named: "other-words-v1"),
+        wellKnownWords: loadWordList(named: "known-words-v1"),
+        hashedWords: loadHashedWords()
     )
     /// Joins the phonemes inside each pronunciation in the lexicon resource.
     public static let phonemeSeparator = "-"
 
     public let pronunciationLookup: PronunciationLookup
     private let commonWords: Set<String>
+    /// The words without a pronunciation.
+    private let otherWords: PronunciationWordList?
+    /// Words in everyday use whose phonemes the lexicon lacks.
+    private let wellKnownWords: PronunciationWordList?
+    /// The words that the lists above leave out.
+    private let hashedWords: HashedWordList?
 
-    init(pronunciationLookup: PronunciationLookup, commonWords: Set<String>) {
-        self.pronunciationLookup = pronunciationLookup
+    init(
+        pronunciationLookup: PronunciationLookup,
+        commonWords: Set<String>,
+        otherWords: PronunciationWordList? = nil,
+        wellKnownWords: PronunciationWordList? = nil,
+        hashedWords: HashedWordList? = nil
+    ) {
+        self.pronunciationLookup = pronunciationLookup.adding(hashedWords)
         self.commonWords = commonWords
+        self.otherWords = otherWords
+        self.wellKnownWords = wellKnownWords
+        self.hashedWords = hashedWords
     }
 
     // Keep teardown explicit to avoid synthesized deinit runtime issues in test host.
@@ -30,6 +58,16 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
 
     public func isCommonWord(_ normalizedWord: String) -> Bool {
         commonWords.contains(normalizedWord)
+    }
+
+    public func isListedWord(_ normalizedWord: String) -> Bool {
+        pronunciation(for: normalizedWord) != nil || otherWords?.contains(normalizedWord) == true
+    }
+
+    public func isWellKnownWord(_ normalizedWord: String) -> Bool {
+        isCommonWord(normalizedWord)
+            || wellKnownWords?.contains(normalizedWord) == true
+            || hashedWords?.contains(normalizedWord) == true
     }
 
     static func loadPronunciations(
@@ -74,6 +112,15 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
             #endif
             return PronunciationLookup(pronunciationsByWord: [:])
         }
+    }
+
+    private static func loadWordList(named name: String) -> PronunciationWordList? {
+        let words = KeyVoxPronunciationResources.url(named: name, extension: "txt")
+            .flatMap { try? PronunciationWordList(contentsOf: $0) }
+        #if DEBUG
+        if words == nil { print("[PronunciationLexicon] Missing \(name).txt resource") }
+        #endif
+        return words
     }
 
     private static func loadHashedWords() -> HashedWordList? {

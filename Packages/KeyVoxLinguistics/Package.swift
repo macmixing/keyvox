@@ -13,14 +13,18 @@ let package = Package(
             name: "KeyVoxLinguistics",
             resources: [
                 .copy("Resources/PERCEPTRON-LICENSE.txt"),
+                .copy("Resources/aristocrat_titles.txt"),
                 .copy("Resources/capitalized_spellings_de.txt"),
                 .copy("Resources/capitalized_spellings_en.txt"),
                 .copy("Resources/capitalized_spellings_fr.txt"),
                 .copy("Resources/capitalized_spellings_es.txt"),
                 .copy("Resources/example_phrases.txt"),
+                .copy("Resources/first_names.txt"),
                 .copy("Resources/greeting_phrases.txt"),
+                .copy("Resources/name_titles.txt"),
                 .copy("Resources/punctuation_name_phrases.txt"),
                 .copy("Resources/quantity_nouns.txt"),
+                .copy("Resources/region_names.txt"),
                 .copy("Resources/setting_verbs.txt"),
                 .copy("Resources/unit_names.txt"),
             ]

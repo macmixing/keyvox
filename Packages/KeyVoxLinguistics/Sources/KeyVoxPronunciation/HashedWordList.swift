@@ -16,6 +16,10 @@ struct HashedWordList: Sendable {
         hiddenPronunciations = Dictionary(lines, uniquingKeysWith: { first, _ in first })
     }
 
+    func contains(_ normalizedWord: String) -> Bool {
+        hiddenPronunciations[WordHash.value(of: normalizedWord.utf8)] != nil
+    }
+
     func pronunciation(for normalizedWord: String) -> String? {
         let word = normalizedWord.utf8
         guard let hidden = hiddenPronunciations[WordHash.value(of: word)] else { return nil }

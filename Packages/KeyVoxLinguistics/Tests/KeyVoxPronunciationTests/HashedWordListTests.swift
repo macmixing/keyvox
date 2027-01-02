@@ -9,12 +9,16 @@ final class HashedWordListTests: XCTestCase {
         try rows.write(to: url, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: url) }
 
-        let lookup = PronunciationLookup(pronunciationsByWord: ["window": "W-IH-N-D-OW"])
-            .adding(try HashedWordList(contentsOf: url))
+        let hashedWords = try HashedWordList(contentsOf: url)
+        let lookup = PronunciationLookup(pronunciationsByWord: ["window": "W-IH-N-D-OW"]).adding(hashedWords)
 
         XCTAssertEqual(lookup.pronunciation(for: "lantern"), "L-AE-N")
         XCTAssertEqual(lookup.pronunciation(for: "window"), "W-IH-N-D-OW")
         XCTAssertNil(lookup.pronunciation(for: "lanterns"))
+
+        let lexicon = PronunciationLexicon(pronunciationLookup: lookup, commonWords: [], hashedWords: hashedWords)
+        XCTAssertTrue(lexicon.isWellKnownWord("lantern"))
+        XCTAssertFalse(lexicon.isWellKnownWord("lanterns"))
     }
 
     func testSharedLexiconOpensTheBundledWords() {

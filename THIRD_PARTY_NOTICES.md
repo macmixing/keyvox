@@ -24,6 +24,7 @@ Notable third-party items include:
 - Swift perceptron inference adapted from NLTK 3.9.1 and its optional English
   model assets (MIT)
 - Princeton WordNet 3.0 lexical indexes and word lists derived from WordNet 3.0 (WordNet 3.0 License)
+- Common first names derived from the 1990 census of the United States (public domain)
 - Wiktionary-derived dictation phrase lists bundled in `Packages/KeyVoxLinguistics` (CC BY-SA 4.0); these three data files are excluded from this repository's MIT source-code license
 - Medical Subject Headings (MeSH) 2026 terms in a dictation phrase list, courtesy of the U.S. National Library of Medicine (NLM terms and conditions)
 - Kanit font (`OFL-1.1`)
@@ -56,7 +57,12 @@ Pronunciation data notices are in
 - Derived lists: `KeyVoxLinguistics` bundles `Resources/quantity_nouns.txt`,
   `Resources/unit_names.txt`, and `Resources/setting_verbs.txt`, words about
   values and units chosen by WordNet's categories, definitions, and relations,
-  written by `Tools/Models/wordnet-3.0/write_quantity_words.py`.
+  written by `Tools/Models/wordnet-3.0/write_quantity_words.py`,
+  `Resources/name_titles.txt` and `Resources/aristocrat_titles.txt`, words that
+  stand before a person's name chosen by its categories, relations, and use
+  counts, written by `Tools/Models/wordnet-3.0/write_name_titles.py`, and
+  `Resources/region_names.txt`, regions chosen by its relations, written by
+  `Tools/Models/wordnet-3.0/write_region_names.py`.
 
 WordNet Release 3.0
 
@@ -603,6 +609,12 @@ END OF TERMS AND CONDITIONS
 - Upstream: Unicode's `emoji-test.txt`, Emoji 18.0 (<https://unicode.org/Public/emoji/latest/emoji-test.txt>); CLDR's English, German, Spanish, Spanish (Latin America), and French annotations and derived annotations, and its parent locales, from <https://github.com/unicode-org/cldr-json> (`cldr-annotations-full`, `cldr-annotations-derived-full`, and `cldr-core`, version 48.2.3); and Unicode's emoji frequency ranking (<https://www.unicode.org/emoji/frequency.html>).
 - License: Unicode License v3 (Unicode-3.0), copyright © 1991–2026 Unicode, Inc. Full text: <https://www.unicode.org/license.txt>.
 - Use: `KeyVoxEmoji` bundles data written from these sources by `Tools/KeyVoxEmojiData`: each emoji's name and skin-tone versions (`emoji_catalog.txt`), and, for each typing language, the words that find it in search (`<language>/emoji_search.txt`) and the emoji the suggestion bar offers for a word (`<language>/emoji_predictions.txt`). The frequency ranking only orders them.
+
+### United States Census Bureau first names (derived name list)
+
+- Source: U.S. Census Bureau, genealogy data of the 1990 census, files `dist.female.first` and `dist.male.first` (<https://www2.census.gov/topics/genealogy/1990surnames/>)
+- License: public domain, a work of the United States government.
+- Use: `KeyVoxLinguistics` bundles `Resources/first_names.txt`, common first names written from these files by `Tools/FirstNames/write_first_names.py`.
 
 ### Wiktionary (derived dictation phrase lists)
 

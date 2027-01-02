@@ -20,16 +20,22 @@ from WordNet's own categories and definitions.
 ## English pronunciation
 
 `KeyVoxPronunciation` is a separate library product. `PronunciationLexicon`
-loads the English signatures and common-word list. The signatures stay in the
-mapped file, indexed by word, as long as every line is a normalized word, a tab
-and a signature; any other file is parsed into memory. `PhoneticEncoder` uses the
+loads the English signatures, the common-word list and the words without a
+signature. The signatures stay in the mapped file, indexed by word, as long as
+every line is a normalized word, a tab and a signature; any other file is parsed
+into memory. `PhoneticEncoder` uses the
 same token normalization and number spellings as Core’s dictionary matcher.
+`WordPronouncer` gives the phonemes of any written word, from the lexicon or from
+`LetterSoundRules`, and the likely readings of a dictionary entry. `SoundAlikeIndex`
+finds which of many phrases sounds most like something heard, and `SoundDifference`
+says where two pronunciations differ.
 `hashed-words-v1.tsv` holds offensive words the files do not spell out, as hashes with
-hidden pronunciations. Lookups answer for them as for any other word.
+hidden pronunciations. Lookups answer for them as for any other word, and they count as well known.
 Clients of the analyzer product alone do not bundle the pronunciation data.
 
 [Resources/Pronunciation](Sources/KeyVoxPronunciation/Resources/Pronunciation)
-contains `lexicon-v1.tsv`, `common-words-v1.txt`, `hashed-words-v1.tsv`, both lockfiles and the
+contains `lexicon-v1.tsv`, `common-words-v1.txt`, `other-words-v1.txt`, `known-words-v1.txt`,
+`hashed-words-v1.tsv`, `letter-sounds-v1.tsv`, both lockfiles and the
 [attributions and upstream notices](Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md).
 `KeyVoxPronunciationResources` exposes the attributions and source record.
 SwiftPM hosts use the module bundle automatically. Other hosts configure its

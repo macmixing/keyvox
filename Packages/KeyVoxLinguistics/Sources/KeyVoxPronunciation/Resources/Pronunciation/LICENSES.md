@@ -16,6 +16,9 @@ The base pronunciations derive from `cmusphinx/cmudict` revision
 notice, including the source-code designation, funding acknowledgment, and
 original disclaimer. License file URLs and hashes are in `licenses.lock.json`.
 
+The letter-to-sound rules in `letter-sounds-v1.tsv` are learned from those
+pronunciations and stay under the same terms.
+
 ## SCOWL and its incorporated sources
 
 Word candidates derive from `en-wl/wordlist` revision
@@ -33,7 +36,7 @@ These permissions allow distribution alongside MIT-owned KeyVox code; they are
 retained as their own terms, rather than relicensed to MIT. Do not use upstream
 names as endorsements or restrict redistribution of the public-domain portions.
 
-The common-word guard list derives from the last SCOWL 1 release, 2020.12.07,
+The common-word guard list and the lists of other and known words derive from the last SCOWL 1 release, 2020.12.07,
 built from revision `5ef55f9c42730ebe4394a78b77855468a6f15dd2` and published
 under the same permissive terms. Its full, unedited notice is
 [SCOWL-1-COPYRIGHT.txt](SCOWL-1-COPYRIGHT.txt). The WordNet terms it holds apply
@@ -55,10 +58,19 @@ pronunciation additions are identified by commit in `sources.lock.json`.
 
 The common-word list is every word in the general and American lists of SCOWL 1's
 smallest size level, in lowercase, without the words that hold an apostrophe.
+The other words are those the lexicon lacks, from SCOWL 1's lists of words and names
+in every spelling up to size level 80, in the same form.
+The known words are those of the same lists up to size level 50 that have no phonemes in the lexicon.
 The pinned English exclusion list in `sources.lock.json`, the words built on its
 terms, the words SCOWL notes as offensive, and a KeyVox-owned addition remove 242
-lexicon rows and no common-word rows. `hashed-words-v1.tsv` holds the removed
-words as hashes, with their pronunciations hidden. The list itself is not bundled.
+lexicon rows, no common-word rows, 35 of the other words and 63 of the known words.
+A word of the last two that only contains a term goes too. `hashed-words-v1.tsv`
+holds the words removed from the lexicon as hashes, with their pronunciations
+hidden. The list itself is not bundled.
+
+`Tools/Pronunciation/train_letter_sounds.py` learns the letter-to-sound rules from
+the lexicon rows that hold phonemes, and the same lexicon always gives the same
+file. A rule whose letters hold a term of that list or spell a hashed word is left out.
 
 Phonetisaurus (BSD-3-Clause) and OpenFst (Apache-2.0) are optional historical
 regeneration tools. They were not used for the reproduced artifacts and are not
