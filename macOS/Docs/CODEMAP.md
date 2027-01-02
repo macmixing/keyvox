@@ -1066,7 +1066,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryMatcher+RecordingCandidates.swift`
   - Proposes what to compare: the matcher's own changes of words, and entries that sound somewhat like other words.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/SoundWindow+RecordingCandidate.swift`
-  - How much like an entry some heard words have to sound to be compared.
+  - How much like an entry some heard words have to sound to be compared, and which of them may be another long word.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckCandidate.swift`
   - One entry in place of some words, and how much speaks for it.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckDecision.swift`

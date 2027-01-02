@@ -16,6 +16,9 @@ extension DictionaryMatcher {
         return (recordingCandidates(for: part, in: text), selection)
     }
 
+    /// An entry the matcher left out.
+    private typealias Other = (replacement: ProposedReplacement, isAnotherLongWord: Bool)
+
     private func recordingCandidates(for selection: Selection, in text: String) -> [RecordingCheckCandidate] {
         guard let soundIndex, let sounds = selection.sounds else { return [] }
         let tokens = selection.tokens
@@ -23,14 +26,20 @@ extension DictionaryMatcher {
         let settled = selection.replacements.filter { isRespelling($0, of: tokens) || soundsTheSame($0, as: words) }
         let changes = selection.replacements.filter { change in !settled.contains { $0.range == change.range } }
         let isFree = freeWords(tokens: tokens, words: words, selected: settled, soundIndex: soundIndex)
-        let others = similarEntries(to: sounds, tokens: tokens, soundIndex: soundIndex).compactMap { positions, match -> ProposedReplacement? in
+        let others = similarEntries(to: sounds, tokens: tokens, soundIndex: soundIndex).compactMap { positions, candidate -> Other? in
             guard positions.allSatisfy({ isFree[$0] }),
-                  let other = proposal(match, at: positions, of: sounds, tokens: tokens, text: text),
+                  let other = proposal(candidate.match, at: positions, of: sounds, tokens: tokens, text: text),
                   !soundsTheSame(other, as: words) else { return nil }
-            return changes.contains { $0.range == other.range && $0.replacement == other.replacement } ? nil : other
+            return changes.contains { $0.range == other.range && $0.replacement == other.replacement }
+                ? nil
+                : (other, candidate.isAnotherLongWord)
         }
 
-        func candidate(_ origin: RecordingCheckCandidate.Origin, _ replacement: ProposedReplacement) -> RecordingCheckCandidate {
+        func candidate(
+            _ origin: RecordingCheckCandidate.Origin,
+            _ replacement: ProposedReplacement,
+            isAnotherLongWord: Bool = false
+        ) -> RecordingCheckCandidate {
             let heard = words[replacement.tokenStart..<replacement.tokenEndExclusive]
             return RecordingCheckCandidate(
                 origin: origin,
@@ -40,13 +49,15 @@ extension DictionaryMatcher {
                 isOneWord: heard.count == 1,
                 isCapitalized: tokens[replacement.tokenStart].raw.first?.isUppercase == true,
                 isOwnName: heard.allSatisfy(\.isOwnName),
+                isAnotherLongWord: isAnotherLongWord,
                 spellingSimilarity: scorer.similarity(
                     lhs: heard.map(\.normalized).joined(),
                     rhs: DictionaryTextNormalization.normalizedPhrase(replacement.replacement).filter { $0 != " " }
                 )
             )
         }
-        return changes.map { candidate(.matcher, $0) } + mostSimilar(others).map { candidate(.recording, $0) }
+        return changes.map { candidate(.matcher, $0) }
+            + mostSimilar(others).map { candidate(.recording, $0.replacement, isAnotherLongWord: $0.isAnotherLongWord) }
     }
 
     /// The entries that some of the words sound like.
@@ -54,7 +65,7 @@ extension DictionaryMatcher {
         to sounds: SoundMatchText,
         tokens: [Token],
         soundIndex: DictionarySoundIndex
-    ) -> [(positions: Range<Int>, match: SoundWindow.Match)] {
+    ) -> [(positions: Range<Int>, candidate: SoundWindow.RecordingCandidate)] {
         let isFree = freeWords(tokens: tokens, words: sounds.words, selected: [], soundIndex: soundIndex)
         let candidates = windows(of: sounds, isFree: isFree).compactMap { positions, window, _ in
             window.recordingCandidate(in: soundIndex).map { (positions: positions, candidate: $0) }
@@ -68,7 +79,7 @@ extension DictionaryMatcher {
                     && $0.candidate.match.entry.phrase == candidate.match.entry.phrase
                     && $0.candidate.match.score >= candidate.match.score
             }
-            return isCloserWithFewerWords ? nil : (positions, candidate.match)
+            return isCloserWithFewerWords || candidate.isLongWordWithOtherSyllables ? nil : (positions, candidate)
         }
     }
 
@@ -98,16 +109,19 @@ extension DictionaryMatcher {
         return !heard.isEmpty && pronouncer.readings(ofPhrase: replacement.replacement).contains(heard)
     }
 
-    private func mostSimilar(_ proposed: [ProposedReplacement]) -> [ProposedReplacement] {
-        var kept: [ProposedReplacement] = []
+    private func mostSimilar(_ proposed: [Other]) -> [Other] {
+        var kept: [Other] = []
         let ordered = proposed.enumerated().sorted {
-            ($1.element.score, $0.offset) < ($0.element.score, $1.offset)
+            ($1.element.replacement.score, $0.offset) < ($0.element.replacement.score, $1.offset)
         }
-        for (_, replacement) in ordered where kept.count < RecordingCheckPolicy.maximumCandidates {
+        for (_, other) in ordered where kept.count < RecordingCheckPolicy.maximumCandidates {
             // Words without their last one may be the same change as those words themselves.
-            guard !kept.contains(where: { $0.range == replacement.range && $0.replacement == replacement.replacement }) else { continue }
-            let overlapping = kept.count { NSIntersectionRange($0.range, replacement.range).length > 0 }
-            if overlapping < RecordingCheckPolicy.maximumCandidatesPerPlace { kept.append(replacement) }
+            let replacement = other.replacement
+            guard !kept.contains(where: {
+                $0.replacement.range == replacement.range && $0.replacement.replacement == replacement.replacement
+            }) else { continue }
+            let overlapping = kept.count { NSIntersectionRange($0.replacement.range, replacement.range).length > 0 }
+            if overlapping < RecordingCheckPolicy.maximumCandidatesPerPlace { kept.append(other) }
         }
         return kept
     }

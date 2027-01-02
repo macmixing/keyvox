@@ -20,6 +20,8 @@ struct RecordingCheckCandidate: Sendable {
     let isCapitalized: Bool
     /// Whether all of them are names that engines know or many people have.
     let isOwnName: Bool
+    /// Whether they make up a long word that only shares much of its sound with the entry, or lacks some of it.
+    let isAnotherLongWord: Bool
     /// How much the entry is spelled like the words, from 1 for the same letters down.
     let spellingSimilarity: Double
 
@@ -54,6 +56,14 @@ struct RecordingCheckCandidate: Sendable {
         case .matcher: return difference
         case .recording: return max(difference, RecordingCheckPolicy.minimumDifference(for: engine))
         }
+    }
+
+    /// Whether an entry the matcher left out is not clearly less likely than words that were probably heard right.
+    func isLikelyEnough(_ difference: Float, heardLogProbability: Float) -> Bool {
+        guard origin == .recording else { return true }
+        if isAnotherLongWord, difference < RecordingCheckPolicy.minimumDifferenceOfAnotherLongWord { return false }
+        let isSure = isOneWord && heardLogProbability > RecordingCheckPolicy.leastLogProbabilityOfSureWord
+        return !isSure || difference >= RecordingCheckPolicy.minimumDifferenceFromSureWord
     }
 
     private func evidenceWithoutRecording(tokenCount: Int, weights: RecordingCheckPolicy.Weights) -> Double {

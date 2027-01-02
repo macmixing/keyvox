@@ -137,11 +137,33 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(kept, text)
     }
 
-    func testAMedicineIsNotReplacedByOneWithOtherSyllables() async {
-        let text = "She takes prednisolone every morning."
-        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
-            let kept = await checked(text, entries: ["prednisone"], differences: ["prednisone": fits], engine: engine)
-            XCTAssertEqual(kept, text)
+    func testALongWordIsNotReplacedByOneWithOtherSyllables() async {
+        for heard in ["prednisolone", "Prednisolone", "pridnisolone", "pridness alone"] {
+            let text = "The label says \(heard)."
+            for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+                let kept = await checked(text, entries: ["prednisone"], differences: ["prednisone": fits], engine: engine)
+                XCTAssertEqual(kept, text)
+            }
+        }
+    }
+
+    func testALongWordThatMayBeAnotherNeedsAnEntryThatFitsNearlyAsWell() async {
+        let text = "We heard about hydroalysine yesterday."
+        for (difference, result) in [(Float(-4), "We heard about hydroxyzine yesterday."), (-6, text)] {
+            let checked = await checked(text, entries: ["hydroxyzine"], differences: ["hydroxyzine": difference])
+            XCTAssertEqual(checked, result)
+        }
+    }
+
+    func testAWordTheEngineWasSureOfNeedsAnEntryThatFitsNearlyAsWell() async {
+        let text = "We had lunch with Devon yesterday."
+        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Devin"]))
+        for (heardLogProbability, result) in [(Float(-1), "We had lunch with Devin yesterday."), (-0.1, text)] {
+            var speech = speech(text, ["Devin": -3.5])
+            speech.tokenCount = 4
+            speech.heardLogProbability = heardLogProbability
+            let outcome = await check?.check(text, against: speech, languageCode: "en")
+            XCTAssertEqual(outcome?.text, result)
         }
     }
 

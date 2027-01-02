@@ -37,6 +37,14 @@ enum RecordingCheckPolicy {
         }
     }
 
+    /// The same where the words make up a long word that only shares much of its sound with the entry, or lacks
+    /// some of it. Engines write long words they do not know in many ways, so it may still be the entry.
+    static let minimumDifferenceOfAnotherLongWord: Float = -5
+    /// The same in place of a single word the engine was sure of, such as a name it wrote right.
+    static let minimumDifferenceFromSureWord: Float = -3
+    /// How likely the engine found each token of such a word at least, in log probability.
+    static let leastLogProbabilityOfSureWord: Float = -0.5
+
     /// The least similarity next to words the entry is written with.
     static let minimumSimilarityBesideEntryWords = 0.60
     /// The most entries compared for the same words.
@@ -44,8 +52,9 @@ enum RecordingCheckPolicy {
     /// The most entries compared for one chunk, apart from the matcher's own changes.
     static let maximumCandidates = 8
 
-    /// The most steps of the engine for one chunk, as a share of what its transcription took. It keeps
-    /// the check short beside the transcription on every device, whatever the size of the dictionary.
+    /// The most steps of the engine for one chunk, as a share of what its transcription took, so that
+    /// comparing stays short beside it on every device. Finding the candidates takes longer the larger the
+    /// dictionary is.
     static func maximumStepCount(transcriptionStepCount: Int, engine: Engine) -> Int {
         let stepCount = transcriptionStepCount + encoderStepCount(of: engine)
         return Int((maximumStepShare(of: engine) * Double(stepCount)).rounded(.up))

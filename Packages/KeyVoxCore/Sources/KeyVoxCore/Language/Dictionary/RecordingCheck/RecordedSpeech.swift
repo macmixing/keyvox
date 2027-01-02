@@ -28,5 +28,7 @@ struct RecordedWordingFit: Sendable {
     /// The log probability of the wording less that of the words heard in its place, or nil when it
     /// is below the least difference asked for.
     let difference: Float?
+    /// The log probability of the words heard, averaged over their tokens.
+    let heardLogProbability: Float
     let tokenCount: Int
 }

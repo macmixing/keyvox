@@ -100,6 +100,15 @@ extension SoundWindow {
             || words[ordinary...].contains(where: \.isWrittenAsName)
     }
 
+    /// The words as one, without an ending the entry lacks.
+    func longWord(beside closest: Closest, in index: DictionarySoundIndex) -> LongWord {
+        let spelling = words.map(\.normalized).joined()
+        return index.longWord(
+            heard: closest.ending?.removed(from: spelling) ?? spelling,
+            phonemes: heardPhonemes(without: closest.ending)
+        )
+    }
+
     /// Whether a single word, or the only one that the lexicon lacks beside everyday words, is not the entry but one
     /// like it.
     func isAnotherWord(beside closest: Closest, in index: DictionarySoundIndex) -> Bool {
@@ -107,11 +116,7 @@ extension SoundWindow {
         let telling = words.filter { $0.standing != .everyday }
         if telling.count == 1, !telling[0].isKnown, index.entries[phrase].tokens.count == 1 {
             let entry = index.longWord(of: phrase)
-            let spelling = words.map(\.normalized).joined()
-            let heard = index.longWord(
-                heard: closest.ending?.removed(from: spelling) ?? spelling,
-                phonemes: heardPhonemes(without: closest.ending)
-            )
+            let heard = longWord(beside: closest, in: index)
             // An article or a preposition may be a piece of the entry, while any other everyday word was meant.
             let mayBePieces = words.allSatisfy { $0.standing != .everyday || $0.isFunctionWord }
             let isAnother = words.count == 1

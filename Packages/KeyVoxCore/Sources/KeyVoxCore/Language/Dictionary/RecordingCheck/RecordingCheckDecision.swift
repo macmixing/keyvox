@@ -17,6 +17,7 @@ struct RecordingCheckDecision: Sendable {
             // Without a comparison the matcher decides alone.
             guard let fit else { continue }
             if let difference = fit.difference {
+                guard candidate.isLikelyEnough(difference, heardLogProbability: fit.heardLogProbability) else { continue }
                 // The comparison already stopped at the least evidence.
                 let evidence = candidate.evidence(difference: difference, tokenCount: fit.tokenCount, engine: engine)
                 supported.append((candidate, evidence))
