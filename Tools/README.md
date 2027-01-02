@@ -89,8 +89,8 @@ the word itself opens, so dictation writes them as heard.
 ### `Pronunciation/train_letter_sounds.py`
 
 Learns the letter-to-sound rules for words the lexicon has no phonemes for from the lexicon rows that
-do have them, and applies the same exclusion list. The same lexicon always gives the same file. Record
-its row count and SHA-256 in `sources.lock.json` when it changes.
+do have them, and leaves out every row whose letters hold an excluded term or spell a hashed word. The
+same lexicon always gives the same file. Record its row count and SHA-256 in `sources.lock.json` when it changes.
 
 ```bash
 python3 -B Tools/Pronunciation/train_letter_sounds.py

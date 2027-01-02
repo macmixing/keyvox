@@ -70,8 +70,8 @@
     },
     {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/letter-sounds-v1.tsv",
-      "rows": 18809,
-      "sha256": "c0602828bbe78a40ca681bc88b9bde038a4f8cd86f0dd841265931fa9d310b1f"
+      "rows": 17705,
+      "sha256": "d863863aa607087eaf75b38b4f00b092e6deecf8d9b68f1ac65f2747f7ebb2e8"
     }
   ],
   "initial_generation_recorded_at": "2026-02-14T13:54:33Z",

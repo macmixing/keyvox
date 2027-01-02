@@ -70,7 +70,7 @@ hidden. The list itself is not bundled.
 
 `Tools/Pronunciation/train_letter_sounds.py` learns the letter-to-sound rules from
 the lexicon rows that hold phonemes, and the same lexicon always gives the same
-file. The exclusion list applies to the letters of every rule.
+file. A rule whose letters hold a term of that list or spell a hashed word is left out.
 
 Phonetisaurus (BSD-3-Clause) and OpenFst (Apache-2.0) are optional historical
 regeneration tools. They were not used for the reproduced artifacts and are not

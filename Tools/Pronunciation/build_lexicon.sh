@@ -229,7 +229,8 @@ if (( KNOWN_ROWS < KNOWN_MIN_ROWS || KNOWN_ROWS > KNOWN_MAX_ROWS )); then
 fi
 
 echo "Learning the letter-to-sound rules..."
-python3 -B "$SCRIPT_DIR/train_letter_sounds.py" "$TMP_DIR/letter-sounds-v1.tsv" --lexicon "$TMP_DIR/lexicon-v1.tsv"
+python3 -B "$SCRIPT_DIR/train_letter_sounds.py" "$TMP_DIR/letter-sounds-v1.tsv" \
+  --lexicon "$TMP_DIR/lexicon-v1.tsv" --hashed-words "$TMP_DIR/hashed-words-v1.tsv"
 LETTER_SOUND_ROWS="$(wc -l < "$TMP_DIR/letter-sounds-v1.tsv" | tr -d ' ')"
 
 cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$TMP_DIR/other-words-v1.txt" \

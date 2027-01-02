@@ -51,6 +51,11 @@ def hashed_row(word: str, pronunciation: str) -> str:
     return f"{word_hash(word)}\t{hidden.hex()}\n"
 
 
+def hashes(path: Path) -> frozenset[str]:
+    """The words of a hashed list, as `word_hash` writes them."""
+    return frozenset(row.split("\t")[0] for row in path.read_text(encoding="utf-8").splitlines())
+
+
 def exclusion_matcher(directory: Path) -> re.Pattern:
     """One expression that matches the letter form of every excluded term."""
     source, = PROFANITY_LIST.files
