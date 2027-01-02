@@ -254,13 +254,4 @@ extension DictionaryMatcher {
         }
         return hasNameCapital
     }
-
-    private func isGrammaticalWord(_ token: Token) -> Bool {
-        // Roles of rare short words are often guesses.
-        guard token.normalized.count == 1 || lexicon.isCommonWord(token.normalized) else { return false }
-        return switch token.lexicalClass {
-        case .pronoun, .determiner, .particle, .preposition, .conjunction: true
-        default: false
-        }
-    }
 }

@@ -22,7 +22,7 @@ extension DictionaryMatcher {
         return windows(of: sounds, isFree: isFree).compactMap { positions, window, isCutFromName in
             // A name written with the words beside it is somebody's own, however the entry is spelled.
             guard !isCutFromName else { return nil }
-            return window.match(in: soundIndex).flatMap { proposal($0, at: positions, of: tokens, in: text) }
+            return window.match(in: soundIndex).flatMap { proposal($0, at: positions, of: sounds, tokens: tokens, text: text) }
         }
     }
 
@@ -30,9 +30,15 @@ extension DictionaryMatcher {
     func proposal(
         _ match: SoundWindow.Match,
         at positions: Range<Int>,
-        of tokens: [Token],
-        in text: String
+        of sounds: SoundMatchText,
+        tokens: [Token],
+        text: String
     ) -> ProposedReplacement? {
+        // The word behind the match keeps its determiner, whose sound an unknown name may have ended with.
+        let keepsLast = endsWithDeterminerOfNextWord(positions, tokens: tokens, text: text)
+            && match.entry.tokens.last != tokens[positions].last?.normalized
+        let positions = keepsLast ? positions.dropLast() : positions
+        guard !keepsLast || sounds.words[positions].contains(where: { $0.standing == .unknown }) else { return nil }
         guard hasWrittenSymbolEvidence(for: match.entry, window: positions, tokens: tokens, text: text),
               let replacement = proposedReplacement(
                   entry: match.entry,
@@ -61,7 +67,8 @@ extension DictionaryMatcher {
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
                 let isCutFromName = start == end && word.standing != .unknown
-                    && (word.continuesName || end + 1 < words.count && words[end + 1].continuesName)
+                    && (word.continuesName
+                        || end + 1 < words.count && (words[end + 1].continuesName || words[end + 1].specifiesName))
                 let isCutFromHyphen = words[start].link == .hyphenated
                     || end + 1 < words.count && words[end + 1].link == .hyphenated
                 // Words that say something by themselves belong to the other half of a hyphenated word.

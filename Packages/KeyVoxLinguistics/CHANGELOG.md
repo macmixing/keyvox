@@ -19,7 +19,7 @@ The common words are now the ones English uses most. The pronunciation lexicon s
 - Added `SoundDifference`, which sets two pronunciations side by side, sound by sound.
 - Added `NameTitles`, the titles, relatives, and days of the week that stand before a name, from WordNet by `Tools/Models/wordnet-3.0/write_name_titles.py`.
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
-- Added `WordPronouncer`, which gives the phonemes of a written word and the likely readings of a dictionary entry, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
+- Added `WordPronouncer`, which gives the phonemes of a written word, the likely readings of a dictionary entry, and whether a word is spelled the way it sounds, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
 - Added `LetterSoundRules`, learned from the bundled pronunciations by `Tools/Pronunciation/train_letter_sounds.py`, and recorded the rule file in the source lock and the attributions.
 - Added `SoundAlikeIndex`, which finds the phrases that sound most like something heard by comparing several at once, and faster still where the runner-up does not matter, and `SpokenConsonants`, which compares words by their consonants and tells how many of them differ.
 - `DictionaryTextNormalization` spells out letters Unicode has no decomposition for, such as ß, œ, ø, and ł, and reads typographic apostrophes as straight ones.

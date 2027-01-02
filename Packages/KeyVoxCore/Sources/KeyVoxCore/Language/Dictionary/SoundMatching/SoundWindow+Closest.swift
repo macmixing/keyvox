@@ -20,7 +20,7 @@ extension SoundWindow {
         )
         if let ending,
            let stem = index.sounds.closest(
-            to: phonemes.dropLast(),
+            to: WordEnding.removed(from: phonemes)[...],
             minimumSimilarity: findsRunnerUp ? minimumSimilarity : max(minimumSimilarity, whole?.similarity ?? 0),
             findsRunnerUp: findsRunnerUp
            ),

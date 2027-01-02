@@ -18,7 +18,7 @@ extension DictionaryMatcher {
         let isFree = freeWords(tokens: tokens, words: words, selected: respelled, soundIndex: soundIndex)
         let others = similarEntries(to: sounds, tokens: tokens, soundIndex: soundIndex).compactMap { positions, match -> ProposedReplacement? in
             guard positions.allSatisfy({ isFree[$0] }),
-                  let other = proposal(match, at: positions, of: tokens, in: text) else { return nil }
+                  let other = proposal(match, at: positions, of: sounds, tokens: tokens, text: text) else { return nil }
             return changes.contains { $0.range == other.range && $0.replacement == other.replacement } ? nil : other
         }
 
@@ -113,6 +113,8 @@ extension DictionaryMatcher {
             ($1.element.score, $0.offset) < ($0.element.score, $1.offset)
         }
         for (_, replacement) in ordered where kept.count < RecordingCheckPolicy.maximumCandidates {
+            // Words without their last one may be the same change as those words themselves.
+            guard !kept.contains(where: { $0.range == replacement.range && $0.replacement == replacement.replacement }) else { continue }
             let overlapping = kept.count { NSIntersectionRange($0.range, replacement.range).length > 0 }
             if overlapping < RecordingCheckPolicy.maximumCandidatesPerPlace { kept.append(replacement) }
         }

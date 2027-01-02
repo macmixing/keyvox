@@ -242,18 +242,15 @@ extension DictionaryMatcher {
 
     /// Letters alone make the members of a family of long words look like one of them.
     private func isAnotherLongWord(_ observed: Token, than entry: CompiledEntry) -> Bool {
-        guard !entry.matchingNormalizedPhrases.contains(observed.normalized),
-              let reading = pronouncer.readings(ofPhrase: entry.phrase).first else { return false }
+        guard !entry.matchingNormalizedPhrases.contains(observed.normalized) else { return false }
         let word = observed.normalized
+        let candidate = LongWord(entry.tokens[0], readings: pronouncer.readings(ofPhrase: entry.phrase))
         // The letters alone say how it sounds, since capitals inside a word it heard wrong mean nothing.
-        let heard = LongWord(
-            spelling: word,
-            phonemes: pronouncer.heardPhonemes(for: word, normalized: word, capitalsAreMeant: false)
-        )
-        let candidate = LongWord(spelling: entry.tokens[0], phonemes: reading)
+        let heard = LongWord(word, readings: pronouncer.readings(ofPhrase: word))
         guard heard.isAnother(than: candidate) else { return false }
         guard let ending = WordEnding(of: word, phonemes: heard.phonemes) else { return true }
-        return LongWord(spelling: ending.removed(from: word), phonemes: heard.phonemes.dropLast())
+        let stem = ending.removed(from: word)
+        return LongWord(stem, phonemes: heard.phonemes.dropLast(), readings: pronouncer.readings(ofPhrase: stem))
             .isAnother(than: candidate)
     }
 

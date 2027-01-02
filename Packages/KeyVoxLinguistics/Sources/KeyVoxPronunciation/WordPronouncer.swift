@@ -43,6 +43,11 @@ public struct WordPronouncer {
         word.utf8.count > 1 && !Self.hasVowel(word) && lexicon.pronunciation(for: word) != nil
     }
 
+    /// Whether the letter rules read a normalized word the way the lexicon does, or the lexicon lacks it.
+    public func isSpelledAsItSounds(_ word: String) -> Bool {
+        listedPhonemes(for: word).map { $0 == ruledPhonemes(for: word) } ?? true
+    }
+
     /// How a word of a transcript was most likely said, from how it is `written` and its `normalized`
     /// form. `capitalsAreMeant` tells whether capitals can stand for spelled letters, which they
     /// cannot in a text written only with them.
@@ -129,7 +134,11 @@ public struct WordPronouncer {
             let stem = phonemes(ofWord: owner)
             return stem + WordEnding.phonemes(after: stem.last)
         }
-        return Self.withoutRepeats(rules.phonemes(for: normalized.filter { $0.isASCII && $0.isLetter }))
+        return ruledPhonemes(for: normalized)
+    }
+
+    private func ruledPhonemes(for normalized: String) -> [Phoneme] {
+        Self.withoutRepeats(rules.phonemes(for: normalized.filter { $0.isASCII && $0.isLetter }))
     }
 
     private func nameOfLetters<Letters: StringProtocol>(_ letters: Letters) -> [Phoneme] {

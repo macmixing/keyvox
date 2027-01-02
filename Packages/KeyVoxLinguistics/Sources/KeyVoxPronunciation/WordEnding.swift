@@ -50,6 +50,12 @@ public enum WordEnding: Sendable {
         }
     }
 
+    /// The phonemes of a word without those of the ending.
+    public static func removed(from phonemes: [Phoneme]) -> [Phoneme] {
+        let longer = phonemes.dropLast(2)
+        return phonemes.suffix(2) == self.phonemes(after: longer.last) ? Array(longer) : phonemes.dropLast()
+    }
+
     /// The words `word` is a plural or possessive of, going by its letters.
     public static func stems(of word: String) -> [String] {
         func stem(without suffix: String, adding letters: String = "") -> String? {

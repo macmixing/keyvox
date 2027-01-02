@@ -47,7 +47,8 @@ struct SoundWindow {
         let similarity = closest.sound.similarity
         guard requirement.isMet(by: similarity - doubt(about: closest, in: index), phonemeCount: closest.sound.phonemeCount),
               similarity == 1 || similarity - closest.sound.runnerUpSimilarity >= SoundMatchPolicy.runnerUpMargin,
-              similarity == 1 || !wasSaidAsItself(beside: closest, in: index),
+              similarity == 1 || !wasSaidAsItself(beside: closest, in: index) && !hasOtherSounds(than: closest, in: index),
+              !isNameBesideWord(closest, in: index),
               !isAnotherWord(beside: closest, in: index),
               !isEverydayText(beside: closest, in: index),
               matchesWithoutFunctionWords(closest, in: index),
@@ -68,6 +69,6 @@ struct SoundWindow {
     private func mayMatch(in index: DictionarySoundIndex, requirement: SoundMatchRequirement) -> Bool {
         index.sounds.hasMatch(for: phonemes[...], minimumSimilarity: requirement.minimumSimilarity)
             || ending != nil
-            && index.sounds.hasMatch(for: phonemes.dropLast(), minimumSimilarity: requirement.minimumSimilarity)
+            && index.sounds.hasMatch(for: WordEnding.removed(from: phonemes)[...], minimumSimilarity: requirement.minimumSimilarity)
     }
 }

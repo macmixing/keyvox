@@ -9,6 +9,7 @@ struct SoundMatchWordReader {
     private static let apostrophe: Character = "'"
     private static let hyphen: Character = "-"
     private static let period: Character = "."
+    private static let nameSeparator = ", "
     private static let functionRoles: Set<LexicalRole> = [
         .determiner, .pronoun, .preposition, .conjunction, .particle, .interjection,
     ]
@@ -63,8 +64,9 @@ struct SoundMatchWordReader {
                 isShortened: gapToNext.first == Self.apostrophe
             )
             let link = index == 0 ? .apart : Self.link(across: gap)
-            let continuesName = isWrittenAsName && words.last?.isWrittenAsName == true
+            let followsName = isWrittenAsName && words.last?.isWrittenAsName == true
                 && !NameTitles.contains(words[index - 1].normalized)
+            let continuesName = followsName
                 && (link != .apart || gap.first == Self.period && pronouncer.isAbbreviation(words[index - 1].normalized))
             words.append(SoundMatchWord(
                 normalized: token.normalized,
@@ -75,6 +77,7 @@ struct SoundMatchWordReader {
                 isFamiliarName: isWrittenAsName && FamiliarNames.contains(token.normalized),
                 isLowercase: hasLowercase && !token.raw.contains(where: \.isUppercase),
                 continuesName: continuesName,
+                specifiesName: followsName && gap == Self.nameSeparator,
                 isFunctionWord: sound.standing == .everyday
                     && token.lexicalClass.map(Self.functionRoles.contains) ?? false,
                 isSpelled: isSpelled(token),
@@ -113,7 +116,7 @@ struct SoundMatchWordReader {
     private func takesPart(_ token: DictionaryMatcher.Token) -> Bool {
         if token.normalized.contains(where: \.isNumber) { return false }
         if addresses.contains(where: { NSLocationInRange(token.range.location, $0) }) { return false }
-        if !isSpelled(token), pronouncer.isAbbreviation(token.normalized) { return false }
+        if !isSpelled(token), WordPronouncer.isAbbreviation(phrase: token.normalized) { return false }
         return !WordEnding.withoutPossessive(token.normalized).contains(Self.apostrophe)
     }
 

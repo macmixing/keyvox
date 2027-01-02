@@ -13,9 +13,8 @@ extension SoundWindow {
         if isWrittenLikeNoName, index.isOrdinary(phrase) {
             doubt += SoundMatchPolicy.lowercasePenalty
         }
-        // A consonant the entry lacks tells more when the entry is short or a name engines write right.
-        let isShort = closest.sound.phonemeCount <= SoundMatchPolicy.longestShortEntry
-        if isWrittenLikeNoName || isShort || index.isFamiliar(phrase), hasOtherConsonants(than: closest) {
+        // A consonant the entry lacks tells more when engines write the entry right.
+        if isWrittenLikeNoName || index.isFamiliar(phrase), hasOtherConsonants(than: closest) {
             doubt += SoundMatchPolicy.consonantPenalty
         }
         return doubt
@@ -26,8 +25,27 @@ extension SoundWindow {
         !SpokenConsonants(heardPhonemes(without: closest.ending)).areWithin(SpokenConsonants(closest.sound.phonemes))
     }
 
+    /// Whether more was heard wrong than an engine does. A word and a short entry are two names when a consonant,
+    /// the first sound, or the number of syllables differs, and when most letters do although its consonants were
+    /// heard and it is spelled the way it sounds.
+    func hasOtherSounds(than closest: Closest, in index: DictionarySoundIndex) -> Bool {
+        let heard = heardPhonemes(without: closest.ending)
+        let entry = closest.sound.phonemes
+        let changes = SoundDifference(between: heard, and: entry).steps.filter { $0.cost > 0 && $0.changesConsonant }
+        guard words.count == 1 else { return changes.count > SoundMatchPolicy.maximumChangedConsonants }
+        guard closest.sound.phonemeCount <= SoundMatchPolicy.longestShortEntry,
+              closest.sound.similarity < SoundMatchPolicy.minimumSimilarityOfShortEntry else { return false }
+        let isShortest = closest.sound.phonemeCount <= SoundMatchPolicy.longestVeryShortEntry
+        return changes.contains { $0.cost > SoundMatchPolicy.largestChangeToAlikeConsonant }
+            || isShortest && (!changes.isEmpty || heard.first != entry.first)
+            || heard.count(where: \.isVowel) != entry.count(where: \.isVowel)
+            || changes.isEmpty && index.isSpelledAsItSounds(closest.phrase.phrase)
+                && index.letterSimilarity(of: words[0].normalized, to: closest.phrase.phrase)
+                    <= SoundMatchPolicy.largestLetterSimilarityOfAnotherName
+    }
+
     private func heardPhonemes(without ending: WordEnding?) -> [Phoneme] {
-        ending == nil ? phonemes : phonemes.dropLast()
+        ending == nil ? phonemes : WordEnding.removed(from: phonemes)
     }
 
     /// Whether the words mean something else that only sounds close to the entry.
@@ -37,7 +55,7 @@ extension SoundWindow {
         if words.contains(where: \.isSpelled) {
             // Abbreviations are one sound apart from each other.
             if index.isSpelled(phrase) { return true }
-            if words.count == 1, words[0].normalized.count < SoundMatchPolicy.minimumSpelledLetters { return true }
+            if words.count == 1, words[0].normalized.count <= SoundMatchPolicy.longestAbbreviation { return true }
             if words.contains(where: { $0.isSpelled && $0.isKnown && !index.isPart($0, of: phrase) }) { return true }
             if !rest.isEmpty, rest.count < words.count, rest.allSatisfy(\.isSpelled) { return true }
         }
@@ -48,23 +66,32 @@ extension SoundWindow {
         return words.allSatisfy(\.isMeant) && hasOtherConsonants(than: closest)
     }
 
+    /// Whether the words are a name and an ordinary word beside it, while the entry is one word. They are two words
+    /// however they sound.
+    func isNameBesideWord(_ closest: Closest, in index: DictionarySoundIndex) -> Bool {
+        let phrase = closest.phrase.phrase
+        return index.entries[phrase].tokens.count == 1 && words.contains(where: \.isWrittenAsName)
+            && words.contains { $0.isLowercase && $0.isKnown && !$0.isFunctionWord && !index.isPart($0, of: phrase) }
+    }
+
     /// Whether a single word, or the only one that the lexicon lacks beside everyday words, is not the entry but one
     /// like it.
     func isAnotherWord(beside closest: Closest, in index: DictionarySoundIndex) -> Bool {
         let phrase = closest.phrase.phrase
         let telling = words.filter { $0.standing != .everyday }
         if telling.count == 1, !telling[0].isKnown, index.entries[phrase].tokens.count == 1 {
-            let entry = LongWord(spelling: index.spellings[phrase], phonemes: index.likeliestPhonemes[phrase])
+            let entry = index.longWord(of: phrase)
             let spelling = words.map(\.normalized).joined()
-            let heard = LongWord(
-                spelling: closest.ending?.removed(from: spelling) ?? spelling,
+            let heard = index.longWord(
+                heard: closest.ending?.removed(from: spelling) ?? spelling,
                 phonemes: heardPhonemes(without: closest.ending)
             )
             // An article or a preposition may be a piece of the entry, while any other everyday word was meant.
             let mayBePieces = words.allSatisfy { $0.standing != .everyday || $0.isFunctionWord }
             let isAnother = words.count == 1
                 ? heard.isAnother(than: entry)
-                : telling[0].longWord.isAnother(than: entry) && (!mayBePieces || heard.isAnother(than: entry))
+                : index.longWord(heard: telling[0].normalized, phonemes: telling[0].phonemes).isAnother(than: entry)
+                    && (!mayBePieces || heard.isAnother(than: entry))
             if isAnother { return true }
         }
         guard words.count == 1, let word = words.first else { return false }

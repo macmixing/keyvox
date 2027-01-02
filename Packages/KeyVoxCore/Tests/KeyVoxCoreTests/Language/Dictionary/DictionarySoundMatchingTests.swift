@@ -35,6 +35,7 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
     func testNameWrittenWithTheWordsBesideItStays() {
         for text in [
             "I met Reese Cooper at the store.", "I met Cooper Reese at the store.", "They live near St. Reese now.",
+            "They live in Reese, Ohio now.",
         ] {
             XCTAssertEqual(corrected(text, entries: ["Rhys"]), text)
         }
@@ -60,6 +61,44 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
             corrected("She takes talvaramed every morning.", entries: ["talvoramide"]),
             "She takes talvoramide every morning."
         )
+    }
+
+    func testMisspelledLongNameBecomesTheEntry() {
+        for (entry, heard) in [
+            ("Evangelina", "Evanjelina"), ("Bartholomea", "Bartolomea"), ("Winnipesaukee", "Winnipesaukie"),
+            ("Theodosia", "Theodozia"),
+        ] {
+            XCTAssertEqual(
+                corrected("They heard about \(heard) last week.", entries: [entry]),
+                "They heard about \(entry) last week."
+            )
+        }
+    }
+
+    func testNameAndTheOrdinaryWordBesideItStayTwoWords() {
+        for (entry, text) in [
+            ("Potterby", "We saw the potter Bea at the store."), ("Marietta", "They will marry Etta next year."),
+            ("Georgette", "They saw George jet off."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: [entry]), text)
+        }
+    }
+
+    func testArticleStaysWithTheNounBehindIt() {
+        XCTAssertEqual(
+            corrected("I gave Feliss a call today.", entries: ["Phelissa"]),
+            "I gave Phelissa a call today."
+        )
+        let text = "I gave Paul a call today."
+        XCTAssertEqual(corrected(text, entries: ["Paula"]), text)
+    }
+
+    func testAbbreviationWithoutVowelsIsNoName() {
+        for (entry, text) in [
+            ("Kettle", "Press Ctrl and then the letter."), ("Semtex", "We need the SMTX file today."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: [entry]), text)
+        }
     }
 
     func testWordThatOnlySharesALongPartWithTheEntryStays() {

@@ -33,6 +33,8 @@ struct SoundMatchWord {
     let isLowercase: Bool
     /// Written together with the word before it as one name.
     let continuesName: Bool
+    /// A name with a comma between it and the name before it, such as the region of a town.
+    let specifiesName: Bool
     /// An everyday word that holds a sentence together and names nothing, such as an article.
     let isFunctionWord: Bool
     /// Written in capitals that stand for spelled letters.
@@ -45,8 +47,6 @@ struct SoundMatchWord {
 
     /// Whether the lexicon says how it sounds, so a word that only sounds close to it was not meant.
     var isKnown: Bool { standing == .everyday || standing == .known }
-
-    var longWord: LongWord { LongWord(spelling: normalized, phonemes: phonemes) }
 
     /// Whether it says something by itself: a known word, or an abbreviation, whose letters were all heard.
     var isMeant: Bool { isKnown || isSpelled }
