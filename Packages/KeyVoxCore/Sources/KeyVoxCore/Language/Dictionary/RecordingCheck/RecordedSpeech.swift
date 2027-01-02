@@ -17,6 +17,9 @@ struct RecordedWording: Sendable {
     let text: String
     /// How far above its least difference the wording must seem for the engine to run again for it.
     let minimumLead: Float
+    /// What speaks for the wording besides the recording, in log probability. The one with the most
+    /// support counts among several for the same words, and the engine answers for it first.
+    let advantage: @Sendable (_ tokenCount: Int) -> Float
     /// The least difference that is of any use, by the number of tokens the wording takes.
     let minimumDifference: @Sendable (_ tokenCount: Int) -> Float
 }

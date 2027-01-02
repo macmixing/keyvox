@@ -42,12 +42,17 @@ struct RecordingCheckCandidate: Sendable {
     /// either way, so they stay only where the entry is another word too.
     var isRefusable: Bool { origin == .matcher && (isKnown || hasOtherConsonants) }
 
-    /// The least difference that is still enough evidence.
-    func minimumDifference(tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Float {
+    /// What speaks for the entry besides the recording, in log probability. It makes up for as much difference.
+    func advantage(tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Float {
         let weights = RecordingCheckPolicy.weights(for: engine)
-        let missing = RecordingCheckPolicy.minimumEvidence(for: origin)
-            - evidenceWithoutRecording(tokenCount: tokenCount, weights: weights)
-        var difference = Float(missing / weights.difference)
+        let evidence = evidenceWithoutRecording(tokenCount: tokenCount, weights: weights)
+            - RecordingCheckPolicy.minimumEvidence(for: origin)
+        return Float(evidence / weights.difference)
+    }
+
+    /// The least difference that is still enough evidence, and not beyond the limits.
+    func minimumDifference(tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Float {
+        var difference = -advantage(tokenCount: tokenCount, engine: engine)
         if origin == .recording || hasOtherConsonants {
             difference = max(difference, RecordingCheckPolicy.minimumDifference(for: engine))
         }

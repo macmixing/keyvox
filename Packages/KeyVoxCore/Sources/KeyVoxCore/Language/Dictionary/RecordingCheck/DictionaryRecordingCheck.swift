@@ -68,6 +68,7 @@ struct DictionaryRecordingCheck: Sendable {
                 range: range,
                 text: candidate.spoken(inPlaceOf: (text as NSString).substring(with: candidate.range)),
                 minimumLead: RecordingCheckPolicy.minimumLead(for: candidate.origin, engine: speech.engine),
+                advantage: { candidate.advantage(tokenCount: $0, engine: speech.engine) },
                 minimumDifference: { candidate.minimumDifference(tokenCount: $0, engine: speech.engine) }
             ))
         }

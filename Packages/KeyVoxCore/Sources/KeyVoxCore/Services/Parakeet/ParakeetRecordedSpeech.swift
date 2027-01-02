@@ -15,6 +15,7 @@ struct ParakeetRecordedSpeech: RecordedSpeech, @unchecked Sendable {
                 range: $0.range,
                 text: $0.text,
                 minimumLead: $0.minimumLead,
+                advantage: $0.advantage,
                 minimumDifference: $0.minimumDifference
             )
         }
