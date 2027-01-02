@@ -24,23 +24,6 @@ public struct SpokenConsonants: Equatable {
         return rest.isEmpty
     }
 
-    /// How many of the consonants are others, missing, or added in `other`, as a share of the longer side.
-    public func differingShare(from other: SpokenConsonants) -> Double {
-        let longer = max(consonants.count, other.consonants.count)
-        guard longer > 0 else { return 0 }
-        var distances = Array(0...other.consonants.count)
-        for consonant in consonants {
-            var diagonal = distances[0]
-            distances[0] += 1
-            for (position, counterpart) in other.consonants.enumerated() {
-                let replaced = diagonal + (consonant == counterpart ? 0 : 1)
-                diagonal = distances[position + 1]
-                distances[position + 1] = min(replaced, diagonal + 1, distances[position] + 1)
-            }
-        }
-        return Double(distances[other.consonants.count]) / Double(longer)
-    }
-
     /// The consonant that stands for all those heard alike, or nil when it is often not heard at all.
     private static func merged(_ phoneme: Phoneme) -> Phoneme? {
         switch phoneme {
