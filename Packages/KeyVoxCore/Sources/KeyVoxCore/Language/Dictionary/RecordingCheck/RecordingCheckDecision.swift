@@ -21,8 +21,7 @@ struct RecordingCheckDecision: Sendable {
                 // The comparison already stopped at the least evidence.
                 let evidence = candidate.evidence(difference: difference, tokenCount: fit.tokenCount, weights: weights)
                 supported.append((candidate, evidence))
-            } else if candidate.origin == .matcher, candidate.isKnown {
-                // Words nobody knows are a misspelling either way, so the matcher's entry stays.
+            } else if candidate.isRefusable {
                 refused.append(candidate)
             }
         }

@@ -16,8 +16,8 @@ struct RecordingCheckCandidate: Sendable {
     let isKnown: Bool
     /// Whether a single word was heard.
     let isOneWord: Bool
-    /// How much the entry sounds like the words, from 1 for the same sounds down.
-    let soundSimilarity: Double
+    /// Whether the entry has other consonants than the words, so that it is mostly another word.
+    let hasOtherConsonants: Bool
     /// How much the entry is spelled like the words, from 1 for the same letters down.
     let spellingSimilarity: Double
 
@@ -38,15 +38,24 @@ struct RecordingCheckCandidate: Sendable {
         evidenceWithoutRecording(tokenCount: tokenCount, weights: weights) + weights.difference * Double(difference)
     }
 
+    /// Whether the recording can refuse the matcher's own change. Words nobody knows are a misspelling
+    /// either way, so they stay only where the entry is another word too.
+    var isRefusable: Bool { origin == .matcher && (isKnown || hasOtherConsonants) }
+
     /// The least difference that is still enough evidence.
-    func minimumDifference(tokenCount: Int, weights: RecordingCheckPolicy.Weights) -> Float {
+    func minimumDifference(tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Float {
+        let weights = RecordingCheckPolicy.weights(for: engine)
         let missing = RecordingCheckPolicy.minimumEvidence(for: origin)
             - evidenceWithoutRecording(tokenCount: tokenCount, weights: weights)
-        let difference = Float(missing / weights.difference)
-        guard origin == .recording else { return difference }
-        if isKnown, isOneWord { return max(difference, RecordingCheckPolicy.minimumDifferenceOfKnownWord) }
-        guard soundSimilarity < RecordingCheckPolicy.closeSimilarity else { return difference }
-        return max(difference, RecordingCheckPolicy.minimumDifferenceOfLooseMatch)
+        var difference = Float(missing / weights.difference)
+        if origin == .recording {
+            difference = max(difference, RecordingCheckPolicy.minimumDifferenceOfAddition(for: engine))
+            if isKnown, isOneWord { difference = max(difference, RecordingCheckPolicy.minimumDifferenceOfKnownWord) }
+        }
+        if hasOtherConsonants {
+            difference = max(difference, RecordingCheckPolicy.minimumDifferenceWithOtherConsonants(for: engine))
+        }
+        return difference
     }
 
     private func evidenceWithoutRecording(tokenCount: Int, weights: RecordingCheckPolicy.Weights) -> Double {

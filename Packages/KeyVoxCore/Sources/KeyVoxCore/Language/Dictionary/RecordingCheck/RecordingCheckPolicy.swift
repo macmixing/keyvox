@@ -26,11 +26,28 @@ enum RecordingCheckPolicy {
     /// is. Such a word is often a name of its own that only sounds like the entry.
     static let minimumDifferenceOfKnownWord: Float = -4
 
-    /// Entries that sound less like the words than this share much of their sound, and may still be another
-    /// word than the one said.
-    static let closeSimilarity = 0.80
-    /// How much less likely than the words heard such an entry may be, in log probability, however long it is.
-    static let minimumDifferenceOfLooseMatch: Float = -8
+    /// How much less likely than the words heard an entry the matcher left out may be, in log probability,
+    /// however long it is. What the engine wrote is nearer to what was said than an entry it finds that unlikely.
+    static func minimumDifferenceOfAddition(for engine: Engine) -> Float {
+        switch engine {
+        case .whisper: -14
+        case .parakeet: -10
+        }
+    }
+
+    /// An entry with at least this share of other consonants than the words, and less like them than
+    /// `closeSimilarity`, is mostly another word that only shares much of its sound.
+    static let minimumShareOfOtherConsonants = 0.16
+    static let closeSimilarity = 0.92
+
+    /// How much less likely than the words heard such an entry may be, in log probability, however long it
+    /// is. What an engine writes for a word it does not know keeps its consonants more often than its vowels.
+    static func minimumDifferenceWithOtherConsonants(for engine: Engine) -> Float {
+        switch engine {
+        case .whisper: -10
+        case .parakeet: -6
+        }
+    }
 
     /// The least similarity next to words the entry is written with.
     static let minimumSimilarityBesideEntryWords = 0.60
@@ -49,7 +66,7 @@ enum RecordingCheckPolicy {
     /// Parakeet takes several steps for each token of an entry, so less would rarely finish one.
     private static func maximumStepShare(of engine: Engine) -> Double {
         switch engine {
-        case .whisper: 0.15
+        case .whisper: 0.13
         case .parakeet: 0.25
         }
     }

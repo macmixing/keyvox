@@ -58,7 +58,6 @@ struct DictionaryRecordingCheck: Sendable {
         alignment: RecordedTextAlignment,
         speech: any RecordedSpeech
     ) async -> [RecordedWordingFit?] {
-        let weights = RecordingCheckPolicy.weights(for: speech.engine)
         var fits = [RecordedWordingFit?](repeating: nil, count: candidates.count)
         var wordings: [RecordedWording] = []
         var positions: [Int] = []
@@ -69,7 +68,7 @@ struct DictionaryRecordingCheck: Sendable {
                 range: range,
                 text: candidate.spoken(inPlaceOf: (text as NSString).substring(with: candidate.range)),
                 minimumLead: RecordingCheckPolicy.minimumLead(for: candidate.origin, engine: speech.engine),
-                minimumDifference: { candidate.minimumDifference(tokenCount: $0, weights: weights) }
+                minimumDifference: { candidate.minimumDifference(tokenCount: $0, engine: speech.engine) }
             ))
         }
         let compared = await speech.fits(

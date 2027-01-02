@@ -124,6 +124,16 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(text, "We rented a cabin on Winnipesaukee for the summer.")
     }
 
+    func testAnUnknownWordStaysBesideAnEntryWithOtherConsonantsThatDoesNotFit() async {
+        let text = "We had lunch with zorbana yesterday."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let corrected = await checked(text, entries: ["Zorbara"], differences: ["Zorbara": 0], engine: engine)
+            XCTAssertEqual(corrected, "We had lunch with Zorbara yesterday.")
+            let kept = await checked(text, entries: ["Zorbara"], differences: ["Zorbara": -12], engine: engine)
+            XCTAssertEqual(kept, text)
+        }
+    }
+
     func testRecordingNeverAddsAnEntryAcrossASentenceEnd() async throws {
         let sentence = ". Sinny told us a story."
         let text = "They named the boat nemo" + sentence
