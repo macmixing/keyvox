@@ -8,8 +8,8 @@ struct DictionarySoundIndex {
     /// The entries with an apostrophe inside a word, split there.
     private let splitEntries: [Int: DictionaryMatcher.CompiledEntry]
     let sounds: SoundAlikeIndex
-    /// How each phrase is most likely said.
-    let likeliestPhonemes: [[Phoneme]]
+    /// How each phrase may be said, the likeliest first.
+    private let readings: [[[Phoneme]]]
     /// Each phrase's letters and digits without spaces.
     let spellings: [String]
     /// The words each phrase is written with, including those its capitals tell apart.
@@ -20,10 +20,12 @@ struct DictionarySoundIndex {
     private let ordinary: Set<Int>
     private let spellingsByFirstWord: [String: [[String]]]
     private let scorer: ReplacementScorer
+    private let pronouncer: WordPronouncer
 
     /// `entries` are the dictionary's phrases, each in all its forms.
     init(entries: [[DictionaryMatcher.CompiledEntry]], pronouncer: WordPronouncer, scorer: ReplacementScorer) {
         self.scorer = scorer
+        self.pronouncer = pronouncer
         // The same phrase twice would be its own rival.
         var seen = Set<String>()
         let entries = entries.filter { forms in forms.first.map { seen.insert($0.phrase).inserted } ?? false }
@@ -42,11 +44,10 @@ struct DictionarySoundIndex {
         ordinary = Set(words.indices.filter { phrase in
             !familiar.contains(phrase) && words[phrase].allSatisfy { pronouncer.listedPhonemes(for: $0) != nil }
         })
-        let readings = phrases.map { phrase in
+        readings = phrases.map { phrase in
             pronouncer.readings(ofPhrase: phrase).filter { $0.count >= SoundMatchPolicy.minimumPhonemes }
         }
         sounds = SoundAlikeIndex(readingsByPhrase: readings)
-        likeliestPhonemes = readings.map { $0.first ?? [] }
         spellingsByFirstWord = entries.joined().flatMap(\.matchingNormalizedPhrases).reduce(into: [:]) { spellings, phrase in
             let words = phrase.split(separator: " ").map(String.init)
             guard let first = words.first else { return }
@@ -75,6 +76,14 @@ struct DictionarySoundIndex {
         splitEntries[phrase].flatMap { $0.tokens.count == wordCount ? $0 : nil } ?? entries[phrase]
     }
 
+    func longWord(of phrase: Int) -> LongWord {
+        LongWord(spellings[phrase], readings: readings[phrase])
+    }
+
+    func longWord(heard spelling: String, phonemes: [Phoneme]) -> LongWord {
+        LongWord(spelling, phonemes: phonemes, readings: pronouncer.readings(ofPhrase: spelling))
+    }
+
     /// Whether a phrase is an abbreviation, whose letters are said one by one.
     func isSpelled(_ phrase: Int) -> Bool {
         WordPronouncer.isAbbreviation(phrase: entries[phrase].phrase)
@@ -83,6 +92,15 @@ struct DictionarySoundIndex {
     func isFamiliar(_ phrase: Int) -> Bool { familiar.contains(phrase) }
 
     func isOrdinary(_ phrase: Int) -> Bool { ordinary.contains(phrase) }
+
+    /// Whether letters alone tell how a phrase of one word is said, as far as the lexicon knows.
+    func isSpelledAsItSounds(_ phrase: Int) -> Bool {
+        pronouncer.isSpelledAsItSounds(spellings[phrase])
+    }
+
+    func letterSimilarity(of heard: String, to phrase: Int) -> Double {
+        scorer.similarity(lhs: heard, rhs: spellings[phrase])
+    }
 
     /// Whether a phrase is written with `word` among others.
     func isPart(_ word: SoundMatchWord, of phrase: Int) -> Bool {

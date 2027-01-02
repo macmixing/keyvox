@@ -13,7 +13,7 @@ extension SoundWindow {
         let spelling = words.map(\.normalized).joined()
         let whole = index.sounds.closest(to: phonemes[...], minimumSimilarity: minimumSimilarity)
         if let ending,
-           let stem = index.sounds.closest(to: phonemes.dropLast(), minimumSimilarity: minimumSimilarity),
+           let stem = index.sounds.closest(to: WordEnding.removed(from: phonemes)[...], minimumSimilarity: minimumSimilarity),
            stem.similarity > (whole?.similarity ?? 0) + SoundMatchPolicy.tolerance,
            let phrase = index.closestSpelling(to: ending.removed(from: spelling), among: stem.candidates) {
             let entry = index.entries[phrase.phrase]

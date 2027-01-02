@@ -31,8 +31,18 @@ enum SoundMatchPolicy {
     static let pluralPenalty = 0.05
     /// The same for a word with a consonant the entry lacks.
     static let consonantPenalty = 0.05
-    /// An entry with more phonemes than this is still itself with one consonant wrong.
-    static let longestShortEntry = 5
+    /// An entry with more phonemes than this is still itself with a consonant or a syllable wrong.
+    static let longestShortEntry = 7
+    /// One with no more than this is another with a consonant made almost alike, too.
+    static let longestVeryShortEntry = 6
+    /// The most it costs when a consonant became one made almost alike, as a share of one sound.
+    static let largestChangeToAlikeConsonant = 0.25
+    /// The least similarity of a word to a shorter entry with one of those wrong.
+    static let minimumSimilarityOfShortEntry = 0.95
+    /// The largest share of letters it has in common with such an entry when it is another name.
+    static let largestLetterSimilarityOfAnotherName = 0.5
+    /// The most consonants heard wrong in several words.
+    static let maximumChangedConsonants = 2
     /// Shorter words than this are in too many others to tell what those are made of.
     static let minimumLettersOfJoinedWord = 4
     /// The least similarity of known words beside words the entry is written with, without those.
@@ -55,11 +65,13 @@ enum SoundMatchPolicy {
     static let minimumSharedPhonemes = 5
     /// What that rest may cost, as a share of one sound, before the two are different words.
     static let largestChangeOfOnePart = 1.0
+    /// What all the vowels may cost in a word that has the consonants and the syllables of the other.
+    static let largestChangeOfVowels = 1.3
     /// Allows for how fractions are rounded.
     static let tolerance = 1e-5
 
-    /// Fewer capitals than this, alone, are an abbreviation and no name heard as one.
-    static let minimumSpelledLetters = 3
+    /// More capitals than this are a word and no abbreviation.
+    static let longestAbbreviation = 4
 
     /// The least similarity for a match of `phonemeCount` phonemes, or nil when none is enough.
     static func minimumSimilarity(for evidence: Evidence, phonemeCount: Int) -> Double? {
@@ -69,7 +81,7 @@ enum SoundMatchPolicy {
         case (.unknownWord, 7...8): 0.80
         case (.unknownWord, _): 0.76
         case (.listedWord, ...4): 0.95
-        case (.listedWord, 5...6): 0.92
+        case (.listedWord, 5...6): 0.935
         case (.listedWord, 7...8): 0.90
         case (.listedWord, _): 0.88
         case (.wordsWithUnknown, ...4): nil

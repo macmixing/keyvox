@@ -17,25 +17,31 @@ extension DictionaryMatcher {
 
         var proposed: [ProposedReplacement] = []
         for start in words.indices where isFree[start] {
-            var window = SoundWindow()
+            var heard = SoundWindow()
             for end in start..<min(words.count, start + SoundMatchPolicy.maximumWords) {
                 let word = words[end]
                 guard isFree[end], end == start || word.link != .apart else { break }
-                window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
+                heard.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
                 // A name written with the words beside it is somebody's own, however the entry is spelled.
                 let isCutFromName = start == end
-                    && (word.continuesName || end + 1 < words.count && words[end + 1].continuesName)
+                    && (word.continuesName
+                        || end + 1 < words.count && (words[end + 1].continuesName || words[end + 1].specifiesName))
                 guard !isCutFromName || word.standing == .unknown else { continue }
                 let isCutFromHyphen = words[start].link == .hyphenated
                     || end + 1 < words.count && words[end + 1].link == .hyphenated
                 // Words that say something by themselves belong to the other half of a hyphenated word.
                 guard !isCutFromHyphen || !words[start...end].allSatisfy(\.isMeant),
-                      let match = window.match(in: soundIndex) else { continue }
-                guard hasWrittenSymbolEvidence(for: match.entry, window: start..<(end + 1), tokens: tokens, text: text),
+                      let match = heard.match(in: soundIndex) else { continue }
+                // The word behind the match keeps its determiner, whose sound an unknown name may have ended with.
+                let keepsLast = endsWithDeterminerOfNextWord(start..<(end + 1), tokens: tokens, text: text)
+                    && match.entry.tokens.last != word.normalized
+                let window = start..<(keepsLast ? end : end + 1)
+                guard !keepsLast || words[window].contains(where: { $0.standing == .unknown }) else { continue }
+                guard hasWrittenSymbolEvidence(for: match.entry, window: window, tokens: tokens, text: text),
                       let replacement = proposedReplacement(
                           entry: match.entry,
                           inflected: match.replacement,
-                          window: start..<(end + 1),
+                          window: window,
                           tokens: tokens,
                           text: text,
                           score: match.score

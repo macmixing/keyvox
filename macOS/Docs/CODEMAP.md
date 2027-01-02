@@ -1001,6 +1001,8 @@ KeyVox/
   - Accepts pronunciation-equivalent sequences while rejecting candidates whose uppercase sequence has different phonetic evidence.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+WrittenSymbols.swift`
   - Checks an entry's symbols and apostrophes against the text for every evaluation path, and builds every replacement so that written symbols are not repeated.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+SentenceWords.swift`
+  - Tells the words that hold a sentence together, and the article of the noun behind some words, for the spelling and the sound rules.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/Evaluation/Helpers/DictionaryMatcher+SingleTokenPronunciationEvidence.swift`
   - Owns the pronunciation check for single-token replacements: a known observed form must share the entry's lexicon pronunciation, and when only the full inflected word has a pronunciation, it may only append `StandardEvaluationPolicy.inflectionSuffixPhonemeCount` phonemes to the entry's pronunciation.
   - Missing pronunciation data for the entry or the observed word is permissive.

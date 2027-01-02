@@ -63,6 +63,13 @@ extension DictionaryMatcher {
             oneTokenEntryIndex.containsPhrase(form.normalized)
         }
 
+        // Words of the sentence are no name that was split, unless together they spell one.
+        if endsWithDeterminerOfNextWord(start..<end, tokens: tokens, text: text)
+            || !hasExactJoinCandidate && window.allSatisfy(isGrammaticalWord) {
+            stats.rejectedCommonWord += 1
+            return nil
+        }
+
         // Punctuation between the words marks a real boundary ("mix. Go"), so only an
         // exact dictionary join ("Mr. Beast" -> "MrBeast") may merge across it.
         if isPunctuationBoundarySplit(window: window, text: text), !hasExactJoinCandidate {
