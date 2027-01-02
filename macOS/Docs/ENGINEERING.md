@@ -52,6 +52,7 @@ KeyVox is organized by responsibility:
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt`: The everyday English words that dictionary replacement guards protect, from SCOWL 1's smallest size level; built with the pronunciation resources.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/other-words-v1.txt`: The words the lexicon lacks, such as British spellings, from SCOWL 1's larger size levels. Only matching by sound reads them, from the mapped file.
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/known-words-v1.txt`: The words in everyday use that have no phonemes in the lexicon, from SCOWL 1's middle size levels. They are read from the mapped file too.
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.tsv`: Hashes of the words the lexicon leaves out, so dictionary replacement still knows them as words; built with the pronunciation resources.
 
 ### macOS Theme Ownership
 

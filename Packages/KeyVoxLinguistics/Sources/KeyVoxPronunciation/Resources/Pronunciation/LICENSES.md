@@ -61,9 +61,12 @@ smallest size level, in lowercase, without the words that hold an apostrophe.
 The other words are those the lexicon lacks, from SCOWL 1's lists of words and names
 in every spelling up to size level 80, in the same form.
 The known words are those of the same lists up to size level 50 that have no phonemes in the lexicon.
-The pinned English exclusion list in `sources.lock.json` removes 98 lexicon
-rows, no common-word rows, 35 of the other words and 63 of the known words. A word of the
-last two that only contains a term goes too. The list itself is not bundled.
+The pinned English exclusion list in `sources.lock.json`, the words built on its
+terms, the words SCOWL notes as offensive, and a KeyVox-owned addition remove 242
+lexicon rows, no common-word rows, 35 of the other words and 63 of the known words.
+A word of the last two that only contains a term goes too. `hashed-words-v1.tsv`
+holds the words removed from the lexicon as hashes, with their pronunciations
+hidden. The list itself is not bundled.
 
 `Tools/Pronunciation/train_letter_sounds.py` learns the letter-to-sound rules from
 the lexicon rows that hold phonemes, and the same lexicon always gives the same

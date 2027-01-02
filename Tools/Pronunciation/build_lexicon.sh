@@ -200,9 +200,11 @@ awk -F'\t' '$2 ~ /-/ { print $1 }' "$TMP_DIR/lexicon-v1.tsv" > "$TMP_DIR/pronoun
 words_missing_from /dev/null "${KNOWN_SOURCES[@]}" > "$TMP_DIR/everyday-words.txt"
 words_missing_from "$TMP_DIR/pronounced-words.txt" "$TMP_DIR/everyday-words.txt" > "$TMP_DIR/known-words-v1.txt"
 
-ENGLISH_EXCLUSIONS="$(python3 -B "$SCRIPT_DIR/filter_words.py" "$TMP_DIR")"
+ENGLISH_EXCLUSIONS="$(python3 -B "$SCRIPT_DIR/filter_words.py" \
+  "$TMP_DIR" "$TMP_DIR/scowl-words.raw.txt" "$SCOWL_DIR/scowl.db")"
 LEXICON_ROWS="$(wc -l < "$TMP_DIR/lexicon-v1.tsv" | tr -d ' ')"
 COMMON_ROWS="$(wc -l < "$TMP_DIR/common-words-v1.txt" | tr -d ' ')"
+HASHED_ROWS="$(wc -l < "$TMP_DIR/hashed-words-v1.tsv" | tr -d ' ')"
 OTHER_ROWS="$(wc -l < "$TMP_DIR/other-words-v1.txt" | tr -d ' ')"
 KNOWN_ROWS="$(wc -l < "$TMP_DIR/known-words-v1.txt" | tr -d ' ')"
 
@@ -231,11 +233,12 @@ python3 -B "$SCRIPT_DIR/train_letter_sounds.py" "$TMP_DIR/letter-sounds-v1.tsv" 
 LETTER_SOUND_ROWS="$(wc -l < "$TMP_DIR/letter-sounds-v1.tsv" | tr -d ' ')"
 
 cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$TMP_DIR/other-words-v1.txt" \
-  "$TMP_DIR/known-words-v1.txt" "$TMP_DIR/letter-sounds-v1.tsv" "$OUT_DIR/"
+  "$TMP_DIR/known-words-v1.txt" "$TMP_DIR/hashed-words-v1.tsv" "$TMP_DIR/letter-sounds-v1.tsv" "$OUT_DIR/"
 LEXICON_SHA="$(compute_sha "$OUT_DIR/lexicon-v1.tsv")"
 COMMON_SHA="$(compute_sha "$OUT_DIR/common-words-v1.txt")"
 OTHER_SHA="$(compute_sha "$OUT_DIR/other-words-v1.txt")"
 KNOWN_SHA="$(compute_sha "$OUT_DIR/known-words-v1.txt")"
+HASHED_SHA="$(compute_sha "$OUT_DIR/hashed-words-v1.tsv")"
 LETTER_SOUND_SHA="$(compute_sha "$OUT_DIR/letter-sounds-v1.tsv")"
 GENERATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
@@ -302,6 +305,11 @@ cat > "$LOCK_FILE" <<EOF
       "sha256": "$COMMON_SHA"
     },
     {
+      "path": "$RESOURCE_PATH/hashed-words-v1.tsv",
+      "rows": $HASHED_ROWS,
+      "sha256": "$HASHED_SHA"
+    },
+    {
       "path": "$RESOURCE_PATH/other-words-v1.txt",
       "rows": $OTHER_ROWS,
       "sha256": "$OTHER_SHA"
@@ -331,6 +339,7 @@ cat <<MSG
 Regenerated pronunciation resources:
 - $OUT_DIR/lexicon-v1.tsv
 - $OUT_DIR/common-words-v1.txt
+- $OUT_DIR/hashed-words-v1.tsv
 - $OUT_DIR/other-words-v1.txt
 - $OUT_DIR/known-words-v1.txt
 - $OUT_DIR/letter-sounds-v1.tsv

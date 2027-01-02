@@ -17,7 +17,7 @@ extension PronunciationLexiconProviding {
 
 public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable {
     public static let shared = PronunciationLexicon(
-        pronunciationLookup: loadPronunciations(),
+        pronunciationLookup: loadPronunciations().adding(loadHashedWords()),
         commonWords: loadCommonWords(),
         otherWords: loadWordList(named: "other-words-v1"),
         wellKnownWords: loadWordList(named: "known-words-v1")
@@ -114,6 +114,17 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
         if words == nil { print("[PronunciationLexicon] Missing \(name).txt resource") }
         #endif
         return words
+    }
+
+    private static func loadHashedWords() -> HashedWordList? {
+        guard let url = KeyVoxPronunciationResources.url(named: "hashed-words-v1", extension: "tsv"),
+              let hashedWords = try? HashedWordList(contentsOf: url) else {
+            #if DEBUG
+            print("[PronunciationLexicon] Missing hashed-words-v1.tsv resource")
+            #endif
+            return nil
+        }
+        return hashedWords
     }
 
     private static func loadCommonWords() -> Set<String> {
