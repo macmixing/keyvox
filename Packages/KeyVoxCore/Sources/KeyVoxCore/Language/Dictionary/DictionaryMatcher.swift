@@ -41,16 +41,6 @@ public final class DictionaryMatcher {
             self.rejectedShortToken = rejectedShortToken
             self.rejectedOverlap = rejectedOverlap
         }
-
-        mutating func add(_ other: DebugStats) {
-            attempted += other.attempted
-            accepted += other.accepted
-            rejectedLowScore += other.rejectedLowScore
-            rejectedAmbiguity += other.rejectedAmbiguity
-            rejectedCommonWord += other.rejectedCommonWord
-            rejectedShortToken += other.rejectedShortToken
-            rejectedOverlap += other.rejectedOverlap
-        }
     }
 
     internal let lexicon: PronunciationLexiconProviding
@@ -219,7 +209,7 @@ public final class DictionaryMatcher {
     }
 
     func apply(to text: String, findings: DictionaryCheckFindings) -> DictionaryMatchResult {
-        let selection = settledReplacements(in: text, findings: findings) ?? selectReplacements(in: text, refusals: findings.refusals)
+        let selection = findings.selection(for: text) ?? selectReplacements(in: text, refusals: findings.refusals)
         var stats = selection.stats
         var output = selection.text
         // Apply from right to left so earlier replacements do not invalidate later NSRanges.
@@ -232,8 +222,9 @@ public final class DictionaryMatcher {
         return DictionaryMatchResult(text: output, stats: stats)
     }
 
-    /// Settles which words to replace, apart from those the recording keeps.
-    func selectReplacements(in text: String, refusals: DictionaryRefusals) -> Selection {
+    /// Settles which words to replace, apart from those the recording keeps. A text that may be a part of a
+    /// longer one can be too short to tell its language by.
+    func selectReplacements(in text: String, refusals: DictionaryRefusals, isPart: Bool = false) -> Selection {
         guard !text.isEmpty else { return Selection(text: "") }
 
         let dictionaryEmailNormalizedInput = normalizeEmailsUsingDictionary(in: text)
@@ -350,7 +341,7 @@ public final class DictionaryMatcher {
                 stats.rejectedCommonWord += (beforeCount - selected.count)
             }
         }
-        let sounds = soundMatchText(of: tokens, in: emailNormalizedInput)
+        let sounds = soundMatchText(of: tokens, in: emailNormalizedInput, isPart: isPart)
         if let sounds {
             selected += selectNonOverlapping(
                 proposed: removingRefused(

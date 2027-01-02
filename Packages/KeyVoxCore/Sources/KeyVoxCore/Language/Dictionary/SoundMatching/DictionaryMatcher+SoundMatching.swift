@@ -4,8 +4,8 @@ import KeyVoxPronunciation
 
 extension DictionaryMatcher {
     /// How a text sounds, or nil when no entry may be found in it by its sound.
-    func soundMatchText(of tokens: [Token], in text: String) -> SoundMatchText? {
-        guard let scope = soundMatchScope(of: tokens) else { return nil }
+    func soundMatchText(of tokens: [Token], in text: String, isPart: Bool = false) -> SoundMatchText? {
+        guard let scope = isPart && isInEnglish == true ? .anyWords : soundMatchScope(of: tokens) else { return nil }
         var reader = SoundMatchWordReader(text: text, lexicon: lexicon, pronouncer: pronouncer)
         return SoundMatchText(words: reader.words(from: tokens), scope: scope)
     }
@@ -89,12 +89,16 @@ extension DictionaryMatcher {
     /// entry said alone leaves no everyday words to tell the language by, so the language the speech
     /// engine heard decides for it.
     private func soundMatchScope(of tokens: [Token]) -> SoundMatchText.Scope? {
-        let isEnglish = TextLinguistics.processingLanguageCode
-            .map { Locale(identifier: $0).language.languageCode == .english }
+        let isEnglish = isInEnglish
         guard isEnglish != false else { return nil }
         let everyday = tokens.count { lexicon.isCommonWord($0.normalized) }
         if Double(everyday) >= SoundMatchPolicy.minimumEverydayShare * Double(tokens.count) { return .anyWords }
         return isEnglish == true && tokens.count <= SoundMatchPolicy.maximumWords ? .wholeText : nil
+    }
+
+    /// Nil when the speech engine did not tell.
+    private var isInEnglish: Bool? {
+        TextLinguistics.processingLanguageCode.map { Locale(identifier: $0).language.languageCode == .english }
     }
 
     /// The words that may change: they do not spell an entry already, and no other rule corrects them

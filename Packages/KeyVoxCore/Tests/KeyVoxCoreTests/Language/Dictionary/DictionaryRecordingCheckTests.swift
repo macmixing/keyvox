@@ -50,48 +50,37 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(text, "I met Rhys on Winnipesaukee and then Rhys went home.")
     }
 
-    func testChunksKeepTheirChangesInTheWholeText() async {
-        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Rhys"]))
-        func findings(_ chunks: [String]) async -> DictionaryCheckFindings {
-            var findings = DictionaryCheckFindings.none
-            for chunk in chunks {
-                let outcome = await check?.check(chunk, against: speech(chunk, ["Rhys": fits]), languageCode: "en")
-                findings.add(outcome?.findings ?? .none)
-            }
-            return findings
-        }
-        let first = "I met Reese at the store."
-        let second = "Then Reese went home."
-        let settled = await findings([first, second]).selection(for: first + "\n\n" + second)
-        XCTAssertEqual(settled?.selection.replacements.map(\.range.location), [6, 32])
-        let partly = await findings([first]).selection(for: first + " " + second)
-        XCTAssertNil(partly)
-        // The words on both sides of such a seam may be one entry.
-        let split = await findings(["I met Reese", "at the store."]).selection(for: first)
-        XCTAssertEqual(split?.openSeams, [12])
+    func testATextCheckedInOneGoKeepsItsChanges() async {
+        let text = "I met Reese at the store."
+        let findings = await findings([text], entries: ["Rhys"]) { _ in ["Rhys": fits] }
+        XCTAssertEqual(findings.selection(for: text)?.replacements.map(\.replacement), ["Rhys"])
+        XCTAssertNil(findings.selection(for: text + " Then Reese went home."))
     }
 
-    func testAChunkThatEndsInsideASentenceKeepsItsChangesUnlessAnEntryRunsOn() async {
-        func text(_ chunks: [String], entries phrases: [String]) async -> (text: String, isSettled: Bool) {
-            let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(phrases))
-            var findings = DictionaryCheckFindings.none
-            for chunk in chunks {
-                let outcome = await check?.check(chunk, against: speech(chunk, [:]), languageCode: "en")
-                findings.add(outcome?.findings ?? .none)
-            }
-            let joined = chunks.joined(separator: " ")
-            let isSettled = await postProcessor.withDictionaryMatcher(
-                entries: entries(phrases),
-                languageCode: "en"
-            ) { [findings] in $0.settledReplacements(in: joined, findings: findings) != nil }
-            return (await finished(joined, entries: phrases, findings: findings), isSettled)
+    func testAnEntryIsFoundAcrossTheEndOfAChunk() async {
+        let chunks = ["We rented a cabin on winnie", "pesaki for the summer."]
+        let findings = await findings(chunks, entries: ["Winnipesaukee"]) { _ in [:] }
+        let text = await finished(chunks.joined(separator: " "), entries: ["Winnipesaukee"], findings: findings)
+        XCTAssertEqual(text, "We rented a cabin on Winnipesaukee for the summer.")
+    }
+
+    func testAShortChunkChangesLikeTheWholeTextWithoutAnAnswerOfTheRecording() async {
+        let chunks = ["Cheers, Reese.", "I wanted to tell you that we had lunch at the store."]
+        for chunks in [chunks, chunks.reversed()] {
+            let findings = await findings(chunks, entries: ["Rhys"]) { _ in [:] }
+            let joined = chunks.joined(separator: "\n\n")
+            let unchecked = await finished(joined, entries: ["Rhys"], findings: .none)
+            XCTAssertTrue(unchecked.contains("Rhys"))
+            let text = await finished(joined, entries: ["Rhys"], findings: findings)
+            XCTAssertEqual(text, unchecked)
         }
-        let apart = await text(["I met Reese at the", "store and then Reese went home."], entries: ["Rhys"])
-        XCTAssertEqual(apart.text, "I met Rhys at the store and then Rhys went home.")
-        XCTAssertTrue(apart.isSettled)
-        let across = await text(["We rented a cabin on winnie", "pesaki for the summer."], entries: ["Winnipesaukee"])
-        XCTAssertEqual(across.text, "We rented a cabin on Winnipesaukee for the summer.")
-        XCTAssertFalse(across.isSettled)
+    }
+
+    func testARefusedChunkOfOneWordLeavesTheSameWordElsewhere() async {
+        let chunks = ["I met Reese at the store.", "Reese.", "Then Reese went home."]
+        let findings = await findings(chunks, entries: ["Rhys"]) { ["Rhys": $0 == chunks[1] ? doesNotFit : fits] }
+        let text = await finished(chunks.joined(separator: "\n\n"), entries: ["Rhys"], findings: findings)
+        XCTAssertEqual(text, "I met Rhys at the store.\n\nReese.\n\nThen Rhys went home.")
     }
 
     func testAnotherWayToWriteTheSameWordsIsNeverRefused() async {
@@ -186,6 +175,21 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
     }
 
     private let postProcessor = TranscriptionPostProcessor()
+
+    /// What is found in the chunks of a dictation, whose recordings fit as `differences` says.
+    private func findings(
+        _ chunks: [String],
+        entries phrases: [String],
+        differences: (String) -> [String: Float]
+    ) async -> DictionaryCheckFindings {
+        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(phrases))
+        var findings = DictionaryCheckFindings.none
+        for chunk in chunks {
+            let outcome = await check?.check(chunk, against: speech(chunk, differences(chunk)), languageCode: "en")
+            findings.add(outcome?.findings ?? .none)
+        }
+        return findings
+    }
 
     private func entries(_ phrases: [String]) -> [DictionaryEntry] {
         phrases.map { DictionaryEntry(phrase: $0) }

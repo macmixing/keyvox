@@ -8,9 +8,16 @@ extension DictionaryMatcher {
     func recordingCandidates(in text: String) -> (candidates: [RecordingCheckCandidate], selection: Selection) {
         let selection = selectReplacements(in: text, refusals: .none)
         // With an email address written out it is another text than the engine's.
-        guard selection.text == text, let soundIndex, let sounds = selection.sounds else {
-            return ([], selection)
-        }
+        guard selection.text == text else { return ([], selection) }
+        // The text may be a part of a longer one that the matcher changes more in.
+        let part = selection.sounds?.scope == .anyWords
+            ? selection
+            : selectReplacements(in: text, refusals: .none, isPart: true)
+        return (recordingCandidates(for: part, in: text), selection)
+    }
+
+    private func recordingCandidates(for selection: Selection, in text: String) -> [RecordingCheckCandidate] {
+        guard let soundIndex, let sounds = selection.sounds else { return [] }
         let tokens = selection.tokens
         let words = sounds.words
         let respelled = selection.replacements.filter { isRespelling($0, of: tokens) }
@@ -37,7 +44,7 @@ extension DictionaryMatcher {
                 )
             )
         }
-        return (changes.map { candidate(.matcher, $0) } + mostSimilar(others).map { candidate(.recording, $0) }, selection)
+        return changes.map { candidate(.matcher, $0) } + mostSimilar(others).map { candidate(.recording, $0) }
     }
 
     /// Whether an entry is mostly another word, by the consonants of its closest reading.
@@ -62,30 +69,17 @@ extension DictionaryMatcher {
         let candidates = windows(of: sounds, isFree: isFree).compactMap { positions, window, _ in
             window.recordingCandidate(in: soundIndex).map { (positions: positions, candidate: $0) }
         }
-        // The words around another word do not make it the entry.
-        let others = candidates.filter(\.candidate.isAnotherWord)
         return candidates.compactMap { positions, candidate in
-            let isAnotherWord = others.contains {
-                positions.contains($0.positions.lowerBound)
+            // Words around others that are as close without them were said by themselves, and those around
+            // another word do not make it the entry.
+            let isCloserWithFewerWords = candidates.contains {
+                ($0.candidate.isAnotherWord || $0.positions.count < positions.count)
+                    && $0.positions.clamped(to: positions) == $0.positions
                     && $0.candidate.match.entry.phrase == candidate.match.entry.phrase
                     && $0.candidate.match.score >= candidate.match.score
             }
-            return isAnotherWord ? nil : (positions, candidate.match)
+            return isCloserWithFewerWords ? nil : (positions, candidate.match)
         }
-    }
-
-    /// Where the words in `ranges` of a text are, for the matcher to find them again in it.
-    func refusals(of ranges: [NSRange], in text: String) -> DictionaryRefusals {
-        guard !ranges.isEmpty else { return .none }
-        let tokens = words(of: text)
-        let words = tokens.map(\.normalized)
-        var refusals = DictionaryRefusals.none
-        for range in ranges {
-            let positions = tokens.indices.filter { NSIntersectionRange(tokens[$0].range, range).length > 0 }
-            guard let first = positions.first, let last = positions.last else { continue }
-            refusals.add(first..<(last + 1), of: words)
-        }
-        return refusals
     }
 
     /// Changes of refused words only remain when they keep the words.

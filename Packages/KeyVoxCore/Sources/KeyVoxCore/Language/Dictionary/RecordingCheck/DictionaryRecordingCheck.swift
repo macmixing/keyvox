@@ -22,14 +22,24 @@ struct DictionaryRecordingCheck: Sendable {
 
     /// Changes nothing when the engine cannot compare wordings any more.
     func check(_ text: String, against speech: (any RecordedSpeech)?, languageCode: String?) async -> Outcome {
-        guard let speech, !text.isEmpty else { return Outcome(text: text, findings: .none) }
+        guard !text.isEmpty else { return Outcome(text: text, findings: .none) }
+        guard let speech else {
+            let words = await postProcessor.withDictionaryMatcher(
+                entries: dictionaryEntries,
+                languageCode: languageCode
+            ) { $0.words(of: text).map(\.normalized) }
+            return Outcome(text: text, findings: DictionaryCheckFindings(uncheckedWords: words))
+        }
         let (candidates, selection) = await postProcessor.withDictionaryMatcher(
             entries: dictionaryEntries,
             languageCode: languageCode
         ) { $0.recordingCandidates(in: text) }
         let unchanged = Outcome(
             text: text,
-            findings: DictionaryCheckFindings(settled: DictionarySettledText(text: text, selection: selection))
+            findings: DictionaryCheckFindings(
+                settled: DictionarySettledText(text: text, selection: selection),
+                refusals: DictionaryRefusals(words: selection.tokens.map(\.normalized), refused: [])
+            )
         )
         guard !candidates.isEmpty,
               let alignment = RecordedTextAlignment(text: text, recordedText: speech.text) else { return unchanged }
@@ -42,11 +52,17 @@ struct DictionaryRecordingCheck: Sendable {
             languageCode: languageCode
         ) { matcher in
             let (checkedText, refused) = decision.applied(to: text)
+            let tokens = matcher.words(of: checkedText)
+            let words = tokens.map(\.normalized)
             return Outcome(
                 text: checkedText,
                 findings: DictionaryCheckFindings(
                     settled: DictionarySettledText(text: checkedText, selection: selection, decision: decision),
-                    refusals: matcher.refusals(of: refused, in: checkedText)
+                    refusals: DictionaryRefusals(words: words, refused: refused.compactMap { range in
+                        let positions = tokens.indices.filter { NSIntersectionRange(tokens[$0].range, range).length > 0 }
+                        guard let first = positions.first, let last = positions.last else { return nil }
+                        return first..<(last + 1)
+                    })
                 )
             )
         }
