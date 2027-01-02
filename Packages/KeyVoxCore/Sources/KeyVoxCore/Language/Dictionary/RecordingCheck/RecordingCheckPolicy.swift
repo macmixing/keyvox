@@ -20,27 +20,26 @@ enum RecordingCheckPolicy {
         let knownWords: Double
         /// For an entry spelled like the words, which the engine is more likely to have misheard.
         let spelling: Double
+        /// For a single word. An engine writes what it does not know in pieces more often than as another word.
+        let singleWord: Double
+        /// For a single word with a capital, which is often a name of its own that only sounds like the entry.
+        let singleName: Double
+        /// For names that engines know or many people have, which they hardly mistake.
+        let ownName: Double
     }
 
-    /// How much less likely than a single known word an entry may be, in log probability, however long it
-    /// is. Such a word is often a name of its own that only sounds like the entry.
-    static let minimumDifferenceOfKnownWord: Float = -4
-
-    /// How much less likely than the words heard any other entry may be, in log probability, however long it
-    /// is. What the engine wrote is nearer to what was said than an entry it finds that unlikely. It holds for
-    /// what the matcher left out, and for its changes to an entry with other consonants.
+    /// How much less likely than the words heard an entry the matcher left out may be, in log probability,
+    /// however long it is. What the engine wrote is nearer to what was said than an entry it finds that unlikely.
     static func minimumDifference(for engine: Engine) -> Float {
         switch engine {
         case .whisper: -8
-        case .parakeet: -7
+        case .parakeet: -6
         }
     }
 
-    /// An entry with at least this share of other consonants than the words, and less like them than
-    /// `closeSimilarity`, is mostly another word that only shares much of its sound. What an engine writes for
-    /// a word it does not know keeps its consonants more often than its vowels.
-    static let minimumShareOfOtherConsonants = 0.16
-    static let closeSimilarity = 0.92
+    /// How much less likely an entry may be that sounds exactly like known words. The recording cannot tell
+    /// these apart, so what is left is how much more usual one spelling is.
+    static let minimumDifferenceOfSameSound: Float = -4
 
     /// The least similarity next to words the entry is written with.
     static let minimumSimilarityBesideEntryWords = 0.60
@@ -89,19 +88,30 @@ enum RecordingCheckPolicy {
         return words.allSatisfy(\.isKnown) ? 0.72 : 0.64
     }
 
-    static func weights(for engine: Engine) -> Weights {
-        switch engine {
-        case .whisper: Weights(base: -0.58, difference: 0.293, token: 1.11, knownWords: -1.29, spelling: 2.69)
-        case .parakeet: Weights(base: -0.11, difference: 0.289, token: 0.66, knownWords: -1.60, spelling: 2.58)
-        }
-    }
-
-    /// The least evidence for a change. The matcher's own changes have proven themselves by their
-    /// sound already, so the recording only has to speak against them to refuse them.
-    static func minimumEvidence(for origin: RecordingCheckCandidate.Origin) -> Double {
-        switch origin {
-        case .matcher: 0
-        case .recording: 0.5
+    /// Evidence above zero is enough for an entry. The matcher's own changes have proven themselves by their
+    /// sound already, so other signs count for them than for what it left out.
+    static func weights(for origin: RecordingCheckCandidate.Origin, engine: Engine) -> Weights {
+        switch (origin, engine) {
+        case (.recording, .whisper):
+            Weights(
+                base: 1.33, difference: 0.55, token: 1.44, knownWords: -0.41, spelling: 0.48,
+                singleWord: -1.80, singleName: -1.19, ownName: -0.78
+            )
+        case (.matcher, .whisper):
+            Weights(
+                base: -2.12, difference: 0.29, token: 1.70, knownWords: -1.10, spelling: 4.39,
+                singleWord: -0.62, singleName: -2.49, ownName: -0.78
+            )
+        case (.recording, .parakeet):
+            Weights(
+                base: 0.54, difference: 0.47, token: 0.96, knownWords: -0.41, spelling: 0,
+                singleWord: -1.24, singleName: -0.42, ownName: -1.36
+            )
+        case (.matcher, .parakeet):
+            Weights(
+                base: 0.44, difference: 0.30, token: 0.89, knownWords: -0.85, spelling: 0,
+                singleWord: 0, singleName: -1.03, ownName: -1.09
+            )
         }
     }
 }

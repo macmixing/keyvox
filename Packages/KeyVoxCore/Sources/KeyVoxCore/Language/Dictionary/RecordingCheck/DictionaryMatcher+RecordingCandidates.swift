@@ -37,7 +37,9 @@ extension DictionaryMatcher {
                 replacement: replacement.replacement,
                 isKnown: heard.allSatisfy { $0.isKnown || $0.standing == .listed && !$0.isWrittenAsName },
                 isOneWord: heard.count == 1,
-                hasOtherConsonants: origin == .matcher && hasOtherConsonants(replacement, than: heard),
+                isCapitalized: tokens[replacement.tokenStart].raw.first?.isUppercase == true,
+                isOwnName: heard.allSatisfy(\.isOwnName),
+                hasSameSound: replacement.score >= 1,
                 spellingSimilarity: scorer.similarity(
                     lhs: heard.map(\.normalized).joined(),
                     rhs: DictionaryTextNormalization.normalizedPhrase(replacement.replacement).filter { $0 != " " }
@@ -45,18 +47,6 @@ extension DictionaryMatcher {
             )
         }
         return changes.map { candidate(.matcher, $0) } + mostSimilar(others).map { candidate(.recording, $0) }
-    }
-
-    /// Whether an entry is mostly another word, by the consonants of its closest reading.
-    private func hasOtherConsonants(
-        _ replacement: ProposedReplacement,
-        than heard: ArraySlice<SoundMatchWord>
-    ) -> Bool {
-        guard replacement.score < RecordingCheckPolicy.closeSimilarity else { return false }
-        let consonants = SpokenConsonants(heard.flatMap(\.phonemes))
-        let differingShare = pronouncer.readings(ofPhrase: replacement.replacement)
-            .map { SpokenConsonants($0).differingShare(from: consonants) }.min() ?? 0
-        return differingShare >= RecordingCheckPolicy.minimumShareOfOtherConsonants
     }
 
     /// The entries that some of the words sound like.

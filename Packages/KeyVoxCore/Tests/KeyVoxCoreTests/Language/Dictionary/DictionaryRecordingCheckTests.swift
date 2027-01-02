@@ -92,12 +92,22 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(text, "We rented a cabin on Winnipesaukee for the summer.")
     }
 
-    func testAKnownNameOnlyBecomesAnEntryTheRecordingFitsAboutAsWell() async {
+    func testAKnownNameOnlyBecomesAnEntryTheRecordingFitsBetter() async {
         let text = "We had lunch with Devon yesterday."
-        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
-            let added = await checked(text, entries: ["Devin"], differences: ["Devin": 0], engine: engine)
+        for (engine, slightlyLess) in [(RecordingCheckPolicy.Engine.whisper, Float(-7)), (.parakeet, -1)] {
+            let added = await checked(text, entries: ["Devin"], differences: ["Devin": fits], engine: engine)
             XCTAssertEqual(added, "We had lunch with Devin yesterday.")
-            let kept = await checked(text, entries: ["Devin"], differences: ["Devin": -6], engine: engine)
+            let kept = await checked(text, entries: ["Devin"], differences: ["Devin": slightlyLess], engine: engine)
+            XCTAssertEqual(kept, text)
+        }
+    }
+
+    func testAnEntryThatSoundsTheSameStaysUnlessTheRecordingFitsItFarLess() async {
+        let text = "I met Reese at the store and we had lunch."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let corrected = await checked(text, entries: ["Rhys"], differences: ["Rhys": -3], engine: engine)
+            XCTAssertEqual(corrected, "I met Rhys at the store and we had lunch.")
+            let kept = await checked(text, entries: ["Rhys"], differences: ["Rhys": -5], engine: engine)
             XCTAssertEqual(kept, text)
         }
     }
@@ -127,21 +137,20 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(kept, text)
     }
 
-    func testAnUnknownWordKeepsItsEntryAgainstTheRecording() async {
-        let text = await checked(
-            "We rented a cabin on winapasaki for the summer.",
-            entries: ["Winnipesaukee"],
-            differences: ["Winnipesaukee": doesNotFit]
-        )
-        XCTAssertEqual(text, "We rented a cabin on Winnipesaukee for the summer.")
+    func testAnUnknownWordKeepsItsEntryWhereTheRecordingFitsItSomewhatLess() async {
+        let text = "We rented a cabin on winapasaki for the summer."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let corrected = await checked(text, entries: ["Winnipesaukee"], differences: ["Winnipesaukee": -6], engine: engine)
+            XCTAssertEqual(corrected, "We rented a cabin on Winnipesaukee for the summer.")
+        }
     }
 
-    func testAnUnknownWordStaysBesideAnEntryWithOtherConsonantsThatDoesNotFit() async {
+    func testAnUnknownWordStaysBesideAnEntryThatDoesNotFit() async {
         let text = "We had lunch with zorbana yesterday."
         for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
             let corrected = await checked(text, entries: ["Zorbara"], differences: ["Zorbara": 0], engine: engine)
             XCTAssertEqual(corrected, "We had lunch with Zorbara yesterday.")
-            let kept = await checked(text, entries: ["Zorbara"], differences: ["Zorbara": -12], engine: engine)
+            let kept = await checked(text, entries: ["Zorbara"], differences: ["Zorbara": doesNotFit], engine: engine)
             XCTAssertEqual(kept, text)
         }
     }

@@ -12,14 +12,13 @@ struct RecordingCheckDecision: Sendable {
         fits: [RecordedWordingFit?],
         engine: RecordingCheckPolicy.Engine
     ) {
-        let weights = RecordingCheckPolicy.weights(for: engine)
         var supported: [(candidate: RecordingCheckCandidate, evidence: Double)] = []
         for (candidate, fit) in zip(candidates, fits) {
             // Without a comparison the matcher decides alone.
             guard let fit else { continue }
             if let difference = fit.difference {
                 // The comparison already stopped at the least evidence.
-                let evidence = candidate.evidence(difference: difference, tokenCount: fit.tokenCount, weights: weights)
+                let evidence = candidate.evidence(difference: difference, tokenCount: fit.tokenCount, engine: engine)
                 supported.append((candidate, evidence))
             } else if candidate.isRefusable {
                 refused.append(candidate)

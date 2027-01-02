@@ -1062,7 +1062,7 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRecordingCheck.swift`
   - Compares dictionary entries with the recording of a chunk while the speech engine still holds it, and returns the chunk's text with the entries it adds and what the matcher has to know later.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckPolicy.swift`
-  - Owns the weights for each engine, the least evidence for a change, and how many entries are compared and how often the engine may run for them.
+  - Owns the weights of each engine, the least likely entry it may add, and how many entries are compared and how often the engine may run for them.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryMatcher+RecordingCandidates.swift`
   - Proposes what to compare: the matcher's own changes of words, and entries that sound somewhat like other words.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/SoundWindow+RecordingCandidate.swift`
@@ -1072,13 +1072,11 @@ KeyVox/
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordingCheckDecision.swift`
   - Chooses the entries to add and the changes to refuse.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryCheckFindings.swift`
-  - Carries the refusals and the settled texts of the chunks to the cleanup that runs later.
+  - Carries the refusals of all chunks, and the settled text of a single one, to the cleanup that runs later.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionarySettledText.swift`
-  - The changes that are left for the matcher in a checked text, and how those of several chunks join into one text.
-- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryMatcher+SettledText.swift`
-  - Takes over the changes of checked chunks, after a look at the words where two of them meet inside a sentence.
+  - The changes that are left for the matcher in the checked text of a single chunk.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRefusals.swift`
-  - Finds the refused places again in a later text, by their words and neighbors.
+  - Finds the refused places again in a later text, by their words and how many of the same came before.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedSpeech.swift`
   - What the check needs from a speech engine.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedTextAlignment.swift`

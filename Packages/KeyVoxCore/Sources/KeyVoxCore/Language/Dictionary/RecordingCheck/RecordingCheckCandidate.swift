@@ -16,8 +16,12 @@ struct RecordingCheckCandidate: Sendable {
     let isKnown: Bool
     /// Whether a single word was heard.
     let isOneWord: Bool
-    /// Whether the matcher's entry has other consonants than the words, so that it is mostly another word.
-    let hasOtherConsonants: Bool
+    /// Whether the words have the capital of a name.
+    let isCapitalized: Bool
+    /// Whether all of them are names that engines know or many people have.
+    let isOwnName: Bool
+    /// Whether the entry sounds exactly like the words.
+    let hasSameSound: Bool
     /// How much the entry is spelled like the words, from 1 for the same letters down.
     let spellingSimilarity: Double
 
@@ -33,33 +37,29 @@ struct RecordingCheckCandidate: Sendable {
         return first.uppercased() + replacement.dropFirst()
     }
 
-    /// How much speaks for the entry.
-    func evidence(difference: Float, tokenCount: Int, weights: RecordingCheckPolicy.Weights) -> Double {
-        evidenceWithoutRecording(tokenCount: tokenCount, weights: weights) + weights.difference * Double(difference)
-    }
+    /// Whether the recording can refuse the matcher's own change. An entry that sounds exactly like words nobody
+    /// knows is how these are written.
+    var isRefusable: Bool { origin == .matcher && (isKnown || !hasSameSound) }
 
-    /// Whether the recording can refuse the matcher's own change. Words nobody knows are a misspelling
-    /// either way, so they stay only where the entry is another word too.
-    var isRefusable: Bool { origin == .matcher && (isKnown || hasOtherConsonants) }
+    /// How much speaks for the entry. Anything above zero is enough.
+    func evidence(difference: Float, tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Double {
+        let weights = RecordingCheckPolicy.weights(for: origin, engine: engine)
+        return evidenceWithoutRecording(tokenCount: tokenCount, weights: weights) + weights.difference * Double(difference)
+    }
 
     /// What speaks for the entry besides the recording, in log probability. It makes up for as much difference.
     func advantage(tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Float {
-        let weights = RecordingCheckPolicy.weights(for: engine)
-        let evidence = evidenceWithoutRecording(tokenCount: tokenCount, weights: weights)
-            - RecordingCheckPolicy.minimumEvidence(for: origin)
-        return Float(evidence / weights.difference)
+        let weights = RecordingCheckPolicy.weights(for: origin, engine: engine)
+        return Float(evidenceWithoutRecording(tokenCount: tokenCount, weights: weights) / weights.difference)
     }
 
     /// The least difference that is still enough evidence, and not beyond the limits.
     func minimumDifference(tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Float {
-        var difference = -advantage(tokenCount: tokenCount, engine: engine)
-        if origin == .recording || hasOtherConsonants {
-            difference = max(difference, RecordingCheckPolicy.minimumDifference(for: engine))
+        let difference = -advantage(tokenCount: tokenCount, engine: engine)
+        switch origin {
+        case .matcher: return hasSameSound ? RecordingCheckPolicy.minimumDifferenceOfSameSound : difference
+        case .recording: return max(difference, RecordingCheckPolicy.minimumDifference(for: engine))
         }
-        if origin == .recording, isKnown, isOneWord {
-            difference = max(difference, RecordingCheckPolicy.minimumDifferenceOfKnownWord)
-        }
-        return difference
     }
 
     private func evidenceWithoutRecording(tokenCount: Int, weights: RecordingCheckPolicy.Weights) -> Double {
@@ -67,5 +67,8 @@ struct RecordingCheckCandidate: Sendable {
             + weights.token * Double(tokenCount)
             + (isKnown ? weights.knownWords : 0)
             + weights.spelling * spellingSimilarity
+            + (isOneWord ? weights.singleWord : 0)
+            + (isOneWord && isCapitalized ? weights.singleName : 0)
+            + (isOwnName ? weights.ownName : 0)
     }
 }
