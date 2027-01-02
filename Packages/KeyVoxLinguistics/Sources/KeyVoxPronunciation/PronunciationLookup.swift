@@ -7,16 +7,31 @@ public struct PronunciationLookup: Sendable {
     }
 
     private let storage: Storage
+    /// Has the words that are not in the storage.
+    private let hashedWords: HashedWordList?
 
     public init(pronunciationsByWord: [String: String]) {
-        storage = .dictionary(pronunciationsByWord)
+        self.init(storage: .dictionary(pronunciationsByWord))
     }
 
     init(table: PronunciationTable) {
-        storage = .table(table)
+        self.init(storage: .table(table))
+    }
+
+    private init(storage: Storage, hashedWords: HashedWordList? = nil) {
+        self.storage = storage
+        self.hashedWords = hashedWords
+    }
+
+    func adding(_ hashedWords: HashedWordList?) -> PronunciationLookup {
+        PronunciationLookup(storage: storage, hashedWords: hashedWords)
     }
 
     public func pronunciation(for normalizedWord: String) -> String? {
+        storedPronunciation(for: normalizedWord) ?? hashedWords?.pronunciation(for: normalizedWord)
+    }
+
+    private func storedPronunciation(for normalizedWord: String) -> String? {
         switch storage {
         case .dictionary(let pronunciationsByWord): pronunciationsByWord[normalizedWord]
         case .table(let table): table.pronunciation(for: normalizedWord)
