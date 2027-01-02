@@ -245,6 +245,7 @@
 ^^^schuy	S
 ^^^seana	SH
 ^^^shush	
+^^^souse	
 ^^^swash	
 ^^^tatou	
 ^^^their	DH
@@ -317,8 +318,6 @@
 ^^allega	L
 ^^allegh	L
 ^^allego	L
-^^allgem	L
-^^alling	L
 ^^alls	AO
 ^^allt	AO
 ^^allu	AH
@@ -349,13 +348,8 @@
 ^^apat	AE
 ^^aper	AE
 ^^apic	AE
-^^appala	
-^^appare	P
 ^^appi	AE
 ^^appl	AE
-^^applia	P
-^^applie	P
-^^appreh	
 ^^aqua	AH
 ^^arab	AE
 ^^arap	
@@ -364,7 +358,6 @@
 ^^ariste	R
 ^^aroc	AA
 ^^aronow	ER
-^^arrant	R
 ^^arro	AE
 ^^asch	AE
 ^^ashi	AH
@@ -754,7 +747,7 @@
 ^^maestr	AY
 ^^magici	AH
 ^^mahala	AE
-^^majesk	AY
+^^majesk	
 ^^mancin	AA
 ^^mangan	AA
 ^^marand	
@@ -816,7 +809,6 @@
 ^^occa	AH
 ^^occh	OW
 ^^odeg	AA
-^^office	
 ^^olan	AA
 ^^olej	AH
 ^^olek	AH
@@ -964,6 +956,7 @@
 ^^thus	DH
 ^^thuy	T
 ^^tirade	AY
+^^toit	
 ^^touret	
 ^^tyrant	AY
 ^^udal	Y-UW
@@ -991,8 +984,8 @@
 ^^wolins	AH
 ^^yearli	
 ^^zoea	S
+^^zooz	
 ^abb	AE
-^abbi	
 ^abc	AE
 ^abd	AE
 ^abe	AE
@@ -1014,11 +1007,6 @@
 ^actuato	T
 ^ada	AH
 ^adc	AH
-^adden	D
-^addi	D
-^addin	
-^addis	
-^additiv	D
 ^adi	AA
 ^adj	AH
 ^ado	AH
@@ -1027,10 +1015,6 @@
 ^adula	JH
 ^aest	EH
 ^aff	AH
-^affab	F
-^affid	F
-^affli	
-^affri	F
 ^afi	AH
 ^afl	AH
 ^afo	AH
@@ -1064,12 +1048,11 @@
 ^ald	AA
 ^ale	AH
 ^alke	L
+^allega	AH
+^allego	AH
 ^allen	L
 ^allende	Y
 ^alliance	AY
-^alling	
-^alls	L
-^allt	L
 ^alm	AA
 ^alo	AH
 ^alr	AO
@@ -1084,23 +1067,13 @@
 ^anglici	
 ^angulate	Y-UW
 ^annuali	Y-UW
-^annun	N
 ^any	EH
 ^aor	EY
 ^ap	AH
 ^ape	EY
 ^apf	AE
 ^aph	AE
-^appal	P
-^appe	P
-^appear	
-^appel	
-^apper	
-^appet	
-^appli	
-^applie	
-^appo	P
-^appoin	
+^apple	P
 ^apr	EY
 ^aps	AE
 ^apt	AE
@@ -1112,19 +1085,12 @@
 ^armoi	
 ^aro	
 ^arr	
-^arra	ER
-^arre	ER
-^arrh	ER
-^arriv	ER
-^arro	R
-^arrows	
 ^as	AH
 ^asb	AE
 ^ash	AE
 ^asi	EY
 ^asic	Z
 ^ask	AE
-^asle	S
 ^asm	AE
 ^asp	AE
 ^ast	AE
@@ -1157,6 +1123,7 @@
 ^aza	AH
 ^aze	AA
 ^azz	AA
+^babbler	
 ^babus	AH
 ^babyl	AE
 ^bacha	AE
@@ -1171,7 +1138,6 @@
 ^balis	AA
 ^ball	AE
 ^ballc	AO
-^balling	L
 ^ballp	AO
 ^ballr	AO
 ^balmo	AE
@@ -1199,9 +1165,7 @@
 ^bauc	OW
 ^baude	
 ^bayou	
-^bb	
 ^beard	IH
-^beddin	D
 ^bedin	EH
 ^bedra	IH
 ^begel	EY
@@ -1256,6 +1220,7 @@
 ^borro	AA
 ^bossa	AH
 ^bosse	AA
+^bottler	
 ^bouga	
 ^bould	OW
 ^boult	AW
@@ -1372,15 +1337,14 @@
 ^cm	S-IY
 ^cn	S-IY
 ^coars	AO
+^cobbler	
 ^cocoo	AH
-^coggin	G
 ^cogli	OW
 ^cogn	AA
 ^coho	OW
 ^coin	OW
 ^coine	OY
 ^colli	AA
-^collisi	L
 ^colly	AA
 ^colon	AA
 ^colum	AA
@@ -1403,7 +1367,6 @@
 ^conig	AH
 ^conje	AH
 ^conne	AH
-^connote	N
 ^cono	AA
 ^consc	AA
 ^contr	AA
@@ -1440,7 +1403,6 @@
 ^cura	Y-UH
 ^curar	Y-UW
 ^curate	R
-^curren	ER
 ^cuto	AH
 ^cutro	UW
 ^cw	K
@@ -1482,7 +1444,6 @@
 ^decor	EH
 ^decos	IH
 ^deemp	IY
-^deer	IH
 ^defib	IY
 ^degro	EH
 ^deins	IY
@@ -1615,12 +1576,6 @@
 ^ed	EH
 ^eda	IY
 ^educ	JH
-^effa	F
-^effe	F
-^effing	
-^effr	F
-^effron	
-^effu	F
 ^ega	IY
 ^ego	IY
 ^egr	IH
@@ -1637,7 +1592,6 @@
 ^enga	N
 ^enge	NG
 ^engu	N
-^enne	N
 ^eno	IH
 ^enu	IH
 ^eosi	AH
@@ -1650,7 +1604,6 @@
 ^eri	EH
 ^ero	IH
 ^err	EH
-^errand	R
 ^eru	IY
 ^ery	EH
 ^es	EH
@@ -1667,10 +1620,8 @@
 ^euts	Y-UW
 ^eva	IH
 ^evo	IH
-^ewal	Y-UW
-^ewba	Y-UW
-^ewer	Y-UW
-^ewin	Y-UW
+^ew	Y
+^ewal	UW
 ^ex	IH
 ^exb	EH
 ^executo	EH
@@ -1734,13 +1685,10 @@
 ^galeb	AE
 ^galer	AE
 ^galin	AH
-^galleri	L
-^galley	L
 ^galls	AO
 ^gals	AE
 ^gambo	AA
 ^gamet	AE
-^gammon	M
 ^gando	AA
 ^gane	EY
 ^gani	AE
@@ -1750,7 +1698,6 @@
 ^gare	AE
 ^garib	AE
 ^garof	AA
-^garrigu	R
 ^gaso	AE
 ^gaspa	AA
 ^gaude	OW
@@ -1788,7 +1735,6 @@
 ^get	G
 ^geta	EH
 ^gets	EH
-^gettin	T
 ^geu	ZH
 ^gew	G
 ^gey	G
@@ -1804,7 +1750,6 @@
 ^gibl	IH
 ^gila	IY
 ^gile	AY
-^gillett	L
 ^gin	JH
 ^gina	IY
 ^gio	JH
@@ -1858,12 +1803,10 @@
 ^hara	
 ^haral	AA
 ^hari	EH
-^harris	R
 ^harro	EH
 ^hase	AE
 ^hast	EY
 ^hatre	EY
-^hatter	T
 ^haut	AO
 ^have	AE
 ^havi	AE
@@ -1876,12 +1819,7 @@
 ^heath	EH
 ^hebre	IY
 ^hedr	EH
-^heek	
-^hees	
-^heffle	
 ^helio	IY
-^hellac	L
-^hellin	L
 ^helo	EH
 ^hema	EH
 ^hemop	IY
@@ -1891,6 +1829,8 @@
 ^hered	
 ^heri	EH
 ^hesi	EH
+^hewi	Y
+^hews	Y
 ^hi	HH
 ^hibe	AY
 ^hier	AY
@@ -1911,15 +1851,6 @@
 ^hone	AH
 ^honec	OW
 ^hones	AA
-^hood	UH
-^hoof	UH
-^hool	UW
-^hoon	UW
-^hoop	UW
-^hoos	UW
-^hoot	UW
-^hooter	
-^hoov	UW
 ^horo	AO
 ^hosl	AA
 ^host	AA
@@ -1935,7 +1866,6 @@
 ^hypoc	IH
 ^iacob	AA
 ^ianne	AH
-^iannel	N
 ^ianno	AH
 ^iannu	AH
 ^ibe	AY
@@ -2037,7 +1967,8 @@
 ^kier	IH
 ^kirku	IH
 ^kise	AY
-^kleman	EH
+^kleb	L
+^kles	L
 ^km	K-AH
 ^knu	K
 ^kokos	AH
@@ -2056,7 +1987,6 @@
 ^lacou	AH
 ^ladi	EY
 ^lafav	AH
-^laffer	F
 ^lafle	AH
 ^lafou	AA
 ^lafre	AE
@@ -2158,7 +2088,6 @@
 ^lorai	
 ^lose	UW
 ^loti	OW
-^lotter	T
 ^louga	
 ^lour	AW
 ^lous	AW
@@ -2272,7 +2201,6 @@
 ^mita	IY
 ^mitr	IH
 ^mitsu	IY
-^mitter	T
 ^mn	
 ^mnemoni	IH
 ^mocci	OW
@@ -2305,6 +2233,7 @@
 ^mouss	
 ^mp	EH-M
 ^mt	EH-M
+^muffler	
 ^mula	Y-UW
 ^muno	UW
 ^mural	Y-UH
@@ -2386,8 +2315,6 @@
 ^obv	AA
 ^oca	OW
 ^occi	K
-^occu	K
-^occur	
 ^oce	OW
 ^oco	OW
 ^ocu	AO
@@ -2397,16 +2324,13 @@
 ^oer	AO
 ^ofa	OW
 ^ofe	OW
-^offen	F
-^offic	F
 ^ofl	OW
 ^og	OW
 ^ogb	AA
 ^ohr	AO
+^ok	OW
 ^oks	AA
 ^oll	AA
-^olle	L
-^olli	L
 ^om	OW
 ^omn	AA
 ^on	AA
@@ -2435,7 +2359,6 @@
 ^oth	AH
 ^oti	OW
 ^oto	OW
-^otto	
 ^oua	
 ^oue	AA
 ^oug	AO
@@ -2519,7 +2442,9 @@
 ^pista	AH
 ^pito	IY
 ^placen	AH
+^pled	L
 ^pn	
+^polac	AA
 ^polas	AH
 ^polem	AH
 ^polid	OW
@@ -2638,6 +2563,7 @@
 ^redun	IH
 ^reedu	IY
 ^reele	IY
+^reem	IY
 ^reen	IY
 ^reest	IY
 ^reeva	IY
@@ -2683,7 +2609,6 @@
 ^renc	EH
 ^rene	IH
 ^reneg	IY
-^renner	N
 ^renom	IY
 ^renou	IH
 ^renow	IH
@@ -2775,9 +2700,6 @@
 ^rother	TH
 ^roti	OW
 ^rotr	AA
-^rotten	T
-^rotter	T
-^rottin	T
 ^roub	
 ^roug	AH
 ^rouge	
@@ -2791,12 +2713,10 @@
 ^rp	AA-R
 ^rudic	AH
 ^ruggi	UW
-^rummel	
 ^ruther	TH
 ^rw	R
 ^ryla	IH
 ^rz	ER
-^sabbath	B
 ^sabe	EY
 ^sabl	EY
 ^sacre	EY
@@ -2869,8 +2789,6 @@
 ^sedo	EH
 ^sedum	EH
 ^sela	EH
-^seller	L
-^sellin	L
 ^selm	EH
 ^sema	IY
 ^seme	EH
@@ -2887,7 +2805,6 @@
 ^sest	EH
 ^seth	EH
 ^sgro	K
-^shw	S
 ^siam	AY
 ^sibi	IH
 ^sibl	IH
@@ -2903,7 +2820,6 @@
 ^sino	AY
 ^sinu	AY
 ^siten	IH
-^sizzler	
 ^sj	SH
 ^slovenl	AH
 ^smolins	AH
@@ -2914,7 +2830,6 @@
 ^solit	AA
 ^solu	AA
 ^somat	OW
-^sommers	M
 ^sona	AA
 ^sone	OW
 ^sonog	AO
@@ -2923,7 +2838,6 @@
 ^sorro	AA
 ^sover	AA
 ^sparro	EH
-^spelling	L
 ^sra	SH
 ^sro	SH
 ^stable	EY
@@ -2957,7 +2871,6 @@
 ^talen	AE
 ^tali	AE
 ^tall	AE
-^taller	L
 ^talo	AE
 ^tamas	AA
 ^tambu	AA
@@ -2976,7 +2889,6 @@
 ^tear	EH
 ^tearf	IH
 ^teleo	IY
-^tellin	L
 ^teme	AH
 ^tena	EH
 ^tenac	AH
@@ -2985,8 +2897,6 @@
 ^tepe	IY
 ^tera	EH
 ^teri	EH
-^terrace	R
-^terrel	R
 ^teru	EH
 ^teso	EH
 ^teter	IY
@@ -3027,7 +2937,6 @@
 ^tona	OW
 ^tongu	AH
 ^tonic	AA
-^tonnag	N
 ^tons	AA
 ^topek	AH
 ^topic	AA
@@ -3042,11 +2951,9 @@
 ^toward	W
 ^tows	OW
 ^traged	AE
-^trapping	P
 ^treach	EH
 ^tremen	AH
 ^trolle	AA
-^trolling	L
 ^tsc	
 ^tula	UW
 ^ture	Y-UW
@@ -3056,6 +2963,7 @@
 ^typin	AY
 ^typis	AY
 ^tyso	AY
+^tyt	
 ^ua	Y-UW
 ^ub	Y-UW
 ^uc	UW
@@ -3164,8 +3072,6 @@
 ^wans	AO
 ^wanto	AO
 ^ward	AO
-^weep	IY
-^wees	IY
 ^wels	EH
 ^wens	EH
 ^were	EH
@@ -3221,6 +3127,7 @@
 ^zine	AY
 ^zion	AY
 ^ziz	
+^zl	Z
 ^zoolo	OW
 ^zoy	
 ^zs	ZH
@@ -3253,13 +3160,8 @@ abare
 abat$	AA
 abati	AA
 abatis	AH
-abb	
-abbath	
-abbers	B
-abbi	B
-abbini	B
 abbl	B
-abbler	
+abbler	B
 abdicate	AH
 abed$	EH
 abeled	AH
@@ -3301,9 +3203,6 @@ acade	AH
 acamo	AH
 acanc	AH
 acb	K
-accag	
-accam	
-accari	
 acce	K
 accin	S
 accini	CH
@@ -3342,9 +3241,6 @@ acina	IY
 acine	IY
 acio	
 aciop	
-ackler	
-ackley	
-acle	K-AH
 acm	K
 acn	K
 acobi	AH
@@ -3370,10 +3266,6 @@ adame	AA
 adamo	AA
 adams	AH
 adans	AH
-addend	
-addic	
-addick	D
-additi	
 addl	D
 adela	AH
 adeli	AH
@@ -3390,6 +3282,7 @@ adial	IY
 adica	AH
 adical	IH
 adigm	AY
+adles	AH
 adoc$	AH
 adock	AH
 adole	AH
@@ -3443,15 +3336,7 @@ af	AE
 afarel	AA
 afeter	AH
 afeve	EH
-affab	
-affel	
-affet	
-affl	F
-affol	
-affri	
-affs	F
-affs$	
-affy	F
+affler	F
 afica	IH
 afina	IY
 afoun	AA
@@ -3511,14 +3396,12 @@ aib
 aich	
 aiche$	CH
 aid	
-aidle	D
 aido	AY
 aie	AY
 aif	
 aig	
 aih	
-aii	AY
-aiian	
+aiian	AY
 aij	AY
 aik	
 aiku	AY
@@ -3561,9 +3444,11 @@ aiw	AY
 aiz	
 ajal	Y
 ajama	AA
+ajc	AY
 ajev	Y
-ajew	
-ajja	
+ajew	AY
+ajk	AY
+ajn	JH
 ak	EY
 akali	AA
 akana	AA
@@ -3572,7 +3457,6 @@ akau$	AA
 akau$$$	UW
 akaya	AA
 akb	K
-akeet	IY
 akest	AH
 akhar	
 akinet	AH
@@ -3609,8 +3493,6 @@ alecki$	K
 alecki$$$	
 aleda	EY
 aledi	AH
-aleed	IY
-aleed$$	
 aleks	AH
 alenci	EH
 alenda	AH
@@ -3659,26 +3541,11 @@ aliva	AH
 alk	
 alka	L
 alko	L
-allat	
-allco	
-allec	L
-allega	AH
 allegh	AH
-allego	AH
-alleja	
+allend	L
 allenti	EH
-allgem	
 allibil	IH
-allid	L
 alligat	AH
-allope	
-allor$	
-allpar	
-allpo	
-allro	
-allso	
-allucc	L
-allurg	
 alm$	
 almes$$	EH
 almes$$$$	S
@@ -3753,7 +3620,6 @@ amino$	IY
 amire	IH
 amita	IY
 amito	IY
-ammee	
 ammogram	OW
 ammunit	Y-AH
 amone	OW
@@ -3764,9 +3630,6 @@ amoring	ER
 amorou	
 amort	
 amour	UH
-ample	P-AH
-ampler	P
-ampley	P
 amule	Y-AH
 amuseme	Z
 an	AE
@@ -3801,14 +3664,10 @@ anck	NG
 anct	NG
 andex$$	AH
 andker	
-andlea	D
-andler	D
-andley	D
 andre$$$$	
 andsom	
 anec$	IH
-anell$$	L
-anell$$$$	
+anell$$	
 aneloa	
 aness	IH
 ange	N
@@ -3847,15 +3706,7 @@ anise	AH
 anista	AH
 anita	AH
 anita$	IY
-anklet	K
 ankno	K
-annen	N
-anneri	
-annies	
-annizz	
-annock	
-anoff$$	F
-anoff$$$$	
 anoli	AH
 anolo	AO
 anomal	AA
@@ -3875,7 +3726,6 @@ ansien	Z
 ansis	Z
 ansit	Z
 ansla	Z
-ansler	S-AH
 ansme	Z
 anstec	Z
 antaneo	AE
@@ -3885,11 +3735,7 @@ anthil	T
 antiag	T
 antiat	SH
 anticid	AH
-antillo$$	L
 antio	T
-antle	T-AH
-antler	T
-antley	T
 antula	CH
 anuel$	Y-UW
 anusc	Y-AH
@@ -3898,6 +3744,7 @@ ao$	AW
 aob	AW
 aoi	AW
 aoist	IH
+aok	OW
 aolo	AW
 aom	OW
 aon	OW
@@ -3915,14 +3762,15 @@ apass	AA
 apath	AH
 apati	AH
 apaya	
-apell$$	
-apenna$	
 apeno	IY
 apest	AH
 apice	IH
 apier	IY
 apilla	AH
 aplain$	AH
+apler	AH
+apler$$	L
+aples	AH
 apocal	AA
 apola	AH
 apolis$$$	IH
@@ -3931,15 +3779,7 @@ apoll	AH
 apopl	AH
 apori	
 apost	AA
-appala	P
-appare	
-appear	P
-append	
-appl	P
-applia	
 applicant	IH
-appr	P
-appreh	P
 aptitud	AH
 apunc	UH
 aq	AE
@@ -3947,7 +3787,6 @@ aques$
 aquilin	IY
 ar	AA
 ar$	R
-arabee$$$	IY
 arabia	EY
 arabic	AE
 araca	AA
@@ -4015,7 +3854,6 @@ arcia	CH
 arcini	CH
 arcz	ER
 ard$	ER
-ardle$	D-AH
 arecr	
 arede	
 aree	ER
@@ -4071,7 +3909,6 @@ aritio	IH
 ariton	AH
 ariz	ER
 arizo	IH
-arkley	K
 arl	R
 arle$	L
 arle$$$	
@@ -4098,27 +3935,16 @@ arous	AW
 arous$	AH
 arov	ER
 arrage	ER
-arran$	R
-arrear	
-arred	
-arren	R
-arrer$	R
-arres	
+arrang	ER
+arrea	ER
+arred	R
+arres	ER
 arret$$	IH
 arriere	IH
 arriere$$	
-arrigu	
-arrino	
-arrior	
-arrisb	
-arrog	
-arrou	R
-arrowh	
-arrus	R
 ars	R
 arthy	TH
 artio	T
-artley	T
 artridge$	AH
 aruss	UW
 arv	R
@@ -4150,10 +3976,10 @@ asib	Z
 asina	IY
 asine$$$$	IY
 asion	ZH
-asle	Z
 asm	Z
 asm$	Z-AH
-asme	S-AH
+asme	S
+asmer	AH-M
 asms	Z-AH
 asoch	AH
 asone$	OW
@@ -4163,6 +3989,7 @@ aspar$$
 aspar$$$$	ER
 aspb	Z
 assard$	
+assia$	SH
 assia$$	IY
 assiou	S
 assos$$$$	S
@@ -4220,8 +4047,6 @@ ateri	IH
 aterin	
 aterpi	AH
 aterre	
-aterrit	
-aterritor	R
 atest	AH
 athcock$$	AH
 athe	DH
@@ -4261,8 +4086,6 @@ atres	ER
 atrice$	IH
 atsc	
 atshi	SH
-atterg	
-atterl	
 attha	T
 attl	T
 atu	CH
@@ -4296,7 +4119,6 @@ auh
 aui	AW
 auk	
 aul	
-aulle$	
 ault$	
 ault$$$	
 aum	AW
@@ -4437,7 +4259,6 @@ azor$$$	R
 azq	S
 azza	T
 azzin	S
-azzl	Z
 azzoll	Z
 azzon	S
 azzu	T
@@ -4449,9 +4270,6 @@ babl	AH
 babu	AA
 babw	AA
 baby	EY
-baccar	K
-bacco	K
-bacco$$	
 bace	EY
 bach	AA
 bacha	K
@@ -4462,6 +4280,7 @@ baci	AA
 backi$	T-S
 bacl	AA
 bado	AH
+baffl	F
 baga	EY
 bage	IH
 bago	EY
@@ -4488,12 +4307,8 @@ balc	AE
 bald	AA
 bale	EY
 bali	AH
-ballc	L
 balleng	L
 ballester	IH
-balling	
-ballp	L
-ballr	L
 balm	AA
 balo	AH
 balu	AH
@@ -4513,7 +4328,6 @@ baret	ER
 bari	EH
 barista	IY
 baro	
-barrera	R
 bas$	AH
 basa	AA
 base	EY
@@ -4539,23 +4353,14 @@ bayas	Y
 bayou	AY
 baza	AH
 bazo	AH
-bbag	
-bbar	
+bb	
 bbath	AH
 bbati	AE
-bbee	
-bbee$	IY
-bbee$$$	
-bber	
 bbett	IH
-bbi	
 bbl	AH
-bbor	
 bborn	
 bbots	AH
 bbott	AH
-bbs	
-bbu	
 bbutz	UH
 bc$	S-IY
 bcomp	AA
@@ -4567,7 +4372,6 @@ beard$$	R
 beatif	AE
 beau	
 beb	EH
-bebbe	B
 beca	IH
 beci	AH
 beco	IH
@@ -4577,7 +4381,6 @@ bed$
 beda	EY
 bede	IH
 bedi	IY
-beeb$	
 beeth	EY
 bef	IH
 beg	IH
@@ -4593,7 +4396,6 @@ bek$	IH
 bel$	AH
 belabor	EY
 beli	AH
-bell$	
 bellig	AH
 bels	AH
 bemo	IH
@@ -4621,13 +4423,13 @@ besp	IH
 betr	IH
 betw	IH
 bew	IH
+bewit	W
 beyed	
 beyed$$	EY
 beyi	EY
 beyt	EY
 bfusc	AH
 bha	
-bhorren	
 bhu	
 bianc	AA
 biase$	AA
@@ -4664,9 +4466,6 @@ birne	ER
 biro	AY
 bise	AY
 bisma	Z
-bisse	S
-bissett	
-bisso	S
 bita	AH
 bite	AY
 bito	AH
@@ -4703,8 +4502,6 @@ blom$	AA
 bloss	AA
 blous	AW
 blum$	UW
-bmann$$	N
-bmann$$$$	
 bmari	
 bmarine	ER
 boa	AO
@@ -4736,8 +4533,9 @@ bogu	OW
 boha	AA
 bohr	AO
 bois	W
-bok$	AA
-boks	AA
+boiss	AA
+bok	AA
+boke	OW
 bol$	AH
 boli	AA
 bolivar	AH
@@ -4776,7 +4574,6 @@ borin	ER
 born$	ER
 boro	
 boro$	ER
-borro	R
 borth	R
 bosc	AO
 bosh	AA
@@ -4789,7 +4586,6 @@ bota	AH
 bote	OW
 boto	OW
 botr	OW
-bottom$	T
 bou$	
 boud	
 boud$	UW
@@ -4834,7 +4630,6 @@ bridiz	AH
 bridl	AY
 brien$	AY
 brier	AY
-briggan	G
 brigha	IH
 brile	IH
 brine	AY
@@ -4866,12 +4661,13 @@ bstitute	AH
 bt	
 bth	T
 bthol	HH
-btl	T-AH
+btle$	AH
+btle$$$	L
+btlet	AH
 bube	UW
 bubo	Y-UW
 buca	Y-UW
 bucc	UW
-bucci	CH
 buchen	K
 bucho	K
 buco	Y-UW
@@ -4895,14 +4691,7 @@ bule	Y-UW
 bulg	AH
 buli	Y-AH
 bulk	AH
-bull$	L
-bull$$$	
-bulli	L
-bulling	
-bullo	L
-bullock	
-bulls	L
-bully	L
+bulle	L
 bulm	AH
 bulo	Y-UW
 buna	Y-UW
@@ -4916,10 +4705,6 @@ bure	Y-UH
 bures	R
 buri	EH
 buro	Y-UH
-burre	ER
-burri	ER
-burro	ER
-burru	R
 burt$	ER
 bury	EH
 buse	Y-UW
@@ -4962,13 +4747,10 @@ byw	AY
 c	K
 cab$	AE
 cabb	AE
-cabba	B
 cabd	AE
 cabi	AE
 cabs	AE
 cacc	AA
-cacca	K
-caccia	CH
 cache	SH
 caci	AH
 cacy	AH
@@ -4979,7 +4761,6 @@ cadi	EY
 cadilla	AH
 cado	AA
 cafa	AA
-caffo	F
 cag	EY
 cagl	AE
 cagn	AA
@@ -5003,7 +4784,6 @@ caliste	AH
 calk	AE
 calki	L
 call	
-callej	L
 callen	L
 calm	AA
 calme	
@@ -5020,7 +4800,6 @@ cang	AA
 cange	NG
 cani	AH
 caniste	AH
-canniz	N
 cano	AA
 cans	AH
 canz	AA
@@ -5038,9 +4817,6 @@ caroll	ER
 caron	ER
 carotene	AH
 carr	AE
-carran	R
-carre	R
-carreir	
 cary	EH
 cas$	AH
 casa	AA
@@ -5059,7 +4835,6 @@ catn	AE
 catr	AE
 cats	AE
 catt	AE
-catte	T
 catu	AH
 catw	AE
 cau$	
@@ -5086,8 +4861,8 @@ ccaron
 ccasin	AH
 cce$	CH
 cce$$	IY
+ccet	CH
 cch	K
-cche	
 cci	CH
 ccian	IY
 ccid	S
@@ -5095,6 +4870,7 @@ ccide	AH
 ccine	IY
 ccione	
 cciri	IH
+ccles	L
 cclimat	AH
 ccolad	AH
 ccolit	AH
@@ -5102,10 +4878,9 @@ ccoll	AA
 ccomb	OW
 ccomm	AA
 ccompl	AA
-ccoug	AH
+ccoug	P
 ccouter	UW
 cculen	Y-AH
-ccup	
 cd	AH-K
 cd$	D-IY
 cdona	AA
@@ -5122,20 +4897,14 @@ ceano	AH
 ceans	AH
 ceas	IY
 cease$$	S
-ced$$	T
+ced	T
+ced$$	
 ceda	EY
 cede	IY
 cedi	IY
 cedo	AH
 cedr	EH
 cedu	IY
-cee	IY
-cee$	
-cee$$	
-ceed$	
-ceede	
-ceedi	
-ceeds	
 cef	
 cefa	EH
 ceg	IH
@@ -5143,11 +4912,9 @@ ceh
 ceili	IY
 ceit$	IY
 ceke	
-cekeepe	
 celd	AH
 celh	AH
-cell$	
-cellat	AH
+cellan	AH
 cellor	AH
 celr	AH
 celv	AH
@@ -5191,7 +4958,6 @@ cetr
 cets	AH
 ceva	EY
 cewel	W
-cewen	Y-UW
 cf	AH-K
 cg	AH
 cge	G
@@ -5234,8 +5000,6 @@ chaut	AH
 chcha	K
 cheal$$	AH
 checha	
-cheel	IY
-cheet	IY
 cheli	AH
 chell$	
 chelso	AH
@@ -5258,9 +5022,10 @@ cheseb	EH
 chesi	EH
 chestr	AH
 chet$	EY
+cheted	
 cheti	AH
 chett$	IH
-chews$$	UW
+chewe	
 chhorn$	
 chhorn$$$	ER
 chien	
@@ -5283,15 +5048,12 @@ chivel	AH
 chivi	AH
 chizo	IH
 chl$	AH
-chle$	L
-chle$$$	
 cho	
 chola	AA
 chola$	OW
 cholas	AH
 chols	AH
 cholsk	OW
-chook	
 chorm	
 choth	AH
 chowic	AH
@@ -5350,8 +5112,6 @@ cima	AH
 cimi	IY
 cina	AH
 cini	IY
-cinna	N
-cinnamo	
 cinnes$$$	AH
 cinnis$$$	AH
 cino	IY
@@ -5390,11 +5150,8 @@ ckd
 cke	
 ckea	K
 ckee	K
-ckeen	IY
-ckeen$$	
 ckei	K
 ckell$	
-ckellar	
 ckenba	IH
 ckeo	K
 ckest	AH
@@ -5407,10 +5164,10 @@ cki
 cki$	K
 ckib	K
 ckim	K
-ckissic	
 ckl	
-ckl$	AH
-ckle	AH
+ckl$	K-AH
+ckless	L
+ckleto	AH
 cko	
 ckols$	AH
 ckon$	AH
@@ -5430,12 +5187,18 @@ clama	AH
 cland	AE
 clara	EH
 clard	AA
+cle$	AH
+cle$$	L
 cleans	EH
+cled	AH
+cled$	L
 cleic	EY
 clema	EH
 cleme	EH
 clenc	EH
 cleri	EH
+cles	AH
+cles$	L
 clesi	IY
 clesias	Z
 cleve	IY
@@ -5445,8 +5208,6 @@ clien	AY
 climb	AY
 clina	AH
 clinin	AY
-clipper	P
-clippin	P
 clive	AY
 clohe	AA
 closet	AA
@@ -5464,13 +5225,11 @@ cm	AH-K
 cn	AH-K
 cnall	AE
 cnamara$$	EH
-cneel	IY
-cnees	IY
 cnn	EH-N
 coali	AH
 cob$	AA
 cobb	AA
-cobbler	
+cobbler	B
 cobs	AH
 cobw	AA
 coca	OW
@@ -5492,23 +5251,14 @@ cogn	AH
 coho	AH
 cohr	AO
 cois	W
+coise	AA
+cok	OW
 cokl	AA
 col$	AA
 colas$$$$	S
 coll	AH
-colla	L
-collam	
-collar	
-colle	L
-collea	
-coller	
-collet	
-colley	
-collid	L
+collen	L
 collier$$	Y
-colloqui	
-collud	L
-collus	L
 coln	AH
 colo	AH
 colone	
@@ -5534,16 +5284,12 @@ conj	AA
 conk	AA
 conl	AA
 conn	AA
-connec	N
-connex	N
-conniv	N
 conq	AA
 conr	AA
 conw	AA
 coor	OW
 copa	OW
 cope	OW
-copley	P
 copo	OW
 copr	OW
 cor$$	R
@@ -5554,12 +5300,7 @@ cork$	R
 corke	R
 corks	R
 corr	
-corre	
-correa	R
-correl	R
 corrent	ER
-corres	R
-corrug	R
 cos$$	S
 cosen	S
 cosg	AA
@@ -5572,14 +5313,6 @@ cot	AA
 cote	OW
 cotheq	T
 coto	OW
-cottag	T
-cotten	T
-cotten$	
-cotter	T
-cotti	T
-cotting$	T
-cotto$$	
-cotts	T
 cou$	
 coug	AO
 coup	
@@ -5631,8 +5364,6 @@ crino	AH
 crisc	IY
 croba	AH
 crogh	AA
-croll$$	L
-croll$$$$	
 crolo	AO
 cromet	AA
 cron$	AA
@@ -5645,7 +5376,6 @@ crosk	AA
 crouse	AW
 crouto	
 crovi	OW
-crubber	
 cry$$	AY
 cryin	AY
 cs$	S
@@ -5673,21 +5403,16 @@ ctus	T
 ctv	T-IY
 cu$	Y-UW
 cuat	Y-AH
-cuati	W-EY
+cuati	
+cuation	W-EY
 cub	Y-UW
 cubb	AH
-cubbin	
 cuc	UW
-cucci	CH
-cucci$$	
 cucu	Y-UW
 cude	UW
 cudo	UW
 cue	Y-UW
 cuev	W
-cuff$	F
-cuff$$$	
-cuffe	F
 cuin	Y-UW
 cuisi	IH
 cuit	AH
@@ -5695,9 +5420,7 @@ cula	Y-AH
 culatory	AH
 cule	Y-UW
 culi	Y-UW
-culle	
 cullen	L
-cullet	L
 culo	Y-AH
 culu	Y-AH
 cume	Y-AH
@@ -5723,9 +5446,6 @@ curem	R
 cures	R
 curi	Y-UH
 curin	R
-currency	
-curric	ER
-currie	ER
 curtis$$$	AH
 curto	R
 cusa	Y-UW
@@ -5746,7 +5466,6 @@ cya	AY
 cyana	AH
 cyani	AH
 cyb	AY
-cycler	K
 cyclin	K-AH
 cyclis	K-AH
 cyd	IH
@@ -5777,10 +5496,8 @@ daco	AA
 dada	AA
 dade	EY
 dae	EY
-daffo	F
 daga	AA
 dage	IH
-dago	AH
 dah	AA
 dah$	AH
 dahn	AE
@@ -5796,8 +5513,6 @@ dale	EY
 dalf	AE
 dalg	AE
 dalia$$	Y
-dallm	L
-dallman	
 dalm	AE
 dalp	AA
 dalt	AO
@@ -5850,17 +5565,19 @@ dazz	AE
 dblad$$	AH
 dbour	UH
 dc$	S-IY
-dcatter	
 dd	
 ddell	
-ddid	
 ddida	IY
-ddiq	
 dditiv	AH
 ddl	AH
+ddle$	L
+ddle$$$	
+ddled	L
+ddled$$	
+ddleman	
+ddles$$	
 ddly	D
 ddock	AH
-ddow	
 dead	EH
 deaf	EH
 dear	IH
@@ -5881,7 +5598,6 @@ dedm	EH
 dedo	EY
 def	IH
 deff	EH
-deffe	F
 deft	EH
 deg	IH
 degas$$$$	S
@@ -5899,6 +5615,7 @@ dek	IH
 deko	EH
 del$	AH
 deli	IH
+dell$	AH
 dels	AH
 dely	
 dema	
@@ -5918,8 +5635,6 @@ denk	EH
 denl	EH
 denm	EH
 denn	EH
-denne	N
-denni	N
 deno	IH
 dent	EH
 denu	IH
@@ -5954,9 +5669,6 @@ deros$	ER
 derr	EH
 derrat	ER
 derre	ER
-derri	R
-derrick	
-derring	
 desa	EH
 desc	IH
 desca	
@@ -5974,8 +5686,7 @@ deso	EH
 desp	IH
 desr	EY
 dess	AH
-desser	Z
-dessert	
+dessert	Z
 dest	AH
 det	IH
 det$	EH
@@ -5999,9 +5710,6 @@ dewin	W
 deyo	EY
 df$	EH-F
 dfeat	EH
-dfellow	L
-dfellow$$	
-dfellows$	
 dg	
 dgell	
 dgesh	
@@ -6020,7 +5728,6 @@ dhams	AH
 dhe	HH
 dhil	HH
 dhist	AH
-dhood	UH
 dhot	
 dhoti	
 dhow	
@@ -6041,9 +5748,6 @@ diatom	AH
 dibl	AH
 dicr	AH
 dieux	OW
-diff$	F
-diff$$$	
-diffr	F
 difi	AH
 dify	AH
 digo	IY
@@ -6060,7 +5764,6 @@ dine	IY
 dingn	
 dingp	N
 dini	IY
-dinne	N
 dino	IY
 dio	IY
 diox	AY
@@ -6079,7 +5782,6 @@ dismal	Z
 disme	S
 disne	Z
 disor	S
-dissol	Z
 dita	AH
 dite	AY
 dithe	DH
@@ -6094,12 +5796,18 @@ dj
 dject	IH
 dke$$	IY
 dlands	AE
+dle$	AH
+dle$$	L
+dlebar	L
 dlebr	
-dleli	
-dlest	
+dled	AH
+dled$	L
+dlel	AH
+dleli	L
+dlema	L
+dles$	L
+dlest	L
 dlini	AY
-dmilla$	L
-dmilla$$$	
 dmine	AY
 dmira	
 dmiri	AY
@@ -6123,11 +5831,11 @@ doer	UW
 dog	AO
 doga	OW
 doge	AA
-doggl	G-AH
 dogm	AA
 doher	
 dohr	AO
 doit	
+dok	OW
 dol$	AH
 doli	AH
 doll	AA
@@ -6146,8 +5854,6 @@ donn	AA
 dono	AA
 dont	AA
 donu	OW
-doo$	UW
-doo$$	
 dooda	UW
 doodl	UW
 doody	UW
@@ -6158,8 +5864,6 @@ doph	AH
 dor$	
 dorant	ER
 dorko	R
-dorra	R
-dorro	R
 dorth	R
 doses	S
 dosh	AA
@@ -6169,7 +5873,6 @@ dost	AA
 dothe	TH
 dots	AA
 dott	AA
-dotte	T
 dou$	
 doua	
 douc	
@@ -6215,7 +5918,6 @@ drothe	OW
 drother	TH
 droug	AW
 drows	AO
-drummer	
 dryin	AY
 drz	
 drzej	
@@ -6251,16 +5953,12 @@ duena	EH
 duer	UH
 duet	
 duett	
-duffe	F
-duffi	F
-duffo	F
 dug	AH
 duga	UW
 dui	UW
 duk$	AH
 dule	UW
 duli	UW
-dulle	
 dulles	L
 duly	UW
 duma	UW
@@ -6283,13 +5981,9 @@ duri	UH
 durin	R
 duro	Y-UW
 durr	UH
-durra	R
-durre	R
 dury	UH
 dusa	UW
 duse	UW
-dussea	S
-dusseau	
 dut	AH
 duti	UW
 dutiful	IY
@@ -6300,7 +5994,6 @@ dvd	V-IY
 dved$	AH
 dvisa	AY
 dwardi	AO
-dweek	
 dwyer	AY
 dya	AY
 dyar	Y
@@ -6343,11 +6036,8 @@ eacq	AH
 eact	AE
 ead	
 eadj	AH
-eadle$	D-AH
 eaf	
 eaff	AH
-eaffi	F
-eaffirm	
 eaft	AE
 eag	
 eagent	JH
@@ -6360,7 +6050,6 @@ eak
 eaka	EY
 eakd	EY
 eakh	EY
-eakle$	K-AH
 eako	EY
 eakt	EY
 eaku	EY
@@ -6375,8 +6064,7 @@ eang	AH
 eant	AH
 eap	
 eapp	AH
-eappr	
-eapprai	P
+eapple	P
 eaq	
 ear	
 earch	ER
@@ -6394,8 +6082,6 @@ earnh	ER
 earni	ER
 earns	ER
 earou	R
-earrang	ER
-earrest	ER
 earse	ER
 eart	AA
 earth	ER
@@ -6406,6 +6092,7 @@ easem	Z
 easie	Z
 easil	Z
 easine	Z
+easle	Z
 eason	Z
 eass	AH
 eat	
@@ -6420,9 +6107,6 @@ eawa	AH
 eaz	
 ebald	AO
 ebane	AH
-ebb	
-ebber	B
-ebber$	
 ebbl	B
 ebele	AH
 ebhar	HH
@@ -6431,7 +6115,6 @@ eboer	OW
 eboni	AO
 ebott	AO
 ebowi	AH
-ebullie	
 ec	EH
 ecaden	AH
 ecall	AO
@@ -6439,7 +6122,6 @@ ecari	EH
 ecateu	AH
 ecce	K
 ecd	K
-eceed	
 ecek	CH
 eceli	IY
 ecenc	AH
@@ -6463,20 +6145,13 @@ ecio
 ecise$$	S
 ecisiv	AY
 ecital	AY
-eckle	
-eckle$	AH
-eckled	AH
 ecn	K
 ecogen$	G
-ecollec	
-ecollecti	L
 ecolo	AA
 ecomm$	AA
 econ$	AA
 econfe	AA
 econn	AH
-econnec	
-econnect$	N
 econq	AO
 ecora	
 ecore$$$$	IY
@@ -6484,15 +6159,14 @@ ecoupl	AH
 ecroman	AH
 ecume	Y-UW
 ecutiv	Y-AH
+edago	AH
 edaled	AH
 edalli	AE
 edar$	
 edar$$$	ER
 edato	AH
-eddit	
 eddl	D
 eddler	D
-eddo	D
 edece	AH
 edeck	IH
 edeco	EH
@@ -6522,6 +6196,7 @@ edite	AH
 editin	AH
 edito$	IY
 edl$	D-AH
+edlem	AH
 edonis	AH
 edorn	
 edorn$$	ER
@@ -6533,17 +6208,15 @@ edule	UH
 edur	JH
 edura	
 edure	
-edwell$$$	L
 ee$	IY
 eeb	IY
 eebler	B
 eec	IY
 eech$	CH
-eecha	CH
+eecham	CH
 eeche	CH
 eechl	CH
 eed	IY
-eedle	D-AH
 eef	IY
 eeg	IY
 eegle	G-AH
@@ -6551,16 +6224,12 @@ eeh	IY
 eehan$	
 eei	IY
 eek	IY
-eekb	
-eekd	
-eekeepe	
 eel	IY
 eem	IY
 eemp	EH
 een	IY
 eeng	EH
 eep	IY
-eeple	P-AH
 eer	IH
 eer$$	R
 eeran	R
@@ -6577,15 +6246,12 @@ eerso	R
 eerts	R
 eery$	R
 ees	IY
-eesi	
 eesie	Z
 eesle	Z
 eet	IY
-eeta	
 eethe	T
 eethe$	DH
 eetho	T
-eetle	T-AH
 eev	IY
 eeva	IH
 eevey$$	
@@ -6596,23 +6262,11 @@ eexp	EH
 eez	IY
 ef	EH
 efan$	AA
-efee$	IY
-efee$$$	
 efeldt	IH
-efeller	L
 efenb	IH
 eferr	
 efeve	EY
-effac	
-effec	
-effen	F
-effert	
-effi	F
-effic	
-effl	F
-effle	
-effo	F
-effor	
+effle	F
 efian	AY
 efibr	IH
 efina	AH
@@ -6660,7 +6314,6 @@ egoriz
 egotis	AH
 egradat	AH
 egraff$	AH
-egression	SH
 egs	G
 eguin$$	IY
 eh	EH
@@ -6691,8 +6344,6 @@ eie	AY
 eien$	AH
 eif	AY
 eif$	IY
-eiff$	F
-eiff$$$	
 eifi	AH
 eig	EY
 eig$	AY
@@ -6732,7 +6383,6 @@ eisem	S
 eisen	Z
 eisen$	S
 eiser	S
-eisley	S
 eismi	Z
 eit	AY
 eitel$$	AH
@@ -6758,8 +6408,6 @@ ek	EH
 ekar$	
 ekar$$$	ER
 ekb	K
-ekeepe	IY
-ekeeper	
 ekm	K
 el	EH
 elado	AH
@@ -6809,26 +6457,11 @@ elion	AY
 elione	IY
 elisa$	IY
 elita	IY
-ell$	AH
-ellaci	
-ellams	
-ellard	
-ellato	
-ellec	L
 ellend	L
+elleng	L
 ellenge	IH
-ellier	
 elline$	IY
-ellmac	
-ellmey	
-ellof	
-ellog	
-ellout	
-ellsh	L
-ellta	
-elluc	L
 ellulose	Y-AH
-ellur	
 elocu	AH
 elodra	AH
 elone$$$$	IY
@@ -6895,8 +6528,6 @@ emoral	AO
 emorand	ER
 emoriz	
 emorr	
-emple	P-AH
-empler	P
 emure	Y-UH
 en	EH
 enach	AA
@@ -6914,13 +6545,10 @@ enave	AA
 enavi	AA
 encia	CH
 enck	NG
-endle	D
-endle$	D-AH
 endul	JH
 eneca	AH
 enech	IH
 enede	AH
-eneen	IY
 enega	AH
 enegar	IH
 enegr	EY
@@ -6958,17 +6586,6 @@ enizen	AH
 enka	N
 enkr	N
 enland$	AH
-ennant	
-ennaro	N
-ennc	N
-ennel	
-ennema	
-enness	
-ennic	
-ennie	
-ennis	
-enns	N
-enns$	
 enome	AA
 enora	AO
 enott	AO
@@ -6976,7 +6593,6 @@ enova	AH
 enova$	OW
 enown	AW
 enscr	Z
-ensler	S-AH
 ensura	S
 enswo	Z
 entage$	AH
@@ -6986,20 +6602,14 @@ ente$$$	EY
 enthou	T
 entiar	CH
 entiat	SH
-entlem	T-AH
-entlew	T-AH
 enturi	T
 eo	IY
 eoc	OW
 eocc	AA
-eoccupa	K
-eoccupi	K
-eoccupy	K
 eod	AH
 eod$	AW
 eoda	
 eodi	OW
-eoffe	F
 eois	W
 eol	AA
 eole	OW
@@ -7040,12 +6650,14 @@ epile	AH
 epine	IY
 epint	IY
 epita	AH
+eples	AH
 eplicat	IH
 eply$$$	IY
 epont	OW
 eposi	AA
 epove	OW
-eppler	P
+epple	P
+epple$	AH
 eprech	ER
 epredat	AH
 eprivat	AH
@@ -7164,7 +6776,6 @@ erive	AY
 eriz	ER
 erj	ER
 erk	ER
-erkley	K
 erliner	IH
 eroba	AH
 eroch	AH
@@ -7196,24 +6807,17 @@ erow	ER
 erowi	AH
 erp	ER
 erq	ER
-errac	
-errain	ER
-erral	
-erran	ER
-erran$	R
+errals	ER
+errane	ER
+errano	ER
 errante	AA
 errard	R
 errato	ER
-erraz	ER
-errel$	
+errazz	ER
 errelat	IH
-erren	R
-errenc	
 errent	ER
 errest	ER
-errier	
 errini	ER
-errito	
 ersbe	Z
 ersbu	Z
 ersd	R
@@ -7258,7 +6862,6 @@ esched	K
 eschel	AH
 eschi	K
 escho	K
-eschooler	UW
 esd	Z
 esday$$	
 esday$$$$	IY
@@ -7267,8 +6870,6 @@ esea	S
 esec	S
 eseck	IH
 esee	S
-esee$	IY
-esee$$$	
 eseg	S
 esek	S
 esel	S
@@ -7297,8 +6898,9 @@ esis$	IH
 esit	Z
 esitat	AH
 esiu	Z
-esle	S-AH
-esme	Z
+esler	AH
+esler$$	L
+esmer$	AH-M
 esmo	Z
 esolat	AH
 espirator	ER
@@ -7317,9 +6919,7 @@ estua	CH
 estur	CH
 esul	Z
 esum	Z
-esuppos	
 esvi	Z
-esweepe	IY
 eswo	Z
 eszt	S
 et	EH
@@ -7354,10 +6954,9 @@ etorici	ER
 etres	ER
 etrotte	AO
 etsc	
-ettiso	
 ettl	T
-etua	CH
-etuat	AH
+etua	CH-AH
+etuat	W
 etul	CH
 etyle	AH
 eub	UW
@@ -7370,8 +6969,6 @@ euel	UW
 euen	UW
 euerm	OY
 euf	
-euffe	F
-euffer$	
 eug	Y-UW
 eui	UW
 eul	Y-UW
@@ -7408,8 +7005,6 @@ evaul	OW
 evedor	AH
 evelat	AH
 evell$	EY
-evell$$	L
-evell$$$$	
 evelle	
 evene	IY
 eveni	
@@ -7456,22 +7051,22 @@ ewf	UW
 ewg	UW
 ewha	UW
 ewhar	HH
+ewi	UW
 ewic	V
-ewie	
+ewid	W
 ewie$	
-ewig	UW
+ewif	W
+ewil	W
 ewild	IH
-ewin	UW
-ewis	UW
 ewist	AH
+ewiv	W
 ewive	AY
 ewk	UW
 ewl	UW
-ewle	Y-UW
 ewm	UW
 ewn	UW
 ewol	UW
-ewp	Y-UW
+ewp	UW
 ewry	UW
 ews	UW
 ewsk	F
@@ -7518,7 +7113,6 @@ eyt
 ez	EH
 ez$	Z
 ezza$	Z
-ezzl	Z
 f	F
 fab	AE
 fabi	AA
@@ -7553,7 +7147,6 @@ fana	AH
 fano	AA
 fare	EH
 farr	EH
-farru	R
 fas$	AH
 fascis	SH
 faso	AA
@@ -7573,11 +7166,8 @@ fear	IH
 febr	EH
 feco	
 fed	EH
-fed$	
-fed$$	T
-feeho	
-feffe	F
-feffer$	
+fed$	T
+fed$$	
 feg	
 feina	AH
 feite	IH
@@ -7593,24 +7183,13 @@ fen$	AH
 fena	AH
 fenb	AH
 fenbaugh$	
-fenne	N
 feof	
 feoff	
 feral	R
 feroc	ER
 ferr	EH
-ferra$	R
-ferra$$	
-ferran	R
-ferre	R
-ferred	
-ferreir	
-ferri	R
-ferrin	
+ferral$	ER
 ferring	ER
-ferrite	
-ferro	R
-ferry	R
 fes	EH
 fes$	
 fes$$	S
@@ -7620,33 +7199,23 @@ fetu	IY
 fety	
 feuer	Y-UW
 fev	IY
-few$$	Y-UW
-fews$	Y-UW
+few	Y
 ff	
-ffat	
-ffed	
-ffeeh	IY
 ffell	
-ffen	
+ffell$$	AH
 ffenba	IH
 ffene	AH
 ffens$	AH
 fferentl	R
 ffett	IH
-ffia	
-ffid	
 ffier	IY
 ffies	IY
-ffl	AH
-ffli	F
-fflu	
+ffle	AH
 ffly$$$	IY
 ffoca	AH
-ffod	
 ffold	AH
 fforda	AO
 ffort	
-ffus	
 ffy$$	IY
 fgh	G
 fhanger	NG
@@ -7676,9 +7245,6 @@ find	AY
 fine	AY
 finesse	EH
 fingers	G
-finna	N
-finne	N
-finni	N
 fino	IY
 fio	IY
 fir	AY
@@ -7697,11 +7263,9 @@ fiz	IH
 fize	AY
 fje	Y
 fjo	Y
-flabber	B
 flage	AE
 flagr	EY
 flam$	AE
-flapper	P
 flavi	EY
 flier	AY
 flies	AY
@@ -7717,7 +7281,7 @@ fodi	AH
 foer	AO
 fog	OW
 fogg	AA
-fokk	AA
+fok	AA
 folke	
 folks	
 foll	AA
@@ -7748,7 +7312,6 @@ forgot	ER
 fork$	R
 forke	R
 forks	R
-forre	
 forsh	R
 fort$	ER
 forta	ER
@@ -7756,7 +7319,6 @@ forte$$$$	IY
 forter	ER
 forth	R
 fortl	ER
-fortles	T
 fortune	CH
 fos	AA
 foth	AH
@@ -7782,7 +7344,6 @@ freak	IY
 fred$	IH
 frede	EH
 freds	IH
-freem	
 frege	IH
 frenc	EH
 frere	EH
@@ -7815,6 +7376,7 @@ fuh	UH
 fula	UW
 fulc	UH
 fulf	UH
+fulle	L
 fuller	
 fult	UH
 fum	Y-UW
@@ -7832,7 +7394,6 @@ fuse$	Z
 fusen	Z
 fuses	Z
 fuss	AH
-fusse	S
 fust	AH
 fut	Y-UW
 futo	UW
@@ -7848,7 +7409,6 @@ gac	AH
 gack	AA
 gacki	T-S
 gada	AH
-gaddi	D
 gade	EY
 gado	AH
 gael	EY
@@ -7862,22 +7422,12 @@ gah	AE
 gahan$$	AH
 gaho	AH
 gai$	
-gaj	AY
+gaj	
 gak	AA
 galb	AE
 gale	EY
 gali	AE
 gall	AE
-galla	L
-gallant	
-gallar	
-galleo	L
-galleri	
-galli	L
-gallin	
-gallo	L
-gallo$	
-gallowa	
 galp	AE
 galu	AE
 galv	AE
@@ -7886,7 +7436,6 @@ gam$	AH
 gama	AH
 game	EY
 gami	AA
-gamme	M
 gamo	AH
 gamy	AH
 gan	AH
@@ -7938,8 +7487,6 @@ gawe	AO
 gaz	AH
 gaza	AA
 gazd	AE
-gbill$$	L
-gbill$$$$	
 gc	
 gdalen	AH
 gdoin	UW
@@ -7949,7 +7496,6 @@ geac	IY
 geal	IY
 gear	IH
 geb	EH
-gebbi	B
 gebr	AH
 gec	
 geck	EH
@@ -7966,6 +7512,7 @@ geld	EH
 geli	EH
 gelk	IH
 gell	EH
+gell$	AH
 gelo	EH
 gely	
 gem	
@@ -7988,7 +7535,6 @@ genn	EH
 geno	EH
 genp	EH
 genr	AA
-gentles	T-AH
 genu	EH
 genz	EH
 geo	
@@ -8022,8 +7568,6 @@ gete	AH
 gethe	DH
 geto	
 gets	AH
-getter	T
-getty	T
 geyse	AY
 gg	
 gg$	G
@@ -8044,6 +7588,7 @@ ggian	IY
 ggio	JH
 ggl	G-AH
 gglo	G
+gglu	G
 ggott	AH
 ggs	G
 ggura	
@@ -8078,14 +7623,11 @@ giari
 gibl	AH
 gier	IH
 giers$$	R
-giffe	
 gila	AH
 gile	AH
 gility$	AH
 gillen	L
-gillett	
 gime	AH
-gimmi	M
 gina	AH
 gine	AH
 ginge	N
@@ -8151,15 +7693,12 @@ godda	D
 goddar	
 gode	OW
 godi	OW
-godle	D
-goff$	F
-goff$$$	
-goffin	F
 gog	AA
 goga	OW
 gogh	OW
 gogr	AH
 goi	OW
+gok	OW
 golf	AA
 goll	AA
 gom	OW
@@ -8178,7 +7717,6 @@ gorcz	ER
 goril	ER
 gorit	ER
 goro	
-gorri	
 gosc	AH
 gosn	AA
 gosp	AA
@@ -8229,7 +7767,6 @@ gren$	EH
 grena	AH
 gressp	AH
 gressw	AH
-gribbin	B
 gricol	IH
 grimag	AH
 grimal	IY
@@ -8267,12 +7804,10 @@ guent	EH
 guera	EH
 guerc	EH
 guerra	EH
-guffin$	F
 gug	UW
 gui	
 guidi	AY
 guili	IY
-guillet	L
 guir	W
 guirr	IH
 guis	W
@@ -8285,16 +7820,10 @@ gule	Y-UW
 gulf	AH
 guli	UW
 gull	AH
-gulle	
 gulp	AH
 gume	Y-AH
 gumi	UW
 guna	UW
-gunna	N
-gunne	N
-gunnell	
-gunners	
-gunny	N
 guo	Y-UW
 gura	Y
 gure	Y
@@ -8328,17 +7857,14 @@ hacher	K
 hada	AA
 hade	EY
 hadi	AA
-hadler	D-AH
+hadler$	AH
+hadler$$$	L
 hael	AH
 haela	EH
 haer$$$	ER
 hafe	EY
-haffy	
 hage	EY
 hageme	G
-hagga	G
-haggart	
-hagge	G
 hagr	AH
 hagu	AH
 hah$	AA
@@ -8362,11 +7888,7 @@ hale	EY
 half$	
 halfa	
 halk	AO
-halle	L
-haller	
-hallet	
-hallu	L
-hallum	
+hallen	L
 halo	AH
 halon$$	AA
 halt	AO
@@ -8403,7 +7925,6 @@ harine$	IH
 harmony$$	AH
 haro	
 harr	AE
-harral	R
 has$	AH
 hasa	AA
 hase	EY
@@ -8412,7 +7933,6 @@ hasi	AH
 hassl	S
 hat	AE
 hate	EY
-hatten	T
 hau	
 hau$$	AW
 hauc	AO
@@ -8437,18 +7957,11 @@ haya$$$
 hayas	Y
 haz	EY
 haza	AE
-hazle	Z-AH
 hazo	AA
 hazz	AE
-hball$$	L
-hball$$$$	
-hballs$	L
-hballs$$$	
 hch	
 hcha$$$	
 hcombe	OW
-hcreek$	IY
-hcreek$$$	
 hea	EH
 hea$	IY
 heac	IY
@@ -8468,7 +7981,8 @@ hechaq
 heche	CH
 hechn	CH
 heci	AH
-hed$$	T
+hed	T
+hed$$	
 hedb	EH
 hedd	EH
 hede	EH
@@ -8480,11 +7994,6 @@ hedr	IY
 heds	EH
 hedu	EH
 hedw	EH
-heech	
-heed$	
-heek	IY
-hees	IY
-heese	
 heigh	AY
 heint	AY
 heir	EH
@@ -8494,31 +8003,20 @@ hej	EH
 hel$	AH
 heless$	EH
 helia$$	Y
-hellb	L
-helle	L
-hellm	L
-hellu	L
+hell$	AH
+hellen	L
 helo	AH
 hema	AH
 hematici	AH
 hemical$	AH
 hemicall	AH
 hemin$$	AE
-hemme	M
-hemmerl	
-hemmi	M
-hemming	
 hemu	AH
 hen$	AH
 hena	AH
 henard$	
 henb	AH
 hene	IY
-henne	N
-hennebe	
-henni	N
-henniga	
-henning	
 heno	AH
 heolo	AH
 heone	
@@ -8538,7 +8036,6 @@ hereu	R
 hero	EH
 heron	R
 herr	EH
-herrer$	R
 herubi	ER
 herun	ER
 hes	IH
@@ -8559,16 +8056,13 @@ hess	EH
 hest	EH
 hethe	DH
 hetorici	
-hetto	T
 hety	IH
 heuman	Y-UW
 heuris	Y-UH
-hew$$	Y-UW
-hewe$	Y-UW
+hewar	UW
+hewe	Y
 hewel	W
-hewey	Y-UW
-hews$	Y-UW
-hewso	Y-UW
+hewl	Y
 hexag	K-S
 hexan	K-S
 heyd	EY
@@ -8585,9 +8079,8 @@ hiass	AA
 hiat	AY
 hiavel	AH
 hiba	IY
-hibbe	B
-hibbi	B
 hible	B
+hicco	K
 hid	AY
 hid$	IY
 hida	IY
@@ -8595,10 +8088,6 @@ hidd	IH
 hids	IH
 hiet	AY
 hieu	
-hiffe	
-hiffer$	F
-hiffl	
-hifle	F
 hify	AH
 hig	AY
 hig$	IH
@@ -8638,7 +8127,6 @@ hione$	OW
 hiopo	AH
 hipho	P
 hipi	AH
-hiple	P
 hiq	
 hira	IH
 hire	AY
@@ -8655,9 +8143,7 @@ hita	IY
 hite	AY
 hither	DH
 hiti	AY
-hitle	T
 hito	IY
-hitter	T
 hiu$	
 hive	AY
 hizu	IY
@@ -8668,10 +8154,10 @@ hken	K
 hlage	EY
 hle$	AH
 hle$$	L
+hles$	L
 hletee	AH
 hleti	EH
 hmall	EH
-hmallow	L
 hmar$	
 hmar$$$	ER
 hmen$	EH
@@ -8679,7 +8165,6 @@ hmere	IH
 hmied	AY
 hnessy	IH
 hnied	AY
-hnn	N
 hnoph	OW
 hnos$$$	S
 hnyan	IY
@@ -8687,8 +8172,6 @@ ho	HH
 hoana	AE
 hoar	AO
 hobb	AA
-hobbi	
-hobby	
 hobd	AA
 hobl	AH
 hobn	AA
@@ -8697,7 +8180,6 @@ hocl	AH
 hocy	AH
 hod	AA
 hoda	OW
-hodde	D
 hode	OW
 hodo	AH
 hodu	UW
@@ -8719,23 +8201,13 @@ hogu	OW
 hoir	W
 hoj	AH
 hojna	Y
+hok	OW
 hok$	AA
 hol$	AO
 holas$$$$	S
 holi	AA
 holl	AA
-holla	L
-holland	
-holle	L
-holli	L
-holling	
-hollins	
-hollist	
-hollma	L
-hollman	
-hollo	L
-hollowe	
-holly	L
+hollen	L
 holo	AA
 hom	OW
 hom$	AA
@@ -8752,20 +8224,7 @@ hon$	AH
 hone	OW
 hong	AO
 hony	AH
-hooc	UW
-hoodl	
-hoodw	
-hoof$	
-hoog	UW
-hook	UH
-hooke	
-hooki	
-hooku	
-hookw	
-hooli	
-hooper	
-hoosie	
-hootie	
+hoof$	UH
 hopa	OW
 hope	OW
 hopi	OW
@@ -8775,7 +8234,6 @@ horis	ER
 horite	ER
 horke	R
 horo	
-horro	R
 horth	R
 hosc	AH
 hosk	AA
@@ -8866,12 +8324,14 @@ hthan	HH
 hthaw	HH
 hthea	HH
 hthou	HH
+htle$	AH
+htle$$$	L
 htship	SH
 htt	T
 hu	HH
 hua$	UW
 huang	AE
-huani	W-EY
+huani	EY
 huba	UW
 hube	UW
 huca	UW
@@ -8887,7 +8347,6 @@ huett
 hug	AH
 huga	UW
 huge	Y-UW
-huggi	G
 hugh	Y-UW
 hugha	G
 hugo	Y-UW
@@ -8927,8 +8386,6 @@ hutu	UW
 hux	AH
 huya$	
 huya$$$	
-hwall$$	L
-hwall$$$$	
 hwand	AO
 hwede	IY
 hy	HH
@@ -8978,8 +8435,6 @@ iana	AE
 ianca	NG
 iang	AE
 iann	AA
-iannac	N
-iannu	N
 iano	AA
 iaos	AA
 iape	
@@ -8988,7 +8443,6 @@ iar$
 iar$$	ER
 iarch$$	K
 iards	ER
-iarelli$$	L
 iari	EH
 iarl	
 iaron	ER
@@ -9013,18 +8467,8 @@ iaul	OW
 iav	AA
 iaw	AH
 ibari	AA
-ibb$	
-ibba	
-ibbe	
-ibbel	
-ibber	B
-ibbi	
-ibbing	B
-ibbit	B
+ibbl	B
 ibbler	B
-ibbo	
-ibbs	
-ibbs$	B
 iberi	IH
 iberto	EH
 ibido	IY
@@ -9052,7 +8496,7 @@ icara
 icass	AA
 icatel	AH
 icativ	AH
-iccup	K
+iccou	AH
 icek	CH
 icela	
 icele	
@@ -9071,7 +8515,6 @@ ichy	CH
 ici$	CH
 icia	
 icia$	SH
-icially$$	L
 iciar	IY
 icie	SH
 icine	AH
@@ -9082,12 +8525,6 @@ icipl	IH
 icit$	AH
 icite	IH
 icitin	AH
-ickler	
-ickley	
-icl	K-AH
-icla	K
-icli	K
-iclo	K
 icn	K
 icoch	AH
 icolau	AH
@@ -9097,7 +8534,6 @@ icomi	AA
 icon$	AA
 icone$$$$	
 icons	AA
-icoot	UW
 icost	OW
 icotte	AO
 ictm	
@@ -9135,7 +8571,10 @@ idges$$	AH
 idhar	HH
 idicu	AH
 idl$	D-AH
-idle	D-AH
+idlem	AH
+idler	AH
+idler$$	L
+idles	AH
 idmar$$	
 idmar$$$$	ER
 idolat	AA
@@ -9165,14 +8604,11 @@ iej
 iek	
 iel	
 iell	EH
-iell$	
 iem	
 ien	
 ienc	AH
 iend	EH
 ienn	EH
-ienna$	N
-ienna$$	
 ient	AH
 iep	
 ierac	R
@@ -9191,8 +8627,6 @@ ierna	R
 ierne	R
 ierno	R
 ierpo	R
-ierro	R
-ierro$$	
 iersc	R
 iersk	R
 ierso	R
@@ -9214,14 +8648,7 @@ ieto	AH
 iett	EH
 iety	AH
 iev	
-iew$$	Y-UW
-iewed	Y-UW
-iewee	Y-UW
-iewer	Y-UW
-iewin	Y-UW
-iewite	Y-UW
 iews	EH
-iews$	Y-UW
 iez	
 iface	AE
 ifaci	EY
@@ -9229,20 +8656,17 @@ ifeli
 ifesp	
 ifesty	
 ifeti	
-iffe	F
-iffel	
-iffer	
-iffi	F
-iffic	
-iffl	F
+iffler	F
 ifflet	F
-iffra	
-iffu	F
 ifical	IH
 ifican	IH
 ifina	AY
-ifl	F-AH
-ifli	F
+ifle$	AH
+ifle$$$	L
+ifled	AH
+ifled$$	L
+ifles	AH
+ifles$$	L
 ig$	G
 igalu	AA
 igame	AH
@@ -9259,6 +8683,7 @@ igha	G
 igham	
 igham$$	AH
 ighe	G
+ighed$$	
 ighed$$$$	D
 ightshir	CH
 igian	IY
@@ -9278,7 +8703,6 @@ igoni	OW
 igora	
 igots	AH
 igott	AH
-igression	SH
 igs	G
 igt	G
 iguit	Y-UW
@@ -9289,8 +8713,8 @@ ihil
 ihila	AH
 ihili	AH
 ii	
-ii$	
 iic	IY
+iii$$	
 iis	IY
 iis$$	Z
 iit	AY
@@ -9300,7 +8724,6 @@ ijo	Y
 iju	
 ikenes	
 ikini	IY
-ikle	K-AH
 ikola	OW
 ikolaj	AA
 ikoli	AA
@@ -9366,11 +8789,9 @@ imest
 imeta	
 imetr	IY
 imile	AH
-imilliona	
 imino$	IY
 imite	AH
 imiza	AH
-immic	
 immuniza	Y-UW
 imoda	OW
 imoge	AH
@@ -9384,7 +8805,6 @@ imono	OW
 imosi	AA
 imovi	AH
 imperati	EH
-imple$	P-AH
 implicate	IH
 inacc	AE
 inacce	AH
@@ -9424,8 +8844,6 @@ inct	NG
 indefini	EH
 indicat	AH
 indictiv	IH
-indler	D
-indley	D
 indso	
 ineal$$	AH
 ineap	
@@ -9434,7 +8852,6 @@ ineba	IH
 inebac	
 inebr	EH
 ineck	IH
-inee$$$	
 inefi	
 inehan	IH
 inela	
@@ -9474,14 +8891,6 @@ inistr	AH
 inite	AH
 initie	AH
 iniva	IY
-inkler	K
-inkley	K
-innar	N
-innel	
-innem	
-innert	
-inneso	
-innig	
 inomy	OW
 inona	AH
 inonen	AH
@@ -9505,6 +8914,7 @@ iof	OW
 iog	AA
 ioge	OW
 ioi	OW
+iok	OW
 iol$	AH
 iolo	AA
 iom	OW
@@ -9554,24 +8964,22 @@ ipato	AH
 ipeli	
 ipend	AH
 ipine	IY
-iple	P-AH
+iples	AH
 iplett$	IH
 iplinari	IH
 iposo	AH
 ipoten	AH
 ipown	OW
 ippenda	AH
-ippere	
-ippia	
 ippl	P
 ippli	AH
 ipresen	EH
 iq	IY
 iqued	
-iqued$$$$	T
+iqued$$	T
+iqued$$$$	
 iquel	
 iques	
-iqueu	
 iquor	
 ir	
 ir$	R
@@ -9652,14 +9060,12 @@ irr$$	ER
 irratio	AE
 irrevere	EH
 irring	ER
-irror	R
 irs$	R
 irsa	R
 irse	R
 irso	R
 irsp	R
 irt	ER
-irtley	T
 irule	AH
 iruse	AH
 irvo	R
@@ -9676,7 +9082,6 @@ isass	AH
 isat	Z
 isavo	AH
 isbo	Z
-iscel	AH
 iscella	
 iscen	AH
 isch	SH
@@ -9689,6 +9094,7 @@ ischie	CH
 ischl	AH
 ise	Z
 isecr	
+ised$	
 ised$$$	D
 isee	S
 isei	S
@@ -9721,7 +9127,8 @@ ision	ZH
 isit	Z
 isite	AH
 islande	AH
-isle	S-AH
+isler	AH
+isler$$	L
 ism	Z-AH
 isma	S
 ismi	S
@@ -9775,8 +9182,6 @@ itele
 itene	
 iteria	IH
 itese	
-ithee$$	IY
-ithee$$$$	
 ithm	DH
 ithogra	AH
 ithold	HH
@@ -9791,13 +9196,19 @@ itine	IH
 itio	
 itivity$$	IH
 itizen	AH
-itle	T-AH
+itle$	AH
+itle$$$	L
+itled	AH
+itled$$	L
+itlem	AH
+itlemen	L
+itles$	AH
+itles$$	L
 itoch	AH
 itore$$$$	IY
 itos$$$	S
 itrager	AA
 itsc	
-ittanc	
 ittl	T
 ittler	T
 itua	CH
@@ -9860,16 +9271,12 @@ izons	AH
 izur	ZH
 izzar	Z
 izzeri	S
-izzl	Z
 izzler	Z
 izzu	T
 j	JH
 jaci	AH
 jad	EY
 jada	AA
-jaffa	F
-jaffe	F
-jaffr	F
 jage	EY
 jago	AA
 jahn	AA
@@ -9883,7 +9290,6 @@ jame	EY
 jami	EY
 jan$	AH
 jane	EY
-janno	N
 jano	AH
 jari	EH
 jas$	AA
@@ -9896,13 +9302,12 @@ jaya
 jaz	AE
 jc	
 jci	CH
-jd	
+jd	AY
 jeal	EH
 jean$	
 jed	EH
 jeda	EY
 jeju	EH
-jell$	
 jen$	AH
 jeo	EH
 jera	EH
@@ -9917,8 +9322,6 @@ jersian	Z
 jes	EH
 jesui	ZH
 jesus	Z
-jette	T
-jetti	T
 jeune	AH
 jev	EY
 jews	EH
@@ -9933,6 +9336,7 @@ jir	IH
 jita	IY
 jiv	IY
 jiy	IY
+jj	
 jja	Y
 jk	
 jn	
@@ -9941,7 +9345,6 @@ joach	AA
 joann	AE
 joaq	W
 job	AA
-jobbe	
 jobe	OW
 jobi	OW
 joce	AO
@@ -9950,10 +9353,8 @@ joh	AA
 joha	OW
 joie	W
 joie$	AA
+jok	OW
 joll	AA
-jolli	L
-jollies	
-jolly	L
 jon	AA
 jone	OW
 jong	AO
@@ -10025,7 +9426,6 @@ kane	AA
 kano	AA
 kao$$	OW
 kapo	AH
-kappe	P
 kard	
 kards	ER
 kare	EH
@@ -10065,10 +9465,11 @@ keab
 kean$	
 kear	
 keaw	
-ked$$	T
+ked	T
+ked$$	
 keda	EY
 kedn	AH
-keek$	
+kedo	
 kef	
 kefe	AH
 keff	EH
@@ -10083,12 +9484,7 @@ keld	EH
 kele	
 keli	
 kell	EH
-kella	L
-kelle	L
-kellerm	
-kelli	L
-kello	L
-kelly	L
+kell$	AH
 keln	EH
 kelp	EH
 kelt	EH
@@ -10100,8 +9496,6 @@ kend	EH
 keng	EH
 kenm	EH
 kenn	EH
-kennell	N
-kenness	N
 kenr	IH
 kent	EH
 kenw	EH
@@ -10110,7 +9504,6 @@ kenz	EH
 keo	
 keon	IY
 keoug	OW
-keppl	P
 kerat	R
 keren	R
 kerham$$$	AE
@@ -10129,8 +9522,8 @@ ketc	EH
 ketn	EH
 kett	IH
 ketz	EH
-kew$$	Y-UW
-kewer	Y-UW
+kew	Y
+kewa	
 keybo	IY
 keyho	IY
 keyin	IY
@@ -10150,8 +9543,6 @@ khi	HH
 khoi	
 khos	
 khum	
-kibbe	B
-kibbe$$	
 kich$	CH
 kiew	AH
 kig	AY
@@ -10170,11 +9561,6 @@ kiri	IH
 kirku	R
 kiry	IH
 kisme	Z
-kissa	S
-kisse	S
-kissi	S
-kissing	
-kissl	S
 kita	IY
 kite	AY
 kiwi	IY
@@ -10183,10 +9569,19 @@ kjet	JH
 kk	
 klace	AH
 klaus	
-klee$	IY
-klee$$$	
+kle$	AH
+kle$$	L
+kleb	AH
+kleba	L
+klebe	IY
+kled	AH
+kled$	L
+klema	EH
 kleme	EH
+kles	AH
+kles$	L
 klet$	IH
+kleto	L
 klos$$$	S
 km	
 kn	
@@ -10209,6 +9604,7 @@ kofi	OW
 kog	OW
 kog$	AA
 kohr	AO
+kok	OW
 kok$	AA
 kol$	AO
 kola	AH
@@ -10250,6 +9646,7 @@ kozi	AH
 kozl	AA
 kp	
 krage	EY
+kraji	
 krali	AA
 krant	AE
 krato	AE
@@ -10295,7 +9692,6 @@ kuyu$$$
 kuz	AH
 kwalt	AH
 kwang	AA
-kweed	
 kyb	AY
 kyh	AY
 kyl	AY
@@ -10324,10 +9720,8 @@ laco	AA
 lacr	AH
 lacy	AH
 lada	AA
-laddi	D
 lade	EY
 ladl	EY
-ladle	D-AH
 ladu	AA
 lady	EY
 lae	EY
@@ -10335,7 +9729,6 @@ laf	AH
 lafa	AA
 lafe	AE
 laff	AE
-laffi	F
 lafl	AE
 lafu	AA
 laga	AA
@@ -10352,7 +9745,7 @@ lahn	AE
 lai$	
 laia	AA
 lair	EH
-lajc	AY
+lajc	
 lak$	AH
 laka	AH
 laki	AE
@@ -10505,17 +9898,15 @@ ledw	EH
 leese$$	S
 lefa	AH
 lefe	AH
-leffe	F
 lefi	
 lefs	IH
 lefu	
 lega	IY
-legger	G
 leha	IH
 lehe	
 lehi	
 leho	
-lehu	
+lehu	L
 leibo	IY
 leigh	IY
 leight	EY
@@ -10523,8 +9914,6 @@ leil$	EY
 leish$	IY
 lejos	Y
 lele$$$	IY
-lello$	L
-lello$$	
 lely	
 lem$	AH
 lema	
@@ -10535,7 +9924,6 @@ len$	AH
 lenb	
 lenc	AH
 lene	IY
-lenna	N
 leod	
 leonar	
 leone	OW
@@ -10634,7 +10022,6 @@ liett$
 lieu	
 lifa	IY
 life	AY
-liffe	
 lifi	AH
 lifr	AH
 lify	AH
@@ -10667,8 +10054,6 @@ lina	IY
 linco	NG
 line	AY
 linge$	N
-linna	N
-linne	N
 lino	IY
 linqu	NG
 lio	IY
@@ -10742,10 +10127,7 @@ llatz	AH
 llavi	AH
 llborn$	AO
 llborn$$$	R
-lld	
-llde	L
 llebr	IH
-llec	
 lleck	IH
 lledg	IH
 llegas	IH
@@ -10768,7 +10150,6 @@ llens
 llent	
 llenw	
 llenwe	IH
-lleo	
 lleri$	EH
 llero$	EH
 llest	
@@ -10781,10 +10162,7 @@ llets
 llett$	IH
 llevi	IY
 llevil	
-llfi	
-llfr	
 llice	IH
-llid	
 llida	IH
 llied	IY
 lliere$	EH
@@ -10822,12 +10200,8 @@ llove	OW
 llowab	AW
 llowan	AW
 llowel	AH
-llpl	
-llsh	
-lluc	
 llula$	UW
 llurid	Y
-llwi	
 llworke	AO
 llyin	IY
 lmar$	
@@ -10841,8 +10215,6 @@ lmott	AH
 loar	AO
 lob	AA
 loba	OW
-lobby$$	
-lobbyis	
 lobe	OW
 lobi	AH
 lobo	OW
@@ -10874,6 +10246,7 @@ lohan$$	AE
 lohr	AO
 loia	OW
 loire	
+lok	OW
 lok$	AA
 lol	AA
 loli	OW
@@ -10916,8 +10289,6 @@ lorad	ER
 loran$	ER
 lorate	R
 lord$	R
-loree$$	IY
-loree$$$$	
 lorf	
 lors	
 loseu	S
@@ -10959,7 +10330,6 @@ loze	AO
 lpand	AA
 lpass	AH
 lpita	AH
-lpool	UW
 lred$	IH
 lroad	OW
 lsas$$$	Z
@@ -11135,7 +10505,6 @@ macinto	AH
 macio	CH
 mack	AE
 mackow	S
-macle	K
 macr	AE
 macs	AE
 mada	AA
@@ -11164,8 +10533,8 @@ maica
 maie	
 maio	
 mair	EH
-majesk	
-majk	AY
+majesk	AY
+majk	
 mak$	AH
 maka	AH
 mako	AH
@@ -11202,9 +10571,6 @@ manh	AE
 mani	AE
 manj	AA
 mank	AE
-manne	N
-manni	N
-manno	N
 mano	AA
 mant	AE
 manu	AE
@@ -11212,7 +10578,6 @@ manv	AE
 manw	AE
 manz	AA
 mapl	EY
-maple	P-AH
 marand	ER
 marat	R
 marceli	CH
@@ -11224,7 +10589,6 @@ marim	ER
 marinell	IH
 marisk	ER
 maros$$$$	S
-marru	R
 mary	EH
 maryll	ER
 mas$	AH
@@ -11259,7 +10623,6 @@ mazzo	T
 mb$	
 mbarr	EH
 mbati	AE
-mbb	
 mbd	
 mbed	
 mbent	AH
@@ -11281,8 +10644,6 @@ mbolic	AA
 mborg	
 mborghi	ER
 mborn$$	R
-mbree$$	IY
-mbree$$$$	
 mbs	
 mburr	UH
 mc$	S-IY
@@ -11341,7 +10702,6 @@ meds	EH
 medu	AH
 medv	EH
 medy	AH
-meffe	F
 mefr	
 megr	AH
 meha	EY
@@ -11349,11 +10709,9 @@ meho
 mei$$	AY
 meida	IY
 mek$	IH
-mekeepe	
 mel$	AH
 mele	
-mella$	L
-mella$$	
+mell$	AH
 mels	AH
 mely	
 mema	
@@ -11390,11 +10748,6 @@ merie	R
 meris	ER
 merol	ER
 merr	EH
-merre	R
-merri	R
-merrick	
-merritt	
-merry	R
 mesbi	S
 mesc	EH
 mese	EH
@@ -11403,6 +10756,7 @@ mesh	EH
 mesk	EH
 mesm	EH
 mesma	Z
+mesme	Z
 meso	EH
 mess	EH
 mest	EH
@@ -11410,10 +10764,9 @@ metable	EY
 mete	AH
 meto	AH
 meul	OY
-mew$$	Y-UW
+mew$	Y
 meyo	EY
 mfort	
-mgool	UW
 mhole	AO
 miah	AY
 miami	AE
@@ -11429,7 +10782,6 @@ micho	CH
 micr	AY
 micu	IY
 mide	AY
-midle	D
 mifi	IY
 mify	AH
 migh	AY
@@ -11445,12 +10797,7 @@ mina	AH
 minance	AH
 minatory	AH
 mind	AY
-mindles	D
 minj	IY
-minna	N
-minne	N
-minni	N
-minno	N
 minyan	
 mio	IY
 mione	OW
@@ -11472,15 +10819,12 @@ mische	SH
 misha	S
 mishaw	SH
 mishea	S
-misle	S
 miston$$$	AA
 mita	AH
 mite	AY
 mithe	DH
-mitle	T
 mito	AY
 mitr	IY
-mittan	T
 mity	AH
 miy	IY
 mke$$	IY
@@ -11498,7 +10842,6 @@ mmary
 mmary$$	ER
 mmatio	EY
 mmedi	IY
-mmee$$$	
 mmelb	AH
 mmele	AH
 mmeli	AH
@@ -11540,9 +10883,6 @@ modo	OW
 mody	OW
 moeb	
 mof	AA
-moffa	F
-moffe	F
-moffi	F
 mog	OW
 moge	AA
 mogg	AA
@@ -11550,6 +10890,7 @@ mogr	AA
 mohn	AA
 mohr	AO
 moir	W
+mok	OW
 mok$	AA
 mola	AH
 molecule	AH
@@ -11575,9 +10916,6 @@ monu	AA
 mony	OW
 monz	AA
 mood$	UW
-mooz	UW
-mooze	
-moozi	
 mop	AH
 mope	OW
 mopp	AA
@@ -11591,8 +10929,6 @@ morist	ER
 morist$	AH
 morne	ER
 moroc	ER
-morre	
-morri	
 mortiz	ER
 mory	
 mory$	ER
@@ -11601,7 +10937,7 @@ mosch	S
 mosel	Z
 mosit	S
 mosk	AA
-mosle	Z
+moslem	Z
 moso	AH
 mosp	AH
 moss	AO
@@ -11611,7 +10947,6 @@ motl	AA
 motr	AA
 mots	AA
 mott	AA
-motte	T
 mou$	
 moud	
 moud$	UW
@@ -11635,7 +10970,6 @@ mpass$	AH
 mpath	AH
 mpatib	AE
 mpedim	EH
-mpellin	L
 mpens	AH
 mperate$$	AH
 mperati	R
@@ -11647,6 +10981,7 @@ mpets	AH
 mpier	IY
 mpila	AH
 mpines	IY
+mples	AH
 mpoch	OW
 mporiz	
 mposi	OW
@@ -11677,16 +11012,14 @@ mstance	AE
 mua	UW
 mucc	UW
 muci	Y-UW
-muckler	
 muco	Y-UW
 muda	Y-UW
 mude	Y-UW
 mudi	UW
 mue	Y-UW
 muenc	
-muffi	F
 muffin$$$	AH
-muffler	
+muffler	F
 mug	AH
 muga	UW
 muggler	G
@@ -11696,12 +11029,12 @@ muir	Y-UH
 muke	Y-UW
 mula	Y-AH
 mule	Y-UW
+mulle	L
 mulo	Y-AH
 mulu	Y-AH
 muna	UW
 mune	Y-UW
 muni	Y-UW
-munne	N
 muno	Y-UW
 muon	
 mura	UH
@@ -11745,9 +11078,6 @@ n	N
 nab$	AE
 nabb	AE
 nacc	AH
-naccru	K
-naccu	K
-naccura	
 nace	AH
 nacki	T-S
 nacl	AH
@@ -11813,8 +11143,7 @@ nanogra	OW
 nanz	AE
 nape	EY
 napl	AH
-nappr	
-napprop	P
+napple	P
 nar$	
 nar$$	ER
 nards	ER
@@ -11823,7 +11152,6 @@ naret	ER
 nari	EH
 narly	R
 narr	EH
-narrativ	
 nary	EH
 nas	AH
 nasal	Z
@@ -11843,10 +11171,6 @@ nath	AH
 nato	AH
 nats	AE
 natt	AE
-natta	T
-nattach	
-natten	T
-nattent	
 natu	AE
 nau$	
 nau$$	AW
@@ -11879,6 +11203,7 @@ ncate	AE
 ncavi	AA
 ncele	
 ncell	
+ncellat	AH
 ncent$	AH
 ncentr	AH
 ncere$	IH
@@ -11895,13 +11220,10 @@ ncines	IY
 nciol	
 ncion	
 ncisor	AY
-nckle	
-ncollec	
 ncolo	AA
 ncomit	AA
 ncomiu	AO
 ncommo	AA
-ncommon	M
 ncompe	AA
 ncompr	AA
 ncong	AO
@@ -11919,9 +11241,6 @@ ndans	AH
 ndante	AA
 ndare	AA
 ndari	
-ndd	D
-nddad	
-nddau	
 ndear	IY
 ndece	IY
 ndeck	IH
@@ -11935,7 +11254,6 @@ ndelm	AH
 ndemna	AH
 ndenh	AH
 ndenia	IH
-ndennin	
 ndens	EH
 ndensa	AH
 ndent	AH
@@ -11954,8 +11272,6 @@ ndict	AY
 ndicted	
 ndido	IY
 ndiges	AY
-ndillo$	L
-ndillo$$$	
 ndilu	AH
 ndime	AH
 ndimi	AH
@@ -11969,7 +11285,10 @@ nditr	AH
 nditu	AH
 ndivil	IY
 ndl$	D-AH
-ndle	D-AH
+ndleb	AH
+ndlem	AH
+ndles	AH
+ndless	L
 ndoch	OW
 ndogg	AA
 ndomi	AH
@@ -12004,19 +11323,13 @@ necr	AH
 necu	
 neda	EH
 nedd	EH
-neddo	
 nede	EH
 nedi	AH
 nedo	EY
 nedy	AH
-needless	D
-neen$	
 nef	AH
 nefe	IH
 neff	IH
-neffect	F
-neffi	
-neffici	F
 neft	EH
 neg	IH
 negan$$	AE
@@ -12033,6 +11346,7 @@ nel$	AH
 nela	AH
 nele	AH
 neli	AH
+nell$	AH
 nellen	L
 nells	AH
 nelly	AH
@@ -12052,6 +11366,7 @@ neng	EH
 nenk	EH
 neopl	OW
 neow	
+nephe	F-Y
 neran$$	AE
 nergen$	JH
 nergen$$$	EH
@@ -12069,7 +11384,6 @@ nesh	EH
 nesi	IY
 nesis$$	AH
 nesq	EH
-nessee$$$	
 nesv	
 nesw	
 neta	AH
@@ -12077,7 +11391,6 @@ nete
 nethe	DH
 neticis	AH
 netr	AH
-netter	T
 neuge	UW
 neuro	UH
 neust	UW
@@ -12089,10 +11402,7 @@ neybe	IY
 neyed	IY
 neyma	IY
 nezu	IH
-nfall$$	L
-nfall$$$$	
 nfalli	AE
-nfallib	L
 nfami	AH
 nfant	AH
 nfed$	EH
@@ -12139,8 +11449,6 @@ ngici	AH
 ngier$	IY
 ngil	G
 ngill	AH
-ngill$$	L
-ngill$$$$	
 ngis	
 ngiti	AY
 ngl	
@@ -12154,8 +11462,6 @@ ngm
 ngn	
 ngna	G
 ngone	OW
-ngood	UH
-ngood$$	
 ngord	
 ngost$	AH
 ngp	
@@ -12175,7 +11481,6 @@ nhe	HH
 nheri	EH
 nhi	HH
 nhilda	IY
-nhook	
 niab	AY
 nialit	AE
 niard	
@@ -12186,7 +11491,6 @@ niche	CH
 nicity$	IH
 nicka	S
 nicka$$	K
-nicler	K
 nicy	AH
 nicycle	AY
 nide	AY
@@ -12202,7 +11506,6 @@ nigh	AY
 nigle	G-AH
 nign	AY
 nihi	AY
-nikke	K
 nile	AY
 nilo	AH
 nily	AH
@@ -12244,14 +11547,8 @@ njar	Y
 njuri	
 nk	NG
 nkb	K
-nkeep	IY
-nkeeper	
 nkenho	IH
 nkind	AY
-nkl	K-AH
-nkla	K
-nkli	K
-nkly	K
 nkm	K
 nkn	K
 nknecht	IH
@@ -12267,25 +11564,17 @@ nmen$	EH
 nmenta	EH
 nmenti	EH
 nn	
-nnac	
 nnaga	AH
 nnage	AH
 nname	AH
 nnami	AH
-nnar	
 nnard	
 nnatta	AA
-nnc	
 nnebr	IH
-nnec	
-nneen	IY
-nneg	
 nnell	
 nnella	EH
 nnelli	EH
 nnema$	IH
-nnen	
-nneq	
 nnequ	AH
 nnesen$	S
 nnesse	IH
@@ -12296,9 +11585,7 @@ nnette	EH
 nnetti	EH
 nnevi	AH
 nniba	AH
-nnim	
 nnine	IY
-nnix	
 nnk	N
 nnoce	AH
 nnock	AH
@@ -12309,18 +11596,10 @@ nnons	AH
 nnott	AH
 nnotti	OW
 nnova	AH
-nnsy	
-nnt	
 nnuali	W
-nnuc	
-nnun	
 nnunz	UW
-nnys	
 nob$	AA
 nobb	AA
-nobbe	
-nobbi	
-nobby	
 noble	B-AH
 noblet	B
 nobr	AA
@@ -12334,16 +11613,15 @@ noco	OW
 nocu	AA
 nod$	AH
 nodd	AA
-nodde	D
 nodu	AA
 noei	UW
-noffici	F
 nog$	AO
 noga	OW
 nogl	OW
 nogu	OW
 noh	AH
 noha	OW
+nok	OW
 nol$	AO
 nolo	AA
 nolp	AA
@@ -12361,8 +11639,6 @@ non$	AH
 none	OW
 none$$$	IY
 nongo	N
-nonnat	N
-nonne	N
 noodl	UW
 nopa	AH
 nope	OW
@@ -12376,8 +11652,6 @@ nord$	R
 noree	ER
 norex	ER
 norke	R
-norre	
-norri	
 nors	
 north	R
 noses	S
@@ -12391,9 +11665,6 @@ notc	AA
 noth	AA
 nots	AA
 nott	AA
-notts$$	T
-notty	
-notty$$	T
 noty	AH
 noue	
 noue$$$	EY
@@ -12440,8 +11711,6 @@ nscott$	AH
 nsd	Z
 nsdu	S
 nsecut	EH
-nseed	IY
-nseed$$	
 nseles	
 nsell	
 nselo	AH
@@ -12458,6 +11727,8 @@ nsigno	IY
 nsio	SH
 nsiti	AH
 nsitio	IH
+nsler	AH
+nsler$$	L
 nsolen	AH
 nsoli	AA
 nsoph	AH
@@ -12472,7 +11743,6 @@ nsted$$	EH
 nstella	
 nstitute	AH
 nstott$	AH
-nstreet$$	IY
 nsual	UW
 nsuel	W
 nsur	SH
@@ -12503,8 +11773,6 @@ ntaur	AO
 ntc	T
 nte$$	IY
 nteco	AH
-nteed	IY
-nteed$$	
 ntege	AH
 ntelle	
 ntempl	AH
@@ -12513,6 +11781,7 @@ nteria	EH
 nterio	IH
 ntero$	EH
 nterr	
+nterrel	ER
 nterro	EH
 ntes$	EH
 ntesi	EH
@@ -12550,12 +11819,21 @@ ntiqui	IH
 ntiref	IY
 ntitat	IH
 ntivi	IY
+ntle$	AH
+ntle$$$	L
+ntled	AH
+ntled$$	L
+ntlem	AH
+ntleman	L
+ntlemen	L
+ntles$	AH
+ntles$$	L
+ntlew	AH
 ntol$	AO
 ntone$$$$	IY
 ntonit	AH
 ntosh	AA
 ntraven	AH
-ntree$$$$	
 ntrell$	EH
 ntrell$$$	
 ntres$	ER
@@ -12594,8 +11872,6 @@ numin
 nuna	UW
 nune	UW
 nuni	Y-UW
-nunne	N
-nunnell	
 nunu	UW
 nuo	Y-UW
 nuov	W
@@ -12616,7 +11892,6 @@ nvh	V-IY
 nviti	AY
 nwalt	AH
 nwebe	IH
-nwittin	T
 nx	NG
 nxie	Z
 nxio	K-SH
@@ -12634,6 +11909,7 @@ nyt	IY
 nz$	Z
 nzani	EY
 nzant$	AH
+nzl	Z
 nzl$	Z-AH
 nzon$	AO
 nzone$$$$	IY
@@ -12672,12 +11948,8 @@ oay
 obabi	AH
 obama	AA
 obatic	AE
-obb$$	
-obbed	
-obbet	
+obbl	B
 obeli	EH
-obello$	L
-obello$$$	
 obetr	
 obil$	AH
 obile	IY
@@ -12715,7 +11987,7 @@ ocheting$
 ochi	CH
 ocia	
 ociti	AH
-ockle	
+ocles	L
 ocles$$	IY
 ococc	AO
 ocock	AH
@@ -12724,16 +11996,14 @@ ocola
 oconf	AA
 ocuse	AH
 ocused$	S
+ocused$$$	T
 ocusi	AH
 ocusing	S
 ocuto	Y-AH
 odalit	AE
 odall	AO
-odall$$	L
-odall$$$$	
 odant	AE
 odato	AA
-odded	
 oddler	D
 odebe	AH
 odebr	
@@ -12748,13 +12018,12 @@ odial	IY
 odide	AY
 odile	AY
 odime	IY
-odle	D-AH
+odles$	AH
 odnar$$	AA
 odnar$$$$	R
 odolo	AA
 odomet	AA
 odomi	AH
-odonnel	N
 odoran	
 odoro	
 odoro$	AO
@@ -12769,17 +12038,12 @@ oeba	IY
 oec	
 oeco	EH
 oef	
-oefle	F-AH
 oeg	
 oeh	
 oehle$	HH
 oek	
 oel	
 oele	IH
-oell$	
-oelle	L
-oelle$$	
-oeller	
 oem	
 oen	
 oeng	EH
@@ -12802,13 +12066,6 @@ oeti	EH
 oevs	
 oex	AH
 of	AO
-ofessio	SH
-ofessiona	
-offee$$$$	
-offen$	F
-offet	
-offici	
-offor	
 ofluoroca	AO
 og	AH
 og$	G
@@ -12824,6 +12081,7 @@ ogeniz	AH
 ogeno	AH
 oger	G
 ogey	G
+ogges	G
 ogha	G
 ogho	G
 ogi$	G
@@ -12859,7 +12117,6 @@ oics	IH
 oid	
 oie	
 oif	
-oiffe	
 oig	
 oigna	
 oik	
@@ -12872,23 +12129,22 @@ oio	IY
 oip	
 oir	AA
 ois	
-ois$$	AA
+ois$	AA
+ois$$	
 oisel	Z
 oisie	Z
 oisin	Z
 oisio	S
 oism	IH
 oison	Z
-oissa	AA
-oisso	Z
 oisy$	Z
 oit	
 oiv	
 oix	
 oix$$	
+ok	UH
 okb	K
 okc	K
-okeef	IY
 okest	
 okhar$	
 okm	K
@@ -12945,23 +12201,8 @@ oliva	IY
 oliver	IY
 olk$	
 olkw	
-ollab	
-ollabl	L
-ollap	
-ollapa	L
-ollat	
-olleg	
-ollege	L
+ollenw	L
 ollet$$	IH
-olleys	
-ollif	
-olliff$$$	F
-ollim	
-ollisi	
-ollowa	
-ollud	
-ollusi	
-ollyh	
 olns	
 olocau	AH
 olode	AH
@@ -13031,12 +12272,10 @@ omise	AY
 omita$	IY
 omito	IY
 ommandee	AH
-ommers	
 omona	OW
 omone	OW
 omony	AH
 omorro	AA
-omorrow	R
 omparati	EH
 ompasse	AH
 omposite	AA
@@ -13076,10 +12315,6 @@ onico	IY
 onigle	AH
 onigr	IY
 onito	AH
-onnat	
-onnex	
-onniv	
-onnote	
 onobo	AA
 onofri	OW
 onoga	AA
@@ -13112,19 +12347,14 @@ ooch$	CH
 ooche	CH
 ood	UH
 oodg	AH
-oodlet	D
-oodley	D
 ooe	UW
 oof	UW
 oog	UW
-oog$	
 oogie	G
 ooh	UW
 oohs$$$	Z
 ooi	UW
-ook	UH
 ookke	K
-ooky	UW
 ool	UW
 oolf	UH
 ooll	UH
@@ -13169,14 +12399,11 @@ opele
 opens$	AH
 ophomore	
 opier	IY
-ople	P-AH
 opolit	AA
 opoly	AH
 opove	OW
 oppl	P
-oppor	P
-oppre	P
-opth	F
+opth	F-TH
 opyin	IY
 opyle	AH
 opyre	IY
@@ -13222,8 +12449,6 @@ orebo
 oreca	
 orecl	
 ored	ER
-orees	IY
-orees$$	
 orefa	
 orefi	
 orefie	IH
@@ -13297,24 +12522,14 @@ orou	ER
 orow	ER
 orows	AO
 orrad	ER
-orre	R
+orral	ER
 orred	R
-orreg	
 orrei	ER
-orrel	
 orrer$	ER
 orrer$$$$	R
-orres	
-orrest	R
-orri	R
-orrido	
-orrie	
 orried	ER
-orrig	
-orrin	
 orrod	ER
 orros	ER
-orrow	
 orsa	R
 orsb	R
 orsc	R
@@ -13351,6 +12566,7 @@ osbi	Z
 osch	SH
 ose	Z
 osec	S
+osed$	
 osed$$$	D
 osedi	
 osef	S
@@ -13386,6 +12602,10 @@ ositiv	AH
 osito$	IY
 ositr	AH
 osius$$	IH
+osle$	AH
+osle$$$	L
+osler	AH
+osler$$	L
 osm	Z
 osma	S
 osni	Z
@@ -13395,13 +12615,14 @@ osponso	AO
 ossard$$$	R
 osses	Z
 osses$	S
+osshar	S
 ossle	AH
 ostanti	AA
 ostatis	AA
 osten$	
 osteroi	EH
 ostitut	AH
-ostlew	T-AH
+ostlew	T
 ostlin	AH
 ostul	CH
 ostur	CH
@@ -13429,6 +12650,7 @@ othou	HH
 otia	SH
 otile	AH
 otio	
+otle$$$	L
 otocol	AH
 otolo$	OW
 otond	OW
@@ -13439,28 +12661,9 @@ otorio	AO
 otrophi	OW
 otsc	
 otsh	CH
-ottag	
-ottenb	
-otter	
-otterb	T
-otters	T
-otth	T
-ottie	
-otting	
 ottl	T
-ottler	
-ottm	T
-ottma	
-otto	T
-otton	
-ottor	
-ottr	T
-ottre	
-otts$	
-ottw	T
-ottwe	
-otty	T
-otty$	
+ottler	T
+ottley	T
 otypin	AY
 ou	AW
 oua	UW
@@ -13485,6 +12688,7 @@ ougen	G
 oui	UW
 ouil	W
 ouill	IY
+ouille$$$	
 ouin	W
 ouin$	IY
 ouis$	IY
@@ -13502,12 +12706,9 @@ oume
 oumen	
 oun	
 oun$	UW
-oundles	D
 ounger	NG
 oup	UW
 oupl	
-ouple	P-AH
-oupler	P
 our$$	R
 ourab	ER
 ourch	R
@@ -13561,6 +12762,7 @@ ovann	AA
 ovari	AA
 ovato$	AA
 ovell$	
+ovell$$	AH
 ovelt	AH
 ovene	IY
 ovide	AY
@@ -13604,8 +12806,6 @@ oxh	K-S
 oxica	AH
 oxidas	IH
 oxio	K-SH
-oxx	K-S
-oxx$$	
 oy	OY
 oy$	
 oya	
@@ -13628,10 +12828,9 @@ oz$	Z
 ozak$	AH
 ozar$	
 ozar$$$	ER
-ozoo	
+ozl	Z
 ozza$	Z
 ozzi$	Z
-ozzl	Z
 p	P
 pace	EY
 pacesu	
@@ -13640,8 +12839,6 @@ pada	AA
 pade	EY
 pado	AA
 padua	D
-paffo	F
-pafford	
 paga	AH
 page	EY
 pager	JH
@@ -13658,14 +12855,13 @@ pal	AE
 pal$	AH
 pald	AA
 pale	EY
-palle	L
+pallet	L
 palm	AA
 palmis	
 palo	AA
 pals	AH
 palt	AO
 pange	NG
-pannu	N
 pano	AA
 pany	AH
 paoli$	AW
@@ -13692,7 +12888,6 @@ paro
 paroc	ER
 parol	ER
 paros	ER
-parrin	R
 partiali	SH
 pas$	AH
 pase	AA
@@ -13722,7 +12917,8 @@ pd$	D-IY
 pear	IH
 peau	
 peb	EH
-ped$$	T
+ped	T
+ped$$	
 peda	EH
 pedd	EH
 pede	IY
@@ -13739,7 +12935,6 @@ peka	IY
 peki	IY
 pekt	EH
 pel$	AH
-pellb	L
 pellen	L
 pellet	L
 pelm	AH
@@ -13752,11 +12947,6 @@ pendal
 pene	AH
 peni	AH
 penka	NG
-penna	N
-penne	N
-penner$	
-penni	N
-penning	
 pentine$$	AY
 peram	R
 peratu	R
@@ -13769,9 +12959,6 @@ perle$$	L
 perre	ER
 perri	ER
 perro	ER
-perry	ER
-perry$	R
-perry$$	
 pes$$	S
 pesa	EH
 pesc	EH
@@ -13784,10 +12971,11 @@ pest	EH
 pet$	AH
 petb	AH
 pete	IY
+petual	CH
 peuti	Y-UW
 pevi	
-pew$$	Y-UW
-pews$	Y-UW
+pew	Y
+pewr	
 ph	
 ph$	F
 pha	F
@@ -13817,6 +13005,7 @@ pheria	IH
 phes$	IY
 phesi	AH
 pheus	IY
+phew	
 phi	F
 phine	IY
 phith	AH
@@ -13829,7 +13018,6 @@ phol	HH
 phonet	AH
 phonin	OW
 phono	OW
-phoon	UW
 phor$	AO
 phor$$$	R
 phora	
@@ -13861,7 +13049,6 @@ pilo	AY
 pily	AH
 pina	IY
 pine	AY
-pinno	N
 pino	IY
 pio	IY
 pione$	OW
@@ -13900,6 +13087,8 @@ platea	AE
 platit	AE
 platitude	IH
 platoo	AH
+ple$	AH
+ple$$	L
 pleas	EH
 please	IY
 please$$$	Z
@@ -13907,7 +13096,10 @@ pleased$$	Z
 pleasi	IY
 plebei	AH
 plech	IH
+pled	AH
+pled$	L
 plegi	IY
+ples$	L
 plesse	EH
 plessi	EH
 pletiv	AH
@@ -13945,12 +13137,9 @@ podr	AH
 podu	OW
 poen	
 poena	IY
-poff$	F
-poff$$$	
-poffs	F
-poffs$$	
 pogen$$	EH
 pogl	OW
+pok	OW
 poko	AH
 pol	AA
 pol$	AO
@@ -13980,7 +13169,6 @@ poodl	UW
 poore	UW
 popa	OW
 pope	OW
-pople	P
 popotam	AA
 popovic	AH
 por$	
@@ -13990,8 +13178,6 @@ poral	ER
 poran	ER
 porke	R
 porophy	
-porre	
-porri	
 porth	R
 portu	ER
 portug	R
@@ -14011,11 +13197,6 @@ pothe	TH
 poti	OW
 poto	AH
 potpo	
-potte	T
-potted$	
-potters	
-potti	T
-potts	T
 poul	AH
 poul$	UW
 pour	AO
@@ -14028,7 +13209,6 @@ pozn	AA
 pozz	AA
 pp	
 ppage	IH
-ppal	
 ppala	AA
 ppalac	AH
 ppall	AO
@@ -14037,8 +13217,8 @@ ppara
 ppard	
 ppari	
 ppariti	ER
-ppea	
 ppell$	
+ppell$$	AH
 ppellati	AH
 ppelt	IH
 ppenh	AH
@@ -14050,18 +13230,16 @@ ppett	IH
 ppetta	EH
 ppier	IY
 ppine	IY
-ppitt$$	T
-ppitt$$$$	
-ppl	AH
-ppla	
-ppli	P
-pply	P
+pple	AH
+pple$	L
+pple$$$	
+ppled	L
+ppled$$	
+pples$$	
 ppoli	OW
 ppopo	AH
-ppor	
 pportu	
 pposin	OW
-ppr	
 prade	AH
 preado	IY
 prear	IY
@@ -14078,6 +13256,7 @@ predi	IH
 predil	EH
 predis	IY
 predo	IH
+preem	IY
 prefac	EH
 prefec	IY
 prehe	IH
@@ -14177,6 +13356,7 @@ psis$	IH
 psodi	AH
 pstein$$$	IY
 ptain	AH
+ptha	
 ptia	
 ptio	
 ptist$	AH
@@ -14184,7 +13364,7 @@ ptiva	IH
 ptomat	AH
 ptome	AA
 ptu	CH
-ptuali	W
+ptual	W
 ptun	T
 ptus	T
 pua	Y-UW
@@ -14194,15 +13374,12 @@ puck	AH
 pudi	Y-UW
 pue	W
 puet	UW
-puffe	F
-puffi	F
 pug	Y-UW
 pugl	UW
 pui	UW
 puk	Y-UW
 pul	Y-AH
 pull	UH
-pulle	
 pulm	UH
 pulos$$	OW
 pulp	AH
@@ -14264,7 +13441,7 @@ querr	EH
 ques$$$	S
 quet	
 quet$	EY
-queu	Y-UW
+queu	
 quine	AY
 quini	IY
 quit$	IH
@@ -14280,7 +13457,6 @@ r	R
 r$	ER
 rab$	AE
 rabb	AE
-rabbin	
 rabbit$$$	AH
 rabin$$	IY
 rabk	AE
@@ -14304,13 +13480,8 @@ ractical$	AH
 racy	AH
 racz	AA
 rada	AA
-raddo	D
-raddock	
-raddy	D
-raddy$$	
 rade	EY
 radi	EY
-radle$	D-AH
 rado	AA
 radonna	OW
 raduatio	UW
@@ -14320,7 +13491,7 @@ rae$	EY
 rael	EY
 rafa	AH
 rafe	EY
-raffe	F
+raffl	F
 raga	AA
 rage	IH
 ragh	AH
@@ -14348,10 +13519,6 @@ rako	AH
 rale	AA
 rales$$	EH
 rales$$$$	S
-ralle$	L
-ralle$$	
-ralled	L
-ralled$	
 ralp	AE
 rame	AH
 rami	AH
@@ -14371,17 +13538,12 @@ ranglin	G-AH
 rani	AA
 ranis$$	IY
 ranis$$$$	Z
-ranna	N
-rannan$	
-ranne	N
-ranni	N
-ranny	N
-ranny$$	
 rano	AA
 ranslato	S
 rant	AH
 rape	EY
 rapi	EY
+rappl	P
 rapy	AH
 rard$	R
 rare	EH
@@ -14409,7 +13571,8 @@ ratn	AE
 ratr	AH
 rats	AE
 ratt	AE
-ratter	T
+rattli	
+rattlin	T
 ratu	AH
 ratz	AE
 rau$	
@@ -14436,8 +13599,6 @@ raz$	AE
 raze	EY
 razi	EY
 rb	ER
-rball$$	L
-rball$$$$	
 rbanc	AH
 rbani	AH
 rbans$	AH
@@ -14459,8 +13620,6 @@ rbonn	AH
 rbors	
 rbott	AO
 rbourn	UH
-rbrook$	UH
-rbrook$$$	
 rbule	Y-AH
 rbure	Y
 rcapitali	AH
@@ -14488,18 +13647,13 @@ rcie	K
 rcino	AH
 rcio	CH
 rcity	IH
-rcle	K-AH
 rcola	AH
 rcole$$$$	IY
 rconf	AA
 rconn	AH
-rconnec	
-rconnecti	N
 rcont	AA
 rcotte	AO
 rcuri	UH
-rcussio	SH
-rcussion$	
 rdall	AA
 rdam$	AE
 rdani	EY
@@ -14513,6 +13667,8 @@ rdial
 rdina$	IY
 rdinie	IH
 rdiogra	AH
+rdler	AH
+rdler$$	L
 rdoli	OW
 rdomo	OW
 rdoned	AH
@@ -14577,8 +13733,6 @@ reda	EH
 redb	EH
 redc	EH
 redd	EH
-reddi	D
-redding	
 rede	IY
 redf	EH
 redg	EH
@@ -14599,7 +13753,6 @@ reduli	D
 redw	EH
 reedu	EH
 reelec	IH
-reem	IY
 reemer	IH
 reemi	EH
 reena	IH
@@ -14613,7 +13766,6 @@ refa	IY
 refc	EH
 refe	EH
 reff	EH
-reffect	F
 refi	IY
 refl	IY
 reft	EH
@@ -14659,6 +13811,7 @@ reki	IY
 rel$	AH
 rela	IY
 reli	IH
+rell$	AH
 rells	AH
 relo	IY
 rels	AH
@@ -14666,7 +13819,6 @@ relu	IH
 rely	
 rema	IY
 reme	IY
-remission	SH
 remo	IY
 ren$	AH
 rena	IY
@@ -14674,7 +13826,6 @@ renb	AH
 renc	AH
 rene	IY
 rengel	NG
-rennen$	N
 rens	AH
 reori	AO
 reow	
@@ -14721,9 +13872,6 @@ rete	IY
 reto	IY
 retr	IY
 retrial$$	AY
-rettie	T
-retties	
-retty	T
 retu	IH
 reud	OY
 reun	IY
@@ -14738,6 +13886,8 @@ revi	IY
 revin$$	AH
 revu	IH
 rewel	W
+rewir	W
+rewith	W
 rewol	W
 rewr	IY
 rexp	IH
@@ -14797,7 +13947,6 @@ rhage	IH
 rhap	
 rhard$$	R
 rhe	HH
-rheel	IY
 rheo	
 rhero	IY
 rhet	
@@ -14842,7 +13991,6 @@ rico	IY
 rida	IY
 ride	AY
 ridiculo	IH
-ridley	D
 riela	EH
 rielit	EH
 rien$	AH
@@ -14852,7 +14000,6 @@ riest
 riest$	AH
 rietar	AH
 rife	AY
-riffi	
 rifi	AH
 rifl	AY
 rifu	AH
@@ -14887,7 +14034,7 @@ riosit	AA
 riote	AH
 ripa	IY
 ripe	AY
-riple	P
+riques$$$	EH
 rire	AY
 risa	IY
 risal	Z
@@ -14914,17 +14061,13 @@ riz$	IH
 riza	AH
 rizz	IH
 rizza$$	Z
-rizzly	
 rkb	K
 rkell	
 rket$	IH
 rkets	IH
-rkle	K-AH
 rkm	K
 rkn	K
 rkno	
-rkoff$$	F
-rkoff$$$$	
 rkp	K
 rl	ER
 rlach	AH
@@ -14943,7 +14086,6 @@ rliam
 rlini	IY
 rlocks	AO
 rlocu	AA
-rlook	UH
 rlope	OW
 rlos$$$	S
 rlot$	AH
@@ -15009,8 +14151,6 @@ rnaro
 rnatio	AE
 rnativ	AH
 rnecke	IH
-rnees	IY
-rnees$$	
 rnegi	AH
 rneli	EH
 rnell	
@@ -15020,9 +14160,6 @@ rnett$	IH
 rnham	
 rniva	AH
 rnke$$$	IY
-rnn	N
-rnoff$$	F
-rnoff$$$$	
 rnogr	AA
 rnois	W
 rnsbe	Z
@@ -15067,7 +14204,6 @@ rodu	AH
 roeni	AH
 rofa	OW
 rofe	AH
-roffens	F
 rofi	AA
 rofl	OW
 rofo	OW
@@ -15090,9 +14226,11 @@ roia	OW
 roic	OW
 roin	OW
 rois	W
+roiss	AA
 roiz	OW
 roj	AH
 roja	OW
+rok	OW
 rok$	AA
 rolina$	AY
 roline$	AY
@@ -15105,8 +14243,6 @@ romb	AA
 romg	AA
 roml	AA
 romm	AA
-romme	M
-romme$$	
 romp	AA
 roms	AA
 romw	AA
@@ -15131,12 +14267,7 @@ roosev	OW
 rope	OW
 roph	AH
 rophe$$$$	IY
-rople	P
 ropo	AH
-roppe	P
-ropped$	
-roppi	P
-ropping	
 ropr	OW
 ropy	AH
 ror	
@@ -15175,7 +14306,6 @@ rothen	TH
 roti	AA
 rotm	AA
 rott	AA
-rotto	
 rotz	AA
 rou$	
 roua	
@@ -15211,6 +14341,7 @@ rpedo	IY
 rpent	AH
 rpetr	AH
 rphol	F
+rples$	AH
 rpois	AH
 rpola	AH
 rpose	AH
@@ -15222,11 +14353,9 @@ rrack	AH
 rragan	AH
 rrage	AA
 rragh$$	
-rrai	
+rrai	ER
 rrake	AH
-rral	ER
 rrama	AA
-rran	
 rranc	AH
 rranco	AA
 rrand	AH
@@ -15237,9 +14366,8 @@ rratic	AE
 rrativ	AH
 rrato$	AA
 rratt	AH
-rray	
+rray	ER
 rrealis	
-rreb	ER
 rrec	ER
 rreca	EH
 rred	ER
@@ -15249,47 +14377,38 @@ rrela	AH
 rreled	AH
 rrelin	AH
 rrell	
+rrell$$	
 rrella	EH
 rrelli	EH
 rrello	EH
-rren	
 rrent	AH
 rrenti	EH
 rrepa	EH
 rrepo	IH
 rrepr	EH
 rrept	AH
-rrer	
 rresp	AH
 rrets	AH
 rrett$	IH
 rrh	ER
 rrhea	
 rrhoe	
-rrhy	
-rrib	
 rrica	AH
 rrid$	AH
 rriente	
 rriero	IH
-rrif	
 rrific	IH
 rrigat	AH
 rrigi	AH
 rrigo	IY
 rrike	IH
 rrill$	AH
-rrill$$	L
-rrill$$$$	
-rrim	
 rrine$$$$	IY
 rrise	IH
 rritat	IH
 rritor	IH
 rrity	IH
-rriv	
-rriw	
-rriz	
+rriv	ER
 rrl	R
 rrm	R
 rrob	ER
@@ -15297,25 +14416,16 @@ rrobo	AA
 rroch	AH
 rrock	AH
 rrod$	AH
-rrof	
 rrol$	AH
 rroll	AH
-rrom	
 rrone$$$$	IY
-rroq	
-rror	
 rrots	AH
 rrott	OW
 rrott$	AH
-rrou	
 rrs	R
-rru	ER
-rrug	
 rruga	AH
-rrul	R
-rrun	R
-rrus	
-rryb	
+rrup	ER
+rrut	ER
 rryst	IY
 rs	ER
 rsant	AH
@@ -15327,7 +14437,6 @@ rsco	S
 rsd	Z
 rsea$$$	
 rsecu	AH
-rseer	IY
 rsell$	
 rsena	AH
 rsene	
@@ -15367,8 +14476,6 @@ rtense	IH
 rtensi	EH
 rtenso	IH
 rtera$	EH
-rterror	
-rterroris	R
 rtesi	IY
 rtg	
 rtgr	T
@@ -15385,22 +14492,28 @@ rtificate	IH
 rtile	AH
 rtili	AH
 rtilit	IH
-rtilla$$$	
 rtinen	IH
 rtio	
 rtison	AH
 rtisone	Z
 rtl$	T-AH
-rtle	T-AH
+rtle$	AH
+rtle$$$	L
+rtled$	AH
+rtled$$	L
+rtlen	AH
+rtler	AH
+rtler$$	L
+rtles	AH
+rtles$$	L
+rtless	L
 rtoise	AH
 rtolo	OW
-rtoon	UW
 rtora	AO
 rtre$	R
 rtre$$$	AH
 rtsc	
-rtt	T
-rtt$$	
+rtth	T
 rtua	CH
 rtue	CH
 rtug	CH
@@ -15453,9 +14566,6 @@ rul$	AH
 ruma	UW
 rumi	UW
 ruminat	IH
-rumm$	M
-rumm$$$	
-rumme	M
 rumo	UW
 runca	NG
 rune	UW
@@ -15466,7 +14576,6 @@ rupa	UW
 rupe	UW
 rupi	UW
 rupl	UW
-ruple	P-AH
 rupo	UW
 rupu	UW
 rur	UH
@@ -15488,7 +14597,6 @@ rutl	AH
 rutm	AH
 ruts	AH
 rutt	AH
-rutte	T
 rutz	AH
 rux	AH
 rux$$	K-S
@@ -15519,7 +14627,6 @@ rybo	IY
 ryc	IH
 ryce	AY
 rycl	AY
-rycle	K
 ryda	IY
 ryea	Y
 ryf	IY
@@ -15564,7 +14671,6 @@ saga	AA
 sagg	AE
 sagi	AA
 sago	AA
-sagreemen	
 sah	AA
 sah$	AH
 saha	AH
@@ -15580,8 +14686,6 @@ sald	AA
 sale	EY
 salg	AA
 salk	AE
-sallow	L
-sallowa	
 salm	AE
 salma	
 salt	AO
@@ -15591,7 +14695,6 @@ salz	AO
 sam$	AH
 same	AH
 sami	AH
-samma	M
 samo	AA
 san$	AH
 sane	AH
@@ -15601,10 +14704,6 @@ sap	AH
 sap$	AE
 sapi	EY
 sapl	AE
-sappl	
-sappr	
-sapprop	P
-sapprov	P
 saps	AE
 sar$	
 sar$$	ER
@@ -15621,7 +14720,6 @@ satelli
 sati	EY
 satisfy$	AH
 sato	AA
-satte	T
 saturd	T
 saturn	T
 saty	AA
@@ -15637,7 +14735,6 @@ sawa	AA
 sawah	
 sayr	EH
 sbeha	AH
-sbook	UH
 sbyte	IH
 scala$	AA
 scalab	EY
@@ -15666,10 +14763,10 @@ sch
 schambe	AE
 scharac	AE
 schel$$	
-schell$$$	L
 schen$$	
 schenba	IH
 schk	K
+schle$$	L
 schoenem	AA
 sci	
 scia	CH
@@ -15718,17 +14815,17 @@ secki$	T-S
 secl	IH
 secr	AH
 secu	IH
-sed$$	T
+sed	T
+sed$$	
 seda	IH
 sede	IY
 sedg	EH
 sedi	EH
 sedl	EH
+sedo	
 sedu	IH
-seei	IY
-seein	
-seer$	
-seers	
+seer$	IY
+seers	IY
 sef	
 sef$	EH
 segg	IH
@@ -15739,10 +14836,7 @@ seki	EY
 sel$	AH
 sela	AH
 sele	AH
-sellar	L
-sellm	L
-sello	L
-sello$	
+sell$	AH
 sellor	AH
 selm	AH
 sels	AH
@@ -15751,14 +14845,12 @@ sema
 sembo	
 seme	
 semicond	IY
-semme	M
 sen	AH
 sena	EH
 send	EH
 sene	EH
 senga	N
 senn	EH
-senne	N
 senor$$$$	R
 sens	EH
 sensibili	IH
@@ -15824,8 +14916,6 @@ shea$$$	EY
 sheal	IY
 shear	IH
 sheart	
-sheek	
-shees	
 shem$	IH
 shema	IH
 shemi	EY
@@ -15835,12 +14925,8 @@ shered
 sheri	EH
 shest	AH
 shevi	AH
-shew$$$	UW
 shikaw	IY
 shiki	IY
-shill$$	L
-shill$$$$	
-shillin	L
 shina	IH
 shini	AY
 shirel	IH
@@ -15890,7 +14976,6 @@ sid	AY
 sid$	IH
 sida	IY
 sidd	IH
-siddiq	D
 sidi	IH
 sido	IY
 sids	IH
@@ -15918,9 +15003,6 @@ sigu	IH
 sikh	IY
 sil$	AH
 sile	AH
-sillas	L
-sillas$	
-sillec	L
 silo	AY
 sils	AH
 sily	AH
@@ -15936,8 +15018,6 @@ siol	IY
 sior	IY
 sipa	AH
 siph	AY
-sippe	P
-sippi	P
 sir	IH
 sire	AY
 sirk	
@@ -15959,11 +15039,10 @@ skele	EH
 skell	
 skelle	EH
 skette	EH
-skill$$	L
-skill$$$$	
 skis$	IY
 skito	IY
 skive	AY
+skles	L
 skm	K
 skoru	
 skowia	AW
@@ -15972,7 +15051,6 @@ slami	AA
 slamis	AH
 slande	AE
 slania	EY
-slatter	T
 slavia	AA
 slavsk	AH
 slet$	IH
@@ -16004,8 +15082,6 @@ soar	AO
 soay	
 sob$	AA
 sobb	AA
-sobbi	
-sobbing	B
 sobc	AA
 sobo	AH
 sobr	AH
@@ -16016,7 +15092,6 @@ sociat	S
 sock	AA
 sod$	AA
 sodd	AA
-sodde	D
 sodo	AO
 sody	AH
 sofa	OW
@@ -16030,8 +15105,6 @@ solder
 soli	AH
 solidato	IH
 soll	AA
-solle	L
-solli	L
 sols	AO
 solu	AH
 solv	AA
@@ -16042,8 +15115,6 @@ song	AO
 songbo	N
 soni	AA
 sonn	AA
-sonne	N
-sonnel	
 sonnel$$$	EH
 sony	OW
 sood$	UW
@@ -16055,7 +15126,6 @@ sor$
 sories	ER
 soring	ER
 sorm	
-sorro	R
 sors	
 sory	
 sory$	ER
@@ -16080,11 +15150,8 @@ spach	AH
 spaci	EY
 spainh	
 sparac	
-spatter	T
 spawn	AA
 spb	
-spell$$	
-speller	L
 spera$	EH
 sperer	AH
 sperit	EH
@@ -16121,8 +15188,6 @@ ssanto	AA
 ssarie	EH
 ssaril	EH
 ssati	AE
-ssee$	IY
-ssee$$$	
 ssein$$	EY
 sselb	IH
 sseld	AH
@@ -16137,9 +15202,8 @@ ssens	AH
 sseri	
 ssett$	IH
 ssex$	IH
-ssh	S
 sshar	HH
-sshe	SH
+ssho	S
 sshol	HH
 sshop	HH
 ssia$	
@@ -16157,7 +15221,7 @@ ssivity$$	IH
 ssland$	AE
 ssmen$$	EH
 ssois	W
-ssol	
+ssol	Z
 ssoli	OW
 ssone	OW
 ssone$$$$	IY
@@ -16214,8 +15278,7 @@ stege	IY
 stel$	AH
 stell$	
 stell$$	AH
-stelle$	L
-stelle$$$	
+stellati	AH
 stemi	EH
 stenci	EH
 stendo	AH
@@ -16256,13 +15319,9 @@ stich$$	CH
 stiche	IY
 sticid	AH
 sticl	IH
-stiff$$	F
-stiff$$$$	
 stigan	IH
 stiger	AY
 stilet	AH
-stiller	L
-stillo$$$	
 stimo	AH
 stina	AH
 stina$	IY
@@ -16273,9 +15332,8 @@ stion
 stipa	AH
 stipan	IH
 stle	AH
+stlew	AH
 stode	AH
-stoff$$	F
-stoff$$$$	
 stole	OW
 stomac	AH
 stomar	AH
@@ -16291,13 +15349,10 @@ strikin	AY
 stron$$	AH
 strophic	AA
 stsc	
-stt	T
 stucc	AH
 studie	AH
 stuo	CH
 suage	EY
-sually$	L
-sually$$$	
 suan	UW
 subi	UW
 suble	B
@@ -16319,6 +15374,7 @@ sui	UW
 suis	
 suita	
 suk$	AH
+sulle	L
 sulo	UW
 suma	UW
 sume	UW
@@ -16333,7 +15389,6 @@ suo	UW
 sup	UW
 sup$	AH
 supp	AH
-suppe	P
 sura	UH
 surab	ER
 surdo	R
@@ -16361,7 +15416,6 @@ swane	AO
 swang	AO
 swash	
 swede	IY
-sweek	
 swens	EH
 swia	V
 swiz	
@@ -16388,7 +15442,7 @@ szak$	AH
 sze	
 szi	
 szk	
-szle	
+szl	
 szo	
 szt	
 szu	
@@ -16397,7 +15451,6 @@ szyma	IH
 t	T
 tab$	AE
 tabb	AE
-tabbe	B
 tablea	B
 tabo	AE
 tabolis	AH
@@ -16422,9 +15475,6 @@ tadl	AE
 tadp	AE
 tadt	AE
 tae	EY
-taffe	F
-taffo	F
-tafford	
 tafo	AA
 tage	IH
 tagen	JH
@@ -16454,10 +15504,7 @@ talg	AE
 talizat	AH
 talk	AO
 talka	
-tallat	L
-tallg	L
 tallograp	AA
-tallu	L
 talm	AE
 talt	AO
 tame	EY
@@ -16477,19 +15524,11 @@ tape	EY
 taph	AH
 tapi	EY
 tapl	EY
-taple	P-AH
-tapley	P
 tapo	AH
 tapu	AH
 taract	ER
 tari	EH
 taris	ER
-tarr$	R
-tarr$$$	
-tarra	R
-tarred	R
-tarri	R
-tarring	
 tary	EH
 tas	AH
 tasa	AE
@@ -16509,10 +15548,6 @@ tatl	AE
 tatr	AE
 tats	AE
 tatt	AE
-tatte	T
-tatters	
-tatto	T
-tattow	
 tatu	AE
 tatz	AE
 tau$	
@@ -16535,7 +15570,6 @@ tchem$$	IH
 tches$$	AH
 tchet$$	AH
 td$	
-tdoor	AO
 tead	EH
 teak	
 teau	
@@ -16547,11 +15581,11 @@ ted	IH
 tedd	EH
 tede	EH
 tedi	IY
-tedle	D-AH
+tedler$	AH
+tedler$$$	L
 tedm	EH
 tedo	
 tedr	EH
-teffi	
 tefi	
 tefu	
 teg	AH
@@ -16569,17 +15603,8 @@ tei$$	AY
 teidl	IY
 teir	EH
 telectr	AH
-tell$	
-tellat	AH
-telle	L
-telle$	
 tellec	AH
 tellit	AH
-tellm	L
-tellt	L
-tellur	L
-telly	L
-telly$$	
 tely	
 tem$	AH
 tema	AH
@@ -16594,10 +15619,6 @@ tengel	NG
 tengi	NG
 tenh	IH
 tenn	EH
-tenne	N
-tenner$	
-tennis	N
-tenny	N
 teno	EH
 tenour$	AW
 tenp	EH
@@ -16628,11 +15649,8 @@ teroper	AO
 teros	ER
 terpil	
 terr	EH
-terrel	ER
 terrev	ER
-terri	R
 terrific	ER
-terror	R
 tes$$	S
 tesc	EH
 tese	IY
@@ -16647,7 +15665,8 @@ test	EH
 tesvi	S
 tesz	IH
 tethe	DH
-tetle	T-AH
+tetler$	AH
+tetler$$$	L
 teuber	
 teuf	OY
 teve	IY
@@ -16671,6 +15690,7 @@ thano	AA
 thanol	AH
 thans	AH
 thard	
+thed$	
 thed$$$	D
 theism	IY
 theist	IY
@@ -16697,6 +15717,8 @@ thesis	AH
 thesiz	AH
 thest	AH
 thete	AH
+thew$	Y
+thews	Y
 thias	AY
 thiba	IH
 thine	IY
@@ -16722,7 +15744,7 @@ thos$	AA
 thos$$$	S
 thove	OW
 thu	
-thuan	AH
+thuan	AH-W
 thuma	UW
 thumo	UH
 thy	
@@ -16762,7 +15784,6 @@ tihi	IY
 tila	AH
 tile	AY
 tility$	AH
-tillan	L
 tily	AH
 tima	AH
 time	AY
@@ -16771,9 +15792,6 @@ tina	IY
 tine	IY
 tingen	N
 tini	IY
-tinne	N
-tinnett	
-tinni	N
 tino	IY
 tinos$$$$	S
 tio$	IY
@@ -16783,7 +15801,6 @@ tios	IY
 tiox	IY
 tipe	AY
 tipl	AH
-tiplex	P
 tiquett	AH
 tiquette$	
 tir	AY
@@ -16812,13 +15829,13 @@ tlegr
 tlel	AH
 tlela	
 tleme	
-tlene	
+tlene	L
 tlesh	
 tlesn	
-tlest	
-tlest$	AH
+tlest	AH
 tlett$	IH
-tlook	UH
+tlewa	L
+tlewom	L
 tmare	EH
 tmatt	AH
 tmenta	EH
@@ -16834,9 +15851,6 @@ tocr	AH
 todd	AA
 todg	AA
 tofa	OW
-toffe	F
-toffel$	
-toffers	
 tofi	OW
 toga	OW
 togen$$	EH
@@ -16850,6 +15864,7 @@ toic	OW
 toin	W
 toir	W
 tois	W
+tok	OW
 tok$	AA
 tokk	AA
 tol$	AH
@@ -16871,10 +15886,8 @@ tonge	N
 toni	OW
 tonist$	AH
 tonk	AA
-tonne	N
 tont	AA
 tony	OW
-tooni	
 topa	OW
 tope	OW
 topi	OW
@@ -16902,8 +15915,6 @@ torn	AO
 toro	AO
 torp	AO
 torr	AO
-torra	R
-torre$	
 torre$$$$	IY
 tort	AO
 toru	AO
@@ -16916,7 +15927,6 @@ toti	AH
 totl	AA
 totr	AH
 tott	AA
-totte	T
 toty	AH
 totz	AA
 tou	AH
@@ -16977,7 +15987,6 @@ trangl	AE
 trangu	AE
 trapa	AA
 trape	AH
-trapper	P
 trata	AE
 trateg	AE
 trater	AH
@@ -17034,11 +16043,6 @@ trocit	AA
 trocu	AH
 trofi	OW
 trogr	AH
-troll$$	L
-troll$$$$	
-trolley	L
-trolls$	L
-trolls$$$	
 troly	AA
 tromet	AA
 troms	AH
@@ -17057,7 +16061,6 @@ trosom	AA
 trosp	AH
 trot$	AA
 trots	AA
-trotter$$	T
 troug	AO
 trouse	AW
 trove	AH
@@ -17085,7 +16088,6 @@ tschu	CH
 tscl	S
 tsco	S
 tscr	S
-tseer	IY
 tsell$	
 tsema	IY
 tsh	
@@ -17121,23 +16123,18 @@ ttist	IY
 ttist$	AH
 ttitu	AH
 ttl	AH
+ttlenec	
 ttock	AH
-ttom	
 ttone$$$$	IY
 ttoned	AH
-ttoo	
 ttorn	
 ttorney	ER
 ttresse	AH
 ttsc	
-ttwi	
-ttys	
 tua	UW
 tualit	AE
 tuart	
 tuba	UW
-tubby	B
-tubby$$	
 tube	UW
 tubu	UW
 tucc	UW
@@ -17150,16 +16147,12 @@ tudt	AH
 tudy	AH
 tue	UW
 tufa	UW
-tuff$	F
-tuff$$$	
-tuffe	F
 tufo	UW
 tug	AH
 tui	UW
 tuito	AH
 tuity	IH
 tuli	UW
-tuller	
 tuma	UW
 tumbler	B
 tume	UW
@@ -17177,7 +16170,6 @@ tupi	UW
 turis	ER
 turo	UH
 turou	ER
-turre	ER
 tury$	ER
 tusa	UW
 tusi	UW
@@ -17186,13 +16178,11 @@ tussl	S
 tut	UW
 tuth	AH
 tutt	AH
-tutte	T
 tutz	AH
 tux	AH
 tv$	V-IY
 twald	AH
 twang	AA
-tweed	
 twini	AY
 twos	
 tych	IH
@@ -17208,7 +16198,7 @@ typi	IH
 tyra	IH
 tys	IY
 tyt	
-tythe	
+tythe	T
 tyto	IY
 tzb	S
 tzc	S
@@ -17266,9 +16256,7 @@ uaya
 ubalc	AA
 ubass	AH
 ubato	EY
-ubb$	
-ubbed	
-ubby	
+ubbl	B
 ubens	AH
 uberto	EH
 uble	B-AH
@@ -17279,10 +16267,8 @@ ubser	S
 ubti	B
 ubtr	B
 ubty	B
-uccar	
 ucce	K
-ucch	K
-ucchi	
+uccel	CH
 uccinc	S
 ucek	CH
 ucha	K
@@ -17291,7 +16277,8 @@ uchb	K
 uchemin	IH
 uchh	K
 uchl	K
-uchle	AH
+uchler$	AH
+uchler$$$	L
 uchm	K
 uchn	K
 uchow$$	OW
@@ -17319,15 +16306,9 @@ udt	D
 ue	
 ueac	
 uec	
-uechler	AH
+uechler$$	AH
 ueda	EH
 uedu	AH
-uee	IY
-uee$$	
-ueena	
-ueens	
-ueer	
-ueeze	
 uef	
 ueg	
 ueh	
@@ -17337,7 +16318,6 @@ uek
 uel	
 uel$	AH
 uelc	EH
-uell$	
 uem	
 uen	AH
 uena	
@@ -17367,13 +16347,9 @@ ueta	EY
 uett	EH
 ueve	
 uevi	
-uffel	
-uffin$	
-uffins	
 uffl	F
-uffli	AH
-uffus	F
-ufle	F-AH
+ufler	AH
+ufler$$	L
 ufort	
 ug	
 ug$	G
@@ -17406,8 +16382,6 @@ uhasz	AH
 uhau$$$	
 uhe	HH
 uhi	HH
-uhle$	L
-uhle$$$	
 uhy	
 ui	W
 uice	
@@ -17422,24 +16396,19 @@ uies	IY
 uiete	AH
 uiett	
 uife	AH
-uiggl	G-AH
-uiggle$	
 uila	IY
 uilar$$	AA
 uilar$$$$	R
 uile	AY
 uili	AH
 uillard$$	AA
-uille$$	
 uillen	L
 uillet$$$	EH
-uillot	L
 uilo	IY
 uime	IY
 uina	IY
 uio	IY
 uipe	
-uippa	P
 uir	AY
 uir$	
 uires	ER
@@ -17459,10 +16428,8 @@ uita	IH
 uitaris	AA
 uith	IH
 uiti	IH
-uitle	T
 uitr	IH
 uitt	IH
-uitter	T
 uitu	IH
 uitur	T
 uity	AH
@@ -17489,16 +16456,9 @@ ulet$	EH
 uliari	IY
 ulias	Y
 uliff	AH
-ulld	L
-ulle	L
+ullend	L
 ulles	AH
-ullet	AH
-ullett	L
-ullf	L
-ullh	L
-ullhe	
-ullho	
-ullish	
+ullet$	AH
 ulos$	IH
 ulos$$$	S
 ulose$$	S
@@ -17523,7 +16483,6 @@ umin$	AH
 umine	AH
 uminiz	AH
 umino	AH
-ummett	
 umolo	OW
 umond	AA
 umored	
@@ -17532,7 +16491,6 @@ umoro
 umors	
 umour	
 umour$$$$	ER
-umple	P-AH
 umpower	OW
 unacce	AE
 unado	AH
@@ -17551,8 +16509,6 @@ unava	AH
 unc$	NG
 unchr	CH
 unck	NG
-uncle	K-AH
-unclea	K
 uncompli	AA
 uncontr	AH
 unct	NG
@@ -17578,15 +16534,8 @@ unithol	T
 unitin	AY
 unitr	IH
 unius$$	IH
-unkley	K
 unkn	N
-unnec	N
-unnery	
-unni$	
-unnis	
-unno	N
 unoffi	AH
-unsupport	
 unsur	S
 untainee	
 untainto	AH
@@ -17597,6 +16546,7 @@ uo	W
 uoc	OW
 uod	AH
 uoh	
+uok	OW
 uom	OW
 uon	OW
 uong	AO
@@ -17610,7 +16560,6 @@ upant	AH
 upard	
 upbo	
 upboard	
-upee$$$	
 upelo	AH
 uperio	IH
 uphea	HH
@@ -17621,13 +16570,9 @@ upidity$$	IH
 upied	AY
 upier	AY
 upil$	AH
+uples$	AH
 uplicati	IH
-uppl	P
-upple	
-uppli	
-uppo	P
-uppos	
-uppr	P
+upple	P
 upre$$$	EY
 upturn	T
 uq	UW
@@ -17654,7 +16599,6 @@ urchy	CH
 urci	R
 urcia	S
 urd	ER
-urdle	D-AH
 ure	ER
 urea	R
 ureate$	AH
@@ -17691,25 +16635,24 @@ urope	AH
 urosc	OW
 urost	OW
 urp	ER
-urple	P-AH
 urpose$$$	S
 urq	ER
 urr$$	ER
-urray	ER
 urrea	ER
+urrell$$$	AH
 urren	ER
 urrep	ER
-urres	
+urrer$	ER
+urres	ER
 urrey	ER
-urric	
-urrica	ER
+urric	ER
 urrie	ER
 urrin	ER
 urrin$	R
-urrit	
+urrit	ER
 urrog	ER
 urrou	ER
-urrow	
+urrow	ER
 urry$	ER
 urryi	ER
 urt	ER
@@ -17732,6 +16675,7 @@ usch	SH
 uscle	AH
 usea	Z
 used	Z
+used$	
 used$$$	D
 usegu	
 useke	
@@ -17750,6 +16694,8 @@ usion	ZH
 usit	S
 usita	AH
 usiv	S
+usler	AH
+usler$$	L
 usli	Z
 uslin$$	AH
 usole	AH
@@ -17821,12 +16767,12 @@ uys	AY
 uz	UW
 uz$	Z
 uzh	
+uzl	Z
 uzza	T
 uzzell$	EH
 uzzell$$$	
 uzzes	S
 uzzi	T
-uzzl	Z
 v	V
 vaca	EY
 vacci	K
@@ -17911,8 +16857,6 @@ vell	EH
 velled	AH
 veller	AH
 vellin	AH
-vello	L
-vello$$	
 velly	AH
 velm	EH
 velo	EH
@@ -17925,12 +16869,11 @@ vena	AH
 venb	AH
 vene	
 venel$$	EH
+venell$$$	
 vengo	N
 venh	AH
 veni	IY
 venl	AH
-venne	N
-venni	N
 veno	IY
 vens	AH
 veny	IY
@@ -17982,7 +16925,7 @@ vichy	SH
 vidl	AH
 vidr	IY
 viere	EH
-view	
+view	Y
 views	
 viga	AH
 vignea	G
@@ -17993,10 +16936,6 @@ vila	IY
 vild	AH
 vile	AY
 vilizat	IH
-villo$	L
-villo$$	
-villy	L
-villy$$	
 vils	AH
 vime	AH
 vina	IY
@@ -18044,12 +16983,9 @@ voie	W
 voie$	AA
 voir	W
 voise	AA
+vok	OW
 volc	AA
 voll	AA
-voll$	L
-voll$$$	
-volle	L
-vollm	L
 volu	AH
 volv	AA
 vom	AA
@@ -18094,6 +17030,7 @@ waddell$$	EH
 wade	EY
 waf	AA
 wafe	EY
+waffl	F
 wage	EY
 wager	JH
 wah	AA
@@ -18128,10 +17065,6 @@ wardn	ER
 wards	ER
 ware	EH
 wari	EH
-warra	R
-warre	R
-warri	R
-warring	
 wary	EH
 was	AA
 wasc	AO
@@ -18148,15 +17081,12 @@ watli	T-AH
 watr	AA
 wats	AA
 watt	AA
-watte	T
-wattenb	
 watz	AA
 waw	
 wawa	AH
 wb	
 wc	
 wd	
-wdle	D-AH
 wea	EH
 weak	IY
 wean	IY
@@ -18173,15 +17103,6 @@ wedl	EH
 wedn	EH
 wedne	
 wedt	EH
-wee$$	
-weed	IY
-weeds	
-week	IY
-weeke	
-weekl	
-weeks	
-weev	IY
-weevi	
 wegi	IY
 weiga	AY
 weing	AY
@@ -18189,7 +17110,6 @@ weint	AY
 weis$$$	S
 weisenb	S
 wel$	AH
-well$	
 wellen	L
 welm	AH
 wels	AH
@@ -18203,7 +17123,6 @@ wese	IY
 weso	
 wete	IY
 wethe	DH
-wette	T
 weya	EY
 weyer	
 weyl	EY
@@ -18217,26 +17136,20 @@ wha
 whard$$	R
 what$	AH
 whats	AH
-wheel$	IY
-wheel$$	
 where	EH
 whita	IH
 whoo	
 whop	
-whopper	P
 whorn	
 whorn$$	ER
 why	
 wian	AY
 wiate	AA
-wibbe	B
-wicca	K
 wich$	CH
 wiche	CH
 wichm	CH
 wicki	T-S
 wico	AY
-widdo	D
 wide	AY
 wier	IH
 wife	AY
@@ -18273,9 +17186,9 @@ wng	N
 wntur	T
 wob	AA
 wof	AA
-woffo	F
 woj	OY
-wok$	AA
+wok	AA
+woke	OW
 wolf	UH
 woll	AA
 wollen	L
@@ -18303,7 +17216,6 @@ worml	ER
 worms	ER
 worn	AO
 worre	ER
-worri	
 worrier	ER
 worse	ER
 worst	ER
@@ -18328,6 +17240,7 @@ ws	F
 wsb	Z
 wsc	Z
 wse	Z
+wsed$	
 wsed$$$	D
 wsey	S
 wsg	Z
@@ -18374,7 +17287,8 @@ xcita	AY
 xciti	AY
 xecu	AH
 xecutor	Y-AH
-xed$$	T
+xed	T
+xed$$	
 xedo	IY
 xeir	EH
 xel	AH
@@ -18391,15 +17305,14 @@ xhal	HH
 xhaus	AO
 xho	
 xhol	HH
-xian	Y
 xiang	AA
 xiao	ZH
 xib	AH
 xid	AH
 xide	AY
 xiet	AY
+xii$$	
 xile	AY
-xilla	L
 xim	AH
 xine	AY
 xio	
@@ -18422,7 +17335,6 @@ xperi	EH
 xperie	IH
 xplorati	
 xposin	OW
-xpression	SH
 xs$	S
 xsa	
 xse	
@@ -18444,6 +17356,7 @@ xuz
 xx	
 xxi	S
 xxi$$	
+xxix	
 xyg	AH
 xyl	AY
 y	IY
@@ -18496,7 +17409,6 @@ yc	AY
 ych	K
 ycha	
 ycki	T-S
-ycle	K-AH
 yd	AY
 ye	AY
 yea	
@@ -18511,7 +17423,6 @@ yeg
 yela	
 yele	
 yeli	
-yell$	
 yen$	AH
 yena	IY
 yeo	
@@ -18519,8 +17430,8 @@ yerle	R
 yese	EH
 yesk	EH
 yess	AH
+yewit	W
 yf	
-yfoot	UH
 yg	IH
 yge	G
 ygen	JH
@@ -18533,13 +17444,9 @@ yhe	HH
 yhi	HH
 yi	AY
 yk	IH
-ykl	K-AH
 yl	
 ylex$	AH
 ylinde	AH
-ylla	L
-yllabl	
-yllo	L
 ylogi	AA
 ylon$	AA
 ym	IH
@@ -18558,6 +17465,7 @@ yo	Y
 yoca	AH
 yog	OW
 yoge	AH
+yok	OW
 yom	OW
 yona	OW
 yong	AO
@@ -18583,7 +17491,6 @@ yp	AY
 ypeca	
 ypifi	AH
 ypolo	OW
-ypool	UW
 ypotha	OW
 yr	AY
 yr$	R
@@ -18605,7 +17512,6 @@ ysiologi	AH
 ysm	Z
 ysv	Z
 yt	AY
-yteller	
 yteri	IH
 ythe	DH
 ythm	DH
@@ -18633,7 +17539,6 @@ z	Z
 z$	S
 zaba	AA
 zacc	AA
-zacca	K
 zacha	K
 zache	K
 zad	AA
@@ -18643,7 +17548,7 @@ zage	EY
 zair	AY
 zaire	IH
 zairi	IH
-zaj	AY
+zaj	
 zak	AE
 zaki	AA
 zal	AA
@@ -18655,7 +17560,6 @@ zan$	AH
 zano	AA
 zapa	AA
 zapl	AH
-zappo	P
 zard	
 zards	ER
 zaru	
@@ -18683,6 +17587,7 @@ zeld	EH
 zele	IH
 zeli	EH
 zell	EH
+zell$	AH
 zemo	
 zen	AH
 zena	IY
@@ -18724,9 +17629,6 @@ zino	IY
 zio	IY
 zione	OW
 zioni$	OW
-zippe	P
-zipped$	
-zippo	P
 zir$	IH
 zirco	ER
 zis$	IY
@@ -18737,6 +17639,7 @@ zito	IY
 ziz	
 zk	S
 zke$$	IY
+zl	Z-AH
 zlaff	AH
 zleme	
 zmach	AA
@@ -18744,9 +17647,8 @@ zmier	IH
 znicki$	T-S
 zoc	OW
 zoea	
-zoff$	F
-zoff$$$	
 zoic	OW
+zok	OW
 zoll	AA
 zom	AA
 zome	OW
@@ -18774,9 +17676,6 @@ zsc
 zub	UW
 zub$	AH
 zucc	UW
-zucca	K
-zucco	K
-zucco$$	
 zue	W
 zuela	EY
 zug	AH
@@ -18798,11 +17697,8 @@ zza	S
 zzaz	Z
 zzell	
 zzella	EH
-zzella$	L
-zzella$$$	
 zzelli	EH
 zzi$	S
-zzl	AH
 zzly	Z
 zzoc	S
 zzol	S

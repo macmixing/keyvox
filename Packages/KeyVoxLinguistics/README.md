@@ -27,11 +27,15 @@ into memory. `PhoneticEncoder` uses the
 same token normalization and number spellings as Core’s dictionary matcher.
 `WordPronouncer` gives the phonemes of any written word, from the lexicon or from
 `LetterSoundRules`, and the likely readings of a dictionary entry. `SoundAlikeIndex`
-finds which of many phrases sounds most like something heard.
+finds which of many phrases sounds most like something heard, and `SoundDifference`
+says where two pronunciations differ.
+`hashed-words-v1.tsv` holds offensive words the files do not spell out, as hashes with
+hidden pronunciations. Lookups answer for them as for any other word, and they count as well known.
 Clients of the analyzer product alone do not bundle the pronunciation data.
 
 [Resources/Pronunciation](Sources/KeyVoxPronunciation/Resources/Pronunciation)
-contains `lexicon-v1.tsv`, `common-words-v1.txt`, `other-words-v1.txt`, `letter-sounds-v1.tsv`, both lockfiles and the
+contains `lexicon-v1.tsv`, `common-words-v1.txt`, `other-words-v1.txt`, `known-words-v1.txt`,
+`hashed-words-v1.tsv`, `letter-sounds-v1.tsv`, both lockfiles and the
 [attributions and upstream notices](Sources/KeyVoxPronunciation/Resources/Pronunciation/LICENSES.md).
 `KeyVoxPronunciationResources` exposes the attributions and source record.
 SwiftPM hosts use the module bundle automatically. Other hosts configure its

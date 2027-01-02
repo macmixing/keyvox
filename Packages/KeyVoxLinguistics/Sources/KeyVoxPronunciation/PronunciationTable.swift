@@ -91,10 +91,9 @@ struct PronunciationTable: Sendable {
         return true
     }
 
-    /// FNV-1a, with its high bits folded in because the slot comes from the low ones.
+    /// The word's hash, with its high bits folded in because the slot comes from the low ones.
     private static func hash(_ word: Bytes) -> Int {
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in word { hash = (hash ^ UInt64(byte)) &* 0x0000_0100_0000_01b3 }
+        let hash = WordHash.value(of: word)
         return Int(truncatingIfNeeded: hash ^ (hash >> 32))
     }
 }

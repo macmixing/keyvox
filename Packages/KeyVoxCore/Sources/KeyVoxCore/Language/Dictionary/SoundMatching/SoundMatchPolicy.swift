@@ -11,8 +11,7 @@ enum SoundMatchPolicy {
         case wordsWithUnknown
         /// Several known words, at least one of which is not an everyday word.
         case knownWords
-        /// Several everyday words, which must sound exactly like the entry unless they are its own
-        /// words but for one.
+        /// Several everyday words, which only become an entry that is written with all of them or all but one.
         case everydayWords
     }
 
@@ -45,6 +44,17 @@ enum SoundMatchPolicy {
     /// How many letters an English ending may add to a word, and take off it first.
     static let longestInflection = 3
     static let lettersDroppedByInflection = 1
+    /// The least phonemes of a word long enough for one consonant to tell it from another.
+    static let minimumPhonemesOfLongWord = 8
+    /// What all its changed consonants may cost together, as a share of one sound: as much as two that became
+    /// consonants made almost alike, and less than one that became a different one.
+    static let largestConsonantChange = 0.45
+    /// The least similarity of the whole words when a consonant changed at all.
+    static let minimumSimilarityWithOtherConsonant = 0.84
+    /// The least phonemes two long words share at one end for the rest to tell them apart.
+    static let minimumSharedPhonemes = 5
+    /// What that rest may cost, as a share of one sound, before the two are different words.
+    static let largestChangeOfOnePart = 1.0
     /// Allows for how fractions are rounded.
     static let tolerance = 1e-5
 

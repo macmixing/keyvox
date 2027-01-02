@@ -8,6 +8,8 @@ struct DictionarySoundIndex {
     /// The entries with an apostrophe inside a word, split there.
     private let splitEntries: [Int: DictionaryMatcher.CompiledEntry]
     let sounds: SoundAlikeIndex
+    /// How each phrase is most likely said.
+    let likeliestPhonemes: [[Phoneme]]
     /// Each phrase's letters and digits without spaces.
     let spellings: [String]
     /// The words each phrase is written with, including those its capitals tell apart.
@@ -42,9 +44,11 @@ struct DictionarySoundIndex {
         ordinary = Set(words.indices.filter { phrase in
             !familiar.contains(phrase) && words[phrase].allSatisfy { pronouncer.listedPhonemes(for: $0) != nil }
         })
-        sounds = SoundAlikeIndex(readingsByPhrase: phrases.map { phrase in
+        let readings = phrases.map { phrase in
             pronouncer.readings(ofPhrase: phrase).filter { $0.count >= SoundMatchPolicy.minimumPhonemes }
-        })
+        }
+        sounds = SoundAlikeIndex(readingsByPhrase: readings)
+        likeliestPhonemes = readings.map { $0.first ?? [] }
         wordsOfLongPhrases = Set(parts.filter { $0.count > 1 }.joined())
         spellingsByFirstWord = entries.joined().flatMap(\.matchingNormalizedPhrases).reduce(into: [:]) { spellings, phrase in
             let words = phrase.split(separator: " ").map(String.init)

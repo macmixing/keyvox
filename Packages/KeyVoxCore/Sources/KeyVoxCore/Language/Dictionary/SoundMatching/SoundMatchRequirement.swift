@@ -3,14 +3,13 @@ struct SoundMatchRequirement {
     let evidence: SoundMatchPolicy.Evidence
     var penalty = 0.0
 
-    /// Nil for a single word that was said as itself: a known one, or any the lexicon lists unless
-    /// it is written as a name, which few people would know to write right.
+    /// Nil for a single word that was said as itself because it is known.
     init?(_ words: ArraySlice<SoundMatchWord>) {
         guard words.count > 1 else {
             switch words.first?.standing {
             case .unknown: evidence = .unknownWord
-            case .listed where words.first?.isWrittenAsName == true: evidence = .listedWord
-            case .everyday, .known, .listed, nil: return nil
+            case .listed: evidence = .listedWord
+            case .everyday, .known, nil: return nil
             }
             return
         }

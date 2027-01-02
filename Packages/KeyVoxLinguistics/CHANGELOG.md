@@ -8,12 +8,16 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.0] - 2027-01-01
 
-The common words are now the ones English uses most. Every pronunciation is what it was before, and words without one can now be pronounced from their letters. Words with letters like ß and œ normalize to their plain spelling.
+The common words are now the ones English uses most. The pronunciation lexicon spells out far fewer offensive words, and lookups still answer for them. Words without a pronunciation can now be pronounced from their letters. Words with letters like ß and œ normalize to their plain spelling.
 
 ### Includes
 
 - Replaced the common words with the smallest size level of SCOWL 1. The earlier list took every few words of an alphabetical dictionary, so it held rare words and missed many of the most used ones.
+- Took 144 more words out of the lexicon, most of them slurs, and added `hashed-words-v1.tsv`, which holds every word taken out as a hash with a hidden pronunciation. Lookups answer for them as for any other word.
 - Added the words of SCOWL 1's larger size levels that the lexicon lacks, such as British spellings, and `PronunciationLexicon.isListedWord(_:)`, which knows them. They stay in the mapped file, and every pronunciation lookup answers as before.
+- Added the words of SCOWL 1's middle size levels that the lexicon has no phonemes for and `PronunciationLexicon.isWellKnownWord(_:)`, which also knows the hashed words. They stay in the mapped file.
+- Added `SoundDifference`, which sets two pronunciations side by side, sound by sound.
+- Added `NameTitles`, the titles, relatives, and days of the week that stand before a name, from WordNet by `Tools/Models/wordnet-3.0/write_name_titles.py`.
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
 - Added `WordPronouncer`, which gives the phonemes of a written word and the likely readings of a dictionary entry, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
 - Added `LetterSoundRules`, learned from the bundled pronunciations by `Tools/Pronunciation/train_letter_sounds.py`, and recorded the rule file in the source lock and the attributions.

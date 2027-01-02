@@ -36,7 +36,7 @@ These permissions allow distribution alongside MIT-owned KeyVox code; they are
 retained as their own terms, rather than relicensed to MIT. Do not use upstream
 names as endorsements or restrict redistribution of the public-domain portions.
 
-The common-word guard list and the list of other words derive from the last SCOWL 1 release, 2020.12.07,
+The common-word guard list and the lists of other and known words derive from the last SCOWL 1 release, 2020.12.07,
 built from revision `5ef55f9c42730ebe4394a78b77855468a6f15dd2` and published
 under the same permissive terms. Its full, unedited notice is
 [SCOWL-1-COPYRIGHT.txt](SCOWL-1-COPYRIGHT.txt). The WordNet terms it holds apply
@@ -60,13 +60,17 @@ The common-word list is every word in the general and American lists of SCOWL 1'
 smallest size level, in lowercase, without the words that hold an apostrophe.
 The other words are those the lexicon lacks, from SCOWL 1's lists of words and names
 in every spelling up to size level 80, in the same form.
-The pinned English exclusion list in `sources.lock.json` removes 98 lexicon
-rows, no common-word rows and 35 of the other words, where a word that only contains
-a term goes too. The list itself is not bundled.
+The known words are those of the same lists up to size level 50 that have no phonemes in the lexicon.
+The pinned English exclusion list in `sources.lock.json`, the words built on its
+terms, the words SCOWL notes as offensive, and a KeyVox-owned addition remove 242
+lexicon rows, no common-word rows, 35 of the other words and 63 of the known words.
+A word of the last two that only contains a term goes too. `hashed-words-v1.tsv`
+holds the words removed from the lexicon as hashes, with their pronunciations
+hidden. The list itself is not bundled.
 
 `Tools/Pronunciation/train_letter_sounds.py` learns the letter-to-sound rules from
 the lexicon rows that hold phonemes, and the same lexicon always gives the same
-file. The exclusion list applies to the letters of every rule.
+file. A rule whose letters hold a term of that list or spell a hashed word is left out.
 
 Phonetisaurus (BSD-3-Clause) and OpenFst (Apache-2.0) are optional historical
 regeneration tools. They were not used for the reproduced artifacts and are not

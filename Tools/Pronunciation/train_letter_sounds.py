@@ -7,8 +7,8 @@ letter sits in the middle, or just before the middle when the row has an even le
 that fits a letter applies, so a row is written only where it differs from the narrower one.
 
 The rules come from the real phoneme rows of the bundled lexicon, which derive from CMUdict. Rows
-whose letters hold a term of the pinned English exclusion list are left out. The same lexicon always gives
-the same bytes."""
+whose letters hold a term of the pinned English exclusion list or spell a hashed word are left out. The
+same lexicon always gives the same bytes."""
 
 import argparse
 import math
@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from multiprocessing import Pool
 from pathlib import Path
 
-from filter_words import exclusion_matcher, letter_form
+from filter_words import HASHED_WORDS, exclusion_matcher, hashes, letter_form, word_hash
 
 ROOT = Path(__file__).resolve().parents[2]
 RESOURCES = ROOT / Path(__file__).with_name("resource-path.txt").read_text(encoding="utf-8").strip()
@@ -41,6 +41,8 @@ ROUGH_STRIDE = 4
 MOST_PHONEMES_PER_LETTER = 2
 SILENT_LETTER_SEED = 3000
 UNSEEN_COUNT = 1e-4
+# Costs are whole numbers, this many to a unit.
+COST_SCALE = 10**9
 
 
 def pronunciations(lexicon: Path) -> dict[str, tuple[str, ...]]:
@@ -59,7 +61,7 @@ def pronunciations(lexicon: Path) -> dict[str, tuple[str, ...]]:
 def align(word: str, phonemes: tuple[str, ...], costs: dict) -> list[tuple[str, ...]] | None:
     """The cheapest way to hand every phoneme to a letter, in order."""
     count = len(phonemes)
-    best = [0.0] + [math.inf] * count
+    best = [0] + [math.inf] * count
     taken = []
     for letter in word:
         letter_costs, unseen = costs[letter]
@@ -91,14 +93,20 @@ def align_all(job: tuple[list, dict]) -> list:
     return [(word, align(word, phonemes, costs)) for word, phonemes in rows]
 
 
+def cost_of(share: float) -> int:
+    """Whole, so that alignments of equal cost tie exactly. Otherwise the noise of adding fractions
+    picks one, and a few words more or less in the lexicon change which letter of a double is silent."""
+    return round(-math.log(share) * COST_SCALE)
+
+
 def costs_from(counts: Counter) -> dict:
-    """The cost of each letter and phoneme pair, rounded so that no platform's logarithm decides a tie."""
+    """The cost of each letter and phoneme pair."""
     totals = Counter()
     for (letter, _), count in counts.items():
         totals[letter] += count
-    costs = {letter: ({}, round(-math.log(UNSEEN_COUNT / max(1, totals[letter])), 9)) for letter in LETTERS}
+    costs = {letter: ({}, cost_of(UNSEEN_COUNT / max(1, totals[letter]))) for letter in LETTERS}
     for (letter, sounds), count in counts.items():
-        costs[letter][0][sounds] = round(-math.log(count / totals[letter]), 9)
+        costs[letter][0][sounds] = cost_of(count / totals[letter])
     return costs
 
 
@@ -136,7 +144,11 @@ def narrower(row: str, context: tuple[int, int]) -> list[str]:
             for smaller in reversed(CONTEXTS[:CONTEXTS.index(context)])]
 
 
-def rules_from(aligned: dict[str, list[tuple[str, ...]]], excluded: re.Pattern) -> dict[str, tuple[str, ...]]:
+def rules_from(
+    aligned: dict[str, list[tuple[str, ...]]],
+    excluded: re.Pattern,
+    hashed: frozenset[str] = frozenset(),
+) -> dict[str, tuple[str, ...]]:
     rules = {}
     for context in CONTEXTS:
         seen = defaultdict(Counter)
@@ -149,7 +161,8 @@ def rules_from(aligned: dict[str, list[tuple[str, ...]]], excluded: re.Pattern) 
             fallback = next((rules[smaller] for smaller in narrower(row, context) if smaller in rules), None)
             if fallback is not None and (sound == fallback or count - counts[fallback] < MINIMUM_GAIN):
                 continue
-            if excluded.search(letter_form(row)):
+            letters = letter_form(row)
+            if excluded.search(letters) or word_hash(letters) in hashed:
                 continue
             rules[row] = sound
     return rules
@@ -174,10 +187,13 @@ def phoneme_errors(expected: tuple[str, ...], actual: tuple[str, ...]) -> int:
     return previous[-1]
 
 
-def report_accuracy(words: dict, excluded: re.Pattern, processes: int, stride: int) -> None:
+def report_accuracy(
+    words: dict, excluded: re.Pattern, hashed: frozenset[str], processes: int, stride: int
+) -> None:
     """How well rules learned without every `stride`th word pronounce those words."""
     held = dict(sorted(words.items())[::stride])
-    rules = rules_from(alignments({word: words[word] for word in words if word not in held}, processes), excluded)
+    learned = {word: words[word] for word in words if word not in held}
+    rules = rules_from(alignments(learned, processes), excluded, hashed)
     spoken = {word: pronounce(word, rules) for word in held}
     errors = sum(phoneme_errors(held[word], spoken[word]) for word in held)
     exact = sum(held[word] == spoken[word] for word in held)
@@ -189,17 +205,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("output", type=Path, nargs="?", default=RESOURCES / "letter-sounds-v1.tsv")
     parser.add_argument("--lexicon", type=Path, default=RESOURCES / "lexicon-v1.tsv")
+    parser.add_argument("--hashed-words", type=Path, default=RESOURCES / HASHED_WORDS)
     parser.add_argument("--processes", type=int, default=4)
     parser.add_argument("--report-accuracy", type=int, metavar="STRIDE",
                         help="instead of writing rules, hold out every STRIDEth word and score them")
     arguments = parser.parse_args()
     words = pronunciations(arguments.lexicon)
+    hashed = hashes(arguments.hashed_words)
     with tempfile.TemporaryDirectory() as directory:
         excluded = exclusion_matcher(Path(directory))
     if arguments.report_accuracy:
-        report_accuracy(words, excluded, arguments.processes, arguments.report_accuracy)
+        report_accuracy(words, excluded, hashed, arguments.processes, arguments.report_accuracy)
         return
-    rules = rules_from(alignments(words, arguments.processes), excluded)
+    rules = rules_from(alignments(words, arguments.processes), excluded, hashed)
     rows = [f"{row}\t{'-'.join(sounds)}\n" for row, sounds in sorted(rules.items())]
     arguments.output.write_text("".join(rows), encoding="utf-8")
     print(f"wrote {arguments.output}: {len(rows)} rules from {len(words)} words")

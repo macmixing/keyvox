@@ -32,10 +32,11 @@ extension SoundWindow {
                 return Closest(sound: stem, phrase: phrase, replacement: replacement, ending: ending)
             }
         }
-        // The ending of a possessive is never part of a name that does not end with its sound.
-        if ending == .possessive, whole?.phonemes.last != .s, whole?.phonemes.last != .z { return nil }
         guard let whole, let phrase = index.closestSpelling(to: spelling, among: whole.candidates) else { return nil }
         let entry = index.entries[phrase.phrase]
+        // Any other entry would lose what the ending of a possessive says.
+        guard ending != .possessive || WordEnding.isPossessive(entry.phrase)
+                || index.spellings[phrase.phrase] == spelling.filter(\.isLetter) else { return nil }
         guard isPlural(of: entry, pronounced: whole.phonemes) else {
             return Closest(sound: whole, phrase: phrase, replacement: entry.phrase, ending: nil)
         }

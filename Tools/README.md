@@ -70,21 +70,27 @@ Regenerates pinned pronunciation resources:
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/other-words-v1.txt`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/known-words-v1.txt`
+- `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.tsv`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/letter-sounds-v1.tsv`
 - `Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/sources.lock.json`
 
 The tools read the resource location from `Pronunciation/resource-path.txt`.
 The common words are the smallest size level of SCOWL 1, the words English uses most.
 The other words are those of its larger levels that the lexicon lacks, such as British spellings.
+The known words are those of its middle levels that the lexicon has no phonemes for.
 `Pronunciation/filter_words.py` applies the typing models’ pinned
-English exclusion list to the lexicon and both word lists before hashing and running quality gates.
-In the other words it also looks inside each word.
+English exclusion list to the lexicon and every word list before hashing and running quality gates. It
+also leaves out the words built on those terms (`Pronunciation/built_words.py`), the words SCOWL notes
+as offensive, and the hashes in `Pronunciation/added_exclusions.txt`. In the other and known words it
+looks inside each word too. The words removed from the lexicon keep their pronunciations in a form only
+the word itself opens, so dictation writes them as heard.
 
 ### `Pronunciation/train_letter_sounds.py`
 
 Learns the letter-to-sound rules for words the lexicon has no phonemes for from the lexicon rows that
-do have them, and applies the same exclusion list. The same lexicon always gives the same file. Record
-its row count and SHA-256 in `sources.lock.json` when it changes.
+do have them, and leaves out every row whose letters hold an excluded term or spell a hashed word. The
+same lexicon always gives the same file. Record its row count and SHA-256 in `sources.lock.json` when it changes.
 
 ```bash
 python3 -B Tools/Pronunciation/train_letter_sounds.py

@@ -13,6 +13,10 @@
     "other_word_row_range": [
       14000,
       18000
+    ],
+    "known_word_row_range": [
+      23000,
+      27000
     ]
   },
   "sources": [
@@ -41,8 +45,8 @@
   "artifacts": [
     {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv",
-      "rows": 334890,
-      "sha256": "2a3358f70f026fa5b0e0e9032e17a1e6e4a484ad091496b7a8fc6c00d44c627a"
+      "rows": 334746,
+      "sha256": "3648f5736bae2c7c000a397c86ce5f085fc8b87278aa0c18b191232d5570415d"
     },
     {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt",
@@ -50,14 +54,24 @@
       "sha256": "3a580a3bd5e449c7a1f4651530290e481cc3d47414e82355342c493c78b11f41"
     },
     {
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.tsv",
+      "rows": 242,
+      "sha256": "9dd4b26687abd148d4662447a1131d131d7f30f64beda63f06fe4be7dd41b145"
+    },
+    {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/other-words-v1.txt",
       "rows": 15635,
       "sha256": "08acaa6e9f1b7c06a062db1e7802e97dd33b34514b2167bfa75c82bac6453efc"
     },
     {
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/known-words-v1.txt",
+      "rows": 24655,
+      "sha256": "462fc347f4f4bc892eebe57de1b4f38ca8707b639803b931348ec710fde380b5"
+    },
+    {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/letter-sounds-v1.tsv",
-      "rows": 18809,
-      "sha256": "c0602828bbe78a40ca681bc88b9bde038a4f8cd86f0dd841265931fa9d310b1f"
+      "rows": 17705,
+      "sha256": "d863863aa607087eaf75b38b4f00b092e6deecf8d9b68f1ac65f2747f7ebb2e8"
     }
   ],
   "initial_generation_recorded_at": "2026-02-14T13:54:33Z",
@@ -91,6 +105,16 @@
       "selection": "build_lexicon.sh normalization, every word the lexicon lacks",
       "base_rows": 15670
     },
+    "known_words": {
+      "source": "scowl-1",
+      "files": [
+        "final/*-words up to size 50",
+        "final/*-upper up to size 50",
+        "final/*-proper-names up to size 50"
+      ],
+      "selection": "build_lexicon.sh normalization, every word without phonemes in the lexicon",
+      "base_rows": 24718
+    },
     "letter_sounds": {
       "source": "cmudict",
       "derived_from": "lexicon-v1.tsv",
@@ -101,9 +125,10 @@
   "english_exclusions": {
     "source": "https://raw.githubusercontent.com/dsojevic/profanity-list/c27924319aa9bd6f917e3782b4f4b6604a50b652/en.json",
     "removed_rows": {
-      "lexicon-v1.tsv": 98,
+      "lexicon-v1.tsv": 242,
       "common-words-v1.txt": 0,
-      "other-words-v1.txt": 35
+      "other-words-v1.txt": 35,
+      "known-words-v1.txt": 63
     }
   },
   "optional_regeneration_tools": [

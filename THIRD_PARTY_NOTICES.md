@@ -56,7 +56,10 @@ Pronunciation data notices are in
 - Derived lists: `KeyVoxLinguistics` bundles `Resources/quantity_nouns.txt`,
   `Resources/unit_names.txt`, and `Resources/setting_verbs.txt`, words about
   values and units chosen by WordNet's categories, definitions, and relations,
-  written by `Tools/Models/wordnet-3.0/write_quantity_words.py`.
+  written by `Tools/Models/wordnet-3.0/write_quantity_words.py`, and
+  `Resources/name_titles.txt`, words that stand before a person's name chosen by
+  its categories, relations, and use counts, written by
+  `Tools/Models/wordnet-3.0/write_name_titles.py`.
 
 WordNet Release 3.0
 

@@ -33,6 +33,9 @@ class LetterSoundTrainingTests(unittest.TestCase):
     def test_rows_that_match_the_exclusions_are_left_out(self):
         self.assertNotIn("ce", training.rules_from(ALIGNED, re.compile("ce")))
 
+    def test_rows_that_spell_a_hashed_word_are_left_out(self):
+        self.assertNotIn("ce", training.rules_from(ALIGNED, NOTHING, frozenset([training.word_hash("ce")])))
+
 
 if __name__ == "__main__":
     unittest.main()
