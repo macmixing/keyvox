@@ -114,6 +114,10 @@ extension DictionaryMatcher {
                 continue
             }
 
+            guard hasWrittenSymbolEvidence(for: candidate, window: start..<end, tokens: tokens, text: text) else {
+                continue
+            }
+
             let candidateToken = candidate.tokens[0]
             // Only the singularized form asks whether the entry is a common word.
             let candidateIsCommonWord = hasSingularizedForm && lexicon.isCommonWord(candidateToken)
@@ -319,22 +323,16 @@ extension DictionaryMatcher {
            ) {
             replacementSuffix = "'s"
         }
-        let range = combinedRange(from: window)
-        let observedRaw = (text as NSString).substring(with: range)
         let normalizedReplacementSuffix = resolvedSplitJoinReplacementSuffix(
             basePhrase: best.entry.phrase,
             desiredSuffix: replacementSuffix
         )
-        let replacementText = best.entry.phrase + normalizedReplacementSuffix
-        if observedRaw == replacementText {
-            return nil
-        }
-
-        return ProposedReplacement(
-            tokenStart: start,
-            tokenEndExclusive: end,
-            range: range,
-            replacement: replacementText,
+        return proposedReplacement(
+            entry: best.entry,
+            suffix: normalizedReplacementSuffix,
+            window: start..<end,
+            tokens: tokens,
+            text: text,
             score: best.score.final
         )
     }

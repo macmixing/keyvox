@@ -8,13 +8,15 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.0] - 2027-01-01
 
-The common words are now the ones English uses most. The pronunciation lexicon spells out far fewer offensive words, and lookups still answer for them.
+The common words are now the ones English uses most. The pronunciation lexicon spells out far fewer offensive words, and lookups still answer for them. Words with letters like ß and œ normalize to their plain spelling.
 
 ### Includes
 
 - Replaced the common words with the smallest size level of SCOWL 1. The earlier list took every few words of an alphabetical dictionary, so it held rare words and missed many of the most used ones.
 - Took 144 more words out of the lexicon, most of them slurs, and added `hashed-words-v1.tsv`, which holds every word taken out as a hash with a hidden pronunciation. Lookups answer for them as for any other word.
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
+- `DictionaryTextNormalization` spells out letters Unicode has no decomposition for, such as ß, œ, ø, and ł, and reads typographic apostrophes as straight ones.
+- Added `DictionaryTextNormalization.duplicateEntryKey`, which tells saved entries apart as normalization did before.
 - Bundled the SCOWL 1 notice and recorded its release in the source and license locks.
 
 ### Notes
