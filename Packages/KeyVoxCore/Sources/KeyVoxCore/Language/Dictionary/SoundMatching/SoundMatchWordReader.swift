@@ -13,6 +13,7 @@ struct SoundMatchWordReader {
     private static let functionRoles: Set<LexicalRole> = [
         .determiner, .pronoun, .preposition, .conjunction, .particle, .interjection,
     ]
+    private static let greetings = try? GreetingPhrases()
     /// An "ing" said, and written, without its last sound.
     private static let shortenedEnding = "in"
     private static let droppedLetter = "g"
@@ -79,8 +80,7 @@ struct SoundMatchWordReader {
                 continuesName: continuesName,
                 specifiesName: followsName && gap == Self.nameSeparator
                     && RegionNames.begin(text.substring(from: token.range.location)),
-                isFunctionWord: sound.standing == .everyday
-                    && token.lexicalClass.map(Self.functionRoles.contains) ?? false,
+                isFunctionWord: isFunctionWord(token, standing: sound.standing),
                 isSpelled: isSpelled(token),
                 isNumber: sound.isNumber,
                 takesPart: takesPart(token)
@@ -121,6 +121,15 @@ struct SoundMatchWordReader {
     private func isFirstName(_ token: DictionaryMatcher.Token, standing: SoundMatchWord.Standing) -> Bool {
         hasLowercase && token.raw.first?.isUppercase == true
             && (standing == .unknown || token.lexicalClass == .noun && FirstNames.contains(token.normalized))
+    }
+
+    private func isFunctionWord(_ token: DictionaryMatcher.Token, standing: SoundMatchWord.Standing) -> Bool {
+        switch standing {
+        case .everyday: token.lexicalClass.map(Self.functionRoles.contains) ?? false
+        // The common words leave out some greetings.
+        case .known: Self.greetings?.startsWithPhrase(token.normalized) ?? false
+        case .listed, .unknown: false
+        }
     }
 
     private func takesPart(_ token: DictionaryMatcher.Token) -> Bool {

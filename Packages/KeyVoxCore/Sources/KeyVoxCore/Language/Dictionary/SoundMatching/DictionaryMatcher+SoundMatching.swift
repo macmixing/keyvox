@@ -46,7 +46,12 @@ extension DictionaryMatcher {
                 proposed.append(replacement)
             }
         }
-        return scope == .wholeText ? proposed.filter { $0.tokenEndExclusive - $0.tokenStart == tokens.count } : proposed
+        guard scope == .knownText else { return proposed }
+        return proposed.filter { replacement in
+            words.indices.allSatisfy {
+                replacement.tokenStart..<replacement.tokenEndExclusive ~= $0 || words[$0].isKnown
+            }
+        }
     }
 
     /// Whether the only word that names something is written with the names beside it, which makes it somebody's own
@@ -61,8 +66,8 @@ extension DictionaryMatcher {
 
     private enum SoundMatchScope {
         case anyWords
-        /// Only a match of all the words.
-        case wholeText
+        /// Only a match that leaves no word behind that the lexicon lacks.
+        case knownText
     }
 
     /// The pronunciations are English, so only English text may change, or nil for any other. An
@@ -74,7 +79,7 @@ extension DictionaryMatcher {
         guard isEnglish != false else { return nil }
         let everyday = tokens.count { lexicon.isCommonWord($0.normalized) }
         if Double(everyday) >= SoundMatchPolicy.minimumEverydayShare * Double(tokens.count) { return .anyWords }
-        return isEnglish == true && tokens.count <= SoundMatchPolicy.maximumWords ? .wholeText : nil
+        return isEnglish == true && tokens.count <= SoundMatchPolicy.maximumWords ? .knownText : nil
     }
 
     /// The words that may change: they do not spell an entry already, and no other rule corrects them

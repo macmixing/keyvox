@@ -342,6 +342,12 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(corrected("Winapasaki.", entries: ["Winnipesaukee"], language: "de"), "Winapasaki.")
     }
 
+    func testWordBesideAnEntryInAShortTextStays() {
+        XCTAssertEqual(corrected("Hi Katelyn.", entries: ["Caitlyn"], language: "en"), "Hi Caitlyn.")
+        XCTAssertEqual(corrected("Hi Katelyn.", entries: ["Caitlyn"], language: "de"), "Hi Katelyn.")
+        XCTAssertEqual(corrected("Hey Martello.", entries: ["Martell"], language: "en"), "Hey Martello.")
+    }
+
     func testTextInAnotherLanguageStays() {
         let text = "We rented a cabin on winapasaki for the summer."
         XCTAssertEqual(corrected(text, entries: ["Winnipesaukee"], language: "fr"), text)
