@@ -85,12 +85,8 @@ director
 doc
 doctor
 dominicus
-don
-dona
 dr
 druggist
-duke
-earl
 ecclesiastic
 educator
 embassador
@@ -162,7 +158,6 @@ khalifah
 kin
 king
 kinsperson
-knight
 ladyship
 lawman
 leader
@@ -202,8 +197,6 @@ ms
 mummy
 nephew
 niece
-noble
-nobleman
 nominee
 noncom
 nonesuch
@@ -243,7 +236,6 @@ president
 prexy
 priest
 primate
-prince
 prof
 professor
 progeny
@@ -252,8 +244,6 @@ prosecutor
 psychiatrist
 quack
 rabbi
-raja
-rajah
 rector
 relative
 reverend
@@ -289,7 +279,6 @@ sis
 sister
 socialist
 solon
-son
 sovereign
 spouse
 stager

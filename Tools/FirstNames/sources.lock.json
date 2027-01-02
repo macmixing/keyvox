@@ -1,0 +1,15 @@
+{
+  "license": "Public domain, a work of the United States government",
+  "files": [
+    {
+      "path": "dist.female.first",
+      "url": "https://www2.census.gov/topics/genealogy/1990surnames/dist.female.first",
+      "sha256": "bd2f310fc4e5d5e5ea122c9d4342c9821145823118eb20db1647f305ec77b358"
+    },
+    {
+      "path": "dist.male.first",
+      "url": "https://www2.census.gov/topics/genealogy/1990surnames/dist.male.first",
+      "sha256": "0a5078ef6effe3b483d15b0f7f95047662126c9bfb624ecd5e5b978fc0f2470b"
+    }
+  ]
+}

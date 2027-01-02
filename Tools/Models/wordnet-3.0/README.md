@@ -26,8 +26,14 @@ the words on the typing models' pinned English exclusion list.
 `write_name_titles.py` writes the list `KeyVoxLinguistics` bundles as
 `name_titles.txt`: titles, relatives, and days of the week, which stand before a
 person's name without being a part of it. They are chosen by the relations and
-use counts of the same archive, without the words that hold a term of the same
-exclusion list.
+use counts of the same archive, without common first names and the words that
+hold a term of the same exclusion list. The titles of aristocrats, which are
+mostly first names today, go to `aristocrat_titles.txt`.
+
+`write_region_names.py` writes the list `KeyVoxLinguistics` bundles as
+`region_names.txt`: countries, states, provinces, counties, and islands, chosen
+by the relations of the same archive, without the words that hold a term of the
+same exclusion list.
 
 The full WordNet data files, examples, glosses, and binaries are not distributed.
 Only `index.noun`, `index.verb`, `index.adj`, `index.adv`, `noun.exc`, and `verb.exc`

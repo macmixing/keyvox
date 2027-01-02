@@ -1,0 +1,8 @@
+duke
+earl
+knight
+noble
+nobleman
+prince
+raja
+rajah

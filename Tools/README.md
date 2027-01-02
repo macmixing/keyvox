@@ -122,6 +122,17 @@ Builds benchmark evaluator and enforces pronunciation quality gates (coverage, h
 Tools/Pronunciation/benchmarks/run_quality_gates.sh --repo-root "$(pwd)"
 ```
 
+## Name Lists
+
+### `FirstNames/write_first_names.py`
+
+Writes the common first names `KeyVoxLinguistics` bundles as `first_names.txt` from the two census files pinned in
+`FirstNames/sources.lock.json`, without names on the typing models' pinned English exclusion list.
+
+```bash
+python3 -B Tools/FirstNames/write_first_names.py <census folder> <exclusions> <output file>
+```
+
 ## Predictive Keyboard Models
 
 ### `KeyVoxTypingModels/`
