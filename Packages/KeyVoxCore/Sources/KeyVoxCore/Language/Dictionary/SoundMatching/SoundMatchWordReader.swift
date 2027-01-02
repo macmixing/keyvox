@@ -47,6 +47,7 @@ struct SoundMatchWordReader {
 
     mutating func words(from tokens: [DictionaryMatcher.Token]) -> [SoundMatchWord] {
         var words: [SoundMatchWord] = []
+        var canBeginName = false
         for index in tokens.indices {
             let token = tokens[index]
             let gap = index == 0 ? "" : separator(after: tokens[index - 1].range, to: token.range.location)
@@ -54,18 +55,15 @@ struct SoundMatchWordReader {
                 after: token.range,
                 to: index + 1 < tokens.count ? tokens[index + 1].range.location : text.length
             )
-            let isWrittenAsName = isWrittenAsName(
-                token,
-                startsSentence: index == 0 || gap.contains(where: Self.sentenceEnds.contains)
-            )
+            let startsSentence = index == 0 || gap.contains(where: Self.sentenceEnds.contains)
+            let isWrittenAsName = isWrittenAsName(token, startsSentence: startsSentence)
             let sound = sound(
                 of: token,
                 isWrittenAsName: isWrittenAsName,
                 isShortened: gapToNext.first == Self.apostrophe
             )
             let link = index == 0 ? .apart : Self.link(across: gap)
-            let followsName = isWrittenAsName && words.last?.isWrittenAsName == true
-                && !NameTitles.contains(words[index - 1].normalized)
+            let followsName = isWrittenAsName && canBeginName
             let continuesName = followsName
                 && (link != .apart || gap.first == Self.period && pronouncer.isAbbreviation(words[index - 1].normalized))
             words.append(SoundMatchWord(
@@ -75,15 +73,20 @@ struct SoundMatchWordReader {
                 link: link,
                 isWrittenAsName: isWrittenAsName,
                 isFamiliarName: isWrittenAsName && FamiliarNames.contains(token.normalized),
+                isOwnName: isWrittenAsName
+                    && (FamiliarNames.contains(token.normalized) || FirstNames.contains(token.normalized)),
                 isLowercase: hasLowercase && !token.raw.contains(where: \.isUppercase),
                 continuesName: continuesName,
-                specifiesName: followsName && gap == Self.nameSeparator,
+                specifiesName: followsName && gap == Self.nameSeparator
+                    && RegionNames.begin(text.substring(from: token.range.location)),
                 isFunctionWord: sound.standing == .everyday
                     && token.lexicalClass.map(Self.functionRoles.contains) ?? false,
                 isSpelled: isSpelled(token),
                 isNumber: sound.isNumber,
                 takesPart: takesPart(token)
             ))
+            canBeginName = (isWrittenAsName || startsSentence && isFirstName(token, standing: sound.standing))
+                && !NameTitles.contains(token.normalized)
         }
         return words
     }
@@ -111,6 +114,13 @@ struct SoundMatchWordReader {
         guard token.raw.first?.isUppercase == true, token.lexicalClass != .pronoun else { return false }
         return !startsSentence && hasLowercase
             || FamiliarNames.contains(token.normalized)
+    }
+
+    /// Whether the first word of a sentence, which has a capital either way, is somebody's name. Many first names
+    /// are words for something else as well.
+    private func isFirstName(_ token: DictionaryMatcher.Token, standing: SoundMatchWord.Standing) -> Bool {
+        hasLowercase && token.raw.first?.isUppercase == true
+            && (standing == .unknown || token.lexicalClass == .noun && FirstNames.contains(token.normalized))
     }
 
     private func takesPart(_ token: DictionaryMatcher.Token) -> Bool {

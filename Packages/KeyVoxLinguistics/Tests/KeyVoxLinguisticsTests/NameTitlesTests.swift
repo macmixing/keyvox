@@ -10,4 +10,11 @@ final class NameTitlesTests: XCTestCase {
             XCTAssertFalse(NameTitles.contains(word), word)
         }
     }
+
+    func testTitlesThatAreFirstNamesAsWellArePartsOfAName() {
+        for word in ["don", "earl", "duke", "prince"] {
+            XCTAssertFalse(NameTitles.contains(word), word)
+            XCTAssertTrue(FirstNames.contains(word), word)
+        }
+    }
 }

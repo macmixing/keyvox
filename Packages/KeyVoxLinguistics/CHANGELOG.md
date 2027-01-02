@@ -18,6 +18,8 @@ The common words are now the ones English uses most. The pronunciation lexicon s
 - Added the words of SCOWL 1's middle size levels that the lexicon has no phonemes for and `PronunciationLexicon.isWellKnownWord(_:)`, which also knows the hashed words. They stay in the mapped file.
 - Added `SoundDifference`, which sets two pronunciations side by side, sound by sound.
 - Added `NameTitles`, the titles, relatives, and days of the week that stand before a name, from WordNet by `Tools/Models/wordnet-3.0/write_name_titles.py`.
+- Added `RegionNames`, the countries, states, provinces, counties, and islands that tell which place a name before them means, from WordNet by `Tools/Models/wordnet-3.0/write_region_names.py`.
+- Added `FirstNames`, common first names from the 1990 United States census by `Tools/FirstNames/write_first_names.py`, and titles of aristocrats, which are mostly first names today.
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
 - Added `WordPronouncer`, which gives the phonemes of a written word, the likely readings of a dictionary entry, and whether a word is spelled the way it sounds, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
 - Added `LetterSoundRules`, learned from the bundled pronunciations by `Tools/Pronunciation/train_letter_sounds.py`, and recorded the rule file in the source lock and the attributions.

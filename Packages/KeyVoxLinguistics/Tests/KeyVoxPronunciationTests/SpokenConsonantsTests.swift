@@ -8,6 +8,11 @@ final class SpokenConsonantsTests: XCTestCase {
         XCTAssertNotEqual(SpokenConsonants([.r, .ey, .t]), SpokenConsonants([.ey, .t]))
     }
 
+    func testAnRAtTheStartAlwaysCounts() {
+        XCTAssertNotEqual(SpokenConsonants([.r, .n, .ey, .t]), SpokenConsonants([.n, .ey, .t]))
+        XCTAssertEqual(SpokenConsonants([.aa, .r, .n, .ey, .t]), SpokenConsonants([.aa, .n, .ey, .t]))
+    }
+
     func testConsonantsMustFollowInOrder() {
         let entry = SpokenConsonants([.s, .ah, .l, .ah, .m, .ah, .n])
         XCTAssertTrue(SpokenConsonants([.s, .ah, .m, .ah, .n]).areWithin(entry))

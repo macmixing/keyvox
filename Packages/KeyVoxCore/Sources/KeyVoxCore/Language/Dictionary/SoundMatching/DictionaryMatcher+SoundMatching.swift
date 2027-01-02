@@ -19,9 +19,8 @@ extension DictionaryMatcher {
     ) -> [ProposedReplacement] {
         guard let soundIndex else { return [] }
         let isFree = freeWords(tokens: tokens, words: sounds.words, selected: selected, soundIndex: soundIndex)
-        return windows(of: sounds, isFree: isFree).compactMap { positions, window, isCutFromName in
-            // A name written with the words beside it is somebody's own, however the entry is spelled.
-            guard !isCutFromName else { return nil }
+        return windows(of: sounds, isFree: isFree).compactMap { positions, window, isPartOfName in
+            guard !isPartOfName else { return nil }
             return window.match(in: soundIndex).flatMap { proposal($0, at: positions, of: sounds, tokens: tokens, text: text) }
         }
     }
@@ -52,31 +51,38 @@ extension DictionaryMatcher {
         return replacement
     }
 
-    /// Every run of free words that may be one entry, and whether it is a known word of a longer name.
+    /// Every run of free words that may be one entry, and whether it is part of a longer name.
     func windows(
         of sounds: SoundMatchText,
         isFree: [Bool]
-    ) -> [(positions: Range<Int>, window: SoundWindow, isCutFromName: Bool)] {
+    ) -> [(positions: Range<Int>, window: SoundWindow, isPartOfName: Bool)] {
         let words = sounds.words
         let ampersand = pronouncer.ampersand
-        var windows: [(positions: Range<Int>, window: SoundWindow, isCutFromName: Bool)] = []
+        var windows: [(positions: Range<Int>, window: SoundWindow, isPartOfName: Bool)] = []
         for start in words.indices where isFree[start] {
             var window = SoundWindow()
             for end in start..<min(words.count, start + SoundMatchPolicy.maximumWords) {
                 let word = words[end]
                 guard isFree[end], end == start || word.link != .apart else { break }
                 window.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
-                let isCutFromName = start == end && word.standing != .unknown
-                    && (word.continuesName
-                        || end + 1 < words.count && (words[end + 1].continuesName || words[end + 1].specifiesName))
                 let isCutFromHyphen = words[start].link == .hyphenated
                     || end + 1 < words.count && words[end + 1].link == .hyphenated
                 // Words that say something by themselves belong to the other half of a hyphenated word.
                 guard !isCutFromHyphen || !words[start...end].allSatisfy(\.isMeant) else { continue }
-                windows.append((start..<(end + 1), window, isCutFromName))
+                windows.append((start..<(end + 1), window, isPartOfName(start...end, in: words)))
             }
         }
         return sounds.scope == .wholeText ? windows.filter { $0.positions.count == words.count } : windows
+    }
+
+    /// Whether the only word that names something is written with the names beside it, which makes it somebody's own
+    /// however the entry is spelled. An engine may have heard a word wrong that nobody knows.
+    private func isPartOfName(_ window: ClosedRange<Int>, in words: [SoundMatchWord]) -> Bool {
+        let naming = window.filter { window.count == 1 || !words[$0].isFunctionWord }
+        guard naming.count == 1, words[naming[0]].standing != .unknown else { return false }
+        let next = naming[0] + 1
+        return words[naming[0]].continuesName
+            || next < words.count && (words[next].continuesName || words[next].specifiesName)
     }
 
     /// The pronunciations are English, so only English text may change, or nil for any other. An

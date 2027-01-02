@@ -192,6 +192,7 @@ KeyVox/
 │   │   ├── Sources/KeyVoxLinguistics/
 │   │   │   ├── AppleLinguisticAnalyzer.swift
 │   │   │   ├── CapitalizedSpellings.swift
+│   │   │   ├── FirstNames.swift
 │   │   │   ├── HealthRoutingLinguisticAnalyzer.swift
 │   │   │   ├── LinguisticAnalysisHealth.swift
 │   │   │   ├── LinguisticAnalyzerFactory.swift
@@ -199,6 +200,7 @@ KeyVox/
 │   │   │   ├── NumberMeaning.swift
 │   │   │   ├── PerceptronLinguisticAnalyzer.swift
 │   │   │   ├── QuantityWords.swift
+│   │   │   ├── RegionNames.swift
 │   │   │   ├── RelativeDayNames.swift
 │   │   │   └── WordNetLexicalDatabase.swift
 │   │   ├── Sources/KeyVoxPronunciation/
@@ -1192,6 +1194,8 @@ KeyVox/
   - Build-time Phonetisaurus/OpenFst G2P generation for OOV pronunciation candidates used when regenerating package-owned pronunciation resources.
 - `Tools/Pronunciation/train_letter_sounds.py`
   - Learns the letter-to-sound rules from the lexicon's phoneme rows, without rows that match the exclusion list.
+- `Tools/FirstNames/write_first_names.py`
+  - Writes the common first names `KeyVoxLinguistics` bundles from the pinned census files.
 - `Tools/Pronunciation/verify_licenses.sh`
   - Enforces allowed-source and attribution policy before distribution.
 - `Tools/Pronunciation/benchmarks/run_quality_gates.sh`

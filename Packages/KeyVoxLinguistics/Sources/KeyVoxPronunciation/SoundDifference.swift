@@ -74,7 +74,7 @@ public struct SoundDifference {
     private static func isFirm(_ phonemes: [Phoneme], at index: Int) -> Bool {
         switch phonemes[index] {
         case .w, .y, .hh: false
-        case .r: index + 1 < phonemes.count && phonemes[index + 1].isVowel
+        case .r: index == 0 || index + 1 < phonemes.count && phonemes[index + 1].isVowel
         default: !phonemes[index].isVowel
         }
     }
