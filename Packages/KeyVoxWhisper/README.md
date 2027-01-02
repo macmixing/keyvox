@@ -32,7 +32,7 @@
 
 `Whisper.fits(of:in:maximumStepCount:)` tells how well other wordings fit the
 recording of a transcription, as the log probability of each wording less that
-of the words heard in its place. It needs the `recording` of the transcription's
+of the words heard in its place, and how likely those were. It needs the `recording` of the transcription's
 result, which is there when `WhisperParams.keepsRecording` was set, and returns nil for everything once the model has started another transcription. The
 model only holds the last stretch of audio it encoded, so words from an earlier
 one cannot be compared. Comparing never changes the transcription.

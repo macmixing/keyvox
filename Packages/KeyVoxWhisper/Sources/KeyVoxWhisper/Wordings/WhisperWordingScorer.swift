@@ -27,7 +27,9 @@ final class WhisperWordingScorer: @unchecked Sendable {
         let firstToken: Int
         let tokens: [whisper_token]
         let wordingTokenCount: Int
+        /// Of the words heard with the token behind them, and of an average token of the words alone.
         let heardLogProbability: Float
+        let averageHeardLogProbability: Float
         let minimumLogProbability: Float
         /// What speaks for the wording besides the recording.
         let advantage: Float
@@ -58,6 +60,7 @@ final class WhisperWordingScorer: @unchecked Sendable {
         var fit: WhisperWordingFit {
             WhisperWordingFit(
                 difference: isLikelyEnough ? logProbability - heardLogProbability : nil,
+                heardLogProbability: averageHeardLogProbability,
                 tokenCount: wordingTokenCount
             )
         }
@@ -177,7 +180,8 @@ final class WhisperWordingScorer: @unchecked Sendable {
               sequence.start.count + first + wordingTokens.count + following.count <= runtime.maximumTokenCount(context)
         else { return nil }
 
-        let heardLogProbability = (tokens[first...last] + following).reduce(0) { $0 + $1.logProbability }
+        let wordsLogProbability = tokens[first...last].reduce(0) { $0 + $1.logProbability }
+        let heardLogProbability = following.reduce(wordsLogProbability) { $0 + $1.logProbability }
         return Work(
             index: index,
             range: range,
@@ -185,6 +189,7 @@ final class WhisperWordingScorer: @unchecked Sendable {
             tokens: wordingTokens + following.map(\.id),
             wordingTokenCount: wordingTokens.count,
             heardLogProbability: heardLogProbability,
+            averageHeardLogProbability: wordsLogProbability / Float(last - first + 1),
             minimumLogProbability: heardLogProbability + wording.minimumDifference(wordingTokens.count),
             advantage: wording.advantage(wordingTokens.count)
         )
