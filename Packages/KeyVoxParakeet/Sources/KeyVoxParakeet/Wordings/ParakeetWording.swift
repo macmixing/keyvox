@@ -35,11 +35,14 @@ public struct ParakeetWordingFit: Sendable, Equatable {
     /// The log probability of the wording less that of the words heard in its place, or nil when it
     /// is below the least difference asked for.
     public let difference: Float?
+    /// The log probability of the words heard, averaged over their tokens.
+    public let heardLogProbability: Float
     /// The number of tokens the wording takes.
     public let tokenCount: Int
 
-    public init(difference: Float?, tokenCount: Int) {
+    public init(difference: Float?, heardLogProbability: Float, tokenCount: Int) {
         self.difference = difference
+        self.heardLogProbability = heardLogProbability
         self.tokenCount = tokenCount
     }
 }

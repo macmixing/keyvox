@@ -34,7 +34,7 @@ final class ParakeetBackendIntegrationTests: XCTestCase {
         let wording = ParakeetWording(range: 0..<4, text: "other") { _ in -10 }
         let backends: [(any ParakeetRuntimeBackend, ParakeetWordingFit?)] = [
             (RecordingBackend(), nil),
-            (ComparingBackend(), ParakeetWordingFit(difference: -2, tokenCount: 1)),
+            (ComparingBackend(), ParakeetWordingFit(difference: -2, heardLogProbability: -0.5, tokenCount: 1)),
         ]
         for (backend, fit) in backends {
             let parakeet = try Parakeet(fromModelURL: model, backendFactory: { _ in backend })
@@ -82,7 +82,7 @@ private final class ComparingBackend: ParakeetRuntimeBackend {
         in recording: ParakeetRecording,
         maximumStepCount: Int
     ) async -> [ParakeetWordingFit?] {
-        wordings.map { _ in ParakeetWordingFit(difference: -2, tokenCount: 1) }
+        wordings.map { _ in ParakeetWordingFit(difference: -2, heardLogProbability: -0.5, tokenCount: 1) }
     }
 
     func cancelCurrentTranscription() {}

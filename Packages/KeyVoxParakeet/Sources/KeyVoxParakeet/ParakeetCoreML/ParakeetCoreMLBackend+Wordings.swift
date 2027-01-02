@@ -36,7 +36,9 @@ extension ParakeetCoreMLBackend {
         /// With the heard tokens behind it, which count too.
         let tokens: [Int32]
         let pieceCount: Int
+        /// Of the words heard with the token behind them, and of an average token of the words alone.
         let heardLogProbability: Float
+        let averageHeardLogProbability: Float
         let minimumLogProbability: Float
         /// What speaks for the wording besides the recording.
         let advantage: Float
@@ -50,7 +52,11 @@ extension ParakeetCoreMLBackend {
         func logProbability(support: Float) -> Float { support + heardLogProbability - advantage }
 
         func fit(logProbability: Float?) -> ParakeetWordingFit {
-            ParakeetWordingFit(difference: logProbability.map { $0 - heardLogProbability }, tokenCount: pieceCount)
+            ParakeetWordingFit(
+                difference: logProbability.map { $0 - heardLogProbability },
+                heardLogProbability: averageHeardLogProbability,
+                tokenCount: pieceCount
+            )
         }
     }
 
@@ -130,7 +136,8 @@ extension ParakeetCoreMLBackend {
         let following = window.steps[heardSteps.upperBound...].prefix(WordingConstants.followingTokenCount)
         let counted = heardSteps.lowerBound..<following.endIndex
         let wordingTokens = pieces + following.map(\.tokenID)
-        let heardLogProbability = counted.reduce(0) { $0 + window.steps[$1].logProbability(blankToken: blankTokenID) }
+        let logProbabilities = window.steps[counted].map { $0.logProbability(blankToken: blankTokenID) }
+        let heardLogProbability = logProbabilities.reduce(0, +)
         return Work(
             index: index,
             range: range,
@@ -139,6 +146,7 @@ extension ParakeetCoreMLBackend {
             tokens: wordingTokens,
             pieceCount: pieces.count,
             heardLogProbability: heardLogProbability,
+            averageHeardLogProbability: logProbabilities.prefix(heardSteps.count).reduce(0, +) / Float(heardSteps.count),
             minimumLogProbability: heardLogProbability + wording.minimumDifference(pieces.count),
             advantage: wording.advantage(pieces.count),
             promise: promise(of: wordingTokens, inPlaceOf: window.steps[counted])
