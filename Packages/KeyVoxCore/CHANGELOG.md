@@ -38,7 +38,7 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Compared saved entries with `DictionaryTextNormalization.duplicateEntryKey`, so the same entries count as duplicates as before.
 - Added regression coverage for symbols in every position and form, long entries, text that is already correct, apostrophes, and letters without a decomposition.
 - Compared entries with the recording of each chunk while the speech engine still holds it, through `KeyVoxWhisper` and `KeyVoxParakeet`. An entry that sounds somewhat like the words heard is added when the recording supports it, and a change is refused when the recording speaks against it.
-- Asked for more evidence in place of a known word, a single word, or a well-known name, and kept a known name from becoming an entry with more or fewer syllables.
+- Asked for more evidence in place of a known word, a single word, or a well-known name, and kept a known word or name, rare ones included, from becoming an entry with more or fewer syllables.
 - Left the choice between words that are pronounced the same to the matcher, since no recording can tell them apart.
 - Left the words as they are when the recording finds an entry clearly less likely than them, however long the entry is, so that one name is not taken for another that shares much of its sound, as with medicines.
 - Kept what the check has worked out about a dictation of one chunk for the later cleanup, so that its text is gone through once whatever the recording decided.
