@@ -5,8 +5,8 @@ extension DictionaryMatcher {
     /// to be gone through again.
     func settledReplacements(in text: String, findings: DictionaryCheckFindings) -> Selection? {
         guard let (selection, openSeams) = findings.selection(for: text) else { return nil }
-        let isSettled = openSeams.allSatisfy { isSettled(selection, at: $0, refusals: findings.refusals) }
-        return isSettled ? selection : nil
+        let needsAnotherLook = openSeams.contains { !isSettled(selection, at: $0, refusals: findings.refusals) }
+        return needsAnotherLook ? nil : selection
     }
 
     /// Whether the words around a seam change the same way when they are read together, so that no entry
