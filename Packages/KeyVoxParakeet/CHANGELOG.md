@@ -16,7 +16,7 @@ Clients can ask how well other wordings fit the recording of the last transcript
 - Added `ParakeetParams.keepsRecording` and `ParakeetTranscriptionResult.recording`, which stands for the audio the runtime holds until its next transcription starts. It is nil when the model cannot tell how likely other tokens are.
 - Searched for the likeliest way to write a wording in the audio of the words heard, and stopped as soon as it falls below the least difference asked for.
 - Kept what the model answers during such a transcription, so most wordings are compared without running it again. It is freed with the recording.
-- Compared the others in the order of their promise until the model was asked as often as the client allows. `ParakeetWording.minimumLead` leaves out those with too little promise, and of wordings for the same words only the best one is finished.
+- Compared the others in the order of their promise until the model was asked as often as the client allows. `ParakeetWording.minimumLead` leaves out those with too little promise, `ParakeetWording.advantage` adds what else speaks for a wording to that order, and of wordings for the same words only the best one is finished.
 - Added `fits(of:in:maximumStepCount:)` to `ParakeetRuntimeBackend` with a default for runtimes that cannot compare wordings.
 
 - Freed what the model returns at each step right away, so a transcription needs less memory than before.
