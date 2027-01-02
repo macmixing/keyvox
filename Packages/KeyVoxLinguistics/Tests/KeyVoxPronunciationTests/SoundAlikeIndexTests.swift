@@ -25,6 +25,13 @@ final class SoundAlikeIndexTests: XCTestCase {
         XCTAssertLessThan(match.runnerUpSimilarity, 1)
     }
 
+    func testWorseReadingOfACandidateIsNoRunnerUp() throws {
+        let index = SoundAlikeIndex(readingsByPhrase: [[[.t, .ae, .t]], [[.sh, .ae, .t], [.t, .ae, .t]]])
+        let match = try XCTUnwrap(index.closest(to: [.d, .ae, .t], minimumSimilarity: 0.1))
+        XCTAssertEqual(match.candidates.map(\.phrase), [0, 1])
+        XCTAssertEqual(match.runnerUpSimilarity, 0)
+    }
+
     func testPhrasesEquallyCloseThatSoundDifferentAreRivals() throws {
         let index = SoundAlikeIndex(readingsByPhrase: [[[.ah, .t, .ah, .s]], [[.ah, .s, .ah, .t]]])
         let match = try XCTUnwrap(index.closest(to: [.ah, .t, .ah, .t], minimumSimilarity: 0.1))

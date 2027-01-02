@@ -165,24 +165,27 @@ public struct SoundAlikeIndex: Sendable {
         phonemes[Int(reading.start)..<Int(reading.start + reading.count)]
     }
 
-    /// The closest readings so far and the closest similarity of any phrase without one.
+    /// The closest readings so far and how close each phrase comes.
     private struct Best {
         private var readings: [Reading] = []
         private(set) var similarity = 0.0
-        private var runnerUpSimilarity = 0.0
         private var phonemeCount = 0
+        private var similarityByPhrase: [Int32: Double] = [:]
 
         mutating func add(_ reading: Reading, similarity: Double, phonemeCount: Int) {
+            similarityByPhrase[reading.phrase] = max(similarityByPhrase[reading.phrase] ?? 0, similarity)
             if similarity > self.similarity {
-                if readings.contains(where: { $0.phrase != reading.phrase }) { runnerUpSimilarity = self.similarity }
                 readings = [reading]
                 self.similarity = similarity
                 self.phonemeCount = phonemeCount
             } else if similarity == self.similarity {
                 readings.append(reading)
-            } else if !readings.contains(where: { $0.phrase == reading.phrase }) {
-                runnerUpSimilarity = max(runnerUpSimilarity, similarity)
             }
+        }
+
+        /// A phrase counts with its closest reading, so a worse one of a candidate is no runner-up.
+        private var runnerUpSimilarity: Double {
+            similarityByPhrase.values.filter { $0 < similarity }.max() ?? 0
         }
 
         func match(in index: SoundAlikeIndex, findsRunnerUp: Bool) -> Match? {
