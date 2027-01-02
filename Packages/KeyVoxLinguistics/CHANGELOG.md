@@ -23,7 +23,7 @@ The common words are now the ones English uses most. The pronunciation lexicon s
 - Added `PhoneticEncoder.consonantCount(inScoringSignature:)`.
 - Added `WordPronouncer`, which gives the phonemes of a written word, the likely readings of a dictionary entry, and whether a word is spelled the way it sounds, and `WordEnding` for plurals, possessives, and the verbs a word is a form of.
 - Added `LetterSoundRules`, learned from the bundled pronunciations by `Tools/Pronunciation/train_letter_sounds.py`, and recorded the rule file in the source lock and the attributions.
-- Added `SoundAlikeIndex`, which finds the phrases that sound most like something heard by comparing several at once, and faster still where the runner-up does not matter, and `SpokenConsonants`, which compares words by their consonants and tells how many of them differ.
+- Added `SoundAlikeIndex`, which finds the phrases that sound most like something heard by comparing several at once, and faster still where the runner-up does not matter, and `SpokenConsonants`, which compares words by their consonants.
 - `DictionaryTextNormalization` spells out letters Unicode has no decomposition for, such as ß, œ, ø, and ł, and reads typographic apostrophes as straight ones.
 - Added `DictionaryTextNormalization.duplicateEntryKey`, which tells saved entries apart as normalization did before.
 - Bundled the SCOWL 1 notice and recorded its release in the source and license locks.
