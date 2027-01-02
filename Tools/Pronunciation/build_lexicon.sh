@@ -37,6 +37,8 @@ OTHER_MIN_ROWS=14000
 OTHER_MAX_ROWS=18000
 KNOWN_MIN_ROWS=23000
 KNOWN_MAX_ROWS=27000
+LETTER_SOUND_MIN_ROWS=15000
+LETTER_SOUND_MAX_ROWS=23000
 
 SCOWL_SIZE="${SCOWL_SIZE:-95}"
 SCOWL_SPELLINGS="${SCOWL_SPELLINGS:-A}"
@@ -252,7 +254,8 @@ cat > "$LOCK_FILE" <<EOF
     "lexicon_row_range": [$LEXICON_MIN_ROWS, $LEXICON_MAX_ROWS],
     "common_word_row_range": [$COMMON_MIN_ROWS, $COMMON_MAX_ROWS],
     "other_word_row_range": [$OTHER_MIN_ROWS, $OTHER_MAX_ROWS],
-    "known_word_row_range": [$KNOWN_MIN_ROWS, $KNOWN_MAX_ROWS]
+    "known_word_row_range": [$KNOWN_MIN_ROWS, $KNOWN_MAX_ROWS],
+    "letter_sound_row_range": [$LETTER_SOUND_MIN_ROWS, $LETTER_SOUND_MAX_ROWS]
   },
   "sources": [
     {
@@ -351,5 +354,5 @@ Targets:
 - common-words-v1.txt rows: $COMMON_ROWS (range: $COMMON_MIN_ROWS-$COMMON_MAX_ROWS)
 - other-words-v1.txt rows: $OTHER_ROWS (range: $OTHER_MIN_ROWS-$OTHER_MAX_ROWS)
 - known-words-v1.txt rows: $KNOWN_ROWS (range: $KNOWN_MIN_ROWS-$KNOWN_MAX_ROWS)
-- letter-sounds-v1.tsv rows: $LETTER_SOUND_ROWS
+- letter-sounds-v1.tsv rows: $LETTER_SOUND_ROWS (range: $LETTER_SOUND_MIN_ROWS-$LETTER_SOUND_MAX_ROWS)
 MSG

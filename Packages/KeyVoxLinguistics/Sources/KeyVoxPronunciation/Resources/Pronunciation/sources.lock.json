@@ -17,6 +17,10 @@
     "known_word_row_range": [
       23000,
       27000
+    ],
+    "letter_sound_row_range": [
+      15000,
+      23000
     ]
   },
   "sources": [
