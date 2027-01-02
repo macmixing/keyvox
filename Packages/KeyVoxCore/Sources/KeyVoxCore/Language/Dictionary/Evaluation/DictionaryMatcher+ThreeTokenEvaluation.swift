@@ -67,6 +67,10 @@ extension DictionaryMatcher {
             let candidateLast = candidate.tokens[1]
 
             guard observedFirst == candidateFirst else { continue }
+            // The middle initial of a name stands before a surname. A shorter last word is matched by too many
+            // words, and would be replaced together with the word after an entry that is already complete.
+            guard candidateLast.count >= StandardEvaluationPolicy.minimumSingleTokenLength else { continue }
+            guard hasWrittenSymbolEvidence(for: candidate, window: start..<end, tokens: tokens, text: text) else { continue }
 
             let observedLastPhonetic = encoder.scoringSignature(for: observedLastStem, lexicon: lexicon)
             let candidateLastPhonetic = encoder.scoringSignature(for: candidateLast, lexicon: lexicon)
@@ -143,18 +147,12 @@ extension DictionaryMatcher {
             return nil
         }
 
-        let range = combinedRange(from: window)
-        let observedRaw = (text as NSString).substring(with: range)
-        let replacementText = best.entry.phrase + best.replacementSuffix
-        if observedRaw == replacementText {
-            return nil
-        }
-
-        return ProposedReplacement(
-            tokenStart: start,
-            tokenEndExclusive: end,
-            range: range,
-            replacement: replacementText,
+        return proposedReplacement(
+            entry: best.entry,
+            suffix: best.replacementSuffix,
+            window: start..<end,
+            tokens: tokens,
+            text: text,
             score: best.score.final
         )
     }
@@ -196,6 +194,7 @@ extension DictionaryMatcher {
             let candidateFirst = candidate.tokens[0]
             let candidateSecond = candidate.tokens[1]
             guard candidateSecond.count >= observedTail.count else { continue }
+            guard hasWrittenSymbolEvidence(for: candidate, window: start..<end, tokens: tokens, text: text) else { continue }
             let hasShortAnchorMatch =
                 observedFirst.count >= 2
                 && candidateFirst.count >= 4
@@ -283,18 +282,12 @@ extension DictionaryMatcher {
             return nil
         }
 
-        let range = combinedRange(from: window)
-        let observedRaw = (text as NSString).substring(with: range)
-        let replacementText = best.entry.phrase
-        if observedRaw == replacementText {
-            return nil
-        }
-
-        return ProposedReplacement(
-            tokenStart: start,
-            tokenEndExclusive: end,
-            range: range,
-            replacement: replacementText,
+        return proposedReplacement(
+            entry: best.entry,
+            suffix: "",
+            window: start..<end,
+            tokens: tokens,
+            text: text,
             score: best.score.final
         )
     }

@@ -26,7 +26,9 @@ extension DictionaryMatcher {
             tokenCount: tokenCount,
             tokens: tokens,
             text: text,
-            candidates: standardCandidates(in: entryIndex, observedForms: observedForms),
+            candidates: standardCandidates(in: entryIndex, observedForms: observedForms).filter {
+                hasWrittenSymbolEvidence(for: $0, window: start..<end, tokens: tokens, text: text)
+            },
             window: window,
             observedNormalized: observedNormalized,
             observedForms: observedForms
@@ -122,14 +124,12 @@ extension DictionaryMatcher {
         }
 
         var tokenEndExclusive = end
-        var range = combinedRange(from: window)
         if shouldConsumeSplitTailToken(
             window: window,
             candidate: best.entry,
             nextToken: end < tokens.count ? tokens[end] : nil
         ) {
             tokenEndExclusive = end + 1
-            range = combinedRange(from: Array(tokens[start..<tokenEndExclusive]))
         }
 
         var replacementSuffix = best.replacementSuffix
@@ -160,17 +160,12 @@ extension DictionaryMatcher {
             }
         }
 
-        let observedRaw = (text as NSString).substring(with: range)
-        let replacementText = best.entry.phrase + replacementSuffix
-        if observedRaw == replacementText {
-            return nil
-        }
-
-        return ProposedReplacement(
-            tokenStart: start,
-            tokenEndExclusive: tokenEndExclusive,
-            range: range,
-            replacement: replacementText,
+        return proposedReplacement(
+            entry: best.entry,
+            suffix: replacementSuffix,
+            window: start..<tokenEndExclusive,
+            tokens: tokens,
+            text: text,
             score: best.score.final,
             requiresPeerSupport: requiresPeerSupport
         )

@@ -8,7 +8,7 @@ The format loosely follows Keep a Changelog and the package uses semantic versio
 
 ## [1.4.1] - 2027-01-01
 
-Everyday words are no longer replaced by a dictionary entry that only resembles them.
+Everyday words are no longer replaced by a dictionary entry that only resembles them. Dictionary entries of any length are matched, and entries with symbols, typographic apostrophes, or letters like ß and œ are written correctly.
 
 ### Includes
 
@@ -16,12 +16,20 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Kept entries working for everyday words they spell the same, and for everyday words pronounced the same when the entry has no capitals, since it is then another spelling.
 - Kept split plurals of an everyday entry, and a heard middle initial before an everyday last name that sounds the same.
 - Let two short everyday words join into an entry only when their full pronunciations hold its consonants.
-- Stopped an entry of several words from matching words on both sides of a sentence end or line break. The period of a title or an initial does not end a sentence.
+- Stopped an entry of two to four words from matching words on both sides of a sentence end or line break. The period of a title or an initial does not end a sentence.
 - Added regression coverage for everyday words that sound like an entry, are spelled like it, or are its other spelling, and for entries next to a sentence end.
+- Matched dictionary entries of more than four words when every word is the entry's, is pronounced the same, or is a close misspelling of it, with either spelling of a number in them. The entry closest to the text wins over others that sound the same.
+- Stopped repeating an entry's symbols that are already in the text, in any form of the same mark or after a space, and stopped adding them to ordinary words, short words, and single letters, unless letters and digits said one by one spell exactly the entry.
+- Kept words that already read like an entry from being changed in part by another entry, including one that also takes the words next to them.
+- Stopped replacing the word after an entry that ends in one or two letters, and kept the possessive ending after entries of several words and after entries in capitals.
+- Matched an entry with an apostrophe to text with either a straight or a typographic one, and replaced a letter spoken before it, like the O of a surname, together with the name.
+- Compared saved entries with `DictionaryTextNormalization.duplicateEntryKey`, so the same entries count as duplicates as before.
+- Added regression coverage for symbols in every position and form, long entries, text that is already correct, apostrophes, and letters without a decomposition.
 
 ### Notes
 
 - `1.4.1` tracks the everyday word guard. An entry that sounds exactly like an everyday word is now applied less often, since the word itself is far more likely to be meant.
+- `1.4.1` tracks the matching of long entries and of entries with symbols. An entry whose words alone are an ordinary word, like a name that ends in an exclamation mark, is no longer written over that word in lowercase.
 
 ---
 

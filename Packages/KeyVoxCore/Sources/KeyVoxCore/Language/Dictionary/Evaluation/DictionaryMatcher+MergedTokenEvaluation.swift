@@ -31,6 +31,9 @@ extension DictionaryMatcher {
             for candidate in entryIndex.entries(withLastTokenEnding: observed.normalized) {
                 guard let tail = candidate.tokens.last else { continue }
                 guard observed.normalized.count > tail.count, observed.normalized.hasSuffix(tail) else { continue }
+                guard hasWrittenSymbolEvidence(for: candidate, window: start..<start + 1, tokens: tokens, text: text) else {
+                    continue
+                }
 
                 let mergedCandidate = candidate.tokens.joined()
                 let mergedCandidatePhonetic = encoder.scoringSignature(for: mergedCandidate, lexicon: lexicon)
@@ -113,18 +116,12 @@ extension DictionaryMatcher {
             return nil
         }
 
-        let range = observed.range
-        let observedRaw = (text as NSString).substring(with: range)
-        let replacementText = best.entry.phrase
-        if observedRaw == replacementText {
-            return nil
-        }
-
-        return ProposedReplacement(
-            tokenStart: start,
-            tokenEndExclusive: start + 1,
-            range: range,
-            replacement: replacementText,
+        return proposedReplacement(
+            entry: best.entry,
+            suffix: "",
+            window: start..<start + 1,
+            tokens: tokens,
+            text: text,
             score: best.score.final
         )
     }
