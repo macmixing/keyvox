@@ -30,7 +30,7 @@ same token normalization and number spellings as Core’s dictionary matcher.
 finds which of many phrases sounds most like something heard, and `SoundDifference`
 says where two pronunciations differ.
 `hashed-words-v1.tsv` holds offensive words the files do not spell out, as hashes with
-hidden pronunciations. Lookups answer for them as for any other word.
+hidden pronunciations. Lookups answer for them as for any other word, and they count as well known.
 Clients of the analyzer product alone do not bundle the pronunciation data.
 
 [Resources/Pronunciation](Sources/KeyVoxPronunciation/Resources/Pronunciation)

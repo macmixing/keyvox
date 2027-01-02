@@ -17,10 +17,11 @@ extension PronunciationLexiconProviding {
 
 public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable {
     public static let shared = PronunciationLexicon(
-        pronunciationLookup: loadPronunciations().adding(loadHashedWords()),
+        pronunciationLookup: loadPronunciations(),
         commonWords: loadCommonWords(),
         otherWords: loadWordList(named: "other-words-v1"),
-        wellKnownWords: loadWordList(named: "known-words-v1")
+        wellKnownWords: loadWordList(named: "known-words-v1"),
+        hashedWords: loadHashedWords()
     )
     /// Joins the phonemes inside each pronunciation in the lexicon resource.
     public static let phonemeSeparator = "-"
@@ -31,17 +32,21 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
     private let otherWords: PronunciationWordList?
     /// Words in everyday use whose phonemes the lexicon lacks.
     private let wellKnownWords: PronunciationWordList?
+    /// The words that the lists above leave out.
+    private let hashedWords: HashedWordList?
 
     init(
         pronunciationLookup: PronunciationLookup,
         commonWords: Set<String>,
         otherWords: PronunciationWordList? = nil,
-        wellKnownWords: PronunciationWordList? = nil
+        wellKnownWords: PronunciationWordList? = nil,
+        hashedWords: HashedWordList? = nil
     ) {
-        self.pronunciationLookup = pronunciationLookup
+        self.pronunciationLookup = pronunciationLookup.adding(hashedWords)
         self.commonWords = commonWords
         self.otherWords = otherWords
         self.wellKnownWords = wellKnownWords
+        self.hashedWords = hashedWords
     }
 
     // Keep teardown explicit to avoid synthesized deinit runtime issues in test host.
@@ -60,7 +65,9 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
     }
 
     public func isWellKnownWord(_ normalizedWord: String) -> Bool {
-        isCommonWord(normalizedWord) || wellKnownWords?.contains(normalizedWord) == true
+        isCommonWord(normalizedWord)
+            || wellKnownWords?.contains(normalizedWord) == true
+            || hashedWords?.contains(normalizedWord) == true
     }
 
     static func loadPronunciations(
