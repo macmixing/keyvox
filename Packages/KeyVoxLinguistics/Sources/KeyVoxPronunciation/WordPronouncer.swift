@@ -13,7 +13,7 @@ public struct WordPronouncer {
     /// The word "&" stands for.
     private static let ampersandWord = "and"
     /// Capitals in a row up to this many letters are read as letters before they are read as a word.
-    private static let longestInitialism = 4
+    public static let longestInitialism = 4
     /// The spans that read a name's letters more plainly than English spelling does.
     private static let plainSpans = [3, 2]
     private static let maximumReadings = 8

@@ -32,7 +32,10 @@ extension SoundWindow {
         let heard = heardPhonemes(without: closest.ending)
         let entry = closest.sound.phonemes
         let changes = SoundDifference(between: heard, and: entry).steps.filter { $0.cost > 0 && $0.changesConsonant }
-        guard words.count == 1 else { return changes.count > SoundMatchPolicy.maximumChangedConsonants }
+        guard words.count == 1 else {
+            return changes.count > SoundMatchPolicy.maximumChangedConsonants
+                || isFullName(beside: closest, changes: changes, in: index)
+        }
         guard closest.sound.phonemeCount <= SoundMatchPolicy.longestShortEntry,
               closest.sound.similarity < SoundMatchPolicy.minimumSimilarityOfShortEntry else { return false }
         let isShortest = closest.sound.phonemeCount <= SoundMatchPolicy.longestVeryShortEntry
@@ -42,6 +45,24 @@ extension SoundWindow {
             || changes.isEmpty && index.isSpelledAsItSounds(closest.phrase.phrase)
                 && index.letterSimilarity(of: words[0].normalized, to: closest.phrase.phrase)
                     <= SoundMatchPolicy.largestLetterSimilarityOfAnotherName
+    }
+
+    /// Whether words that are all written as names are somebody's full name and not a short entry of one word. After a
+    /// first name, a consonant made almost alike tells them apart as well when they are spelled differently.
+    private func isFullName(
+        beside closest: Closest,
+        changes: [SoundDifference.Step],
+        in index: DictionarySoundIndex
+    ) -> Bool {
+        let entry = index.entries[closest.phrase.phrase]
+        // Engines write words they do not know with capitals too, so those are no name beside an entry that is none.
+        guard words.allSatisfy(\.isWrittenAsName), entry.tokens.count == 1,
+              words[0].isOwnName || entry.phrase.contains(where: \.isUppercase),
+              closest.sound.phonemes.count <= SoundMatchPolicy.longestShortEntry else { return false }
+        return changes.contains { $0.cost > SoundMatchPolicy.largestChangeToAlikeConsonant }
+            || !changes.isEmpty && words[0].isOwnName
+                && index.letterSimilarity(of: words.map(\.normalized).joined(), to: closest.phrase.phrase)
+                    <= SoundMatchPolicy.largestLetterSimilarityOfFullName
     }
 
     private func heardPhonemes(without ending: WordEnding?) -> [Phoneme] {
@@ -55,7 +76,7 @@ extension SoundWindow {
         if words.contains(where: \.isSpelled) {
             // Abbreviations are one sound apart from each other.
             if index.isSpelled(phrase) { return true }
-            if words.count == 1, words[0].normalized.count <= SoundMatchPolicy.longestAbbreviation { return true }
+            if words.count == 1, words[0].normalized.count <= WordPronouncer.longestInitialism { return true }
             if words.contains(where: { $0.isSpelled && $0.isKnown && !index.isPart($0, of: phrase) }) { return true }
             if !rest.isEmpty, rest.count < words.count, rest.allSatisfy(\.isSpelled) { return true }
         }
@@ -67,11 +88,16 @@ extension SoundWindow {
     }
 
     /// Whether the words are a name and an ordinary word beside it, while the entry is one word. They are two words
-    /// however they sound.
+    /// however they sound. An engine that hears one name as two words may write the first of them with its capital, so
+    /// that one must be a name by itself.
     func isNameBesideWord(_ closest: Closest, in index: DictionarySoundIndex) -> Bool {
         let phrase = closest.phrase.phrase
-        return index.entries[phrase].tokens.count == 1 && words.contains(where: \.isWrittenAsName)
-            && words.contains { $0.isLowercase && $0.isKnown && !$0.isFunctionWord && !index.isPart($0, of: phrase) }
+        guard index.entries[phrase].tokens.count == 1,
+              let ordinary = words.firstIndex(where: {
+                  $0.isLowercase && $0.isKnown && !$0.isFunctionWord && !index.isPart($0, of: phrase)
+              }) else { return false }
+        return words[..<ordinary].contains(where: \.isOwnName)
+            || words[ordinary...].contains(where: \.isWrittenAsName)
     }
 
     /// Whether a single word, or the only one that the lexicon lacks beside everyday words, is not the entry but one

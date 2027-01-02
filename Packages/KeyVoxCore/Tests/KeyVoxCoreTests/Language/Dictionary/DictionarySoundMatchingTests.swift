@@ -35,9 +35,46 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
     func testNameWrittenWithTheWordsBesideItStays() {
         for text in [
             "I met Reese Cooper at the store.", "I met Cooper Reese at the store.", "They live near St. Reese now.",
-            "They live in Reese, Ohio now.",
+            "They live in Reese, Ohio now.", "They live in Reese, North Dakota now.", "Tom Reese was at the store.",
+            "It was late. Ray Reese I think had left.", "Duke Reese was at the store.",
         ] {
             XCTAssertEqual(corrected(text, entries: ["Rhys"]), text)
+        }
+    }
+
+    func testNameBesideAnotherSentencePartBecomesItsOtherSpelling() {
+        for (text, expected) in [
+            ("Tell Reese about the store.", "Tell Rhys about the store."),
+            ("We invited Reese, Cooper, and Anna to lunch.", "We invited Rhys, Cooper, and Anna to lunch."),
+            ("Thank you Reese, Cooper will call you.", "Thank you Rhys, Cooper will call you."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: ["Rhys"]), expected)
+        }
+    }
+
+    func testFullNameStaysBesideAShortEntry() {
+        for (entry, text) in [
+            ("Madison", "We saw Matt Dessen at the show."), ("Madison", "We saw Maddie Tsan at the show."),
+            ("Jonathan", "We saw Joan Affen at the show."),
+        ] {
+            XCTAssertEqual(corrected(text, entries: [entry]), text)
+        }
+    }
+
+    func testLowercaseEntryHeardAsTwoNamesNobodyHasIsCorrected() {
+        for (entry, heard) in [("movazzle", "Movit Sazzle"), ("sivummel", "Sivit Hummel")] {
+            XCTAssertEqual(
+                corrected("The blue creature saw \(heard) near the river.", entries: [entry]),
+                "The blue creature saw \(entry) near the river."
+            )
+        }
+    }
+
+    func testEntryHeardAsTwoWordsWithACapitalIsCorrected() {
+        for (entry, heard) in [("Cloudmint", "Cloud meant"), ("Silverleaf", "Silver leave")] {
+            XCTAssertEqual(
+                corrected("We moved it to \(heard) last week.", entries: [entry]), "We moved it to \(entry) last week."
+            )
         }
     }
 

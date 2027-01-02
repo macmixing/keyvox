@@ -22,11 +22,7 @@ extension DictionaryMatcher {
                 let word = words[end]
                 guard isFree[end], end == start || word.link != .apart else { break }
                 heard.append(word, ampersand: word.link == .joinedByAmpersand && end > start ? ampersand : [])
-                // A name written with the words beside it is somebody's own, however the entry is spelled.
-                let isCutFromName = start == end
-                    && (word.continuesName
-                        || end + 1 < words.count && (words[end + 1].continuesName || words[end + 1].specifiesName))
-                guard !isCutFromName || word.standing == .unknown else { continue }
+                guard !isPartOfName(start...end, in: words) else { continue }
                 let isCutFromHyphen = words[start].link == .hyphenated
                     || end + 1 < words.count && words[end + 1].link == .hyphenated
                 // Words that say something by themselves belong to the other half of a hyphenated word.
@@ -51,6 +47,16 @@ extension DictionaryMatcher {
             }
         }
         return scope == .wholeText ? proposed.filter { $0.tokenEndExclusive - $0.tokenStart == tokens.count } : proposed
+    }
+
+    /// Whether the only word that names something is written with the names beside it, which makes it somebody's own
+    /// however the entry is spelled. An engine may have heard a word wrong that nobody knows.
+    private func isPartOfName(_ window: ClosedRange<Int>, in words: [SoundMatchWord]) -> Bool {
+        let naming = window.filter { window.count == 1 || !words[$0].isFunctionWord }
+        guard naming.count == 1, words[naming[0]].standing != .unknown else { return false }
+        let next = naming[0] + 1
+        return words[naming[0]].continuesName
+            || next < words.count && (words[next].continuesName || words[next].specifiesName)
     }
 
     private enum SoundMatchScope {

@@ -41,6 +41,8 @@ enum SoundMatchPolicy {
     static let minimumSimilarityOfShortEntry = 0.95
     /// The largest share of letters it has in common with such an entry when it is another name.
     static let largestLetterSimilarityOfAnotherName = 0.5
+    /// The same for a full name with such a consonant beside a short entry of one word.
+    static let largestLetterSimilarityOfFullName = 0.6
     /// The most consonants heard wrong in several words.
     static let maximumChangedConsonants = 2
     /// Shorter words than this are in too many others to tell what those are made of.
@@ -69,9 +71,6 @@ enum SoundMatchPolicy {
     static let largestChangeOfVowels = 1.3
     /// Allows for how fractions are rounded.
     static let tolerance = 1e-5
-
-    /// More capitals than this are a word and no abbreviation.
-    static let longestAbbreviation = 4
 
     /// The least similarity for a match of `phonemeCount` phonemes, or nil when none is enough.
     static func minimumSimilarity(for evidence: Evidence, phonemeCount: Int) -> Double? {

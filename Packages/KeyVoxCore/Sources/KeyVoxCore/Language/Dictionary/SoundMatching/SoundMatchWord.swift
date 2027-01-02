@@ -29,11 +29,13 @@ struct SoundMatchWord {
     let isWrittenAsName: Bool
     /// Written with the capital of a name that speech engines know.
     let isFamiliarName: Bool
+    /// Written with the capital of a name that speech engines know or many people have.
+    let isOwnName: Bool
     /// Written like an ordinary word, which speech engines rarely do with a name they do not know.
     let isLowercase: Bool
     /// Written together with the word before it as one name.
     let continuesName: Bool
-    /// A name with a comma between it and the name before it, such as the region of a town.
+    /// The region of the town before it, with a comma between them.
     let specifiesName: Bool
     /// An everyday word that holds a sentence together and names nothing, such as an article.
     let isFunctionWord: Bool
