@@ -14,4 +14,17 @@ final class SpokenConsonantsTests: XCTestCase {
         XCTAssertFalse(SpokenConsonants([.m, .ah, .s, .ah, .n]).areWithin(entry))
         XCTAssertFalse(SpokenConsonants([.s, .ah, .l, .ah, .k]).areWithin(entry))
     }
+
+    func testTheDifferingShareCountsOtherMissingAndAddedConsonants() {
+        let word = SpokenConsonants([.s, .ah, .l, .ah, .m, .ah, .n])
+        XCTAssertEqual(word.differingShare(from: SpokenConsonants([.z, .iy, .l, .m, .ow, .n])), 0)
+        XCTAssertEqual(word.differingShare(from: SpokenConsonants([.s, .ah, .k, .ah, .m, .ah, .n])), 0.25)
+        for other in [SpokenConsonants([.s, .ah, .l, .ah, .n]), SpokenConsonants([.s, .l, .m, .n, .k])] {
+            let share = word.differingShare(from: other)
+            XCTAssertEqual(share, other.differingShare(from: word))
+            XCTAssertGreaterThan(share, 0)
+            XCTAssertLessThan(share, 0.5)
+        }
+        XCTAssertEqual(SpokenConsonants([.ah]).differingShare(from: SpokenConsonants([.iy])), 0)
+    }
 }
