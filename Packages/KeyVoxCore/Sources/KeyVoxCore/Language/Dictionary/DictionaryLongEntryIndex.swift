@@ -4,10 +4,13 @@ struct DictionaryLongEntryIndex {
 
     private var entriesByOpeningSounds: [String: [Entry]] = [:]
 
+    private(set) var maximumTokenCount = 0
+
     var isEmpty: Bool { entriesByOpeningSounds.isEmpty }
 
     mutating func insert(_ entry: Entry, openingSounds: String) {
         entriesByOpeningSounds[openingSounds, default: []].append(entry)
+        maximumTokenCount = max(maximumTokenCount, entry.tokens.count)
     }
 
     /// Longest first, and in dictionary order among entries of the same length.

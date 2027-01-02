@@ -36,26 +36,30 @@ struct DictionarySettledText: Sendable {
         )
     }
 
-    /// The changes of a text made of settled ones, or nil when it holds anything else, or words on
-    /// both sides of a seam may be one entry.
-    static func selection(for text: String, madeOf parts: [DictionarySettledText]) -> DictionaryMatcher.Selection? {
+    /// The changes of a text made of settled ones, or nil when it holds anything else. Comes with where a
+    /// part begins in the middle of a sentence, since words on both sides of that may be one entry.
+    static func selection(
+        for text: String,
+        madeOf parts: [DictionarySettledText]
+    ) -> (selection: DictionaryMatcher.Selection, openSeams: [Int])? {
         let units = Array(text.utf16)
         // With an email address written out, the changes are for another text than the part's.
-        if let only = parts.first, parts.count == 1 { return only.text == units ? only.selection : nil }
+        if let only = parts.first, parts.count == 1 { return only.text == units ? (only.selection, []) : nil }
         var joined = DictionaryMatcher.Selection(text: text)
+        var openSeams: [Int] = []
         var end = 0
         var endsSentence = true
         for part in parts {
             let start = units[end...].firstIndex { !isSpace($0) } ?? units.count
             guard part.selection.text.utf16.elementsEqual(part.text),
-                  units[start...].starts(with: part.text),
-                  endsSentence || units[end..<start].contains(where: isLineBreak) else { return nil }
+                  units[start...].starts(with: part.text) else { return nil }
+            if !endsSentence, !units[end..<start].contains(where: isLineBreak) { openSeams.append(start) }
             joined.replacements += part.selection.replacements.map { $0.moved(by: start) }
             joined.stats.add(part.selection.stats)
             end = start + part.text.count
             endsSentence = part.endsSentence
         }
-        return units[end...].allSatisfy(isSpace) && !parts.isEmpty ? joined : nil
+        return units[end...].allSatisfy(isSpace) && !parts.isEmpty ? (joined, openSeams) : nil
     }
 
     private static func isSpace(_ unit: UTF16.CodeUnit) -> Bool {

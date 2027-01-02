@@ -63,12 +63,35 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         let first = "I met Reese at the store."
         let second = "Then Reese went home."
         let settled = await findings([first, second]).selection(for: first + "\n\n" + second)
-        XCTAssertEqual(settled?.replacements.map(\.range.location), [6, 32])
+        XCTAssertEqual(settled?.selection.replacements.map(\.range.location), [6, 32])
         let partly = await findings([first]).selection(for: first + " " + second)
         XCTAssertNil(partly)
         // The words on both sides of such a seam may be one entry.
         let split = await findings(["I met Reese", "at the store."]).selection(for: first)
-        XCTAssertNil(split)
+        XCTAssertEqual(split?.openSeams, [12])
+    }
+
+    func testAChunkThatEndsInsideASentenceKeepsItsChangesUnlessAnEntryRunsOn() async {
+        func text(_ chunks: [String], entries phrases: [String]) async -> (text: String, isSettled: Bool) {
+            let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(phrases))
+            var findings = DictionaryCheckFindings.none
+            for chunk in chunks {
+                let outcome = await check?.check(chunk, against: speech(chunk, [:]), languageCode: "en")
+                findings.add(outcome?.findings ?? .none)
+            }
+            let joined = chunks.joined(separator: " ")
+            let isSettled = await postProcessor.withDictionaryMatcher(
+                entries: entries(phrases),
+                languageCode: "en"
+            ) { [findings] in $0.settledReplacements(in: joined, findings: findings) != nil }
+            return (await finished(joined, entries: phrases, findings: findings), isSettled)
+        }
+        let apart = await text(["I met Reese at the", "store and then Reese went home."], entries: ["Rhys"])
+        XCTAssertEqual(apart.text, "I met Rhys at the store and then Rhys went home.")
+        XCTAssertTrue(apart.isSettled)
+        let across = await text(["We rented a cabin on winnie", "pesaki for the summer."], entries: ["Winnipesaukee"])
+        XCTAssertEqual(across.text, "We rented a cabin on Winnipesaukee for the summer.")
+        XCTAssertFalse(across.isSettled)
     }
 
     func testAnotherWayToWriteTheSameWordsIsNeverRefused() async {

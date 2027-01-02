@@ -1071,6 +1071,8 @@ KeyVox/
   - Carries the refusals and the settled texts of the chunks to the cleanup that runs later.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionarySettledText.swift`
   - The changes that are left for the matcher in a checked text, and how those of several chunks join into one text.
+- `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryMatcher+SettledText.swift`
+  - Takes over the changes of checked chunks, after a look at the words where two of them meet inside a sentence.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/DictionaryRefusals.swift`
   - Finds the refused places again in a later text, by their words and neighbors.
 - `Packages/KeyVoxCore/Sources/KeyVoxCore/Language/Dictionary/RecordingCheck/RecordedSpeech.swift`

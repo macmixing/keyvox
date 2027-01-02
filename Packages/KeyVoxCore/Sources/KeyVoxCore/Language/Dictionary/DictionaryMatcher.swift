@@ -219,7 +219,7 @@ public final class DictionaryMatcher {
     }
 
     func apply(to text: String, findings: DictionaryCheckFindings) -> DictionaryMatchResult {
-        let selection = findings.selection(for: text) ?? selectReplacements(in: text, refusals: findings.refusals)
+        let selection = settledReplacements(in: text, findings: findings) ?? selectReplacements(in: text, refusals: findings.refusals)
         var stats = selection.stats
         var output = selection.text
         // Apply from right to left so earlier replacements do not invalidate later NSRanges.

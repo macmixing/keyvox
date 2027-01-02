@@ -18,8 +18,9 @@ struct DictionaryCheckFindings: Sendable {
         settledTexts += other.settledTexts
     }
 
-    /// The changes of a text made of the checked ones, or nil for any other.
-    func selection(for text: String) -> DictionaryMatcher.Selection? {
+    /// The changes of a text made of the checked ones, and where those meet inside a sentence, or nil for
+    /// any other text.
+    func selection(for text: String) -> (selection: DictionaryMatcher.Selection, openSeams: [Int])? {
         DictionarySettledText.selection(for: text, madeOf: settledTexts)
     }
 }
