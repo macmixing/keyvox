@@ -38,11 +38,16 @@ extension ParakeetCoreMLBackend {
         let pieceCount: Int
         let heardLogProbability: Float
         let minimumLogProbability: Float
+        /// What speaks for the wording besides the recording.
+        let advantage: Float
         /// How likely the wording still is once the first token that differs is written.
         let promise: Float
 
-        /// How far above its minimum the wording is or can be.
-        func lead(_ logProbability: Float) -> Float { logProbability - minimumLogProbability }
+        /// How much speaks for the wording altogether, against the words heard.
+        func support(_ logProbability: Float) -> Float { logProbability - heardLogProbability + advantage }
+
+        /// The least log probability with that much support.
+        func logProbability(support: Float) -> Float { support + heardLogProbability - advantage }
 
         func fit(logProbability: Float?) -> ParakeetWordingFit {
             ParakeetWordingFit(difference: logProbability.map { $0 - heardLogProbability }, tokenCount: pieceCount)
@@ -69,32 +74,33 @@ extension ParakeetCoreMLBackend {
             guard let work = work(for: wording, at: index, in: recording) else { continue }
             // What the model said during the transcription already rules most wordings out.
             if work.promise >= work.minimumLogProbability {
-                if work.lead(work.promise) >= wording.minimumLead { open.append(work) }
+                if work.promise - work.minimumLogProbability >= wording.minimumLead { open.append(work) }
             } else {
                 fits[index] = work.fit(logProbability: nil)
             }
         }
         var heardNodes: [Int: [DecoderNode]] = [:]
         var remainingStepCount = maximumStepCount
-        var likely: [(range: Range<Int>, lead: Float)] = []
-        for work in open.sorted(by: { $0.lead($0.promise) > $1.lead($1.promise) }) {
-            // Of wordings for some of the same words, only the one furthest above its minimum matters.
-            let rivalLead = likely.filter { $0.range.overlaps(work.range) }.map(\.lead).max() ?? 0
-            guard rivalLead <= 0 || work.lead(work.promise) >= rivalLead else { continue }
+        var likely: [(range: Range<Int>, support: Float)] = []
+        for work in open.sorted(by: { $0.support($0.promise) > $1.support($1.promise) }) {
+            // Of wordings for some of the same words, only the one with the most support matters.
+            let rivalSupport = likely.filter { $0.range.overlaps(work.range) }.map(\.support).max()
+            let rivalLogProbability = rivalSupport.map(work.logProbability(support:)) ?? -.infinity
+            guard work.promise >= rivalLogProbability else { continue }
             await Task.yield()
             let nodes = heardNodes[work.window] ?? self.heardNodes(of: recording.windows[work.window])
             heardNodes[work.window] = nodes
             do {
                 let logProbability = try logProbability(
                     of: work,
-                    minimum: rivalLead > 0 ? work.minimumLogProbability + rivalLead : work.minimumLogProbability,
+                    minimum: max(work.minimumLogProbability, rivalLogProbability),
                     behind: nodes[work.heardSteps.lowerBound],
                     in: recording,
                     remainingStepCount: &remainingStepCount
                 )
-                guard logProbability != nil || rivalLead <= 0 else { continue }
+                guard logProbability != nil || rivalLogProbability <= work.minimumLogProbability else { continue }
                 fits[work.index] = work.fit(logProbability: logProbability)
-                logProbability.map { likely.append((work.range, work.lead($0))) }
+                logProbability.map { likely.append((work.range, work.support($0))) }
             } catch {
                 return fits
             }
@@ -134,6 +140,7 @@ extension ParakeetCoreMLBackend {
             pieceCount: pieces.count,
             heardLogProbability: heardLogProbability,
             minimumLogProbability: heardLogProbability + wording.minimumDifference(pieces.count),
+            advantage: wording.advantage(pieces.count),
             promise: promise(of: wordingTokens, inPlaceOf: window.steps[counted])
         )
     }
