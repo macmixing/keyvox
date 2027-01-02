@@ -79,6 +79,20 @@ final class WhisperWordingScorerTests: XCTestCase {
         )
     }
 
+    func testTheStepsGoToTheWordingWithTheLargestAdvantageWhenAllNeedTheSame() {
+        let segments = [[" red", " fox", " ran", " off", "."]]
+        let model = ScriptedDecoder(segments: segments, keepsAnswers: true)
+        let wordings = [(" red", "fix", 20), (" off", "red", 40)].map {
+            model.wording($0.0, $0.1, advantage: $0.2, minimumDifference: -20)
+        }
+        let alone = ScriptedDecoder(segments: segments, keepsAnswers: true)
+        _ = alone.fits(of: [wordings[1]])
+        XCTAssertEqual(
+            model.fits(of: wordings, maximumStepCount: alone.decodeCount).map { $0 == nil },
+            [true, false]
+        )
+    }
+
     func testOnlyTheWordingFurthestAheadMattersForTheSameWords() throws {
         let segments = [[" red", " fox", " ran", " off", "."]]
         let model = ScriptedDecoder(segments: segments, keepsAnswers: true)
@@ -223,11 +237,17 @@ private final class ScriptedDecoder {
         _ heard: String,
         _ text: String,
         minimumLead: Float = 0,
+        advantage: Float? = nil,
         minimumDifference: Float = -.infinity
     ) -> WhisperWording {
         let text8 = Array(self.text.utf8), word = Array(heard.dropFirst().utf8)
         let start = text8.indices.first { text8[$0...].starts(with: word) }!
-        return WhisperWording(range: start..<(start + word.count), text: text, minimumLead: minimumLead) { _ in
+        return WhisperWording(
+            range: start..<(start + word.count),
+            text: text,
+            minimumLead: minimumLead,
+            advantage: advantage.map { advantage in { _ in advantage } }
+        ) { _ in
             minimumDifference
         }
     }

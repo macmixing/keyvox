@@ -29,20 +29,24 @@ final class WhisperWordingScorer: @unchecked Sendable {
         let wordingTokenCount: Int
         let heardLogProbability: Float
         let minimumLogProbability: Float
+        /// What speaks for the wording besides the recording.
+        let advantage: Float
         /// How many of the tokens are accounted for, and how likely those are together.
         var knownCount = 0
         var logProbability: Float = 0
         /// The most the whole wording can still reach.
         var promise: Float = 0
-        /// How far above its minimum another wording for some of the same words already is.
-        var rivalLead: Float = 0
+        /// How much speaks for another wording for some of the same words already.
+        var rivalSupport: Float?
 
         /// Where the next token that is not accounted for would be.
         var nextPosition: Int { firstToken + knownCount }
         var lead: Float { promise - minimumLogProbability }
+        /// How much speaks for the wording altogether, against the words heard.
+        var support: Float { promise - heardLogProbability + advantage }
         var isLikelyEnough: Bool { promise >= minimumLogProbability }
         var isFinished: Bool { knownCount == tokens.count }
-        var isBehindRival: Bool { rivalLead > 0 && lead < rivalLead }
+        var isBehindRival: Bool { rivalSupport.map { support < $0 } ?? false }
 
         /// Accounts for the next token.
         mutating func add(_ logProbability: Float) {
@@ -96,17 +100,17 @@ final class WhisperWordingScorer: @unchecked Sendable {
                 if work.isLikelyEnough { likely.append(work) }
             }
         }
-        open.sort { $0.lead > $1.lead }
+        open.sort { $0.support > $1.support }
         var remainingStepCount = maximumStepCount
         while !open.isEmpty {
             // Some take fewer steps than they might have, which leaves more for the others.
             var chosen = takeAffordable(from: &open, stepCount: remainingStepCount, recording: recording, sequence: sequence)
             // The steps left over can still show that a wording does not fit.
             if chosen.isEmpty { chosen = [open.removeFirst()] }
-            chosen.sort { ($0.nextPosition, $0.lead) > ($1.nextPosition, $1.lead) }
+            chosen.sort { ($0.nextPosition, $0.support) > ($1.nextPosition, $1.support) }
             for var work in chosen {
                 guard !isCancelled() else { return fits }
-                work.rivalLead = likely.filter { $0.range.overlaps(work.range) }.map(\.lead).max() ?? 0
+                work.rivalSupport = likely.filter { $0.range.overlaps(work.range) }.map(\.support).max()
                 guard !work.isBehindRival else { continue }
                 let heardCount = sequence.start.count + work.nextPosition - 1
                 guard replayStepCount(from: recording.decodedCount, to: heardCount) < remainingStepCount else { continue }
@@ -181,7 +185,8 @@ final class WhisperWordingScorer: @unchecked Sendable {
             tokens: wordingTokens + following.map(\.id),
             wordingTokenCount: wordingTokens.count,
             heardLogProbability: heardLogProbability,
-            minimumLogProbability: heardLogProbability + wording.minimumDifference(wordingTokens.count)
+            minimumLogProbability: heardLogProbability + wording.minimumDifference(wordingTokens.count),
+            advantage: wording.advantage(wordingTokens.count)
         )
     }
 
