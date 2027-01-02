@@ -40,7 +40,7 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Kept a known name from becoming an entry with more or fewer syllables, or one the recording fits clearly worse.
 - Required an entry with other consonants than the words to fit the recording well, and refused it in place of unknown words too when it does not, so that one name is not taken for another that shares much of its sound, as with medicines.
 - Left the words as they are when the recording finds an entry far less likely than them, however long the entry is.
-- Kept what the check has worked out about every chunk for the later cleanup, so that the text is gone through once whatever the recording decided.
+- Kept what the check has worked out about every chunk for the later cleanup, so that the text is gone through once whatever the recording decided. Where a chunk ends inside a sentence, only the words around that place are read again.
 - Let the recording correct a name after a title or beside another name, which the matcher leaves as heard.
 - Settled most entries with what the speech engine answered while it transcribed, and limited how often it may run again for the others, so the check stays short beside the transcription. Nothing is kept without entries.
 - Took over what the matcher found for the check in the later cleanup, instead of working it out twice.
