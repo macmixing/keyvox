@@ -123,19 +123,6 @@ extension SoundWindow {
         return window.match(in: index)?.entry.phrase == index.entries[phrase].phrase
     }
 
-    /// Whether everyday words behind the ones that sound like the entry by themselves belong to the sentence.
-    func endsWithWordsOfTheSentence(beside closest: Closest, in index: DictionarySoundIndex) -> Bool {
-        let phrase = closest.phrase.phrase
-        var heard = words[...]
-        while heard.count > 1, let last = heard.last, last.standing == .everyday, !index.isPart(last, of: phrase) {
-            heard.removeLast()
-            var window = SoundWindow()
-            for word in heard { window.append(word, ampersand: []) }
-            if window.match(in: index)?.entry.phrase == index.entries[phrase].phrase { return true }
-        }
-        return false
-    }
-
     /// The words an entry is written with sound like it by themselves, so known words beside them
     /// must be close enough without them. A number that is not written in the entry counts something.
     func restMatches(_ closest: Closest, in index: DictionarySoundIndex) -> Bool {

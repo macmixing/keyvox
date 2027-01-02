@@ -52,7 +52,6 @@ struct SoundWindow {
               !isAnotherWord(beside: closest, in: index),
               !isEverydayText(beside: closest, in: index),
               matchesWithoutFunctionWords(closest, in: index),
-              !endsWithWordsOfTheSentence(beside: closest, in: index),
               restMatches(closest, in: index),
               !isInflection(of: index.spellings[closest.phrase.phrase]) else { return nil }
         let phrase = closest.phrase.phrase
