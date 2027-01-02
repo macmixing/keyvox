@@ -20,8 +20,6 @@ struct RecordingCheckCandidate: Sendable {
     let isCapitalized: Bool
     /// Whether all of them are names that engines know or many people have.
     let isOwnName: Bool
-    /// Whether the entry sounds exactly like the words.
-    let hasSameSound: Bool
     /// How much the entry is spelled like the words, from 1 for the same letters down.
     let spellingSimilarity: Double
 
@@ -36,10 +34,6 @@ struct RecordingCheckCandidate: Sendable {
         }
         return first.uppercased() + replacement.dropFirst()
     }
-
-    /// Whether the recording can refuse the matcher's own change. An entry that sounds exactly like words nobody
-    /// knows is how these are written.
-    var isRefusable: Bool { origin == .matcher && (isKnown || !hasSameSound) }
 
     /// How much speaks for the entry. Anything above zero is enough.
     func evidence(difference: Float, tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Double {
@@ -57,7 +51,7 @@ struct RecordingCheckCandidate: Sendable {
     func minimumDifference(tokenCount: Int, engine: RecordingCheckPolicy.Engine) -> Float {
         let difference = -advantage(tokenCount: tokenCount, engine: engine)
         switch origin {
-        case .matcher: return hasSameSound ? RecordingCheckPolicy.minimumDifferenceOfSameSound : difference
+        case .matcher: return difference
         case .recording: return max(difference, RecordingCheckPolicy.minimumDifference(for: engine))
         }
     }

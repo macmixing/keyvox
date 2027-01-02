@@ -37,10 +37,6 @@ enum RecordingCheckPolicy {
         }
     }
 
-    /// How much less likely an entry may be that sounds exactly like known words. The recording cannot tell
-    /// these apart, so what is left is how much more usual one spelling is.
-    static let minimumDifferenceOfSameSound: Float = -4
-
     /// The least similarity next to words the entry is written with.
     static let minimumSimilarityBesideEntryWords = 0.60
     /// The most entries compared for the same words.

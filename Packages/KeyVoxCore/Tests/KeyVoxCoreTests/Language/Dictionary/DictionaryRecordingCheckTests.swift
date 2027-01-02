@@ -21,40 +21,40 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
     }
 
     func testRecordingRefusesAnEntryInPlaceOfKnownWords() async {
-        let text = "I met Reese at the store and we had lunch."
-        let corrected = "I met Rhys at the store and we had lunch."
+        let text = "I met Brian at the store and we had lunch."
+        let corrected = "I met Brianne at the store and we had lunch."
         for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
-            let kept = await checked(text, entries: ["Rhys"], differences: ["Rhys": fits], engine: engine)
+            let kept = await checked(text, entries: ["Brianne"], differences: ["Brianne": fits], engine: engine)
             XCTAssertEqual(kept, corrected)
-            let refused = await checked(text, entries: ["Rhys"], differences: ["Rhys": doesNotFit], engine: engine)
+            let refused = await checked(text, entries: ["Brianne"], differences: ["Brianne": doesNotFit], engine: engine)
             XCTAssertEqual(refused, text)
-            let unheard = await checked(text, entries: ["Rhys"], differences: [:], engine: engine)
+            let unheard = await checked(text, entries: ["Brianne"], differences: [:], engine: engine)
             XCTAssertEqual(unheard, corrected)
         }
     }
 
     func testRefusalOnlyHoldsWhereTheRecordingWasChecked() async {
-        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Rhys"]))
-        let first = "I met Reese at the store."
-        let outcome = await check?.check(first, against: speech(first, ["Rhys": doesNotFit]), languageCode: "en")
-        let text = await finished(first + "\n\nThen Reese went home.", entries: ["Rhys"], findings: outcome?.findings ?? .none)
-        XCTAssertEqual(text, first + "\n\nThen Rhys went home.")
+        let check = DictionaryRecordingCheck(postProcessor: postProcessor, dictionaryEntries: entries(["Brianne"]))
+        let first = "I met Brian at the store."
+        let outcome = await check?.check(first, against: speech(first, ["Brianne": doesNotFit]), languageCode: "en")
+        let text = await finished(first + "\n\nThen Brian went home.", entries: ["Brianne"], findings: outcome?.findings ?? .none)
+        XCTAssertEqual(text, first + "\n\nThen Brianne went home.")
     }
 
     func testChangesAroundADecisionAreStillMade() async {
         let text = await checked(
-            "I met Reese on winnie sake and then Reese went home.",
-            entries: ["Rhys", "Winnipesaukee"],
-            differences: ["Rhys": fits, "Winnipesaukee": fits]
+            "I met Brian on winnie sake and then Brian went home.",
+            entries: ["Brianne", "Winnipesaukee"],
+            differences: ["Brianne": fits, "Winnipesaukee": fits]
         )
-        XCTAssertEqual(text, "I met Rhys on Winnipesaukee and then Rhys went home.")
+        XCTAssertEqual(text, "I met Brianne on Winnipesaukee and then Brianne went home.")
     }
 
     func testATextCheckedInOneGoKeepsItsChanges() async {
-        let text = "I met Reese at the store."
-        let findings = await findings([text], entries: ["Rhys"]) { _ in ["Rhys": fits] }
-        XCTAssertEqual(findings.selection(for: text)?.replacements.map(\.replacement), ["Rhys"])
-        XCTAssertNil(findings.selection(for: text + " Then Reese went home."))
+        let text = "I met Brian at the store."
+        let findings = await findings([text], entries: ["Brianne"]) { _ in ["Brianne": fits] }
+        XCTAssertEqual(findings.selection(for: text)?.replacements.map(\.replacement), ["Brianne"])
+        XCTAssertNil(findings.selection(for: text + " Then Brian went home."))
     }
 
     func testAnEntryIsFoundAcrossTheEndOfAChunk() async {
@@ -65,22 +65,22 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
     }
 
     func testAShortChunkChangesLikeTheWholeTextWithoutAnAnswerOfTheRecording() async {
-        let chunks = ["Cheers, Reese.", "I wanted to tell you that we had lunch at the store."]
+        let chunks = ["Cheers, Brian.", "I wanted to tell you that we had lunch at the store."]
         for chunks in [chunks, chunks.reversed()] {
-            let findings = await findings(chunks, entries: ["Rhys"]) { _ in [:] }
+            let findings = await findings(chunks, entries: ["Brianne"]) { _ in [:] }
             let joined = chunks.joined(separator: "\n\n")
-            let unchecked = await finished(joined, entries: ["Rhys"], findings: .none)
-            XCTAssertTrue(unchecked.contains("Rhys"))
-            let text = await finished(joined, entries: ["Rhys"], findings: findings)
+            let unchecked = await finished(joined, entries: ["Brianne"], findings: .none)
+            XCTAssertTrue(unchecked.contains("Brianne"))
+            let text = await finished(joined, entries: ["Brianne"], findings: findings)
             XCTAssertEqual(text, unchecked)
         }
     }
 
     func testARefusedChunkOfOneWordLeavesTheSameWordElsewhere() async {
-        let chunks = ["I met Reese at the store.", "Reese.", "Then Reese went home."]
-        let findings = await findings(chunks, entries: ["Rhys"]) { ["Rhys": $0 == chunks[1] ? doesNotFit : fits] }
-        let text = await finished(chunks.joined(separator: "\n\n"), entries: ["Rhys"], findings: findings)
-        XCTAssertEqual(text, "I met Rhys at the store.\n\nReese.\n\nThen Rhys went home.")
+        let chunks = ["I met Brian at the store.", "Brian.", "Then Brian went home."]
+        let findings = await findings(chunks, entries: ["Brianne"]) { ["Brianne": $0 == chunks[1] ? doesNotFit : fits] }
+        let text = await finished(chunks.joined(separator: "\n\n"), entries: ["Brianne"], findings: findings)
+        XCTAssertEqual(text, "I met Brianne at the store.\n\nBrian.\n\nThen Brianne went home.")
     }
 
     func testAnotherWayToWriteTheSameWordsIsNeverRefused() async {
@@ -102,12 +102,12 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         }
     }
 
-    func testAnEntryThatSoundsTheSameStaysUnlessTheRecordingFitsItFarLess() async {
-        let text = "I met Reese at the store and we had lunch."
+    func testTheRecordingHasNoSayBetweenWordsThatSoundTheSame() async {
         for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
-            let corrected = await checked(text, entries: ["Rhys"], differences: ["Rhys": -3], engine: engine)
-            XCTAssertEqual(corrected, "I met Rhys at the store and we had lunch.")
-            let kept = await checked(text, entries: ["Rhys"], differences: ["Rhys": -5], engine: engine)
+            let corrected = await checked("I met Reese at the store.", entries: ["Rhys"], differences: ["Rhys": doesNotFit], engine: engine)
+            XCTAssertEqual(corrected, "I met Rhys at the store.")
+            let text = "We had lunch with Anna Reese yesterday."
+            let kept = await checked(text, entries: ["Rhys"], differences: ["Rhys": fits], engine: engine)
             XCTAssertEqual(kept, text)
         }
     }

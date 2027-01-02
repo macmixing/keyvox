@@ -5,13 +5,13 @@ import XCTest
 final class DictationPipelineDictionaryCheckTests: LinguisticAnalyzerTestCase {
     func testEveryVersionOfADictationHoldsWhatTheRecordingDecided() async {
         let provider = CheckingDictationProvider(
-            text: "I met Reese at the lake. We rented a cabin on winnie sake.",
-            differences: ["Rhys": -35, "Winnipesaukee": 8]
+            text: "I met Brian at the lake. We rented a cabin on winnie sake.",
+            differences: ["Brianne": -35, "Winnipesaukee": 8]
         )
         let pipeline = DictationPipeline(
             transcriptionProvider: SwitchableDictationProvider(initialProvider: provider),
             postProcessor: TranscriptionPostProcessor(),
-            dictionaryEntriesProvider: { [DictionaryEntry(phrase: "Rhys"), DictionaryEntry(phrase: "Winnipesaukee")] },
+            dictionaryEntriesProvider: { [DictionaryEntry(phrase: "Brianne"), DictionaryEntry(phrase: "Winnipesaukee")] },
             autoParagraphsEnabledProvider: { true },
             listFormattingEnabledProvider: { true },
             listRenderModeProvider: { .multiline },
@@ -26,7 +26,7 @@ final class DictationPipelineDictionaryCheckTests: LinguisticAnalyzerTestCase {
 
         XCTAssertEqual(result.deterministicVariants.count, 4)
         for variant in result.deterministicVariants {
-            XCTAssertEqual(variant.text, "I met Reese at the lake. We rented a cabin on Winnipesaukee.")
+            XCTAssertEqual(variant.text, "I met Brian at the lake. We rented a cabin on Winnipesaukee.")
         }
     }
 }

@@ -20,7 +20,7 @@ struct RecordingCheckDecision: Sendable {
                 // The comparison already stopped at the least evidence.
                 let evidence = candidate.evidence(difference: difference, tokenCount: fit.tokenCount, engine: engine)
                 supported.append((candidate, evidence))
-            } else if candidate.isRefusable {
+            } else if candidate.origin == .matcher {
                 refused.append(candidate)
             }
         }

@@ -20,12 +20,13 @@ extension DictionaryMatcher {
         guard let soundIndex, let sounds = selection.sounds else { return [] }
         let tokens = selection.tokens
         let words = sounds.words
-        let respelled = selection.replacements.filter { isRespelling($0, of: tokens) }
-        let changes = selection.replacements.filter { !isRespelling($0, of: tokens) }
-        let isFree = freeWords(tokens: tokens, words: words, selected: respelled, soundIndex: soundIndex)
+        let settled = selection.replacements.filter { isRespelling($0, of: tokens) || soundsTheSame($0, as: words) }
+        let changes = selection.replacements.filter { change in !settled.contains { $0.range == change.range } }
+        let isFree = freeWords(tokens: tokens, words: words, selected: settled, soundIndex: soundIndex)
         let others = similarEntries(to: sounds, tokens: tokens, soundIndex: soundIndex).compactMap { positions, match -> ProposedReplacement? in
             guard positions.allSatisfy({ isFree[$0] }),
-                  let other = proposal(match, at: positions, of: sounds, tokens: tokens, text: text) else { return nil }
+                  let other = proposal(match, at: positions, of: sounds, tokens: tokens, text: text),
+                  !soundsTheSame(other, as: words) else { return nil }
             return changes.contains { $0.range == other.range && $0.replacement == other.replacement } ? nil : other
         }
 
@@ -39,7 +40,6 @@ extension DictionaryMatcher {
                 isOneWord: heard.count == 1,
                 isCapitalized: tokens[replacement.tokenStart].raw.first?.isUppercase == true,
                 isOwnName: heard.allSatisfy(\.isOwnName),
-                hasSameSound: replacement.score >= 1,
                 spellingSimilarity: scorer.similarity(
                     lhs: heard.map(\.normalized).joined(),
                     rhs: DictionaryTextNormalization.normalizedPhrase(replacement.replacement).filter { $0 != " " }
@@ -89,6 +89,13 @@ extension DictionaryMatcher {
     func isRespelling(_ replacement: ProposedReplacement, of tokens: [Token]) -> Bool {
         tokens[replacement.tokenStart..<replacement.tokenEndExclusive].map(\.normalized).joined()
             == DictionaryTextNormalization.normalizedPhrase(replacement.replacement).filter { $0 != " " }
+    }
+
+    /// Whether the entry is said like the words heard. No recording can tell the two apart, so the matcher
+    /// decides alone.
+    private func soundsTheSame(_ replacement: ProposedReplacement, as words: [SoundMatchWord]) -> Bool {
+        let heard = words[replacement.tokenStart..<replacement.tokenEndExclusive].flatMap(\.phonemes)
+        return !heard.isEmpty && pronouncer.readings(ofPhrase: replacement.replacement).contains(heard)
     }
 
     private func mostSimilar(_ proposed: [ProposedReplacement]) -> [ProposedReplacement] {
