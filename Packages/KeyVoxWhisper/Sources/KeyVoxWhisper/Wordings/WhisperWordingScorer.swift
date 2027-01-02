@@ -41,6 +41,7 @@ final class WhisperWordingScorer: @unchecked Sendable {
         var nextPosition: Int { firstToken + knownCount }
         var lead: Float { promise - minimumLogProbability }
         var isLikelyEnough: Bool { promise >= minimumLogProbability }
+        var isFinished: Bool { knownCount == tokens.count }
         var isBehindRival: Bool { rivalLead > 0 && lead < rivalLead }
 
         /// Accounts for the next token.
@@ -88,7 +89,7 @@ final class WhisperWordingScorer: @unchecked Sendable {
         for (index, wording) in wordings.enumerated() {
             guard var work = work(for: wording, at: index, in: sequence, context: recording.source.context) else { continue }
             accountForKeptAnswers(&work, recording: recording, sequence: sequence)
-            if work.isLikelyEnough, work.knownCount < work.tokens.count {
+            if work.isLikelyEnough, !work.isFinished {
                 if work.lead >= wording.minimumLead { open.append(work) }
             } else {
                 fits[index] = work.fit
@@ -100,12 +101,15 @@ final class WhisperWordingScorer: @unchecked Sendable {
         while !open.isEmpty {
             // Some take fewer steps than they might have, which leaves more for the others.
             var chosen = takeAffordable(from: &open, stepCount: remainingStepCount, recording: recording, sequence: sequence)
-            guard !chosen.isEmpty else { break }
+            // The steps left over can still show that a wording does not fit.
+            if chosen.isEmpty { chosen = [open.removeFirst()] }
             chosen.sort { ($0.nextPosition, $0.lead) > ($1.nextPosition, $1.lead) }
             for var work in chosen {
                 guard !isCancelled() else { return fits }
                 work.rivalLead = likely.filter { $0.range.overlaps(work.range) }.map(\.lead).max() ?? 0
                 guard !work.isBehindRival else { continue }
+                let heardCount = sequence.start.count + work.nextPosition - 1
+                guard replayStepCount(from: recording.decodedCount, to: heardCount) < remainingStepCount else { continue }
                 guard decode(
                     &work,
                     recording: recording,
@@ -113,7 +117,7 @@ final class WhisperWordingScorer: @unchecked Sendable {
                     remainingStepCount: &remainingStepCount,
                     isCancelled: isCancelled
                 ) else { return fits }
-                guard !work.isLikelyEnough || !work.isBehindRival else { continue }
+                guard !work.isLikelyEnough || !work.isBehindRival && work.isFinished else { continue }
                 fits[work.index] = work.fit
                 if work.isLikelyEnough { likely.append(work) }
             }
@@ -258,7 +262,7 @@ final class WhisperWordingScorer: @unchecked Sendable {
             let answer = WhisperLogits(UnsafeBufferPointer(start: logits, count: runtime.vocabularySize(recording.source.context)))
             work.add(answer[Int(work.tokens[work.knownCount])] - answer.normalizer)
             // Every further token can only make it less likely.
-            guard work.isLikelyEnough, !work.isBehindRival, work.knownCount < work.tokens.count else { break }
+            guard work.isLikelyEnough, !work.isBehindRival, !work.isFinished, remainingStepCount > 0 else { break }
             tokens = [work.tokens[work.knownCount - 1]]
         }
         recording.decodedCount = heardCount
