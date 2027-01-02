@@ -19,7 +19,7 @@ extension SoundWindow {
         ) else { return nil }
         let candidate = RecordingCandidate(
             match: match(of: closest, in: index, score: closest.sound.similarity),
-            isAnotherWord: words.count == 1 && words[0].isKnown && !hasAsManySyllables(as: closest.sound.phonemes)
+            isAnotherWord: words.count == 1 && words[0].isListed && !hasAsManySyllables(as: closest.sound.phonemes)
         )
         guard closest.sound.similarity < least else { return candidate }
         let (rest, _) = index.rest(of: closest.phrase.phrase, in: words[...])

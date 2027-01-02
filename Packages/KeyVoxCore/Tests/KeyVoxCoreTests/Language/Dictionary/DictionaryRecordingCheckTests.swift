@@ -137,6 +137,14 @@ final class DictionaryRecordingCheckTests: LinguisticAnalyzerTestCase {
         XCTAssertEqual(kept, text)
     }
 
+    func testAMedicineIsNotReplacedByOneWithOtherSyllables() async {
+        let text = "She takes prednisolone every morning."
+        for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {
+            let kept = await checked(text, entries: ["prednisone"], differences: ["prednisone": fits], engine: engine)
+            XCTAssertEqual(kept, text)
+        }
+    }
+
     func testAnUnknownWordKeepsItsEntryWhereTheRecordingFitsItSomewhatLess() async {
         let text = "We rented a cabin on winapasaki for the summer."
         for engine in [RecordingCheckPolicy.Engine.whisper, .parakeet] {

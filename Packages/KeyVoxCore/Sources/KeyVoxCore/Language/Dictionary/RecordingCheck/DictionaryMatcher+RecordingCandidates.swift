@@ -36,7 +36,7 @@ extension DictionaryMatcher {
                 origin: origin,
                 range: replacement.range,
                 replacement: replacement.replacement,
-                isKnown: heard.allSatisfy { $0.isKnown || $0.standing == .listed && !$0.isWrittenAsName },
+                isKnown: heard.allSatisfy(\.isListed),
                 isOneWord: heard.count == 1,
                 isCapitalized: tokens[replacement.tokenStart].raw.first?.isUppercase == true,
                 isOwnName: heard.allSatisfy(\.isOwnName),

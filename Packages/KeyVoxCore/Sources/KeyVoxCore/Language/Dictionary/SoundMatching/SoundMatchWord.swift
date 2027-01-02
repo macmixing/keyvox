@@ -50,6 +50,9 @@ struct SoundMatchWord {
     /// Whether the lexicon says how it sounds, so a word that only sounds close to it was not meant.
     var isKnown: Bool { standing == .everyday || standing == .known }
 
+    /// Whether the lexicon has it at all. A rare word written as a name may be one nobody knows, spelled like it.
+    var isListed: Bool { isKnown || standing == .listed && !isWrittenAsName }
+
     /// Whether it says something by itself: a known word, or an abbreviation, whose letters were all heard.
     var isMeant: Bool { isKnown || isSpelled }
 }
