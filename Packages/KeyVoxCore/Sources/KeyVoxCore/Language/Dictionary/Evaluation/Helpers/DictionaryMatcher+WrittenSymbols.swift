@@ -256,8 +256,9 @@ extension DictionaryMatcher {
     }
 
     private func isGrammaticalWord(_ token: Token) -> Bool {
-        // Roles of rare short words are often guesses.
-        guard token.normalized.count == 1 || lexicon.isCommonWord(token.normalized) else { return false }
+        // Roles of rare short words are often guesses, and some analyzers call a number word a determiner.
+        guard token.normalized.count == 1 || lexicon.isCommonWord(token.normalized),
+              !DictionaryNumericTokens.isNumberToken(token.normalized) else { return false }
         return switch token.lexicalClass {
         case .pronoun, .determiner, .particle, .preposition, .conjunction: true
         default: false
