@@ -16,4 +16,9 @@ final class HashedWordListTests: XCTestCase {
         XCTAssertEqual(lookup.pronunciation(for: "window"), "W-IH-N-D-OW")
         XCTAssertNil(lookup.pronunciation(for: "lanterns"))
     }
+
+    func testSharedLexiconOpensTheBundledWords() {
+        // A word the exclusions take out, though it also names a religious symbol.
+        XCTAssertEqual(PronunciationLexicon.shared.pronunciation(for: "swastika"), "S-W-AA-S-T-IH-K-AH")
+    }
 }
