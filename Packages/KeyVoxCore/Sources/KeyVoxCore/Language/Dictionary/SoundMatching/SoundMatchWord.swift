@@ -37,7 +37,7 @@ struct SoundMatchWord {
     let continuesName: Bool
     /// The region of the town before it, with a comma between them.
     let specifiesName: Bool
-    /// An everyday word that holds a sentence together and names nothing, such as an article.
+    /// A word that names nothing, such as an article that holds a sentence together or a greeting.
     let isFunctionWord: Bool
     /// Written in capitals that stand for spelled letters.
     let isSpelled: Bool

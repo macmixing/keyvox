@@ -19,9 +19,15 @@ extension DictionaryMatcher {
     ) -> [ProposedReplacement] {
         guard let soundIndex else { return [] }
         let isFree = freeWords(tokens: tokens, words: sounds.words, selected: selected, soundIndex: soundIndex)
-        return windows(of: sounds, isFree: isFree).compactMap { positions, window, isPartOfName in
+        let proposed = windows(of: sounds, isFree: isFree).compactMap { positions, window, isPartOfName -> ProposedReplacement? in
             guard !isPartOfName else { return nil }
             return window.match(in: soundIndex).flatMap { proposal($0, at: positions, of: sounds, tokens: tokens, text: text) }
+        }
+        guard sounds.scope == .knownText else { return proposed }
+        return proposed.filter { replacement in
+            sounds.words.indices.allSatisfy {
+                replacement.tokenStart..<replacement.tokenEndExclusive ~= $0 || sounds.words[$0].isKnown
+            }
         }
     }
 
@@ -72,7 +78,7 @@ extension DictionaryMatcher {
                 windows.append((start..<(end + 1), window, isPartOfName(start...end, in: words)))
             }
         }
-        return sounds.scope == .wholeText ? windows.filter { $0.positions.count == words.count } : windows
+        return windows
     }
 
     /// Whether the only word that names something is written with the names beside it, which makes it somebody's own
@@ -93,7 +99,7 @@ extension DictionaryMatcher {
         guard isEnglish != false else { return nil }
         let everyday = tokens.count { lexicon.isCommonWord($0.normalized) }
         if Double(everyday) >= SoundMatchPolicy.minimumEverydayShare * Double(tokens.count) { return .anyWords }
-        return isEnglish == true && tokens.count <= SoundMatchPolicy.maximumWords ? .wholeText : nil
+        return isEnglish == true && tokens.count <= SoundMatchPolicy.maximumWords ? .knownText : nil
     }
 
     /// Nil when the speech engine did not tell.

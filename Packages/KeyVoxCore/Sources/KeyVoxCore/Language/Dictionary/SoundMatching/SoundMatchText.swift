@@ -2,8 +2,8 @@
 struct SoundMatchText: Sendable {
     enum Scope {
         case anyWords
-        /// Only a match of all the words.
-        case wholeText
+        /// Only a match that leaves no word behind that the lexicon lacks.
+        case knownText
     }
 
     let words: [SoundMatchWord]
