@@ -19,6 +19,8 @@ Clients can ask how well other wordings fit the recording of the last transcript
 - Compared the others in the order of their promise until the model was asked as often as the client allows. `ParakeetWording.minimumLead` leaves out those with too little promise, and of wordings for the same words only the best one is finished.
 - Added `fits(of:in:maximumStepCount:)` to `ParakeetRuntimeBackend` with a default for runtimes that cannot compare wordings.
 
+- Freed what the model returns at each step right away, so a transcription needs less memory than before.
+
 ### Notes
 
 - `1.2.0` tracks comparing wordings with the recording. Transcriptions are unchanged.
