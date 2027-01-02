@@ -37,10 +37,10 @@ Everyday words are no longer replaced by a dictionary entry that only resembles 
 - Matched an entry with an apostrophe to text with either a straight or a typographic one, and replaced a letter spoken before it, like the O of a surname, together with the name.
 - Compared saved entries with `DictionaryTextNormalization.duplicateEntryKey`, so the same entries count as duplicates as before.
 - Added regression coverage for symbols in every position and form, long entries, text that is already correct, apostrophes, and letters without a decomposition.
-- Compared entries with the recording of each chunk while the speech engine still holds it, through `KeyVoxWhisper` and `KeyVoxParakeet`. An entry that sounds somewhat like the words heard is added when the recording supports it, and a change of known words is refused when the recording speaks against it.
-- Kept a known name from becoming an entry with more or fewer syllables, or one the recording fits clearly worse.
-- Left the words as they are when the recording finds an entry clearly less likely than them, however long the entry is, and refused an entry with other consonants in place of unknown words too, so that one name is not taken for another that shares much of its sound, as with medicines.
-- Kept what the check has worked out about every chunk for the later cleanup, so that the text is gone through once whatever the recording decided. Where a chunk ends inside a sentence, only the words around that place are read again.
+- Compared entries with the recording of each chunk while the speech engine still holds it, through `KeyVoxWhisper` and `KeyVoxParakeet`. An entry that sounds somewhat like the words heard is added when the recording supports it, and a change is refused when the recording speaks against it.
+- Asked for more evidence in place of a known word, a single word, or a well-known name, and kept a known name from becoming an entry with more or fewer syllables.
+- Left the words as they are when the recording finds an entry clearly less likely than them, however long the entry is, so that one name is not taken for another that shares much of its sound, as with medicines.
+- Kept what the check has worked out about a dictation of one chunk for the later cleanup, so that its text is gone through once whatever the recording decided.
 - Let the recording correct a name after a title or beside another name, which the matcher leaves as heard.
 - Settled most entries with what the speech engine answered while it transcribed, and limited how often it may run again for the others, so the check stays short beside the transcription. Nothing is kept without entries.
 - Took over what the matcher found for the check in the later cleanup, instead of working it out twice.
