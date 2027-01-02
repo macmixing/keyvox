@@ -37,8 +37,8 @@
   "artifacts": [
     {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/lexicon-v1.tsv",
-      "rows": 334840,
-      "sha256": "ee021f68dd938b697da6b30699aeb139c12211883c06c32ba12a27a0dd095d6d"
+      "rows": 334775,
+      "sha256": "22b9a6b1f63e8bb70a0013a6ed130c9d9d1461a8cacf229819e72e6541df6cc9"
     },
     {
       "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/common-words-v1.txt",
@@ -46,9 +46,9 @@
       "sha256": "3a580a3bd5e449c7a1f4651530290e481cc3d47414e82355342c493c78b11f41"
     },
     {
-      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.txt",
-      "rows": 148,
-      "sha256": "55d9b691c494da6d167b8488e5d699bcc00e79553907545bd2bf0c3269fed70d"
+      "path": "Packages/KeyVoxLinguistics/Sources/KeyVoxPronunciation/Resources/Pronunciation/hashed-words-v1.tsv",
+      "rows": 213,
+      "sha256": "2dd1d0083cf27f2c0de23e9783b0a98e62400a1e242a61b5f02662c7a521d597"
     }
   ],
   "initial_generation_recorded_at": "2026-02-14T13:54:33Z",
@@ -77,7 +77,7 @@
   "english_exclusions": {
     "source": "https://raw.githubusercontent.com/dsojevic/profanity-list/c27924319aa9bd6f917e3782b4f4b6604a50b652/en.json",
     "removed_rows": {
-      "lexicon-v1.tsv": 148,
+      "lexicon-v1.tsv": 213,
       "common-words-v1.txt": 0
     }
   },

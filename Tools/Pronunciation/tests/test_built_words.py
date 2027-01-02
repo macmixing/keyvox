@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 import sys
 import unittest
 
@@ -14,8 +13,8 @@ class BuiltWordsTests(unittest.TestCase):
 
     def setUp(self):
         spellings = ["lampy", "lampier", "lampish", "lamped", "lamping", "crated", "crating", "crate",
-                     "crat", "cratish", "lamphouse", "house", "Lamper", "crathouse"]
-        self.words = BuiltWords({"lamp", "crat"}.__contains__, re.compile("lamp"), spellings)
+                     "crat", "cratish", "Lamper"]
+        self.words = BuiltWords({"lamp", "crat"}.__contains__, spellings)
 
     def test_words_built_on_a_term(self):
         for word in ("lampy", "lampier", "lampish", "lamped", "lamping"):
@@ -27,10 +26,6 @@ class BuiltWordsTests(unittest.TestCase):
 
     def test_name_stays(self):
         self.assertFalse(self.words.contains("lamper"))
-
-    def test_only_the_severest_terms_join_other_words(self):
-        self.assertTrue(self.words.contains("lamphouse"))
-        self.assertFalse(self.words.contains("crathouse"))
 
 
 if __name__ == "__main__":

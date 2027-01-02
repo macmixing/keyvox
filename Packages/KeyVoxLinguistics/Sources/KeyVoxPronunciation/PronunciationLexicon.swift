@@ -77,10 +77,10 @@ public final class PronunciationLexicon: PronunciationLexiconProviding, Sendable
     }
 
     private static func loadHashedWords() -> HashedWordList? {
-        guard let url = KeyVoxPronunciationResources.url(named: "hashed-words-v1", extension: "txt"),
+        guard let url = KeyVoxPronunciationResources.url(named: "hashed-words-v1", extension: "tsv"),
               let hashedWords = try? HashedWordList(contentsOf: url) else {
             #if DEBUG
-            print("[PronunciationLexicon] Missing hashed-words-v1.txt resource")
+            print("[PronunciationLexicon] Missing hashed-words-v1.tsv resource")
             #endif
             return nil
         }

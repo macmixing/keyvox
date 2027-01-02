@@ -7,7 +7,7 @@ public struct PronunciationLookup: Sendable {
     }
 
     private let storage: Storage
-    /// Words that are not in the storage, and sound the way their letters say.
+    /// Has the words that are not in the storage.
     private let hashedWords: HashedWordList?
 
     public init(pronunciationsByWord: [String: String]) {
@@ -28,9 +28,7 @@ public struct PronunciationLookup: Sendable {
     }
 
     public func pronunciation(for normalizedWord: String) -> String? {
-        if let pronunciation = storedPronunciation(for: normalizedWord) { return pronunciation }
-        guard let hashedWords, hashedWords.contains(normalizedWord) else { return nil }
-        return PhoneticEncoder().fallbackSignature(for: normalizedWord)
+        storedPronunciation(for: normalizedWord) ?? hashedWords?.pronunciation(for: normalizedWord)
     }
 
     private func storedPronunciation(for normalizedWord: String) -> String? {

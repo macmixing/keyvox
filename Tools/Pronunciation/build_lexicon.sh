@@ -167,7 +167,7 @@ ENGLISH_EXCLUSIONS="$(python3 -B "$SCRIPT_DIR/filter_words.py" \
   "$TMP_DIR" "$TMP_DIR/scowl-words.raw.txt" "$SCOWL_DIR/scowl.db")"
 LEXICON_ROWS="$(wc -l < "$TMP_DIR/lexicon-v1.tsv" | tr -d ' ')"
 COMMON_ROWS="$(wc -l < "$TMP_DIR/common-words-v1.txt" | tr -d ' ')"
-HASHED_ROWS="$(wc -l < "$TMP_DIR/hashed-words-v1.txt" | tr -d ' ')"
+HASHED_ROWS="$(wc -l < "$TMP_DIR/hashed-words-v1.tsv" | tr -d ' ')"
 
 if (( LEXICON_ROWS < LEXICON_MIN_ROWS || LEXICON_ROWS > LEXICON_MAX_ROWS )); then
   echo "lexicon-v1.tsv row count ($LEXICON_ROWS) out of range [$LEXICON_MIN_ROWS, $LEXICON_MAX_ROWS]." >&2
@@ -179,10 +179,10 @@ if (( COMMON_ROWS < COMMON_MIN_ROWS || COMMON_ROWS > COMMON_MAX_ROWS )); then
   exit 1
 fi
 
-cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$TMP_DIR/hashed-words-v1.txt" "$OUT_DIR/"
+cp "$TMP_DIR/lexicon-v1.tsv" "$TMP_DIR/common-words-v1.txt" "$TMP_DIR/hashed-words-v1.tsv" "$OUT_DIR/"
 LEXICON_SHA="$(compute_sha "$OUT_DIR/lexicon-v1.tsv")"
 COMMON_SHA="$(compute_sha "$OUT_DIR/common-words-v1.txt")"
-HASHED_SHA="$(compute_sha "$OUT_DIR/hashed-words-v1.txt")"
+HASHED_SHA="$(compute_sha "$OUT_DIR/hashed-words-v1.tsv")"
 GENERATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
 cat > "$LOCK_FILE" <<EOF
@@ -246,7 +246,7 @@ cat > "$LOCK_FILE" <<EOF
       "sha256": "$COMMON_SHA"
     },
     {
-      "path": "$RESOURCE_PATH/hashed-words-v1.txt",
+      "path": "$RESOURCE_PATH/hashed-words-v1.tsv",
       "rows": $HASHED_ROWS,
       "sha256": "$HASHED_SHA"
     }
@@ -265,7 +265,7 @@ cat <<MSG
 Regenerated pronunciation resources:
 - $OUT_DIR/lexicon-v1.tsv
 - $OUT_DIR/common-words-v1.txt
-- $OUT_DIR/hashed-words-v1.txt
+- $OUT_DIR/hashed-words-v1.tsv
 - $LOCK_FILE
 
 Targets:

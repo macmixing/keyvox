@@ -1,8 +1,9 @@
-"""Take the words of the typing models' pinned English exclusions, and the words built on them, out
-of the pronunciation data.
+"""Take slurs out of the pronunciation data: the terms of the typing models' pinned English
+exclusions, the words built on them, the words SCOWL notes as offensive, and those of
+`added_exclusions.txt`, which no list names.
 
 KeyVox still has to know them as words, or it would take them for a misheard dictionary entry. So
-the ones with a pronunciation are kept as hashes, which tell nothing to a reader."""
+the ones with a pronunciation are kept in a form only the word itself opens."""
 
 import json
 import re
@@ -12,31 +13,46 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "KeyVoxTypingModels"))
-from offensive_words import letter_form, patterns
+from offensive_words import is_left_out, letter_form, patterns
 from sources import PROFANITY_LIST
 
 from built_words import BuiltWords
 
 LEXICON = "lexicon-v1.tsv"
 COMMON_WORDS = "common-words-v1.txt"
-HASHED_WORDS = "hashed-words-v1.txt"
-# The severity the exclusion list gives its worst terms.
-SEVEREST = 4
+HASHED_WORDS = "hashed-words-v1.tsv"
+# Hashes too. Words in other uses of a term that its exclusion entry excepts can be added here.
+ADDED_EXCLUSIONS = Path(__file__).with_name("added_exclusions.txt")
+# Stands for the term in the exceptions of an exclusion entry.
+TERM = "*"
+
+
+def hash_value(data: bytes) -> int:
+    """64-bit FNV-1a, as `WordHash` computes it."""
+    value = 0xCBF29CE484222325
+    for byte in data:
+        value = (value ^ byte) * 0x100000001B3 % 2**64
+    return value
 
 
 def word_hash(word: str) -> str:
-    """64-bit FNV-1a, as `WordHash` computes it."""
-    value = 0xCBF29CE484222325
-    for byte in word.encode():
-        value = (value ^ byte) * 0x100000001B3 % 2**64
-    return f"{value:016x}"
+    return f"{hash_value(word.encode()):016x}"
 
 
-def severest_term(exclusions: Path, directory: Path) -> re.Pattern:
-    entries = json.loads(exclusions.read_text(encoding="utf-8"))
-    severest = directory / "severest.json"
-    severest.write_text(json.dumps([entry for entry in entries if entry["severity"] == SEVEREST]))
-    return re.compile("|".join(patterns(severest)))
+def hashed_row(word: str, pronunciation: str) -> str:
+    """As `HashedWordList` reads it."""
+    hidden = bytes(byte ^ hash_value(word.encode() + bytes([index])) >> 32 & 0xFF
+                   for index, byte in enumerate(pronunciation.encode()))
+    return f"{word_hash(word)}\t{hidden.hex()}\n"
+
+
+def excepted_words(exclusions: Path) -> set[str]:
+    """The harmless words the exclusion list names beside its terms."""
+    return {
+        letter_form(exception.replace(TERM, term))
+        for entry in json.loads(exclusions.read_text(encoding="utf-8")) if is_left_out(entry)
+        for exception in entry.get("exceptions", []) for term in entry["match"].split("|")
+    }
 
 
 def words_noted_offensive(scowl: Path) -> set[str]:
@@ -53,14 +69,17 @@ def filter_words(directory: Path, spellings: Path, scowl: Path) -> dict:
     term = re.compile("|".join(patterns(exclusions)))
     built_words = BuiltWords(
         is_term=lambda word: term.fullmatch(word) is not None,
-        severest_term=severest_term(exclusions, directory),
         spellings=spellings.read_text(encoding="utf-8").split("\n"),
     )
+    excepted = excepted_words(exclusions)
     noted = words_noted_offensive(scowl)
+    added = set(ADDED_EXCLUSIONS.read_text(encoding="utf-8").split())
 
     def is_excluded(row: str) -> bool:
-        word = letter_form(row.partition("\t")[0])
-        return term.fullmatch(word) is not None or word in noted or built_words.contains(word)
+        word = letter_form(row.split("\t")[0])
+        if term.fullmatch(word) or word in noted or word_hash(word) in added:
+            return True
+        return word not in excepted and built_words.contains(word)
 
     removed_rows = {}
     for name in (LEXICON, COMMON_WORDS):
@@ -70,8 +89,8 @@ def filter_words(directory: Path, spellings: Path, scowl: Path) -> dict:
         path.write_text("".join(row for row in rows if row not in removed), encoding="utf-8")
         removed_rows[name] = len(removed)
         if name == LEXICON:
-            hashes = sorted(word_hash(row.partition("\t")[0]) for row in removed)
-            (directory / HASHED_WORDS).write_text("".join(f"{value}\n" for value in hashes), encoding="utf-8")
+            hashed = sorted(hashed_row(*row.rstrip("\n").split("\t")) for row in removed)
+            (directory / HASHED_WORDS).write_text("".join(hashed), encoding="utf-8")
     return {"source": source.url, "removed_rows": removed_rows}
 
 

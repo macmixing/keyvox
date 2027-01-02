@@ -1,12 +1,11 @@
 """Finds the words built on the terms an exclusion list names, which the list itself leaves out."""
 
-import re
 from collections.abc import Callable
 
 from offensive_words import letter_form
 
 ENDINGS = (
-    "ed ing ings er ers ery eries y ier iest ily iness ish ishly ishness ness like ism isms dom doms "
+    "ed ing ings er ers ery eries ry ries y ier iest ily iness ish ishly ishness ness nesses like ism isms dom doms "
     "hood ly ie ies let lets ling lings ess esses able ize ized izing izes ization"
 ).split()
 VOWELS = "aeiou"
@@ -35,14 +34,13 @@ class BuiltWords:
     """`spellings` are the words of a dictionary as it writes them. They tell a word that only looks
     built on a term, since it is built on another word too, and a name, which has a capital."""
 
-    def __init__(self, is_term: Callable[[str], bool], severest_term: re.Pattern, spellings: list[str]):
+    def __init__(self, is_term: Callable[[str], bool], spellings: list[str]):
         self.is_term = is_term
-        self.severest_term = severest_term
         self.known = {letter_form(spelling) for spelling in spellings}
         self.ordinary = self.known - {letter_form(spelling) for spelling in spellings if spelling != spelling.lower()}
 
     def contains(self, word: str) -> bool:
-        return word in self.ordinary and self._has_only_terms_behind(word) or self._joins_severest_term(word)
+        return word in self.ordinary and self._has_only_terms_behind(word)
 
     def _has_only_terms_behind(self, word: str) -> bool:
         return self._is_built_on_term(word) and not self._is_built_on_other_word(word)
@@ -55,7 +53,3 @@ class BuiltWords:
             base in self.known and not self.is_term(base) and not self._has_only_terms_behind(base)
             for base in bases(word) if base != word
         )
-
-    def _joins_severest_term(self, word: str) -> bool:
-        match = self.severest_term.match(word)
-        return match is not None and len(word) - match.end() > 2 and word[match.end():] in self.known

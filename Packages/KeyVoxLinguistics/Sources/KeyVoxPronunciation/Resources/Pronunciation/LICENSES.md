@@ -56,9 +56,9 @@ pronunciation additions are identified by commit in `sources.lock.json`.
 The common-word list is every word in the general and American lists of SCOWL 1's
 smallest size level, in lowercase, without the words that hold an apostrophe.
 The pinned English exclusion list in `sources.lock.json`, the words built on its
-terms, and the words SCOWL notes as offensive remove 148 lexicon rows and no
-common-word rows. `hashed-words-v1.txt` holds the hashes of the removed words.
-The list itself is not bundled.
+terms, the words SCOWL notes as offensive, and a KeyVox-owned addition remove 213
+lexicon rows and no common-word rows. `hashed-words-v1.tsv` holds the removed
+words as hashes, with their pronunciations hidden. The list itself is not bundled.
 
 Phonetisaurus (BSD-3-Clause) and OpenFst (Apache-2.0) are optional historical
 regeneration tools. They were not used for the reproduced artifacts and are not
