@@ -16,7 +16,7 @@ struct RecordingCheckCandidate: Sendable {
     let isKnown: Bool
     /// Whether a single word was heard.
     let isOneWord: Bool
-    /// Whether the entry has other consonants than the words, so that it is mostly another word.
+    /// Whether the matcher's entry has other consonants than the words, so that it is mostly another word.
     let hasOtherConsonants: Bool
     /// How much the entry is spelled like the words, from 1 for the same letters down.
     let spellingSimilarity: Double
@@ -48,12 +48,11 @@ struct RecordingCheckCandidate: Sendable {
         let missing = RecordingCheckPolicy.minimumEvidence(for: origin)
             - evidenceWithoutRecording(tokenCount: tokenCount, weights: weights)
         var difference = Float(missing / weights.difference)
-        if origin == .recording {
-            difference = max(difference, RecordingCheckPolicy.minimumDifferenceOfAddition(for: engine))
-            if isKnown, isOneWord { difference = max(difference, RecordingCheckPolicy.minimumDifferenceOfKnownWord) }
+        if origin == .recording || hasOtherConsonants {
+            difference = max(difference, RecordingCheckPolicy.minimumDifference(for: engine))
         }
-        if hasOtherConsonants {
-            difference = max(difference, RecordingCheckPolicy.minimumDifferenceWithOtherConsonants(for: engine))
+        if origin == .recording, isKnown, isOneWord {
+            difference = max(difference, RecordingCheckPolicy.minimumDifferenceOfKnownWord)
         }
         return difference
     }
