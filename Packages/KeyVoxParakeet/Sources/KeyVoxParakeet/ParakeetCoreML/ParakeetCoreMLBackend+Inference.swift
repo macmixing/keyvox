@@ -3,35 +3,40 @@ import Foundation
 import CoreML
 
 extension ParakeetCoreMLBackend {
+    /// Lets go of what the model answers with at once, or its store of arrays would grow with every step.
     func runDecoder(targetID: Int32, state: DecoderState) throws -> DecoderStep {
-        let targets = try makeInt32Array(shape: [1, 1])
-        set(targetID, in: targets, at: [0, 0])
+        try autoreleasepool {
+            let targets = try makeInt32Array(shape: [1, 1])
+            set(targetID, in: targets, at: [0, 0])
 
-        let targetLength = try makeInt32Array(shape: [1])
-        set(Int32(1), in: targetLength, at: [0])
+            let targetLength = try makeInt32Array(shape: [1])
+            set(Int32(1), in: targetLength, at: [0])
 
-        let features = try decoderModel.prediction(
-            from: MLDictionaryFeatureProvider(
-                dictionary: [
-                    "targets": MLFeatureValue(multiArray: targets),
-                    "target_length": MLFeatureValue(multiArray: targetLength),
-                    "h_in": MLFeatureValue(multiArray: state.hidden),
-                    "c_in": MLFeatureValue(multiArray: state.cell),
-                ]
-            )
-        )
-
-        return DecoderStep(
-            output: try requireMultiArray(named: "decoder", from: features),
-            state: DecoderState(
-                hidden: try decoderStateArray(
-                    try requireMultiArray(named: "h_out", from: features)
-                ),
-                cell: try decoderStateArray(
-                    try requireMultiArray(named: "c_out", from: features)
+            let features = try decoderModel.prediction(
+                from: MLDictionaryFeatureProvider(
+                    dictionary: [
+                        "targets": MLFeatureValue(multiArray: targets),
+                        "target_length": MLFeatureValue(multiArray: targetLength),
+                        "h_in": MLFeatureValue(multiArray: state.hidden),
+                        "c_in": MLFeatureValue(multiArray: state.cell),
+                    ]
                 )
             )
-        )
+
+            let projection = try makeFloat32Array(shape: [1, Constants.decoderHiddenSize, 1])
+            try normalizeDecoderProjection(try requireMultiArray(named: "decoder", from: features), into: projection)
+            return DecoderStep(
+                projection: projection,
+                state: DecoderState(
+                    hidden: try decoderStateArray(
+                        try requireMultiArray(named: "h_out", from: features)
+                    ),
+                    cell: try decoderStateArray(
+                        try requireMultiArray(named: "c_out", from: features)
+                    )
+                )
+            )
+        }
     }
 
     func runJointDecision(
@@ -39,25 +44,27 @@ extension ParakeetCoreMLBackend {
         decoderStep: MLMultiArray,
         namesLikeliestTokens: Bool
     ) throws -> JointDecision {
-        let features = try jointModel.prediction(
-            from: MLDictionaryFeatureProvider(
-                dictionary: [
-                    "encoder_step": MLFeatureValue(multiArray: encoderStep),
-                    "decoder_step": MLFeatureValue(multiArray: decoderStep),
-                ]
+        try autoreleasepool {
+            let features = try jointModel.prediction(
+                from: MLDictionaryFeatureProvider(
+                    dictionary: [
+                        "encoder_step": MLFeatureValue(multiArray: encoderStep),
+                        "decoder_step": MLFeatureValue(multiArray: decoderStep),
+                    ]
+                )
             )
-        )
 
-        let tokenID = try requireMultiArray(named: "token_id", from: features)
-        let tokenProbability = try requireMultiArray(named: "token_prob", from: features)
-        let duration = try requireMultiArray(named: "duration", from: features)
+            let tokenID = try requireMultiArray(named: "token_id", from: features)
+            let tokenProbability = try requireMultiArray(named: "token_prob", from: features)
+            let duration = try requireMultiArray(named: "duration", from: features)
 
-        return JointDecision(
-            tokenID: int32Value(in: tokenID, at: [0, 0, 0]),
-            tokenProbability: float32Value(in: tokenProbability, at: [0, 0, 0]),
-            duration: int32Value(in: duration, at: [0, 0, 0]),
-            likeliestTokens: namesLikeliestTokens ? (try? likeliestTokens(from: features)) : nil
-        )
+            return JointDecision(
+                tokenID: int32Value(in: tokenID, at: [0, 0, 0]),
+                tokenProbability: float32Value(in: tokenProbability, at: [0, 0, 0]),
+                duration: int32Value(in: duration, at: [0, 0, 0]),
+                likeliestTokens: namesLikeliestTokens ? (try? likeliestTokens(from: features)) : nil
+            )
+        }
     }
 
     func normalizeDecoderProjection(_ projection: MLMultiArray, into destination: MLMultiArray) throws {

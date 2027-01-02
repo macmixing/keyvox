@@ -223,12 +223,10 @@ extension ParakeetCoreMLBackend {
         behind decoderStep: DecoderStep
     ) throws -> ParakeetWordingSearch.Prediction {
         let encoderInput = try makeFloat32Array(shape: [1, Constants.encoderChannelCount, 1])
-        let decoderInput = try makeFloat32Array(shape: [1, Constants.decoderHiddenSize, 1])
         try encoderFrames.copyFrame(at: frame, into: encoderInput, usesCurrentArtifactLayout: usesCurrentArtifactLayout)
-        try normalizeDecoderProjection(decoderStep.output, into: decoderInput)
         let decision = try runJointDecision(
             encoderStep: encoderInput,
-            decoderStep: decoderInput,
+            decoderStep: decoderStep.projection,
             namesLikeliestTokens: true
         )
         guard let prediction = decision.likeliestTokens else {

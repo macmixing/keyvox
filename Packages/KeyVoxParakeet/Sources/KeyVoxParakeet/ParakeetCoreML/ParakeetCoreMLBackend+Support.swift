@@ -137,7 +137,8 @@ extension ParakeetCoreMLBackend {
     }
 
     struct DecoderStep {
-        let output: MLMultiArray
+        /// In the layout the joint model takes.
+        let projection: MLMultiArray
         let state: DecoderState
     }
 

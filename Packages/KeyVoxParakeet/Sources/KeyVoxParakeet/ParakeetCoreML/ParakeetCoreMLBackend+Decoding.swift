@@ -47,7 +47,6 @@ extension ParakeetCoreMLBackend {
 
         let encoderFrames = try EncoderFrameAccessor(array: encoderOutput, validFrameCount: encoderLength)
         let encoderStepInput = try makeFloat32Array(shape: [1, Constants.encoderChannelCount, 1])
-        let decoderStepInput = try makeFloat32Array(shape: [1, Constants.decoderHiddenSize, 1])
         var decoderStep = try initialDecoderStep()
         var emittedTokens: [EmittedToken] = []
         emittedTokens.reserveCapacity(min(encoderFrames.frameCount * 2, Constants.maxTokenCountPerChunk))
@@ -78,10 +77,9 @@ extension ParakeetCoreMLBackend {
                 into: encoderStepInput,
                 usesCurrentArtifactLayout: usesCurrentArtifactLayout
             )
-            try normalizeDecoderProjection(decoderStep.output, into: decoderStepInput)
             let decision = try runJointDecision(
                 encoderStep: encoderStepInput,
-                decoderStep: decoderStepInput,
+                decoderStep: decoderStep.projection,
                 namesLikeliestTokens: keepsSteps
             )
             modelStepCount += 1
