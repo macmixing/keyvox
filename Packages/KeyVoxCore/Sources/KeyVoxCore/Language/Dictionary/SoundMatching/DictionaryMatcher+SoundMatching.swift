@@ -97,7 +97,9 @@ extension DictionaryMatcher {
     private func soundMatchScope(of tokens: [Token]) -> SoundMatchText.Scope? {
         let isEnglish = isInEnglish
         guard isEnglish != false else { return nil }
-        let everyday = tokens.count { lexicon.isCommonWord($0.normalized) }
+        let everyday = tokens.count {
+            lexicon.isCommonWord($0.normalized) || SoundMatchWordReader.isGreeting($0.normalized)
+        }
         if Double(everyday) >= SoundMatchPolicy.minimumEverydayShare * Double(tokens.count) { return .anyWords }
         return isEnglish == true && tokens.count <= SoundMatchPolicy.maximumWords ? .knownText : nil
     }

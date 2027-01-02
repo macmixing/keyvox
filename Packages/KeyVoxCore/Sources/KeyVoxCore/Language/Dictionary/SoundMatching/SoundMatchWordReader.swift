@@ -123,11 +123,15 @@ struct SoundMatchWordReader {
             && (standing == .unknown || token.lexicalClass == .noun && FirstNames.contains(token.normalized))
     }
 
+    /// Whether an English speaker greets, thanks, or leaves somebody with the word. The common words leave out some.
+    static func isGreeting(_ word: String) -> Bool {
+        greetings?.startsWithPhrase(word) ?? false
+    }
+
     private func isFunctionWord(_ token: DictionaryMatcher.Token, standing: SoundMatchWord.Standing) -> Bool {
         switch standing {
         case .everyday: token.lexicalClass.map(Self.functionRoles.contains) ?? false
-        // The common words leave out some greetings.
-        case .known: Self.greetings?.startsWithPhrase(token.normalized) ?? false
+        case .known: Self.isGreeting(token.normalized)
         case .listed, .unknown: false
         }
     }

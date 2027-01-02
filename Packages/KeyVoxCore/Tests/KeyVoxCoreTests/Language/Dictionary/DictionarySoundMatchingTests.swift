@@ -344,6 +344,7 @@ final class DictionarySoundMatchingTests: LinguisticAnalyzerTestCase {
 
     func testWordBesideAnEntryInAShortTextStays() {
         XCTAssertEqual(corrected("Hi Katelyn.", entries: ["Caitlyn"], language: "en"), "Hi Caitlyn.")
+        XCTAssertEqual(corrected("Hi Katelyn.", entries: ["Caitlyn"]), "Hi Caitlyn.")
         XCTAssertEqual(corrected("Hi Katelyn.", entries: ["Caitlyn"], language: "de"), "Hi Katelyn.")
         XCTAssertEqual(corrected("Hey Martello.", entries: ["Martell"], language: "en"), "Hey Martello.")
     }
