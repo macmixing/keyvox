@@ -9,7 +9,8 @@ public struct SpokenConsonants: Equatable {
         var previous: Phoneme?
         for index in phonemes.indices {
             let next = index + 1 < phonemes.count ? phonemes[index + 1] : nil
-            let consonant = phonemes[index] == .r && next?.isVowel != true ? nil : Self.merged(phonemes[index])
+            let onlyColorsVowel = phonemes[index] == .r && index > 0 && next?.isVowel != true
+            let consonant = onlyColorsVowel ? nil : Self.merged(phonemes[index])
             if let consonant, consonant != previous { consonants.append(consonant) }
             previous = consonant
         }
